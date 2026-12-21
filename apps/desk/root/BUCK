@@ -157,6 +157,17 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_playbook_checks_test",
+    srcs = ["tests/desk_root_playbook_checks_test.c"],
+    deps = [
+        ":desk_root_kit",
+        ":root",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/desk/work/verify_client:verify_client",
+    ],
+)
+
+c_test(
     name = "desk_root_sites_test",
     srcs = ["tests/desk_root_sites_test.c"],
     deps = _TEST_DEPS,

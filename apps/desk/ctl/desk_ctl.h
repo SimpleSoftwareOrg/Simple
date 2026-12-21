@@ -60,7 +60,8 @@ typedef struct desk_ctl_pending_clear {
 } desk_ctl_pending_clear;
 
 enum {
-    DESK_CTL_REFUSAL_RING_CAP = 256
+    DESK_CTL_REFUSAL_RING_CAP = 256,
+    DESK_CTL_SETTINGS_REASON_MAX = 128
 };
 
 typedef struct desk_ctl_status_obs {
@@ -102,7 +103,7 @@ typedef struct desk_ctl_state {
     uint64_t status_writes;
     uint64_t settings_errors;
     uint32_t settings_error_line;
-    char settings_error_reason[DESK_CTL_REASON_MAX];
+    char settings_error_reason[DESK_CTL_SETTINGS_REASON_MAX];
     uint64_t spool_ignored;
     char last_clear_site[DESK_CTL_SITE_NAME_MAX + 1u];
     char last_clear_outcome[16];
@@ -145,6 +146,10 @@ typedef struct desk_ctl_status_io {
 
 bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
 bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
+void desk_ctl_settings_record_error(desk_ctl_state *ctl, const desk_ctl_parse_err *err);
+bool desk_ctl_playbook_crops_ok(desk_app *app, desk_ctl_state *ctl, desk_ctl_parse_err *err);
+bool desk_ctl_playbook_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
+bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 
 bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
 bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out);

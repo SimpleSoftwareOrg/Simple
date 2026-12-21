@@ -4,6 +4,7 @@ c_library(
     name = "ctl",
     srcs = [
         "desk_ctl.c",
+        "desk_ctl_playbook_checks.c",
         "desk_ctl_request.c",
         "desk_ctl_settings_apply.c",
         "desk_ctl_spool.c",
@@ -15,13 +16,16 @@ c_library(
         "desk_ctl.h",
     ],
     deps = [
+        "//lib/drv/blobs:blobs",
         "//lib/fmt/sha256:sha256",
+        "//lib/rt/evhost:evhost",
         "//systems/desk/guest/console_lock:console_lock",
         "//systems/desk/guest/input:input",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/run:run",
         "//systems/desk/work/verify:verify",
+        "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
         "//apps/desk/app:app",

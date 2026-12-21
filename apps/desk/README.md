@@ -49,7 +49,12 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `framecheck.wanted` / `framecheck.done` | `lib/drv/framecheck` | Bound at driver 3; hash and crop screen checks over the blob window |
+| Playbook screen checks | `apps/desk/ctl` settings apply | Crop blobs checked via `blobs_drv`; `work.screen_checks_loaded` follows load and mods |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
+
+A playbook whose listed crop blob is missing or whose length is not `width * height * 3` is refused at settings load.
+The refusal names the blob hash in hex: status shows `settings_error_reason=crop_blob_missing:<hash>` or
+`settings_error_reason=crop_blob_size:<hash>`, and nothing of that playbook is pushed.
 
 A blob-typed text leaves only its blob hash, slice offsets, key indices, request numbers and timing in `events.raw`, never its bytes or key codes.
 

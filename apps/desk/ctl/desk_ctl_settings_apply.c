@@ -230,83 +230,6 @@ static bool desk_apply_evidence_settings(desk_app *app, desk_ctl_state *ctl, boo
     return true;
 }
 
-static bool desk_apply_playbook_same(const run_state *run, const desk_ctl_parsed *cfg) {
-    if (run->has_playbook == 0u || run->step_count != cfg->playbook_hdr.step_count ||
-        run->gate_step != cfg->playbook_hdr.gate_step ||
-        run->wait_budget_ticks != cfg->playbook_hdr.wait_budget_ticks ||
-        run->step_cap != cfg->playbook_hdr.step_cap) {
-        return false;
-    }
-    if (memcmp(run->playbook_hash, cfg->playbook_hdr.playbook_hash, WORK_HASH_BYTES) != 0) return false;
-    return memcmp(run->steps, cfg->playbook_steps,
-                  (size_t)cfg->playbook_hdr.step_count * sizeof(work_step)) == 0;
-}
-
-static bool desk_apply_readback_same(const verify_state *ver, const desk_ctl_parsed *cfg) {
-    uint16_t want_tries = cfg->readback_hdr.max_tries == 0u ? WORK_READBACK_TRIES_DEFAULT : cfg->readback_hdr.max_tries;
-    uint16_t want_space = cfg->readback_hdr.spacing_ticks == 0u ? WORK_READBACK_SPACING_DEFAULT
-                                                                : cfg->readback_hdr.spacing_ticks;
-    if (ver->has_readback == 0u || ver->readback_step_count != cfg->readback_hdr.step_count ||
-        ver->readback_address_step != cfg->readback_hdr.address_step ||
-        ver->readback_max_tries != want_tries || ver->readback_spacing_ticks != want_space) {
-        return false;
-    }
-    return memcmp(ver->readback_steps, cfg->readback_steps,
-                  (size_t)cfg->readback_hdr.step_count * sizeof(work_step)) == 0;
-}
-
-static bool desk_apply_push_playbook(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    const desk_ctl_parsed *cfg = &ctl->active_settings;
-    uint32_t packed = run_pack_playbook(&cfg->playbook_hdr, cfg->playbook_steps,
-                                        ctl->pack_buf, sizeof ctl->pack_buf);
-    if (packed == 0u) return false;
-    *emitted = true;
-    return desk_apply_push(app, WORK_PLAYBOOK_LOADED, ctl->pack_buf, packed);
-}
-
-static bool desk_apply_push_readback(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    const desk_ctl_parsed *cfg = &ctl->active_settings;
-    uint32_t packed = verify_pack_readback(&cfg->readback_hdr, cfg->readback_steps,
-                                           ctl->pack_buf, sizeof ctl->pack_buf);
-    if (packed == 0u) return false;
-    *emitted = true;
-    return desk_apply_push(app, WORK_READBACK_LOADED, ctl->pack_buf, packed);
-}
-
-static bool desk_apply_push_playbook_mods(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    const desk_ctl_parsed *cfg = &ctl->active_settings;
-    work_playbook_mods_set hdr = {.step_count = cfg->playbook_hdr.step_count};
-    uint32_t packed;
-    memcpy(hdr.playbook_hash, cfg->playbook_hdr.playbook_hash, WORK_HASH_BYTES);
-    packed = run_pack_playbook_mods(&hdr, cfg->playbook_mods, ctl->pack_buf, sizeof ctl->pack_buf);
-    if (packed == 0u) return false;
-    *emitted = true;
-    return desk_apply_push(app, WORK_PLAYBOOK_MODS_SET, ctl->pack_buf, packed);
-}
-
-static bool desk_apply_playbook_or_mods(desk_app *app, desk_ctl_state *ctl, const run_state *run, bool *emitted) {
-    const desk_ctl_parsed *cfg = &ctl->active_settings;
-    if (!desk_apply_playbook_same(run, cfg)) return !run_is_active(run) && desk_apply_push_playbook(app, ctl, emitted);
-    if (memcmp(run->step_mods, cfg->playbook_mods, cfg->playbook_hdr.step_count) != 0) {
-        return !run_is_active(run) && desk_apply_push_playbook_mods(app, ctl, emitted);
-    }
-    return true;
-}
-
-static bool desk_apply_books(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    const run_state *run = desk_app_selector_state(app, app->sel_run, NULL);
-    const verify_state *ver = desk_app_selector_state(app, app->sel_verify, NULL);
-    const desk_ctl_parsed *cfg = &ctl->active_settings;
-    if (run != NULL && cfg->has_playbook != 0u &&
-        (!desk_apply_playbook_same(run, cfg) || memcmp(run->step_mods, cfg->playbook_mods, cfg->playbook_hdr.step_count) != 0)) {
-        return desk_apply_playbook_or_mods(app, ctl, run, emitted);
-    }
-    if (ver != NULL && cfg->has_readback != 0u && !desk_apply_readback_same(ver, cfg)) {
-        return desk_apply_push_readback(app, ctl, emitted);
-    }
-    return true;
-}
-
 static bool desk_apply_guest_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
     (void)desk_apply_input_settings(app, &ctl->active_settings, emitted);
     if (!*emitted) (void)desk_apply_screen_and_console(app, &ctl->active_settings, emitted);
@@ -339,7 +262,7 @@ static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emit
     if (!*emitted) (void)desk_apply_club_cfg(app, ctl, emitted);
     if (!*emitted) (void)desk_apply_media_dir(app, ctl, emitted);
     if (!*emitted) (void)desk_apply_evidence_settings(app, ctl, emitted);
-    if (!*emitted) (void)desk_apply_books(app, ctl, emitted);
+    if (!*emitted) (void)desk_ctl_books_apply(app, ctl, emitted);
     return *emitted;
 }
 
@@ -388,13 +311,6 @@ static bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *
     return true;
 }
 
-static void desk_cfg_record_error(desk_ctl_state *ctl, const desk_ctl_parse_err *err) {
-    if (ctl->settings_errors < UINT64_MAX) ctl->settings_errors++;
-    ctl->settings_error_line = err->line;
-    desk_ctl_copy_reason(ctl->settings_error_reason, err->reason);
-    ctl->status_dirty = 1u;
-}
-
 static bool desk_cfg_load_playbook_ref(desk_ctl_state *ctl, desk_ctl_parse_err *err) {
     size_t got = 0u;
     desk_cfg_read_req req = {{ctl->stage_settings.playbook_file, ctl->stage_settings.playbook_file_len},
@@ -426,17 +342,17 @@ static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info
     desk_ctl_parse_err err = {0};
     if (stat_rc != DESK_CTL_STAT_REGULAR) {
         desk_ctl_set_err(&err, 0u, stat_rc == DESK_CTL_STAT_SYMLINK ? "settings_symlink" : "settings_unavailable");
-        desk_cfg_record_error(ctl, &err);
+        desk_ctl_settings_record_error(ctl, &err);
         return false;
     }
     if (info->owner_uid != ctl->owner_uid) {
         desk_ctl_set_err(&err, 0u, "settings_bad_owner");
-        desk_cfg_record_error(ctl, &err);
+        desk_ctl_settings_record_error(ctl, &err);
         return false;
     }
     if ((info->mode & 0022u) != 0u) {
         desk_ctl_set_err(&err, 0u, "settings_writable_by_others");
-        desk_cfg_record_error(ctl, &err);
+        desk_ctl_settings_record_error(ctl, &err);
         return false;
     }
     return true;
@@ -489,11 +405,14 @@ bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
     desk_ctl_stat_rc stat_rc;
     desk_ctl_parse_err err = {0};
     bool unchanged = false;
-    (void)app;
     if (ctl == NULL || ctl->has_settings == 0u || ctl->stat_port.ops == NULL) return false;
     stat_rc = ctl->stat_port.ops->probe(ctl->stat_port.context, ctl->settings_full_path, &info);
     if (!desk_cfg_validate_stat(ctl, &info, stat_rc)) return false;
-    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_cfg_record_error(ctl, &err); return false; }
+    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_ctl_settings_record_error(ctl, &err); return false; }
+    if (!unchanged && !desk_ctl_playbook_crops_ok(app, ctl, &err)) {
+        desk_ctl_settings_record_error(ctl, &err);
+        return false;
+    }
     if (!unchanged) desk_cfg_commit_stage(ctl);
     return true;
 }
