@@ -237,6 +237,28 @@ evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t bod
     return EVTEST_OK;
 }
 
+evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_str_t tail,
+                                            uint32_t declared_bytes) {
+    outcall_answered copy = *event;
+    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
+                             {&bench_state, bench_u32(sizeof bench_state), 0}};
+    ev_view evview = {.reads = reads, .read_count = 2,
+                      .tail = (const unsigned char *)tail.ptr, .tail_bytes = bench_u32(tail.len)};
+    ev_head head;
+    ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
+    if (tail.len > OUTCALL_ANSWERED_TAIL_MAX) return EVTEST_INVALID;
+    copy.body_bytes = declared_bytes;
+    memcpy(answer_buf, &copy, sizeof copy);
+    if (tail.len > 0) memcpy(answer_buf + sizeof copy, tail.ptr, tail.len);
+    head = (ev_head){.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof copy + tail.len),
+                     .seq = next_seq, .time_us = 1000000};
+    next_seq += 1u;
+    out_count = 0;
+    slot_open = false;
+    gbp_module.handlers[1].handle(&evview, &head, answer_buf, &evout);
+    return EVTEST_OK;
+}
+
 uint32_t gbp_pbench_outputs(void) {
     return out_count;
 }

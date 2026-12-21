@@ -100,3 +100,19 @@ still classifies normally, so the post can be live with an empty address.
 - When route ids are absent, `GBP_ACCOUNT_ID` and `GBP_LOCATION_ID` are supplied via `CRED_IDENTITY` by the host driver.
 - `channels_done_arg` lacks fields for `searchUrl`, `PROCESSING`, full 128-byte `name`, 401-vs-403 distinction,
   and edit/delete 404 absence; those live in `gbp_parsed`.
+
+## Tests and fuzz target
+
+- `gbp_common_test`: pinned limits, civil time and offset conversion, RFC 3339 parsing, UTF-8 count, post names and URLs.
+- `gbp_common_refusal_test`: null arguments, boundary values, unsafe characters and overlong names and URLs refused.
+- `gbp_request_build_test`: request wire shapes for send, edit, delete, check and token refresh.
+- `gbp_request_limit_test`: summary, title, media, schedule, language, service and operation refusals.
+- `gbp_request_secret_test`: no credential in any built request and refresh capture extraction.
+- `gbp_request_module_test`: module request emission and pre-call refusals.
+- `gbp_request_refusal_test`: null arguments and bad inputs for checks and builders, refusal code mapping, module refusals.
+- `gbp_parse_post_test`: post answer shapes, states, remote id packing and delete answers.
+- `gbp_parse_check_test`: check list matching, absent, unsure and malformed list answers.
+- `gbp_parse_error_test`: error statuses, messages, retry clamp and driver outcomes.
+- `gbp_parse_module_test`: module answer folds, check verdicts, refusal text and address recording.
+- `gbp_parse_refusal_test`: parser refusals, malformed shapes, driver outcomes, module body limits and long fields.
+- `gbp_parse_fuzz`: arbitrary answer bytes never crash and never yield `OK` with an invalid id or post state.

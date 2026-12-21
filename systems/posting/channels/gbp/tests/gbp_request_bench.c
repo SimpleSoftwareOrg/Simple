@@ -49,6 +49,7 @@ static evplan_kind bench_kinds[GBP_BENCH_KINDS];
 static evplan_ref bench_refs[GBP_BENCH_REFS];
 static evplan_instance bench_plan_insts[GBP_BENCH_INSTANCES];
 static bool opened;
+static bool small_scratch;
 static uint64_t next_seq = 1u;
 static uint64_t last_go_seq;
 static const uint8_t bench_pub_id[CHANNELS_ID_BYTES] = {0x47u, 0x42u, 0x50u, 0x01u};
@@ -122,7 +123,7 @@ static void fake_commit(ev_out *evout) {
 
 static void *fake_scratch(ev_out *evout, uint32_t *bytes) {
     (void)evout;
-    *bytes = sizeof bench_scratch;
+    *bytes = small_scratch ? 1u : bench_u32(sizeof bench_scratch);
     return &bench_scratch;
 }
 
@@ -330,8 +331,13 @@ bool gbp_bench_open(void) {
     slot_open = false;
     next_seq = 1u;
     last_go_seq = 0;
+    small_scratch = false;
     if (!opened) opened = evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
     return opened;
+}
+
+void gbp_bench_set_small_scratch(bool enabled) {
+    small_scratch = enabled;
 }
 
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
