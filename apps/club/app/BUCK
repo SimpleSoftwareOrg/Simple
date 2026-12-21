@@ -373,6 +373,20 @@ c_test(
     ],
 )
 
+c_test(
+    name = "club_manual_desk_blob_test",
+    srcs = ["tests/club_manual_desk_blob_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
 c_library(
     name = "files_kit",
     srcs = [],

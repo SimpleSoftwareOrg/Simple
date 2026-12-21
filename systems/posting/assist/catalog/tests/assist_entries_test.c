@@ -145,6 +145,34 @@ static void t_manual_alerted_layout(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_alerted_entry), 64);
 }
 
+static void t_manual_audited_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_manual_audited), 32);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, call_conn), 16);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, person), 24);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, action), 28);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, caller), 29);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, outcome), 30);
+    CHECK_EQ_U64(test, offsetof(assist_manual_audited, reason), 31);
+    CHECK_EQ_U64(test, assist_manual_audited_entry.fixed_bytes, 32);
+    CHECK_EQ_I64(test, assist_manual_audited_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_audited_entry), 64);
+}
+
+static void t_desk_blob_audited_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_desk_blob_audited), 32);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, job_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, call_conn), 16);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, person), 24);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, action), 28);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, caller), 29);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, outcome), 30);
+    CHECK_EQ_U64(test, offsetof(assist_desk_blob_audited, reason), 31);
+    CHECK_EQ_U64(test, assist_desk_blob_audited_entry.fixed_bytes, 32);
+    CHECK_EQ_I64(test, assist_desk_blob_audited_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_desk_blob_audited_entry), 64);
+}
+
 CTEST_SUITE("assist_entries",
             {"job_opened_layout", t_job_opened_layout},
             {"job_claimed_layout", t_job_claimed_layout},
@@ -155,4 +183,6 @@ CTEST_SUITE("assist_entries",
             {"manual_opened_layout", t_manual_opened_layout},
             {"manual_link_recorded_layout", t_manual_link_recorded_layout},
             {"manual_closed_layout", t_manual_closed_layout},
-            {"manual_alerted_layout", t_manual_alerted_layout})
+            {"manual_alerted_layout", t_manual_alerted_layout},
+            {"manual_audited_layout", t_manual_audited_layout},
+            {"desk_blob_audited_layout", t_desk_blob_audited_layout})

@@ -115,12 +115,12 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK_EQ_STR(test, posting_system.subsystems[1].name, "channels");
     CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 13);
     CHECK_EQ_STR(test, posting_system.subsystems[2].name, "assist");
-    CHECK_EQ_U64(test, posting_system.subsystems[2].instance_count, 6);
+    CHECK_EQ_U64(test, posting_system.subsystems[2].instance_count, 7);
     CHECK(test, posting_system.foreign == &posting_foreign);
     CHECK_EQ_U64(test, posting_system.shared_count, 1);
     CHECK(test, posting_system.shared[0].module == &posting_content_module);
-    CHECK_EQ_U64(test, posting_system.input_count, 48);
-    CHECK_EQ_U64(test, posting_system.outlet_count, 8);
+    CHECK_EQ_U64(test, posting_system.input_count, 49);
+    CHECK_EQ_U64(test, posting_system.outlet_count, 10);
     CHECK_EQ_U64(test, posting_system.outlets[0].kind, 4138);
     CHECK_EQ_U64(test, posting_system.outlets[1].kind, 8199);
     CHECK_EQ_U64(test, posting_system.outlets[2].kind, 8204);

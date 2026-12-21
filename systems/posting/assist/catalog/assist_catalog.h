@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 
@@ -30,12 +31,17 @@ enum {
     ASSIST_DESK_LEASE_MINUTES_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 17,
     ASSIST_LEASE_RENEWED = ASSIST_SCOPE * EV_SCOPE_KINDS + 18,
     ASSIST_DESK_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 19,
-    ASSIST_SETUP_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 20
+    ASSIST_SETUP_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 20,
+    ASSIST_IO_BLOB_PART = ASSIST_SCOPE * EV_SCOPE_KINDS + 21,
+    ASSIST_IO_BLOB_CLOSE = ASSIST_SCOPE * EV_SCOPE_KINDS + 22,
+    ASSIST_IO_BLOB_STORED = ASSIST_SCOPE * EV_SCOPE_KINDS + 23,
+    ASSIST_MANUAL_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 24,
+    ASSIST_DESK_BLOB_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 25
 };
 
 enum {
-    ASSIST_ENTRIES = 21,
-    ASSIST_LIBRARIES = 3,
+    ASSIST_ENTRIES = 26,
+    ASSIST_LIBRARIES = 4,
     ASSIST_ID_BYTES = 16,
     ASSIST_HASH_BYTES = 32,
     ASSIST_CHANNELS_MAX = 16,
@@ -65,7 +71,25 @@ enum {
     ASSIST_DESK_LEASE_MINUTES_BYTES = 8,
     ASSIST_LEASE_RENEWED_BYTES = 40,
     ASSIST_DESK_AUDITED_BYTES = 32,
-    ASSIST_SETUP_AUDITED_BYTES = 56
+    ASSIST_SETUP_AUDITED_BYTES = 56,
+    ASSIST_MANUAL_AUDITED_BYTES = 32,
+    ASSIST_DESK_BLOB_AUDITED_BYTES = 32
+};
+
+enum {
+    ASSIST_DESK_TOOL_BLOB = 12,
+    ASSIST_DESK_BLOB_ACTION = 0
+};
+
+enum {
+    ASSIST_MANUAL_TOOL_FIRST = 8,
+    ASSIST_MANUAL_TOOLS = 4,
+    ASSIST_MANUAL_TOOL_LAST = 11,
+    ASSIST_MANUAL_ACTION_LIST = 0,
+    ASSIST_MANUAL_ACTION_PACK = 1,
+    ASSIST_MANUAL_ACTION_POSTED = 2,
+    ASSIST_MANUAL_ACTION_SKIP = 3,
+    ASSIST_MANUAL_ACTION_UNKNOWN = 4
 };
 
 enum {
@@ -289,6 +313,26 @@ typedef struct assist_setup_audited {
     uint8_t reserved[6];
 } assist_setup_audited;
 
+typedef struct assist_manual_audited {
+    uint8_t pub_id[ASSIST_ID_BYTES];
+    uint64_t call_conn;
+    uint32_t person;
+    uint8_t action;
+    uint8_t caller;
+    uint8_t outcome;
+    uint8_t reason;
+} assist_manual_audited;
+
+typedef struct assist_desk_blob_audited {
+    uint8_t job_id[ASSIST_ID_BYTES];
+    uint64_t call_conn;
+    uint32_t person;
+    uint8_t action;
+    uint8_t caller;
+    uint8_t outcome;
+    uint8_t reason;
+} assist_desk_blob_audited;
+
 _Static_assert(sizeof(assist_job_opened) == ASSIST_JOB_OPENED_BYTES, "assist.job_opened is 160 bytes");
 _Static_assert(sizeof(assist_job_claimed) == ASSIST_JOB_CLAIMED_BYTES, "assist.job_claimed is 40 bytes");
 _Static_assert(sizeof(assist_lease_expired) == ASSIST_LEASE_EXPIRED_BYTES, "assist.lease_expired is 56 bytes");
@@ -308,6 +352,9 @@ _Static_assert(sizeof(assist_desk_lease_minutes_set) == ASSIST_DESK_LEASE_MINUTE
 _Static_assert(sizeof(assist_lease_renewed) == ASSIST_LEASE_RENEWED_BYTES, "assist.lease_renewed is 40 bytes");
 _Static_assert(sizeof(assist_desk_audited) == ASSIST_DESK_AUDITED_BYTES, "assist.desk_audited is 32 bytes");
 _Static_assert(sizeof(assist_setup_audited) == ASSIST_SETUP_AUDITED_BYTES, "assist.setup_audited is 56 bytes");
+_Static_assert(sizeof(assist_manual_audited) == ASSIST_MANUAL_AUDITED_BYTES, "assist.manual_audited is 32 bytes");
+_Static_assert(sizeof(assist_desk_blob_audited) == ASSIST_DESK_BLOB_AUDITED_BYTES,
+               "assist.desk_blob_audited is 32 bytes");
 
 extern const ev_entry assist_job_opened_entry;
 extern const ev_entry assist_job_claimed_entry;
@@ -325,6 +372,8 @@ extern const ev_entry assist_desk_lease_minutes_set_entry;
 extern const ev_entry assist_lease_renewed_entry;
 extern const ev_entry assist_desk_audited_entry;
 extern const ev_entry assist_setup_audited_entry;
+extern const ev_entry assist_manual_audited_entry;
+extern const ev_entry assist_desk_blob_audited_entry;
 extern const declare_tool assist_desk_tool_rows[];
 extern const declare_action assist_desk_action_rows[];
 extern const declare_table assist_desk_tool_table;

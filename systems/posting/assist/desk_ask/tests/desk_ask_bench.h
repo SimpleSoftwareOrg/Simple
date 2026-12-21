@@ -80,6 +80,7 @@ bool desk_ask_bench_seed_job(const desk_ask_bench_job_spec *spec, uint8_t out_jo
                              uint8_t out_pub_id[ASSIST_ID_BYTES]);
 uint32_t desk_ask_bench_count(const desk_ask_bench *bench, uint16_t kind);
 bool desk_ask_bench_audit(const desk_ask_bench *bench, assist_desk_audited *out);
+bool desk_ask_bench_blob_audit(const desk_ask_bench *bench, assist_desk_blob_audited *out);
 bool desk_ask_bench_claimed(const desk_ask_bench *bench, assist_job_claimed *out);
 bool desk_ask_bench_reported(const desk_ask_bench *bench, assist_job_reported *out, unsigned char *tail,
                              uint32_t *tail_len);

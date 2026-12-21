@@ -129,10 +129,10 @@ static void t_no_blob_notice_of_any_system_is_bound(ctest_t *test) {
         CHECK_EQ_U64(test, inputs_of(system, &io_blob_stored_entry, true), 0);
         notices = (uint16_t)(notices + inputs_of(system, &io_blob_stored_entry, false));
     }
-    CHECK_EQ_U64(test, notices, 7);
+    CHECK_EQ_U64(test, notices, 8);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &io_blob_stored_entry, false), 3);
     CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &io_blob_stored_entry, false), 1);
-    CHECK_EQ_U64(test, inputs_of(CLUB_POSTING, &io_blob_stored_entry, false), 2);
+    CHECK_EQ_U64(test, inputs_of(CLUB_POSTING, &io_blob_stored_entry, false), 3);
 }
 
 static bool answered_through_https(uint16_t system, uint16_t reply) {

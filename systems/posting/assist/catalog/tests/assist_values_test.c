@@ -12,8 +12,8 @@ static unsigned char payload[PAYLOAD_CAP];
 
 static void t_kinds_and_scope_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_SCOPE, 4);
-    CHECK_EQ_U64(test, ASSIST_ENTRIES, 21);
-    CHECK_EQ_U64(test, ASSIST_LIBRARIES, 3);
+    CHECK_EQ_U64(test, ASSIST_ENTRIES, 26);
+    CHECK_EQ_U64(test, ASSIST_LIBRARIES, 4);
     CHECK_EQ_U64(test, ASSIST_JOB_OPENED, 16384);
     CHECK_EQ_U64(test, ASSIST_JOB_CLAIMED, 16385);
     CHECK_EQ_U64(test, ASSIST_LEASE_EXPIRED, 16386);
@@ -26,6 +26,16 @@ static void t_kinds_and_scope_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_MANUAL_ALERTED, 16393);
     CHECK_EQ_U64(test, ASSIST_CLOCK_TICK, 16394);
     CHECK_EQ_U64(test, ASSIST_CLOCK_WAKE, 16395);
+    CHECK_EQ_U64(test, ASSIST_IO_BLOB_PART, 16405);
+    CHECK_EQ_U64(test, ASSIST_IO_BLOB_CLOSE, 16406);
+    CHECK_EQ_U64(test, ASSIST_IO_BLOB_STORED, 16407);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_AUDITED, 16408);
+    CHECK_EQ_U64(test, ASSIST_DESK_BLOB_AUDITED, 16409);
+    CHECK_EQ_U64(test, ASSIST_DESK_TOOL_BLOB, 12);
+    CHECK_EQ_U64(test, ASSIST_DESK_BLOB_ACTION, 0);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_TOOL_FIRST, 8);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_TOOLS, 4);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_TOOL_LAST, 11);
 }
 
 static void t_results_and_stop_reasons_pinned(ctest_t *test) {
@@ -172,6 +182,32 @@ static void t_manual_entries_bounds(ctest_t *test) {
     CHECK(test, !fixed_valid(&assist_manual_alerted_entry, &alerted, sizeof alerted));
 }
 
+static void t_manual_audited_bounds(ctest_t *test) {
+    assist_manual_audited audit = {.call_conn = 5, .person = 2, .action = 4, .caller = 3, .outcome = 4, .reason = 15};
+    CHECK(test, fixed_valid(&assist_manual_audited_entry, &audit, sizeof audit));
+    audit.action = 5;
+    CHECK(test, !fixed_valid(&assist_manual_audited_entry, &audit, sizeof audit));
+    audit.action = 0;
+    audit.outcome = 0;
+    CHECK(test, !fixed_valid(&assist_manual_audited_entry, &audit, sizeof audit));
+    audit.outcome = 1;
+    audit.reason = 16;
+    CHECK(test, !fixed_valid(&assist_manual_audited_entry, &audit, sizeof audit));
+}
+
+static void t_desk_blob_audited_bounds(ctest_t *test) {
+    assist_desk_blob_audited audit = {.call_conn = 7, .person = 3, .action = 0, .caller = 2, .outcome = 1, .reason = 0};
+    CHECK(test, fixed_valid(&assist_desk_blob_audited_entry, &audit, sizeof audit));
+    audit.action = 1;
+    CHECK(test, !fixed_valid(&assist_desk_blob_audited_entry, &audit, sizeof audit));
+    audit.action = 0;
+    audit.outcome = 5;
+    CHECK(test, !fixed_valid(&assist_desk_blob_audited_entry, &audit, sizeof audit));
+    audit.outcome = 3;
+    audit.reason = 16;
+    CHECK(test, !fixed_valid(&assist_desk_blob_audited_entry, &audit, sizeof audit));
+}
+
 CTEST_SUITE("assist_values",
             {"kinds_and_scope_pinned", t_kinds_and_scope_pinned},
             {"results_and_stop_reasons_pinned", t_results_and_stop_reasons_pinned},
@@ -181,4 +217,6 @@ CTEST_SUITE("assist_values",
             {"job_reported_bounds", t_job_reported_bounds},
             {"expired_rejected_and_playbook_bounds", t_expired_rejected_and_playbook_bounds},
             {"manual_close_reasons_pinned", t_manual_close_reasons_pinned},
-            {"manual_entries_bounds", t_manual_entries_bounds})
+            {"manual_entries_bounds", t_manual_entries_bounds},
+            {"manual_audited_bounds", t_manual_audited_bounds},
+            {"desk_blob_audited_bounds", t_desk_blob_audited_bounds})

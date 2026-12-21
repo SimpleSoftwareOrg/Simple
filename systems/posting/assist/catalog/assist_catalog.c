@@ -1,12 +1,14 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 
 static const ev_catalog *const assist_libraries[] = {
     &clock_library,
     &call_library,
     &declare_library,
+    &io_library,
 };
 
 static const ev_entry *const assist_entries[] = {
@@ -31,6 +33,11 @@ static const ev_entry *const assist_entries[] = {
     &assist_lease_renewed_entry,
     &assist_desk_audited_entry,
     &assist_setup_audited_entry,
+    &io_blob_part_entry,
+    &io_blob_close_entry,
+    &io_blob_stored_entry,
+    &assist_manual_audited_entry,
+    &assist_desk_blob_audited_entry,
 };
 
 const ev_catalog assist_catalog = {

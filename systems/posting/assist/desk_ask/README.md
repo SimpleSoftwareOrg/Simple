@@ -19,6 +19,9 @@ Declaration rows live in `systems/posting/assist/catalog/assist_desk_table.c`.
 | 0 | `posting_desk_claim` | `desk_claim` | Claims the oldest due desk job or re-answers the job held by this desk. |
 | 1 | `posting_desk_report` | `desk_report` | Reports `live`, `failed`, `unknown`, or `stopped` with `lease_seq` and evidence hashes. |
 | 2 | `posting_desk_renew` | `desk_renew` | Extends the lease deadline of the job held by this desk. |
+| 12 | `posting_desk_blob` | `desk_blob` | Returns the approved text blob bytes of the leased job held by this desk. |
+
+Tools `3..7` belong to `assist.desk_setup` and tools `8..11` belong to `assist.manual_ask`; `desk_ask` ignores them.
 
 ## Caller gating (fail closed)
 
@@ -41,8 +44,28 @@ and no unknown or duplicate keys.
   `text_bytes` = byte length `0..8192`), never inline.
 - Report ack (including repeat with matching `job_id`, `lease_seq`, and `worker_id`): `{"status":"ok"}`.
 - Renew ack: `{"status":"ok","lease_end_utc":T}`.
-- Refusals (`is_error = 1`): `not_allowed`, `lease_lost`, `job_unknown`, `invalid_argument`, `bad_content`,
+- Blob fetch (`desk_blob`, args `job_id`, `lease_seq`, `hash`): returns the raw approved text bytes from
+  `posting.content` via `lib/view/rows` (`is_error = 0`, at most `8192` bytes, fitting `ROWS_TEXT_MAX = 32768`).
+  Any missing job, other worker's job, wrong `lease_seq`, image job, or hash mismatch returns `"not_found"`
+  (`is_error = 1`), byte-identical to a missing blob. An expired lease emits `assist.lease_expired` and returns
+  `"lease_lost"`.
+- Refusals (`is_error = 1`): `not_allowed`, `not_found`, `lease_lost`, `job_unknown`, `invalid_argument`, `bad_content`,
   `unavailable`.
+
+## Mismatches with `systems/desk/work/content_bind/README.md`
+
+1. **Transport and HTTP envelope:** `content_bind` sets `to_blob = 1` and expects `POST /mcp` to return HTTP 200
+   with the raw blob bytes as the HTTP response body (and raw HTTP `404` / `413` on missing or oversized blobs).
+   `apps/club` has only `POST /mcp` served by `mcpserve`, which always returns HTTP 200 with a JSON-RPC 2.0 envelope
+   wrapping tool text in `result.content[0].text`. It cannot emit raw binary HTTP bodies or HTTP 404/413 from a tool.
+2. **Text blob payload shape:** `content_bind` parses the fetched text blob as a 9-field JSON object (`title`,
+   `short_text`, `body_text`, `event_date`, `event_time`, `lineup`, `dress_code`, `ticket_note`, `event_url`)
+   restricted to 97 US-layout ASCII characters. `posting.content` stores one plain formatted string (max `8192`
+   bytes) and `desk_claim` returns `text_hash = sha256(content->text)`, so `desk_blob` returns those exact bytes.
+3. **Images:** `lib/drv/blobs` accepts arbitrary bytes up to `1048576` bytes (it does not refuse image bytes).
+   Images cannot be served here because `docs/posting/content.md` section 3 forbids image bytes in the club's
+   event log, state, and blob store, `calendar.event_images_set` stores only `order`, `variant`, and public
+   `https://` URLs with no hash or byte size, and `desk_claim` refuses jobs with `image_count > 0`.
 
 ## Field notes and mismatches with `desk_jobs` and `club_calls`
 
@@ -66,6 +89,8 @@ and no unknown or duplicate keys.
 Every completed call writes one `assist.desk_audited` event (32 B): `job_id` (or zero), `call_conn`, `person`,
 `action` (`0..3`), `caller` (`0..3`), `outcome` (`1..4`), and `reason` (`0..15`). No content, URL, or reason text
 is written to the audit record.
+Every completed `desk_blob` call writes one `assist.desk_blob_audited` event (32 B) with the same shape (`action = 0`)
+and no content.
 
 ## Limits and failure cases
 

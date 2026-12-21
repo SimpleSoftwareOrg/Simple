@@ -19,8 +19,8 @@ static bool desk_ask_content_approved(const posting_content_view *content, const
     return memcmp(content->post_id, job->post_id, ASSIST_ID_BYTES) == 0;
 }
 
-static const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
-                                            desk_ask_job_json *spec) {
+const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
+                                     desk_ask_job_json *spec) {
     posting_content_view *content = &run->scratch->content;
     uint8_t check_hash[EDITORIAL_HASH_BYTES];
     const char *text_ptr;

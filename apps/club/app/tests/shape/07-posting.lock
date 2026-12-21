@@ -2,7 +2,7 @@ system 7 posting
 catalog posting 0 rt 2
 catalog posting 1 posting.editorial 60
 catalog posting 2 posting.channels 26
-catalog posting 4 posting.assist 21
+catalog posting 4 posting.assist 26
 catalog posting 15 posting.foreign 13
 route posting posting.editorial 48 call.reply front front.mcp 26 call.reply
 route posting posting.editorial 49 declare.row front front.mcp 27 declare.row
@@ -40,3 +40,8 @@ declare posting 7 4 tool 4 posting_desk_caller_set
 declare posting 7 4 tool 5 posting_desk_site_set
 declare posting 7 4 tool 6 posting_desk_lease_set
 declare posting 7 4 tool 7 posting_playbook_set
+declare posting 7 4 tool 8 posting_manual_list
+declare posting 7 4 tool 9 posting_manual_pack
+declare posting 7 4 tool 10 posting_manual_posted
+declare posting 7 4 tool 11 posting_manual_skip
+declare posting 7 4 tool 12 posting_desk_blob

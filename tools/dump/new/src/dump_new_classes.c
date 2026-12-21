@@ -114,6 +114,8 @@ const dump_new_row dump_new_rows[] = {
     {"channels.gbp_calls", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/gbp:gbp_request_build_test"},
     {"assist.desk_jobs", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/assist/desk_jobs:desk_jobs_claim_test"},
     {"assist.manual", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/assist/manual:manual_open_test"},
+    {"assist.manual_ask", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
+     "//systems/posting/assist/manual_ask:manual_ask_access_test"},
     {"assist.desk_ask", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/assist/desk_ask:desk_ask_access_test"},
     {"assist.setup_owners", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/assist/desk_setup:desk_setup_access_test"},

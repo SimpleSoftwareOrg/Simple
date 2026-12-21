@@ -420,4 +420,8 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
      .driver = ROOT_DRIVER_BLOBS},
     {.system = CLUB_POSTING, .kind = EDITORIAL_IO_BLOB_CLOSE, .reply = EDITORIAL_IO_BLOB_STORED,
      .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_POSTING, .kind = ASSIST_IO_BLOB_PART, .reply = ASSIST_IO_BLOB_STORED,
+     .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_POSTING, .kind = ASSIST_IO_BLOB_CLOSE, .reply = ASSIST_IO_BLOB_STORED,
+     .driver = ROOT_DRIVER_BLOBS},
 };

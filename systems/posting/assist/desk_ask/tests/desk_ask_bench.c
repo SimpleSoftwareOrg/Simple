@@ -358,6 +358,14 @@ bool desk_ask_bench_audit(const desk_ask_bench *bench, assist_desk_audited *out)
     return true;
 }
 
+bool desk_ask_bench_blob_audit(const desk_ask_bench *bench, assist_desk_blob_audited *out) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!desk_ask_bench_first(bench, ASSIST_DESK_BLOB_AUDITED, &head, &payload) || head.len != sizeof *out) return false;
+    memcpy(out, payload, sizeof *out);
+    return true;
+}
+
 bool desk_ask_bench_claimed(const desk_ask_bench *bench, assist_job_claimed *out) {
     ev_head head;
     const unsigned char *payload = NULL;
