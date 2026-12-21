@@ -192,6 +192,12 @@ static void desk_pb_derive_readback(const playbook_t *book, const uint8_t digest
     out->has_readback = 1u;
 }
 
+static void desk_pb_mark_preview(const playbook_t *book, const playbook_step_t *src, work_step *dst) {
+    if (book->gate.step_seq < 2u || src->seq + 1u != book->gate.step_seq) return;
+    dst->flags |= WORK_STEP_FLAG_PREVIEW;
+    dst->question_code = book->preview.qid <= WORK_QID_MAX ? book->preview.qid : WORK_QID_PREVIEW_MATCHES;
+}
+
 static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *out,
                                    desk_ctl_parse_err *err) {
     memset(out->playbook_mods, 0, sizeof out->playbook_mods);
@@ -200,6 +206,7 @@ static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *o
         if (!desk_pb_convert_step(scratch, &scratch->steps[idx], target, err)) {
             return false;
         }
+        desk_pb_mark_preview(scratch, &scratch->steps[idx], &out->playbook_steps[idx]);
     }
     return true;
 }

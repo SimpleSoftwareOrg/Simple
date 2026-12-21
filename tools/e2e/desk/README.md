@@ -1,0 +1,95 @@
+# tools/e2e/desk: desk worker end-to-end scenario
+
+One end-to-end scenario of the desk application in the ordinary test stage. It uses no guest, no model and no
+network. It drives the real `desk_worker` composition (`apps/desk/root`) from a due job to its report, with the QMP
+monitor, the HTTPS club and the verifier scripted in-process, and with `simfs`, `simclock` and `simrng` as storage,
+clock and randomness. It never links `systems/posting`.
+
+## Layout
+
+| File | What it holds |
+|---|---|
+| `desk_scene.h` | public scene API, case ids, limits and caller-owned scene storage |
+| `src/scene_internal.h` | shared declarations of the scene kit |
+| `src/scene_state.c` | scene reset, settings, files, app start and restart |
+| `src/scene_monitor.c` | scripted screens and QMP monitor answers |
+| `src/scene_verifier.c` | scripted verifier, preview and read-back answers |
+| `src/scene_club.c` | scripted club replies, request recording and report parsing |
+| `src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
+| `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
+| `tests/desk_e2e_test.c` | the five named cases, club-form proof, determinism and pacing |
+| `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
+
+## Fixture
+
+The playbook is `apps/desk/root/tests/desk_test_site.pb`, embedded by `//apps/desk/root:desk_test_site`. The scene
+pins its SHA-256 literal:
+
+```
+723c704451013e835be8f2d513384e4db23b2304f73fba61111098ec8599b533
+```
+
+It has three text fields (`title`, `event_date`, `body_text`), a preview step before the submit gate, and a read-back
+step. The blob field object is:
+
+```
+{"title":"Show 1","body_text":"Doors 20:00","event_date":"2027-03-14"}
+```
+
+Its SHA-256 is `b743d653d31a6acc72225671de9b53c49789da99c96de657ebf76a46cb1e6e01`. The live read-back address is
+`https://form.test.example/p/41`; the report lease sequence is 21 and its lease end is 1800100000; the wall clock
+starts at 1800000000. The fixture also found and fixed a real loader defect: `desk_pb_convert_file` now marks the step
+immediately before the gate as `WORK_STEP_FLAG_PREVIEW` with the preview question id. The unit test
+`//apps/desk/root:desk_root_playbook_test` pins that conversion.
+
+## Scripted club forms
+
+The scripted club answers only the HTTP call shape the desk makes. It records each request body and returns a real
+JSON-RPC envelope whose text content is:
+
+- claim: `{"status":"job", ...}` with the playbook hash, lease sequence, lease end, field hash and field bytes;
+  later claims answer `{"status":"none"}`.
+- blob: the field object above in the envelope.
+- report: `{"status":"ok"}`.
+- renew: `{"status":"ok","lease_end_utc":1800100000}`.
+
+`desk_scene_build_renew_reply` is checked byte for byte by the `desk_e2e_scripted_club_forms_are_real_bytes` test.
+
+## Cases
+
+| Case | What it proves |
+|---|---|
+| `success` | claim, blob fetch, typing, preview, gate, submit and read-back end with one `live` report carrying the address; no field text is written to the event file |
+| `unexpected_screen` | a popup mid-run stops the run and the site, leaves the screen untouched, reports `stopped` with reason `screen`, and rests the site |
+| `landmark_failed` | a failed landmark before typing stops with `stopped`/`signin`, sends no input and stops the site |
+| `kill_after_submit` | an app restart between submit and report causes no second submit and one `unknown` report with `submitted=true` |
+| `prepare_only` | the run pauses at the gate with no submit, reports `stopped`/`gate`, and awaits a person |
+
+## Determinism and pacing
+
+For each of the five cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
+`data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
+run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
+seed without changing the outcome. The listing must contain `data/events.raw`.
+
+## Limits
+
+The scene holds all storage in caller-owned static memory; it allocates nothing and has no mutable file-scope state.
+The limits in `desk_scene.h` are: data 41,943,040 bytes (the event host push mark), blobs 1,048,576 bytes, shots
+262,144 bytes, 4 stat rows, 16 recorded club requests of 2048 body bytes and 256 auth bytes, 64 digest entries,
+4000 run turns, 96 settle turns and 100 ms per turn. The scripted screen images are 128 bytes each; their SHA-256
+hashes identify screens for the scripted verifier.
+
+## Proof
+
+`//tools/e2e/desk:desk_e2e_test` runs the eight tests (five named cases, scripted club bytes, same bytes each case,
+second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
+helpers.
+
+Wall time of `desk_e2e_test --seed 1` on the development machine (all eight tests, 171 assertions), measured over
+three runs with the built binaries:
+
+| Build | Runs | Median |
+|---|---|---|
+| `linux_release` | 1.747 s, 1.754 s, 1.722 s | 1.747 s |
+| `linux_san` | 2.652 s, 2.600 s, 2.814 s | 2.652 s |
