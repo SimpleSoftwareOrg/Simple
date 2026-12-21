@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posting_media",
@@ -24,5 +24,35 @@ c_library(
 c_test(
     name = "posting_media_test",
     srcs = ["tests/posting_media_test.c"],
+    deps = [":posting_media"],
+)
+
+c_test(
+    name = "pmedia_parse_test",
+    srcs = ["tests/pmedia_parse_test.c"],
+    deps = [":posting_media"],
+)
+
+c_test(
+    name = "pmedia_quota_test",
+    srcs = ["tests/pmedia_quota_test.c"],
+    deps = [":posting_media"],
+)
+
+c_test(
+    name = "pmedia_done_test",
+    srcs = ["tests/pmedia_done_test.c"],
+    deps = [":posting_media"],
+)
+
+c_test(
+    name = "pmedia_carousel_test",
+    srcs = ["tests/pmedia_carousel_test.c"],
+    deps = [":posting_media"],
+)
+
+c_fuzz(
+    name = "pmedia_fuzz",
+    srcs = ["tests/pmedia_fuzz.c"],
     deps = [":posting_media"],
 )

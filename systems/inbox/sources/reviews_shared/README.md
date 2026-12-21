@@ -16,3 +16,5 @@ review's `accounts/<account>/locations/<location>/reviews/<id>` name.
 - `reviews_shared.h` — public declarations and limits.
 - `src/reviews_shared.c` — segment check and name extraction.
 - `tests/reviews_shared_test.c` — boundary, prefix, account, location, and extraction tests.
+
+Tests: tests/reviews_shared_test.c, tests/rshared_edges_test.c; fuzz: tests/rshared_fuzz.c.
