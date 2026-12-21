@@ -145,7 +145,10 @@ local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
    `last_control_command`, `last_control_outcome`, and `last_control_reason` in status (clear also keeps
    `last_clear_site`, `last_clear_outcome`, and `last_clear_reason`). Clear refuses while locked or a run is
    active; rest, enable, and disable apply to one site without interrupting an active run or other sites.
-   Status shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`.
+   Status shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`. It also shows
+   `last_run_tokens_in` and `last_run_tokens_out` of the last finished run (`none` when no run finished),
+   `verifier_refusals_7d` for refusal stops observed in the last seven days, and `sites_truncated=true` when site
+   lines are cut at the `8192`-byte cap; a refusal stop shows `stop_reason=verifier_refused`.
 
 ## Limits and failure rules
 
@@ -155,7 +158,7 @@ local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
 - Playbooks may name only the 8 closed keys (`Enter`, `Tab`, `Shift+Tab`, `Escape`, `Backspace`, `ArrowDown`,
   `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
-  (heartbeat every `2000` ms).
+  (heartbeat every `2000` ms); site blocks that do not fit are omitted and marked `sites_truncated=true`.
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
   `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)

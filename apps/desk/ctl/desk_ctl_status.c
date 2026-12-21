@@ -7,14 +7,20 @@
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/run/run.h"
 
-static void desk_st_put_kv(core_buf_t *out, const char *key, const char *val) {
+enum {
+    DESK_ST_BODY_MAX = DESK_CTL_STATUS_BUF_MAX - 41,
+    DESK_ST_TRUNCATED_RESERVE = 24,
+    DESK_ST_FACTS_RESERVE = 128
+};
+
+void desk_ctl_status_put_kv(core_buf_t *out, const char *key, const char *val) {
     core_buf_put_str(out, core_str_from_cstr(key));
     core_buf_put_char(out, '=');
     core_buf_put_str(out, core_str_from_cstr(val));
     core_buf_put_char(out, '\n');
 }
 
-static void desk_st_put_u64(core_buf_t *out, const char *key, uint64_t val) {
+void desk_ctl_status_put_u64(core_buf_t *out, const char *key, uint64_t val) {
     core_buf_put_str(out, core_str_from_cstr(key));
     core_buf_put_char(out, '=');
     core_buf_put_u64(out, val);
@@ -42,12 +48,13 @@ static const char *desk_st_lock_reason_name(uint8_t reason) {
     return reason < 9u ? names[reason] : "unknown";
 }
 
-static const char *desk_st_stop_reason_name(uint8_t reason) {
-    static const char *const names[10] = {
+const char *desk_ctl_status_stop_reason_name(uint8_t reason) {
+    static const char *const names[11] = {
         "none", "landmark_failed", "unexpected_screen", "preview_differs", "cap_reached",
         "person_at_console", "verifier_unavailable", "submit_gate_closed", "monitor_down", "vm_gone",
+        "verifier_refused",
     };
-    return reason < 10u ? names[reason] : "unknown";
+    return (size_t)reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
 }
 
 static const char *desk_st_job_phase_name(const run_state *run) {
@@ -78,17 +85,17 @@ static void desk_st_put_job(core_buf_t *out, const club_calls_state *club, const
         char hex[33];
         desk_ctl_hex_lower(club->active_job.job_id, WORK_CLUB_ID_BYTES, hex);
         hex[32] = '\0';
-        desk_st_put_kv(out, "job", hex);
+        desk_ctl_status_put_kv(out, "job", hex);
     } else if (run != NULL && run_is_active(run)) {
         char hex[33];
         desk_ctl_hex_lower(run->active_job_id, WORK_JOB_ID_BYTES, hex);
         hex[32] = '\0';
-        desk_st_put_kv(out, "job", hex);
+        desk_ctl_status_put_kv(out, "job", hex);
     } else {
-        desk_st_put_kv(out, "job", "none");
+        desk_ctl_status_put_kv(out, "job", "none");
     }
-    desk_st_put_u64(out, "job_step", run != NULL && run_is_active(run) ? run_current_step(run) : 0u);
-    desk_st_put_kv(out, "job_phase", desk_st_job_phase_name(run));
+    desk_ctl_status_put_u64(out, "job_step", run != NULL && run_is_active(run) ? run_current_step(run) : 0u);
+    desk_ctl_status_put_kv(out, "job_phase", desk_st_job_phase_name(run));
 }
 
 static void desk_st_put_site_prefix(core_buf_t *out, core_str_t name, const char *field) {
@@ -188,7 +195,8 @@ static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
     desk_st_put_site_rest(out, req->name, &info);
     desk_st_put_site_str(out, req->name, "stopped", open_item != NULL ? "true" : "false");
     desk_st_put_site_str(out, req->name, "stop_reason",
-                         open_item != NULL ? desk_st_stop_reason_name(open_item->stop_reason) : "none");
+                         open_item != NULL ? desk_ctl_status_stop_reason_name(open_item->stop_reason)
+                                           : "none");
     desk_st_put_site_u64(out, req->name, "stop_since_utc", desk_st_open_since(open_item));
     desk_st_put_site_str(out, req->name, "evidence_hash",
                          open_item != NULL ? desk_st_find_evidence_hex(app, ctl, open_item->run_id, hex_buf)
@@ -214,37 +222,82 @@ static bool desk_st_site_listed(const desk_ctl_parsed *cfg, uint16_t site_id) {
     return false;
 }
 
-static void desk_st_put_unlisted_site(const desk_app *app, desk_ctl_state *ctl,
+static bool desk_st_site_fits(const core_buf_t *out, size_t block_len) {
+    size_t used = core_buf_len(out);
+    size_t limit = DESK_ST_BODY_MAX - DESK_ST_TRUNCATED_RESERVE - DESK_ST_FACTS_RESERVE;
+    if (used > limit) return false;
+    return block_len <= limit - used;
+}
+
+static bool desk_st_append_site(const desk_app *app, desk_ctl_state *ctl,
+                                const desk_st_site_req *req, core_buf_t *out) {
+    core_buf_t site_buf;
+    if (!core_buf_init(&site_buf, ctl->status_site_buf, sizeof ctl->status_site_buf)) return false;
+    desk_st_put_one_site(app, ctl, req, &site_buf);
+    if (core_buf_overflow(&site_buf)) return false;
+    if (!desk_st_site_fits(out, core_buf_len(&site_buf))) return false;
+    core_buf_put_str(out, core_buf_str(&site_buf));
+    return !core_buf_overflow(out);
+}
+
+static bool desk_st_put_unlisted_site(const desk_app *app, desk_ctl_state *ctl,
                                       const desk_st_site_req *base, core_buf_t *out) {
     char fallback[24];
     core_buf_t fbuf;
     desk_st_site_req req = *base;
-    if (base->site_id == 0u || desk_st_site_listed(&ctl->active_settings, base->site_id)) return;
+    if (base->site_id == 0u || desk_st_site_listed(&ctl->active_settings, base->site_id)) return true;
     (void)core_buf_init(&fbuf, fallback, sizeof fallback);
     core_buf_put_str(&fbuf, core_str_from_cstr("site_"));
     core_buf_put_u64(&fbuf, base->site_id);
     req.name = core_buf_str(&fbuf);
-    desk_st_put_one_site(app, ctl, &req, out);
+    return desk_st_append_site(app, ctl, &req, out);
+}
+
+typedef struct desk_st_site_ctx {
+    const desk_app *app;
+    desk_ctl_state *ctl;
+    core_buf_t *out;
+    uint32_t open_count;
+    int64_t now_us;
+} desk_st_site_ctx;
+
+static bool desk_st_put_listed_sites(const desk_st_site_ctx *ctx) {
+    for (uint32_t idx = 0u; idx < ctx->ctl->active_settings.site_count; idx++) {
+        const desk_ctl_site_map *map = &ctx->ctl->active_settings.sites[idx];
+        desk_st_site_req req = {.name = {map->name, map->name_len}, .site_id = map->site_id,
+                                .open_count = ctx->open_count, .now_us = ctx->now_us};
+        if (!desk_st_append_site(ctx->app, ctx->ctl, &req, ctx->out)) return false;
+    }
+    return true;
+}
+
+static bool desk_st_put_unlisted_sites(const desk_st_site_ctx *ctx) {
+    const site_rest_state *srest = desk_app_selector_state(ctx->app, ctx->app->sel_site_rest, NULL);
+    if (srest == NULL) return true;
+    for (uint32_t idx = 0u; idx < SITE_REST_MAX_SITES; idx++) {
+        uint32_t raw_id = (uint32_t)srest->sites[idx].site_key[0] |
+                          ((uint32_t)srest->sites[idx].site_key[1] << 8u);
+        desk_st_site_req base = {.site_id = desk_ctl_u16_from_u32(raw_id),
+                                 .open_count = ctx->open_count, .now_us = ctx->now_us};
+        if (srest->sites[idx].used != 0u &&
+            !desk_st_put_unlisted_site(ctx->app, ctx->ctl, &base, ctx->out)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static void desk_st_put_sites(const desk_app *app, desk_ctl_state *ctl,
                               int64_t now_us, core_buf_t *out) {
     const site_rest_state *srest = desk_app_selector_state(app, app->sel_site_rest, NULL);
-    uint32_t open_count = srest != NULL ? site_rest_list_open(srest, ctl->open_items, SITE_REST_MAX_ITEMS) : 0u;
-    for (uint32_t idx = 0u; idx < ctl->active_settings.site_count; idx++) {
-        const desk_ctl_site_map *map = &ctl->active_settings.sites[idx];
-        desk_st_site_req req = {.name = {map->name, map->name_len}, .site_id = map->site_id,
-                                .open_count = open_count, .now_us = now_us};
-        desk_st_put_one_site(app, ctl, &req, out);
-    }
-    if (srest == NULL) return;
-    for (uint32_t idx = 0u; idx < SITE_REST_MAX_SITES; idx++) {
-        uint32_t raw_id = (uint32_t)srest->sites[idx].site_key[0] |
-                          ((uint32_t)srest->sites[idx].site_key[1] << 8u);
-        desk_st_site_req base = {.site_id = desk_ctl_u16_from_u32(raw_id),
-                                 .open_count = open_count, .now_us = now_us};
-        if (srest->sites[idx].used != 0u) desk_st_put_unlisted_site(app, ctl, &base, out);
-    }
+    desk_st_site_ctx ctx = {.app = app, .ctl = ctl, .out = out,
+                            .open_count = srest != NULL
+                                              ? site_rest_list_open(srest, ctl->open_items, SITE_REST_MAX_ITEMS)
+                                              : 0u,
+                            .now_us = now_us};
+    bool complete = desk_st_put_listed_sites(&ctx);
+    if (complete) complete = desk_st_put_unlisted_sites(&ctx);
+    if (!complete) desk_ctl_status_put_kv(out, "sites_truncated", "true");
 }
 
 static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, core_buf_t *out) {
@@ -253,42 +306,51 @@ static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, c
     const club_calls_state *club = desk_app_selector_state(app, app->sel_club_calls, NULL);
     bool locked = con == NULL || !console_lock_work_allowed(con);
     int64_t since_us = con == NULL ? 0 : console_lock_last_change_time(con);
-    desk_st_put_kv(out, "console_locked", locked ? "true" : "false");
-    desk_st_put_kv(out, "console_lock_reason", desk_st_lock_reason_name(console_lock_reason(con)));
+    desk_ctl_status_put_kv(out, "console_locked", locked ? "true" : "false");
+    desk_ctl_status_put_kv(out, "console_lock_reason", desk_st_lock_reason_name(console_lock_reason(con)));
     desk_st_put_i64(out, "console_lock_since_utc", since_us > 0 ? since_us / INT64_C(1000000) : 0);
-    desk_st_put_kv(out, "monitor", run != NULL && !run_monitor_is_down(run) ? "up" : "down");
-    desk_st_put_u64(out, "input_events_since_lock", ctl->obs.input_since_lock);
-    desk_st_put_u64(out, "capture_events_since_lock", ctl->obs.capture_since_lock);
+    desk_ctl_status_put_kv(out, "monitor", run != NULL && !run_monitor_is_down(run) ? "up" : "down");
+    desk_ctl_status_put_u64(out, "input_events_since_lock", ctl->obs.input_since_lock);
+    desk_ctl_status_put_u64(out, "capture_events_since_lock", ctl->obs.capture_since_lock);
     desk_st_put_job(out, club, run);
 }
 
 static void desk_st_put_last_control(const desk_ctl_state *ctl, core_buf_t *out) {
-    desk_st_put_kv(out, "last_control_site",
+    desk_ctl_status_put_kv(out, "last_control_site",
                    ctl->last_control_site[0] != '\0' ? ctl->last_control_site : "none");
-    desk_st_put_kv(out, "last_control_command",
+    desk_ctl_status_put_kv(out, "last_control_command",
                    ctl->last_control_command[0] != '\0' ? ctl->last_control_command : "none");
-    desk_st_put_kv(out, "last_control_outcome",
+    desk_ctl_status_put_kv(out, "last_control_outcome",
                    ctl->last_control_outcome[0] != '\0' ? ctl->last_control_outcome : "none");
-    desk_st_put_kv(out, "last_control_reason",
+    desk_ctl_status_put_kv(out, "last_control_reason",
                    ctl->last_control_reason[0] != '\0' ? ctl->last_control_reason : "none");
 }
 
 static void desk_st_put_outcomes(const desk_ctl_state *ctl, core_buf_t *out) {
     desk_st_put_i64(out, "last_claim_utc", ctl->obs.last_claim_utc);
-    desk_st_put_kv(out, "last_claim_outcome", desk_st_claim_outcome_name(ctl->obs.last_claim_outcome));
+    desk_ctl_status_put_kv(out, "last_claim_outcome", desk_st_claim_outcome_name(ctl->obs.last_claim_outcome));
     desk_st_put_i64(out, "last_report_utc", ctl->obs.last_report_utc);
-    desk_st_put_kv(out, "last_report_outcome", desk_st_report_outcome_name(ctl->obs.last_report_outcome));
-    desk_st_put_u64(out, "settings_errors", ctl->settings_errors);
-    desk_st_put_u64(out, "settings_error_line", ctl->settings_error_line);
-    desk_st_put_kv(out, "settings_error_reason",
+    desk_ctl_status_put_kv(out, "last_report_outcome", desk_st_report_outcome_name(ctl->obs.last_report_outcome));
+    desk_ctl_status_put_u64(out, "settings_errors", ctl->settings_errors);
+    desk_ctl_status_put_u64(out, "settings_error_line", ctl->settings_error_line);
+    desk_ctl_status_put_kv(out, "settings_error_reason",
                    ctl->settings_error_reason[0] != '\0' ? ctl->settings_error_reason : "none");
-    desk_st_put_u64(out, "spool_ignored", ctl->spool_ignored);
-    desk_st_put_kv(out, "last_clear_site", ctl->last_clear_site[0] != '\0' ? ctl->last_clear_site : "none");
-    desk_st_put_kv(out, "last_clear_outcome",
+    desk_ctl_status_put_u64(out, "spool_ignored", ctl->spool_ignored);
+    desk_ctl_status_put_kv(out, "last_clear_site", ctl->last_clear_site[0] != '\0' ? ctl->last_clear_site : "none");
+    desk_ctl_status_put_kv(out, "last_clear_outcome",
                    ctl->last_clear_outcome[0] != '\0' ? ctl->last_clear_outcome : "none");
-    desk_st_put_kv(out, "last_clear_reason",
+    desk_ctl_status_put_kv(out, "last_clear_reason",
                    ctl->last_clear_reason[0] != '\0' ? ctl->last_clear_reason : "none");
     desk_st_put_last_control(ctl, out);
+}
+
+static const evidence_state *desk_st_evidence(const desk_app *app) {
+    uint32_t bytes = 0u;
+    const evidence_state *evi;
+    if (app == NULL) return NULL;
+    evi = desk_app_selector_state(app, app->sel_evidence, &bytes);
+    if (evi == NULL || bytes != sizeof *evi) return NULL;
+    return evi;
 }
 
 static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
@@ -299,6 +361,7 @@ static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
     desk_st_put_header(app, ctl, out);
     desk_st_put_outcomes(ctl, out);
     desk_st_put_sites(app, ctl, now_us, out);
+    desk_ctl_status_put_facts(desk_st_evidence(app), ctl, now_utc_s, out);
 }
 
 bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,

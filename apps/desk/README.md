@@ -155,6 +155,10 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   append `work.site_rested` or `work.site_enabled_set` for one site.
 - The status file shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`, plus
   `last_control_site`, `last_control_command`, `last_control_outcome`, and `last_control_reason`.
+- The status file also shows `last_run_tokens_in` and `last_run_tokens_out` of the last finished run from
+  `evidence` (`none` when no run finished), `verifier_refusals_7d` counting refusal stops observed since the
+  worker started, in the last seven days (at most `256` saved timestamps), and `sites_truncated=true` when site lines exceed the `8192`-byte
+  cap; the status stop reason `verifier_refused` names a refusal stop.
 
 See [root/README.md](root/README.md) for step-by-step operation.
 

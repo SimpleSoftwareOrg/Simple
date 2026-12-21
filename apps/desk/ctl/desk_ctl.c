@@ -68,6 +68,18 @@ static void desk_ctl_note_report(desk_ctl_state *ctl, const evhost_delivery *del
     }
 }
 
+static void desk_ctl_note_refusal(desk_ctl_state *ctl, const evhost_delivery *delivery) {
+    work_run_ended ended;
+    if (delivery->head.kind != WORK_RUN_ENDED || delivery->head.len != sizeof ended ||
+        delivery->payload == NULL) {
+        return;
+    }
+    memcpy(&ended, delivery->payload, sizeof ended);
+    if (ended.stop_reason == WORK_STOP_VERIFIER_REFUSED) {
+        desk_ctl_status_note_refusal(&ctl->obs, delivery->head.time_us);
+    }
+}
+
 static void desk_ctl_note_drv_activity(desk_ctl_state *ctl, uint16_t kind) {
     if (ctl->obs.was_locked == 0u) return;
     if (kind == GUEST_DRIVER_POINTER_MOVE || kind == GUEST_DRIVER_BUTTON || kind == GUEST_DRIVER_KEY) {
@@ -120,6 +132,7 @@ static void desk_ctl_note_work_event(desk_ctl_state *ctl, const evhost_delivery 
     } else if (!desk_ctl_note_clear_event(ctl, delivery) && desk_ctl_status_kind(kind)) {
         ctl->status_dirty = 1u;
     }
+    desk_ctl_note_refusal(ctl, delivery);
 }
 
 void desk_ctl_observe(void *context, const evhost_delivery *delivery) {
