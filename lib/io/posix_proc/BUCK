@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posix_proc",
+    srcs = glob(["src/*.c"]) + glob(["os/*.c"]),
+    headers = ["posix_proc.h"] + glob(["src/*.h"]),
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":posix_proc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "start_test",
+    srcs = ["tests/kit.c", "tests/start_test.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_test(
+    name = "child_test",
+    srcs = ["tests/child_test.c", "tests/kit.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_test(
+    name = "io_test",
+    srcs = ["tests/io_test.c", "tests/kit.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_test(
+    name = "exit_test",
+    srcs = ["tests/exit_test.c", "tests/kit.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_test(
+    name = "kill_test",
+    srcs = ["tests/kill_test.c", "tests/kit.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_test(
+    name = "real_test",
+    srcs = ["tests/real_test.c"],
+    deps = [":posix_proc"],
+)
+
+c_test(
+    name = "limits_real_test",
+    srcs = ["tests/limits_real_test.c"],
+    deps = [":posix_proc"],
+)
