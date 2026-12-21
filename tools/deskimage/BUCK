@@ -87,6 +87,15 @@ c_test(
     deps = _DESKIMAGE_TEST_DEPS,
 )
 
+c_test(
+    name = "deskimage_delta_test",
+    srcs = [
+        "tests/deskimage_assert.c",
+        "tests/deskimage_delta_test.c",
+    ],
+    deps = _DESKIMAGE_TEST_DEPS,
+)
+
 c_fuzz(
     name = "deskimage_playbook_fuzz",
     srcs = ["tests/deskimage_playbook_fuzz.c"],

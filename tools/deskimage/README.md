@@ -31,6 +31,8 @@ lines, contain only printable ASCII (`0x20..0x7e`), have lines of `1..160` bytes
 order: header, `1..8` hosts, `1..8` preconds, landmark, `1..64` controls, `1..64` screens with `1..3` checks each,
 `1..64` steps, preview, gate, `1..4` readbacks. The same closed sets and bounds as `docs/posting/playbooks.md`
 section 1 apply to names, rects, hashes, crop references, labels, qids, steps, fields and keys.
+A crop check or crop reference may carry a decimal `delta` of `0..255` with the same digit and leading-zero
+rules as `tol` (absent means `0`); it is not a network fact and never changes the output.
 
 Hostnames are lowercase DNS names of `4..128` bytes, labels of `1..63` bytes, at least one dot, no leading or
 trailing hyphen, no wildcard, scheme, port, path, whitespace or IP literal (decimal, octal-like, hexadecimal or
