@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "httpresp",
@@ -46,3 +46,7 @@ c_test(name = "survivor_chars_test", srcs = ["tests/survivor_chars_test.c"], dep
 c_test(name = "survivor_edges_test", srcs = ["tests/survivor_edges_test.c"], deps = [":httpresp", "//lib/fmt/url:url", "//lib/fmt/httpreq:httpreq", "//lib/base/core:core"])
 
 c_test(name = "survivor_head_test", srcs = ["tests/survivor_head_test.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_fuzz(name = "httpresp_whole_fuzz", srcs = ["tests/httpresp_whole_fuzz.c"], deps = [":httpresp", "//lib/base/core:core"])
+
+c_fuzz(name = "httpresp_split_fuzz", srcs = ["tests/httpresp_split_fuzz.c"], deps = [":httpresp", "//lib/base/core:core"])
