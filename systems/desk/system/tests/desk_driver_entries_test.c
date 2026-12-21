@@ -28,8 +28,8 @@ static void desk_driver_entries_check_outlet(ctest_t *test, uint16_t kind, const
 }
 
 static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
-    CHECK_EQ_U64(test, desk_system.input_count, 67);
-    CHECK_EQ_U64(test, desk_system.outlet_count, 63);
+    CHECK_EQ_U64(test, desk_system.input_count, 68);
+    CHECK_EQ_U64(test, desk_system.outlet_count, 64);
     CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     desk_driver_entries_check_outlet(test, GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry);
@@ -45,6 +45,10 @@ static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
     desk_driver_entries_check_outlet(test, GUEST_CONSOLELOCK_PROBE, &consolelock_probe_entry);
     desk_driver_entries_check_pair(test, GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry);
     desk_driver_entries_check_pair(test, GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry);
+    CHECK(test, desk_driver_entries_input(desk_system.inputs, desk_system.input_count,
+                                         WORK_OUTCALL_ANSWERED_BLOBS) == &outcall_answered_blobs_entry);
+    CHECK(test, desk_driver_entries_input(desk_system.outlets, desk_system.outlet_count,
+                                         WORK_OUTCALL_REQUEST_BLOBS) == &outcall_request_blobs_entry);
     CHECK(test, desk_sys_kit_open(&driver_entries_kit));
 }
 

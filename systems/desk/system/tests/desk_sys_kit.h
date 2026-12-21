@@ -25,6 +25,7 @@
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
+#include "systems/desk/work/verify_client/verify_client.h"
 
 enum {
     DESK_KIT_KINDS = 256,
@@ -248,6 +249,7 @@ const landmark_check_state *desk_sys_kit_landmark_check(const desk_sys_kit *kit)
 const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit);
 const club_calls_state *desk_sys_kit_club_calls(const desk_sys_kit *kit);
 const content_bind_state *desk_sys_kit_content_bind(const desk_sys_kit *kit);
+const verify_client_state *desk_sys_kit_verify_client(const desk_sys_kit *kit);
 const outcall_calls *desk_sys_kit_outcall(const desk_sys_kit *kit);
 
 #endif

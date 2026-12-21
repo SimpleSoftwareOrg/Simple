@@ -1,0 +1,214 @@
+#include <string.h>
+
+#include "lib/fmt/sha256/sha256.h"
+#include "systems/desk/work/verify_client/tests/verify_client_bench.h"
+
+static const ev_bind verify_client_bench_outcall_binds[] = {
+    {0, WORK_OUTCALL_WANT},
+    {1, WORK_OUTCALL_GO},
+    {2, WORK_OUTCALL_RESULT},
+    {3, WORK_OUTCALL_DONE},
+    {4, WORK_CLOCK_TICK},
+    {5, WORK_IO_BLOB_STORED},
+    {6, WORK_CLOCK_WAKE},
+};
+
+static const ev_kind_ref verify_client_bench_inputs[] = {
+    {WORK_VERIFY_ASKED, &work_verify_asked_entry},
+    {WORK_PREVIEW_ASKED, &work_preview_asked_entry},
+    {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
+    {WORK_CLOCK_TICK, &clock_tick_entry},
+    {WORK_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
+};
+
+static const unsigned char *verify_client_bench_blob_lookup(void *context, const unsigned char *hash,
+                                                            uint32_t *bytes) {
+    verify_client_bench *bench = context;
+    if (bench == NULL || hash == NULL || bytes == NULL) return NULL;
+    for (uint32_t index = 0u; index < VERIFY_CLIENT_BENCH_BLOB_SLOTS; index++) {
+        const verify_client_bench_blob *blob = &bench->blobs[index];
+        if (blob->used == 0u || memcmp(blob->hash, hash, WORK_HASH_BYTES) != 0) continue;
+        *bytes = blob->bytes;
+        return blob->data;
+    }
+    *bytes = 0u;
+    return NULL;
+}
+
+static void verify_client_bench_set_instances(verify_client_bench *bench, const verify_client_codec *codec) {
+    bench->client_initial.codec = codec;
+    bench->outcall_initial.blobs.system = VERIFY_CLIENT_BENCH_SYSTEM;
+    bench->instances[0] = (ev_instance){.module = &verify_client_module, .state = &bench->client_state,
+                                        .initial = &bench->client_initial, .state_bytes = sizeof bench->client_state};
+    bench->instances[1] = (ev_instance){.module = &outcall_module, .state = &bench->outcall_state,
+                                        .initial = &bench->outcall_initial, .state_bytes = sizeof bench->outcall_state,
+                                        .binds = verify_client_bench_outcall_binds,
+                                        .bind_count = sizeof verify_client_bench_outcall_binds /
+                                                      sizeof verify_client_bench_outcall_binds[0]};
+    bench->subsystem = (ev_subsystem){.name = "work", .catalog = &work_catalog, .instances = bench->instances,
+                                      .instance_count = 2u};
+}
+
+static evtest_config verify_client_bench_config_of(verify_client_bench *bench) {
+    return (evtest_config){.system_name = "desk", .subsystem = &bench->subsystem, .module = "work.verify_client",
+                           .area = bench->area, .area_bytes = sizeof bench->area,
+                           .scratch = bench->scratch, .scratch_bytes = sizeof bench->scratch,
+                           .system_number = VERIFY_CLIENT_BENCH_SYSTEM};
+}
+
+static evtest_kit_config verify_client_bench_extra_of(verify_client_bench *bench) {
+    return (evtest_kit_config){.journal = bench->journal, .journal_bytes = sizeof bench->journal,
+                               .step_bytes = VERIFY_CLIENT_BENCH_STEP_BYTES, .inputs = verify_client_bench_inputs,
+                               .input_count = sizeof verify_client_bench_inputs / sizeof verify_client_bench_inputs[0],
+                               .blobs = verify_client_bench_blob_lookup, .blob_context = bench};
+}
+
+bool verify_client_bench_open(verify_client_bench *bench, const verify_client_codec *codec) {
+    evtest_config config;
+    evtest_kit_config extra;
+    memset(bench, 0, sizeof *bench);
+    bench->time_us = INT64_C(1700000000000000);
+    verify_client_bench_set_instances(bench, codec);
+    config = verify_client_bench_config_of(bench);
+    extra = verify_client_bench_extra_of(bench);
+    return evtest_kit_open(&bench->kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool verify_client_bench_step(verify_client_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench->time_us, .stored = true};
+    return evtest_kit_step(&bench->kit, &event) == EVTEST_OK;
+}
+
+void verify_client_bench_fill(uint8_t *dest, uint32_t count, uint8_t seed) {
+    for (uint32_t index = 0u; index < count; index++) {
+        uint32_t value = ((uint32_t)seed + index) & 0xFFu;
+        memcpy(&dest[index], &value, 1u);
+    }
+}
+
+void verify_client_bench_add_blob(verify_client_bench *bench, const void *data, uint32_t len,
+                                  uint8_t out_hash[WORK_HASH_BYTES]) {
+    uint8_t digest[WORK_HASH_BYTES];
+    if (len > VERIFY_CLIENT_BENCH_BLOB_BYTES || !sha256_of(data, len, digest)) return;
+    for (uint32_t index = 0u; index < VERIFY_CLIENT_BENCH_BLOB_SLOTS; index++) {
+        verify_client_bench_blob *blob = &bench->blobs[index];
+        if (blob->used != 0u && memcmp(blob->hash, digest, WORK_HASH_BYTES) != 0) continue;
+        blob->used = 1u;
+        blob->bytes = len;
+        memcpy(blob->hash, digest, WORK_HASH_BYTES);
+        if (len > 0u) memcpy(blob->data, data, len);
+        memcpy(out_hash, digest, WORK_HASH_BYTES);
+        return;
+    }
+}
+
+bool verify_client_bench_ask(verify_client_bench *bench, const verify_client_bench_ask_spec *spec) {
+    work_verify_asked event = {0};
+    memcpy(event.frame_hash, spec->frame_hash, WORK_HASH_BYTES);
+    event.run_id = spec->run_id;
+    event.step_index = spec->step_index;
+    event.question_code = spec->question_code;
+    return verify_client_bench_step(bench, WORK_VERIFY_ASKED, &event, sizeof event);
+}
+
+bool verify_client_bench_preview(verify_client_bench *bench, const verify_client_bench_ask_spec *spec) {
+    work_preview_asked event = {0};
+    memcpy(event.frame_hash, spec->frame_hash, WORK_HASH_BYTES);
+    memcpy(event.field_hash, spec->field_hash, WORK_HASH_BYTES);
+    event.run_id = spec->run_id;
+    event.step_index = spec->step_index;
+    event.question_code = spec->question_code;
+    event.field_code = spec->field_code;
+    return verify_client_bench_step(bench, WORK_PREVIEW_ASKED, &event, sizeof event);
+}
+
+bool verify_client_bench_timeout_set(verify_client_bench *bench, uint32_t timeout_ticks) {
+    work_verify_timeout_set event = {.timeout_ticks = timeout_ticks};
+    return verify_client_bench_step(bench, WORK_VERIFY_TIMEOUT_SET, &event, sizeof event);
+}
+
+bool verify_client_bench_tick(verify_client_bench *bench, uint32_t missed) {
+    clock_tick event = {.missed = missed};
+    bench->time_us += (int64_t)(1u + missed) * INT64_C(1000000);
+    return verify_client_bench_step(bench, WORK_CLOCK_TICK, &event, sizeof event);
+}
+
+bool verify_client_bench_answered(verify_client_bench *bench, const verify_client_bench_answer_spec *spec) {
+    outcall_answered_blobs event = {.go_seq = spec->go_seq, .status = spec->status, .outcome = spec->outcome,
+                                    .in_blob = spec->in_blob ? 1u : 0u, .exchanged = spec->exchanged};
+    uint32_t body_len = spec->body_len;
+    if (body_len > VERIFY_CLIENT_BENCH_BLOB_BYTES || (spec->body == NULL && body_len > 0u)) return false;
+    if (spec->in_blob) {
+        verify_client_bench_add_blob(bench, spec->body, body_len, event.blob_hash);
+        return verify_client_bench_step(bench, WORK_OUTCALL_ANSWERED_BLOBS, &event, sizeof event);
+    }
+    if ((size_t)OUTCALL_ANSWERED_BLOBS_BYTES + body_len > sizeof bench->answer) return false;
+    event.body_bytes = body_len;
+    memcpy(bench->answer, &event, OUTCALL_ANSWERED_BLOBS_BYTES);
+    if (body_len > 0u) memcpy(bench->answer + OUTCALL_ANSWERED_BLOBS_BYTES, spec->body, body_len);
+    return verify_client_bench_step(bench, WORK_OUTCALL_ANSWERED_BLOBS, bench->answer,
+                                    OUTCALL_ANSWERED_BLOBS_BYTES + body_len);
+}
+
+bool verify_client_bench_restart(verify_client_bench *bench, uint64_t starts) {
+    if (evtest_kit_refold(&bench->kit) != EVTEST_OK) return false;
+    return evtest_kit_start(&bench->kit, starts, bench->time_us) == EVTEST_OK;
+}
+
+const verify_client_state *verify_client_bench_state(const verify_client_bench *bench) {
+    uint32_t bytes = 0u;
+    const verify_client_state *ptr = evtest_state(&bench->kit.bench, "work.verify_client", &bytes);
+    if (ptr == NULL || bytes != sizeof *ptr) return NULL;
+    return ptr;
+}
+
+uint32_t verify_client_bench_output_count(const verify_client_bench *bench) {
+    return evtest_output_count(&bench->kit.bench);
+}
+
+bool verify_client_bench_output(const verify_client_bench *bench, uint32_t index, ev_head *head,
+                                const unsigned char **payload) {
+    return evtest_output(&bench->kit.bench, index, head, payload);
+}
+
+uint32_t verify_client_bench_count_kind(const verify_client_bench *bench, uint16_t kind) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    uint32_t matches = 0u;
+    for (uint32_t index = 0u; index < count; index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench->kit.bench, index, &head, &payload)) break;
+        if (head.kind == kind) matches += 1u;
+    }
+    return matches;
+}
+
+bool verify_client_bench_find_last(const verify_client_bench *bench, uint16_t kind, ev_head *head,
+                                   const unsigned char **payload) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    for (uint32_t index = count; index > 0u; index--) {
+        ev_head item;
+        const unsigned char *ptr = NULL;
+        if (!evtest_output(&bench->kit.bench, index - 1u, &item, &ptr)) return false;
+        if (item.kind != kind) continue;
+        if (head != NULL) *head = item;
+        if (payload != NULL) *payload = ptr;
+        return true;
+    }
+    return false;
+}
+
+bool verify_client_bench_outputs_contain(const verify_client_bench *bench, const void *needle, size_t needle_bytes) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    if (needle == NULL || needle_bytes == 0u) return false;
+    for (uint32_t index = 0u; index < count; index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench->kit.bench, index, &head, &payload)) break;
+        if (payload == NULL || head.len < needle_bytes) continue;
+        for (uint32_t offset = 0u; offset + needle_bytes <= head.len; offset++) {
+            if (memcmp(payload + offset, needle, needle_bytes) == 0) return true;
+        }
+    }
+    return false;
+}

@@ -53,6 +53,12 @@ c_test(
 )
 
 c_test(
+    name = "work_blob_catalog_test",
+    srcs = ["tests/work_blob_catalog_test.c"],
+    deps = [":catalog", ":work_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
     name = "work_landmark_catalog_test",
     srcs = ["tests/work_landmark_catalog_test.c"],
     deps = [":catalog"],

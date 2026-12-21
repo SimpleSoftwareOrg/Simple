@@ -22,6 +22,7 @@ c_library(
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
+        "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
         "//lib/mod/outcall:outcall",
@@ -61,6 +62,7 @@ c_library(
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
+        "//systems/desk/work/verify_client:verify_client",
     ],
 )
 

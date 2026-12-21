@@ -11,7 +11,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 79 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 81 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
   - `landmark_check` — bridged console landmark check: captures the sentinel landmark frame while locked, asks `work.verify_asked` (`WORK_QKIND_LANDMARK`, `WORK_QID_SESSION_ALIVE`) with timeout, answers via `work.guest_landmark_checked`.
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
@@ -25,6 +25,9 @@ It accepts only narrow posting intents and never runs code or agents inside the 
     envelopes, refusals, hash and decoded length, validates 97-character US-layout typeability, emits
     `work.content_bound` and `work.media_stage_wanted`.
   - `outcall.queue` — shared `lib/mod/outcall` queue driving HTTPS requests and blob-backed claim answers.
+  - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one
+    `outcall.request_blobs` call per question on service `3`, parses answers with `verify_answer` and emits
+    `work.verify_replied` and `work.verify_usage`; stores no reply, frame or field text bytes.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
 `desk_system.c`, and `club_calls` starts with `monitor_down` set to `1`, so no driver input, capture, or claim
@@ -109,7 +112,9 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   `guest.console_landmark_wanted`; `guest.console_landmark_wanted` remains a system outlet and
   `guest.console_landmark_checked` remains a direct input bridged from `work.guest_landmark_checked`.
 - Verifier port (out / in): `work.verify_asked`, `work.preview_asked` / `work.verify_replied`
-  (legacy `work.verify_answered` still folded), `work.verify_usage`.
+  (legacy `work.verify_answered` still folded), `work.verify_usage`; `work.verify_client` consumes the
+  questions internally through `outcall.queue` service `3` and emits the blob request pair
+  `outcall.request_blobs` / `outcall.answered_blobs` (catalog entries 79 and 80).
   Landmark questions use `WORK_QKIND_LANDMARK` (4) and expire with a failed check answer.
   Unanswered step, preview, and read-back questions expire after `work.verify_timeout_set` (default 5 ticks, 1..60)
   with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). A `WORK_VERIFY_REFUSED` (9) answer stops at once with
@@ -152,8 +157,9 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
 - A disabled site's `work.run_wanted` is refused with `WORK_START_DISABLED` before a run starts; the club claim
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
-- Not built yet: verifier outside call,
-  crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
+- Verifier codec: `work.verify_client` is registered with an empty codec slot; no production codec or app
+  binding exists until a real verifier service is chosen.
+- Not built yet: crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
   text conversion from `lib/fmt/playbook`, a club-side image answer for `desk_blob`, and images above `1048576`
   bytes in `lib/drv/blobs`.
 

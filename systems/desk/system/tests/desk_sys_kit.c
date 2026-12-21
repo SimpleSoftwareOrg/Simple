@@ -138,6 +138,10 @@ const content_bind_state *desk_sys_kit_content_bind(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.content_bind");
 }
 
+const verify_client_state *desk_sys_kit_verify_client(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "work.verify_client");
+}
+
 const outcall_calls *desk_sys_kit_outcall(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "outcall.calls");
 }

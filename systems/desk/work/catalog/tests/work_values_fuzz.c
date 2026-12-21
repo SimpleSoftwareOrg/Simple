@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 79, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
+enum { OWN_ENTRIES = 81, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -93,6 +93,8 @@ static const shape shapes[OWN_ENTRIES] = {
     {104, 65400, 0, {38, 2}, {0, 0}, {30, 2}, {0, 0}},
     {48, 0, 0, {46, 2}, {0, 0}, {0, 0}, {0, 0}},
     {16, 0, 0, {11, 5}, {0, 0}, {0, 0}, {0, 0}},
+    {224, 65280, 0, {62, 2}, {0, 0}, {40, 2}, {0, 0}},
+    {104, 65400, 0, {38, 2}, {0, 0}, {30, 2}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -172,6 +174,15 @@ static const range_row extra_ranges[] = {
     {76, 23, 1, 0, 1}, {76, 24, 1, 0, 1}, {76, 25, 1, 0, 4},
     {76, 26, 1, 0, 3}, {76, 27, 1, 0, 3}, {76, 28, 1, 0, 3}, {76, 29, 1, 0, 3},
     {76, 30, 2, 0, 256}, {76, 32, 2, 0, 256}, {76, 34, 2, 0, 256}, {76, 36, 2, 0, 256},
+    {79, 32, 4, 0, 15000}, {79, 36, 4, 0, 1048576}, {79, 40, 2, 1, 16}, {79, 42, 2, 1, 253},
+    {79, 56, 1, 0, 1}, {79, 57, 1, 0, 4},
+    {79, 58, 1, 0, 4}, {79, 59, 1, 0, 4}, {79, 60, 1, 0, 4}, {79, 61, 1, 0, 4},
+    {79, 64, 4, 0, 1048576}, {79, 68, 4, 0, 1048576}, {79, 72, 4, 0, 1048576}, {79, 76, 4, 0, 1048576},
+    {79, 80, 4, 0, 65280}, {79, 84, 4, 0, 65280}, {79, 88, 4, 0, 65280}, {79, 92, 4, 0, 65280},
+    {80, 12, 4, 0, 65400}, {80, 16, 4, 0, 4}, {80, 20, 2, 0, 599}, {80, 22, 1, 0, 10},
+    {80, 23, 1, 0, 1}, {80, 24, 1, 0, 1}, {80, 25, 1, 0, 4},
+    {80, 26, 1, 0, 3}, {80, 27, 1, 0, 3}, {80, 28, 1, 0, 3}, {80, 29, 1, 0, 3},
+    {80, 30, 2, 0, 256}, {80, 32, 2, 0, 256}, {80, 34, 2, 0, 256}, {80, 36, 2, 0, 256},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -285,14 +296,14 @@ static void shape_payload(const shape *model, uint32_t *length) {
 
 static bool multi_part_tail_ok(uint8_t entry, uint32_t remaining) {
     uint64_t sum = 0;
-    if (entry == 50 || entry == 75) {
+    if (entry == 50 || entry == 75 || entry == 79) {
         sum = load_le(buffer, 40, 2) + load_le(buffer, 42, 2) + load_le(buffer, 44, 2) +
               load_le(buffer, 46, 2) + load_le(buffer, 48, 2) + load_le(buffer, 50, 2) + load_le(buffer, 52, 4);
         if (entry == 75) {
             sum += load_le(buffer, 62, 1) + load_le(buffer, 63, 1) + load_le(buffer, 64, 1) + load_le(buffer, 65, 1);
             sum += load_le(buffer, 66, 2) + load_le(buffer, 68, 2) + load_le(buffer, 70, 2) + load_le(buffer, 72, 2);
         }
-    } else if (entry == 51 || entry == 76) {
+    } else if (entry == 51 || entry == 76 || entry == 80) {
         sum = load_le(buffer, 12, 4) + load_le(buffer, 30, 2) + load_le(buffer, 32, 2) +
               load_le(buffer, 34, 2) + load_le(buffer, 36, 2);
     } else if (entry == 54) {
@@ -322,7 +333,8 @@ static void check_multi_part_entry(uint8_t entry, uint32_t length) {
 }
 
 static bool multi_part_entry(uint8_t entry) {
-    return entry == 50 || entry == 51 || entry == 54 || entry == 56 || entry == 75 || entry == 76;
+    return entry == 50 || entry == 51 || entry == 54 || entry == 56 || entry == 75 || entry == 76 ||
+           entry == 79 || entry == 80;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

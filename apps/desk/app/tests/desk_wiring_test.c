@@ -195,8 +195,8 @@ static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t 
     CHECK_EQ_U64(test, wiring_app.https_row.stored_kind, WORK_IO_BLOB_STORED);
     CHECK_EQ_U64(test, wiring_app.https_row.header_request_kind, WORK_OUTCALL_REQUEST_HEADERS);
     CHECK_EQ_U64(test, wiring_app.https_row.header_answered_kind, WORK_OUTCALL_ANSWERED_HEADERS);
-    CHECK_EQ_U64(test, wiring_app.https_row.blob_request_kind, 0u);
-    CHECK_EQ_U64(test, wiring_app.https_row.blob_answered_kind, 0u);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_request_kind, 8271u);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_answered_kind, 8272u);
     count = desk_app_fill_bindings(&wiring_app, bindings);
     for (uint16_t idx = 0u; idx < count; idx++) {
         if (bindings[idx].kind == WORK_OUTCALL_REQUEST_HEADERS && bindings[idx].driver == 2u) found = true;
