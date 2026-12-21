@@ -20,8 +20,9 @@ It accepts only narrow posting intents and never runs code or agents inside the 
     enable/disable switch, person-needed items, UTC working hours, minimum run gap.
   - `club_calls` — MCP client for club `desk_claim`, `desk_report`, and `desk_renew` over `outcall.queue`;
     stages `work.club_job_content`, reports `work.club_fail_detail` reasons, wakes on unlock and monitor up.
-  - `content_bind` — fetches text/media blobs as `outcall` service `2` (`desk_blob`), verifies hash and length,
-    validates 97-character US-layout typeability, emits `work.content_bound` and `work.media_stage_wanted`.
+  - `content_bind` — fetches text/media blobs as `outcall` service `2` (`desk_blob`) and verifies JSON-RPC 2.0
+    envelopes, refusals, hash and decoded length, validates 97-character US-layout typeability, emits
+    `work.content_bound` and `work.media_stage_wanted`.
   - `outcall.queue` — shared `lib/mod/outcall` queue driving HTTPS requests and blob-backed claim answers.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
@@ -139,7 +140,8 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
 - Not built yet: custom HTTP headers in `outcall.request`, verifier outside call, landmark checker,
   crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
-  text conversion from `lib/fmt/playbook`, club-side `desk_blob` action, and images above `1048576` bytes.
+  text conversion from `lib/fmt/playbook`, a club-side image answer for `desk_blob`, and images above `1048576`
+  bytes in `lib/drv/blobs`.
 
 ## Design notes
 

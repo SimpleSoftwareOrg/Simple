@@ -48,9 +48,12 @@ static uint8_t desk_media_write_one(desk_app *app, uint8_t slot_idx, const work_
     char name_buf[8] = "image_1";
     uint32_t blob_bytes = 0u;
     const unsigned char *ptr = blobs_window(&app->blobs_drv, ref->blob_hash, &blob_bytes);
-    if (ptr == NULL) return WORK_MEDIA_ERR_MISSING;
-    if (blob_bytes != ref->byte_len) return WORK_MEDIA_ERR_LENGTH;
-    static const char digits[4] = {'1', '2', '3', '4'};
+    if (ptr == NULL) {
+        if (!desk_content_decode_image(app, slot_idx, ref)) return WORK_MEDIA_ERR_MISSING;
+        ptr = app->memory->content_image_work;
+        blob_bytes = ref->byte_len;
+    }
+    if (blob_bytes != ref->byte_len) return WORK_MEDIA_ERR_LENGTH; static const char digits[4] = {'1', '2', '3', '4'};
     if (slot_idx >= 4u) return WORK_MEDIA_ERR_WRITE;
     name_buf[6] = digits[slot_idx];
     if (app->config.media_files.ops->replace(app->config.media_files.ctx,

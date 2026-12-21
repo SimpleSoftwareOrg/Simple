@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "desk_app.c",
         "desk_bridge.c",
+        "desk_content.c",
         "desk_drivers.c",
         "desk_maps.c",
         "desk_media.c",

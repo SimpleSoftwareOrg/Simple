@@ -170,8 +170,18 @@ typedef struct cbind_answer_spec {
     uint32_t untypeable;
 } cbind_answer_spec;
 
-static void cbind_finish_answer(const content_bind_state *state, const outcall_answered *event,
-                                const cbind_answer_spec *spec, ev_out *out) {
+typedef struct cbind_reply_ctx {
+    const ev_view *view;
+    const content_bind_state *state;
+    const outcall_answered *event;
+    ev_out *out;
+    void *room;
+    core_str_t body;
+} cbind_reply_ctx;
+
+static void cbind_finish_answer(const cbind_reply_ctx *ctx, const cbind_answer_spec *spec) {
+    const content_bind_state *state = ctx->state;
+    const outcall_answered *event = ctx->event;
     cbind_done_arg arg = {.lease_seq = state->job.lease_seq, .untypeable_count = spec->untypeable,
                           .verdict = spec->verdict, .fail_code = spec->fail_code, .blob_slot = state->fetch_slot};
     outcall_result result = {.go_seq = event->go_seq, .http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u,
@@ -180,104 +190,131 @@ static void cbind_finish_answer(const content_bind_state *state, const outcall_a
                              .exchanged = event->exchanged != 0u ? 1u : 0u};
     memcpy(arg.job_id, state->job.job_id, WORK_CONTENT_ID_BYTES);
     memcpy(result.done_arg, &arg, sizeof arg);
-    (void)content_bind_emit_result(out, &result);
+    (void)content_bind_emit_result(ctx->out, &result);
 }
 
-static uint8_t cbind_status_fail(uint16_t status) {
-    if (status == 404u) return WORK_FAIL_BLOB_MISSING;
-    if (status == 413u) return WORK_FAIL_BLOB_TOO_LARGE;
-    return WORK_FAIL_BLOB_FETCH;
+static void cbind_answer_emit(const cbind_reply_ctx *ctx, uint8_t verdict, uint8_t fail_code, uint32_t untypeable) {
+    cbind_answer_spec spec = {.verdict = verdict, .fail_code = fail_code, .untypeable = untypeable};
+    cbind_finish_answer(ctx, &spec);
 }
 
-typedef struct cbind_text_ctx {
-    const content_bind_state *state;
-    const outcall_answered *event;
-    core_str_t body;
-    void *raw_room;
-} cbind_text_ctx;
-
-static void cbind_handle_text_blob(const cbind_text_ctx *ctx, ev_out *out) {
-    unsigned char *scratch = ctx->raw_room;
-    cbind_text_parsed *parsed = ctx->raw_room;
+static void cbind_handle_text_blob(const cbind_reply_ctx *ctx) {
+    cbind_text_parsed *parsed = ctx->room;
+    unsigned char *room = ctx->room;
     cbind_answer_spec spec = {0};
-    if (!cbind_parse_text_blob(ctx->body, scratch + 1024u, CBIND_JPULL_SCRATCH, parsed)) {
-        spec = (cbind_answer_spec){.verdict = CBIND_VERDICT_FAIL, .fail_code = WORK_FAIL_BAD_CONTENT};
-        cbind_finish_answer(ctx->state, ctx->event, &spec, out); return;
+    if (!cbind_parse_text_blob(ctx->body, room + CBIND_PARSE_SCRATCH_OFFSET, CBIND_JPULL_SCRATCH, parsed)) {
+        cbind_answer_emit(ctx, CBIND_VERDICT_FAIL, WORK_FAIL_BAD_CONTENT, 0u);
+        return;
     }
     if (parsed->untypeable_count > 0u) {
-        spec = (cbind_answer_spec){.verdict = CBIND_VERDICT_FAIL, .fail_code = WORK_FAIL_TEXT_NOT_TYPEABLE,
-                                   .untypeable = parsed->untypeable_count};
-        cbind_finish_answer(ctx->state, ctx->event, &spec, out); return;
+        cbind_answer_emit(ctx, CBIND_VERDICT_FAIL, WORK_FAIL_TEXT_NOT_TYPEABLE, parsed->untypeable_count);
+        return;
     }
-    cbind_emit_bound(&ctx->state->job, parsed, out);
+    cbind_emit_bound(&ctx->state->job, parsed, ctx->out);
     spec.verdict = CBIND_VERDICT_OK;
-    cbind_finish_answer(ctx->state, ctx->event, &spec, out);
+    cbind_finish_answer(ctx, &spec);
 }
 
-static uint8_t cbind_verify_blob_hash(const unsigned char *blob_ptr, uint32_t blob_len,
-                                      const uint8_t ev_hash[32], const uint8_t expected_hash[32]) {
+static uint8_t cbind_answer_body(const ev_view *view, const outcall_answered *event, core_str_t *out_body) {
+    uint32_t blob_len = 0u;
+    uint32_t tail_bytes = 0u;
+    const unsigned char *blob_ptr;
+    const unsigned char *tail;
+    if (event->in_blob != 0u) {
+        blob_ptr = ev_view_blob(view, event->blob_hash, &blob_len);
+        if (blob_ptr == NULL) return WORK_FAIL_BLOB_MISSING;
+        *out_body = (core_str_t){(const char *)blob_ptr, blob_len};
+        return WORK_FAIL_NONE;
+    }
+    tail = ev_view_tail(view, &tail_bytes);
+    if (event->body_bytes > tail_bytes || (tail == NULL && event->body_bytes > 0u)) return WORK_FAIL_BLOB_FETCH;
+    *out_body = (core_str_t){(const char *)tail, event->body_bytes};
+    return WORK_FAIL_NONE;
+}
+
+static uint8_t cbind_answer_outcome_fail(const outcall_answered *event) {
+    if (event->outcome != OUTCALL_OUTCOME_OK) {
+        return event->outcome == OUTCALL_OUTCOME_TOO_LARGE ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
+    }
+    if (event->status != 200u) return event->status == 413u ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
+    return WORK_FAIL_NONE;
+}
+
+static uint8_t cbind_verify_decoded_text(core_str_t text, const uint8_t expected_hash[32], uint32_t expected_len) {
     uint8_t computed[32];
-    if (memcmp(ev_hash, expected_hash, 32u) != 0) return WORK_FAIL_BLOB_HASH_MISMATCH;
-    if (!sha256_of(blob_ptr, blob_len, computed)) return WORK_FAIL_BLOB_HASH_MISMATCH;
+    if (text.len != expected_len) return WORK_FAIL_BLOB_LEN_MISMATCH;
+    if (!sha256_of(text.ptr == NULL ? "" : text.ptr, text.len, computed)) return WORK_FAIL_BLOB_HASH_MISMATCH;
     return memcmp(computed, expected_hash, 32u) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
 }
 
-static uint8_t cbind_check_answer_head(const content_bind_state *state, const outcall_answered *event,
-                                       uint8_t expected_hash[32], uint32_t *expected_len) {
-    if (event->outcome != OUTCALL_OUTCOME_OK)
-        return event->outcome == OUTCALL_OUTCOME_TOO_LARGE ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
-    if (event->status != 200u) return cbind_status_fail(event->status);
-    if (event->in_blob == 0u || !cbind_expected_blob(state, state->fetch_slot, expected_hash, expected_len))
-        return WORK_FAIL_BLOB_FETCH;
+static uint8_t cbind_parse_answer(const cbind_reply_ctx *ctx, cbind_reply_parsed *reply) {
+    bool text_slot = ctx->state->fetch_slot == 0u;
+    size_t body_max = text_slot ? (size_t)CBIND_REPLY_BODY_MAX : (size_t)CBIND_REPLY_IMAGE_BODY_MAX;
+    size_t work_bytes = text_slot ? (size_t)CBIND_REPLY_WORK_BYTES : (size_t)CBIND_REPLY_IMAGE_WORK_BYTES;
+    unsigned char *work = (unsigned char *)ctx->room + CBIND_TEXT_ROOM_OFFSET;
+    if (ctx->body.len > body_max) return WORK_FAIL_BLOB_TOO_LARGE;
+    if (!cbind_parse_reply(ctx->body, work, work_bytes, reply)) return WORK_FAIL_BLOB_FETCH;
     return WORK_FAIL_NONE;
 }
 
-static uint8_t cbind_verify_blob_reply(const ev_view *view, const content_bind_state *state,
-                                       const outcall_answered *event, core_str_t *out_body) {
+static uint8_t cbind_verify_answer_head(cbind_reply_ctx *ctx, uint8_t expected_hash[32], uint32_t *expected_len) {
+    uint8_t err_code = cbind_answer_outcome_fail(ctx->event);
+    if (err_code != WORK_FAIL_NONE) return err_code;
+    if (!cbind_expected_blob(ctx->state, ctx->state->fetch_slot, expected_hash, expected_len)) return WORK_FAIL_BLOB_FETCH;
+    return cbind_answer_body(ctx->view, ctx->event, &ctx->body);
+}
+
+static uint8_t cbind_verify_blob_reply(cbind_reply_ctx *ctx) {
     uint8_t expected_hash[32];
     uint32_t expected_len = 0u;
-    uint32_t blob_len = 0u;
-    const unsigned char *blob_ptr;
-    uint8_t err_code = cbind_check_answer_head(state, event, expected_hash, &expected_len);
+    cbind_reply_parsed reply;
+    uint8_t err_code = cbind_verify_answer_head(ctx, expected_hash, &expected_len);
     if (err_code != WORK_FAIL_NONE) return err_code;
-    blob_ptr = ev_view_blob(view, event->blob_hash, &blob_len);
-    if (blob_ptr == NULL) return WORK_FAIL_BLOB_MISSING;
-    if (blob_len != expected_len) return WORK_FAIL_BLOB_LEN_MISMATCH;
-    err_code = cbind_verify_blob_hash(blob_ptr, blob_len, event->blob_hash, expected_hash);
+    err_code = cbind_parse_answer(ctx, &reply);
     if (err_code != WORK_FAIL_NONE) return err_code;
-    *out_body = (core_str_t){(const char *)blob_ptr, blob_len};
+    if (reply.is_error != 0u) return cbind_refusal_fail_code(reply.text);
+    err_code = cbind_verify_decoded_text(reply.text, expected_hash, expected_len);
+    if (err_code != WORK_FAIL_NONE) return err_code;
+    ctx->body = reply.text;
     return WORK_FAIL_NONE;
 }
 
-static void cbind_answer_text_or_img(const content_bind_state *state, const outcall_answered *event,
-                                     core_str_t body, ev_out *out) {
+static bool cbind_answer_room(cbind_reply_ctx *ctx) {
     uint32_t room_bytes = 0u;
-    void *room = ev_scratch(out, &room_bytes);
-    cbind_answer_spec spec = {.verdict = CBIND_VERDICT_FAIL, .fail_code = WORK_FAIL_BLOB_FETCH};
+    unsigned char *room = ev_scratch(ctx->out, &room_bytes);
+    if (room == NULL || room_bytes < (uint32_t)CBIND_SCRATCH_BYTES) return false;
+    ctx->room = room;
+    return true;
+}
+
+static void cbind_answer_text_or_img(const cbind_reply_ctx *ctx) {
+    const content_bind_state *state = ctx->state;
     if (state->fetch_slot == 0u) {
-        if (room == NULL || room_bytes < CBIND_SCRATCH_BYTES) {
-            cbind_finish_answer(state, event, &spec, out); return;
-        }
-        cbind_text_ctx ctx = {state, event, body, room};
-        cbind_handle_text_blob(&ctx, out); return;
+        cbind_handle_text_blob(ctx);
+        return;
     }
-    if (state->job.has_text_blob == 0u && state->fetch_slot == state->job.image_count) cbind_emit_bound(&state->job, NULL, out);
-    spec = (cbind_answer_spec){.verdict = CBIND_VERDICT_OK};
-    cbind_finish_answer(state, event, &spec, out);
+    if (state->job.has_text_blob == 0u && state->fetch_slot == state->job.image_count) {
+        cbind_emit_bound(&state->job, NULL, ctx->out);
+    }
+    cbind_answer_emit(ctx, CBIND_VERDICT_OK, WORK_FAIL_NONE, 0u);
 }
 
 void content_bind_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
     const content_bind_state *state = content_bind_read_state(view);
-    core_str_t body = {0};
+    cbind_reply_ctx ctx = {.view = view, .state = state, .event = event, .out = out};
     uint8_t err_code;
     (void)head;
     if (state == NULL || state->call_in_flight == 0u || event->go_seq != state->active_go_seq) return;
-    err_code = cbind_verify_blob_reply(view, state, event, &body);
-    if (err_code != WORK_FAIL_NONE) {
-        cbind_answer_spec spec = {.verdict = CBIND_VERDICT_FAIL, .fail_code = err_code};
-        cbind_finish_answer(state, event, &spec, out); return;
+    if (!cbind_answer_room(&ctx)) {
+        cbind_answer_emit(&ctx, CBIND_VERDICT_FAIL, WORK_FAIL_BLOB_FETCH, 0u);
+        return;
     }
-    cbind_answer_text_or_img(state, event, body, out);
+    err_code = cbind_verify_blob_reply(&ctx);
+    if (err_code != WORK_FAIL_NONE) {
+        cbind_answer_emit(&ctx, CBIND_VERDICT_FAIL, err_code, 0u);
+        return;
+    }
+    cbind_answer_text_or_img(&ctx);
 }
 
 static void cbind_done_fail(const content_bind_state *state, const cbind_done_arg *arg, ev_out *out) {

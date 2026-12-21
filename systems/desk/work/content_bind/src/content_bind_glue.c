@@ -53,6 +53,9 @@ static void content_bind_state_thunk_job_content(void *state, const ev_head *hea
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     content_bind_state_on_job_content(state, head, &event, tail);
 }
+static void content_bind_state_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_answered event; memcpy(&event, payload, sizeof event); content_bind_state_on_answered(state, head, &event);
+}
 static void content_bind_state_thunk_want(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_want event; memcpy(&event, payload, sizeof event); content_bind_state_on_want(state, head, &event);
 }
@@ -154,6 +157,8 @@ static const ev_fold content_bind_state_folds[] = {
      .fold = content_bind_state_thunk_monitor_down},
     {.kind = WORK_CLUB_JOB_CONTENT, .least = sizeof(work_club_job_content), .entry = &work_club_job_content_entry,
      .fold = content_bind_state_thunk_job_content},
+    {.kind = CBIND_SLOT_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
+     .fold = content_bind_state_thunk_answered},
     {.kind = CBIND_SLOT_OUTCALL_WANT, .least = sizeof(outcall_want), .entry = &outcall_want_entry,
      .fold = content_bind_state_thunk_want},
     {.kind = CBIND_SLOT_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,

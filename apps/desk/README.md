@@ -98,10 +98,12 @@ How text outside those 97 characters should reach the guest is an open owner dec
 
 ## Open decisions and upstream gaps
 
-- **Club blob endpoint:** `apps/club` only exposes `POST /mcp` and `systems/posting/assist/desk_jobs` has no
-  `desk_blob` action. `docs/posting/content.md` also forbids image bytes in the club's blob store.
-  The desk calls `POST <path>` JSON-RPC 2.0 `tools/call` `name: "posting"` with `action: "desk_blob"`,
-  `job_id`, `lease_seq`, and `hash` (`to_blob = 1`) against the twin.
+- **Club blob endpoint:** `apps/club` exposes `POST /mcp` (served by `mcpserve`) and
+  `systems/posting/assist/desk_ask` implements `desk_blob` for approved text bytes, returning a JSON-RPC 2.0
+  envelope with the raw text in `result.content[0].text`. The desk calls `POST <path>` JSON-RPC 2.0 `tools/call`
+  `name: "posting"` with `action: "desk_blob"`, `job_id`, `lease_seq`, and `hash` (`to_blob = 1`) and decodes that
+  envelope. `desk_blob` has no image answer: `docs/posting/content.md` forbids image bytes in the club's blob store
+  and the club refuses jobs carrying images.
 - **Blob size cap:** `lib/drv/blobs` caps stored blobs at `1048576` bytes (1 MiB), while the catalog allows
   images up to `16777216` bytes (16 MiB). Claimed images over 1 MiB fail before fetch with `"blob too large"`.
 - **Media staging:** `docs/posting/desk.md` leaves open the guest mount path (desk defaults to `/media`,
@@ -143,4 +145,4 @@ See [root/README.md](root/README.md) for step-by-step operation.
 
 - Verifier client (HTTP/local model) and automatic landmark checker.
 - Guest VM start/stop lifecycle management.
-- `desk_blob` action on the club side and image blob size above `1048576` bytes in `lib/drv/blobs`.
+- Club-side image answer for `desk_blob` and image blob size above `1048576` bytes in `lib/drv/blobs`.

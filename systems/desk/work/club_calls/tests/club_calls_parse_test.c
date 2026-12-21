@@ -55,6 +55,8 @@ static void t_club_calls_parse_no_job_and_ref_job(ctest_t *test) {
     CHECK_EQ_U64(test, parse_out.job.site_id, 3);
     CHECK_EQ_U64(test, parse_out.job.flags, 1);
     CHECK_EQ_U64(test, parse_out.job.text_bytes, 120);
+    CHECK_EQ_U64(test, parse_out.job.has_text_blob, 1);
+    CHECK_EQ_MEM(test, parse_out.job.text_blob_hash, 32u, parse_out.job.text_hash, 32u);
     CHECK_EQ_U64(test, parse_out.job.image_count, 1);
     CHECK_EQ_U64(test, parse_out.job.images[0].byte_len, 2048);
 }
@@ -73,6 +75,7 @@ static void t_club_calls_parse_inline_text_hashes_without_storing(ctest_t *test)
     CHECK(test, club_calls_run_ok(1u, 200u, body, &parse_out));
     CHECK_EQ_U64(test, parse_out.has_job, 1);
     CHECK_EQ_U64(test, parse_out.job.text_bytes, 21);
+    CHECK_EQ_U64(test, parse_out.job.has_text_blob, 0);
     CHECK_EQ_MEM(test, parse_out.job.text_hash, 32u, want_hash, 32u);
 }
 
