@@ -1,0 +1,96 @@
+#ifndef LIB_DRV_HOOKSERVE_TESTS_FIXTURE_H
+#define LIB_DRV_HOOKSERVE_TESTS_FIXTURE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/drv/blobs/blobs.h"
+#include "lib/drv/hookserve/hookserve.h"
+#include "lib/drv/secrets/secrets.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
+#include "lib/rt/evhost/evhost.h"
+#include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simfs/simfs.h"
+
+enum {
+    FIXTURE_CLIENTS = 160,
+    FIXTURE_HEAD_BYTES = 2048,
+    FIXTURE_OUT_BYTES = 4096,
+    FIXTURE_SYSTEM = 0,
+    FIXTURE_WALL_SECONDS = 1800000000
+};
+
+enum {
+    FIXTURE_KIND_HOOK = EV_SCOPE_KINDS + 0,
+    FIXTURE_KIND_STORED = EV_SCOPE_KINDS + 1
+};
+
+typedef struct fixture_book_t {
+    uint64_t starts;
+    uint64_t hooks;
+    uint64_t stored;
+    hooks_received last_hook;
+    io_blob_stored last_stored;
+} fixture_book_t;
+
+typedef struct fixture_client_t {
+    uint8_t given[FIXTURE_HEAD_BYTES];
+    size_t given_len;
+    size_t taken;
+    const uint8_t *more;
+    size_t more_len;
+    uint8_t output[FIXTURE_OUT_BYTES];
+    size_t out_len;
+    size_t window;
+    bool accepted;
+    bool closed;
+    bool gone;
+} fixture_client_t;
+
+extern fixture_book_t fixture_book;
+extern const ev_application fixture_application;
+extern hookserve fixture_driver;
+extern blobs fixture_blobs;
+extern evhost fixture_host;
+extern secrets fixture_secrets;
+extern simclock_t fixture_clock;
+extern simfs_t fixture_event_fs;
+extern simfs_t fixture_blob_fs;
+extern const uint8_t fixture_page_secret[];
+extern const size_t fixture_page_secret_bytes;
+extern const uint8_t fixture_instagram_secret[];
+extern const size_t fixture_instagram_secret_bytes;
+extern const uint8_t fixture_page_token[];
+extern const size_t fixture_page_token_bytes;
+extern const uint8_t fixture_instagram_token[];
+extern const size_t fixture_instagram_token_bytes;
+
+bool hookserve_test_start(void);
+bool hookserve_test_restart(void);
+hookserve_config hookserve_test_config(void);
+void hookserve_test_turn(void);
+bool hookserve_test_run(void);
+bool hookserve_test_settle(uint32_t rounds);
+void hookserve_test_wait(uint64_t millis);
+void hookserve_test_blobs_low_space(bool low_space);
+void hookserve_test_net_reset(void);
+const plis_sys_t *hookserve_test_net(void);
+fixture_client_t *hookserve_test_connect(const uint8_t *bytes, size_t length);
+fixture_client_t *hookserve_test_post(const char *target, hooks_bytes_t body, hooks_bytes_t secret);
+fixture_client_t *hookserve_test_post_partial(const char *target, size_t declared, const uint8_t *partial,
+                                              size_t partial_length);
+fixture_client_t *hookserve_test_get(const char *target);
+bool hookserve_test_says(const fixture_client_t *client, const char *text);
+uint32_t hookserve_test_status(const fixture_client_t *client);
+size_t hookserve_test_body(const fixture_client_t *client, const uint8_t **body);
+uint32_t hookserve_test_blob_files(void);
+bool hookserve_test_blob_is(const unsigned char *hash, const uint8_t *bytes, uint32_t length);
+bool hookserve_test_blob_hides(const unsigned char *hash, const uint8_t *needle, size_t needle_length);
+bool hookserve_test_hash(const uint8_t *bytes, size_t length, unsigned char *hash);
+bool hookserve_test_hook_hides(const hooks_received *record, const uint8_t *needle, size_t needle_length);
+uint64_t hookserve_test_blob_steps(void);
+bool hookserve_test_body_hides(const uint8_t *bytes, size_t length, const uint8_t *needle, size_t needle_length);
+
+#endif

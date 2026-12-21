@@ -38,6 +38,8 @@ uint32_t desk_scene_detect_action(core_str_t body);
 uint8_t desk_scene_screen_of_hash(const desk_scene *scene, const uint8_t hash[WORK_HASH_BYTES]);
 bool desk_scene_build_claim_inner(const desk_scene *scene, core_buf_t *out);
 bool desk_scene_build_blob_inner(const desk_scene *scene, core_buf_t *out);
+bool desk_scene_run_console_yes(desk_scene *scene, uint32_t seed);
+bool desk_scene_run_console_no(desk_scene *scene, uint32_t seed);
 extern const qmp_port_ops desk_scene_qmp_ops;
 https_outcome desk_scene_exchange(void *context, const https_exchange *call, https_reply *reply);
 

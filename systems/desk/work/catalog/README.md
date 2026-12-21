@@ -1,6 +1,6 @@
 # desk.work catalog
 
-Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192).
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 81 entries.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 
 | Index | Kind | Entry | Fixed | Tail (max) | Border |
@@ -70,6 +70,10 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 74 | 8266 | `work.site_rested` | 56 B | none | external |
 | 75 | 8267 | `outcall.request_headers` (library) | 80 B | text (max 65424 B) | external |
 | 76 | 8268 | `outcall.answered_headers` (library) | 104 B | text (max 65400 B) | external |
+| 77 | 8269 | `work.guest_landmark_wanted` | 48 B | none | external |
+| 78 | 8270 | `work.guest_landmark_checked` | 16 B | none | external |
+| 79 | 8271 | `outcall.request_blobs` (library) | 224 B | text (max 65280 B) | external |
+| 80 | 8272 | `outcall.answered_blobs` (library) | 104 B | text (max 65400 B) | external |
 
 ## Enumerations
 
@@ -171,7 +175,9 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 77 entries, including `outcall.request_headers` (75), `outcall.answered_headers` (76),
+`work_values_fuzz` validates all 81 entries, including `work.guest_landmark_wanted` (77),
+`work.guest_landmark_checked` (78), `outcall.request_headers` (75), `outcall.answered_headers` (76),
+`outcall.request_blobs` (79), `outcall.answered_blobs` (80),
 `work.playbook_mods_set` (72), `work.site_enabled_set` (73),
 `work.site_rested` (74), `work_club_image_ref` records, and reserved bytes.
 

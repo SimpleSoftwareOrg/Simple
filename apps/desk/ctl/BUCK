@@ -10,6 +10,7 @@ c_library(
         "desk_ctl_spool.c",
         "desk_ctl_spool_apply.c",
         "desk_ctl_status.c",
+        "desk_ctl_status_facts.c",
     ],
     headers = [
         "desk_ctl.h",
@@ -48,5 +49,15 @@ c_fuzz(
     srcs = ["tests/desk_ctl_net_fuzz.c"],
     deps = [
         ":ctl",
+    ],
+)
+
+c_test(
+    name = "desk_ctl_status_test",
+    srcs = ["tests/desk_ctl_status_test.c"],
+    deps = [
+        ":ctl",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
     ],
 )

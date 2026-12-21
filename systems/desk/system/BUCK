@@ -18,9 +18,11 @@ c_library(
         "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/content_bind:content_bind",
         "//systems/desk/work/evidence:evidence",
+        "//systems/desk/work/landmark_check:landmark_check",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
+        "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
         "//lib/mod/outcall:outcall",
@@ -56,9 +58,11 @@ c_library(
         "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/content_bind:content_bind",
         "//systems/desk/work/evidence:evidence",
+        "//systems/desk/work/landmark_check:landmark_check",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
         "//systems/desk/work/verify:verify",
+        "//systems/desk/work/verify_client:verify_client",
     ],
 )
 
@@ -108,6 +112,12 @@ c_test(
     name = "desk_refusal_test",
     srcs = ["tests/desk_refusal_test.c"],
     deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "desk_landmark_test",
+    srcs = ["tests/desk_landmark_test.c"],
+    deps = [":desk_sys_kit", ":system"],
 )
 
 c_test(

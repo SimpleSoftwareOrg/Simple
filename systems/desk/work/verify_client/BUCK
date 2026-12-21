@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "verify_client",
+    srcs = [
+        "src/verify_client_fold.c",
+        "src/verify_client_glue.c",
+        "src/verify_client_on.c",
+    ],
+    headers = [
+        "src/verify_client_internal.h",
+        "verify_client.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/work/verify_answer:verify_answer",
+        "//systems/desk/work/verify_question:verify_question",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/verify_client_bench.c", "tests/verify_client_codec.c"],
+    headers = ["tests/verify_client_bench.h"],
+    exported_deps = [
+        ":verify_client",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/work/catalog:catalog",
+        "//systems/desk/work/verify_answer:verify_answer",
+    ],
+)
+
+c_test(
+    name = "verify_client_test",
+    srcs = ["tests/verify_client_test.c"],
+    deps = [":bench", "//lib/fmt/cred:cred", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "verify_client_answer_test",
+    srcs = ["tests/verify_client_answer_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "verify_client_fuzz",
+    srcs = ["tests/verify_client_fuzz.c"],
+    deps = [":bench"],
+)

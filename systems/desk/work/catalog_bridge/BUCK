@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "catalog_bridge",
+    srcs = [],
+    headers = ["catalog_bridge.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "catalog_bridge_test",
+    srcs = ["tests/catalog_bridge_test.c"],
+    deps = [":catalog_bridge"],
+)

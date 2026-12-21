@@ -82,6 +82,9 @@ static const ev_entry *const work_entries[] = {
     &work_site_rested_entry,
     &outcall_request_headers_entry,
     &outcall_answered_headers_entry,
+    &work_guest_landmark_wanted_entry, &work_guest_landmark_checked_entry,
+    &outcall_request_blobs_entry,
+    &outcall_answered_blobs_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

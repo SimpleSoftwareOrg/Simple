@@ -168,10 +168,8 @@ static void verify_copy_replied(const work_verify_replied *event, work_verify_an
 
 void verify_on_verify_replied(const ev_view *view, const ev_head *head, const work_verify_replied *event,
                               ev_out *out) {
-    const verify_state *state = verify_read_state(view);
-    work_verify_answered answered;
-    (void)head;
-    if (state == NULL || event->question_kind == WORK_QKIND_STEP) return;
+    const verify_state *state = verify_read_state(view); work_verify_answered answered; (void)head;
+    if (state == NULL || verify_question_ignored(event->question_kind)) return;
     verify_copy_replied(event, &answered);
     if (event->question_kind == WORK_QKIND_PREVIEW && state->preview_phase == VERIFY_PV_ASKING &&
         state->active != 0u && event->run_id == state->run_id) {
@@ -188,8 +186,7 @@ void verify_on_verify_replied(const ev_view *view, const ev_head *head, const wo
 
 void verify_on_verify_answered(const ev_view *view, const ev_head *head, const work_verify_answered *event,
                                ev_out *out) {
-    const verify_state *state = verify_read_state(view);
-    (void)head;
+    const verify_state *state = verify_read_state(view); (void)head;
     if (state == NULL) return;
     if (state->preview_phase == VERIFY_PV_ASKING && state->active != 0u && event->run_id == state->run_id) {
         verify_preview_answer(state, event, out);
@@ -252,9 +249,8 @@ void verify_on_tick(const ev_view *view, const ev_head *head, const work_tick *e
 }
 
 void verify_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out) {
-    const verify_state *state = verify_read_state(view);
-    (void)head;
-    if (state == NULL) return;
+    const verify_state *state = verify_read_state(view); (void)head;
+    if (state == NULL || event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
     verify_readback_on_frame(state, event, out);
 }
 

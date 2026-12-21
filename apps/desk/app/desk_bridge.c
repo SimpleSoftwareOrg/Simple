@@ -21,6 +21,8 @@ const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT] = {
     {GUEST_INPUT_DONE, WORK_GUEST_INPUT_DONE, DESK_BRIDGE_COPY, {0}},
     {GUEST_MONITOR_DOWN, WORK_GUEST_MONITOR_DOWN, DESK_BRIDGE_COPY, {0}},
     {GUEST_VM_EVENT, WORK_GUEST_VM_EVENT, DESK_BRIDGE_COPY, {0}},
+    {GUEST_CONSOLE_LANDMARK_WANTED, WORK_GUEST_LANDMARK_WANTED, DESK_BRIDGE_COPY, {0}},
+    {WORK_GUEST_LANDMARK_CHECKED, GUEST_CONSOLE_LANDMARK_CHECKED, DESK_BRIDGE_COPY, {0}},
 };
 
 static const uint16_t desk_app_external_kinds[] = {
@@ -267,14 +269,23 @@ static void desk_app_capture_mon_key(desk_app *app, const unsigned char *payload
     (void)desk_app_enqueue_mon(app, &req);
 }
 
+static bool desk_app_landmark_shot(const desk_app *app, const guest_screen_wanted *wanted) {
+    if ((uint32_t)wanted->step_num != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return false;
+    return !consolelock_is_locked(&app->consolelock_drv);
+}
+
 static void desk_app_capture_mon_shot(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_screen_wanted wanted;
     desk_app_mon_req req;
-    if (len != sizeof wanted || desk_app_host_locked(app)) {
+    if (len != sizeof wanted) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
     memcpy(&wanted, payload, sizeof wanted);
+    if (desk_app_host_locked(app) && !desk_app_landmark_shot(app, &wanted)) {
+        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
+        return;
+    }
     memset(&req, 0, sizeof req);
     req.kind = DESK_MON_SHOT;
     req.pos_x = wanted.step_num;

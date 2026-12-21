@@ -205,6 +205,7 @@ void run_on_screen_frame(const ev_view *view, const ev_head *head,
                          const work_guest_screen_frame *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     (void)head;
+    if (event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
     if (!run_frame_step_ready(state)) return;
     run_emit_check_phase(state, event->hash, out);
     run_wake_after_step(state, out);
@@ -259,6 +260,7 @@ static void run_handle_verify_positive(const run_state *state, ev_out *out) {
 void run_on_verify_replied(const ev_view *view, const ev_head *head,
                            const work_verify_replied *event, ev_out *out) {
     work_verify_answered answered = {0};
+    if (event->question_kind == WORK_QKIND_LANDMARK) return;
     if (event->question_kind != WORK_QKIND_STEP) return;
     memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
     answered.run_id = event->run_id;

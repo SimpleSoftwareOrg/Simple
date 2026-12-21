@@ -121,6 +121,7 @@ void run_state_on_step_ended(run_state *state, const ev_head *head, const work_s
 
 void run_state_on_verify_asked(run_state *state, const ev_head *head, const work_verify_asked *event) {
     (void)head;
+    if (event->run_id == WORK_LANDMARK_RUN_ID) return;
     if (state->active == 0u || event->run_id != state->run_id) return;
     state->waiting_verify = 1;
     state->verify_asked_pending = 1u;
@@ -208,6 +209,7 @@ void run_state_on_tick(run_state *state, const ev_head *head, const work_tick *e
 
 void run_state_on_screen_frame(run_state *state, const ev_head *head, const work_guest_screen_frame *event) {
     (void)head;
+    if (event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
     memcpy(state->last_frame_hash, event->hash, sizeof state->last_frame_hash);
     state->has_frame = 1;
 }

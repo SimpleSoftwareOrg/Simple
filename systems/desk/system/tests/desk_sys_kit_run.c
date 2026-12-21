@@ -193,6 +193,19 @@ bool desk_sys_kit_answer_landmark(desk_sys_kit *kit, uint8_t passed) {
     return desk_sys_kit_step(kit, GUEST_CONSOLE_LANDMARK_CHECKED, &checked, sizeof checked);
 }
 
+bool desk_sys_kit_answer_landmark_verify(desk_sys_kit *kit, uint8_t answer_code) {
+    work_verify_replied ans = {0};
+    if (kit->has_pending_verify == 0u) return false;
+    kit->has_pending_verify = 0u;
+    memcpy(ans.frame_hash, kit->pending_verify.frame_hash, sizeof ans.frame_hash);
+    ans.run_id = kit->pending_verify.run_id;
+    ans.step_index = kit->pending_verify.step_index;
+    ans.question_code = kit->pending_verify.question_code;
+    ans.answer_code = answer_code;
+    ans.question_kind = WORK_QKIND_LANDMARK;
+    return desk_sys_kit_step(kit, WORK_VERIFY_REPLIED, &ans, sizeof ans);
+}
+
 bool desk_sys_kit_answer_verify(desk_sys_kit *kit, uint8_t answer_code) {
     work_verify_replied ans = {0};
     if (kit->has_pending_verify == 0u) return false;

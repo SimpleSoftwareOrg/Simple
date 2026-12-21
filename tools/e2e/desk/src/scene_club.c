@@ -13,6 +13,9 @@ enum {
 static const char desk_scene_job_reply_a[] =
     "{\"status\":\"job\",\"job_id\":\"0102030405060708090a0b0c0d0e0f10\","
     "\"pub_id\":\"1112131415161718191a1b1c1d1e1f20\",\"playbook_hash\":\"";
+static const char desk_scene_job_reply_a2[] =
+    "{\"status\":\"job\",\"job_id\":\"2122232425262728292a2b2c2d2e2f30\","
+    "\"pub_id\":\"3132333435363738393a3b3c3d3e3f40\",\"playbook_hash\":\"";
 static const char desk_scene_job_reply_b[] =
     "\",\"content_hash\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"lease_seq\":";
 
@@ -54,11 +57,19 @@ bool desk_scene_build_club_reply(uint32_t request_id, core_str_t inner, bool is_
     return !core_buf_overflow(out);
 }
 
+static const char *desk_scene_claim_prefix(const desk_scene *scene) {
+    return scene->claim_served == 0u ? desk_scene_job_reply_a : desk_scene_job_reply_a2;
+}
+
+static uint64_t desk_scene_claim_lease(const desk_scene *scene) {
+    return (uint64_t)DESK_SCENE_LEASE_SEQ + (uint64_t)scene->claim_served;
+}
+
 bool desk_scene_build_claim_inner(const desk_scene *scene, core_buf_t *out) {
-    core_buf_put_str(out, core_str_from_cstr(desk_scene_job_reply_a));
+    core_buf_put_str(out, core_str_from_cstr(desk_scene_claim_prefix(scene)));
     core_buf_put_str(out, core_str_from_cstr(scene->playbook_hash_hex));
     core_buf_put_str(out, core_str_from_cstr(desk_scene_job_reply_b));
-    core_buf_put_u64(out, (uint64_t)DESK_SCENE_LEASE_SEQ);
+    core_buf_put_u64(out, desk_scene_claim_lease(scene));
     core_buf_put_str(out, core_str_from_cstr(",\"lease_end_utc\":"));
     core_buf_put_u64(out, (uint64_t)DESK_SCENE_LEASE_END_UTC);
     core_buf_put_str(out, core_str_from_cstr(",\"site_id\":1,\"flags\":"));
@@ -129,7 +140,7 @@ static void desk_scene_record_request(desk_scene *scene, const https_wire *wire)
 }
 
 static bool desk_scene_club_inner(const desk_scene *scene, uint32_t action, core_buf_t *inner) {
-    if (action == DESK_SCENE_ACTION_CLAIM && scene->claim_served != 0u) {
+    if (action == DESK_SCENE_ACTION_CLAIM && scene->claim_served >= scene->claim_limit) {
         core_buf_put_str(inner, core_str_from_cstr("{\"status\":\"none\"}"));
         return true;
     }
@@ -162,10 +173,10 @@ static https_outcome desk_scene_serve(desk_scene *scene, core_str_t body, uint32
     core_buf_t inner_buf;
     core_buf_t out_buf;
     uint32_t action = desk_scene_detect_action(body);
-    bool first_claim = action == DESK_SCENE_ACTION_CLAIM && scene->claim_served == 0u;
+    bool claimed = action == DESK_SCENE_ACTION_CLAIM && scene->claim_served < scene->claim_limit;
     if (!core_buf_init(&inner_buf, scene->club_inner, sizeof scene->club_inner) ||
         !desk_scene_club_inner(scene, action, &inner_buf)) return HTTPS_BAD_ANSWER;
-    if (first_claim) scene->claim_served = 1u;
+    if (claimed) scene->claim_served++;
     if (!core_buf_init(&out_buf, scene->club_out, sizeof scene->club_out)) return HTTPS_TOO_LARGE;
     if (!desk_scene_build_club_reply(desk_scene_request_id(body), core_buf_str(&inner_buf), false,
                                      &out_buf)) return HTTPS_TOO_LARGE;

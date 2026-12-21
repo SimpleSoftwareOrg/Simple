@@ -58,6 +58,10 @@ typedef struct desk_ctl_pending_clear {
     char site_name[DESK_CTL_SITE_NAME_MAX + 1u];
 } desk_ctl_pending_clear;
 
+enum {
+    DESK_CTL_REFUSAL_RING_CAP = 256
+};
+
 typedef struct desk_ctl_status_obs {
     uint64_t input_since_lock;
     uint64_t capture_since_lock;
@@ -66,7 +70,11 @@ typedef struct desk_ctl_status_obs {
     uint8_t last_claim_outcome;
     uint8_t last_report_outcome;
     uint8_t was_locked;
-    uint8_t reserved[5];
+    uint8_t reserved[1];
+    uint32_t refusal_head;
+    uint32_t refusal_count;
+    uint8_t reserved_pad[4];
+    int64_t refusal_times_us[DESK_CTL_REFUSAL_RING_CAP];
 } desk_ctl_status_obs;
 
 typedef struct desk_ctl_state {
@@ -122,6 +130,7 @@ typedef struct desk_ctl_state {
     char path_scratch[324];
     char status_buf[DESK_CTL_STATUS_BUF_MAX];
     char status_cmp_buf[DESK_CTL_STATUS_BUF_MAX];
+    char status_site_buf[1024];
     ports_kfs_dirent_t spool_list[DESK_CTL_SPOOL_LIST_CAP];
     site_rest_item_info open_items[SITE_REST_MAX_ITEMS];
     evidence_item ev_items[64];
@@ -163,6 +172,14 @@ void desk_ctl_spool_handle(desk_app *app, desk_ctl_state *ctl, const desk_ctl_sp
 
 bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,
                             int64_t now_utc_s, core_buf_t *out);
+void desk_ctl_status_put_kv(core_buf_t *out, const char *key, const char *val);
+void desk_ctl_status_put_u64(core_buf_t *out, const char *key, uint64_t val);
+const char *desk_ctl_status_stop_reason_name(uint8_t reason);
+void desk_ctl_status_note_refusal(desk_ctl_status_obs *obs, int64_t time_us);
+bool desk_ctl_status_refusals_7d(const desk_ctl_status_obs *obs, int64_t now_utc_s,
+                                 uint64_t *out_count);
+void desk_ctl_status_put_facts(const evidence_state *evi, const desk_ctl_state *ctl,
+                               int64_t now_utc_s, core_buf_t *out);
 bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force);
 bool desk_ctl_eval_status_text(core_str_t text, int64_t now_utc_s, uint32_t max_age_s,
                                core_buf_t *out_msg);

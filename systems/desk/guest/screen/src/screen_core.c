@@ -40,8 +40,14 @@ static uint16_t screen_mismatch_detail(const screen_state *state, const guest_sc
     return detail;
 }
 
+static bool screen_landmark_probe(uint32_t step_num) {
+    return step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP;
+}
+
 static screen_problem screen_wanted_problem(const screen_state *state, const guest_screen_wanted *event) {
-    if (state->console_locked != 0u) return screen_make_problem(GUEST_SCREEN_REFUSE_LOCKED, 0);
+    if (state->console_locked != 0u && !screen_landmark_probe(event->step_num)) {
+        return screen_make_problem(GUEST_SCREEN_REFUSE_LOCKED, 0);
+    }
     if (state->capturing != 0u) return screen_make_problem(GUEST_SCREEN_REFUSE_BUSY, 0);
     if (state->size_set == 0u || state->display_width == 0u || state->display_height == 0u) {
         return screen_make_problem(GUEST_SCREEN_REFUSE_NO_SIZE, 0);
@@ -56,7 +62,9 @@ static screen_problem screen_wanted_problem(const screen_state *state, const gue
 }
 
 static screen_problem screen_captured_problem(const screen_state *state, const guest_screen_captured *event) {
-    if (state->console_locked != 0u) return screen_make_problem(GUEST_SCREEN_REFUSE_LOCKED, 0);
+    if (state->console_locked != 0u && !screen_landmark_probe(state->pending_step)) {
+        return screen_make_problem(GUEST_SCREEN_REFUSE_LOCKED, 0);
+    }
     if (state->size_set == 0u) return screen_make_problem(GUEST_SCREEN_REFUSE_SIZE_MISMATCH, 0);
     if (event->width != state->display_width || event->height != state->display_height) {
         return screen_make_problem(GUEST_SCREEN_REFUSE_SIZE_MISMATCH, screen_mismatch_detail(state, event));

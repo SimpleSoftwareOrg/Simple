@@ -97,12 +97,13 @@ static void desk_wiring_check_rows_declared(ctest_t *test) {
 }
 
 static void t_desk_app_bridge_table_matches_system_ports(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 14u);
+    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 16u);
     for (size_t idx = 0u; idx < DESK_APP_BRIDGE_COUNT; idx++) {
         const desk_app_bridge_row *row = &desk_app_bridge_table[idx];
         CHECK(test, desk_app_has_ref(desk_system.outlets, desk_system.outlet_count, row->outlet_kind));
         CHECK(test, desk_app_has_ref(desk_system.inputs, desk_system.input_count, row->input_kind));
-        CHECK(test, !desk_app_is_external_input(row->input_kind));
+        CHECK(test, !desk_app_is_external_input(row->input_kind) ||
+                     row->input_kind == GUEST_CONSOLE_LANDMARK_CHECKED);
     }
 }
 
@@ -170,6 +171,20 @@ static void t_desk_app_bridge_translates_run_started_and_copies_others(ctest_t *
     CHECK(test, !desk_app_translate_bridge(GUEST_DRIVER_KEY, (const unsigned char *)&click, 8u, &wiring_out));
 }
 
+static void t_desk_app_bridge_translates_landmark_pair(ctest_t *test) {
+    guest_console_landmark_wanted wanted = {.check_id = 9u, .landmark_code = 4u, .site_id = 3u};
+    work_guest_landmark_checked checked = {.check_id = 9u, .site_id = 3u, .passed = 1u};
+    memcpy(wanted.playbook_hash, "abc", 3u);
+    CHECK(test, desk_app_translate_bridge(GUEST_CONSOLE_LANDMARK_WANTED,
+                                          (const unsigned char *)&wanted, sizeof wanted, &wiring_out));
+    CHECK_EQ_U64(test, wiring_out.kind, WORK_GUEST_LANDMARK_WANTED);
+    CHECK_EQ_MEM(test, wiring_out.payload, wiring_out.len, &wanted, sizeof wanted);
+    CHECK(test, desk_app_translate_bridge(WORK_GUEST_LANDMARK_CHECKED,
+                                          (const unsigned char *)&checked, sizeof checked, &wiring_out));
+    CHECK_EQ_U64(test, wiring_out.kind, GUEST_CONSOLE_LANDMARK_CHECKED);
+    CHECK_EQ_MEM(test, wiring_out.payload, wiring_out.len, &checked, sizeof checked);
+}
+
 static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t *test) {
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count;
@@ -180,8 +195,8 @@ static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t 
     CHECK_EQ_U64(test, wiring_app.https_row.stored_kind, WORK_IO_BLOB_STORED);
     CHECK_EQ_U64(test, wiring_app.https_row.header_request_kind, WORK_OUTCALL_REQUEST_HEADERS);
     CHECK_EQ_U64(test, wiring_app.https_row.header_answered_kind, WORK_OUTCALL_ANSWERED_HEADERS);
-    CHECK_EQ_U64(test, wiring_app.https_row.blob_request_kind, 0u);
-    CHECK_EQ_U64(test, wiring_app.https_row.blob_answered_kind, 0u);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_request_kind, 8271u);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_answered_kind, 8272u);
     count = desk_app_fill_bindings(&wiring_app, bindings);
     for (uint16_t idx = 0u; idx < count; idx++) {
         if (bindings[idx].kind == WORK_OUTCALL_REQUEST_HEADERS && bindings[idx].driver == 2u) found = true;
@@ -215,6 +230,7 @@ CTEST_SUITE("desk_wiring",
              t_desk_app_bridge_translates_move_to_input_move},
             {"desk_app_bridge_translates_run_started_and_copies_others",
              t_desk_app_bridge_translates_run_started_and_copies_others},
+            {"desk_app_bridge_translates_landmark_pair", t_desk_app_bridge_translates_landmark_pair},
             {"desk_app_https_row_wires_the_header_pair_from_the_catalog",
              t_desk_app_https_row_wires_the_header_pair_from_the_catalog},
             {"desk_app_secret_names_list_exactly_two", t_desk_app_secret_names_list_exactly_two})

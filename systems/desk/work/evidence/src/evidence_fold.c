@@ -115,6 +115,7 @@ static evidence_exchange *evidence_find_pending_exchange(evidence_state *state, 
 void evidence_state_on_verify_asked(evidence_state *state, const ev_head *head, const work_verify_asked *event) {
     evidence_run *run = evidence_find_run(state, event->run_id);
     evidence_exchange *item;
+    if (event->run_id == WORK_LANDMARK_RUN_ID) return;
     if (run == NULL || event->step_index > WORK_STEP_INDEX_MAX) return;
     evidence_touch_run_seq(run, head->seq);
     item = evidence_alloc_exchange(state);
@@ -145,6 +146,7 @@ void evidence_state_on_verify_answered(evidence_state *state, const ev_head *hea
                                        const work_verify_answered *event) {
     evidence_run *run = evidence_find_run(state, event->run_id);
     evidence_exchange *item;
+    if (event->run_id == WORK_LANDMARK_RUN_ID) return;
     if (run == NULL || event->step_index > WORK_STEP_INDEX_MAX) return;
     evidence_touch_run_seq(run, head->seq);
     item = evidence_get_or_add_exchange(state, run, event->frame_hash, event->step_index);
@@ -158,6 +160,7 @@ void evidence_state_on_verify_answered(evidence_state *state, const ev_head *hea
 void evidence_state_on_verify_replied(evidence_state *state, const ev_head *head,
                                       const work_verify_replied *event) {
     work_verify_answered answered = {0};
+    if (event->question_kind == WORK_QKIND_LANDMARK) return;
     memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
     answered.run_id = event->run_id;
     answered.step_index = event->step_index;
@@ -278,6 +281,7 @@ static void evidence_write_frame(evidence_state *state, evidence_run *run, const
 void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, const guest_screen_frame *event) {
     evidence_run *run;
     uint32_t target_id;
+    if (event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
     if (state->has_active_run == 0u && state->has_active_rb == 0u) return;
     target_id = state->has_active_run != 0u ? state->active_run_id : state->active_rb_run_id;
     run = evidence_find_run(state, target_id);

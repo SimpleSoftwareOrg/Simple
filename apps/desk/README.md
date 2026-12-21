@@ -31,6 +31,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `guest.console_locked` | `work.guest_console_locked` | Bridge table; also cancels queued monitor work |
 | `guest.monitor_down` | `work.guest_monitor_down` | Bridge table (also direct fold to `club_calls`) |
 | `guest.vm_event` | `work.guest_vm_event` | Bridge table |
+| `guest.console_landmark_wanted` | `work.guest_landmark_wanted` | Bridge table; feeds `work.landmark_check` |
+| `work.guest_landmark_checked` | `guest.console_landmark_checked` | Bridge table; `guest.console_landmark_checked` stays a direct external input too |
 | `guest.driver_pointer_move` | `lib/drv/guestmon` (`pointer_move`) | Scaled `0..dim-1` to `0..32767` |
 | `guest.driver_button` | `lib/drv/guestmon` (`button`) | Same codes `1..3` and `pressed` `0..1` |
 | `guest.driver_key` | `lib/drv/guestmon` (`key`) | Closed key map; unmapped keys refused and counted |
@@ -54,12 +56,15 @@ A blob-typed text leaves only its blob hash, slice offsets, key indices, request
 - Never reachable from outside the application: `guest.input_move_wanted`, `guest.input_click_wanted`,
   `guest.input_type_wanted`, `guest.input_blob_type_wanted`, `guest.input_key_wanted`, `work.media_staged`,
   all other bridge target inputs, and driver-only reply inputs.
-- External verifier port (no client built yet): `work.verify_asked`, `work.preview_asked`, and
-  `guest.console_landmark_wanted` remain external entries. Unanswered step, preview, and read-back questions
+- Verifier port (no client built yet): `work.verify_asked` and `work.preview_asked` remain external entries.
+  Unanswered step, preview, and read-back questions
   expire inside `systems/desk` after `work.verify_timeout_set` (configured from `verifier_timeout_s`, default 5 s)
   with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). A `WORK_VERIFY_REFUSED` (9) answer stops at once with
   `WORK_STOP_VERIFIER_REFUSED` (10), never retried, applies the site warning rest, and ends `unknown` after submit.
-  Unanswered `guest.console_landmark_wanted` stays locked forever.
+  Landmark checks capture the sentinel frame while locked, ask `work.verify_asked` (`WORK_QKIND_LANDMARK`) with
+  the same timeout, and bridge `work.guest_landmark_checked` to `guest.console_landmark_checked`; a timeout, refused
+  capture, or non-`yes` answer reports `passed = 0`. The capture allowance applies while the lock driver is free.
+  `guest.console_landmark_checked` also remains an external input for older direct answers.
 - Secret names: exactly two (`DESK_CLUB_TOKEN` and `DESK_VERIFIER_KEY` by default, configurable via
   settings and required to be distinct). No site credential exists anywhere in `apps/desk`.
 
@@ -150,11 +155,15 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   append `work.site_rested` or `work.site_enabled_set` for one site.
 - The status file shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`, plus
   `last_control_site`, `last_control_command`, `last_control_outcome`, and `last_control_reason`.
+- The status file also shows `last_run_tokens_in` and `last_run_tokens_out` of the last finished run from
+  `evidence` (`none` when no run finished), `verifier_refusals_7d` counting refusal stops observed since the
+  worker started, in the last seven days (at most `256` saved timestamps), and `sites_truncated=true` when site lines exceed the `8192`-byte
+  cap; the status stop reason `verifier_refused` names a refusal stop.
 
 See [root/README.md](root/README.md) for step-by-step operation.
 
 ## Not built yet
 
-- Verifier client (HTTP/local model) and automatic landmark checker.
+- Verifier client (HTTP/local model).
 - Guest VM start/stop lifecycle management.
 - Club-side image answer for `desk_blob` and image blob size above `1048576` bytes in `lib/drv/blobs`.

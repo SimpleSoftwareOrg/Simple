@@ -230,6 +230,22 @@ static void t_desk_old_tick_logs_fold_equal_after_clock_migration(ctest_t *test)
     CHECK_EQ_I64(test, desk_sys_kit_evidence(&seam_kit)->last_tick_time_us, tick_time);
 }
 
+static void t_desk_verify_client_without_codec_questions_time_out(ctest_t *test) {
+    work_step steps[2];
+    const verify_client_state *client;
+    seam_init_step(&steps[0], WORK_STEP_WAIT, NULL, 0u);
+    seam_init_step(&steps[1], WORK_STEP_WAIT, NULL, WORK_STEP_FLAG_PREVIEW);
+    CHECK(test, desk_sys_kit_open(&seam_kit));
+    client = desk_sys_kit_verify_client(&seam_kit);
+    CHECK(test, client != NULL);
+    CHECK_EQ_U64(test, client->codec == NULL, 1);
+    seam_check_step_timeout(test, steps);
+    client = desk_sys_kit_verify_client(&seam_kit);
+    CHECK(test, client != NULL);
+    CHECK_EQ_U64(test, client->items[0].used, 0);
+    CHECK_EQ_U64(test, seam_kit.run_ends[0].stop_reason, 6);
+}
+
 CTEST_SUITE("desk_seams",
             {"desk_type_step_waits_for_last_key_before_capture",
              t_desk_type_step_waits_for_last_key_before_capture},
@@ -246,4 +262,6 @@ CTEST_SUITE("desk_seams",
             {"desk_system_bind_uses_caller_blob_system_number",
              t_desk_system_bind_uses_caller_blob_system_number},
             {"desk_old_tick_logs_fold_equal_after_clock_migration",
-             t_desk_old_tick_logs_fold_equal_after_clock_migration})
+             t_desk_old_tick_logs_fold_equal_after_clock_migration},
+            {"desk_verify_client_without_codec_questions_time_out",
+             t_desk_verify_client_without_codec_questions_time_out})
