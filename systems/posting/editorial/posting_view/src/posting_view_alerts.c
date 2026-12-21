@@ -119,9 +119,39 @@ static void format_alert_action(posting_view_buf *buf, const posting_alert_recor
     format_alert_action_arg(buf, record, action.arg);
 }
 
+static void format_alert_two_digits(posting_view_buf *buf, uint8_t value) {
+    static const char digits[] = "0123456789";
+    char pair[2];
+    pair[0] = digits[(value / 10u) % 10u];
+    pair[1] = digits[value % 10u];
+    posting_view_buf_raw(buf, pair, 2u);
+}
+
+static void format_alert_week(posting_view_buf *buf, const posting_alert_record *record) {
+    int32_t year = 0;
+    uint8_t month = 0;
+    uint8_t day = 0;
+    if (record->kind != POSTING_ALERT_WEEK_BATCH_INCOMPLETE) return;
+    posting_view_buf_cstr(buf, " week=");
+    if (!rules_ymd_from_day(record->week_day, &year, &month, &day)) {
+        posting_view_buf_cstr(buf, "unknown");
+    } else {
+        posting_view_buf_u64(buf, (uint64_t)year);
+        posting_view_buf_raw(buf, "-", 1u);
+        format_alert_two_digits(buf, month);
+        posting_view_buf_raw(buf, "-", 1u);
+        format_alert_two_digits(buf, day);
+    }
+    posting_view_buf_cstr(buf, " left_out=");
+    posting_view_buf_u64(buf, record->left_out);
+    posting_view_buf_cstr(buf, " total=");
+    posting_view_buf_u64(buf, record->total);
+}
+
 static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                              const posting_alert_record *record) {
     format_alert_identity(buf, ctx, record);
+    format_alert_week(buf, record);
     format_alert_times(buf, record);
     format_alert_action(buf, record);
     posting_view_buf_raw(buf, "\n", 1u);

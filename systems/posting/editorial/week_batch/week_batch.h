@@ -1,0 +1,67 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_WEEK_BATCH_WEEK_BATCH_H
+#define SYSTEMS_POSTING_EDITORIAL_WEEK_BATCH_WEEK_BATCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts/posts.h"
+
+enum {
+    WEEK_BATCH_CAP = 2048,
+    WEEK_BATCH_RECORD_BYTES = 8,
+    WEEK_BATCH_STATE_BYTES = 16400,
+    WEEK_BATCH_EMIT_MAX = 16,
+    WEEK_BATCH_NO_RECORD = 0xFFFF
+};
+
+typedef struct week_batch_record {
+    int32_t week_day;
+    uint8_t channel;
+    uint8_t incomplete;
+    uint8_t released;
+    uint8_t reserved;
+} week_batch_record;
+
+typedef struct week_batch_state {
+    week_batch_record records[WEEK_BATCH_CAP];
+    uint32_t count;
+    uint32_t unapplied;
+    uint32_t wake_s;
+    uint32_t reserved;
+} week_batch_state;
+
+typedef struct week_batch_query {
+    const posts_state *posts;
+    const rules_state *rules;
+    const week_batch_state *batch;
+    const uint8_t *post_id;
+} week_batch_query;
+
+typedef struct week_batch_counts {
+    uint16_t approved;
+    uint16_t total;
+    uint16_t blocking;
+    uint16_t reserved;
+} week_batch_counts;
+
+_Static_assert(sizeof(week_batch_record) == WEEK_BATCH_RECORD_BYTES, "week_batch_record is 8 bytes");
+_Static_assert(sizeof(week_batch_state) == WEEK_BATCH_STATE_BYTES, "week_batch_state is 16400 bytes");
+_Static_assert(sizeof(week_batch_counts) == 8, "week_batch_counts is 8 bytes");
+_Static_assert(WEEK_BATCH_STATE_BYTES <= EV_MAX_STATE_BYTES, "week_batch_state fits EV_MAX_STATE_BYTES");
+
+extern const ev_module week_batch_module;
+
+void week_batch_init(week_batch_state *state);
+bool week_batch_fold(week_batch_state *state, const ev_head *head, const void *payload);
+uint32_t week_batch_count(const week_batch_state *state);
+uint32_t week_batch_unapplied(const week_batch_state *state);
+bool week_batch_is_released(const week_batch_state *state, uint8_t channel, int32_t week_day);
+const week_batch_record *week_batch_find_record(const week_batch_state *state, uint8_t channel, int32_t week_day);
+bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
+bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
+
+#endif

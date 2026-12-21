@@ -223,4 +223,12 @@ range field outcome 0 4
 range field person 1 4294967295
 range field site_id 1 65535
 range field reason 1 11
-head 61 b018cc8b33e9a32ad51072b3ea8b942efb7ca10866c33fc36f2d8ef73ffed1b5
+61 editorial.rule_week_batch_set 531517916bef118a663babf422edbdfc6ffb283862f298d27c2fe363003759a1
+range field channel 1 16
+range field enabled 0 1
+62 editorial.week_batch_released c446543d8fb712b0c410474c95eed2c4f5ce4ba5485fddc2fb49cfe558d13f2b
+range field week_day 0 84005
+range field total 1 2048
+range field left_out 0 2048
+range field channel 1 16
+head 63 1b01184861a61f94837e6378b003378d1491883c96192e1ab98b0529d5212cb7

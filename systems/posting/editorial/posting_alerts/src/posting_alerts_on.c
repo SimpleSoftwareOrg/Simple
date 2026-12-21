@@ -94,6 +94,14 @@ static bool copy_pub_attention(posting_alerts_state *state, const ev_head *head,
     return true;
 }
 
+static bool copy_week_batch(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_week_batch_released event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_week_batch_released(state, head, &event);
+    return true;
+}
+
 static bool copy_desk_cleared(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     editorial_desk_cleared event;
     if (short_payload(head, sizeof event)) return false;
@@ -121,6 +129,16 @@ static bool dispatch_posts(posting_alerts_state *state, const ev_head *head, con
     }
 }
 
+static bool dispatch_editorial_control(posting_alerts_state *state, const ev_head *head,
+                                       const unsigned char *payload) {
+    switch (head->kind) {
+    case EDITORIAL_WEEK_BATCH_RELEASED: return copy_week_batch(state, head, payload);
+    case EDITORIAL_CHANNEL_SET: return copy_channel_set(state, head, payload);
+    case EDITORIAL_DESK_CLEARED: return copy_desk_cleared(state, head, payload);
+    default: return false;
+    }
+}
+
 static bool dispatch_pubs(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     switch (head->kind) {
     case EDITORIAL_PUB_DUE: return copy_pub_due(state, head, payload);
@@ -129,9 +147,7 @@ static bool dispatch_pubs(posting_alerts_state *state, const ev_head *head, cons
     case EDITORIAL_PUB_UNKNOWN: return copy_pub_unknown(state, head, payload);
     case EDITORIAL_PUB_WAITS_PERSON: return copy_pub_waits(state, head, payload);
     case EDITORIAL_PUB_ATTENTION_NEEDED: return copy_pub_attention(state, head, payload);
-    case EDITORIAL_CHANNEL_SET: return copy_channel_set(state, head, payload);
-    case EDITORIAL_DESK_CLEARED: return copy_desk_cleared(state, head, payload);
-    default: return false;
+    default: return dispatch_editorial_control(state, head, payload);
     }
 }
 

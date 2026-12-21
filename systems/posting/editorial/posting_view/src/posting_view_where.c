@@ -108,10 +108,28 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
     }
 }
 
+static bool format_where_held(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
+    week_batch_counts counts;
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (!posting_view_held_counts(ctx, entry, &counts) || !posting_view_facts_pub_id(entry, pub_id)) {
+        return false;
+    }
+    posting_view_buf_cstr(buf, " pub=");
+    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " state=held ");
+    posting_view_append_held_reason(buf, &counts);
+    posting_view_buf_raw(buf, "\n", 1u);
+    return true;
+}
+
 static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                              const publications_channel_view *item) {
     format_where_prefix(buf, entry);
-    if (item == NULL) { posting_view_buf_cstr(buf, " pub=none state=none\n"); return; }
+    if (item == NULL) {
+        if (format_where_held(ctx, buf, entry)) return;
+        posting_view_buf_cstr(buf, " pub=none state=none\n");
+        return;
+    }
     posting_view_buf_cstr(buf, " pub=");
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " state=");

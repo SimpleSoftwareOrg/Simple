@@ -12,6 +12,7 @@
 static posting_bench person_bench;
 static char person_buf[2048];
 static posting_alerts_state person_before;
+static unsigned char posting_person_draft_payload[EDITORIAL_DRAFT_WANTED_BYTES + 32];
 
 static void posting_person_reply_copy(void) {
     core_buf_t out_buf;
@@ -213,6 +214,67 @@ static void t_person_stop_alert_where_clear_and_replay(ctest_t *test) {
     posting_person_check_replay(test, first_us);
 }
 
+static void posting_person_week_rule(ctest_t *test) {
+    editorial_rule_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
+    editorial_rule_week_batch rule = {.channel = 7u, .enabled = 1u};
+    posting_person_send_event(test, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone);
+    posting_person_send_event(test, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule);
+}
+
+static evstep_rc posting_person_draft_chan7(posting_bench *bench, uint32_t num, const char *text) {
+    editorial_draft_wanted req;
+    size_t text_len = strlen(text);
+    if (text_len > 32u) return EVSTEP_ARG;
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, num);
+    posting_bench_id(req.event_id, 0x20u, num);
+    req.event_start_utc = POSTING_BENCH_START_UTC + 691200;
+    req.revision = 1u;
+    req.text_bytes = (uint16_t)text_len;
+    req.channel = 7u;
+    req.brand = 1u;
+    req.lang[0] = 'e';
+    req.lang[1] = 'n';
+    req.origin = EDITORIAL_ORIGIN_SYSTEM;
+    req.actor = EDITORIAL_ORIGIN_SYSTEM;
+    memcpy(posting_person_draft_payload, &req, sizeof req);
+    memcpy(posting_person_draft_payload + sizeof req, text, text_len);
+    return posting_bench_step(bench, EDITORIAL_DRAFT_WANTED, posting_person_draft_payload,
+                              (uint32_t)(sizeof req + text_len));
+}
+
+static evstep_rc posting_person_approve_chan7(posting_bench *bench, uint32_t num, const char *text) {
+    editorial_approve_wanted req;
+    posts_content_ref ref;
+    memset(&req, 0, sizeof req);
+    memset(&ref, 0, sizeof ref);
+    posting_bench_id(req.post_id, 0x10u, num);
+    req.revision = 1u;
+    req.person = 20u;
+    req.actor = EDITORIAL_ORIGIN_PERSON;
+    ref.text = text;
+    ref.text_bytes = (uint16_t)strlen(text);
+    ref.lang[0] = 'e';
+    ref.lang[1] = 'n';
+    if (!posts_content_hash(&ref, req.content_hash)) return EVSTEP_ARG;
+    return posting_bench_step(bench, EDITORIAL_APPROVE_WANTED, &req, sizeof req);
+}
+
+static void t_held_week_batch_and_desk_alert_both_show(ctest_t *test) {
+    posting_person_setup(test);
+    posting_person_stop(test, 30u);
+    CHECK_EQ_U64(test, posting_person_alert_count(), 1u);
+    posting_person_week_rule(test);
+    CHECK_EQ_I64(test, posting_person_draft_chan7(&person_bench, 31u, "Held weekly post"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_person_draft_chan7(&person_bench, 32u, "Blocking weekly draft"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_person_approve_chan7(&person_bench, 31u, "Held weekly post"), EVSTEP_DONE);
+    posting_person_call_tool(test, POSTING_TOOL_WAITING_ALL, 10u, "{}");
+    CHECK(test, strstr(person_buf, "held_batches count=1") != NULL);
+    CHECK(test, strstr(person_buf, "needs_person site=23 reason=sign-in needed") != NULL);
+    CHECK(test, strstr(person_buf, "desk_runs count=1") != NULL);
+    CHECK(test, strstr(person_buf, "action=clear site_id=23 reason=4") != NULL);
+}
+
 static void t_unknown_tool_refused_and_keeps_alert_open(ctest_t *test) {
     posting_person_setup(test);
     posting_person_stop(test, 33u);
@@ -223,4 +285,5 @@ static void t_unknown_tool_refused_and_keeps_alert_open(ctest_t *test) {
 
 CTEST_SUITE("posting_person_system",
             {"stop_alert_where_clear_and_replay", t_person_stop_alert_where_clear_and_replay},
+            {"held_week_batch_and_desk_alert_both_show", t_held_week_batch_and_desk_alert_both_show},
             {"unknown_tool_refused_and_keeps_alert_open", t_unknown_tool_refused_and_keeps_alert_open})

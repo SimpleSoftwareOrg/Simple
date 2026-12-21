@@ -90,6 +90,21 @@ void editorial_rules_rules_on_slot_removed(void *raw_state, const ev_head *head,
     (void)rules_apply_slot_remove(raw_state, event->event_id, event->channel);
 }
 
+void editorial_rules_rules_on_week_batch_set(void *raw_state, const ev_head *head,
+                                             const editorial_rule_week_batch *event) {
+    (void)head;
+    if (raw_state == NULL || event == NULL || !rules_all_zero(event->reserved, sizeof event->reserved)) return;
+    (void)rules_apply_week_batch(raw_state, event->channel, event->enabled);
+}
+
+static bool fold_week_batch(rules_state *state, const ev_head *head, const unsigned char *bytes) {
+    editorial_rule_week_batch event;
+    if (head->kind != EDITORIAL_RULE_WEEK_BATCH_SET || head->len != EDITORIAL_RULE_WEEK_BATCH_BYTES) return false;
+    memcpy(&event, bytes, sizeof event);
+    editorial_rules_rules_on_week_batch_set(state, head, &event);
+    return true;
+}
+
 static bool fold_fixed(rules_state *state, const ev_head *head, const unsigned char *bytes) {
     if (head->kind == EDITORIAL_RULE_ZONE_SET && head->len == EDITORIAL_RULE_ZONE_SET_BYTES) {
         editorial_rule_zone_set event;
@@ -103,7 +118,7 @@ static bool fold_fixed(rules_state *state, const ev_head *head, const unsigned c
         editorial_rules_rules_on_cadence_set(state, head, &event);
         return true;
     }
-    return false;
+    return fold_week_batch(state, head, bytes);
 }
 
 static bool fold_quiet(rules_state *state, const ev_head *head, const unsigned char *bytes) {

@@ -316,34 +316,7 @@ static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t 
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
 }
 
-static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial, const declare_table *channels, const declare_table *assist) {
-    CHECK_EQ_U64(test, editorial->tool_count, 22u);
-    CHECK_EQ_U64(test, editorial->action_count, 0u);
-    CHECK_EQ_U64(test, editorial->family_count, 0u);
-    CHECK_EQ_U64(test, channels->tool_count, 4u);
-    CHECK_EQ_U64(test, channels->action_count, 0u);
-    CHECK_EQ_U64(test, channels->family_count, 0u);
-    CHECK_EQ_U64(test, assist->tool_count, 13u);
-    CHECK_EQ_U64(test, assist->action_count, 0u);
-    CHECK_EQ_U64(test, assist->family_count, 0u);
-    for (uint16_t idx = 0u; idx < 9u; idx++) {
-        CHECK_EQ_STR(test, editorial->tools[idx].name, posting_tool_rows[idx].name);
-    }
-    for (uint16_t idx = 0u; idx < 10u; idx++) {
-        CHECK_EQ_STR(test, editorial->tools[9u + idx].name, posting_setup_tool_rows[idx].name);
-    }
-    CHECK_EQ_STR(test, editorial->tools[19].name, "posting_alerts");
-    CHECK_EQ_STR(test, editorial->tools[20].name, "posting_waiting_all");
-    CHECK_EQ_STR(test, editorial->tools[21].name, "posting_clear");
-    for (uint16_t idx = 0u; idx < 3u; idx++) {
-        CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
-        CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);
-    }
-    CHECK_EQ_STR(test, channels->tools[3].name, chan_setup_tool_rows[3].name);
-    for (uint16_t idx = 0u; idx < 5u; idx++) {
-        CHECK_EQ_STR(test, assist->tools[3u + idx].name, desk_setup_tool_rows[idx].name);
-    }
-}
+void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial, const declare_table *channels, const declare_table *assist);
 
 static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
     const declare_state *ed_init = posting_system.subsystems[0].instances[8].initial;

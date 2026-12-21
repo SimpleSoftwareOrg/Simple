@@ -7,6 +7,7 @@
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
 
 enum {
     CLUB_PSETUP_TEXT_BYTES = 2048,
@@ -329,6 +330,31 @@ static void club_psetup_check_live_publication(ctest_t *test) {
     CHECK(test, strstr(club_psetup_reply, "fail_utc=none") != NULL);
 }
 
+static const rules_state *club_psetup_rule_send(ctest_t *test, const char *args) {
+    uint32_t bytes = 0u;
+    CHECK(test, club_psetup_call_ok("caller01", "posting", args));
+    return hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.rules", &bytes);
+}
+
+static void club_psetup_rule_week_batch_through_endpoint(ctest_t *test) {
+    const rules_state *rules = NULL;
+    CHECK(test, club_psetup_start());
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":0,"
+                                  "\"dst_offset_s\":0,\"dst_start_month\":0,\"dst_start_hour_utc\":0,"
+                                  "\"dst_end_month\":0,\"dst_end_hour_utc\":0");
+    CHECK(test, rules != NULL);
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"week_batch_add\",\"channel\":1");
+    CHECK(test, rules != NULL);
+    if (rules != NULL) CHECK(test, rules_week_batch_enabled(rules, 1u));
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"week_batch_remove\",\"channel\":1");
+    CHECK(test, rules != NULL);
+    if (rules != NULL) CHECK(test, !rules_week_batch_enabled(rules, 1u));
+    CHECK(test, club_sim_stopped());
+}
+
 static void club_psetup_t_full_path_through_endpoint(ctest_t *test) {
     static char hex_post[33];
     static char hex_hash[65];
@@ -371,5 +397,6 @@ static void club_psetup_t_reader_sees_where_and_status(ctest_t *test) {
 CTEST_SUITE("club_posting_setup",
             {"empty_allows_setup_but_refuses_people", club_psetup_t_empty_allows_setup_but_refuses_people},
             {"non_owner_refused_every_setup_action", club_psetup_t_non_owner_refused_every_setup_action},
+            {"rule_week_batch_through_endpoint", club_psetup_rule_week_batch_through_endpoint},
             {"full_path_through_endpoint", club_psetup_t_full_path_through_endpoint},
             {"reader_sees_where_and_status", club_psetup_t_reader_sees_where_and_status})

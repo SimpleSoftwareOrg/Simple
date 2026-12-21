@@ -22,6 +22,7 @@ typedef struct posting_view_group_desc {
 
 typedef struct posting_view_groups {
     posting_view_group drafts;
+    posting_view_group held;
     posting_view_group waits;
     posting_view_group unknown;
     posting_view_group manual;
@@ -46,6 +47,16 @@ static void scan_drafts(const posts_state *posts, posting_view_group *group) {
         const posts_entry *entry = &posts->entries[slot];
         if (entry->state != EDITORIAL_POST_DRAFT) continue;
         group_consider(group, entry->created_us, entry->post_id);
+    }
+}
+
+static void scan_held_posts(const posting_view_facts *facts, posting_view_group *group) {
+    memset(group, 0, sizeof *group);
+    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
+        const posts_entry *entry = &facts->posts->entries[slot];
+        week_batch_counts counts;
+        if (!posting_view_facts_post_held(facts, entry, &counts)) continue;
+        group_consider(group, entry->updated_us, entry->post_id);
     }
 }
 
@@ -74,6 +85,7 @@ static void scan_alert_kind(const posting_alerts_state *alerts, uint8_t kind, po
 
 static void fill_groups(const posting_view_ctx *ctx, posting_view_groups *groups) {
     scan_drafts(ctx->facts.posts, &groups->drafts);
+    scan_held_posts(&ctx->facts, &groups->held);
     scan_pubs(ctx->facts.pubs, EDITORIAL_PUB_WAITS_PERSON_STATE, &groups->waits);
     scan_pubs(ctx->facts.pubs, EDITORIAL_PUB_UNKNOWN_STATE, &groups->unknown);
     scan_alert_kind(ctx->facts.alerts, POSTING_ALERT_MANUAL_PACK, &groups->manual);
@@ -136,8 +148,9 @@ static void append_waits_line(posting_view_buf *buf, const posting_view_ctx *ctx
     append_group_line(buf, ctx, group, &desc);
 }
 
-static const posting_view_group_desc WAIT_GROUP_DESCS[6] = {
+static const posting_view_group_desc WAIT_GROUP_DESCS[7] = {
     {"drafts", "approve", POSTING_ALERT_ARG_POST, {0}},
+    {"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}},
     {"publications_wait", "record_link", POSTING_ALERT_ARG_PUB, {0}},
     {"unknown", "check_or_resolve", POSTING_ALERT_ARG_PUB, {0}},
     {"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}},
@@ -147,10 +160,10 @@ static const posting_view_group_desc WAIT_GROUP_DESCS[6] = {
 
 static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx,
                                const posting_view_groups *groups) {
-    const posting_view_group *items[6] = {&groups->drafts, &groups->waits, &groups->unknown,
+    const posting_view_group *items[7] = {&groups->drafts, &groups->held, &groups->waits, &groups->unknown,
                                           &groups->manual, &groups->desk, &groups->channels};
-    for (size_t index = 0; index < 6u; index++) {
-        if (index == 1u) { append_waits_line(buf, ctx, items[index]); continue; }
+    for (size_t index = 0; index < 7u; index++) {
+        if (index == 2u) { append_waits_line(buf, ctx, items[index]); continue; }
         append_group_line(buf, ctx, items[index], &WAIT_GROUP_DESCS[index]);
     }
 }

@@ -1,3 +1,5 @@
+#include "systems/posting/editorial/editorial_tables/editorial_tables.h"
+
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
 const declare_family posting_family_rows[POSTING_FAMILIES] = {

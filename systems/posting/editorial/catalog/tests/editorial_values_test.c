@@ -231,6 +231,34 @@ static void t_rule_bounds_enforced(ctest_t *test) {
     CHECK(test, !fixed_valid(&editorial_rule_quiet_date_set_entry, &quiet_date, sizeof quiet_date));
 }
 
+static void t_week_batch_bounds_enforced(ctest_t *test) {
+    editorial_rule_week_batch rule = {.channel = 16, .enabled = 1};
+    editorial_week_batch_released released = {.week_day = 84005, .total = 2048, .left_out = 1, .channel = 16};
+    CHECK(test, fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.channel = 0;
+    CHECK(test, !fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.channel = 16;
+    rule.enabled = 2;
+    CHECK(test, !fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.enabled = 1;
+    rule.reserved[0] = 1;
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, &rule, sizeof rule);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_rule_week_batch_set_entry, payload, sizeof rule), EVCAT_NOT_ZERO);
+    CHECK(test, fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.week_day = 84006;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.week_day = 0;
+    released.total = 0;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.total = 4;
+    released.left_out = 2049;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.left_out = 0;
+    released.channel = 17;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+}
+
 static void t_term_and_missed_bounds_enforced(ctest_t *test) {
     editorial_rule_term term = {.term_bytes = 64};
     editorial_post_missed missed = {.revision = 1, .channel = 16};
@@ -339,6 +367,7 @@ CTEST_SUITE("editorial_values",
             {"channel_and_route_bounds_enforced", t_channel_and_route_bounds_enforced},
             {"rule_bounds_enforced", t_rule_bounds_enforced},
             {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},
+            {"week_batch_bounds_enforced", t_week_batch_bounds_enforced},
             {"request_entries_accept_out_of_range_business_fields",
              t_request_entries_accept_out_of_range_business_fields},
             {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced},

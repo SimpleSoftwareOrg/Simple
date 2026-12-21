@@ -81,6 +81,10 @@ static void posting_setup_show_rules(posting_setup_buf *buf, const rules_state *
         posting_setup_buf_kv(buf, "  cadence ch=", idx + 1u); posting_setup_buf_kv(buf, " max_day=", rules->channels[idx].max_per_day);
         posting_setup_buf_kv(buf, " forbid_prices=", rules->channels[idx].forbid_prices); posting_setup_buf_raw(buf, "\n", 1u);
     }
+    for (uint32_t idx = 0u; idx < RULES_CHANNELS_MAX; idx++) {
+        if (rules->week_batch[idx] == 0u) continue;
+        posting_setup_buf_kv(buf, "  week_batch ch=", idx + 1u); posting_setup_buf_cstr(buf, " enabled=1\n");
+    }
     posting_setup_show_rule_terms(buf, rules, digest);
 }
 

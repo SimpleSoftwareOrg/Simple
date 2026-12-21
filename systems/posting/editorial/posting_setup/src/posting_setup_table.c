@@ -104,10 +104,10 @@ const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
                "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
-     .description = "Sets zone, cadence, quiet date, restricted term or slot rules.",
+     .description = "Sets zone, cadence, quiet date, restricted term, slot or week batch rules.",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\","
-               "\"term_add\",\"term_remove\",\"slot_set\",\"slot_remove\"]},"
+               "\"term_add\",\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\"]},"
                "\"std_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_start_month\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":12},"

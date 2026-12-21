@@ -6,7 +6,6 @@ c_library(
         "editorial_catalog.c",
         "editorial_channels.c",
         "editorial_posting.c",
-        "editorial_posting_table.c",
         "editorial_posts.c",
         "editorial_pubs.c",
         "editorial_requests.c",

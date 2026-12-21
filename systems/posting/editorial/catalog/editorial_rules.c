@@ -89,20 +89,17 @@ static const ev_field editorial_missed_limit_set_fields[] = {
 };
 
 const ev_entry editorial_rule_zone_set_entry = {
-    .name = "editorial.rule_zone_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
-    .fixed_bytes = sizeof(editorial_rule_zone_set),
+    .name = "editorial.rule_zone_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(editorial_rule_zone_set),
     .fields = editorial_rule_zone_set_fields,
     .field_count = sizeof editorial_rule_zone_set_fields / sizeof editorial_rule_zone_set_fields[0]};
 
 const ev_entry editorial_rule_cadence_set_entry = {
-    .name = "editorial.rule_cadence_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
-    .fixed_bytes = sizeof(editorial_rule_cadence_set),
+    .name = "editorial.rule_cadence_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(editorial_rule_cadence_set),
     .fields = editorial_rule_cadence_set_fields,
     .field_count = sizeof editorial_rule_cadence_set_fields / sizeof editorial_rule_cadence_set_fields[0]};
 
 const ev_entry editorial_rule_quiet_date_set_entry = {
-    .name = "editorial.rule_quiet_date_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
-    .fixed_bytes = sizeof(editorial_rule_quiet_date),
+    .name = "editorial.rule_quiet_date_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(editorial_rule_quiet_date),
     .fields = editorial_rule_quiet_date_fields,
     .field_count = sizeof editorial_rule_quiet_date_fields / sizeof editorial_rule_quiet_date_fields[0]};
 
@@ -115,15 +112,13 @@ const ev_entry editorial_rule_quiet_date_removed_entry = {
 const ev_entry editorial_rule_term_added_entry = {
     .name = "editorial.rule_term_added", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_rule_term),
-    .fields = editorial_rule_term_fields,
-    .field_count = sizeof editorial_rule_term_fields / sizeof editorial_rule_term_fields[0],
+    .fields = editorial_rule_term_fields, .field_count = sizeof editorial_rule_term_fields / sizeof editorial_rule_term_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_RULE_TERM_MAX};
 
 const ev_entry editorial_rule_term_removed_entry = {
     .name = "editorial.rule_term_removed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_rule_term),
-    .fields = editorial_rule_term_fields,
-    .field_count = sizeof editorial_rule_term_fields / sizeof editorial_rule_term_fields[0],
+    .fields = editorial_rule_term_fields, .field_count = sizeof editorial_rule_term_fields / sizeof editorial_rule_term_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_RULE_TERM_MAX};
 
 const ev_entry editorial_rule_slot_set_entry = {
@@ -184,3 +179,37 @@ const ev_entry editorial_pub_attention_needed_entry = {
     .fixed_bytes = sizeof(editorial_pub_attention),
     .fields = editorial_pub_attention_fields,
     .field_count = sizeof editorial_pub_attention_fields / sizeof editorial_pub_attention_fields[0]};
+
+static const ev_field editorial_rule_week_batch_fields[] = {
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_rule_week_batch, channel), .count = 1,
+     .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
+    {.name = "enabled", .scalar = EV_U8, .offset = offsetof(editorial_rule_week_batch, enabled), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_rule_week_batch, reserved), .count = 6},
+};
+
+static const ev_field editorial_week_batch_released_fields[] = {
+    {.name = "week_day", .scalar = EV_I32, .offset = offsetof(editorial_week_batch_released, week_day),
+     .count = 1, .bounded = true, .low = 0, .high = EDITORIAL_RULE_DAY_MAX},
+    {.name = "total", .scalar = EV_U16, .offset = offsetof(editorial_week_batch_released, total), .count = 1,
+     .bounded = true, .low = 1, .high = 2048},
+    {.name = "left_out", .scalar = EV_U16, .offset = offsetof(editorial_week_batch_released, left_out),
+     .count = 1, .bounded = true, .low = 0, .high = 2048},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_week_batch_released, channel), .count = 1,
+     .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_week_batch_released, reserved), .count = 3},
+};
+
+const ev_entry editorial_rule_week_batch_set_entry = {
+    .name = "editorial.rule_week_batch_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_rule_week_batch),
+    .fields = editorial_rule_week_batch_fields,
+    .field_count = sizeof editorial_rule_week_batch_fields / sizeof editorial_rule_week_batch_fields[0]};
+
+const ev_entry editorial_week_batch_released_entry = {
+    .name = "editorial.week_batch_released", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_week_batch_released),
+    .fields = editorial_week_batch_released_fields,
+    .field_count = sizeof editorial_week_batch_released_fields / sizeof editorial_week_batch_released_fields[0]};

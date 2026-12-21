@@ -144,10 +144,4 @@ extern const ev_entry editorial_desk_cleared_entry;
 extern const ev_entry editorial_setup_audited_entry;
 extern const ev_entry editorial_setup_show_wanted_entry;
 
-extern const declare_tool posting_tool_rows[];
-extern const declare_family posting_family_rows[];
-extern const declare_action posting_action_rows[];
-extern const declare_table posting_tool_table;
-extern const declare_table posting_tools_table;
-
 #endif

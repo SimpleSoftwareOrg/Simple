@@ -80,6 +80,12 @@ static void posting_alerts_list_thunk_pub_attention(void *state, const ev_head *
     posting_alerts_list_on_pub_attention(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_week_batch_released(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_week_batch_released event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_week_batch_released(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_channel_set(void *state, const ev_head *head,
                                                             const unsigned char *payload) {
     editorial_channel_set event;
@@ -201,6 +207,8 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_pub_waits_person_entry, .fold = posting_alerts_list_thunk_pub_waits},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .least = sizeof(editorial_pub_attention),
      .entry = &editorial_pub_attention_needed_entry, .fold = posting_alerts_list_thunk_pub_attention},
+    {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
+     .entry = &editorial_week_batch_released_entry, .fold = posting_alerts_list_thunk_week_batch_released},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = posting_alerts_list_thunk_channel_set},
     {.kind = POSTING_ALERTS_SLOT_SWITCH_SET, .least = sizeof(channels_switch_set),

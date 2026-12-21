@@ -39,6 +39,8 @@ static const ev_read posting_view_reads[] = {
     {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
     {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
 };
 
 const ev_module posting_view_module = {
@@ -73,6 +75,14 @@ const pub_marks_state *posting_view_read_marks(const ev_view *view) {
 
 const posting_content_state *posting_view_read_content(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(posting_content_state));
+}
+
+const rules_state *posting_view_read_rules(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(rules_state));
+}
+
+const week_batch_state *posting_view_read_week_batch(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(week_batch_state));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

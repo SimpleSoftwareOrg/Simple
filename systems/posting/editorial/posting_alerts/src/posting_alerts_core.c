@@ -6,7 +6,7 @@ static const uint8_t ALERT_SEVERITIES[POSTING_ALERT_MAX + 1] = {
     0, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_INFO,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON
+    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON
 };
 
 void posting_alerts_init(posting_alerts_state *state) {
@@ -75,6 +75,9 @@ static void update_existing(posting_alert_record *record, const posting_alert_ra
     record->reason = req->reason;
     record->channel = req->channel;
     record->site_id = req->site_id;
+    record->week_day = req->week_day;
+    record->left_out = req->left_out;
+    record->total = req->total;
     if (!posting_alerts_zero(req->post_id, EDITORIAL_ID_BYTES)) {
         memcpy(record->post_id, req->post_id, EDITORIAL_ID_BYTES);
     }
@@ -92,6 +95,9 @@ static void fill_new(posting_alert_record *record, const posting_alert_raise_req
     record->count = 1u;
     record->channel = req->channel;
     record->site_id = req->site_id;
+    record->week_day = req->week_day;
+    record->left_out = req->left_out;
+    record->total = req->total;
     record->kind = req->kind;
     record->reason = req->reason;
     record->severity = posting_alerts_severity(req->kind);

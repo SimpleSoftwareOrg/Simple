@@ -286,6 +286,10 @@ void posting_setup_do_rule(posting_setup_run *run) {
                                   "Refused: rule kind is required.\n");
         return;
     }
+    if (core_str_eq(kind, core_str_from_cstr("week_batch_add")) ||
+        core_str_eq(kind, core_str_from_cstr("week_batch_remove"))) {
+        return;
+    }
     if (posting_setup_dispatch_rule_a(run, kind) || posting_setup_dispatch_rule_b(run, kind)) return;
     posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                               "Refused: unknown rule kind.\n");

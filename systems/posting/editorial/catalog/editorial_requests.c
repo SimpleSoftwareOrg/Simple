@@ -182,15 +182,13 @@ static const ev_field editorial_pub_wait_report_fields[] = {
 const ev_entry editorial_draft_wanted_entry = {
     .name = "editorial.draft_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_draft_wanted),
-    .fields = editorial_draft_wanted_fields,
-    .field_count = sizeof editorial_draft_wanted_fields / sizeof editorial_draft_wanted_fields[0],
+    .fields = editorial_draft_wanted_fields, .field_count = sizeof editorial_draft_wanted_fields / sizeof editorial_draft_wanted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_TEXT_MAX};
 
 const ev_entry editorial_edit_wanted_entry = {
     .name = "editorial.edit_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_draft_wanted),
-    .fields = editorial_draft_wanted_fields,
-    .field_count = sizeof editorial_draft_wanted_fields / sizeof editorial_draft_wanted_fields[0],
+    .fields = editorial_draft_wanted_fields, .field_count = sizeof editorial_draft_wanted_fields / sizeof editorial_draft_wanted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_TEXT_MAX};
 
 const ev_entry editorial_approve_wanted_entry = {
@@ -202,15 +200,13 @@ const ev_entry editorial_approve_wanted_entry = {
 const ev_entry editorial_reject_wanted_entry = {
     .name = "editorial.reject_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_note_wanted),
-    .fields = editorial_note_wanted_fields,
-    .field_count = sizeof editorial_note_wanted_fields / sizeof editorial_note_wanted_fields[0],
+    .fields = editorial_note_wanted_fields, .field_count = sizeof editorial_note_wanted_fields / sizeof editorial_note_wanted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};
 
 const ev_entry editorial_withdraw_wanted_entry = {
     .name = "editorial.withdraw_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_note_wanted),
-    .fields = editorial_note_wanted_fields,
-    .field_count = sizeof editorial_note_wanted_fields / sizeof editorial_note_wanted_fields[0],
+    .fields = editorial_note_wanted_fields, .field_count = sizeof editorial_note_wanted_fields / sizeof editorial_note_wanted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};
 
 const ev_entry editorial_stale_wanted_entry = {
@@ -240,15 +236,13 @@ const ev_entry editorial_pub_flight_report_entry = {
 const ev_entry editorial_pub_live_report_entry = {
     .name = "editorial.pub_live_report", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_live_report),
-    .fields = editorial_pub_live_report_fields,
-    .field_count = sizeof editorial_pub_live_report_fields / sizeof editorial_pub_live_report_fields[0],
+    .fields = editorial_pub_live_report_fields, .field_count = sizeof editorial_pub_live_report_fields / sizeof editorial_pub_live_report_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_LIVE_TAIL_MAX};
 
 const ev_entry editorial_pub_failed_report_entry = {
     .name = "editorial.pub_failed_report", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_failed_report),
-    .fields = editorial_pub_failed_report_fields,
-    .field_count = sizeof editorial_pub_failed_report_fields / sizeof editorial_pub_failed_report_fields[0],
+    .fields = editorial_pub_failed_report_fields, .field_count = sizeof editorial_pub_failed_report_fields / sizeof editorial_pub_failed_report_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_ERROR_MAX};
 
 const ev_entry editorial_pub_unknown_report_entry = {
@@ -260,8 +254,7 @@ const ev_entry editorial_pub_unknown_report_entry = {
 const ev_entry editorial_pub_wait_report_entry = {
     .name = "editorial.pub_wait_report", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_wait_report),
-    .fields = editorial_pub_wait_report_fields,
-    .field_count = sizeof editorial_pub_wait_report_fields / sizeof editorial_pub_wait_report_fields[0],
+    .fields = editorial_pub_wait_report_fields, .field_count = sizeof editorial_pub_wait_report_fields / sizeof editorial_pub_wait_report_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};
 
 const ev_entry editorial_schedule_checked_entry = {

@@ -109,8 +109,7 @@ static const ev_field editorial_rejected_fields[] = {
 const ev_entry editorial_channel_set_entry = {
     .name = "editorial.channel_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_channel_set),
-    .fields = editorial_channel_set_fields,
-    .field_count = sizeof editorial_channel_set_fields / sizeof editorial_channel_set_fields[0],
+    .fields = editorial_channel_set_fields, .field_count = sizeof editorial_channel_set_fields / sizeof editorial_channel_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_CHANNEL_NAME_MAX};
 
 const ev_entry editorial_route_set_entry = {
@@ -122,8 +121,7 @@ const ev_entry editorial_route_set_entry = {
 const ev_entry editorial_channel_desc_entry = {
     .name = "editorial.channel_desc", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_channel_desc),
-    .fields = editorial_channel_desc_fields,
-    .field_count = sizeof editorial_channel_desc_fields / sizeof editorial_channel_desc_fields[0],
+    .fields = editorial_channel_desc_fields, .field_count = sizeof editorial_channel_desc_fields / sizeof editorial_channel_desc_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_CHANNEL_NAME_MAX};
 
 static const ev_field editorial_route_ids_set_fields[] = {
@@ -169,13 +167,11 @@ const ev_entry editorial_rejected_entry = {
 const ev_entry editorial_route_ids_set_entry = {
     .name = "editorial.route_ids_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_route_ids_set),
-    .fields = editorial_route_ids_set_fields,
-    .field_count = sizeof editorial_route_ids_set_fields / sizeof editorial_route_ids_set_fields[0],
+    .fields = editorial_route_ids_set_fields, .field_count = sizeof editorial_route_ids_set_fields / sizeof editorial_route_ids_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_ROUTE_IDS_TAIL_MAX};
 
 const ev_entry editorial_image_base_set_entry = {
     .name = "editorial.image_base_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_image_base_set),
-    .fields = editorial_image_base_set_fields,
-    .field_count = sizeof editorial_image_base_set_fields / sizeof editorial_image_base_set_fields[0],
+    .fields = editorial_image_base_set_fields, .field_count = sizeof editorial_image_base_set_fields / sizeof editorial_image_base_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_IMAGE_BASE_MAX};

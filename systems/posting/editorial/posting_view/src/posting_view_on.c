@@ -18,24 +18,35 @@ void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_
     ev_commit(ctx->out);
 }
 
-static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {
-    uint32_t scratch_bytes = 0;
-    uint32_t tail_bytes = 0;
-    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    ctx->scratch = ev_scratch(out, &scratch_bytes);
-    ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
-    ctx->facts = (posting_view_facts){
+static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
+    *facts = (posting_view_facts){
         .posts = posting_view_read_posts(view),
         .pubs = posting_view_read_pubs(view),
         .drafting = posting_view_read_drafting(view),
         .alerts = posting_view_read_alerts(view),
         .marks = posting_view_read_marks(view),
         .content = posting_view_read_content(view),
+        .rules = posting_view_read_rules(view),
+        .week_batch = posting_view_read_week_batch(view),
     };
+}
+
+static bool view_facts_present(const posting_view_facts *facts) {
+    return facts->posts != NULL && facts->pubs != NULL && facts->drafting != NULL &&
+           facts->alerts != NULL && facts->marks != NULL && facts->content != NULL &&
+           facts->rules != NULL && facts->week_batch != NULL;
+}
+
+static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {
+    uint32_t scratch_bytes = 0;
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    ctx->scratch = ev_scratch(out, &scratch_bytes);
+    ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
+    read_view_facts(view, &ctx->facts);
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL &&
-           ctx->facts.alerts != NULL && ctx->facts.marks != NULL && ctx->facts.content != NULL;
+    return view_facts_present(&ctx->facts);
 }
 
 static void send_refusal(const posting_view_ctx *ctx) {

@@ -54,5 +54,7 @@ void editorial_rules_rules_on_term_removed(void *raw_state, const ev_head *head,
 void editorial_rules_rules_on_slot_set(void *raw_state, const ev_head *head, const editorial_rule_slot_set *event);
 void editorial_rules_rules_on_slot_removed(void *raw_state, const ev_head *head,
                                            const editorial_rule_slot_removed *event);
+void editorial_rules_rules_on_week_batch_set(void *raw_state, const ev_head *head,
+                                             const editorial_rule_week_batch *event);
 
 #endif

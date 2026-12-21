@@ -42,6 +42,7 @@ exists.
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
 | `desk_stopped` | 10 | person | `(site_id, reason)` encoded | `A.job_reported` result 4, reason 1..11 | `E.desk_cleared` for that site and reason |
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed` | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes.
@@ -64,6 +65,7 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
 `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
+A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
 `waiting_all` is one small answer with six groups: drafts to approve, publications waiting for a person, unknown
 outcomes, manual packs, desk runs that need a person, and channels halted. Each group gives its count, the age in
@@ -75,7 +77,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 64 bytes; link size: 56 bytes; state size: 90,176 bytes, ending with the 16-entry channel-to-site map.
+- Record size: 72 bytes; link size: 56 bytes; state size: 94,272 bytes, ending with the 16-entry channel-to-site map.
+  A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68 and `total` at 70.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
   site id zero or outside 1..65535, non-zero reserved byte) are ignored and increment `unapplied`.
 - Unknown event kinds are ignored and increment `unapplied`.
@@ -94,6 +97,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_fold_assist.c` | manual and desk job folds |
 | `src/posting_alerts_site.c` | desk site map, desk-stop subject, and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
+| `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
 | `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |
 | `tests/posting_alerts_replay_test.c` | replay equality and old-log folding |

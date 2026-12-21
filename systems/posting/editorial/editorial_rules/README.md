@@ -68,14 +68,22 @@ When a day is quiet or full and no earlier free day exists, the first refusal re
   (case-insensitive, whole-token boundaries). `rules_check_post_text` enforces the price check only when the
   channel has `forbid_prices == 1`.
 
+## Weekly batch rule
+
+`rules_apply_week_batch` sets or clears one channel's `week_batch` flag (channel 1..16, enabled 0 or 1). Enabling
+requires a valid zone rule (`RULES_REFUSE_NO_ZONE`); clearing always succeeds. `rules_week_batch_enabled` reads it.
+`rules_week_day` converts a UTC second through `rules_local_day` and returns the Monday local day number of its
+week, so a daylight-saving change inside a week keeps one week number. `rules_channel_lead_s` returns the channel
+cadence `lead_s` or 0 when no cadence is configured.
+
 ## Catalog and selector
 
 - `editorial_rules_module` (directory `editorial_rules` avoids colliding with `systems/money/books/rules`) exposes
-  selector `editorial.rules` (`rules_state`, 17,440 bytes) with no handlers and no reads.
+  selector `editorial.rules` (`rules_state`, 17,456 bytes) with no handlers and no reads.
 - It folds `editorial.rule_zone_set`, `editorial.rule_cadence_set`, `editorial.rule_quiet_date_set`,
   `editorial.rule_quiet_date_removed`, `editorial.rule_term_added`, `editorial.rule_term_removed`,
-  `editorial.rule_slot_set`, and `editorial.rule_slot_removed`, validating reserved bytes and tail lengths before
-  calling `rules_apply_*`.
+  `editorial.rule_slot_set`, `editorial.rule_slot_removed`, and `editorial.rule_week_batch_set`, validating reserved
+  bytes and tail lengths before calling `rules_apply_*`.
 - `rules_fold` dispatches one stored record through the same fold handlers.
 - `rules_post_text_req` remains an in-memory call struct used by `posts` when checking approval text through its
   read of `editorial.rules`.
@@ -93,4 +101,4 @@ When a day is quiet or full and no earlier free day exists, the first refusal re
 - `src/rules_terms.c` — restricted-term matching and post text checks.
 - `src/rules_price.c` — currency price pattern detection.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
-  `rules_capacity_test.c`, and `rules_fuzz.c`.
+  `rules_capacity_test.c`, `rules_week_test.c`, and `rules_fuzz.c`.

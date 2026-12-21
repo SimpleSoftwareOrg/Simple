@@ -37,7 +37,9 @@ enum {
     EDITORIAL_PLANNING_WINDOW_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 43,
     EDITORIAL_PUB_ATTENTION_NEEDED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 44,
     EDITORIAL_ROUTE_IDS_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 45,
-    EDITORIAL_IMAGE_BASE_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 46
+    EDITORIAL_IMAGE_BASE_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 46,
+    EDITORIAL_RULE_WEEK_BATCH_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 61,
+    EDITORIAL_WEEK_BATCH_RELEASED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 62
 };
 
 enum {
@@ -105,7 +107,9 @@ enum {
     EDITORIAL_PLANNING_WINDOW_SET_BYTES = 8,
     EDITORIAL_PUB_ATTENTION_BYTES = 40,
     EDITORIAL_ROUTE_IDS_SET_BYTES = 16,
-    EDITORIAL_IMAGE_BASE_SET_BYTES = 8
+    EDITORIAL_IMAGE_BASE_SET_BYTES = 8,
+    EDITORIAL_RULE_WEEK_BATCH_BYTES = 8,
+    EDITORIAL_WEEK_BATCH_RELEASED_BYTES = 12
 };
 
 typedef struct editorial_draft_wanted {
@@ -327,6 +331,20 @@ typedef struct editorial_image_base_set {
     uint8_t reserved[6];
 } editorial_image_base_set;
 
+typedef struct editorial_rule_week_batch {
+    uint8_t channel;
+    uint8_t enabled;
+    uint8_t reserved[6];
+} editorial_rule_week_batch;
+
+typedef struct editorial_week_batch_released {
+    int32_t week_day;
+    uint16_t total;
+    uint16_t left_out;
+    uint8_t channel;
+    uint8_t reserved[3];
+} editorial_week_batch_released;
+
 _Static_assert(sizeof(editorial_draft_wanted) == EDITORIAL_DRAFT_WANTED_BYTES, "editorial.draft_wanted is 232 bytes");
 _Static_assert(sizeof(editorial_approve_wanted) == EDITORIAL_APPROVE_WANTED_BYTES,
                "editorial.approve_wanted is 64 bytes");
@@ -368,6 +386,10 @@ _Static_assert(sizeof(editorial_route_ids_set) == EDITORIAL_ROUTE_IDS_SET_BYTES,
                "editorial.route_ids_set is 16 bytes");
 _Static_assert(sizeof(editorial_image_base_set) == EDITORIAL_IMAGE_BASE_SET_BYTES,
                "editorial.image_base_set is 8 bytes");
+_Static_assert(sizeof(editorial_rule_week_batch) == EDITORIAL_RULE_WEEK_BATCH_BYTES,
+               "editorial.rule_week_batch_set is 8 bytes");
+_Static_assert(sizeof(editorial_week_batch_released) == EDITORIAL_WEEK_BATCH_RELEASED_BYTES,
+               "editorial.week_batch_released is 12 bytes");
 
 extern const ev_entry editorial_draft_wanted_entry;
 extern const ev_entry editorial_edit_wanted_entry;
@@ -398,5 +420,7 @@ extern const ev_entry editorial_planning_window_set_entry;
 extern const ev_entry editorial_pub_attention_needed_entry;
 extern const ev_entry editorial_route_ids_set_entry;
 extern const ev_entry editorial_image_base_set_entry;
+extern const ev_entry editorial_rule_week_batch_set_entry;
+extern const ev_entry editorial_week_batch_released_entry;
 
 #endif

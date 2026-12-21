@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["posting_system.c"],
-    headers = ["posting_system.h"],
+    srcs = ["posting_system.c", "src/posting_system_tables.c"],
+    headers = ["posting_system.h", "src/posting_system_tables.h"],
     deps = [
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
@@ -37,6 +37,8 @@ c_library(
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/editorial/week_rule_setup:week_rule_setup",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
@@ -58,6 +60,7 @@ c_library(
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
     ],
     exported_deps = [
         ":system",
@@ -106,6 +109,7 @@ _TEST_DEPS = [
     "//systems/posting/editorial/publications:publications",
     "//systems/posting/editorial/pub_marks:pub_marks",
     "//systems/posting/editorial/editorial_rules:rules",
+    "//systems/posting/editorial/editorial_tables:editorial_tables",
     "//systems/posting/editorial/schedule:schedule",
     "//systems/posting/foreign:foreign",
     "//systems/posting/shared/posting_content:posting_content",
@@ -131,6 +135,12 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
     ],
+)
+
+c_test(
+    name = "posting_week_batch_test",
+    srcs = ["tests/posting_week_batch_test.c"],
+    deps = _TEST_DEPS,
 )
 
 c_test(
@@ -231,7 +241,7 @@ c_test(
 
 c_test(
     name = "posting_setup_system_test",
-    srcs = ["tests/posting_setup_system_test.c"],
+    srcs = ["tests/posting_setup_system_test.c", "tests/posting_setup_system_rows.c"],
     deps = _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",

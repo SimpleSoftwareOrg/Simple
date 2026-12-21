@@ -17,10 +17,19 @@ static int cmp_wait_key(const posting_view_wait_key *left, const posting_view_wa
     return memcmp(left->item_id, right->item_id, EDITORIAL_ID_BYTES);
 }
 
+static bool post_is_held(const posting_view_facts *facts, const posts_entry *entry) {
+    week_batch_counts counts;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) {
+        return false;
+    }
+    return posting_view_facts_post_held(facts, entry, &counts);
+}
+
 static size_t count_waiting(const posting_view_facts *facts) {
     size_t total = 0;
     for (size_t idx = 0; idx < POSTS_CAP; idx++) {
-        if (is_waiting_post(facts->posts->entries[idx].state)) total += 1u;
+        const posts_entry *entry = &facts->posts->entries[idx];
+        if (is_waiting_post(entry->state) || post_is_held(facts, entry)) total += 1u;
     }
     for (size_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
         if (is_waiting_pub(facts->pubs->records[idx].state)) total += 1u;
@@ -34,14 +43,29 @@ static void consider_wait(const posting_view_wait_key *cand, const posting_view_
     if (best->active == 0 || cmp_wait_key(cand, best) < 0) *best = *cand;
 }
 
-static void scan_waiting_posts(const posts_state *posts, const posting_view_wait_key *cursor,
+static bool post_wait_candidate(const posting_view_facts *facts, const posts_entry *entry, uint32_t idx,
+                                posting_view_wait_key *cand) {
+    memset(cand, 0, sizeof *cand);
+    cand->slot = idx;
+    cand->active = 1u;
+    if (is_waiting_post(entry->state)) {
+        cand->is_pub = 0u;
+        cand->stamp_us = entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
+        memcpy(cand->item_id, entry->post_id, EDITORIAL_ID_BYTES);
+        return true;
+    }
+    if (!post_is_held(facts, entry)) return false;
+    if (!posting_view_facts_pub_id(entry, cand->item_id)) return false;
+    cand->is_pub = 2u;
+    cand->stamp_us = entry->updated_us;
+    return true;
+}
+
+static void scan_waiting_posts(const posting_view_facts *facts, const posting_view_wait_key *cursor,
                                posting_view_wait_key *best) {
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
-        const posts_entry *entry = &posts->entries[idx];
-        posting_view_wait_key cand = {.slot = idx, .is_pub = 0, .active = 1u};
-        if (!is_waiting_post(entry->state)) continue;
-        cand.stamp_us = entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
-        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
+        posting_view_wait_key cand;
+        if (!post_wait_candidate(facts, &facts->posts->entries[idx], idx, &cand)) continue;
         consider_wait(&cand, cursor, best);
     }
 }
@@ -104,9 +128,31 @@ static void format_wait_pub(posting_view_buf *buf, const publications_book *pubs
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static void format_wait_held(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
+    week_batch_counts counts;
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (!posting_view_facts_post_held(facts, entry, &counts) ||
+        !posting_view_facts_pub_id(entry, pub_id)) return;
+    posting_view_buf_cstr(buf, "pub ");
+    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " post=");
+    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " rev=");
+    posting_view_buf_u64(buf, entry->revision);
+    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_u64(buf, entry->channel);
+    posting_view_buf_cstr(buf, " state=held action=approve ");
+    posting_view_append_held_reason(buf, &counts);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void fill_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item, posting_view_buf *buf) {
-    if (item->is_pub == 0) {
+    if (item->is_pub == 0u) {
         format_wait_post(buf, &facts->posts->entries[item->slot], item->stamp_us);
+        return;
+    }
+    if (item->is_pub == 2u) {
+        format_wait_held(facts, &facts->posts->entries[item->slot], buf);
         return;
     }
     format_wait_pub(buf, facts->pubs, &facts->pubs->records[item->slot]);
@@ -118,7 +164,7 @@ static bool collect_waiting_rows(const posting_view_facts *facts, size_t offset,
     size_t emitted = 0;
     while (emitted < cap) {
         posting_view_wait_key best = {0};
-        scan_waiting_posts(facts->posts, &cursor, &best);
+        scan_waiting_posts(facts, &cursor, &best);
         scan_waiting_pubs(facts->pubs, &cursor, &best);
         if (best.active == 0) break;
         if (step >= offset) {

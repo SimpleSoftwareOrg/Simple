@@ -28,6 +28,9 @@ typedef struct posting_alert_raise_req {
     const uint8_t *subject;
     const uint8_t *post_id;
     int64_t time_us;
+    int32_t week_day;
+    uint16_t left_out;
+    uint16_t total;
     uint8_t kind;
     uint8_t channel;
     uint8_t reason;
@@ -81,6 +84,8 @@ void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head
                                                 const editorial_pub_waits_person *event);
 void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_pub_attention *event);
+void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, const ev_head *head,
+                                               const editorial_week_batch_released *event);
 void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
                                                   const editorial_channel_set *event);
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,

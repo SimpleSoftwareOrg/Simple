@@ -266,6 +266,50 @@ uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES
     return RULES_OK;
 }
 
+uint8_t rules_apply_week_batch(rules_state *state, uint8_t channel, uint8_t enabled) {
+    if (state == NULL) {
+        return RULES_REFUSE_BAD_INPUT;
+    }
+    if (channel < 1 || channel > RULES_CHANNELS_MAX) {
+        return RULES_REFUSE_BAD_CHANNEL;
+    }
+    if (enabled > 1u) {
+        return RULES_REFUSE_BAD_RULE;
+    }
+    if (enabled == 1u && (state->zone_set != 1u || !rules_zone_valid(&state->zone))) {
+        return RULES_REFUSE_NO_ZONE;
+    }
+    state->week_batch[channel - 1u] = enabled;
+    return RULES_OK;
+}
+
+bool rules_week_batch_enabled(const rules_state *state, uint8_t channel) {
+    if (state == NULL || channel < 1 || channel > RULES_CHANNELS_MAX) {
+        return false;
+    }
+    return state->week_batch[channel - 1u] != 0;
+}
+
+bool rules_week_day(const rules_state *state, int64_t utc, int32_t *out_week_day) {
+    int32_t local_day = 0;
+    uint8_t weekday = 0;
+    if (state == NULL || out_week_day == NULL || state->zone_set != 1u || !rules_zone_valid(&state->zone)) {
+        return false;
+    }
+    local_day = rules_local_day(&state->zone, utc);
+    weekday = rules_weekday(local_day);
+    if (local_day < (int32_t)weekday) {
+        return false;
+    }
+    *out_week_day = local_day - (int32_t)weekday;
+    return true;
+}
+
+uint32_t rules_channel_lead_s(const rules_state *state, uint8_t channel) {
+    const rules_cadence_set *cadence = rules_channel_of(state, channel);
+    return cadence != NULL ? cadence->lead_s : 0u;
+}
+
 const rules_cadence_set *rules_channel_of(const rules_state *state, uint8_t channel) {
     const rules_cadence_set *entry = NULL;
     if (state == NULL || channel < 1 || channel > RULES_CHANNELS_MAX) {
