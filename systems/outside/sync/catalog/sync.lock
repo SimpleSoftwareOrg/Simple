@@ -25,7 +25,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 6 signin.fetch_now 45437c0b03d52fa7db80c764b073b361684d958f20ab696628e224da9506c823
 range field reason 5 5

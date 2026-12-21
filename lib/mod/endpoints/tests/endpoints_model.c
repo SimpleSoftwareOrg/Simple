@@ -69,7 +69,7 @@ static uint64_t model_sum(bool list_only) {
 static bool in_range(const declare_row *row) {
     bool address = row->address.system >= 1 && row->address.system <= 16 && row->address.slot >= 1 &&
                    row->address.slot <= 5;
-    return address && row->row_kind >= 1 && row->row_kind <= 5 && row->row <= 191;
+    return address && row->row_kind >= 1 && row->row_kind <= 5 && row->row <= 255;
 }
 
 static bool path_fine(core_str_t path) {

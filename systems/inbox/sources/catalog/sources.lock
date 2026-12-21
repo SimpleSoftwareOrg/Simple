@@ -136,7 +136,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 32 sources.submit_settings 1414a105427ec07c3506bd22b83d6435ab0d5d07cf653186729ee3ecef10cc71
 range field rate_per_hour 0 256

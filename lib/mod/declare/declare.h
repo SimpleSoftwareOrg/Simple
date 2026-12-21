@@ -21,7 +21,7 @@ enum {
     DECLARE_PLACES = DECLARE_PLACE_ENDPOINTS + ENDPOINTS_ROWS_MAX
 };
 
-enum { DECLARE_WAIT_BYTES = 56, DECLARE_WAIT_RESERVED_BYTES = 6, DECLARE_PROGRESS_BYTES = 23360 };
+enum { DECLARE_WAIT_BYTES = 56, DECLARE_WAIT_RESERVED_BYTES = 6, DECLARE_PROGRESS_BYTES = 30528 };
 
 typedef struct declare_wait {
     uint8_t hash[DECLARE_HASH_BYTES];
@@ -62,13 +62,13 @@ _Static_assert(offsetof(declare_wait, refused) == 47, "declare_wait.refused is a
 _Static_assert(offsetof(declare_wait, seen) == 48, "declare_wait.seen is at 48");
 _Static_assert(offsetof(declare_wait, accepted) == 49, "declare_wait.accepted is at 49");
 _Static_assert(offsetof(declare_wait, reserved) == 50, "declare_wait.reserved is at 50");
-_Static_assert(sizeof(declare_progress) == DECLARE_PROGRESS_BYTES, "declare_progress is 23,360 bytes");
+_Static_assert(sizeof(declare_progress) == DECLARE_PROGRESS_BYTES, "declare_progress is 30,528 bytes");
 _Static_assert(offsetof(declare_progress, own) == 0, "declare_progress.own is at 0");
 _Static_assert(offsetof(declare_progress, wake_s) == 4, "declare_progress.wake_s is at 4");
 _Static_assert(offsetof(declare_progress, rows) == 8, "declare_progress.rows is at 8");
 _Static_assert(sizeof(declare_table) == 48, "declare_table is 48 bytes");
 _Static_assert(offsetof(declare_state, progress) == 48, "declare_state.progress is at 48");
-_Static_assert(sizeof(declare_state) == 23408, "declare_state is 23,408 bytes");
+_Static_assert(sizeof(declare_state) == 30576, "declare_state is 30,576 bytes");
 _Static_assert(sizeof(declare_scratch) == DECLARE_WIRE_MAX, "the scratch is one wire");
 _Static_assert(DECLARE_PLACES == ENDPOINTS_TOOLS_MAX + ENDPOINTS_FAMILIES_MAX + ENDPOINTS_ACTIONS_MAX + 1 + ENDPOINTS_ROWS_MAX,
                "one place for every row a table can hold");

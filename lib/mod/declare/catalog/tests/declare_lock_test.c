@@ -17,7 +17,7 @@ static const range_expect range_lines[] = {
     {"range field address.system 1 16\n", 1},
     {"range field address.slot 1 5\n", 1},
     {"range field row_kind 1 5\n", 1},
-    {"range field row 0 191\n", 1},
+    {"range field row 0 255\n", 1},
     {"range field wire_bytes 0 32768\n", 1},
 };
 

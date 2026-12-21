@@ -39,14 +39,14 @@ static void t_the_call_layout_is_pinned_to_the_readme_table(ctest_t *test) {
 }
 
 static void t_the_scratch_layout_is_pinned_to_the_readme_table(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(reply_scratch), 1699584);
+    CHECK_EQ_U64(test, sizeof(reply_scratch), 1707776);
     CHECK_EQ_U64(test, offsetof(reply_scratch, arena), 0);
     CHECK_EQ_U64(test, offsetof(reply_scratch, text), 1048576);
     CHECK_EQ_U64(test, offsetof(reply_scratch, body), 1048576 + 32768);
     CHECK_EQ_U64(test, offsetof(reply_scratch, args), 1048576 + 32768 + 262144);
     CHECK_EQ_U64(test, offsetof(reply_scratch, answer), 1048576 + 32768 + 262144 + 65536);
     CHECK_EQ_U64(test, offsetof(reply_scratch, server), 1048576 + 32768 + 262144 + 65536 + 262400);
-    CHECK_EQ_U64(test, sizeof(mcpwrap_server), 28160);
+    CHECK_EQ_U64(test, sizeof(mcpwrap_server), 36352);
 }
 
 static void t_the_module_descriptor_is_as_the_design_has_it(ctest_t *test) {

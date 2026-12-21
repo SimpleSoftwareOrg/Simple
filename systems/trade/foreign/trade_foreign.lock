@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 2 money.sales_receipt_set 931ee29c2d7e63733996c32bb8b3e98cab8eb9a163ad41cf07bbe3c4fe4f6389
 range field receipt 1 4294967295
 range field night 10957 47481

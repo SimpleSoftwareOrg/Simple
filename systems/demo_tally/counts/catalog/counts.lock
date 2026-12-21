@@ -52,7 +52,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 11 caller.ask bb41264b79d2b72cd922b8fce910aea5b9b2ca2e3acf3f775a5540632e53597f
 range field email_bytes 0 254

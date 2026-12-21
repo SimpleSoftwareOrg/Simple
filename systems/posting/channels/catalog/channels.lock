@@ -121,7 +121,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 25 channels.setup_audited 7e0ce118917d470a76801cc2701bcab42694bf67117bcda32210a20ff24cd540
 range field action 0 159

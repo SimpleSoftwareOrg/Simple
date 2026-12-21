@@ -57,7 +57,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 15 assist.desk_caller_set 56b8c69b14a62d14481bdc4cd172ab88fe8bb9574fc90fecd90c0195f203b3ea
 range field person 1 4294967295

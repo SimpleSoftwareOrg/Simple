@@ -54,8 +54,8 @@ static void t_a_row_a_verdict_cannot_name_is_never_sent(ctest_t *test) {
         accept_sent(test);
     }
     CHECK_EQ_U64(test, count_seen(), EXPECTED_ROWS);
-    CHECK_EQ_U64(test, seen_tools[192], 0);
-    CHECK_EQ_U64(test, seen_actions[192], 0);
+    CHECK_EQ_U64(test, seen_tools[256], 0);
+    CHECK_EQ_U64(test, seen_actions[256], 0);
     CHECK_EQ_U64(test, seen_families[24], 0);
     CHECK_EQ_U64(test, seen_endpoints[8], 0);
     CHECK(test, bench_silent(1));

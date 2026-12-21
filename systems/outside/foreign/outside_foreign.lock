@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 2 calendar.event_set 9b70ac725488073223529c8ac797e8cbb400150335619c2b10edb62f55f6672d
 range field brand 1 8
 range field status 0 4
