@@ -68,6 +68,5 @@ void desk_ask_do_blob(const desk_ask_run *run) {
         return;
     }
     audit = (desk_ask_audit_spec){.job_id = req.job_id, .outcome = ASSIST_AUDIT_ALLOWED, .reason = DESK_ASK_REASON_OK};
-    desk_ask_reply_text(run, run->scratch->content.text.ptr != NULL ? run->scratch->content.text : (core_str_t){"", 0u},
-                        0u, &audit);
+    desk_ask_reply_text(run, (core_str_t){run->scratch->blob, spec.text_bytes}, 0u, &audit);
 }

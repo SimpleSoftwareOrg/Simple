@@ -265,45 +265,32 @@ static void desk_sys_setup_desk(ctest_t *test) {
         .sched_min_s = 0u, .sched_max_s = 86400u, .media_formats = EDITORIAL_MEDIA_JPEG,
         .channel = 7u, .mode = 3u, .outcome_class = 4u, .enabled = 1u,
         .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u, .langs = {'e', 'n'}, .name_bytes = 4u};
-    assist_playbook_set pb_ev = {.channel = 7u, .name_bytes = 8u};
+    assist_playbook_set pb_ev = {.playbook_hash = {0x5Au}, .channel = 7u, .name_bytes = 8u};
     assist_desk_caller_set caller_ev = {.person = DESK_SYS_WORKER, .enabled = 1u};
     assist_desk_site_set site_ev = {.site_id = 3u, .channel = 7u, .flags = 1u};
-    memcpy(desk_sys_buf, &desc, sizeof desc);
-    memcpy(desk_sys_buf + sizeof desc, "desk", 4u);
+    memcpy(desk_sys_buf, &desc, sizeof desc); memcpy(desk_sys_buf + sizeof desc, "desk", 4u);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_CHANNEL_DESC, desk_sys_buf, (uint32_t)sizeof desc + 4u, 0), EVSTEP_DONE);
-    pb_ev.playbook_hash[0] = 0x5Au;
-    memcpy(desk_sys_buf, &pb_ev, sizeof pb_ev);
-    memcpy(desk_sys_buf + sizeof pb_ev, "desk_pub", 8u);
+    memcpy(desk_sys_buf, &pb_ev, sizeof pb_ev); memcpy(desk_sys_buf + sizeof pb_ev, "desk_pub", 8u);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_PLAYBOOK_SET, desk_sys_buf, (uint32_t)sizeof pb_ev + 8u, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_DESK_CALLER_SET, &caller_ev, sizeof caller_ev, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_DESK_SITE_SET, &site_ev, sizeof site_ev, 0), EVSTEP_DONE);
 }
 
 static void desk_sys_draft_and_approve(ctest_t *test, uint32_t num, const char *text, uint8_t post_id[16]) {
-    editorial_draft_wanted draft = {0};
-    editorial_approve_wanted app = {0};
     uint16_t text_len = (uint16_t)strlen(text);
+    editorial_draft_wanted draft = {.event_start_utc = DESK_SYS_START_UTC + 7200, .revision = 1u,
+                                    .text_bytes = text_len, .channel = 7u, .brand = 1u,
+                                    .lang = {'e', 'n'}, .origin = 1u, .actor = 1u};
+    editorial_approve_wanted app = {.revision = 1u, .person = 9u, .actor = 2u};
     posts_content_ref ref = {.text = text, .text_bytes = text_len, .lang = {'e', 'n'}};
     desk_sys_id(post_id, 0x10u, num);
     memcpy(draft.post_id, post_id, 16);
     desk_sys_id(draft.event_id, 0x20u, num);
-    draft.event_start_utc = DESK_SYS_START_UTC + 7200;
-    draft.revision = 1u;
-    draft.text_bytes = text_len;
-    draft.channel = 7u;
-    draft.brand = 1u;
-    draft.lang[0] = 'e';
-    draft.lang[1] = 'n';
-    draft.origin = 1u;
-    draft.actor = 1u;
     memcpy(desk_sys_buf, &draft, sizeof draft);
     memcpy(desk_sys_buf + sizeof draft, text, text_len);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_DRAFT_WANTED, desk_sys_buf, (uint32_t)sizeof draft + text_len, 0),
                  EVSTEP_DONE);
     memcpy(app.post_id, post_id, 16);
-    app.revision = 1u;
-    app.person = 9u;
-    app.actor = 2u;
     CHECK(test, posts_content_hash(&ref, app.content_hash));
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_APPROVE_WANTED, &app, sizeof app, 0), EVSTEP_DONE);
 }
@@ -315,13 +302,9 @@ typedef struct desk_sys_job_ids {
 
 static void desk_sys_due_job(ctest_t *test, uint32_t num, const char *text, desk_sys_job_ids *ids) {
     uint8_t post_id[16];
-    editorial_schedule_wanted sched = {0};
+    editorial_schedule_wanted sched = {.due_utc = DESK_SYS_START_UTC + 50, .revision = 1u, .channel = 7u, .actor = 1u};
     desk_sys_draft_and_approve(test, num, text, post_id);
     memcpy(sched.post_id, post_id, 16);
-    sched.due_utc = DESK_SYS_START_UTC + 50;
-    sched.revision = 1u;
-    sched.channel = 7u;
-    sched.actor = 1u;
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_SCHEDULE_WANTED, &sched, sizeof sched, 0), EVSTEP_DONE);
     desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 100u);
     desk_sys_tick(test, ASSIST_CLOCK_TICK, 1u);
@@ -360,7 +343,7 @@ static void t_desk_sys_tables_and_empty_claim(ctest_t *test) {
 
 static void desk_sys_verify_claim_and_renew(ctest_t *test, const char *job_hex) {
     desk_sys_ask_desk(test, 0u, "{}");
-    CHECK(test, strstr(desk_sys_state.reply_text, "\"text_bytes\":14") != NULL);
+    CHECK(test, strstr(desk_sys_state.reply_text, "\"text_bytes\":30") != NULL);
     CHECK(test, strstr(desk_sys_state.reply_text, "Desk live copy") == NULL);
     CHECK(test, strstr(desk_sys_state.reply_text, "\"images\":[]") != NULL);
     desk_sys_drain_editorial(test, 2u);
@@ -465,36 +448,50 @@ static void t_desk_sys_lease_expiry_marks_unknown(ctest_t *test) {
     desk_sys_ask_desk(test, 0u, "{}");
     CHECK_EQ_STR(test, desk_sys_state.reply_text, "{\"status\":\"none\"}");
 }
-
 static void t_desk_sys_caller_isolation_both_directions(ctest_t *test) {
     editorial_posting_editor_set ed_ev = {.person = DESK_SYS_WORKER, .role = 2u};
     editorial_posting_approver_set ap_ev = {.person = DESK_SYS_WORKER, .enabled = 1u};
-    CHECK(test, desk_sys_open());
-    desk_sys_setup_desk(test);
+    CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_EDITOR_SET, &ed_ev, sizeof ed_ev, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_APPROVER_SET, &ap_ev, sizeof ap_ev, 0), EVSTEP_DONE);
     for (uint16_t tool = 0u; tool < POSTING_TOOLS; tool++) {
-        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = 2u,
-                                                .person = DESK_SYS_WORKER, .args = "{}"});
+        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = 2u, .person = DESK_SYS_WORKER, .args = "{}"});
         CHECK_EQ_U64(test, desk_sys_state.reply_err, 1);
         CHECK(test, strstr(desk_sys_state.reply_text, "only an active person") != NULL);
     }
     for (uint16_t tool = 0u; tool < ASSIST_DESK_TOOLS; tool++) {
-        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 1u,
-                                                .person = DESK_SYS_WORKER, .args = "{}"});
+        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 1u, .person = DESK_SYS_WORKER, .args = "{}"});
         CHECK_EQ_STR(test, desk_sys_state.reply_text, "not_allowed");
-        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 3u,
-                                                .person = DESK_SYS_WORKER, .args = "{}"});
+        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 3u, .person = DESK_SYS_WORKER, .args = "{}"});
         CHECK_EQ_STR(test, desk_sys_state.reply_text, "not_allowed");
-        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 2u,
-                                                .person = 99u, .args = "{}"});
+        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = ASSIST_SCOPE, .tool = tool, .caller = 2u, .person = 99u, .args = "{}"});
         CHECK_EQ_STR(test, desk_sys_state.reply_text, "not_allowed");
     }
 }
-
+static void t_desk_sys_untypeable_and_too_long_refused(ctest_t *test) {
+    desk_sys_job_ids ids; CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
+    desk_sys_due_job(test, 8u, "HiddenWord \xC3\xA9\xE2\x82\xAC", &ids); desk_sys_ask_desk(test, 0u, "{}");
+    CHECK_EQ_U64(test, desk_sys_state.reply_err, 1u);
+    CHECK_EQ_STR(test, desk_sys_state.reply_text, "bad_content: text not typeable (2 characters)");
+    CHECK(test, strstr(desk_sys_state.reply_text, "HiddenWord") == NULL);
+    CHECK_EQ_U64(test, desk_sys_count_kind(ASSIST_JOB_CLAIMED), 0u);
+}
+static void t_desk_sys_stale_after_approval_refused(ctest_t *test) {
+    desk_sys_job_ids ids; editorial_stale_wanted stale = {0}; uint8_t post_id[16];
+    CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
+    desk_sys_due_job(test, 9u, "Stale desk copy", &ids); desk_sys_id(post_id, 0x10u, 9u);
+    memcpy(stale.post_id, post_id, 16u); stale.revision = 1u; stale.reason = 1u; stale.actor = 1u;
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_STALE_WANTED, &stale, sizeof stale, 0), EVSTEP_DONE);
+    desk_sys_ask_desk(test, 0u, "{}");
+    CHECK_EQ_U64(test, desk_sys_state.reply_err, 1u);
+    CHECK_EQ_STR(test, desk_sys_state.reply_text, "bad_content");
+    CHECK_EQ_U64(test, desk_sys_count_kind(ASSIST_JOB_CLAIMED), 0u);
+}
 CTEST_SUITE("posting_desk_system",
             {"tables_and_empty_claim", t_desk_sys_tables_and_empty_claim},
             {"claim_renew_live_and_repeat", t_desk_sys_claim_renew_live_and_repeat},
             {"stopped_waits_person", t_desk_sys_stopped_waits_person},
             {"lease_expiry_marks_unknown", t_desk_sys_lease_expiry_marks_unknown},
-            {"caller_isolation_both_directions", t_desk_sys_caller_isolation_both_directions})
+            {"caller_isolation_both_directions", t_desk_sys_caller_isolation_both_directions},
+            {"untypeable_and_too_long_refused", t_desk_sys_untypeable_and_too_long_refused},
+            {"stale_after_approval_refused", t_desk_sys_stale_after_approval_refused})

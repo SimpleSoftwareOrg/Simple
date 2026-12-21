@@ -19,11 +19,26 @@ static bool desk_ask_content_approved(const posting_content_view *content, const
     return memcmp(content->post_id, job->post_id, ASSIST_ID_BYTES) == 0;
 }
 
+static const char *desk_ask_encode_content(const desk_ask_run *run, const desk_job_summary *job,
+                                             desk_ask_job_json *spec) {
+    desk_ask_content_result built = desk_ask_build_content_json(run->facts.content, job->pub_id,
+                                                                run->scratch->blob, sizeof run->scratch->blob);
+    if (built.status == DESK_ASK_CONTENT_UNTYPEABLE) {
+        desk_ask_format_untypeable(built.untypeable_count, run->scratch->refusal, sizeof run->scratch->refusal);
+        return run->scratch->refusal;
+    }
+    if (built.status == DESK_ASK_CONTENT_TOO_LONG) {
+        return "bad_content: field object exceeds 8192 bytes";
+    }
+    if (built.status != DESK_ASK_CONTENT_OK) return "bad_content";
+    spec->text_bytes = built.bytes;
+    return sha256_of(run->scratch->blob, built.bytes, spec->text_hash) ? NULL : "bad_content";
+}
+
 const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
                                      desk_ask_job_json *spec) {
     posting_content_view *content = &run->scratch->content;
     uint8_t check_hash[EDITORIAL_HASH_BYTES];
-    const char *text_ptr;
     if (!posting_content_lookup(run->facts.content, job->pub_id, content)) return "bad_content";
     if (!desk_ask_content_approved(content, job)) return "bad_content";
     if (!posting_content_post_hash(run->facts.content, job->post_id, job->revision, check_hash)) return "bad_content";
@@ -31,10 +46,7 @@ const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_sum
     if (content->image_count != 0) {
         return "bad_content: image hash and byte size are not recorded in calendar.event_images_set";
     }
-    if (content->text.len > DESK_ASK_TEXT_MAX) return "bad_content";
-    text_ptr = content->text.ptr != NULL ? content->text.ptr : "";
-    if (!desk_ask_narrow_u32(content->text.len, &spec->text_bytes)) return "bad_content";
-    return sha256_of(text_ptr, content->text.len, spec->text_hash) ? NULL : "bad_content";
+    return desk_ask_encode_content(run, job, spec);
 }
 
 static void desk_ask_reply_none(const desk_ask_run *run, const desk_ask_audit_spec *audit) {

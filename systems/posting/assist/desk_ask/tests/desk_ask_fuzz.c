@@ -1,11 +1,13 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "systems/posting/assist/desk_ask/tests/desk_ask_bench.h"
 
 static desk_ask_bench fuzz_bench;
 static bool fuzz_opened;
+static char fuzz_blob[DESK_ASK_TEXT_MAX];
 
 static void desk_ask_fuzz_must(bool cond) {
     if (!cond) abort();
@@ -31,8 +33,23 @@ static void desk_ask_fuzz_seed_one(const uint8_t *data, size_t size) {
     uint8_t pub_id[ASSIST_ID_BYTES];
     desk_ask_bench_job_spec spec = {.num = 1u, .channel = 7u, .approved = 1u, .due_utc = 1800000050,
                                     .text = "Fuzz post text", .playbook_byte = 0xAAu};
+    posting_content_event *item;
+    desk_ask_content_result built;
+    size_t copy = size > 6u ? size - 6u : 0u;
     if (size > 3u && (data[3] & 1u) != 0u) spec.image_count = 1u;
     desk_ask_fuzz_must(desk_ask_bench_seed_job(&spec, job_id, pub_id));
+    if (copy > CALENDAR_TEXT_MAX) copy = CALENDAR_TEXT_MAX;
+    item = &desk_ask_bench_content()->events[0];
+    item->used = 1u;
+    desk_ask_bench_id(item->event_id, 0x20u, 1u);
+    item->has_name = copy > 0u ? 1u : 0u;
+    item->name_len = (uint8_t)copy;
+    if (copy > 0u) memcpy(item->name, data + 6u, copy);
+    item->has_content = 1u;
+    item->djs_bytes = (uint16_t)(copy <= CALENDAR_DJS_MAX ? copy : CALENDAR_DJS_MAX);
+    if (item->djs_bytes > 0u) memcpy(item->djs, data + 6u, item->djs_bytes);
+    built = desk_ask_build_content_json(desk_ask_bench_content(), pub_id, fuzz_blob, sizeof fuzz_blob);
+    desk_ask_fuzz_must(built.bytes <= DESK_ASK_TEXT_MAX);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

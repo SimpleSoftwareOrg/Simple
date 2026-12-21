@@ -20,6 +20,14 @@ content handoff by `pub_id` without per-codec stub selectors.
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
 
+## What `posting_content_desk_facts` returns
+
+- Resolves `pub_id` to the matching `(post, revision)` and optional mirrored calendar event for `assist.desk_ask`.
+- Returns `post_text`, `use_bg` (`1` when `lang == "bg"`), `title`, language-selected `short_text`, `lineup` (`djs`),
+  language-selected `dress_code`, `tickets`/`ticket_count`, and local `start_local`/`end_local` computed via
+  `editorial.rule_zone_set` (UTC offset `0` when unset; `has_end_local = 0` when `end_utc <= start_utc`).
+- Stored lengths exceeding catalog bounds yield empty slices (or zero tickets) without reading out of bounds.
+
 ## Capacities and eviction
 
 | Table | Cap | Eviction when full |

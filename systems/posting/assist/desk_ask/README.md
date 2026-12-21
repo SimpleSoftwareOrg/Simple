@@ -40,17 +40,49 @@ and no unknown or duplicate keys.
 - Claim with no due job: `{"status":"none"}`.
 - Claim with a job: `{"status":"job","job_id":"...","pub_id":"...","playbook_hash":"...","content_hash":"...",
   "lease_seq":N,"lease_end_utc":T,"site_id":S,"flags":F,"text_hash":"...","text_bytes":B,"images":[]}`.
-  Text is sent strictly by reference (`text_hash` = SHA-256 of approved text bytes in `posting.content`,
-  `text_bytes` = byte length `0..8192`), never inline.
+  Text is sent strictly by reference (`text_hash` = SHA-256 of the canonical 9-field JSON object built from approved
+  facts, `text_bytes` = byte length `2..8192`), never inline.
 - Report ack (including repeat with matching `job_id`, `lease_seq`, and `worker_id`): `{"status":"ok"}`.
 - Renew ack: `{"status":"ok","lease_end_utc":T}`.
-- Blob fetch (`desk_blob`, args `job_id`, `lease_seq`, `hash`): returns the raw approved text bytes from
-  `posting.content` via `lib/view/rows` (`is_error = 0`, at most `8192` bytes, fitting `ROWS_TEXT_MAX = 32768`).
-  Any missing job, other worker's job, wrong `lease_seq`, image job, or hash mismatch returns `"not_found"`
-  (`is_error = 1`), byte-identical to a missing blob. An expired lease emits `assist.lease_expired` and returns
-  `"lease_lost"`.
+- Blob fetch (`desk_blob`, args `job_id`, `lease_seq`, `hash`): returns the exact canonical 9-field JSON object bytes
+  that `desk_claim` hashed via `lib/view/rows` (`is_error = 0`, at most `8192` bytes, fitting `ROWS_TEXT_MAX = 32768`).
+  Any missing job, other worker's job, wrong `lease_seq`, image job, untypeable or oversized object, or hash mismatch
+  returns `"not_found"` (`is_error = 1`), byte-identical to a missing blob. An expired lease emits `assist.lease_expired`
+  and returns `"lease_lost"`.
 - Refusals (`is_error = 1`): `not_allowed`, `not_found`, `lease_lost`, `job_unknown`, `invalid_argument`, `bad_content`,
   `unavailable`.
+
+## Desk field object (`desk_ask_build_content_json`)
+
+`desk_ask_build_content_json` is a single pure function that reads `posting_content_desk_facts` and emits one compact
+JSON object with no extra whitespace, fixed key order below, and JSON escapes `\"`, `\\`, `\n`, and `\t`.
+Every character across every emitted field must be in the desk's 97 typeable characters (`0x20..0x7E`, `\n`, `\t`),
+and the encoded object must be at most `8192` bytes. `systems/desk/work/content_bind` accepts any subset of the 9
+closed field names as string values, so absent or empty sources are omitted rather than sent as empty strings.
+
+| Order | Field | Source | When absent or empty |
+|---:|---|---|---|
+| 1 | `title` | `calendar.event_named` (`event->name`) | Omitted |
+| 2 | `short_text` | `short_description_bg` (`lang == "bg"`) else `short_description_en` | Omitted |
+| 3 | `body_text` | Approved `editorial.post_drafted` text (`post->text`) | Omitted |
+| 4 | `event_date` | `event->start_utc` in local time (`YYYY-MM-DD`, via `rule_zone_set` or UTC) | Omitted |
+| 5 | `event_time` | `start_utc` (and `end_utc` if later) in local time (`HH:MM` or `HH:MM-HH:MM`) | Omitted |
+| 6 | `lineup` | `calendar.event_content_set` `djs` (`\n`-separated) | Omitted |
+| 7 | `dress_code` | `dress_code_bg` (`lang == "bg"`) else `dress_code` | Omitted |
+| 8 | `ticket_note` | `calendar.event_tickets_set` rows (`<name>: <free or E.CC EUR>[ (per couple)]`, `\n`-joined) | Omitted |
+| 9 | `event_url` | No source in `posting.content` or `venue.calendar` | Always omitted |
+
+Approval checks run before building the object: `posting_content_lookup`, `desk_ask_content_approved`, and matching
+`posting_content_post_hash` against `job->approval_hash`. `post->text` is bound by `content_hash`, and event fields
+(`name`, `start_utc`, `end_utc`, `djs`, teasers, dress code, tickets) are bound by `drafting`'s `source_hash` so edits
+after approval mark the post `stale`. Note that `editorial.rule_zone_set` is not included in `source_hash`.
+
+If any emitted character is outside the 97 (including invalid UTF-8 bytes), `desk_claim` refuses the job on the same
+`desk_ask_content_refusal` -> `desk_ask_refuse_claim` path used for images with
+`"bad_content: text not typeable (<N> character[s])"`, counting untypeable items across all emitted fields even past
+byte `8192`. If all characters are typeable and the encoded object exceeds `8192` bytes, `desk_claim` refuses with
+`"bad_content: field object exceeds 8192 bytes"`. No `assist.job_claimed` is emitted, and post text is never placed in
+a refusal string or audit record.
 
 ## Mismatches with `systems/desk/work/content_bind/README.md`
 
@@ -58,14 +90,17 @@ and no unknown or duplicate keys.
    with the raw blob bytes as the HTTP response body (and raw HTTP `404` / `413` on missing or oversized blobs).
    `apps/club` has only `POST /mcp` served by `mcpserve`, which always returns HTTP 200 with a JSON-RPC 2.0 envelope
    wrapping tool text in `result.content[0].text`. It cannot emit raw binary HTTP bodies or HTTP 404/413 from a tool.
-2. **Text blob payload shape:** `content_bind` parses the fetched text blob as a 9-field JSON object (`title`,
-   `short_text`, `body_text`, `event_date`, `event_time`, `lineup`, `dress_code`, `ticket_note`, `event_url`)
-   restricted to 97 US-layout ASCII characters. `posting.content` stores one plain formatted string (max `8192`
-   bytes) and `desk_claim` returns `text_hash = sha256(content->text)`, so `desk_blob` returns those exact bytes.
+2. **Text blob payload shape (closed):** `desk_claim` now hashes and `desk_blob` now returns the compact 9-field JSON
+   object described above, validated to `<= 8192` bytes and the 97 US-layout typeable characters.
 3. **Images:** `lib/drv/blobs` accepts arbitrary bytes up to `1048576` bytes (it does not refuse image bytes).
    Images cannot be served here because `docs/posting/content.md` section 3 forbids image bytes in the club's
    event log, state, and blob store, `calendar.event_images_set` stores only `order`, `variant`, and public
    `https://` URLs with no hash or byte size, and `desk_claim` refuses jobs with `image_count > 0`.
+4. **Publication visibility on refusal:** `desk_ask_content_refusal` refuses `desk_claim` with `is_error = 1`,
+   `assist.desk_audited`, and no `assist.job_claimed`, matching image refusal today. It does not transition the
+   publication to `editorial.pub_waits_person`, because `editorial.publications` only transitions on
+   `assist.job_claimed` followed by `assist.job_reported` (dropping the note tail) and `posting_waiting` does not
+   display note text.
 
 ## Field notes and mismatches with `desk_jobs` and `club_calls`
 

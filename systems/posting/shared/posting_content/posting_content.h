@@ -239,12 +239,30 @@ typedef struct posting_content_shape_out {
     uint8_t reserved[5];
 } posting_content_shape_out;
 
+typedef struct posting_content_desk_data {
+    core_str_t post_text;
+    core_str_t title;
+    core_str_t short_text;
+    core_str_t lineup;
+    core_str_t dress_code;
+    const calendar_ticket_row *tickets;
+    uint8_t ticket_count;
+    uint8_t use_bg;
+    uint8_t has_start_local;
+    uint8_t has_end_local;
+    uint8_t reserved[4];
+    post_local_date start_local;
+    post_local_date end_local;
+} posting_content_desk_data;
+
 _Static_assert(sizeof(posting_content_state) <= EV_MAX_STATE_BYTES, "posting_content_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posting_content_module;
 
 bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                             posting_content_view *out);
+bool posting_content_desk_facts(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                posting_content_desk_data *out);
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
