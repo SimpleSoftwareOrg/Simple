@@ -146,6 +146,10 @@ bool deskcrop_tolerance_parse(core_str_t text, uint32_t *out) {
     return deskcrop_parse_decimal(text, (uint32_t)DESKCROP_TOL_MAX, out);
 }
 
+bool deskcrop_delta_parse(core_str_t text, uint32_t *out) {
+    return deskcrop_parse_decimal(text, (uint32_t)DESKCROP_DELTA_MAX, out);
+}
+
 void deskcrop_hex_lower(const uint8_t *digest, char out[DESKCROP_HASH_HEX_BYTES + 1]) {
     static const char digits[] = "0123456789abcdef";
     for (size_t index = 0u; index < (size_t)PIXCHECK_DIGEST_BYTES; index++) {

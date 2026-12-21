@@ -80,6 +80,17 @@ c_test(
 )
 
 c_test(
+    name = "deskcrop_delta_test",
+    srcs = ["tests/deskcrop_delta_test.c"],
+    deps = [
+        ":deskcrop_test_kit",
+        ":fixture_frame_rgb",
+        "//apps/desk/root:desk_test_site",
+        "//lib/fmt/playbook:playbook",
+    ],
+)
+
+c_test(
     name = "deskcrop_refusal_test",
     srcs = ["tests/deskcrop_refusal_test.c"],
     deps = [

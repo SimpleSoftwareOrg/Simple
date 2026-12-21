@@ -43,10 +43,25 @@ static int32_t deskcrop_fuzz_split(const uint8_t *data, size_t size) {
     return count;
 }
 
+static void deskcrop_fuzz_delta_sample(void) {
+    deskcrop_options options;
+    deskcrop_error error;
+    char *arguments[13] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
+                           "--screen", "valid_name", "--out", "blobs", "--tol", "7",
+                           "--delta", "255"};
+    bool parsed = deskcrop_parse_args(13, arguments, &options, &error);
+    deskcrop_fuzz_require(parsed);
+    deskcrop_fuzz_require(!error.set);
+    deskcrop_fuzz_require(options.delta == 255u);
+    deskcrop_fuzz_require(options.tol == 7u);
+    deskcrop_fuzz_require(options.has_out);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     deskcrop_options options;
     deskcrop_error error;
     int32_t count = deskcrop_fuzz_split(data, size);
+    deskcrop_fuzz_delta_sample();
     bool parsed = deskcrop_parse_args(count, deskcrop_fuzz_arguments, &options, &error);
     if (!parsed) {
         deskcrop_fuzz_require(error.set);
@@ -59,6 +74,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     deskcrop_fuzz_require(options.rect.left + options.rect.width <= 1280u);
     deskcrop_fuzz_require(options.rect.top + options.rect.height <= 800u);
     deskcrop_fuzz_require(options.tol <= 100u);
+    deskcrop_fuzz_require(options.delta <= 255u);
     deskcrop_fuzz_require(options.has_screen || options.has_control);
     return 0;
 }

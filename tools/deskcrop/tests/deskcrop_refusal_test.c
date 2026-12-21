@@ -117,6 +117,29 @@ static void deskcrop_refusal_invalid_tolerance(ctest_t *test) {
     }
 }
 
+static void deskcrop_refusal_invalid_delta(ctest_t *test) {
+    static char *const bad_values[] = {"256", "1000", "-1", "01", "abc"};
+    char *arguments[11] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
+                           "--screen", "valid_name", "--out", "blobs", "--delta", NULL};
+    for (size_t index = 0u; index < sizeof bad_values / sizeof bad_values[0]; index++) {
+        arguments[10] = bad_values[index];
+        deskcrop_refusal_run(test, 11, arguments, "invalid --delta value");
+    }
+}
+
+static void deskcrop_refusal_delta_twice_and_hash_line(ctest_t *test) {
+    char *twice[13] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
+                       "--screen", "valid_name", "--out", "blobs", "--delta", "1",
+                       "--delta", "2"};
+    char *hash_line[9] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
+                          "--screen", "valid_name", "--delta", "1"};
+    char *hash_zero[9] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
+                          "--screen", "valid_name", "--delta", "0"};
+    deskcrop_refusal_run(test, 13, twice, "option given twice: --delta");
+    deskcrop_refusal_run(test, 9, hash_line, "--delta requires --out or --control");
+    deskcrop_refusal_run(test, 9, hash_zero, "--delta requires --out or --control");
+}
+
 static void deskcrop_refusal_invalid_screen_names(ctest_t *test) {
     char *arguments[7] = {"deskcrop", "--png", "frame.png", "--rect", "10,10,10,10",
                           "--screen", NULL};
@@ -228,6 +251,8 @@ CTEST_SUITE("deskcrop_refusal",
             {"missing_required_options", deskcrop_refusal_missing_required_options},
             {"bad_option_syntax", deskcrop_refusal_bad_option_syntax},
             {"invalid_tolerance", deskcrop_refusal_invalid_tolerance},
+            {"invalid_delta", deskcrop_refusal_invalid_delta},
+            {"delta_twice_and_hash_line", deskcrop_refusal_delta_twice_and_hash_line},
             {"invalid_screen_names", deskcrop_refusal_invalid_screen_names},
             {"invalid_control_names", deskcrop_refusal_invalid_control_names},
             {"invalid_rectangles", deskcrop_refusal_invalid_rectangles},

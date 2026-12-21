@@ -9,6 +9,7 @@ typedef struct deskcrop_raw_args {
     const char *tol_text;
     const char *out_text;
     const char *control_text;
+    const char *delta_text;
 } deskcrop_raw_args;
 
 typedef struct deskcrop_arg_cursor {
@@ -44,17 +45,9 @@ static bool deskcrop_take_named(deskcrop_arg_cursor *cursor, const char *name, c
     return true;
 }
 
-static bool deskcrop_parse_one_option(deskcrop_arg_cursor *cursor, deskcrop_raw_args *raw,
-                                      bool *matched) {
-    const deskcrop_option_row rows[6] = {
-        {"--png", &raw->png_text},
-        {"--rect", &raw->rect_text},
-        {"--screen", &raw->screen_text},
-        {"--tol", &raw->tol_text},
-        {"--out", &raw->out_text},
-        {"--control", &raw->control_text}
-    };
-    for (size_t slot = 0u; slot < 6u; slot++) {
+static bool deskcrop_take_rows(deskcrop_arg_cursor *cursor, const deskcrop_option_row *rows,
+                               size_t count, bool *matched) {
+    for (size_t slot = 0u; slot < count; slot++) {
         if (!deskcrop_take_named(cursor, rows[slot].name, rows[slot].target, matched)) {
             return false;
         }
@@ -63,6 +56,20 @@ static bool deskcrop_parse_one_option(deskcrop_arg_cursor *cursor, deskcrop_raw_
         }
     }
     return true;
+}
+
+static bool deskcrop_parse_one_option(deskcrop_arg_cursor *cursor, deskcrop_raw_args *raw,
+                                      bool *matched) {
+    const deskcrop_option_row rows[7] = {
+        {"--png", &raw->png_text},
+        {"--rect", &raw->rect_text},
+        {"--screen", &raw->screen_text},
+        {"--tol", &raw->tol_text},
+        {"--out", &raw->out_text},
+        {"--control", &raw->control_text},
+        {"--delta", &raw->delta_text}
+    };
+    return deskcrop_take_rows(cursor, rows, 7u, matched);
 }
 
 static bool deskcrop_scan_options(deskcrop_arg_cursor *cursor, deskcrop_raw_args *raw) {
@@ -92,6 +99,28 @@ static bool deskcrop_parse_tol_text(const char *text, uint32_t *out_tol, deskcro
     return true;
 }
 
+static bool deskcrop_parse_delta_text(const char *text, uint32_t *out_delta,
+                                      deskcrop_error *error) {
+    uint32_t delta = 0u;
+    if (text == NULL) {
+        *out_delta = 0u;
+        return true;
+    }
+    if (!deskcrop_delta_parse(core_str_from_cstr(text), &delta)) {
+        return deskcrop_fail(error, "invalid --delta value");
+    }
+    *out_delta = delta;
+    return true;
+}
+
+static bool deskcrop_check_delta_use(const deskcrop_raw_args *raw, deskcrop_error *error) {
+    if (raw->delta_text == NULL) return true;
+    if (raw->out_text == NULL && raw->control_text == NULL) {
+        return deskcrop_fail(error, "--delta requires --out or --control");
+    }
+    return true;
+}
+
 static bool deskcrop_validate_names(const deskcrop_raw_args *raw, deskcrop_error *error) {
     if (raw->screen_text != NULL &&
         !deskcrop_name_valid(core_str_from_cstr(raw->screen_text))) {
@@ -118,12 +147,13 @@ static bool deskcrop_check_required(const deskcrop_raw_args *raw, deskcrop_error
 }
 
 static void deskcrop_store_options(const deskcrop_raw_args *raw, uint32_t tolerance,
-                                   deskcrop_options *options) {
+                                   uint32_t delta, deskcrop_options *options) {
     options->png_path = raw->png_text;
     options->out_dir = raw->out_text;
     options->screen_name = raw->screen_text;
     options->control_name = raw->control_text;
     options->tol = tolerance;
+    options->delta = delta;
     options->has_screen = raw->screen_text != NULL;
     options->has_control = raw->control_text != NULL;
     options->has_out = raw->out_text != NULL;
@@ -132,19 +162,22 @@ static void deskcrop_store_options(const deskcrop_raw_args *raw, uint32_t tolera
 static bool deskcrop_finish_options(const deskcrop_raw_args *raw, deskcrop_options *options,
                                     deskcrop_error *error) {
     uint32_t tolerance = 0u;
+    uint32_t delta = 0u;
     if (!deskcrop_check_required(raw, error)) return false;
     if (!deskcrop_parse_tol_text(raw->tol_text, &tolerance, error)) return false;
+    if (!deskcrop_parse_delta_text(raw->delta_text, &delta, error)) return false;
+    if (!deskcrop_check_delta_use(raw, error)) return false;
     if (!deskcrop_validate_names(raw, error)) return false;
     if (!deskcrop_rect_parse(core_str_from_cstr(raw->rect_text), &options->rect)) {
         return deskcrop_fail(error, "invalid --rect value");
     }
-    deskcrop_store_options(raw, tolerance, options);
+    deskcrop_store_options(raw, tolerance, delta, options);
     return true;
 }
 
 bool deskcrop_parse_args(int32_t count, char **arguments, deskcrop_options *options,
                          deskcrop_error *error) {
-    deskcrop_raw_args raw = {NULL, NULL, NULL, NULL, NULL, NULL};
+    deskcrop_raw_args raw = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
     deskcrop_arg_cursor cursor = {count, 1, arguments, error};
     if (options == NULL || error == NULL) {
         return false;

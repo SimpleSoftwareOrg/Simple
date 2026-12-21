@@ -23,6 +23,10 @@ static bool deskcrop_build_check(core_buf_t *buffer, const deskcrop_work *work,
     if (options->has_out) {
         core_buf_put_char(buffer, ' ');
         core_buf_put_u64(buffer, (uint64_t)options->tol);
+        if (options->delta != 0u) {
+            core_buf_put_char(buffer, ' ');
+            core_buf_put_u64(buffer, (uint64_t)options->delta);
+        }
     }
     return !core_buf_overflow(buffer);
 }
@@ -32,6 +36,10 @@ static bool deskcrop_build_control(core_buf_t *buffer, const deskcrop_work *work
     core_buf_put_str(buffer, core_str_from_cstr(work->blob_name));
     core_buf_put_char(buffer, ':');
     core_buf_put_u64(buffer, (uint64_t)options->tol);
+    if (options->delta != 0u) {
+        core_buf_put_char(buffer, ':');
+        core_buf_put_u64(buffer, (uint64_t)options->delta);
+    }
     return !core_buf_overflow(buffer);
 }
 

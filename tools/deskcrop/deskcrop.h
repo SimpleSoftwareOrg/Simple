@@ -19,6 +19,7 @@ enum {
     DESKCROP_NAME_MIN = 3,
     DESKCROP_NAME_MAX = 32,
     DESKCROP_TOL_MAX = 100,
+    DESKCROP_DELTA_MAX = 255,
     DESKCROP_FILE_NAME_MAX = 64,
     DESKCROP_BLOB_MODE = 0600,
     DESKCROP_HASH_HEX_BYTES = 64,
@@ -46,6 +47,7 @@ typedef struct deskcrop_options {
     const char *control_name;
     deskcrop_rect rect;
     uint32_t tol;
+    uint32_t delta;
     bool has_screen;
     bool has_control;
     bool has_out;

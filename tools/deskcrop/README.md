@@ -7,7 +7,7 @@ screenshot PNG. It reads one PNG through `lib/fmt/pngrows`, hashes and slices th
 ## Usage
 
 ```
-deskcrop --png FILE --rect X,Y,W,H --screen NAME [--tol N] [--out DIR] [--control NAME]
+deskcrop --png FILE --rect X,Y,W,H --screen NAME [--tol N] [--out DIR] [--control NAME] [--delta N]
 ```
 
 Options must be separate arguments. Each option may appear once.
@@ -17,10 +17,12 @@ Options must be separate arguments. Each option may appear once.
   leading zeros except `0`.
 - `--screen NAME`: a playbook name: `[a-z][a-z0-9_]{2,31}` (3 to 32 bytes). Required unless `--control` is given.
 - `--tol N`: crop tolerance `0..100`, decimal with no leading zeros except `0`. Default `0`.
+- `--delta N`: crop delta `0..255`, decimal with no leading zeros except `0`, default `0`; prints the delta only when
+  nonzero and is refused with a `hash` line.
 - `--out DIR`: an existing directory. Writes the crop blob and prints the crop check line instead of the hash line.
-- `--control NAME`: a playbook name for a control. Prints the `crop_ref` field `<digest>:<tol>` instead of a check line.
-  With `--out DIR` it also writes the crop blob. It may be used without `--screen`. If both names are given, both are
-  validated and the `--control` output is printed.
+- `--control NAME`: a playbook name for a control. Prints the `crop_ref` field `<digest>:<tol>[:<delta>]` instead of
+  a check line. With `--out DIR` it also writes the crop blob. It may be used without `--screen`. If both names are
+  given, both are validated and the `--control` output is printed.
 
 Without `--out` and `--control`, the command prints the hash check line:
 
@@ -31,10 +33,11 @@ check NAME hash X,Y,W,H <digest>
 With `--out DIR` and no `--control`, it writes the crop blob and prints the crop check line:
 
 ```
-check NAME crop X,Y,W,H <digest> <tol>
+check NAME crop X,Y,W,H <digest> <tol> [<delta>]
 ```
 
-With `--control NAME`, it prints only the `crop_ref` field `<digest>:<tol>`.
+With `--control NAME`, it prints only the `crop_ref` field `<digest>:<tol>[:<delta>]`. A nonzero `--delta` is
+appended after the tolerance, matching the playbook canonical writer; a delta of `0` adds nothing.
 
 The digest is the lower-case hexadecimal SHA-256 of the rectangle's RGB bytes in row-major order, row by row from top
 to bottom and three bytes per pixel. It is exactly the value the desk hashes for a `hash` check and exactly the blob's
@@ -84,6 +87,8 @@ Every refusal exits with status `2` and prints one line containing one of these 
 | `unknown option: ARG` | an argument is not one of the six options |
 | `argument text is too long` | an option name and value do not fit the error message buffer |
 | `invalid --tol value` | tolerance is not a decimal from `0` to `100`, or has a leading zero |
+| `invalid --delta value` | delta is not a decimal from `0` to `255`, or has a leading zero |
+| `--delta requires --out or --control` | `--delta` is used with a hash line |
 | `invalid --screen name` | the screen name fails the playbook name grammar |
 | `invalid --control name` | the control name fails the playbook name grammar |
 | `invalid --rect value` | rectangle is malformed, zero-sized, or outside `1280x800` |
@@ -118,15 +123,16 @@ Every refusal exits with status `2` and prints one line containing one of these 
 
 - Input PNG: at most `1,048,576` bytes and must decode to a `1280x800` RGB or RGBA frame.
 - Rectangle: inside `1280x800`, `W` and `H` above zero. Crop bytes: at most `1280 * 800 * 3 = 3,072,000`.
-- Name: 3 to 32 bytes matching `[a-z][a-z0-9_]{2,31}`. Tolerance: `0..100`.
+- Name: 3 to 32 bytes matching `[a-z][a-z0-9_]{2,31}`. Tolerance: `0..100`. Delta: `0..255`.
 - The work buffer is static and holds the PNG, crop bytes, existing blob comparison bytes and the PNG decoder state.
 
 ## Tests and fixtures
 
 The command is tested in process through its public header with a 1280x800 RGB fixture and an RGBA fixture of the same
 pixels. The tests cover the hash line, the crop line, the blob bytes and name, mode `0600`, the left-alone second run,
-the control `crop_ref`, RGBA equality, every refusal, and parsing each printed line inside a copy of
-`apps/desk/root/tests/desk_test_site.pb` with `playbook_parse`. `deskcrop_args_fuzz` fuzzes the argument parser.
+the control `crop_ref`, RGBA equality, crop deltas `0`, `1` and `255`, every refusal, and parsing each printed line
+inside a copy of `apps/desk/root/tests/desk_test_site.pb` with `playbook_parse`. `deskcrop_args_fuzz` fuzzes the
+argument parser and its `--delta` option.
 
 The fixtures under `tests/fixtures/` are made once with this command from the repository root. It uses only Python's
 standard `zlib` and `struct` modules. No product code or test runs Python.
