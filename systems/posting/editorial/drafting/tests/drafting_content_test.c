@@ -125,23 +125,6 @@ static void t_cut_marks_preserved_even_past_8192_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_cut_mask_for_lang(&event, "en"), 257);
 }
 
-static void t_source_hash_changes_on_image_url_change(ctest_t *test) {
-    static drafting_event event;
-    uint8_t first[32];
-    uint8_t second[32];
-    memset(&event, 0, sizeof event);
-    event.has_core = 1u;
-    event.core.brand = 1u;
-    event.core.status = 1u;
-    event.has_images = 1u;
-    event.images_count = 1u;
-    set_image(&event.images[0], 1, "portrait", "https://media.club.example/e/old.jpg");
-    CHECK(test, drafting_source_hash(&event, "en", first));
-    set_image(&event.images[0], 1, "portrait", "https://media.club.example/e/new.jpg");
-    CHECK(test, drafting_source_hash(&event, "en", second));
-    CHECK(test, memcmp(first, second, 32) != 0);
-}
-
 static void t_post_id_is_deterministic_per_event_channel_and_lang(ctest_t *test) {
     uint8_t event_id[16];
     uint8_t first[16];
@@ -180,7 +163,6 @@ CTEST_SUITE("drafting_content",
             {"text_assembles_fields_per_language_and_omits_image_urls",
              t_text_assembles_fields_per_language_and_omits_image_urls},
             {"cut_marks_preserved_even_past_8192_bytes", t_cut_marks_preserved_even_past_8192_bytes},
-            {"source_hash_changes_on_image_url_change", t_source_hash_changes_on_image_url_change},
             {"post_id_is_deterministic_per_event_channel_and_lang",
              t_post_id_is_deterministic_per_event_channel_and_lang},
             {"used_fields_follows_language_tickets_and_images",

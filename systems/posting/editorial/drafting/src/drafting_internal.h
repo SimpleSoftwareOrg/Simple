@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_EDITORIAL_DRAFTING_SRC_DRAFTING_INTERNAL_H
 
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/draft_text/draft_text.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
@@ -9,13 +10,6 @@ typedef struct drafting_slot {
     size_t index;
     bool found;
 } drafting_slot;
-
-typedef struct drafting_text_buf {
-    char *data;
-    size_t cap;
-    size_t used;
-    bool first_section;
-} drafting_text_buf;
 
 typedef struct drafting_emit_ctx {
     const drafting_state *state;
@@ -42,16 +36,7 @@ typedef struct drafting_content_parts {
     const char *dress_code_bg;
 } drafting_content_parts;
 
-uint8_t drafting_u8_of(uint32_t value);
-uint16_t drafting_u16_of(uint32_t value);
-uint32_t drafting_u32_from_size(size_t value);
-int64_t drafting_time_us_to_utc(int64_t time_us);
-bool drafting_is_zero(const void *bytes, size_t len);
-bool drafting_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_is_bg(const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_valid_variant(const char *variant, size_t len);
 void drafting_bump_unapplied(drafting_state *state);
-bool drafting_valid_tail(uint32_t expected, ev_bytes tail);
 bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
 bool drafting_valid_route_event(const editorial_route_set *event);
 bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
@@ -68,7 +53,6 @@ bool drafting_apply_content(drafting_event *target, const calendar_event_content
 bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
 bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
 
-void drafting_sort_image_order(const drafting_event *event, uint8_t ordered[CALENDAR_IMAGES_MAX], uint8_t *count);
 bool drafting_route_matches(const drafting_state *state, const drafting_route *route, const drafting_event *event);
 bool drafting_route_matches_with(const drafting_state *state, const drafting_route *route,
                                  const drafting_event *event, const drafting_channel *override_channel);

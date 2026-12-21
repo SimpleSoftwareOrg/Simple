@@ -9,6 +9,8 @@ Design sources: [docs/posting/content.md](../../../../docs/posting/content.md),
 [docs/posting/records.md](../../../../docs/posting/records.md), and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
 
+Text, image selection, source hash and value helpers moved to the helper `systems/posting/editorial/draft_text` (`draft_text.h`).
+
 ## Inputs folded
 
 Foreign Venue calendar facts (`posting.foreign`):

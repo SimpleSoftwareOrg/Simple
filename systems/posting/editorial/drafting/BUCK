@@ -8,10 +8,10 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/draft_text:draft_text",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
-        "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
