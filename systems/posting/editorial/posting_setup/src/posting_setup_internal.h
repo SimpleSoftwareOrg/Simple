@@ -7,6 +7,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum {
@@ -73,18 +74,6 @@ unsigned char *posting_setup_emit_io_blob_part(ev_out *out, const io_blob_part *
 bool posting_setup_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 unsigned char *posting_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-bool posting_setup_all_zero(const uint8_t *bytes, size_t count);
-bool posting_setup_narrow_u8(uint64_t value, uint8_t *out);
-bool posting_setup_narrow_u16(uint64_t value, uint16_t *out);
-bool posting_setup_narrow_u32(uint64_t value, uint32_t *out);
-bool posting_setup_narrow_i32(int64_t value, int32_t *out);
-bool posting_setup_valid_name(core_str_t text);
-bool posting_setup_valid_lang(core_str_t text);
-bool posting_setup_valid_https_url(core_str_t text);
-bool posting_setup_valid_route_val(core_str_t text);
-bool posting_setup_valid_term_text(core_str_t text);
-bool posting_setup_parse_hex_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES]);
-void posting_setup_hash_bytes(const void *bytes, size_t len, uint8_t out[EDITORIAL_HASH_BYTES]);
 void posting_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);
 void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec *spec);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);

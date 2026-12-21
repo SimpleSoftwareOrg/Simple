@@ -63,9 +63,9 @@ static bool posting_setup_read_channel(args_reader *reader, editorial_channel_se
     (void)args_u64(reader, &FIELD_LANG_COUNT, &raw_lc);
     (void)args_string(reader, &FIELD_NAME, name);
     item->enabled = enabled ? 1u : 0u;
-    return !args_failing(reader) && posting_setup_valid_name(*name) &&
-           posting_setup_narrow_u8(raw_ch, &item->channel) && posting_setup_narrow_u8(raw_mode, &item->mode) &&
-           posting_setup_narrow_u8(raw_lc, &item->lang_count) && posting_setup_narrow_u8(name->len, &item->name_bytes);
+    return !args_failing(reader) && posting_values_valid_name(*name) &&
+           posting_values_narrow_u8(raw_ch, &item->channel) && posting_values_narrow_u8(raw_mode, &item->mode) &&
+           posting_values_narrow_u8(raw_lc, &item->lang_count) && posting_values_narrow_u8(name->len, &item->name_bytes);
 }
 
 void posting_setup_do_channel(posting_setup_run *run) {
@@ -84,21 +84,21 @@ static bool posting_setup_opt_u32(args_reader *reader, const char *name, uint32_
     args_field field = {name, NULL, "Refused: numeric limit must fit u32.\n", "Refused: numeric limit must fit u32.\n", 0, UINT32_MAX};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_setup_narrow_u32(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? posting_values_narrow_u32(val, out) : res == ARGS_ABSENT;
 }
 
 static bool posting_setup_opt_u16(args_reader *reader, const char *name, uint16_t max_val, uint16_t *out) {
     args_field field = {name, NULL, "Refused: descriptor field out of range.\n", "Refused: descriptor field out of range.\n", 0, max_val};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_setup_narrow_u16(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? posting_values_narrow_u16(val, out) : res == ARGS_ABSENT;
 }
 
 static bool posting_setup_opt_u8(args_reader *reader, const char *name, uint8_t max_val, uint8_t *out) {
     args_field field = {name, NULL, "Refused: descriptor field out of range.\n", "Refused: descriptor field out of range.\n", 0, max_val};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_setup_narrow_u8(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? posting_values_narrow_u8(val, out) : res == ARGS_ABSENT;
 }
 
 static bool posting_setup_read_desc_u32s(args_reader *reader, editorial_channel_desc *item) {
@@ -132,10 +132,10 @@ static bool posting_setup_read_desc_langs(args_reader *reader, editorial_channel
     if (count < 1u || count > EDITORIAL_LANGS_MAX) return false;
     for (size_t idx = 0u; idx < count; idx++) {
         core_str_t lang = {0};
-        if (!json_get_str(json_at(arr, idx), &lang) || !posting_setup_valid_lang(lang)) return false;
+        if (!json_get_str(json_at(arr, idx), &lang) || !posting_values_valid_lang(lang)) return false;
         memcpy(item->langs + idx * EDITORIAL_LANG_BYTES, lang.ptr, EDITORIAL_LANG_BYTES);
     }
-    return posting_setup_narrow_u8(count, &item->lang_count);
+    return posting_values_narrow_u8(count, &item->lang_count);
 }
 
 static bool posting_setup_check_desc_limits(const editorial_channel_desc *item, posting_setup_run *run) {
@@ -177,13 +177,13 @@ static bool posting_setup_read_desc_req(args_reader *reader, editorial_channel_d
     (void)args_bool(reader, &FIELD_ENABLED, &enabled);
     (void)args_string(reader, &FIELD_NAME, name);
     item->enabled = enabled ? 1u : 0u;
-    return !args_failing(reader) && posting_setup_narrow_u8(ch_val, &item->channel) &&
-           posting_setup_narrow_u8(md_val, &item->mode) && posting_setup_narrow_u8(oc_val, &item->outcome_class) &&
-           posting_setup_narrow_u8(sv_val, &item->service);
+    return !args_failing(reader) && posting_values_narrow_u8(ch_val, &item->channel) &&
+           posting_values_narrow_u8(md_val, &item->mode) && posting_values_narrow_u8(oc_val, &item->outcome_class) &&
+           posting_values_narrow_u8(sv_val, &item->service);
 }
 
 static bool posting_setup_read_desc_all(args_reader *reader, editorial_channel_desc *item, core_str_t *name) {
-    return posting_setup_read_desc_req(reader, item, name) && posting_setup_valid_name(*name) &&
+    return posting_setup_read_desc_req(reader, item, name) && posting_values_valid_name(*name) &&
            posting_setup_read_desc_u32s(reader, item) && posting_setup_read_desc_u16s(reader, item) &&
            posting_setup_opt_u8(reader, "image_rule", EDITORIAL_IMAGE_PATH, &item->image_rule) &&
            posting_setup_opt_u8(reader, "image_min", EDITORIAL_DESC_IMAGES_MAX, &item->image_min) &&
@@ -203,7 +203,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
         return;
     }
     if (!posting_setup_check_desc_rules(&item, run)) return;
-    (void)posting_setup_narrow_u8(name.len, &item.name_bytes);
+    (void)posting_values_narrow_u8(name.len, &item.name_bytes);
     tail = posting_setup_emit_channel_desc(run->out, &item, item.name_bytes);
     if (tail == NULL) return;
     memcpy(tail, name.ptr, item.name_bytes);
@@ -223,12 +223,12 @@ static bool posting_setup_read_route(args_reader *reader, editorial_route_set *i
     (void)args_string(reader, &FIELD_LANG, &lang);
     (void)args_u64(reader, &FIELD_LEAD_S, &lead);
     (void)args_u64(reader, &FIELD_ROUTE_FLAGS, &flags);
-    if (args_failing(reader) || !posting_setup_valid_lang(lang)) return false;
+    if (args_failing(reader) || !posting_values_valid_lang(lang)) return false;
     item->enabled = enabled ? 1u : 0u;
     memcpy(item->lang, lang.ptr, EDITORIAL_LANG_BYTES);
-    return posting_setup_narrow_u16(r_id, &item->route_id) && posting_setup_narrow_u8(ch_val, &item->channel) &&
-           posting_setup_narrow_u8(br_val, &item->brand) && posting_setup_narrow_u8(km_val, &item->kind_mask) &&
-           posting_setup_narrow_u32(lead, &item->lead_s) && posting_setup_narrow_u8(flags, &item->flags);
+    return posting_values_narrow_u16(r_id, &item->route_id) && posting_values_narrow_u8(ch_val, &item->channel) &&
+           posting_values_narrow_u8(br_val, &item->brand) && posting_values_narrow_u8(km_val, &item->kind_mask) &&
+           posting_values_narrow_u32(lead, &item->lead_s) && posting_values_narrow_u8(flags, &item->flags);
 }
 
 void posting_setup_do_route(posting_setup_run *run) {
@@ -252,8 +252,8 @@ static bool posting_setup_parse_one_route_item(const json_value_t *obj, uint8_t 
     v_val = json_obj_get(obj, core_str_from_cstr("value"));
     if (k_val == NULL || v_val == NULL || !json_get_u64(k_val, &raw_kind)) return false;
     if (raw_kind < 1u || raw_kind > EDITORIAL_ROUTE_ID_KIND_MAX) return false;
-    if (!json_get_str(v_val, val_out) || !posting_setup_valid_route_val(*val_out)) return false;
-    return posting_setup_narrow_u8(raw_kind, kind_out);
+    if (!json_get_str(v_val, val_out) || !posting_values_valid_route_val(*val_out)) return false;
+    return posting_values_narrow_u8(raw_kind, kind_out);
 }
 
 static void posting_setup_store_rid_lens(editorial_route_ids_set *item, const uint8_t *lens) {
@@ -273,19 +273,19 @@ static bool posting_setup_collect_route_ids(posting_setup_run *run, editorial_ro
     for (size_t idx = 0u; idx < count; idx++) {
         core_str_t val = {0};
         if (!posting_setup_parse_one_route_item(json_at(arr, idx), &item->kinds[idx], &val)) return false;
-        (void)posting_setup_narrow_u8(val.len, &lens[idx]);
+        (void)posting_values_narrow_u8(val.len, &lens[idx]);
         memcpy(run->scratch->emit_buf + offset, val.ptr, val.len);
         offset += lens[idx];
     }
     posting_setup_store_rid_lens(item, lens);
     *tail_len = offset;
-    return posting_setup_narrow_u8(count, &item->id_count);
+    return posting_values_narrow_u8(count, &item->id_count);
 }
 
 static void posting_setup_emit_rids(posting_setup_run *run, const editorial_route_ids_set *item, uint32_t tail_len) {
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route ids (hash logged).\n"};
-    posting_setup_hash_bytes(run->scratch->emit_buf, tail_len, run->value_hash);
+    posting_values_hash_bytes(run->scratch->emit_buf, tail_len, run->value_hash);
     run->has_hash = 1u;
     tail = posting_setup_emit_route_ids_set(run->out, item, tail_len);
     if (tail == NULL) return;
@@ -306,8 +306,8 @@ void posting_setup_do_route_ids(posting_setup_run *run) {
         (void)posting_setup_fail_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
         return;
     }
-    (void)posting_setup_narrow_u16(r_id, &item.route_id);
-    (void)posting_setup_narrow_u8(ch_val, &item.channel);
+    (void)posting_values_narrow_u16(r_id, &item.route_id);
+    (void)posting_values_narrow_u8(ch_val, &item.channel);
     posting_setup_emit_rids(run, &item, tail_len);
 }
 
@@ -315,8 +315,8 @@ static void posting_setup_emit_image_base(posting_setup_run *run, core_str_t url
     editorial_image_base_set item = {0};
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated image base (hash logged).\n"};
-    (void)posting_setup_narrow_u16(url.len, &item.base_bytes);
-    posting_setup_hash_bytes(url.ptr != NULL ? url.ptr : "", url.len, run->value_hash);
+    (void)posting_values_narrow_u16(url.len, &item.base_bytes);
+    posting_values_hash_bytes(url.ptr != NULL ? url.ptr : "", url.len, run->value_hash);
     run->has_hash = 1u;
     tail = posting_setup_emit_image_base_set(run->out, &item, item.base_bytes);
     if (tail == NULL) return;
@@ -330,7 +330,7 @@ void posting_setup_do_image_base(posting_setup_run *run) {
     core_str_t url = {0};
     (void)args_known(run->reader, &keys);
     (void)args_string(run->reader, &FIELD_BASE_URL, &url);
-    if (args_failing(run->reader) || (url.len > 0u && !posting_setup_valid_https_url(url))) {
+    if (args_failing(run->reader) || (url.len > 0u && !posting_values_valid_https_url(url))) {
         (void)posting_setup_fail_chan(run, "Refused: base_url must be empty or a printable https:// URL (9 to 256 bytes).\n");
         return;
     }

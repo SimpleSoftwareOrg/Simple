@@ -46,8 +46,8 @@ void posting_setup_do_limits(posting_setup_run *run) {
                                   "Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).\n");
         return;
     }
-    (void)posting_setup_narrow_u32(raw_missed, &req.missed);
-    (void)posting_setup_narrow_u16(raw_window, &req.window);
+    (void)posting_values_narrow_u32(raw_missed, &req.missed);
+    (void)posting_values_narrow_u16(raw_window, &req.window);
     posting_setup_emit_limits(run, &req);
 }
 
@@ -74,8 +74,8 @@ void posting_setup_do_editors(posting_setup_run *run) {
     (void)args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_PERSON, &raw_person);
     (void)args_u64(run->reader, &FIELD_ROLE, &raw_role);
-    if (args_failing(run->reader) || !posting_setup_narrow_u32(raw_person, &event.person) ||
-        !posting_setup_narrow_u8(raw_role, &event.role)) {
+    if (args_failing(run->reader) || !posting_values_narrow_u32(raw_person, &event.person) ||
+        !posting_values_narrow_u8(raw_role, &event.role)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid editor role arguments.\n");
         return;
@@ -103,7 +103,7 @@ void posting_setup_do_approvers(posting_setup_run *run) {
     (void)args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_PERSON, &raw_person);
     (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
-    if (args_failing(run->reader) || !posting_setup_narrow_u32(raw_person, &event.person)) {
+    if (args_failing(run->reader) || !posting_values_narrow_u32(raw_person, &event.person)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid approver arguments.\n");
         return;
