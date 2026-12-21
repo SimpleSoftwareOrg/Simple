@@ -10,5 +10,5 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 head 2 8c0741ae62426dc736d6880e0421b50c25be2ae3011872af80ceddb14ee76fcc

@@ -44,7 +44,7 @@ static void t_a_tool_from_another_system_is_accepted_into_slot_zero(ctest_t *tes
     CHECK_EQ_U64(test, state->texts.used, 11 + 13 + 16 + 17);
     CHECK_EQ_U64(test, state->menu.list_bytes, 17);
     CHECK_EQ_MEM(test, state->texts.bytes, 11, "switch_lamp", 11);
-    CHECK_EQ_STR(test, endpoints_bench_digest(state), "02861547e8ebe86b19a5307edc8744bd");
+    CHECK_EQ_STR(test, endpoints_bench_digest(state), "c4b120b2b67d199e155d9a84193ef428");
 }
 
 static void t_a_family_from_another_address_is_not_front(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_a_family_row_from_another_address_changes_nothing(ctest_t *test) {
     record.row.address = rows_address(1, BENCH_FRONT_SLOT);
     CHECK(test, twin_send(&record) == ENDPOINTS_NOT_FRONT);
     CHECK(test, unchanged());
-    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "73217b6b2658be7d47678a75c01c6f00");
+    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "724bf959658824b8ce28ad4a314f0025");
 }
 
 static void t_a_server_row_other_than_zero_is_a_second_server(ctest_t *test) {
@@ -89,7 +89,7 @@ static void t_a_tool_name_held_at_another_address_is_taken(ctest_t *test) {
     CHECK(test, rows_tool(&record, rows_address(1, 3), 0, &other_lamp));
     CHECK(test, twin_send(&record) == ENDPOINTS_NAME_TAKEN);
     CHECK(test, unchanged());
-    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "5161011c8d85c103af8438f5f5c4b038");
+    CHECK_EQ_STR(test, endpoints_bench_digest(&before), "27d2554ea06ce9933ceb9e2ca0a7105a");
 }
 
 static void t_a_family_row_of_twenty_four_is_full(ctest_t *test) {
@@ -166,7 +166,7 @@ static void t_an_endpoint_row_is_accepted_into_the_rows_part(ctest_t *test) {
     CHECK_EQ_U64(test, state->rows.endpoints[0].verbs, 1);
     CHECK_EQ_MEM(test, state->endpoint_hash[0], ENDPOINTS_HASH_BYTES, record.row.hash, DECLARE_HASH_BYTES);
     CHECK_EQ_U64(test, state->texts.used, 0);
-    CHECK_EQ_STR(test, endpoints_bench_digest(state), "6ef576d964c938cf7038ffd4893a7492");
+    CHECK_EQ_STR(test, endpoints_bench_digest(state), "6c67975603e63434a2f50f15f2543f14");
 }
 
 CTEST_SUITE("endpoints_verdict",

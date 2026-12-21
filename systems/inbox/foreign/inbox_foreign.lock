@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 2 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
 range field person 1 4294967295
 range field name_bytes 0 64

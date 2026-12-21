@@ -159,7 +159,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 29 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
 head 30 acf749c72a83ab7af0d20dd0accfffd89a22a50888cb574989a5715de853e4bd

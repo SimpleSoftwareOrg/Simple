@@ -50,7 +50,7 @@ static void t_a_row_outside_every_table_is_not_marked_sent(ctest_t *test) {
         declare_row event = routed(bench_own(), kinds[pick], 0);
         CHECK_EQ_I64(test, bench_routed_row(&event), EVTEST_OK);
     }
-    const struct { uint8_t kind; uint16_t row; } rows[] = {{DECLARE_TOOL, 192}, {DECLARE_FAMILY, 24}, {DECLARE_ACTION, 192},
+    const struct { uint8_t kind; uint16_t row; } rows[] = {{DECLARE_TOOL, 256}, {DECLARE_FAMILY, 24}, {DECLARE_ACTION, 256},
                                                            {DECLARE_SERVER, 1}, {DECLARE_ENDPOINT, 8}, {DECLARE_TOOL, UINT16_MAX}};
     for (uint32_t pick = 0; pick < sizeof rows / sizeof rows[0]; pick++) {
         declare_row event = routed(bench_own(), rows[pick].kind, rows[pick].row);
@@ -91,8 +91,8 @@ static void t_a_verdict_for_a_hash_never_sent_changes_nothing(ctest_t *test) {
 }
 
 static void t_a_verdict_for_a_row_a_table_cannot_hold_changes_nothing(ctest_t *test) {
-    const struct { uint8_t kind; uint16_t row; } rows[] = {{0, 0}, {6, 0}, {UINT8_MAX, 0}, {DECLARE_TOOL, 192}, {DECLARE_TOOL, UINT16_MAX},
-                                                           {DECLARE_FAMILY, 24}, {DECLARE_ACTION, 192}, {DECLARE_SERVER, 1},
+    const struct { uint8_t kind; uint16_t row; } rows[] = {{0, 0}, {6, 0}, {UINT8_MAX, 0}, {DECLARE_TOOL, 256}, {DECLARE_TOOL, UINT16_MAX},
+                                                           {DECLARE_FAMILY, 24}, {DECLARE_ACTION, 256}, {DECLARE_SERVER, 1},
                                                            {DECLARE_ENDPOINT, 8}};
     CHECK(test, bench_begin(BENCH_SMALL));
     remember();

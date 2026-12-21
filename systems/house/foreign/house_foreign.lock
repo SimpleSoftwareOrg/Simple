@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 2 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
 range field kind 1537 4355
 range field title_bytes 1 32

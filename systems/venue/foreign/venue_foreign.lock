@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 191
+range field row 0 255
 2 money.sales_night_figures 5bcb455f0567b63aa564eac922dd7b06fa6348a6af3a139b6db2b67d32a66c17
 range field night 10957 47481
 range field source 0 2

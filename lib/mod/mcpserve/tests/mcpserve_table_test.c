@@ -140,7 +140,7 @@ static void fill_table(endpoints_state *table) {
 
 static void t_every_tool_of_a_full_table_is_listed_and_runs(ctest_t *test) {
     static const char last_body[] = "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"kiosk\","
-                                    "\"arguments\":{\"action\":\"act_191\"}}}";
+                                    "\"arguments\":{\"action\":\"act_255\"}}}";
     static char action[NAME_ROOM];
     bench_http http = mcpserve_bench_call(105, member_email, list_body);
     call_request request = {0};

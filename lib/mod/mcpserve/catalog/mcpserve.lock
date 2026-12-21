@@ -1,8 +1,8 @@
 lock 1 mcpserve library
 0 mcpserve.pending 90ca1b057fbc2bddd0a877b4938ea53758f8bd56b8b3ca12ae9670f350602df3
 range field family 0 23
-range field action 0 191
-range field tool 0 191
+range field action 0 255
+range field tool 0 255
 range field state 1 2
 range field reader 0 1
 range field id_bytes 0 256
@@ -20,5 +20,5 @@ range field how 1 3
 3 mcpserve.answer_mended cdd0bea8e931a86c2735ab1f9c73078fffb6c2003a5a00550f76c216c9889c05
 range field replaced 1 32768
 range field family 0 23
-range field action 0 191
+range field action 0 255
 head 4 425035e6fd99bb93455348225fea08e4d9ec41c48636c5960bf2e2cf75e1255d

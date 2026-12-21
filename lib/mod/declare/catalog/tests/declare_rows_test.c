@@ -86,7 +86,7 @@ static void t_constants_equal_the_plan(ctest_t *test) {
     CHECK_EQ_I64(test, DECLARE_ROW_BYTES, 48);
     CHECK_EQ_I64(test, DECLARE_WIRE_MAX, 32768);
     CHECK_EQ_I64(test, DECLARE_HASH_BYTES, 32);
-    CHECK_EQ_I64(test, DECLARE_ROW_MAX, 191);
+    CHECK_EQ_I64(test, DECLARE_ROW_MAX, 255);
     CHECK_EQ_I64(test, DECLARE_TOOL, 1);
     CHECK_EQ_I64(test, DECLARE_FAMILY, 2);
     CHECK_EQ_I64(test, DECLARE_ACTION, 3);

@@ -30,7 +30,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 5 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
 6 mix.night_sold 6b7702c8557b500560322089064293cf36c376d16dd86811576dfac3bffb4efc

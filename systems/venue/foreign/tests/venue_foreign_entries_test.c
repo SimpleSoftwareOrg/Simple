@@ -77,7 +77,7 @@ static void t_lock_carries_the_owner_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field ticket.tool 0 159\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field args_bytes 0 65472\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field verdict 1 6\n"), 1);
-    CHECK_EQ_U64(test, count_lines("range field row 0 191\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field row 0 255\n"), 1);
 }
 
 static void t_lists_the_money_and_front_entries_by_pointer(ctest_t *test) {

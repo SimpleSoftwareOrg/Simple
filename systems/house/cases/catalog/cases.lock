@@ -91,7 +91,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 16 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
 17 cases.media_set 93402cada1fe1d901336b631cb5f62e060adb8e25ae8a4ee3dede2d01496c930

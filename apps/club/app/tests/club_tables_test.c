@@ -212,19 +212,19 @@ static const club_list *padded(uint16_t tools) {
     return &list;
 }
 
-static void t_the_club_takes_192_tools_and_names_the_limit_at_193(ctest_t *test) {
+static void t_the_club_takes_256_tools_and_names_the_limit_at_257(ctest_t *test) {
     static club_list list;
     char problem[128] = "untouched";
-    list = *padded(192);
+    list = *padded(256);
     CHECK(test, club_check(&list, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "untouched");
-    list = *padded(193);
+    list = *padded(257);
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 193 of 192, actions 193 of 192, families 21 of 24, tables 21 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 257 of 256, actions 257 of 256, families 21 of 24, tables 21 of 80");
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 191 of 192, actions 191 of 192, families 21 of 24, list bytes ";
+    static const char start[] = "tools 191 of 256, actions 191 of 256, families 21 of 24, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
@@ -248,7 +248,7 @@ static void t_the_25th_family_stops_the_check(ctest_t *test) {
     CHECK(test, club_check(&list, problem, sizeof problem));
     more.family_count = 4;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 191 of 192, actions 191 of 192, families 25 of 24, tables 21 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 191 of 256, actions 191 of 256, families 25 of 24, tables 21 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {
@@ -265,7 +265,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     club_list list = {.tables = club_tables, .count = 0};
     char problem[128];
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 192, actions 0 of 192, families 0 of 24, tables 0 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 256, actions 0 of 256, families 0 of 24, tables 0 of 80");
 }
 
 CTEST_SUITE("club_tables",
@@ -284,5 +284,5 @@ CTEST_SUITE("club_tables",
             {"the_start_line_counts_the_declared_rows", t_the_start_line_counts_the_declared_rows},
             {"the_25th_family_stops_the_check", t_the_25th_family_stops_the_check},
             {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
-            {"the_club_takes_192_tools_and_names_the_limit_at_193", t_the_club_takes_192_tools_and_names_the_limit_at_193},
+            {"the_club_takes_256_tools_and_names_the_limit_at_257", t_the_club_takes_256_tools_and_names_the_limit_at_257},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})

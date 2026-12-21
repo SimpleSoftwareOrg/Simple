@@ -7,7 +7,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
-enum { DECLARE_ROW_BYTES = 48, DECLARE_WIRE_MAX = 32768, DECLARE_HASH_BYTES = 32, DECLARE_ROW_MAX = 191 };
+enum { DECLARE_ROW_BYTES = 48, DECLARE_WIRE_MAX = 32768, DECLARE_HASH_BYTES = 32, DECLARE_ROW_MAX = 255 };
 
 enum { DECLARE_TOOL = 1, DECLARE_FAMILY = 2, DECLARE_ACTION = 3, DECLARE_SERVER = 4, DECLARE_ENDPOINT = 5 };
 

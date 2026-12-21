@@ -73,7 +73,7 @@ _Static_assert(offsetof(endpoints_rows, reserved) == 1, "endpoints_rows.reserved
 _Static_assert(offsetof(endpoints_rows, endpoints) == ENDPOINTS_ROWS_HEAD_BYTES, "endpoints_rows.endpoints is at 8");
 
 enum {
-    ENDPOINTS_TOOLS_MAX = 192, ENDPOINTS_FAMILIES_MAX = 24, ENDPOINTS_ACTIONS_MAX = 192,
+    ENDPOINTS_TOOLS_MAX = 256, ENDPOINTS_FAMILIES_MAX = 24, ENDPOINTS_ACTIONS_MAX = 256,
     ENDPOINTS_TEXT_MAX = 524288, ENDPOINTS_LIST_MAX = 131072
 };
 
@@ -85,7 +85,7 @@ enum {
 
 enum {
     ENDPOINTS_TEXT_BYTES = 8, ENDPOINTS_TOOL_BYTES = 72, ENDPOINTS_FAMILY_BYTES = 64, ENDPOINTS_ACTION_BYTES = 72,
-    ENDPOINTS_SERVER_BYTES = 80, ENDPOINTS_MENU_BYTES = 29280, ENDPOINTS_TEXTS_BYTES = 524296,
+    ENDPOINTS_SERVER_BYTES = 80, ENDPOINTS_MENU_BYTES = 38496, ENDPOINTS_TEXTS_BYTES = 524296,
     ENDPOINTS_FAMILY_RESERVED_BYTES = 3, ENDPOINTS_ACTION_RESERVED_BYTES = 5, ENDPOINTS_SERVER_RESERVED_BYTES = 6
 };
 
@@ -207,7 +207,7 @@ _Static_assert(offsetof(endpoints_server, reserved) == 74, "endpoints_server.res
 
 _Static_assert(DECLARE_ROW_MAX == ENDPOINTS_ACTIONS_MAX - 1, "a declared row names any action");
 _Static_assert(ENDPOINTS_TOOLS_MAX == ENDPOINTS_ACTIONS_MAX, "each tool runs from one action, so both have the same limit");
-_Static_assert(sizeof(endpoints_menu) == ENDPOINTS_MENU_BYTES, "endpoints_menu is 29280 bytes");
+_Static_assert(sizeof(endpoints_menu) == ENDPOINTS_MENU_BYTES, "endpoints_menu is 38496 bytes");
 _Static_assert(offsetof(endpoints_menu, generation) == 0, "endpoints_menu.generation is at 0");
 _Static_assert(offsetof(endpoints_menu, list_bytes) == 4, "endpoints_menu.list_bytes is at 4");
 _Static_assert(offsetof(endpoints_menu, tool_count) == 8, "endpoints_menu.tool_count is at 8");
@@ -216,15 +216,15 @@ _Static_assert(offsetof(endpoints_menu, action_count) == 12, "endpoints_menu.act
 _Static_assert(offsetof(endpoints_menu, ignored) == 14, "endpoints_menu.ignored is at 14");
 _Static_assert(offsetof(endpoints_menu, server) == 16, "endpoints_menu.server is at 16");
 _Static_assert(offsetof(endpoints_menu, tools) == 96, "endpoints_menu.tools is at 96");
-_Static_assert(offsetof(endpoints_menu, families) == 13920, "endpoints_menu.families is at 13920");
-_Static_assert(offsetof(endpoints_menu, actions) == 15456, "endpoints_menu.actions is at 15456");
+_Static_assert(offsetof(endpoints_menu, families) == 18528, "endpoints_menu.families is at 18528");
+_Static_assert(offsetof(endpoints_menu, actions) == 20064, "endpoints_menu.actions is at 20064");
 
 _Static_assert(sizeof(endpoints_texts) == ENDPOINTS_TEXTS_BYTES, "endpoints_texts is 524296 bytes");
 _Static_assert(offsetof(endpoints_texts, used) == 0, "endpoints_texts.used is at 0");
 _Static_assert(offsetof(endpoints_texts, reserved) == 4, "endpoints_texts.reserved is at 4");
 _Static_assert(offsetof(endpoints_texts, bytes) == 8, "endpoints_texts.bytes is at 8");
 
-enum { ENDPOINTS_STATE_BYTES = 554424 };
+enum { ENDPOINTS_STATE_BYTES = 563640 };
 
 typedef struct endpoints_state {
     call_address own;
@@ -235,13 +235,13 @@ typedef struct endpoints_state {
     endpoints_texts texts;
 } endpoints_state;
 
-_Static_assert(sizeof(endpoints_state) == ENDPOINTS_STATE_BYTES, "endpoints_state is 554424 bytes");
+_Static_assert(sizeof(endpoints_state) == ENDPOINTS_STATE_BYTES, "endpoints_state is 563640 bytes");
 _Static_assert(offsetof(endpoints_state, own) == 0, "endpoints_state.own is at 0");
 _Static_assert(offsetof(endpoints_state, reserved) == 4, "endpoints_state.reserved is at 4");
 _Static_assert(offsetof(endpoints_state, rows) == 8, "endpoints_state.rows is at 8");
 _Static_assert(offsetof(endpoints_state, endpoint_hash) == 592, "endpoints_state.endpoint_hash is at 592");
 _Static_assert(offsetof(endpoints_state, menu) == 848, "endpoints_state.menu is at 848");
-_Static_assert(offsetof(endpoints_state, texts) == 30128, "endpoints_state.texts is at 30128");
+_Static_assert(offsetof(endpoints_state, texts) == 39344, "endpoints_state.texts is at 39344");
 
 _Static_assert(ENDPOINTS_ROWS_MAX == HTTPROUTE_ROWS_MAX, "the endpoint rows are httproute's");
 _Static_assert(ENDPOINTS_PATH_MAX == HTTPROUTE_PATH_MAX, "the endpoint path is httproute's");

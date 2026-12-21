@@ -3,6 +3,6 @@ lock 1 declare library
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 191
+range field row 0 255
 range field wire_bytes 0 32768
 head 1 81856593916c056bfa09a74a0a5caac9d2dbc8b7a2f4eafd726125f4cf8c5abc
