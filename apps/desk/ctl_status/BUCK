@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "ctl_status",
+    srcs = [
+        "desk_ctl_net.c",
+        "desk_ctl_status_read.c",
+        "desk_ctl_status_text.c",
+    ],
+    headers = [
+        "desk_ctl_status.h",
+    ],
+    exported_deps = [
+        "//apps/desk/ctl_cfg:ctl_cfg",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/run:run",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_ctl_status_text_test",
+    srcs = ["tests/desk_ctl_status_text_test.c"],
+    deps = [":ctl_status"],
+)
+
+c_test(
+    name = "desk_ctl_status_read_test",
+    srcs = ["tests/desk_ctl_status_read_test.c"],
+    deps = [":ctl_status"],
+)
+
+c_test(
+    name = "desk_ctl_net_test",
+    srcs = ["tests/desk_ctl_net_test.c"],
+    deps = [
+        ":ctl_status",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_fuzz(
+    name = "desk_ctl_net_fuzz",
+    srcs = ["tests/desk_ctl_net_fuzz.c"],
+    deps = [":ctl_status"],
+)
+
+c_fuzz(
+    name = "desk_ctl_status_read_fuzz",
+    srcs = ["tests/desk_ctl_status_read_fuzz.c"],
+    deps = [":ctl_status"],
+)

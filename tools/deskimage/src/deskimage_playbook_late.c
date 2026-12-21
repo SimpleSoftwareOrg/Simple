@@ -34,6 +34,14 @@ static bool deskimage_fail_tolerance(deskimage_parser *parser, uint64_t toleranc
     return false;
 }
 
+static bool deskimage_fail_delta(deskimage_parser *parser, uint64_t delta) {
+    core_buf_t buf;
+    deskimage_error_start_line(parser->error, &buf, parser->path, parser->line);
+    core_buf_put_str(&buf, core_str_from_cstr("crop delta out of range: "));
+    core_buf_put_u64(&buf, delta);
+    return false;
+}
+
 static bool deskimage_validate_hash_check(deskimage_parser *parser) {
     if (parser->token_overflow || parser->token_count != 5u ||
         !deskimage_text_matches_sha256(parser->tokens[4])) {
@@ -42,19 +50,33 @@ static bool deskimage_validate_hash_check(deskimage_parser *parser) {
     return true;
 }
 
+static bool deskimage_validate_crop_delta(deskimage_parser *parser) {
+    if (parser->token_count == 6u) {
+        return true;
+    }
+    uint64_t delta = 0;
+    if (!deskimage_parse_uint_token(parser, parser->tokens[6], "crop delta", &delta)) {
+        return false;
+    }
+    if (delta > DESKIMAGE_MAX_CROP_DELTA) {
+        return deskimage_fail_delta(parser, delta);
+    }
+    return true;
+}
+
 static bool deskimage_validate_crop_check(deskimage_parser *parser) {
     uint64_t tolerance = 0;
-    if (parser->token_overflow || parser->token_count != 6u ||
+    if (parser->token_overflow || parser->token_count < 6u || parser->token_count > 7u ||
         !deskimage_text_matches_sha256(parser->tokens[4])) {
         return deskimage_playbook_fail_text(parser, "invalid crop check record");
     }
     if (!deskimage_parse_uint_token(parser, parser->tokens[5], "crop tolerance", &tolerance)) {
         return false;
     }
-    if (tolerance > 100u) {
+    if (tolerance > DESKIMAGE_MAX_CROP_TOLERANCE) {
         return deskimage_fail_tolerance(parser, tolerance);
     }
-    return true;
+    return deskimage_validate_crop_delta(parser);
 }
 
 static bool deskimage_validate_model_check(deskimage_parser *parser) {

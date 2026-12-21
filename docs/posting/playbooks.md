@@ -383,6 +383,7 @@ The loader fails closed: any single violation rejects the entire playbook and em
 2. **Crop comparison metric.**
    Options: (a) per-pixel RGB channel threshold with max percent differing; (b) downscaled grayscale block hash (pHash).
    Recommendation: **(a)** for exact regions first; measure against software-rendering font drift before adding (b).
+   Built: option (a), in `lib/fmt/pixcheck`.
 3. **Relocated control persistence.**
    Options: (a) record `control_relocated` only for the current run; (b) let it update the control box for future runs.
    Recommendation: **(a)** — layout updates should become a new versioned playbook hash reviewed by a person.
@@ -402,9 +403,19 @@ The loader fails closed: any single violation rejects the entire playbook and em
 - §1: `guest.input_type_wanted` caps `text_bytes` at 2,048 B (`GUEST_TEXT_MAX`), below `editorial.post_drafted`'s 8,192 B (`systems/desk/guest/catalog`).
 - §1: playbooks carry no `site_id`, while `desk.guest` and `desk.work` entries carry `uint16_t site_id` (`lib/fmt/playbook`, `systems/desk`).
 - §1: `guest.input_key_wanted` refuses `Ctrl+Shift+U` externally and uses it internally for non-ASCII typing (`systems/desk/guest/input`).
-- §3: local `hash` and `crop` screen checks and crop/`locate_control` lookup are not built; `work.run` emits
-  `work.verify_asked` for step questions, and `work.verify` handles preview and read-back asks
-  (`systems/desk/work/run`, `systems/desk/work/verify`, `systems/desk/work/verify_client`).
+- §3: local checks are built: `lib/fmt/inflate` inflates one complete zlib-wrapped deflate stream into a caller
+  sink; `lib/fmt/pngrows` validates a PNG and feeds each decoded row as `3 * width` RGB bytes, dropping alpha;
+  `lib/fmt/pixcheck` computes the SHA-256 of exactly the rectangle's pixels as RGB bytes, rows top to bottom and
+  pixels left to right, three channel bytes in RGB order, no header or padding, and matches a crop when
+  `differing * 100 <= tol_pct * width * height`, a pixel differing when any channel differs from the reference
+  channel by more than `delta` in absolute value; `lib/drv/framecheck` with `lib/mod/framecheck/catalog` takes
+  `framecheck.wanted` (88 B) and answers `framecheck.done` (48 B), an outcome, `differing` and a 32-byte digest,
+  reading the frame and reference crop blobs through the host blob function (`lib/fmt/inflate`,
+  `lib/fmt/pngrows`, `lib/fmt/pixcheck`, `lib/drv/framecheck`, `lib/mod/framecheck/catalog`).
+- §3: still open: no desk module asks `lib/drv/framecheck` yet (`systems/desk/work/run`, `systems/desk/work/verify`);
+  the per-channel `delta` is a parameter the §1 playbook grammar does not carry (`lib/fmt/playbook` accepts it);
+  crop/`locate_control` lookup is not built; and `REFUSED_BLOB` for a missing crop blob is not checked by the
+  loader (`lib/fmt/playbook`, `apps/desk/root`).
 - §6: `desk.work` has 10 stop reasons (`WORK_STOP_*` 1..10), fewer than the 11 reasons in §6 and the club/assist stop
   codes (`WORK_CLUB_STOP_*` 1..11, `ASSIST_STOP_*` 1..11) (`systems/desk/work/catalog`).
 - §6: `work.verify` preview checks one field hash at a time; `readback` emits `LIVE` (1) or `UNKNOWN` (2) only, never `failed` (`systems/desk/work/verify`).

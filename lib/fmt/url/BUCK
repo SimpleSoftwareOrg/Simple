@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "url",
@@ -21,3 +21,21 @@ c_test(name = "url_base_test", srcs = ["tests/url_base_test.c"], deps = [":url",
 
 c_test(name = "url_test", srcs = ["tests/url_test.c"], deps = [":url", "//lib/base/core:core"])
 c_test(name = "url_edge_test", srcs = ["tests/url_edge_test.c"], deps = [":url", "//lib/fmt/pct:pct", "//lib/base/core:core"])
+
+c_fuzz(
+    name = "url_split_fuzz",
+    srcs = ["tests/url_split_fuzz.c"],
+    deps = [
+        ":url",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "url_normalize_fuzz",
+    srcs = ["tests/url_normalize_fuzz.c"],
+    deps = [
+        ":url",
+        "//lib/base/core:core",
+    ],
+)

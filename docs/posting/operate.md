@@ -377,6 +377,25 @@ Checked against: `apps/desk/README.md`, `apps/desk/root/README.md`, `apps/desk/c
 `systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog/work_club.h`,
 `systems/desk/guest/catalog/guest_catalog.h`.
 
+### Making reference crops
+
+A person needs a reference crop when a playbook adds or changes a `crop` check line or a control `crop_ref`
+(`docs/posting/playbooks.md` sections 1, 3, and 4); both name the reference crop blob by its SHA-256 digest.
+`tools/deskcrop` reads a `1280x800` screenshot PNG and prints the `hash` check line, the `crop` check line, or
+the `crop_ref` field; with `--out DIR` it also writes the reference crop blob (`tools/deskcrop/README.md`).
+
+```text
+b2 run //tools/deskcrop:deskcrop -- --png capture.png --rect 240,120,400,64 --screen home_ready --tol 3 --out blobs
+```
+
+The values above are invented: `capture.png` is the screenshot PNG and `blobs` is an existing directory.
+The blob file holds `W * H * 3` RGB bytes in row-major order, named by the 64 lowercase hex digits of their
+SHA-256, mode `0600` (`tools/deskcrop/README.md`); the desk's blob directory (`--blobs`) is `desk-app:desk-app`
+mode `0700` with immutable SHA-256 files mode `0600` (`apps/desk/root/README.md`), so place the blob there with
+owner `desk-app` and mode `0600`. Changing a check line changes the canonical playbook bytes (`lib/fmt/playbook`
+README) and its reviewed `playbook_hash = SHA-256(canonical bytes)` (`docs/posting/playbooks.md` section 7);
+update the hash in the settings file (`apps/desk/root/README.md`) and get the new playbook reviewed.
+
 ## 6. The inbox
 
 All `inbox` setup actions require an active owner (`CALL_CALLER_PERSON`, email matching `people.owners_seeded`).

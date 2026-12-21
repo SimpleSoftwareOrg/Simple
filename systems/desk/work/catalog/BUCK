@@ -13,15 +13,18 @@ c_library(
         "work_seams_entries.c",
         "work_verify_entries.c",
         "work_site_rest_entries.c",
+        "work_screen_entries.c",
     ],
     headers = [
         "work_catalog.h",
         "work_club.h",
         "work_content.h",
         "work_keys.h",
+        "work_screen.h",
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
     ],
@@ -62,6 +65,12 @@ c_test(
     name = "work_landmark_catalog_test",
     srcs = ["tests/work_landmark_catalog_test.c"],
     deps = [":catalog"],
+)
+
+c_test(
+    name = "work_screen_catalog_test",
+    srcs = ["tests/work_screen_catalog_test.c"],
+    deps = [":catalog", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evcat:evcat"],
 )
 
 c_fuzz(

@@ -9,6 +9,7 @@
 #include "systems/desk/work/catalog/work_club.h"
 #include "systems/desk/work/catalog/work_content.h"
 #include "systems/desk/work/catalog/work_keys.h"
+#include "systems/desk/work/catalog/work_screen.h"
 
 enum {
     WORK_SCOPE = 2, WORK_PLAYBOOK_LOADED = WORK_SCOPE * EV_SCOPE_KINDS + 0, WORK_RUN_WANTED = WORK_SCOPE * EV_SCOPE_KINDS + 1,
@@ -32,7 +33,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 81, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
+    WORK_ENTRIES = 84, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
     WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
     WORK_READBACK_STEPS_MAX = 16, WORK_READBACK_TAIL_MAX = 1920, WORK_READBACK_URL_MAX = 512,

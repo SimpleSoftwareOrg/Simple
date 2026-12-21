@@ -69,6 +69,21 @@ static bool desk_app_init_guestmon(desk_app *app) {
     return guestmon_init(&app->guestmon_drv, &cfg);
 }
 
+static bool desk_app_init_framecheck(desk_app *app) {
+    framecheck_config cfg = {
+        .host = &app->host,
+        .blob = blobs_window,
+        .blob_context = &app->blobs_drv,
+        .kinds = {
+            .system = DESK_APP_SYSTEM,
+            .wanted_kind = WORK_FRAMECHECK_WANTED,
+            .done_kind = WORK_FRAMECHECK_DONE,
+            .reserved = 0u,
+        },
+    };
+    return framecheck_init(&app->framecheck_drv, &cfg);
+}
+
 static bool desk_app_init_consolelock(desk_app *app) {
     consolelock_config cfg = {
         .host = &app->host,
@@ -90,6 +105,7 @@ static bool desk_app_init_loop(desk_app *app) {
         drvclock_driver(&app->clock_drv),
         blobs_driver(&app->blobs_drv),
         https_driver(&app->https_drv),
+        framecheck_driver(&app->framecheck_drv),
     };
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count = desk_app_fill_bindings(app, bindings);
@@ -105,6 +121,7 @@ bool desk_app_init_drivers(desk_app *app) {
     if (!desk_app_init_blobs(app) || !desk_app_init_https(app)) return false;
     if (!desk_app_init_clock(app)) return false;
     if (!desk_app_init_guestmon(app) || !desk_app_init_consolelock(app)) return false;
+    if (!desk_app_init_framecheck(app)) return false;
     app->guestmon_port = guestmon_driver(&app->guestmon_drv);
     app->consolelock_port = consolelock_driver(&app->consolelock_drv);
     evhost_set_blobs(&app->host, blobs_window, &app->blobs_drv);

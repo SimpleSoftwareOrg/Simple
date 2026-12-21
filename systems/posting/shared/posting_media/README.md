@@ -35,3 +35,5 @@ object, rejecting missing, duplicated, negative, or non-numeric fields.
 
 `posting_media_to_u8`, `posting_media_to_u16` and `posting_media_to_u32` clamp a `size_t` to the target unsigned
 type's maximum without narrowing casts; values at or below the maximum convert exactly.
+
+Tests: posting_media_test.c, pmedia_parse_test.c, pmedia_quota_test.c, pmedia_done_test.c, pmedia_carousel_test.c; fuzz: pmedia_fuzz.c.

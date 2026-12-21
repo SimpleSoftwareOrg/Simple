@@ -1,0 +1,106 @@
+#include "apps/desk/ctl_status/desk_ctl_status.h"
+
+void desk_ctl_status_put_kv(core_buf_t *out, const char *key, const char *val) {
+    core_buf_put_str(out, core_str_from_cstr(key));
+    core_buf_put_char(out, '=');
+    core_buf_put_str(out, core_str_from_cstr(val));
+    core_buf_put_char(out, '\n');
+}
+
+void desk_ctl_status_put_u64(core_buf_t *out, const char *key, uint64_t val) {
+    core_buf_put_str(out, core_str_from_cstr(key));
+    core_buf_put_char(out, '=');
+    core_buf_put_u64(out, val);
+    core_buf_put_char(out, '\n');
+}
+
+void desk_st_put_i64(core_buf_t *out, const char *key, int64_t val) {
+    core_buf_put_str(out, core_str_from_cstr(key));
+    core_buf_put_char(out, '=');
+    if (val < 0) {
+        core_buf_put_char(out, '-');
+        uint64_t mag = val == INT64_MIN ? (uint64_t)INT64_MAX + 1u : (uint64_t)(-val);
+        core_buf_put_u64(out, mag);
+    } else {
+        core_buf_put_u64(out, (uint64_t)val);
+    }
+    core_buf_put_char(out, '\n');
+}
+
+const char *desk_st_lock_reason_name(uint8_t reason) {
+    static const char *const names[9] = {
+        "none", "start", "held", "unknown", "probe_timeout",
+        "rest", "no_landmark", "landmark_pending", "signin",
+    };
+    return reason < 9u ? names[reason] : "unknown";
+}
+
+const char *desk_ctl_status_stop_reason_name(uint8_t reason) {
+    static const char *const names[11] = {
+        "none", "landmark_failed", "unexpected_screen", "preview_differs", "cap_reached",
+        "person_at_console", "verifier_unavailable", "submit_gate_closed", "monitor_down", "vm_gone",
+        "verifier_refused",
+    };
+    return (size_t)reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
+}
+
+static const char *desk_st_job_phase_name(const run_state *run) {
+    static const char *const names[8] = {
+        "idle", "running", "at_gate", "waiting_person", "done", "stopped", "unknown", "waiting_readback",
+    };
+    uint8_t state = run_current_state(run);
+    if (run == NULL || !run_is_active(run)) return state < 8u ? names[state] : "none";
+    if (run_waiting_readback(run)) return "waiting_readback";
+    if (run_current_phase(run) == WORK_PHASE_ACT) return "act";
+    if (run_current_phase(run) == WORK_PHASE_CAPTURE) return "capture";
+    if (run_current_phase(run) == WORK_PHASE_CHECK) return "check";
+    return state < 8u ? names[state] : "running";
+}
+
+const char *desk_st_claim_outcome_name(uint8_t code) {
+    static const char *const names[6] = {"none", "job", "empty", "bad_job", "refused", "failed"};
+    return code < 6u ? names[code] : "none";
+}
+
+const char *desk_st_report_outcome_name(uint8_t code) {
+    static const char *const names[5] = {"none", "acked", "lease_lost", "job_unknown", "not_allowed"};
+    return code < 5u ? names[code] : "none";
+}
+
+void desk_st_put_job(core_buf_t *out, const club_calls_state *club, const run_state *run) {
+    if (club != NULL && club->has_active_job != 0u) {
+        char hex[33];
+        desk_ctl_hex_lower(club->active_job.job_id, WORK_CLUB_ID_BYTES, hex);
+        hex[32] = '\0';
+        desk_ctl_status_put_kv(out, "job", hex);
+    } else if (run != NULL && run_is_active(run)) {
+        char hex[33];
+        desk_ctl_hex_lower(run->active_job_id, WORK_JOB_ID_BYTES, hex);
+        hex[32] = '\0';
+        desk_ctl_status_put_kv(out, "job", hex);
+    } else {
+        desk_ctl_status_put_kv(out, "job", "none");
+    }
+    desk_ctl_status_put_u64(out, "job_step", run != NULL && run_is_active(run) ? run_current_step(run) : 0u);
+    desk_ctl_status_put_kv(out, "job_phase", desk_st_job_phase_name(run));
+}
+
+static void desk_st_put_site_prefix(core_buf_t *out, core_str_t name, const char *field) {
+    core_buf_put_str(out, core_str_from_cstr("site."));
+    core_buf_put_str(out, name);
+    core_buf_put_char(out, '.');
+    core_buf_put_str(out, core_str_from_cstr(field));
+    core_buf_put_char(out, '=');
+}
+
+void desk_st_put_site_u64(core_buf_t *out, core_str_t name, const char *field, uint64_t val) {
+    desk_st_put_site_prefix(out, name, field);
+    core_buf_put_u64(out, val);
+    core_buf_put_char(out, '\n');
+}
+
+void desk_st_put_site_str(core_buf_t *out, core_str_t name, const char *field, const char *val) {
+    desk_st_put_site_prefix(out, name, field);
+    core_buf_put_str(out, core_str_from_cstr(val));
+    core_buf_put_char(out, '\n');
+}

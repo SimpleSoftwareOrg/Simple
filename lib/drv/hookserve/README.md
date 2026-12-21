@@ -81,4 +81,7 @@ signed POST for both products, the exact stored blob and pushed entry, the secre
 wiped key copy, a bad signature, malformed 400, unknown 404, too large 413 and blob failure 503, a slow head and a
 slow body, a fifth connection waiting for a free slot, the rate limit at 60 and 61 and after the window, the
 Instagram limit, a refused push and a crash between blob and event with a content-addressed retry, the handshake,
-and configuration refusals.
+and configuration refusals. `tests/hookserve_stream_fuzz.c` (`hookserve_stream_fuzz`) splits its input into a header
+of a connection count and per-connection chunk sizes plus the bytes sent on those connections in timed chunks.
+`tests/hookserve_signed_fuzz.c` (`hookserve_signed_fuzz`) signs its input body with the fixed test secret and sends
+a well-formed POST.

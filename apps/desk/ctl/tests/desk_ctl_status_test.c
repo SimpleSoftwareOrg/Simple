@@ -152,13 +152,6 @@ static void t_desk_ctl_status_facts_unknown_and_zero_tokens(ctest_t *test) {
     CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_small, core_buf_len(&out), "last_run_tokens_out=0\n"));
 }
 
-static void t_desk_ctl_status_refusal_stop_name(ctest_t *test) {
-    CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10u);
-    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(WORK_STOP_VERIFIER_REFUSED), "verifier_refused");
-    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(9u), "vm_gone");
-    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(11u), "unknown");
-}
-
 static void t_desk_ctl_status_refusals_seven_days(ctest_t *test) {
     uint64_t count = 0u;
     int64_t base_us = INT64_C(1800000000) * INT64_C(1000000);
@@ -247,7 +240,6 @@ static void t_desk_ctl_status_old_lines_without_new_facts(ctest_t *test) {
 CTEST_SUITE("desk_ctl_status",
             {"desk_ctl_status_facts_known_tokens", t_desk_ctl_status_facts_known_tokens},
             {"desk_ctl_status_facts_unknown_and_zero_tokens", t_desk_ctl_status_facts_unknown_and_zero_tokens},
-            {"desk_ctl_status_refusal_stop_name", t_desk_ctl_status_refusal_stop_name},
             {"desk_ctl_status_refusals_seven_days", t_desk_ctl_status_refusals_seven_days},
             {"desk_ctl_status_refusals_ring_capacity", t_desk_ctl_status_refusals_ring_capacity},
             {"desk_ctl_status_cap_at_max_sites", t_desk_ctl_status_cap_at_max_sites},

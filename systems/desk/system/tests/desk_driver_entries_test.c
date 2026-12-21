@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/consolelock/catalog/consolelock_catalog.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/system/desk_system.h"
@@ -28,8 +29,8 @@ static void desk_driver_entries_check_outlet(ctest_t *test, uint16_t kind, const
 }
 
 static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
-    CHECK_EQ_U64(test, desk_system.input_count, 68);
-    CHECK_EQ_U64(test, desk_system.outlet_count, 64);
+    CHECK_EQ_U64(test, desk_system.input_count, 70);
+    CHECK_EQ_U64(test, desk_system.outlet_count, 65);
     CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     desk_driver_entries_check_outlet(test, GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry);
@@ -49,6 +50,12 @@ static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
                                          WORK_OUTCALL_ANSWERED_BLOBS) == &outcall_answered_blobs_entry);
     CHECK(test, desk_driver_entries_input(desk_system.outlets, desk_system.outlet_count,
                                          WORK_OUTCALL_REQUEST_BLOBS) == &outcall_request_blobs_entry);
+    CHECK(test, desk_driver_entries_input(desk_system.inputs, desk_system.input_count,
+                                         WORK_FRAMECHECK_DONE) == &framecheck_done_entry);
+    CHECK(test, desk_driver_entries_input(desk_system.inputs, desk_system.input_count,
+                                         WORK_SCREEN_CHECKS_LOADED) == &work_screen_checks_loaded_entry);
+    CHECK(test, desk_driver_entries_input(desk_system.outlets, desk_system.outlet_count,
+                                         WORK_FRAMECHECK_WANTED) == &framecheck_wanted_entry);
     CHECK(test, desk_sys_kit_open(&driver_entries_kit));
 }
 

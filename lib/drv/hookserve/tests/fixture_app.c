@@ -13,18 +13,46 @@ static void fixture_fold_started(void *state, const ev_head *head, const unsigne
     if (payload != NULL) book->starts++;
 }
 
+static void fixture_record_hook(fixture_book_t *book, const unsigned char *payload) {
+    memcpy(&book->last_hook, payload, sizeof book->last_hook);
+    if (book->history_hook_count < FIXTURE_HISTORY_ROWS) {
+        memcpy(&book->history_hooks[book->history_hook_count], payload, sizeof book->last_hook);
+        if (book->history_log_count < FIXTURE_HISTORY_EVENTS) {
+            fixture_history_event_t *event = &book->history_log[book->history_log_count];
+            event->kind = FIXTURE_HISTORY_HOOK;
+            event->index = book->history_hook_count;
+            book->history_log_count++;
+        }
+    }
+    book->history_hook_count++;
+    book->hooks++;
+}
+
+static void fixture_record_stored(fixture_book_t *book, const unsigned char *payload) {
+    memcpy(&book->last_stored, payload, sizeof book->last_stored);
+    if (book->history_stored_count < FIXTURE_HISTORY_ROWS) {
+        memcpy(&book->history_storings[book->history_stored_count], payload, sizeof book->last_stored);
+        if (book->history_log_count < FIXTURE_HISTORY_EVENTS) {
+            fixture_history_event_t *event = &book->history_log[book->history_log_count];
+            event->kind = FIXTURE_HISTORY_STORED;
+            event->index = book->history_stored_count;
+            book->history_log_count++;
+        }
+    }
+    book->history_stored_count++;
+    book->stored++;
+}
+
 static void fixture_fold_hook(void *state, const ev_head *head, const unsigned char *payload) {
     fixture_book_t *book = state;
     (void)head;
-    memcpy(&book->last_hook, payload, sizeof book->last_hook);
-    book->hooks++;
+    fixture_record_hook(book, payload);
 }
 
 static void fixture_fold_stored(void *state, const ev_head *head, const unsigned char *payload) {
     fixture_book_t *book = state;
     (void)head;
-    memcpy(&book->last_stored, payload, sizeof book->last_stored);
-    book->stored++;
+    fixture_record_stored(book, payload);
 }
 
 static const ev_fold fixture_folds[] = {

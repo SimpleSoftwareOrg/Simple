@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl/desk_ctl.h"
+#include "apps/desk/ctl_status/desk_ctl_status.h"
 
 enum {
     DESK_CTL_NET_OK = 0,

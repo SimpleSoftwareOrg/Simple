@@ -2,6 +2,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/consolelock/catalog/consolelock_catalog.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
@@ -238,6 +239,8 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {GUEST_GUESTMON_VM_EVENT, &guestmon_vm_event_entry},
     {GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry},
     {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
+    {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
+    {WORK_SCREEN_CHECKS_LOADED, &work_screen_checks_loaded_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
@@ -305,6 +308,7 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {GUEST_CONSOLELOCK_PROBE, &consolelock_probe_entry},
     {GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry},
     {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
+    {WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry},
 };
 
 const ev_system desk_system = {

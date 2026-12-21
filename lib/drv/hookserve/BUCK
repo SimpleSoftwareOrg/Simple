@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "hookserve",
@@ -74,3 +74,7 @@ c_test(name = "hookserve_retry_test", srcs = ["tests/hookserve_retry_test.c"], d
 c_test(name = "hookserve_handshake_test", srcs = ["tests/hookserve_handshake_test.c"], deps = _DEPS)
 
 c_test(name = "hookserve_init_test", srcs = ["tests/hookserve_init_test.c"], deps = _DEPS)
+
+c_fuzz(name = "hookserve_stream_fuzz", srcs = ["tests/hookserve_stream_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "hookserve_signed_fuzz", srcs = ["tests/hookserve_signed_fuzz.c"], deps = _DEPS)

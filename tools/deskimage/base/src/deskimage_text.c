@@ -40,23 +40,50 @@ bool deskimage_text_matches_sha256(core_str_t token) {
     return true;
 }
 
-static bool deskimage_crop_tolerance_valid(core_str_t token, uint32_t start) {
-    size_t length = token.len - start;
-    if (length == 0u) {
+static bool deskimage_crop_field_end(core_str_t token, uint32_t start, uint32_t *end_out) {
+    uint32_t position = start;
+    while (position < token.len && token.ptr[position] != ':') {
+        position++;
+    }
+    if (position == start) {
         return false;
     }
-    if (length == 1u) {
-        return deskimage_is_digit((unsigned char)token.ptr[start]);
-    }
-    if (token.ptr[start] < '1' || token.ptr[start] > '9') {
-        return false;
-    }
-    for (uint32_t index = start + 1u; index < token.len; index++) {
-        if (!deskimage_is_digit((unsigned char)token.ptr[index])) {
-            return false;
-        }
-    }
+    *end_out = position;
     return true;
+}
+
+static bool deskimage_crop_field_valid(core_str_t token, uint32_t start, uint32_t end, uint64_t limit) {
+    uint64_t value = 0;
+    core_str_t field = {token.ptr + start, end - start};
+    if (!deskimage_text_parse_uint(field, &value)) {
+        return false;
+    }
+    return value <= limit;
+}
+
+static bool deskimage_crop_hash_prefix(core_str_t token) {
+    if (token.len <= DESKIMAGE_SHA256_HEX_BYTES || token.ptr == NULL) {
+        return false;
+    }
+    if (token.ptr[DESKIMAGE_SHA256_HEX_BYTES] != ':') {
+        return false;
+    }
+    return deskimage_text_matches_sha256((core_str_t){token.ptr, DESKIMAGE_SHA256_HEX_BYTES});
+}
+
+static bool deskimage_crop_tolerance_valid(core_str_t token, uint32_t start, uint32_t *end_out) {
+    if (!deskimage_crop_field_end(token, start, end_out)) {
+        return false;
+    }
+    return deskimage_crop_field_valid(token, start, *end_out, DESKIMAGE_MAX_CROP_TOLERANCE);
+}
+
+static bool deskimage_crop_delta_valid(core_str_t token, uint32_t start) {
+    uint32_t end = 0;
+    if (!deskimage_crop_field_end(token, start, &end) || end != token.len) {
+        return false;
+    }
+    return deskimage_crop_field_valid(token, start, end, DESKIMAGE_MAX_CROP_DELTA);
 }
 
 bool deskimage_text_matches_crop_ref(core_str_t token) {
@@ -64,16 +91,18 @@ bool deskimage_text_matches_crop_ref(core_str_t token) {
     if (core_str_eq(token, none)) {
         return true;
     }
-    if (token.len <= DESKIMAGE_SHA256_HEX_BYTES || token.ptr == NULL) {
+    if (!deskimage_crop_hash_prefix(token)) {
         return false;
     }
-    if (token.ptr[DESKIMAGE_SHA256_HEX_BYTES] != ':') {
+    uint32_t tolerance_start = DESKIMAGE_SHA256_HEX_BYTES + 1u;
+    uint32_t tolerance_end = 0;
+    if (!deskimage_crop_tolerance_valid(token, tolerance_start, &tolerance_end)) {
         return false;
     }
-    if (!deskimage_text_matches_sha256((core_str_t){token.ptr, DESKIMAGE_SHA256_HEX_BYTES})) {
-        return false;
+    if (tolerance_end == token.len) {
+        return true;
     }
-    return deskimage_crop_tolerance_valid(token, DESKIMAGE_SHA256_HEX_BYTES + 1u);
+    return deskimage_crop_delta_valid(token, tolerance_end + 1u);
 }
 
 bool deskimage_text_matches_control_label(core_str_t token) {

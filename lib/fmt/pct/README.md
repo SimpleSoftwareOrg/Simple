@@ -2,7 +2,8 @@
 
 `url_pct_encode` and `url_pct_decode`, both appending to a caller-owned `core_buf_t`. Contract in `pct.h` and
 `lib/fmt/url/url.h` (status codes); tests in `tests/`: the encoder and decoder cases, a table of encoder results pinned
-before T538c (`pinned_test`) and a stack probe (`wipe_test`).
+before T538c (`pinned_test`), a stack probe (`wipe_test`), and two libFuzzer targets: `pct_roundtrip_fuzz` (encode then
+decode round trip, encoded shape, overflow refusal) and `pct_decode_fuzz` (malformed refusal, output bound, stability).
 
 ## What is wiped
 

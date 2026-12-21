@@ -302,4 +302,17 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 81 695ffe43875850e76356bf936afc6e6daf00dbca93e5df893c90c5b25fe5e08f
+81 framecheck.wanted c6766d1fec4ff927299dd09c9990cff66cc9236c9041f7b702dd7536dfc2ba9b
+range field kind 1 2
+range field tol_pct 0 100
+82 framecheck.done ea71648bb57ae88f65cecd2dc9d37abe0452dd4891dfbd2071a9b981308343d5
+range field outcome 1 7
+83 work.screen_checks_loaded 5c5e6a96c01f44f7c05fbf44ea831fda1a502cba404dbb538631bd80e46b0a38
+range field record_count 1 128
+range record kind 1 2
+range record tol_pct 0 100
+range record left 0 1279
+range record top 0 799
+range record width 1 1280
+range record height 1 800
+head 84 366ed417605feaa79bfe22a867c76e3cbaf0e6a87f01a839cca7f38224a7b52c

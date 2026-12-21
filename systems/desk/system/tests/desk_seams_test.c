@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "systems/desk/system/tests/desk_sys_kit.h"
 
 static desk_sys_kit seam_kit;
@@ -46,6 +47,17 @@ static bool seam_setup(const work_step *steps, uint16_t count, uint16_t gate_ste
     if (!desk_sys_kit_configure_guest(&seam_kit, 64u, 8u, 4u)) return false;
     if (!desk_sys_kit_step(&seam_kit, WORK_SITE_REST_SET, &rest, sizeof rest)) return false;
     return seam_load_pb_and_rb(steps, count, gate_step);
+}
+
+static bool seam_screen_checks_loaded(const work_screen_check *records, uint16_t count) {
+    work_screen_checks_loaded header = {0};
+    uint32_t bytes;
+    desk_sys_kit_fill(header.playbook_hash, WORK_HASH_BYTES, 17u);
+    header.record_count = count;
+    memcpy(seam_pack, &header, sizeof header);
+    memcpy(seam_pack + sizeof header, records, (size_t)count * WORK_SCREEN_CHECK_BYTES);
+    bytes = WORK_SCREEN_CHECKS_LOADED_BYTES + (uint32_t)count * WORK_SCREEN_CHECK_BYTES;
+    return desk_sys_kit_step(&seam_kit, WORK_SCREEN_CHECKS_LOADED, seam_pack, bytes);
 }
 
 static bool seam_want_run(void) {
@@ -230,6 +242,29 @@ static void t_desk_old_tick_logs_fold_equal_after_clock_migration(ctest_t *test)
     CHECK_EQ_I64(test, desk_sys_kit_evidence(&seam_kit)->last_tick_time_us, tick_time);
 }
 
+static void t_desk_local_hash_check_passes_before_model(ctest_t *test) {
+    work_step step;
+    work_screen_check record;
+    framecheck_wanted expected = {.request_num = 1u, .width = 1u, .height = 1u, .kind = FRAMECHECK_KIND_HASH};
+    framecheck_done done = {.request_num = 1u, .outcome = FRAMECHECK_MATCH};
+    seam_init_step(&step, WORK_STEP_WAIT, NULL, 0u);
+    memset(&record, 0, sizeof record);
+    record.kind = WORK_SCREEN_KIND_HASH;
+    record.width = 1u;
+    record.height = 1u;
+    CHECK(test, seam_setup(&step, 1u, 0u));
+    CHECK(test, seam_screen_checks_loaded(&record, 1u));
+    CHECK(test, seam_want_run());
+    CHECK(test, desk_sys_kit_answer_screen(&seam_kit, 10u));
+    desk_sys_kit_fill(expected.frame_hash, WORK_HASH_BYTES, 10u);
+    CHECK(test, desk_sys_kit_journal_has_bytes(&seam_kit, &expected, sizeof expected));
+    CHECK(test, desk_sys_kit_step(&seam_kit, WORK_FRAMECHECK_DONE, &done, sizeof done));
+    CHECK_EQ_U64(test, seam_kit.counts.run_ended_count, 1);
+    CHECK_EQ_U64(test, seam_kit.run_ends[0].result, WORK_RESULT_DONE);
+    CHECK_EQ_U64(test, seam_kit.counts.rejected_count, 0);
+    CHECK_EQ_U64(test, verify_client_local_matched(desk_sys_kit_verify_client(&seam_kit)), 1);
+}
+
 static void t_desk_verify_client_without_codec_questions_time_out(ctest_t *test) {
     work_step steps[2];
     const verify_client_state *client;
@@ -263,5 +298,7 @@ CTEST_SUITE("desk_seams",
              t_desk_system_bind_uses_caller_blob_system_number},
             {"desk_old_tick_logs_fold_equal_after_clock_migration",
              t_desk_old_tick_logs_fold_equal_after_clock_migration},
+            {"desk_local_hash_check_passes_before_model",
+             t_desk_local_hash_check_passes_before_model},
             {"desk_verify_client_without_codec_questions_time_out",
              t_desk_verify_client_without_codec_questions_time_out})

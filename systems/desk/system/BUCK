@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//systems/desk/guest/catalog:catalog",
@@ -99,7 +100,7 @@ c_test(
 c_test(
     name = "desk_seams_test",
     srcs = ["tests/desk_seams_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", ":system", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(
@@ -127,6 +128,7 @@ c_test(
         ":desk_sys_kit",
         ":system",
         "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/guestmon/catalog:catalog",
     ],
 )

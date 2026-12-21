@@ -1,6 +1,7 @@
 #include "systems/desk/work/catalog/work_catalog.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
@@ -85,12 +86,16 @@ static const ev_entry *const work_entries[] = {
     &work_guest_landmark_wanted_entry, &work_guest_landmark_checked_entry,
     &outcall_request_blobs_entry,
     &outcall_answered_blobs_entry,
+    &framecheck_wanted_entry,
+    &framecheck_done_entry,
+    &work_screen_checks_loaded_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {
     &clock_library,
     &io_library,
     &outcall_library,
+    &framecheck_library,
 };
 
 const ev_catalog work_catalog = {

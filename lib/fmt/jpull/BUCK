@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "jpull",
@@ -76,3 +76,31 @@ c_test(name = "skip_test", srcs = ["tests/skip_test.c"], deps = [":jpull", "//li
 c_test(name = "skip_rules_test", srcs = ["tests/skip_rules_test.c"], deps = [":jpull", "//lib/base/core:core"])
 
 c_test(name = "reuse_test", srcs = ["tests/reuse_test.c"], deps = [":jpull", "//lib/base/core:core"])
+
+c_fuzz(
+    name = "jpull_diff_fuzz",
+    srcs = ["tests/jpull_diff_fuzz.c"],
+    deps = [
+        ":jpull",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_fuzz(
+    name = "jpull_chunk_fuzz",
+    srcs = ["tests/jpull_chunk_fuzz.c"],
+    deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "jpull_skip_fuzz",
+    srcs = ["tests/jpull_skip_fuzz.c"],
+    deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ],
+)

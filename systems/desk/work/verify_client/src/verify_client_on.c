@@ -42,14 +42,35 @@ static void verify_client_emit_want_call(const verify_client_state *state, const
     (void)verify_client_emit_want(out, &want);
 }
 
+void verify_client_local_emit_model(const verify_client_state *state, const ev_view *view,
+                                    const uint8_t *frame_hash, ev_out *out) {
+    verify_client_arg arg = {0};
+    if (state == NULL || state->codec == NULL) return;
+    if (verify_client_slot_free(state) >= VERIFY_CLIENT_QUEUE) return;
+    if (!verify_client_frame_bytes(view, frame_hash, &arg.frame_bytes)) return;
+    verify_client_emit_want_call(state, &arg, out);
+}
+
+void verify_client_local_emit_model_pending(const verify_client_state *state, ev_out *out) {
+    verify_client_arg arg = {0};
+    if (state == NULL || state->codec == NULL) return;
+    if (verify_client_slot_free(state) >= VERIFY_CLIENT_QUEUE) return;
+    arg.frame_bytes = state->pending.frame_bytes;
+    verify_client_emit_want_call(state, &arg, out);
+}
+
 void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_verify_asked *event, ev_out *out) {
     const verify_client_state *state = verify_client_read_state(view);
-    verify_client_arg arg = {0};
+    uint16_t position;
     (void)head;
-    if (state == NULL || state->codec == NULL || !verify_client_asked_ok(event)) return;
-    if (verify_client_slot_free(state) >= VERIFY_CLIENT_QUEUE) return;
-    if (!verify_client_frame_bytes(view, event->frame_hash, &arg.frame_bytes)) return;
-    verify_client_emit_want_call(state, &arg, out);
+    if (state == NULL || event == NULL) return;
+    if (!verify_client_asked_fields_ok(event)) return;
+    if (verify_client_local_match(state, event, &position)) {
+        if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, position, out);
+        return;
+    }
+    if (state->codec == NULL || !verify_client_asked_ok(event)) return;
+    verify_client_local_emit_model(state, view, event->frame_hash, out);
 }
 
 void verify_client_on_preview_ask(const ev_view *view, const ev_head *head,

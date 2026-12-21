@@ -226,19 +226,26 @@ static bool desk_pb_check_hash_and_parse(const desk_pb_input *input, uint8_t dig
     return true;
 }
 
+static void desk_pb_fill_playbook_hdr(const playbook_t *book, const uint8_t digest[WORK_HASH_BYTES],
+                                      desk_ctl_parsed *out) {
+    memset(&out->playbook_hdr, 0, sizeof out->playbook_hdr);
+    memcpy(out->playbook_hdr.playbook_hash, digest, WORK_HASH_BYTES);
+    out->playbook_hdr.wait_budget_ticks = desk_pb_ticks_of(book->total_wait_ms);
+    out->playbook_hdr.step_cap = book->step_count;
+    out->playbook_hdr.step_count = book->step_count;
+    out->playbook_hdr.gate_step = desk_ctl_u16_from_u32((uint32_t)book->gate.step_seq - 1u);
+}
+
 bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err) {
     uint8_t digest[WORK_HASH_BYTES];
     if (input == NULL || input->scratch == NULL || input->expected_hash == NULL || out == NULL) {
         return false;
     }
     if (!desk_pb_check_hash_and_parse(input, digest, err)) return false;
-    memset(&out->playbook_hdr, 0, sizeof out->playbook_hdr);
-    memcpy(out->playbook_hdr.playbook_hash, digest, WORK_HASH_BYTES);
-    out->playbook_hdr.wait_budget_ticks = desk_pb_ticks_of(input->scratch->total_wait_ms);
-    out->playbook_hdr.step_cap = input->scratch->step_count;
-    out->playbook_hdr.step_count = input->scratch->step_count;
-    out->playbook_hdr.gate_step = desk_ctl_u16_from_u32((uint32_t)input->scratch->gate.step_seq - 1u);
+    desk_pb_fill_playbook_hdr(input->scratch, digest, out);
     if (!desk_pb_fill_all_steps(input->scratch, out, err)) return false;
+    if (!desk_pb_fill_screen_checks(input->scratch, digest, out, err)) return false;
+    if (!desk_pb_fill_crop_blobs(input->scratch, input->text, &out->crop_blobs, err)) return false;
     out->has_playbook = 1u;
     if (out->has_readback_ref == 0u) desk_pb_derive_readback(input->scratch, digest, out);
     return true;

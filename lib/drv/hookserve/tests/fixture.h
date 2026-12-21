@@ -27,12 +27,33 @@ enum {
     FIXTURE_KIND_STORED = EV_SCOPE_KINDS + 1
 };
 
+enum {
+    FIXTURE_HISTORY_ROWS = 16,
+    FIXTURE_HISTORY_EVENTS = FIXTURE_HISTORY_ROWS * 2
+};
+
+enum {
+    FIXTURE_HISTORY_HOOK = 1,
+    FIXTURE_HISTORY_STORED = 2
+};
+
+typedef struct fixture_history_event_t {
+    uint8_t kind;
+    uint32_t index;
+} fixture_history_event_t;
+
 typedef struct fixture_book_t {
     uint64_t starts;
     uint64_t hooks;
     uint64_t stored;
     hooks_received last_hook;
     io_blob_stored last_stored;
+    uint32_t history_hook_count;
+    hooks_received history_hooks[FIXTURE_HISTORY_ROWS];
+    uint32_t history_stored_count;
+    io_blob_stored history_storings[FIXTURE_HISTORY_ROWS];
+    uint32_t history_log_count;
+    fixture_history_event_t history_log[FIXTURE_HISTORY_EVENTS];
 } fixture_book_t;
 
 typedef struct fixture_client_t {
@@ -77,6 +98,8 @@ void hookserve_test_wait(uint64_t millis);
 void hookserve_test_blobs_low_space(bool low_space);
 void hookserve_test_net_reset(void);
 const plis_sys_t *hookserve_test_net(void);
+bool hookserve_test_net_feed(fixture_client_t *client, const uint8_t *bytes, size_t length);
+bool hookserve_test_net_overlong(void);
 fixture_client_t *hookserve_test_connect(const uint8_t *bytes, size_t length);
 fixture_client_t *hookserve_test_post(const char *target, hooks_bytes_t body, hooks_bytes_t secret);
 fixture_client_t *hookserve_test_post_partial(const char *target, size_t declared, const uint8_t *partial,

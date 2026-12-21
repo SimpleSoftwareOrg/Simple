@@ -3,6 +3,7 @@
 
 #include "apps/desk/app/desk_app.h"
 #include "ctest/ctest.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
 #include "systems/desk/system/desk_system.h"
@@ -204,6 +205,27 @@ static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t 
     CHECK(test, found);
 }
 
+static void t_desk_app_framecheck_wanted_binds_to_driver(ctest_t *test) {
+    drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
+    uint16_t count;
+    bool wanted_found = false;
+    bool done_found = false;
+    memset(&wiring_app, 0, sizeof wiring_app);
+    CHECK_EQ_U64(test, desk_app_kind_of(&framecheck_wanted_entry), WORK_FRAMECHECK_WANTED);
+    CHECK_EQ_U64(test, desk_app_kind_of(&framecheck_done_entry), WORK_FRAMECHECK_DONE);
+    CHECK(test, desk_app_is_external_input(WORK_FRAMECHECK_WANTED));
+    count = desk_app_fill_bindings(&wiring_app, bindings);
+    for (uint16_t idx = 0u; idx < count; idx++) {
+        if (bindings[idx].kind == WORK_FRAMECHECK_WANTED) {
+            wanted_found = true;
+            CHECK_EQ_U64(test, bindings[idx].driver, 3u);
+        }
+        if (bindings[idx].kind == WORK_FRAMECHECK_DONE) done_found = true;
+    }
+    CHECK(test, wanted_found);
+    CHECK(test, !done_found);
+}
+
 static void t_desk_app_secret_names_list_exactly_two(ctest_t *test) {
     core_str_t names[4] = {0};
     memset(&wiring_app, 0, sizeof wiring_app);
@@ -233,4 +255,5 @@ CTEST_SUITE("desk_wiring",
             {"desk_app_bridge_translates_landmark_pair", t_desk_app_bridge_translates_landmark_pair},
             {"desk_app_https_row_wires_the_header_pair_from_the_catalog",
              t_desk_app_https_row_wires_the_header_pair_from_the_catalog},
+            {"desk_app_framecheck_wanted_binds_to_driver", t_desk_app_framecheck_wanted_binds_to_driver},
             {"desk_app_secret_names_list_exactly_two", t_desk_app_secret_names_list_exactly_two})

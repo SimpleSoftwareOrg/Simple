@@ -1,9 +1,10 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "ctl_cfg",
     srcs = [
         "desk_ctl_playbook.c",
+        "desk_ctl_screen.c",
         "desk_ctl_settings_guest.c",
         "desk_ctl_settings_guest_launch.c",
         "desk_ctl_settings_parse.c",
@@ -27,4 +28,22 @@ c_library(
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_cfg_screen_test",
+    srcs = ["tests/desk_cfg_screen_test.c"],
+    deps = [
+        ":ctl_cfg",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_fuzz(
+    name = "desk_cfg_screen_fuzz",
+    srcs = ["tests/desk_cfg_screen_fuzz.c"],
+    deps = [
+        ":ctl_cfg",
+        "//lib/fmt/sha256:sha256",
+    ],
 )

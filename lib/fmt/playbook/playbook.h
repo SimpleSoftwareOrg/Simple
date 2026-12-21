@@ -34,6 +34,7 @@ enum {
     PLAYBOOK_LABEL_CAP = 65,
     PLAYBOOK_HASH_BYTES = 32,
     PLAYBOOK_CROP_TOL_MAX = 100,
+    PLAYBOOK_CROP_DELTA_MAX = 255,
     PLAYBOOK_STEP_WAIT_MAX = 30000,
     PLAYBOOK_READBACK_WAIT_MIN = 1000,
     PLAYBOOK_READBACK_WAIT_MAX = 30000,
@@ -164,7 +165,7 @@ typedef struct playbook_control_t {
     uint8_t has_crop;
     uint8_t crop_tol;
     uint8_t fallback_qid;
-    uint8_t reserved;
+    uint8_t crop_delta;
 } playbook_control_t;
 
 typedef struct playbook_check_t {
@@ -174,6 +175,7 @@ typedef struct playbook_check_t {
     uint8_t kind;
     uint8_t crop_tol;
     uint8_t qid;
+    uint8_t crop_delta;
 } playbook_check_t;
 
 typedef struct playbook_screen_t {

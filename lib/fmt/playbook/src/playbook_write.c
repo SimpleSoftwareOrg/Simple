@@ -110,6 +110,10 @@ static bool write_crop_ref(const playbook_control_t *ctrl, core_buf_t *out) {
     put_hex(out, ctrl->crop_hash);
     core_buf_put_char(out, ':');
     core_buf_put_u64(out, ctrl->crop_tol);
+    if (ctrl->crop_delta != 0) {
+        core_buf_put_char(out, ':');
+        core_buf_put_u64(out, ctrl->crop_delta);
+    }
     return true;
 }
 
@@ -140,6 +144,19 @@ static bool write_one_control(const playbook_control_t *ctrl, core_buf_t *out) {
     return true;
 }
 
+static bool write_crop_check_args(const playbook_check_t *check, core_buf_t *out) {
+    if (check->crop_tol > PLAYBOOK_CROP_TOL_MAX) {
+        return false;
+    }
+    core_buf_put_char(out, ' ');
+    core_buf_put_u64(out, check->crop_tol);
+    if (check->crop_delta != 0) {
+        core_buf_put_char(out, ' ');
+        core_buf_put_u64(out, check->crop_delta);
+    }
+    return true;
+}
+
 static bool write_check_tail(const playbook_check_t *check, uint8_t kind, core_buf_t *out) {
     if (kind == PLAYBOOK_CHECK_MODEL) {
         const char *qid_name = playbook_qid_name(check->qid);
@@ -151,11 +168,7 @@ static bool write_check_tail(const playbook_check_t *check, uint8_t kind, core_b
     }
     put_hex(out, check->hash);
     if (kind == PLAYBOOK_CHECK_CROP) {
-        if (check->crop_tol > PLAYBOOK_CROP_TOL_MAX) {
-            return false;
-        }
-        core_buf_put_char(out, ' ');
-        core_buf_put_u64(out, check->crop_tol);
+        return write_crop_check_args(check, out);
     }
     return true;
 }

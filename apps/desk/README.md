@@ -9,6 +9,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
   driver loop wiring, external input gate, replay).
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
+- `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
 - `apps/desk/ctl`: settings applier, status file renderer/reader, spool clear processor, and observer.
 - `apps/desk/root`: CLI parser and validator, POSIX world, `desk_worker` binary, and end-to-end tests.
 - `tools/e2e/desk`: the end-to-end scenario from a due job to its report with scripted monitor, club, and verifier.
@@ -47,6 +48,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.outcall_request_headers` / `answered_headers` | `lib/drv/https` | Auth injected by secret name via `lib/drv/secrets` |
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
+| `framecheck.wanted` / `framecheck.done` | `lib/drv/framecheck` | Bound at driver 3; hash and crop screen checks over the blob window |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
 
 A blob-typed text leaves only its blob hash, slice offsets, key indices, request numbers and timing in `events.raw`, never its bytes or key codes.

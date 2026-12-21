@@ -165,7 +165,10 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
 - Verifier codec: `work.verify_client` is registered with an empty codec slot; no production codec or app
   binding exists until a real verifier service is chosen.
-- Not built yet: crop/`locate_control` lookup, `hash`/`crop` screen checks, a production verifier codec/service,
+- `hash`/`crop` screen checks: `lib/fmt/inflate`, `lib/fmt/pngrows`, `lib/fmt/pixcheck`, and `lib/drv/framecheck`
+  exist, but no desk module asks the driver and the libraries and driver are not linked into `apps/desk` yet;
+  the `framecheck.wanted` and `framecheck.done` entries are already in `systems/desk/work/catalog`.
+- Not built yet: crop/`locate_control` lookup, a production verifier codec/service,
   the guest VM start/stop lifecycle, a club-side image answer for `desk_blob`, and images above `1048576`
   bytes in `lib/drv/blobs`.
 

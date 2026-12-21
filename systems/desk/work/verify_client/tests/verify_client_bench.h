@@ -43,6 +43,7 @@ typedef struct verify_client_bench {
     _Alignas(8) unsigned char journal[VERIFY_CLIENT_BENCH_JOURNAL_BYTES];
     verify_client_bench_blob blobs[VERIFY_CLIENT_BENCH_BLOB_SLOTS];
     _Alignas(8) unsigned char answer[VERIFY_CLIENT_BENCH_ANSWER_BYTES];
+    _Alignas(8) unsigned char pack[WORK_SCREEN_CHECKS_LOADED_BYTES + WORK_SCREEN_CHECKS_TAIL_MAX];
     int64_t time_us;
 } verify_client_bench;
 
@@ -80,6 +81,13 @@ bool verify_client_bench_timeout_set(verify_client_bench *bench, uint32_t timeou
 bool verify_client_bench_tick(verify_client_bench *bench, uint32_t missed);
 bool verify_client_bench_answered(verify_client_bench *bench, const verify_client_bench_answer_spec *spec);
 bool verify_client_bench_restart(verify_client_bench *bench, uint64_t starts);
+bool verify_client_bench_refold(verify_client_bench *bench);
+bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                       const work_screen_check *records, uint16_t count);
+bool verify_client_bench_run_started(verify_client_bench *bench, uint32_t run_id,
+                                     const uint8_t playbook_hash[WORK_HASH_BYTES]);
+bool verify_client_bench_framecheck_done(verify_client_bench *bench, uint64_t request_num, uint8_t outcome);
+bool verify_client_bench_screen_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES], uint32_t byte_len);
 const verify_client_state *verify_client_bench_state(const verify_client_bench *bench);
 uint32_t verify_client_bench_output_count(const verify_client_bench *bench);
 bool verify_client_bench_output(const verify_client_bench *bench, uint32_t index, ev_head *head,

@@ -5,7 +5,9 @@ c_library(
     srcs = [
         "src/verify_client_fold.c",
         "src/verify_client_glue.c",
+        "src/verify_client_local.c",
         "src/verify_client_on.c",
+        "src/verify_client_select.c",
     ],
     headers = [
         "src/verify_client_internal.h",
@@ -13,7 +15,9 @@ c_library(
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/desk/work/screen_rules:screen_rules",
         "//systems/desk/work/verify_answer:verify_answer",
         "//systems/desk/work/verify_question:verify_question",
     ],
@@ -30,6 +34,7 @@ c_library(
     name = "bench",
     srcs = ["tests/verify_client_bench.c", "tests/verify_client_codec.c"],
     headers = ["tests/verify_client_bench.h"],
+    deps = ["//lib/mod/framecheck/catalog:catalog"],
     exported_deps = [
         ":verify_client",
         "//lib/fmt/cred:cred",
@@ -55,8 +60,14 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "verify_client_local_test",
+    srcs = ["tests/verify_client_local_test.c"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "verify_client_fuzz",
     srcs = ["tests/verify_client_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog"],
 )

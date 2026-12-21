@@ -16,6 +16,7 @@ c_library(
         "//lib/fmt/url:url",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/desk/guest/console_lock:console_lock",
@@ -29,6 +30,7 @@ c_library(
         "//lib/drv/blobs:blobs",
         "//lib/drv/clock:clock",
         "//lib/drv/consolelock:consolelock",
+        "//lib/drv/framecheck:framecheck",
         "//lib/drv/guestmon:guestmon",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
@@ -52,6 +54,7 @@ c_test(
     srcs = ["tests/desk_wiring_test.c"],
     deps = [
         ":app",
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
         "//systems/desk/system:system",

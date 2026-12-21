@@ -1,0 +1,109 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "deskcrop_lib",
+    srcs = [
+        "src/deskcrop_args.c",
+        "src/deskcrop_blob.c",
+        "src/deskcrop_image.c",
+        "src/deskcrop_run.c",
+        "src/deskcrop_text.c",
+    ],
+    headers = [
+        "deskcrop.h",
+        "src/deskcrop_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/pixcheck:pixcheck",
+        "//lib/fmt/pngrows:pngrows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "deskcrop",
+    srcs = ["src/deskcrop_main.c"],
+    deps = [":deskcrop_lib"],
+)
+
+c_embed(
+    name = "fixture_frame_rgb",
+    src = "tests/fixtures/frame_rgb.png",
+    symbol = "deskcrop_fixture_frame_rgb",
+    max_bytes = 1048576,
+)
+
+c_embed(
+    name = "fixture_frame_rgba",
+    src = "tests/fixtures/frame_rgba.png",
+    symbol = "deskcrop_fixture_frame_rgba",
+    max_bytes = 1048576,
+)
+
+c_embed(
+    name = "fixture_frame_small",
+    src = "tests/fixtures/frame_small.png",
+    symbol = "deskcrop_fixture_frame_small",
+    max_bytes = 1048576,
+)
+
+c_embed(
+    name = "fixture_bad_png",
+    src = "tests/fixtures/bad_png.png",
+    symbol = "deskcrop_fixture_bad_png",
+    max_bytes = 1048576,
+)
+
+c_library(
+    name = "deskcrop_test_kit",
+    srcs = ["tests/deskcrop_test_kit.c"],
+    headers = ["tests/deskcrop_test_kit.h"],
+    exported_deps = [":deskcrop_lib"],
+)
+
+c_test(
+    name = "deskcrop_cli_test",
+    srcs = ["tests/deskcrop_cli_test.c"],
+    deps = [
+        ":deskcrop_test_kit",
+        ":fixture_frame_rgb",
+        ":fixture_frame_rgba",
+        "//apps/desk/root:desk_test_site",
+        "//lib/fmt/playbook:playbook",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "deskcrop_delta_test",
+    srcs = ["tests/deskcrop_delta_test.c"],
+    deps = [
+        ":deskcrop_test_kit",
+        ":fixture_frame_rgb",
+        "//apps/desk/root:desk_test_site",
+        "//lib/fmt/playbook:playbook",
+    ],
+)
+
+c_test(
+    name = "deskcrop_refusal_test",
+    srcs = ["tests/deskcrop_refusal_test.c"],
+    deps = [
+        ":deskcrop_test_kit",
+        ":fixture_bad_png",
+        ":fixture_frame_rgb",
+        ":fixture_frame_small",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_fuzz(
+    name = "deskcrop_args_fuzz",
+    srcs = ["tests/deskcrop_args_fuzz.c"],
+    deps = [":deskcrop_lib"],
+)

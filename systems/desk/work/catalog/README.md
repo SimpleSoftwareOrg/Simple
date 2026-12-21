@@ -1,6 +1,6 @@
 # desk.work catalog
 
-Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 81 entries.
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 84 entries.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 
 | Index | Kind | Entry | Fixed | Tail (max) | Border |
@@ -74,6 +74,33 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 78 | 8270 | `work.guest_landmark_checked` | 16 B | none | external |
 | 79 | 8271 | `outcall.request_blobs` (library) | 224 B | text (max 65280 B) | external |
 | 80 | 8272 | `outcall.answered_blobs` (library) | 104 B | text (max 65400 B) | external |
+| 81 | 8273 | `framecheck.wanted` (library) | 88 B | none | external |
+| 82 | 8274 | `framecheck.done` (library) | 48 B | none | external |
+| 83 | 8275 | `work.screen_checks_loaded` | 40 B | records (`work_screen_check` 48 B, max 128 = 6144 B) | external |
+
+## Screen checks
+
+`work.screen_checks_loaded` (83, `work_screen_checks_loaded` in `work_screen.h`) carries playbook-keyed local
+screen checks for `lib/drv/framecheck`. Fixed part 40 B: `playbook_hash` 32 bytes at 0, `record_count` u16 at 32,
+`reserved` 6 bytes at 34. Tail: `record_count` records (1..128) of `work_screen_check`, 48 bytes each.
+
+| Offset | Field | Type | Meaning |
+|---|---|---|---|
+| 0 | `step_index` | u16 | playbook step index |
+| 2 | `kind` | u8 | 1 hash, 2 crop |
+| 3 | `tol_pct` | u8 | crop tolerance 0..100; 0 for hash |
+| 4 | `delta` | u8 | crop channel delta; 0 for hash |
+| 5 | `reserved` | u8[3] | zero |
+| 8 | `left` | u16 | rectangle left |
+| 10 | `top` | u16 | rectangle top |
+| 12 | `width` | u16 | rectangle width, 1..1280 |
+| 14 | `height` | u16 | rectangle height, 1..800 |
+| 16 | `ref_hash` | u8[32] | hash expected digest, crop reference blob SHA-256 |
+
+Records are in strictly ascending (`step_index`, `kind`) order, so a step has at most one record of each kind;
+a hash record has `tol_pct` and `delta` 0. Every rectangle is non-empty and lies inside 1280x800.
+`work_screen_checks_valid` checks the full value rules; `evcat_layout` checks the structural layout and
+`evcat_values` checks the per-field ranges. For now, read-back steps and the landmark screen have no records yet.
 
 ## Enumerations
 
@@ -175,10 +202,10 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 81 entries, including `work.guest_landmark_wanted` (77),
+`work_values_fuzz` validates all 84 entries, including `work.guest_landmark_wanted` (77),
 `work.guest_landmark_checked` (78), `outcall.request_headers` (75), `outcall.answered_headers` (76),
-`outcall.request_blobs` (79), `outcall.answered_blobs` (80),
-`work.playbook_mods_set` (72), `work.site_enabled_set` (73),
+`outcall.request_blobs` (79), `outcall.answered_blobs` (80), `framecheck.wanted` (81), `framecheck.done` (82),
+`work.screen_checks_loaded` (83), `work.playbook_mods_set` (72), `work.site_enabled_set` (73),
 `work.site_rested` (74), `work_club_image_ref` records, and reserved bytes.
 
 ## Lock file
