@@ -334,8 +334,9 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
 
 ### Installing the guest firewall and refused-connection counter
 
-Generate the three sections with `tools/deskimage.py --resolver ADDRESS PLAYBOOK...` and split the output on
-`# deskimage: nftables`, `# deskimage: dnsmasq`, and `# deskimage: counter`.
+Generate the three sections with `b2 run //tools/deskimage:deskimage -- --resolver ADDRESS PLAYBOOK...`
+(the C tool `tools/deskimage`) and split the output on `# deskimage: nftables`, `# deskimage: dnsmasq`,
+and `# deskimage: counter`.
 
 1. Write the `# deskimage: nftables` section to a file, check it with `nft -c -f <file>`, and load it.
 2. Write the `# deskimage: dnsmasq` section to a file, check it with `dnsmasq --test --conf-file=<file>`, and reload dnsmasq.

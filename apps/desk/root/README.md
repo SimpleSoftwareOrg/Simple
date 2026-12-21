@@ -91,7 +91,7 @@ All arguments are validated before any directory or file is opened.
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms).
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
-  `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage.py`.
+  `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)
   together with the `desk-net-counter.service` and `desk-net-counter.timer` units.
 - Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
