@@ -14,6 +14,7 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
+#include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
@@ -142,6 +143,7 @@ typedef struct root_memory {
     evhost_report report;
     drv_inlet issuer_inlet;
     drv_inlet setting_inlets[ROOT_SETTINGS];
+    const root_driver_spec *drivers;
     const root_setting *settings;
     ports_kfs_t data;
     ports_kfs_t blob_files;
@@ -151,7 +153,8 @@ typedef struct root_memory {
     bool low_space;
     bool locked;
     bool listening;
-    uint8_t reserved[3];
+    uint8_t driver_count;
+    uint8_t reserved[2];
     uint16_t setting_count;
     _Alignas(8) unsigned char issuer_input[ROOT_ISSUER_BYTES];
     _Alignas(8) unsigned char issuer_held[ROOT_ISSUER_BYTES];

@@ -70,7 +70,7 @@ own flood tests went with its tick part.
 
 | Table | Row | Meaning |
 |---|---|---|
-| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet}` | at most `DRVLOOP_DRIVERS` (8); every function present |
+| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet}` | at most `DRVLOOP_DRIVERS` (16); every function present |
 | `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (128); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 
 `drvloop_init` copies the two tables and returns false (and leaves the loop zeroed, so every call answers as
@@ -151,7 +151,7 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 
 | Capacity | Value | At the limit | One past |
 |---|---|---|---|
-| drivers | 8 | accepted | `drvloop_init` false |
+| drivers | 16 | accepted | `drvloop_init` false |
 | bindings | 128 | accepted | `drvloop_init` false |
 | systems | `EV_MAX_SYSTEMS` (16) | system 15 accepted | binding refused at init; delivery refused (false) |
 | steps of one turn | 64 (`DRVLOOP_RUN_STEPS`) | the run stops after the call that reaches it | at most `group_steps - 1` more |

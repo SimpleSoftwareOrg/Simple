@@ -17,7 +17,7 @@ static drvloop_config with_drivers(uint8_t count) {
     return config;
 }
 
-static void t_eight_drivers_fit_and_nine_are_refused(ctest_t *test) {
+static void t_sixteen_drivers_fit_and_seventeen_are_refused(ctest_t *test) {
     drvloop_config config;
     loop_fx_reset();
     config = with_drivers(DRVLOOP_DRIVERS);
@@ -147,7 +147,7 @@ static void t_a_loop_never_initialised_answers_arg(ctest_t *test) {
     CHECK(test, !drvloop_deliver(&fx_loop, &delivery));
 }
 
-CTEST_SUITE("drvloop_init", {"eight_drivers_fit_and_nine_are_refused", t_eight_drivers_fit_and_nine_are_refused},
+CTEST_SUITE("drvloop_init", {"sixteen_drivers_fit_and_seventeen_are_refused", t_sixteen_drivers_fit_and_seventeen_are_refused},
             {"one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused",
              t_one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused},
             {"a_bad_port_or_table_is_refused", t_a_bad_port_or_table_is_refused},

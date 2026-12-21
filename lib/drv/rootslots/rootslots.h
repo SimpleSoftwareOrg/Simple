@@ -30,12 +30,13 @@ typedef struct root_wish {
     uint16_t system;
     uint16_t kind;
     uint16_t reply;
-    uint16_t reserved;
+    uint8_t slot;
+    uint8_t reserved;
     https_settle_fn settle;
 } root_wish;
 
 typedef struct root_wiring {
-    drv drivers[ROOT_SLOTS];
+    drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drvclock_binding clocks[DRVCLOCK_BINDINGS];
     https_kinds calls[HTTPS_SYSTEMS];

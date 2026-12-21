@@ -19,11 +19,15 @@ static bool settings_sound(const root_config *config) {
     return true;
 }
 
+static bool tables_sound(const root_config *config) {
+    if (config->binding_count > 0 && config->bindings == NULL) return false;
+    return root_drivers_sound(config->drivers, config->driver_count) && settings_sound(config);
+}
+
 static bool config_sound(const root_config *config) {
     if (config == NULL || config->program == NULL || config->program[0] == '\0' || config->host == NULL) return false;
     if (!application_sound(config->host->application, config->front)) return false;
-    if (config->binding_count > 0 && config->bindings == NULL) return false;
-    if (!settings_sound(config)) return false;
+    if (!tables_sound(config)) return false;
     return config->keys_selector != NULL && config->endpoints_selector != NULL;
 }
 
