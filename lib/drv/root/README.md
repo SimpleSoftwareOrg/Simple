@@ -100,6 +100,8 @@ reads `last_rc` of the driver inlets (clock, socket, HTTPS, blobs, issuer, setti
 
 `httpsx` over a copy of `pnet_sys_libc` whose `connect` marks that a connect began; `exchanged` is 1 exactly when
 it did, so a failure before any connect (no socket, a refused request, a passed deadline) reports 0.
+The transport forwards the extra headers of `https_wire` (`header_count` up to 4, names and values as slices) to
+`httpsx_exchange_headers`; with `header_count` 0 it calls `httpsx_exchange`, so the bytes sent are unchanged.
 
 ## Choices where the contract is silent
 
@@ -124,14 +126,16 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
   that makes the text (`root_config.exports`). The `/media` handler reads exports from the same store.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
-  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `clock.wake`, `http.send`,
-  `http.received`, `http.refused` and `rt.step_refused`. The socket driver takes the same four (`http.refused` since T551d, ruling AX3). An outlet with no binding at all still stops the start.
+  the entries `outcall.request`, `outcall.request_blobs`, `outcall.request_headers`, `io.blob_part`, `io.blob_close`,
+  `io.line`, `clock.wake`, `http.send`, `http.received`, `http.refused` and `rt.step_refused`. The socket driver
+  takes the same four (`http.refused` since T551d, ruling AX3). An outlet with no binding at all still stops the start.
 
 ## Tests
 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
 `a_null_check_is_none`), `root_args_test`, `root_access_test` (the issuer path, unchanged), `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
-misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
+misfits), `root_outcall_test` (extra header lines and a blob body part through the root wiring and simulated far side,
+the catalog-gated pair wiring, unchanged plain bytes, header secret echo), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_settings_test` (a posted setting folded after the issuer, a setting equal to its state posts nothing, a
 restart makes against the replayed state, a refusal before any place opens, a refusal or an oversized payload against
 the state, an unreadable state, an unsound setting list), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before

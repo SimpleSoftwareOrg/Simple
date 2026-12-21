@@ -8,6 +8,7 @@ c_library(
         "src/https_capture.c",
         "src/https_exchange.c",
         "src/https_fill.c",
+        "src/https_headers.c",
         "src/https_line.c",
         "src/https_queue.c",
         "src/https_request.c",
@@ -100,10 +101,22 @@ c_test(
     deps = _DEPS + ["//lib/fmt/jw:jw", "//lib/fmt/pct:pct"],
 )
 
+c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS)
+
+c_test(name = "https_path_blob_test", srcs = ["tests/https_path_blob_test.c"], deps = _DEPS)
+
 c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS + [":https_fuzz_kit"])
+
+c_fuzz(
+    name = "https_headers_fuzz",
+    srcs = ["tests/https_headers_fuzz.c"],
+    deps = _DEPS + ["//lib/io/httpsx:httpsx"],
+)
 
 c_fuzz(
     name = "https_req_blobs_fuzz",
     srcs = ["tests/https_req_blobs_fuzz.c"],
     deps = _DEPS + ["//lib/fmt/jutf8:jutf8"],
 )
+
+c_fuzz(name = "https_path_fuzz", srcs = ["tests/https_path_fuzz.c"], deps = _DEPS)

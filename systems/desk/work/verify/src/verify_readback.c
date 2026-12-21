@@ -248,6 +248,7 @@ void verify_readback_answer(const verify_state *state, const work_verify_answere
         verify_readback_emit_end(state, out, spec, state->readback_frame_hash);
         return;
     }
+    if (event->answer_code == WORK_VERIFY_REFUSED) spec.stop_reason = WORK_STOP_VERIFIER_REFUSED;
     if (event->answer_code == WORK_VERIFY_PRESENT) {
         spec.result = WORK_RB_RES_LIVE;
         spec.next_action = WORK_NEXT_NONE;

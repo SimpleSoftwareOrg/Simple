@@ -156,6 +156,13 @@ static void rcnt_queue_live_job(const char *text_json, uint32_t text_len,
     desk_kit_queue_club(&rcnt_kit, &(desk_kit_club_reply){HTTPS_ANSWERED, 200u, 1u, 0u, rcnt_ack_body});
 }
 
+static void rcnt_check_all_requests_have_headers(ctest_t *test) {
+    CHECK(test, rcnt_kit.club_req_count >= 4u);
+    for (uint32_t idx = 0u; idx < rcnt_kit.club_req_count; idx++) {
+        CHECK(test, desk_kit_req_has_mcp_headers(&rcnt_kit, idx));
+    }
+}
+
 static void t_desk_root_content_types_bytes_and_clears_media(ctest_t *test) {
     static const char text_json[] = "{\"title\":\"Band!\",\"body_text\":\"Hi\\nGo\"}";
     static const char img_bytes[] = "PNGTESTDATA99";
@@ -178,6 +185,7 @@ static void t_desk_root_content_types_bytes_and_clears_media(ctest_t *test) {
     CHECK(test, desk_kit_run_turns(&rcnt_kit, 180u, 500u));
     CHECK_EQ_U64(test, desk_kit_count_media(&rcnt_kit), 0u);
     CHECK(test, rcnt_qcodes_in_order(want_qcodes, 28u));
+    rcnt_check_all_requests_have_headers(test);
     rcnt_check_no_leaked_content(test);
     CHECK(test, desk_kit_replay_matches_live(&rcnt_kit));
 }

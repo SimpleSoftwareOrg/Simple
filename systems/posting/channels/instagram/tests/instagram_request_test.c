@@ -122,6 +122,41 @@ static void t_api_version_and_budget_cap(ctest_t *test) {
     CHECK_EQ_U64(test, INSTAGRAM_CHECK_PREFIX_BYTES, 64);
 }
 
+static void t_story_uses_stories_media_type_without_caption(ctest_t *test) {
+    outcall_go event = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
+    bench_secrets secrets = default_secrets();
+    bench_fill_dest dest = make_dest();
+    bench_init_view(&view, bench_fake_image_url, "Caption not sent for stories");
+    view.story = 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
+    CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
+    CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
+        "media_type=STORIES&image_url=https%3A%2F%2Fcdn.example.invalid%2Fevents%2Fposter-01.jpg")));
+    CHECK(test, !ig_bench_contains((const unsigned char *)dest.text.ptr, dest.text.len, "caption"));
+}
+
+static void t_story_requires_exactly_one_valid_image(ctest_t *test) {
+    outcall_go event = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
+    bench_init_view(&view, NULL, "Story with no image");
+    view.story = 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_STORY_NO_IMAGE);
+    bench_init_view(&view, bench_fake_image_url, "Story with two images");
+    view.story = 1u;
+    view.image_count = 2u;
+    memcpy(view.images[1].url, view.images[0].url, view.images[0].url_len);
+    view.images[1].url_len = view.images[0].url_len;
+    view.images[1].has_url = 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_STORY_MANY_IMAGES);
+    bench_init_view(&view, "http://cdn.example.invalid/events/poster-01.jpg", "Story bad url");
+    view.story = 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_BAD_IMAGE_URL);
+    bench_init_view(&view, bench_fake_image_url, "Story ref");
+    view.story = 1u;
+    event = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, "ctr_ref");
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_BAD_CONTENT);
+}
+
 CTEST_SUITE("instagram_request",
             {"step_one_builds_container_post", t_step_one_builds_container_post},
             {"step_one_encodes_specials_and_cyrillic", t_step_one_encodes_specials_and_cyrillic},
@@ -130,4 +165,7 @@ CTEST_SUITE("instagram_request",
             {"check_by_listing_builds_get", t_check_by_listing_builds_get},
             {"unsupported_and_bad_ops_are_refused", t_unsupported_and_bad_ops_are_refused},
             {"bad_container_id_is_refused", t_bad_container_id_is_refused},
-            {"api_version_and_budget_cap", t_api_version_and_budget_cap})
+            {"api_version_and_budget_cap", t_api_version_and_budget_cap},
+            {"story_uses_stories_media_type_without_caption",
+             t_story_uses_stories_media_type_without_caption},
+            {"story_requires_exactly_one_valid_image", t_story_requires_exactly_one_valid_image})

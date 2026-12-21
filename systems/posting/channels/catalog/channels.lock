@@ -129,4 +129,53 @@ range field caller 0 3
 range field setting_kind 0 15
 range field outcome 1 4
 range field reason 0 63
-head 26 4a9530f8989501c69d1cea2a1aa6f95773e7e9fac99d210edd9de49c1b0776b5
+26 channels.address 6d6928f6ef54355fe9fbe0fda4431dd2aadd23c8bdb76998019a445cda01c3b6
+range field url_bytes 0 512
+range field channel 1 16
+27 channels.carousel_item_ready 8b9df3baf718ed00e2cbeb7c43bc5b6eb5848d64b0a66adbfac9239cab9de887
+range field channel 1 16
+range field slot 1 4
+range field container_id_bytes 1 31
+range field total 2 4
+28 channels.quota_read 01f12a932b210b9042ebc8969f290d3789d8fed2550e78057447e37387189331
+range field used 0 4294967295
+range field total 0 4294967295
+range field channel 1 16
+29 channels.quota_failed d45d2d793da2eb4c02d636a6005cd09d8188b790e0233c1d59d7c1b8497c85e1
+range field channel 1 16
+range field result 2 7
+range field wait_s 0 3600
+range field outcall_outcome 0 10
+30 outcall.request_headers 7dd19ac3788921e615c51c1c1259220784532a5e599d752c71e21c1c011e0c6a
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+range field header_count 0 4
+range field header_secret 0 1
+range field header_name_bytes_1 0 40
+range field header_name_bytes_2 0 40
+range field header_name_bytes_3 0 40
+range field header_name_bytes_4 0 40
+range field header_value_bytes_1 0 256
+range field header_value_bytes_2 0 256
+range field header_value_bytes_3 0 256
+range field header_value_bytes_4 0 256
+31 outcall.answered_headers 27c442601bae71aad26ef6c886d6575c504936c863aab3d5d7b55ecee34d7301
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 11
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+32 channels.story_refused 5ecaaf24d860e39c9ed633f69d6db92bdfbf7fe0e4c5635a9cd0c337ffbe8cb0
+range field channel 1 16
+range field reason 1 2
+head 33 994f7496eacdf70328a4d9655b10ca1151937fc1a21829fe28e0cba2fd8c9911

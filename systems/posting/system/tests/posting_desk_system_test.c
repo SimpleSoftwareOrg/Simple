@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/editorial_tables/editorial_tables.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -26,49 +27,17 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum {
-    DESK_SYS_KINDS = 512,
-    DESK_SYS_REFS = 512,
-    DESK_SYS_INSTANCES = 32,
-    DESK_SYS_AREA = 8388608,
-    DESK_SYS_SCRATCH = 524288,
-    DESK_SYS_RECS = 128,
-    DESK_SYS_START_UTC = 1800000000,
-    DESK_SYS_WORKER = 77
-};
-
-typedef struct desk_sys_rec {
-    ev_head head;
-    const unsigned char *payload;
-} desk_sys_rec;
-
+enum { DESK_SYS_KINDS = 1024, DESK_SYS_REFS = 4096, DESK_SYS_INSTANCES = 128, DESK_SYS_AREA = 8388608,
+       DESK_SYS_SCRATCH = 524288, DESK_SYS_RECS = 128, DESK_SYS_START_UTC = 1800000000, DESK_SYS_WORKER = 77 };
+typedef struct desk_sys_rec { ev_head head; const unsigned char *payload; } desk_sys_rec;
 typedef struct desk_sys_ask_spec {
-    uint16_t slot;
-    uint16_t tool;
-    uint8_t caller;
-    uint8_t reserved[3];
-    uint32_t person;
-    uint32_t pad;
-    const char *args;
+    uint16_t slot; uint16_t tool; uint8_t caller; uint8_t reserved[3]; uint32_t person; uint32_t pad; const char *args;
 } desk_sys_ask_spec;
-
 typedef struct desk_sys_env {
-    const ev_system *systems[3];
-    ev_application app;
-    evplan plan;
-    evplan_kind kinds[DESK_SYS_KINDS];
-    evplan_ref refs[DESK_SYS_REFS];
-    evplan_instance instances[DESK_SYS_INSTANCES];
-    evstep_area area;
-    uint64_t next_seq;
-    uint64_t origin_seq;
-    uint32_t tick_sec;
-    uint32_t rec_count;
-    desk_sys_rec recs[DESK_SYS_RECS];
-    char reply_text[2048];
-    uint8_t reply_err;
-    uint8_t has_reply;
-    uint8_t reserved[6];
+    const ev_system *systems[3]; ev_application app; evplan plan;
+    evplan_kind kinds[DESK_SYS_KINDS]; evplan_ref refs[DESK_SYS_REFS]; evplan_instance instances[DESK_SYS_INSTANCES];
+    evstep_area area; uint64_t next_seq; uint64_t origin_seq; uint32_t tick_sec; uint32_t rec_count;
+    desk_sys_rec recs[DESK_SYS_RECS]; char reply_text[2048]; uint8_t reply_err; uint8_t has_reply; uint8_t reserved[6];
 } desk_sys_env;
 
 static desk_sys_env desk_sys_state;
@@ -184,13 +153,8 @@ static void desk_sys_decode_reply(void) {
 }
 
 static void desk_sys_collect(uint32_t start, uint32_t total) {
-    uint32_t offset = start;
-    uint32_t end = start + total;
-    rawfile_record rec;
-    desk_sys_state.rec_count = 0;
-    desk_sys_state.has_reply = 0;
-    desk_sys_state.reply_err = 0;
-    desk_sys_state.reply_text[0] = '\0';
+    uint32_t offset = start; uint32_t end = start + total; rawfile_record rec;
+    desk_sys_state.rec_count = 0; desk_sys_state.has_reply = 0; desk_sys_state.reply_err = 0; desk_sys_state.reply_text[0] = '\0';
     while (offset < end && rawfile_parse(desk_sys_state.area.bytes + offset, end - offset, offset, &rec)) {
         if (offset > start && desk_sys_state.rec_count < DESK_SYS_RECS) {
             desk_sys_state.recs[desk_sys_state.rec_count] = (desk_sys_rec){rec.head, rec.payload};
@@ -200,44 +164,30 @@ static void desk_sys_collect(uint32_t start, uint32_t total) {
     }
     desk_sys_decode_reply();
 }
-
 static evstep_rc desk_sys_step(uint16_t kind, const void *payload, uint32_t len, uint16_t from_sys) {
-    evstep_engine engine = {.plan = &desk_sys_state.plan, .scratch = desk_sys_scratch,
-                            .scratch_bytes = sizeof desk_sys_scratch};
+    evstep_engine engine = {.plan = &desk_sys_state.plan, .scratch = desk_sys_scratch, .scratch_bytes = sizeof desk_sys_scratch};
     rawfile_origin origin = {.system = (uint16_t)(from_sys + 1u), .seq = desk_sys_state.origin_seq};
     evstep_input input = {.system = 0, .stored = false, .origin = from_sys > 0 ? &origin : NULL,
                           .head = {.len = len, .kind = kind, .seq = desk_sys_state.next_seq,
-                                   .time_us = (int64_t)(DESK_SYS_START_UTC + desk_sys_state.tick_sec) * 1000000},
-                          .payload = payload};
-    evstep_result result;
-    evstep_rc status = evstep_run(&engine, &input, &desk_sys_state.area, &result);
+                                   .time_us = (int64_t)(DESK_SYS_START_UTC + desk_sys_state.tick_sec) * 1000000}, .payload = payload};
+    evstep_result result; evstep_rc status = evstep_run(&engine, &input, &desk_sys_state.area, &result);
     if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
-        desk_sys_state.next_seq = result.next_seq;
-        if (from_sys > 0) desk_sys_state.origin_seq += 1u;
+        desk_sys_state.next_seq = result.next_seq; if (from_sys > 0) desk_sys_state.origin_seq += 1u;
         desk_sys_collect(result.start, result.bytes);
     }
     return status;
 }
-
 static bool desk_sys_open(void) {
-    evwire_report report;
-    evplan_args args;
-    ev_started started = {.starts = 1};
-    memset(&desk_sys_state, 0, sizeof desk_sys_state);
-    memset(desk_sys_area, 0, sizeof desk_sys_area);
-    memset(desk_sys_scratch, 0, sizeof desk_sys_scratch);
-    desk_sys_state.systems[0] = &posting_system;
-    desk_sys_state.systems[1] = &desk_sys_venue;
-    desk_sys_state.systems[2] = &desk_sys_front;
+    evwire_report report; evplan_args args; ev_started started = {.starts = 1};
+    memset(&desk_sys_state, 0, sizeof desk_sys_state); memset(desk_sys_area, 0, sizeof desk_sys_area); memset(desk_sys_scratch, 0, sizeof desk_sys_scratch);
+    desk_sys_state.systems[0] = &posting_system; desk_sys_state.systems[1] = &desk_sys_venue; desk_sys_state.systems[2] = &desk_sys_front;
     desk_sys_state.app = (ev_application){.name = "posting_desk_test", .systems = desk_sys_state.systems,
                                           .system_count = 3, .routes = desk_sys_routes, .route_count = 19};
     args = (evplan_args){.application = &desk_sys_state.app, .mode = EVWIRE_STRICT,
-                         .tables = {.kinds = desk_sys_state.kinds, .kind_cap = DESK_SYS_KINDS,
-                                    .refs = desk_sys_state.refs, .ref_cap = DESK_SYS_REFS,
-                                    .instances = desk_sys_state.instances, .instance_cap = DESK_SYS_INSTANCES}};
+                         .tables = {.kinds = desk_sys_state.kinds, .kind_cap = DESK_SYS_KINDS, .refs = desk_sys_state.refs,
+                                    .ref_cap = DESK_SYS_REFS, .instances = desk_sys_state.instances, .instance_cap = DESK_SYS_INSTANCES}};
     desk_sys_state.area = (evstep_area){.bytes = desk_sys_area, .used = 0, .cap = sizeof desk_sys_area};
-    desk_sys_state.next_seq = 1u;
-    desk_sys_state.origin_seq = 1u;
+    desk_sys_state.next_seq = 1u; desk_sys_state.origin_seq = 1u;
     if (evplan_build(&desk_sys_state.plan, &args, &report) != EVPLAN_OK) return false;
     return desk_sys_step(EV_KIND_STARTED, &started, sizeof started, 0) == EVSTEP_DONE;
 }
@@ -487,6 +437,52 @@ static void t_desk_sys_stale_after_approval_refused(ctest_t *test) {
     CHECK_EQ_STR(test, desk_sys_state.reply_text, "bad_content");
     CHECK_EQ_U64(test, desk_sys_count_kind(ASSIST_JOB_CLAIMED), 0u);
 }
+static void desk_sys_due_job_with_image(ctest_t *test, uint32_t num, const char *text, desk_sys_job_ids *ids) {
+    uint8_t post_id[16]; uint16_t text_len = (uint16_t)strlen(text);
+    editorial_draft_wanted draft = {.event_start_utc = DESK_SYS_START_UTC + 7200, .revision = 1u, .text_bytes = text_len,
+                                    .channel = 7u, .brand = 1u, .image_count = 1u, .lang = {'e', 'n'}, .origin = 1u, .actor = 1u};
+    editorial_approve_wanted app = {.revision = 1u, .person = 9u, .actor = 2u};
+    editorial_schedule_wanted sched = {.due_utc = DESK_SYS_START_UTC + 50, .revision = 1u, .channel = 7u, .actor = 1u};
+    posts_content_ref ref = {.text = text, .text_bytes = text_len, .image_count = 1u, .images = draft.images, .lang = {'e', 'n'}};
+    desk_sys_id(post_id, 0x10u, num); memcpy(draft.post_id, post_id, 16u); desk_sys_id(draft.event_id, 0x20u, num);
+    memcpy(draft.images, "hero-1", 6u); memcpy(desk_sys_buf, &draft, sizeof draft); memcpy(desk_sys_buf + sizeof draft, text, text_len);
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_DRAFT_WANTED, desk_sys_buf, (uint32_t)sizeof draft + text_len, 0), EVSTEP_DONE);
+    memcpy(app.post_id, post_id, 16u); CHECK(test, posts_content_hash(&ref, app.content_hash));
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_APPROVE_WANTED, &app, sizeof app, 0), EVSTEP_DONE);
+    memcpy(sched.post_id, post_id, 16u); CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_SCHEDULE_WANTED, &sched, sizeof sched, 0), EVSTEP_DONE);
+    desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 100u); desk_sys_tick(test, ASSIST_CLOCK_TICK, 1u);
+    CHECK(test, desk_jobs_pub_key(post_id, 1u, 7u, ids->pub_id) && desk_jobs_job_key(ids->pub_id, ids->job_id));
+}
+static void desk_sys_check_wait_reason(ctest_t *test, const uint8_t pub_id[16], const char *want_note) {
+    const publications_record *rec = publications_by_id(desk_sys_pubs(), pub_id);
+    CHECK(test, rec != NULL && rec->state == 6u && rec->reason == 5u);
+    CHECK(test, core_str_eq(publications_text(desk_sys_pubs(), rec), core_str_from_cstr(want_note)));
+}
+static void desk_sys_check_desk_wait_quiet(ctest_t *test, const char *pub_hex, const char *secret) {
+    editorial_posting_editor_set reader_ev = {.person = 55u, .role = 1u};
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_EDITOR_SET, &reader_ev, sizeof reader_ev, 0), EVSTEP_DONE);
+    desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = 0u, .caller = 1u, .person = 55u, .args = "{}"});
+    CHECK_EQ_U64(test, desk_sys_state.reply_err, 0u);
+    CHECK(test, strstr(desk_sys_state.reply_text, pub_hex) != NULL && strstr(desk_sys_state.reply_text, "action=fix_desk_content") != NULL);
+    CHECK(test, strstr(desk_sys_state.reply_text, "reason=desk_content") != NULL && strstr(desk_sys_state.reply_text, secret) == NULL);
+    for (uint32_t idx = 0u; idx < 20u; idx++) {
+        desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u); CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 0u);
+    }
+}
+static void t_desk_sys_old_approval_waits_once_and_not_claimed(ctest_t *test) {
+    static desk_sys_job_ids bad_ids; static desk_sys_job_ids img_ids; static desk_sys_job_ids ok_ids; static char bad_hex[33];
+    CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
+    desk_sys_due_job(test, 10u, "SecretWord \xC3\xA9", &bad_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
+    CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 1u);
+    desk_sys_check_wait_reason(test, bad_ids.pub_id, "desk cannot type post (1 character, first field body_text)");
+    desk_sys_hex(bad_ids.pub_id, 16u, bad_hex); desk_sys_check_desk_wait_quiet(test, bad_hex, "SecretWord");
+    desk_sys_ask_desk(test, 0u, "{}"); CHECK_EQ_STR(test, desk_sys_state.reply_text, "{\"status\":\"none\"}");
+    desk_sys_due_job_with_image(test, 11u, "Image desk post", &img_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
+    desk_sys_check_wait_reason(test, img_ids.pub_id, "desk cannot take images (1 image)");
+    desk_sys_due_job(test, 12u, "Clean next desk post", &ok_ids); desk_sys_ask_desk(test, 0u, "{}");
+    CHECK_EQ_U64(test, desk_sys_state.reply_err, 0u); CHECK(test, strstr(desk_sys_state.reply_text, "\"status\":\"job\"") != NULL);
+}
+
 CTEST_SUITE("posting_desk_system",
             {"tables_and_empty_claim", t_desk_sys_tables_and_empty_claim},
             {"claim_renew_live_and_repeat", t_desk_sys_claim_renew_live_and_repeat},
@@ -494,4 +490,5 @@ CTEST_SUITE("posting_desk_system",
             {"lease_expiry_marks_unknown", t_desk_sys_lease_expiry_marks_unknown},
             {"caller_isolation_both_directions", t_desk_sys_caller_isolation_both_directions},
             {"untypeable_and_too_long_refused", t_desk_sys_untypeable_and_too_long_refused},
-            {"stale_after_approval_refused", t_desk_sys_stale_after_approval_refused})
+            {"stale_after_approval_refused", t_desk_sys_stale_after_approval_refused},
+            {"old_approval_waits_once_and_not_claimed", t_desk_sys_old_approval_waits_once_and_not_claimed})

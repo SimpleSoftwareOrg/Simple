@@ -13,6 +13,20 @@ typedef struct club_calls_req_work {
     uint32_t json_bytes, path_bytes, auth_bytes, body_bytes;
 } club_calls_req_work;
 
+enum { CLUB_HEADER_COUNT = 3, CLUB_HEADER_EXTRA_BYTES = 65 };
+
+static const core_str_t club_calls_header_names[CLUB_HEADER_COUNT] = {
+    {.ptr = "MCP-Protocol-Version", .len = 20u},
+    {.ptr = "Mcp-Method", .len = 10u},
+    {.ptr = "Mcp-Name", .len = 8u}
+};
+
+static const core_str_t club_calls_header_values[CLUB_HEADER_COUNT] = {
+    {.ptr = "2026-07-28", .len = 10u},
+    {.ptr = "tools/call", .len = 10u},
+    {.ptr = "posting", .len = 7u}
+};
+
 static void club_calls_put_kv(json_writer_t *writer, const char *key, core_str_t value) {
     json_w_key(writer, core_str_from_cstr(key)); json_w_string(writer, value);
 }
@@ -135,21 +149,37 @@ static unsigned char *club_calls_append(unsigned char *dst, const void *src, siz
     return dst + len;
 }
 
-static void club_calls_copy_req_tail(const club_calls_config *config, const club_calls_req_work *work, unsigned char *tail) {
+static void club_calls_copy_req_tail(const club_calls_config *config, const club_calls_req_work *work,
+                                     unsigned char *tail) {
     unsigned char *cursor = club_calls_append(tail, "POST", 4u);
     cursor = club_calls_append(cursor, config->host, config->host_bytes);
     cursor = club_calls_append(cursor, work->path_room, work->path_bytes);
     cursor = club_calls_append(cursor, "application/json", 16u);
     cursor = club_calls_append(cursor, work->auth_room, work->auth_bytes);
-    (void)club_calls_append(cursor, work->body_room, work->body_bytes);
+    cursor = club_calls_append(cursor, work->body_room, work->body_bytes);
+    for (size_t index = 0u; index < CLUB_HEADER_COUNT; index++)
+        cursor = club_calls_append(cursor, club_calls_header_names[index].ptr, club_calls_header_names[index].len);
+    for (size_t index = 0u; index < CLUB_HEADER_COUNT; index++)
+        cursor = club_calls_append(cursor, club_calls_header_values[index].ptr, club_calls_header_values[index].len);
+}
+
+static void club_calls_init_headers(outcall_request_headers *fixed) {
+    fixed->header_count = CLUB_HEADER_COUNT;
+    fixed->header_name_bytes_1 = 20u;
+    fixed->header_name_bytes_2 = 10u;
+    fixed->header_name_bytes_3 = 8u;
+    fixed->header_value_bytes_1 = 10u;
+    fixed->header_value_bytes_2 = 10u;
+    fixed->header_value_bytes_3 = 7u;
 }
 
 static bool club_calls_pack_req(const club_calls_req_in *input, const club_calls_req_work *work, club_calls_req_out *built) {
     const club_calls_config *config = &input->state->config;
-    size_t total = 20u + (size_t)config->host_bytes + work->path_bytes + work->auth_bytes + work->body_bytes;
+    size_t total = 20u + (size_t)config->host_bytes + work->path_bytes + work->auth_bytes + work->body_bytes +
+                   CLUB_HEADER_EXTRA_BYTES;
     if (built->tail == NULL || total > built->tail_cap || total > CLUB_REQ_TAIL_MAX) return false;
     memset(&built->fixed, 0, sizeof built->fixed);
-    built->fixed = (outcall_request){
+    built->fixed = (outcall_request_headers){
         .starts = input->event->starts, .go_seq = input->head->seq,
         .start_by_us = input->event->start_by_us, .deadline_us = input->event->deadline_us,
         .budget_ms = input->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? input->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
@@ -157,6 +187,7 @@ static bool club_calls_pack_req(const club_calls_req_in *input, const club_calls
         .path_bytes = club_calls_u16_of(work->path_bytes), .type_bytes = 16u,
         .auth_bytes = club_calls_u16_of(work->auth_bytes), .body_bytes = work->body_bytes,
         .to_blob = input->event->operation == CLUB_OP_CLAIM ? 1u : 0u};
+    club_calls_init_headers(&built->fixed);
     built->tail_bytes = club_calls_u32_of(total);
     club_calls_copy_req_tail(config, work, built->tail);
     return true;

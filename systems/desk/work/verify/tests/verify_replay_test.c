@@ -69,6 +69,9 @@ static void t_limits_pinned_by_literal_value(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_GATE_REFUSE_LOCKED, 4);
     CHECK_EQ_U64(test, WORK_STOP_PREVIEW_DIFFERS, 3);
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_UNAVAILABLE, 6);
+    CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10);
+    CHECK_EQ_U64(test, WORK_VERIFY_REFUSED, 9);
+    CHECK_EQ_U64(test, WORK_VERIFY_MAX, 9);
 }
 
 CTEST_SUITE("verify_replay",

@@ -155,6 +155,25 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":45}},"
                "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
+    {.name = "inbox_link_thread_person",
+     .title = "Link one inbox thread to a person",
+     .description = "Explicitly links one active thread to an active person record by id only. Requires a short "
+                    "reason (not stored) and confirm string 'link thread <thread_id> to person <person_id>'. "
+                    "Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"person_id\":{\"type\":\"integer\",\"minimum\":1},"
+               "\"reason\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":128},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":56,\"maxLength\":65}},"
+               "\"required\":[\"thread_id\",\"person_id\",\"reason\",\"confirm\"],\"additionalProperties\":false}"},
+    {.name = "inbox_unlink_thread_person",
+     .title = "Unlink one inbox thread from its person",
+     .description = "Clears the explicit person link on one active thread. Requires confirm string "
+                    "'unlink thread <thread_id>'. Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":46,\"maxLength\":46}},"
+               "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
 };
 
 const declare_table mail_inbox_table = {

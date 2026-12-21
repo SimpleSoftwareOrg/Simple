@@ -123,11 +123,15 @@ static const ev_emit drafting_name_emits[] = {
     {.kind = EDITORIAL_DRAFT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_draft_wanted_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
+    {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX,
+     .entry = &editorial_pub_attention_needed_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit drafting_change_emits[] = {
     {.kind = EDITORIAL_EDIT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
+    {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX,
+     .entry = &editorial_pub_attention_needed_entry},
 };
 static const ev_emit drafting_drop_emits[] = {
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_withdraw_wanted_entry},
@@ -147,17 +151,17 @@ static const ev_handler drafting_handlers[] = {
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
      .handle = drafting_thunk_cal_set, .emits = drafting_set_emits, .emit_count = 6},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .least = sizeof(calendar_put_name), .entry = &calendar_event_named_entry,
-     .handle = drafting_thunk_cal_name, .emits = drafting_name_emits, .emit_count = 4},
+     .handle = drafting_thunk_cal_name, .emits = drafting_name_emits, .emit_count = 5},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .least = sizeof(calendar_put_name), .entry = &calendar_event_slugged_entry,
-     .handle = drafting_thunk_cal_slug, .emits = drafting_change_emits, .emit_count = 2},
+     .handle = drafting_thunk_cal_slug, .emits = drafting_change_emits, .emit_count = 3},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event), .entry = &calendar_event_removed_entry,
      .handle = drafting_thunk_cal_drop, .emits = drafting_drop_emits, .emit_count = 2},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .least = sizeof(calendar_event_content_set),
-     .entry = &calendar_event_content_set_entry, .handle = drafting_thunk_cal_body, .emits = drafting_change_emits, .emit_count = 2},
+     .entry = &calendar_event_content_set_entry, .handle = drafting_thunk_cal_body, .emits = drafting_change_emits, .emit_count = 3},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, .least = sizeof(calendar_event_tickets_set),
-     .entry = &calendar_event_tickets_set_entry, .handle = drafting_thunk_cal_tix, .emits = drafting_change_emits, .emit_count = 2},
+     .entry = &calendar_event_tickets_set_entry, .handle = drafting_thunk_cal_tix, .emits = drafting_change_emits, .emit_count = 3},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
-     .entry = &calendar_event_images_set_entry, .handle = drafting_thunk_cal_img, .emits = drafting_change_emits, .emit_count = 2},
+     .entry = &calendar_event_images_set_entry, .handle = drafting_thunk_cal_img, .emits = drafting_change_emits, .emit_count = 3},
     {.kind = EDITORIAL_ROUTE_SET, .least = sizeof(editorial_route_set), .entry = &editorial_route_set_entry,
      .handle = drafting_thunk_route, .emits = drafting_route_emits, .emit_count = 3},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set), .entry = &editorial_channel_set_entry,
@@ -170,6 +174,7 @@ static const ev_handler drafting_handlers[] = {
 
 static const ev_read drafting_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 static const ev_fold drafting_state_folds[] = {
@@ -235,6 +240,8 @@ const ev_module drafting_module = {
 };
 
 const drafting_state *drafting_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(drafting_state)); }
+
+const posting_content_state *drafting_read_content(const ev_view *view) { return ev_view_state(view, 1, sizeof(posting_content_state)); }
 
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DRAFT_WANTED, EDITORIAL_DRAFT_WANTED_BYTES + tail_bytes);

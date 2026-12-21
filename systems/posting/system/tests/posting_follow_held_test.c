@@ -1,0 +1,292 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+
+static posting_bench posting_follow_held_bench;
+static unsigned char posting_follow_held_buf[4096];
+
+static const char posting_follow_held_tg_ok[] =
+    "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
+
+static evstep_rc posting_follow_held_route(uint8_t channel) {
+    editorial_route_set req = {.route_id = 1u, .channel = channel, .brand = 1u, .kind_mask = 1u,
+                               .enabled = 1u, .lang = {'e', 'n'}};
+    return posting_bench_step(&posting_follow_held_bench, EDITORIAL_ROUTE_SET, &req, sizeof req);
+}
+
+static evstep_rc posting_follow_held_channel_set(uint8_t channel, uint8_t mode) {
+    editorial_channel_set cset = {.channel = channel, .mode = mode, .enabled = 1u, .lang_count = 1u,
+                                  .name_bytes = 4u};
+    memcpy(posting_follow_held_buf, &cset, sizeof cset);
+    memcpy(posting_follow_held_buf + sizeof cset, "site", 4u);
+    return posting_bench_step(&posting_follow_held_bench, EDITORIAL_CHANNEL_SET, posting_follow_held_buf,
+                              (uint32_t)sizeof cset + 4u);
+}
+
+static evstep_rc posting_follow_held_content(uint32_t num, const char *description) {
+    calendar_event_content_set req;
+    uint16_t bytes = 0;
+    uint32_t total = 0;
+    size_t len = strlen(description);
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.event_id, 0x20u, num);
+    memcpy(&bytes, &len, sizeof bytes);
+    req.description_en_bytes = bytes;
+    memcpy(posting_follow_held_buf, &req, sizeof req);
+    memcpy(posting_follow_held_buf + sizeof req, description, len);
+    memcpy(&total, &(size_t){sizeof req + len}, sizeof total);
+    return posting_bench_routed(&posting_follow_held_bench, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET,
+                                posting_follow_held_buf, total);
+}
+
+static evstep_rc posting_follow_held_event(uint32_t num) {
+    calendar_event_set event;
+    memset(&event, 0, sizeof event);
+    posting_bench_id(event.event_id, 0x20u, num);
+    event.start_utc = POSTING_BENCH_START_UTC + 7200;
+    event.end_utc = POSTING_BENCH_START_UTC + 18000;
+    event.brand = 1u;
+    event.status = 1u;
+    return posting_bench_routed(&posting_follow_held_bench, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event,
+                                sizeof event);
+}
+
+static evstep_rc posting_follow_held_approve(const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
+    editorial_approve_wanted req;
+    memset(&req, 0, sizeof req);
+    memcpy(req.post_id, post_id, EDITORIAL_ID_BYTES);
+    req.revision = revision;
+    req.person = 9u;
+    req.actor = 2u;
+    if (!posts_post_content_hash(posting_bench_posts(&posting_follow_held_bench), post_id, req.content_hash)) {
+        return EVSTEP_ARG;
+    }
+    return posting_bench_approve_ex(&posting_follow_held_bench, &req);
+}
+
+static evstep_rc posting_follow_held_schedule(const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision,
+                                              uint8_t channel, int64_t due_utc) {
+    editorial_schedule_wanted sched = {.due_utc = due_utc, .revision = revision, .channel = channel, .actor = 1u};
+    memcpy(sched.post_id, post_id, EDITORIAL_ID_BYTES);
+    return posting_bench_step(&posting_follow_held_bench, EDITORIAL_SCHEDULE_WANTED, &sched, sizeof sched);
+}
+
+static evstep_rc posting_follow_held_set_rule(void) {
+    editorial_rule_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
+    editorial_rule_week_batch rule = {.channel = 1u, .enabled = 1u};
+    evstep_rc result = posting_bench_step(&posting_follow_held_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone);
+    if (result != EVSTEP_DONE) return result;
+    return posting_bench_step(&posting_follow_held_bench, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule);
+}
+
+static const pub_follow_state *posting_follow_held_follow(void) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&posting_follow_held_bench.plan, 0, "editorial.pub_follow");
+    return evplan_state(&posting_follow_held_bench.plan, 0, sel, &bytes);
+}
+
+static uint32_t posting_follow_held_alert_count(uint8_t kind, uint8_t reason) {
+    const posting_alerts_state *alerts = posting_bench_alerts(&posting_follow_held_bench);
+    uint32_t found = 0;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &alerts->records[slot];
+        if (record->active != 0 && record->kind == kind && record->reason == reason) found += 1u;
+    }
+    return found;
+}
+
+static void posting_follow_held_answer_tg(ctest_t *test) {
+    e2e_answer_spec ans = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = posting_follow_held_tg_ok};
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&posting_follow_held_bench, &ans), EVSTEP_DONE);
+}
+
+static void posting_follow_held_open_telegram(ctest_t *test) {
+    e2e_chan_spec chan = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = 3u};
+    ev_started started = {.starts = 1u};
+    CHECK(test, e2e_open(&posting_follow_held_bench));
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, EV_KIND_STARTED, &started, sizeof started),
+                 EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_channel(&posting_follow_held_bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_channel_set(1u, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_route_id(&posting_follow_held_bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_switch(&posting_follow_held_bench, 1u, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_route(1u), EVSTEP_DONE);
+}
+
+static void posting_follow_held_publish_initial(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(event_id, 0x20u, 1u);
+    CHECK(test, drafting_post_id(event_id, 1u, (const char[2]){'e', 'n'}, post_id));
+    CHECK_EQ_I64(test, posting_follow_held_content(1u, "First body"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_event(1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_schedule(post_id, 1u, 1u, POSTING_BENCH_START_UTC + 50), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_follow_held_bench, EDITORIAL_CLOCK_TICK, 100u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
+    posting_follow_held_answer_tg(test);
+    e2e_drain_editorial(&posting_follow_held_bench, 3u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+}
+
+static void posting_follow_held_edit_prepare(ctest_t *test, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_bench_call blocking = {.num = 2u, .rev = 1u, .text = "Blocking weekly draft", .actor = 1u};
+    CHECK_EQ_I64(test, posting_bench_draft(&posting_follow_held_bench, &blocking), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_set_rule(), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_content(1u, "Second body"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+}
+
+static void posting_follow_held_edit_pending(ctest_t *test, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                             uint8_t new_pub[EDITORIAL_ID_BYTES]) {
+    const posts_entry *held = posts_find(posting_bench_posts(&posting_follow_held_bench), post_id);
+    CHECK(test, held != NULL && held->revision == 2u && held->state == EDITORIAL_POST_APPROVED_STATE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
+    CHECK(test, publications_key(post_id, 2u, 1u, new_pub));
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK(test, pub_follow_action_for(posting_follow_held_follow(), new_pub, 1u) == NULL);
+}
+
+static void posting_follow_held_edit_release(ctest_t *test) {
+    posting_bench_call release = {.num = 2u, .rev = 1u, .person = 9u, .actor = 2u};
+    CHECK_EQ_I64(test, posting_bench_approve(&posting_follow_held_bench, &release), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
+}
+
+static void t_edit_waits_for_week_batch_release(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t old_pub[EDITORIAL_ID_BYTES];
+    uint8_t new_pub[EDITORIAL_ID_BYTES];
+    const pub_follow_mark *mark;
+    const pub_follow_action *action;
+    posting_follow_held_open_telegram(test);
+    posting_follow_held_publish_initial(test, post_id);
+    CHECK(test, publications_key(post_id, 1u, 1u, old_pub));
+    posting_follow_held_edit_prepare(test, post_id);
+    posting_follow_held_edit_pending(test, post_id, new_pub);
+    posting_follow_held_edit_release(test);
+    posting_follow_held_answer_tg(test);
+    e2e_drain_editorial(&posting_follow_held_bench, 4u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 2u);
+    CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "/editMessageText"));
+    CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "Second body"));
+    mark = pub_follow_mark_for(posting_follow_held_follow(), old_pub, 1u);
+    action = pub_follow_action_for(posting_follow_held_follow(), new_pub, 1u);
+    CHECK(test, mark != NULL && mark->state == PUB_FOLLOW_MARK_SUPERSEDED);
+    CHECK(test, action != NULL && action->status == PUB_FOLLOW_STATUS_APPLIED);
+}
+
+static evstep_rc posting_follow_held_playbook(uint8_t channel) {
+    assist_playbook_set playbook = {.channel = channel, .name_bytes = 8u};
+    playbook.playbook_hash[0] = 0x5Au;
+    memcpy(posting_follow_held_buf, &playbook, sizeof playbook);
+    memcpy(posting_follow_held_buf + sizeof playbook, "desk_pub", 8u);
+    return posting_bench_step(&posting_follow_held_bench, ASSIST_PLAYBOOK_SET, posting_follow_held_buf,
+                              (uint32_t)sizeof playbook + 8u);
+}
+
+static void posting_follow_held_desk_report(ctest_t *test, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                            assist_job_reported *report, const char *url) {
+    assist_job_claimed claim = {.lease_seq = 1u, .lease_end_utc = POSTING_BENCH_START_UTC + 1000, .worker_id = 77u};
+    uint8_t job_id[ASSIST_ID_BYTES];
+    CHECK(test, desk_jobs_job_key(pub_id, job_id));
+    memcpy(claim.job_id, job_id, ASSIST_ID_BYTES);
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, ASSIST_JOB_CLAIMED, &claim, sizeof claim),
+                 EVSTEP_DONE);
+    e2e_drain_editorial(&posting_follow_held_bench, 2u);
+    memcpy(report->job_id, job_id, ASSIST_ID_BYTES);
+    memcpy(report->pub_id, pub_id, ASSIST_ID_BYTES);
+    memcpy(posting_follow_held_buf, report, sizeof *report);
+    if (report->url_bytes > 0) memcpy(posting_follow_held_buf + sizeof *report, url, report->url_bytes);
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, ASSIST_JOB_REPORTED, posting_follow_held_buf,
+                                          (uint32_t)sizeof *report + report->url_bytes), EVSTEP_DONE);
+    e2e_drain_editorial(&posting_follow_held_bench, 2u);
+}
+
+static void posting_follow_held_open_desk(ctest_t *test) {
+    e2e_chan_spec chan = {.channel = 7u, .mode = 3u, .outcome_class = 4u, .service = 0u, .flags = 0u};
+    ev_started started = {.starts = 1u};
+    assist_desk_site_set site = {.site_id = 23u, .channel = 7u, .flags = 0u};
+    CHECK(test, e2e_open(&posting_follow_held_bench));
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, EV_KIND_STARTED, &started, sizeof started),
+                 EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_channel(&posting_follow_held_bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_channel_set(7u, 3u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_playbook(7u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, ASSIST_DESK_SITE_SET, &site, sizeof site),
+                 EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_route(7u), EVSTEP_DONE);
+}
+
+static void posting_follow_held_publish_desk(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    static const char desk_url[] = "https://desk.example.test/posts/1";
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    const publications_record *rec;
+    assist_job_reported report = {.lease_seq = 1u, .worker_id = 77u, .url_bytes = 33u, .channel = 7u,
+                                  .result = ASSIST_RESULT_LIVE, .stop_reason = 0u, .submitted = 1u};
+    posting_bench_id(event_id, 0x20u, 30u);
+    CHECK(test, drafting_post_id(event_id, 7u, (const char[2]){'e', 'n'}, post_id));
+    CHECK_EQ_I64(test, posting_follow_held_content(30u, "Desk live body"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_event(30u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_schedule(post_id, 1u, 7u, POSTING_BENCH_START_UTC + 50), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_follow_held_bench, EDITORIAL_CLOCK_TICK, 100u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_follow_held_bench, ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
+    CHECK(test, publications_key(post_id, 1u, 7u, pub_id));
+    posting_follow_held_desk_report(test, pub_id, &report, desk_url);
+    rec = publications_by_id(posting_bench_pubs(&posting_follow_held_bench), pub_id);
+    CHECK(test, rec != NULL && rec->state == EDITORIAL_PUB_LIVE_STATE);
+}
+
+static void posting_follow_held_desk_stop(ctest_t *test, uint32_t num) {
+    e2e_post_spec spec = {.num = num, .channel = 7u, .mode = 3u, .text = "Desk stop body",
+                          .due_utc = POSTING_BENCH_START_UTC + 50};
+    assist_job_reported report = {.lease_seq = 1u, .worker_id = 77u, .url_bytes = 0u, .channel = 7u,
+                                  .result = ASSIST_RESULT_STOPPED, .stop_reason = ASSIST_STOP_SIGNIN,
+                                  .submitted = 1u};
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_follow_held_bench, &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_follow_held_bench, ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
+    e2e_pub_id_of(num, 1u, 7u, pub_id);
+    posting_follow_held_desk_report(test, pub_id, &report, NULL);
+}
+
+static void t_desk_site_needs_person_keeps_edit_alert_and_stop(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t old_pub[EDITORIAL_ID_BYTES];
+    uint8_t new_pub[EDITORIAL_ID_BYTES];
+    const pub_follow_action *action;
+    const pub_follow_mark *mark;
+    posting_follow_held_open_desk(test);
+    posting_follow_held_publish_desk(test, post_id);
+    posting_follow_held_desk_stop(test, 31u);
+    CHECK_EQ_U64(test, posting_follow_held_alert_count(POSTING_ALERT_DESK_STOPPED, ASSIST_STOP_SIGNIN), 1u);
+    CHECK(test, publications_key(post_id, 1u, 7u, old_pub));
+    CHECK_EQ_I64(test, posting_follow_held_content(30u, "Desk edited body"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+    e2e_drain_editorial(&posting_follow_held_bench, 3u);
+    CHECK(test, publications_key(post_id, 2u, 7u, new_pub));
+    action = pub_follow_action_for(posting_follow_held_follow(), old_pub, 7u);
+    mark = pub_follow_mark_for(posting_follow_held_follow(), old_pub, 7u);
+    CHECK(test, action != NULL && action->status == PUB_FOLLOW_STATUS_MANUAL);
+    CHECK(test, mark == NULL);
+    CHECK_EQ_U64(test, posting_follow_held_alert_count(POSTING_ALERT_PUB_ATTENTION,
+                                                       EDITORIAL_FOLLOW_ALERT_CHANGED), 1u);
+    CHECK_EQ_U64(test, posting_follow_held_alert_count(POSTING_ALERT_DESK_STOPPED, ASSIST_STOP_SIGNIN), 1u);
+    CHECK(test, pub_follow_action_for(posting_follow_held_follow(), new_pub, 7u) == NULL);
+}
+
+CTEST_SUITE("posting_follow_held",
+            {"edit_waits_for_week_batch_release", t_edit_waits_for_week_batch_release},
+            {"desk_site_needs_person_keeps_edit_alert_and_stop", t_desk_site_needs_person_keeps_edit_alert_and_stop})

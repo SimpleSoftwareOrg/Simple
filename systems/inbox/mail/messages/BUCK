@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/foreign:foreign",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -25,6 +26,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
+        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
     ],
 )

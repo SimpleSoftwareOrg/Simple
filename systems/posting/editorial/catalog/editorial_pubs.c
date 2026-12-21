@@ -101,7 +101,7 @@ static const ev_field editorial_pub_waits_person_fields[] = {
     {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_pub_waits_person, channel), .count = 1,
      .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_pub_waits_person, reason), .count = 1,
-     .bounded = true, .low = EDITORIAL_WAIT_MANUAL, .high = EDITORIAL_WAIT_AUTH_FAILED},
+     .bounded = true, .low = EDITORIAL_WAIT_MANUAL, .high = EDITORIAL_WAIT_DESK_CONTENT},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(editorial_pub_waits_person, reserved), .count = 4},
 };
@@ -121,15 +121,13 @@ const ev_entry editorial_pub_in_flight_entry = {
 const ev_entry editorial_pub_live_entry = {
     .name = "editorial.pub_live", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_live),
-    .fields = editorial_pub_live_fields,
-    .field_count = sizeof editorial_pub_live_fields / sizeof editorial_pub_live_fields[0],
+    .fields = editorial_pub_live_fields, .field_count = sizeof editorial_pub_live_fields / sizeof editorial_pub_live_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_LIVE_TAIL_MAX};
 
 const ev_entry editorial_pub_failed_entry = {
     .name = "editorial.pub_failed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_failed),
-    .fields = editorial_pub_failed_fields,
-    .field_count = sizeof editorial_pub_failed_fields / sizeof editorial_pub_failed_fields[0],
+    .fields = editorial_pub_failed_fields, .field_count = sizeof editorial_pub_failed_fields / sizeof editorial_pub_failed_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_ERROR_MAX};
 
 const ev_entry editorial_pub_unknown_entry = {
@@ -141,6 +139,5 @@ const ev_entry editorial_pub_unknown_entry = {
 const ev_entry editorial_pub_waits_person_entry = {
     .name = "editorial.pub_waits_person", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_pub_waits_person),
-    .fields = editorial_pub_waits_person_fields,
-    .field_count = sizeof editorial_pub_waits_person_fields / sizeof editorial_pub_waits_person_fields[0],
+    .fields = editorial_pub_waits_person_fields, .field_count = sizeof editorial_pub_waits_person_fields / sizeof editorial_pub_waits_person_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};

@@ -10,9 +10,15 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_VIEW_BENCH_AREA = 262144,
@@ -30,6 +36,7 @@ typedef struct posting_view_bench_post_spec {
     uint8_t reserved[2];
     const char *text;
     int64_t stamp_us;
+    int64_t event_start_utc;
 } posting_view_bench_post_spec;
 
 typedef struct posting_view_bench_pub_spec {
@@ -55,6 +62,12 @@ void posting_view_bench_reset_facts(posting_view_bench *bench);
 posts_state *posting_view_bench_posts(void);
 publications_book *posting_view_bench_pubs(void);
 drafting_state *posting_view_bench_drafting(void);
+posting_alerts_state *posting_view_bench_alerts(void);
+pub_marks_state *posting_view_bench_marks(void);
+pub_follow_state *posting_view_bench_follow(void);
+posting_content_state *posting_view_bench_content(void);
+rules_state *posting_view_bench_rules(void);
+week_batch_state *posting_view_bench_week_batch(void);
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_view_bench_hex(const uint8_t *bytes, size_t len, char *out);

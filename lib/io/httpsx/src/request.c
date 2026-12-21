@@ -64,10 +64,11 @@ static bool slices_ok(const httpsx_request_t *rq)
            slice_ok(rq->authorization) && slice_ok(rq->body);
 }
 
-bool httpsx_request_ok(const httpsx_request_t *rq)
+bool httpsx_request_ok(const httpsx_request_t *rq, const httpsx_extra_t *extra)
 {
     return slices_ok(rq) && method_ok(rq->method) && rq->host.len <= HTTPSX_HOST_MAX && http_host_valid(rq->host) &&
-           path_ok(rq->path) && httpsx_field_ok(rq->content_type) && httpsx_field_ok(rq->authorization);
+           path_ok(rq->path) && httpsx_field_ok(rq->content_type) && httpsx_field_ok(rq->authorization) &&
+           httpsx_headers_ok(extra);
 }
 
 static void put_cstr(core_buf_t *out, const char *s)
@@ -82,7 +83,7 @@ static void put_field(core_buf_t *out, const char *name, core_str_t value)
     put_cstr(out, "\r\n");
 }
 
-static void put_optional_fields(core_buf_t *out, const httpsx_request_t *rq)
+static void put_optional_fields(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra)
 {
     if (rq->content_type.len != 0u) {
         put_field(out, "Content-Type: ", rq->content_type);
@@ -95,16 +96,25 @@ static void put_optional_fields(core_buf_t *out, const httpsx_request_t *rq)
         core_buf_put_u64(out, rq->body.len);
         put_cstr(out, "\r\n");
     }
+    httpsx_headers_write(out, extra);
 }
 
-bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, core_str_t user_agent)
+bool httpsx_request_build(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent)
+{
+    if (out == NULL || rq == NULL || !httpsx_request_ok(rq, extra)) {
+        return false;
+    }
+    return httpsx_head_write(out, rq, extra, user_agent);
+}
+
+bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent)
 {
     core_buf_put_str(out, rq->method);
     core_buf_put_char(out, ' ');
     core_buf_put_str(out, rq->path);
     put_cstr(out, " HTTP/1.1\r\n");
     put_field(out, "Host: ", rq->host);
-    put_optional_fields(out, rq);
+    put_optional_fields(out, rq, extra);
     put_cstr(out, "Accept: application/json\r\n");
     put_field(out, "User-Agent: ", user_agent);
     put_cstr(out, "Connection: close\r\n\r\n");

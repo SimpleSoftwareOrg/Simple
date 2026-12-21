@@ -168,7 +168,7 @@ static const club_calls_go_slot *club_calls_find_go(const club_calls_state *stat
     return NULL;
 }
 
-static core_str_t club_calls_body_of(const ev_view *view, const outcall_answered *event) {
+static core_str_t club_calls_body_of(const ev_view *view, const outcall_answered_headers *event) {
     uint32_t bytes = 0u;
     uint32_t plain_sum = (uint32_t)event->plain_bytes_1 + event->plain_bytes_2 + event->plain_bytes_3 + event->plain_bytes_4;
     const unsigned char *ptr;
@@ -219,7 +219,7 @@ static void club_calls_dispatch_answered(const club_calls_parse_in *input, club_
     (void)club_calls_emit_result(out, &parsed->result);
 }
 
-void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered_headers *event, ev_out *out) {
     const club_calls_state *state = club_calls_read_state(view);
     const club_calls_go_slot *slot = state == NULL ? NULL : club_calls_find_go(state, event->go_seq);
     uint32_t scratch_bytes = 0u;

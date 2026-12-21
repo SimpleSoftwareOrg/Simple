@@ -6,6 +6,7 @@
 static run_bench_trace trace_first;
 static run_bench_trace trace_second;
 static run_state saved_state;
+static run_state old_log_saved_state;
 
 static void play_one_step(ctest_t *test, run_bench_trace *trace, uint16_t step_index, uint8_t frame_seed) {
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
@@ -98,6 +99,24 @@ static void t_run_old_log_move_with_click_folds_equal(ctest_t *test) {
     CHECK_EQ_U64(test, run_current_state(run_bench_state()), 4);
 }
 
+static void t_run_old_log_unavailable_answer_replays_same(ctest_t *test) {
+    run_step step;
+    run_bench_make_step(&step, WORK_STEP_WAIT, 0, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(21, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_UNAVAILABLE, 1, 0), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(2, 6, 2));
+    memcpy(&old_log_saved_state, run_bench_state(), sizeof old_log_saved_state);
+    CHECK_EQ_I64(test, evtest_kit_refold(run_bench_kit()), EVTEST_OK);
+    CHECK_EQ_MEM(test, &old_log_saved_state, sizeof old_log_saved_state,
+                 run_bench_state(), sizeof old_log_saved_state);
+    CHECK_EQ_U64(test, run_last_result(run_bench_state()), 2);
+    CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), 6);
+}
+
 CTEST_SUITE("run_replay",
             {"replay_produces_identical_events_and_state", t_replay_produces_identical_events_and_state},
-            {"run_old_log_move_with_click_folds_equal", t_run_old_log_move_with_click_folds_equal})
+            {"run_old_log_move_with_click_folds_equal", t_run_old_log_move_with_click_folds_equal},
+            {"run_old_log_unavailable_answer_replays_same", t_run_old_log_unavailable_answer_replays_same})

@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "week_rule_setup",
+    srcs = glob(["src/*.c"]),
+    headers = ["week_rule_setup.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/week_rule_setup_bench.c"],
+    headers = ["tests/week_rule_setup_bench.h"],
+    deps = [],
+    exported_deps = [
+        ":week_rule_setup",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+    ],
+)
+
+c_test(
+    name = "week_rule_setup_test",
+    srcs = ["tests/week_rule_setup_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "week_rule_setup_fuzz",
+    srcs = ["tests/week_rule_setup_fuzz.c"],
+    deps = [":bench"],
+)

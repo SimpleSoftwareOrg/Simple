@@ -59,16 +59,18 @@ void site_rest_state_on_run_ended(site_rest_state *state, const ev_head *head,
 
 void site_rest_state_on_readback_ended(site_rest_state *state, const ev_head *head,
                                        const work_readback_ended *event) {
-    const uint8_t *site_key = site_rest_find_run_site(state, event->run_id);
+    const uint8_t *site_key;
     site_rest_site *site;
     work_person_needed info = {.run_id = event->run_id, .stop_reason = event->stop_reason};
+    if (event->next_action != WORK_NEXT_PERSON) return;
+    if (state->has_active_run != 0u && state->active_run_id == event->run_id &&
+        event->stop_reason == WORK_STOP_VERIFIER_REFUSED) return;
+    site_key = site_rest_find_run_site(state, event->run_id);
     if (site_key == NULL) return;
     site = site_rest_alloc_site(state, site_key, head->time_us);
     if (site == NULL) return;
     site_rest_touch_last_end(site, head->time_us);
-    if (event->next_action == WORK_NEXT_PERSON) {
-        site_rest_apply_stop_rest(state, site, head->time_us, &info);
-    }
+    site_rest_apply_stop_rest(state, site, head->time_us, &info);
 }
 
 void site_rest_state_on_tick(site_rest_state *state, const ev_head *head,

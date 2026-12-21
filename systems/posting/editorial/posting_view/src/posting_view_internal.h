@@ -12,14 +12,25 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_view_facts {
     const posts_state *posts;
     const publications_book *pubs;
     const drafting_state *drafting;
+    const posting_alerts_state *alerts;
+    const pub_marks_state *marks;
+    const posting_content_state *content;
+    const pub_follow_state *follow;
+    const rules_state *rules;
+    const week_batch_state *week_batch;
 } posting_view_facts;
 
 typedef struct posting_view_ctx {
@@ -28,6 +39,7 @@ typedef struct posting_view_ctx {
     posting_view_facts facts;
     posting_view_scratch *scratch;
     ev_out *out;
+    int64_t now_us;
 } posting_view_ctx;
 
 typedef struct posting_view_wait_key {
@@ -63,6 +75,12 @@ void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
 const drafting_state *posting_view_read_drafting(const ev_view *view);
+const posting_alerts_state *posting_view_read_alerts(const ev_view *view);
+const pub_marks_state *posting_view_read_marks(const ev_view *view);
+const posting_content_state *posting_view_read_content(const ev_view *view);
+const pub_follow_state *posting_view_read_follow(const ev_view *view);
+const rules_state *posting_view_read_rules(const ev_view *view);
+const week_batch_state *posting_view_read_week_batch(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
@@ -88,5 +106,13 @@ void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
+void posting_view_render_alerts(const posting_view_ctx *ctx);
+void posting_view_render_waiting_all(const posting_view_ctx *ctx);
+void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
+bool posting_view_held_counts(const posting_view_ctx *ctx, const posts_entry *entry, week_batch_counts *counts);
+bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
+                                  week_batch_counts *counts);
+bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
+void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts);
 
 #endif

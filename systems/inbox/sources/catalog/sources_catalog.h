@@ -51,20 +51,38 @@ enum {
     SOURCES_SUBMIT_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 35,
     SOURCES_MESSAGE_WINDOW = SOURCES_SCOPE * EV_SCOPE_KINDS + 36,
     SOURCES_SOURCE_ENABLED_SET = SOURCES_SCOPE * EV_SCOPE_KINDS + 37,
-    SOURCES_SETUP_VIEWED = SOURCES_SCOPE * EV_SCOPE_KINDS + 38
+    SOURCES_SETUP_VIEWED = SOURCES_SCOPE * EV_SCOPE_KINDS + 38,
+    SOURCES_OUTCALL_REQUEST_BLOBS = SOURCES_SCOPE * EV_SCOPE_KINDS + 39,
+    SOURCES_OUTCALL_ANSWERED_BLOBS = SOURCES_SCOPE * EV_SCOPE_KINDS + 40,
+    SOURCES_RECIPIENT_BLOB = SOURCES_SCOPE * EV_SCOPE_KINDS + 41,
+    SOURCES_SEND_WANTED = SOURCES_SCOPE * EV_SCOPE_KINDS + 42,
+    SOURCES_SEND_ENDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 43,
+    SOURCES_SEND_CANCEL = SOURCES_SCOPE * EV_SCOPE_KINDS + 44
 };
 
 enum {
-    SOURCES_ENTRIES = 39, SOURCES_LIBRARIES = 5, SOURCES_HASH_BYTES = 32,
+    SOURCES_ENTRIES = 48, SOURCES_LIBRARIES = 5, SOURCES_HASH_BYTES = 32,
     SOURCES_CHANNEL_TELEGRAM = 1, SOURCES_CHANNEL_REVIEWS = 2,
     SOURCES_CHANNEL_PAGE_MESSAGE = 3, SOURCES_CHANNEL_PAGE_COMMENT = 4,
     SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5, SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
     SOURCES_CHANNEL_MAIL = 7, SOURCES_CHANNELS_MAX = 16, SOURCES_ALLOW_CAP = 64,
     SOURCES_SERVICE_TELEGRAM = 1,
     SOURCES_SERVICE_REVIEWS = 2,
+    SOURCES_SERVICE_TELEGRAM_SEND = 3, SOURCES_SERVICE_REVIEWS_SEND = 4,
     SOURCES_OP_GET_UPDATES = 1,
     SOURCES_OP_LIST_REVIEWS = 2,
     SOURCES_OP_REFRESH_TOKEN = 3,
+    SOURCES_OP_SEND_MESSAGE = 4, SOURCES_OP_REPLY_REVIEW = 5,
+    SOURCES_RECIPIENT_BLOB_MAX_BYTES = 64,
+    SOURCES_SEND_OUTCOME_SENT = 1, SOURCES_SEND_OUTCOME_FAILED = 2, SOURCES_SEND_OUTCOME_UNKNOWN = 3,
+    SOURCES_CANCEL_WITHDRAWN = 1, SOURCES_CANCEL_EDITED = 2, SOURCES_CANCEL_ERASED = 3,
+    SOURCES_SEND_FAIL_REFUSED = 1, SOURCES_SEND_FAIL_UNREACHABLE = 2,
+    SOURCES_SEND_FAIL_BAD_CONFIG = 3, SOURCES_SEND_FAIL_NOT_SENT = 4,
+    SOURCES_SEND_UNK_RESTART = 1, SOURCES_SEND_UNK_LOST = 2, SOURCES_SEND_UNK_TIMEOUT = 3,
+    SOURCES_SEND_UNK_BAD_ANSWER = 4, SOURCES_SEND_UNK_LEASE = 5,
+    SOURCES_TELEGRAM_SEND_MAX_ATTEMPTS = 3,
+    SOURCES_TELEGRAM_SEND_TEXT_MAX_BYTES = 8192,
+    SOURCES_TELEGRAM_SEND_CHAT_MAX_BYTES = 20,
     SOURCES_LIMIT_DEFAULT = 20,
     SOURCES_LIMIT_MIN = 1,
     SOURCES_LIMIT_MAX = 64,
@@ -167,7 +185,9 @@ enum {
     SOURCES_SUBMIT_SEEN_BYTES = 80,
     SOURCES_SUBMIT_REFUSED_BYTES = 40,
     SOURCES_SUBMIT_ANSWERED_BYTES = 40,
-    SOURCES_MESSAGE_WINDOW_BYTES = 48, SOURCES_SOURCE_ENABLED_SET_BYTES = 8, SOURCES_SETUP_VIEWED_BYTES = 40
+    SOURCES_MESSAGE_WINDOW_BYTES = 48, SOURCES_SOURCE_ENABLED_SET_BYTES = 8, SOURCES_SETUP_VIEWED_BYTES = 40,
+    SOURCES_RECIPIENT_BLOB_BYTES = 104, SOURCES_SEND_WANTED_BYTES = 160,
+    SOURCES_SEND_ENDED_BYTES = 64, SOURCES_SEND_CANCEL_BYTES = 24
 };
 
 enum {
@@ -413,84 +433,66 @@ typedef struct sources_submit_answered {
     uint8_t reason;
 } sources_submit_answered;
 
-_Static_assert(sizeof(sources_poll_started) == SOURCES_POLL_STARTED_BYTES, "sources.poll_started is 16 bytes");
-_Static_assert(sizeof(sources_poll_ended) == SOURCES_POLL_ENDED_BYTES, "sources.poll_ended is 32 bytes");
-_Static_assert(sizeof(sources_offset_advanced) == SOURCES_OFFSET_ADVANCED_BYTES, "sources.offset_advanced is 16 bytes");
-_Static_assert(sizeof(sources_chat_change) == SOURCES_CHAT_CHANGE_BYTES, "sources.chat_change is 40 bytes");
-_Static_assert(sizeof(sources_settings_set) == SOURCES_SETTINGS_SET_BYTES, "sources.settings_set is 8 bytes");
-_Static_assert(sizeof(sources_stopped) == SOURCES_STOPPED_BYTES, "sources.stopped is 8 bytes");
-_Static_assert(sizeof(sources_rejected) == SOURCES_REJECTED_BYTES, "sources.rejected is 40 bytes");
-_Static_assert(sizeof(sources_text_span) == SOURCES_TEXT_SPAN_BYTES, "sources.text_span is 120 bytes");
-_Static_assert(sizeof(sources_message_ready) == SOURCES_MESSAGE_READY_BYTES, "sources.message_ready is 136 bytes");
-_Static_assert(sizeof(sources_review_seen) == SOURCES_REVIEW_SEEN_BYTES, "sources.review_seen is 88 bytes");
-_Static_assert(sizeof(sources_reviews_summary) == SOURCES_REVIEWS_SUMMARY_BYTES, "sources.reviews_summary is 16 bytes");
-_Static_assert(sizeof(sources_reviews_stopped) == SOURCES_REVIEWS_STOPPED_BYTES, "sources.reviews_stopped is 8 bytes");
-_Static_assert(sizeof(sources_reviews_settings) == SOURCES_REVIEWS_SETTINGS_BYTES, "sources.reviews_settings is 8 bytes");
-_Static_assert(sizeof(sources_reviews_page) == SOURCES_REVIEWS_PAGE_BYTES, "sources.reviews_page is 32 bytes");
-_Static_assert(sizeof(sources_reviews_mark) == SOURCES_REVIEWS_MARK_BYTES, "sources.reviews_mark is 24 bytes");
-_Static_assert(sizeof(sources_hook_received) == SOURCES_HOOK_RECEIVED_BYTES, "sources.hook_received is 48 bytes");
-_Static_assert(sizeof(sources_hook_account) == SOURCES_HOOK_ACCOUNT_BYTES, "sources_hook_account is 40 bytes");
-_Static_assert(sizeof(sources_hook_settings) == SOURCES_HOOK_SETTINGS_BYTES, "sources.hook_settings is 16 bytes");
-_Static_assert(sizeof(sources_hook_seen) == SOURCES_HOOK_SEEN_BYTES, "sources.hook_seen is 88 bytes");
-_Static_assert(sizeof(sources_hook_ended) == SOURCES_HOOK_ENDED_BYTES, "sources.hook_ended is 56 bytes");
-_Static_assert(sizeof(sources_submit_site) == SOURCES_SUBMIT_SITE_BYTES, "sources_submit_site is 40 bytes");
-_Static_assert(sizeof(sources_submit_settings) == SOURCES_SUBMIT_SETTINGS_BYTES,
-               "sources.submit_settings is 144 bytes");
-_Static_assert(sizeof(sources_submit_seen) == SOURCES_SUBMIT_SEEN_BYTES, "sources.submit_seen is 80 bytes");
-_Static_assert(sizeof(sources_submit_refused) == SOURCES_SUBMIT_REFUSED_BYTES, "sources.submit_refused is 40 bytes");
-_Static_assert(sizeof(sources_submit_answered) == SOURCES_SUBMIT_ANSWERED_BYTES,
-               "sources.submit_answered is 40 bytes");
-typedef struct sources_source_enabled_set {
-    uint8_t channel;
-    uint8_t enabled;
-    uint8_t reserved[6];
-} sources_source_enabled_set;
-
+_Static_assert(sizeof(sources_poll_started) == SOURCES_POLL_STARTED_BYTES, "16");
+_Static_assert(sizeof(sources_poll_ended) == SOURCES_POLL_ENDED_BYTES, "32");
+_Static_assert(sizeof(sources_offset_advanced) == SOURCES_OFFSET_ADVANCED_BYTES, "16");
+_Static_assert(sizeof(sources_chat_change) == SOURCES_CHAT_CHANGE_BYTES, "40");
+_Static_assert(sizeof(sources_settings_set) == SOURCES_SETTINGS_SET_BYTES, "8");
+_Static_assert(sizeof(sources_stopped) == SOURCES_STOPPED_BYTES, "8"); _Static_assert(sizeof(sources_rejected) == SOURCES_REJECTED_BYTES, "40");
+_Static_assert(sizeof(sources_text_span) == SOURCES_TEXT_SPAN_BYTES, "120");
+_Static_assert(sizeof(sources_message_ready) == SOURCES_MESSAGE_READY_BYTES, "136");
+_Static_assert(sizeof(sources_review_seen) == SOURCES_REVIEW_SEEN_BYTES, "88");
+_Static_assert(sizeof(sources_reviews_summary) == SOURCES_REVIEWS_SUMMARY_BYTES, "16");
+_Static_assert(sizeof(sources_reviews_stopped) == SOURCES_REVIEWS_STOPPED_BYTES, "8");
+_Static_assert(sizeof(sources_reviews_settings) == SOURCES_REVIEWS_SETTINGS_BYTES, "8");
+_Static_assert(sizeof(sources_reviews_page) == SOURCES_REVIEWS_PAGE_BYTES, "32");
+_Static_assert(sizeof(sources_reviews_mark) == SOURCES_REVIEWS_MARK_BYTES, "24");
+_Static_assert(sizeof(sources_hook_received) == SOURCES_HOOK_RECEIVED_BYTES, "48");
+_Static_assert(sizeof(sources_hook_account) == SOURCES_HOOK_ACCOUNT_BYTES, "40");
+_Static_assert(sizeof(sources_hook_settings) == SOURCES_HOOK_SETTINGS_BYTES, "16");
+_Static_assert(sizeof(sources_hook_seen) == SOURCES_HOOK_SEEN_BYTES, "88"); _Static_assert(sizeof(sources_hook_ended) == SOURCES_HOOK_ENDED_BYTES, "56");
+_Static_assert(sizeof(sources_submit_site) == SOURCES_SUBMIT_SITE_BYTES, "40");
+_Static_assert(sizeof(sources_submit_settings) == SOURCES_SUBMIT_SETTINGS_BYTES, "144");
+_Static_assert(sizeof(sources_submit_seen) == SOURCES_SUBMIT_SEEN_BYTES, "80");
+_Static_assert(sizeof(sources_submit_refused) == SOURCES_SUBMIT_REFUSED_BYTES, "40");
+_Static_assert(sizeof(sources_submit_answered) == SOURCES_SUBMIT_ANSWERED_BYTES, "40");
+typedef struct sources_source_enabled_set { uint8_t channel; uint8_t enabled; uint8_t reserved[6]; } sources_source_enabled_set;
 typedef struct sources_setup_viewed {
-    uint64_t conn;
-    uint8_t subject[16];
-    uint32_t person;
-    uint16_t items;
-    uint8_t action;
-    uint8_t outcome;
-    uint8_t caller;
-    uint8_t reserved[7];
+    uint64_t conn; uint8_t subject[16]; uint32_t person; uint16_t items;
+    uint8_t action; uint8_t outcome; uint8_t caller; uint8_t reserved[7];
 } sources_setup_viewed;
-
-_Static_assert(sizeof(sources_message_window) == SOURCES_MESSAGE_WINDOW_BYTES,
-               "sources.message_window is 48 bytes");
-_Static_assert(sizeof(sources_source_enabled_set) == SOURCES_SOURCE_ENABLED_SET_BYTES, "8 bytes");
-_Static_assert(sizeof(sources_setup_viewed) == SOURCES_SETUP_VIEWED_BYTES, "40 bytes");
-
-extern const ev_entry sources_poll_started_entry;
-extern const ev_entry sources_poll_ended_entry;
-extern const ev_entry sources_offset_advanced_entry;
-extern const ev_entry sources_chat_added_entry;
-extern const ev_entry sources_chat_removed_entry;
-extern const ev_entry sources_settings_set_entry;
-extern const ev_entry sources_stopped_entry;
-extern const ev_entry sources_rejected_entry;
-extern const ev_entry sources_text_span_entry;
-extern const ev_entry sources_message_ready_entry;
-extern const ev_entry sources_review_seen_entry;
-extern const ev_entry sources_reviews_summary_entry;
-extern const ev_entry sources_reviews_stopped_entry;
-extern const ev_entry sources_reviews_settings_entry;
-extern const ev_entry sources_reviews_page_entry;
-extern const ev_entry sources_reviews_mark_entry;
-extern const ev_entry sources_hook_received_entry;
-extern const ev_entry sources_hook_settings_entry;
-extern const ev_entry sources_hook_seen_entry;
-extern const ev_entry sources_hook_ended_entry;
-extern const ev_entry sources_submit_settings_entry;
-extern const ev_entry sources_submit_seen_entry;
-extern const ev_entry sources_submit_refused_entry;
-extern const ev_entry sources_submit_answered_entry;
-extern const ev_entry sources_message_window_entry;
-extern const ev_entry sources_source_enabled_set_entry;
-extern const ev_entry sources_setup_viewed_entry;
+typedef struct sources_recipient_blob {
+    uint8_t thread_key_hash[SOURCES_HASH_BYTES]; uint8_t recipient_mark_hash[SOURCES_HASH_BYTES];
+    uint8_t blob_hash[SOURCES_HASH_BYTES]; uint32_t blob_bytes; uint8_t channel; uint8_t reserved[3];
+} sources_recipient_blob;
+typedef struct sources_send_wanted {
+    uint64_t send_seq; uint8_t reply_id[16]; uint8_t thread_id[16];
+    uint8_t recipient_blob_hash[SOURCES_HASH_BYTES]; uint8_t text_hash[SOURCES_HASH_BYTES];
+    uint8_t recipient_mark_hash[SOURCES_HASH_BYTES];
+    uint32_t revision; uint32_t text_bytes; uint32_t recipient_blob_bytes; uint32_t approved_by;
+    uint8_t channel; uint8_t disclosure; uint8_t reserved[6];
+} sources_send_wanted;
+typedef struct sources_send_ended {
+    uint8_t reply_id[16]; uint8_t far_id_hash[SOURCES_HASH_BYTES]; int64_t ended_utc;
+    uint16_t http_status; uint8_t outcome; uint8_t reason; uint8_t reserved[4];
+} sources_send_ended;
+typedef struct sources_send_cancel { uint8_t reply_id[16]; uint8_t reason; uint8_t reserved[7]; } sources_send_cancel;
+_Static_assert(sizeof(sources_message_window) == SOURCES_MESSAGE_WINDOW_BYTES, "48");
+_Static_assert(sizeof(sources_source_enabled_set) == SOURCES_SOURCE_ENABLED_SET_BYTES, "8");
+_Static_assert(sizeof(sources_setup_viewed) == SOURCES_SETUP_VIEWED_BYTES, "40");
+_Static_assert(sizeof(sources_recipient_blob) == SOURCES_RECIPIENT_BLOB_BYTES, "104");
+_Static_assert(sizeof(sources_send_wanted) == SOURCES_SEND_WANTED_BYTES, "160");
+_Static_assert(sizeof(sources_send_ended) == SOURCES_SEND_ENDED_BYTES, "64"); _Static_assert(sizeof(sources_send_cancel) == SOURCES_SEND_CANCEL_BYTES, "24");
+extern const ev_entry sources_poll_started_entry, sources_poll_ended_entry, sources_offset_advanced_entry, sources_chat_added_entry;
+extern const ev_entry sources_chat_removed_entry, sources_settings_set_entry, sources_stopped_entry, sources_rejected_entry;
+extern const ev_entry sources_text_span_entry, sources_message_ready_entry, sources_review_seen_entry, sources_reviews_summary_entry;
+extern const ev_entry sources_reviews_stopped_entry, sources_reviews_settings_entry, sources_reviews_page_entry, sources_reviews_mark_entry;
+extern const ev_entry sources_hook_received_entry, sources_hook_settings_entry, sources_hook_seen_entry, sources_hook_ended_entry;
+extern const ev_entry sources_submit_settings_entry, sources_submit_seen_entry, sources_submit_refused_entry, sources_submit_answered_entry;
+extern const ev_entry sources_message_window_entry, sources_source_enabled_set_entry, sources_setup_viewed_entry;
+extern const ev_entry sources_recipient_blob_entry, sources_send_wanted_entry, sources_send_ended_entry, sources_send_cancel_entry;
 extern const declare_tool sources_submit_rows[];
 extern const declare_table sources_submit_table;
 extern const ev_catalog sources_catalog;
-
+#include "systems/inbox/sources/catalog/sources_catalog_long.h"
 #endif

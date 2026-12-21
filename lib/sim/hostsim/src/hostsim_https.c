@@ -80,8 +80,25 @@ static void hostsim_reset_copy(hostsim_wire_copy *copy) {
     copy->content_type_len = 0;
     copy->authorization_len = 0;
     copy->body_len = 0;
+    for (uint8_t index = 0; index < HTTPS_HEADERS; index++) {
+        copy->header_name_len[index] = 0;
+        copy->header_value_len[index] = 0;
+    }
+    copy->header_count = 0;
     copy->truncated = false;
     copy->recorded = true;
+}
+
+static void hostsim_record_headers(hostsim_wire_copy *copy, size_t *used, const https_wire *wire) {
+    if (wire->header_count > HTTPS_HEADERS) {
+        copy->truncated = true;
+        return;
+    }
+    copy->header_count = wire->header_count;
+    for (uint8_t index = 0; index < wire->header_count; index++) {
+        if (!hostsim_copy_slice(copy, used, wire->header_names[index], &copy->header_name_len[index])) return;
+        if (!hostsim_copy_slice(copy, used, wire->header_values[index], &copy->header_value_len[index])) return;
+    }
 }
 
 static void hostsim_record_sent(hostsim_wire_copy *copy, const https_wire *wire) {
@@ -97,7 +114,8 @@ static void hostsim_record_sent(hostsim_wire_copy *copy, const https_wire *wire)
     if (!hostsim_copy_slice(copy, &used, wire->path, &copy->path_len)) return;
     if (!hostsim_copy_slice(copy, &used, wire->content_type, &copy->content_type_len)) return;
     if (!hostsim_copy_slice(copy, &used, wire->authorization, &copy->authorization_len)) return;
-    (void)hostsim_copy_slice(copy, &used, wire->body, &copy->body_len);
+    if (!hostsim_copy_slice(copy, &used, wire->body, &copy->body_len)) return;
+    hostsim_record_headers(copy, &used, wire);
 }
 
 static https_outcome exchange(void *context, const root_asked *asked) {
@@ -160,14 +178,29 @@ static bool hostsim_take_slice(const hostsim_wire_copy *copy, size_t *offset, si
     return true;
 }
 
+static bool hostsim_take_headers(const hostsim_wire_copy *copy, size_t *offset, https_wire *wire) {
+    if (copy->header_count > HTTPS_HEADERS) return false;
+    wire->header_count = copy->header_count;
+    for (uint8_t index = 0; index < copy->header_count; index++) {
+        if (!hostsim_take_slice(copy, offset, copy->header_name_len[index], &wire->header_names[index])) return false;
+        if (!hostsim_take_slice(copy, offset, copy->header_value_len[index], &wire->header_values[index])) return false;
+    }
+    return true;
+}
+
+static bool hostsim_take_fixed(const hostsim_wire_copy *copy, size_t *offset, https_wire *wire) {
+    if (!hostsim_take_slice(copy, offset, copy->method_len, &wire->method)) return false;
+    if (!hostsim_take_slice(copy, offset, copy->host_len, &wire->host)) return false;
+    if (!hostsim_take_slice(copy, offset, copy->path_len, &wire->path)) return false;
+    if (!hostsim_take_slice(copy, offset, copy->content_type_len, &wire->content_type)) return false;
+    if (!hostsim_take_slice(copy, offset, copy->authorization_len, &wire->authorization)) return false;
+    return hostsim_take_slice(copy, offset, copy->body_len, &wire->body);
+}
+
 bool hostsim_last_wire(const hostsim_wire_copy *copy, https_wire *wire) {
     size_t offset = 0;
     if (copy == NULL || wire == NULL || !copy->recorded || copy->truncated) return false;
     memset(wire, 0, sizeof *wire);
-    if (!hostsim_take_slice(copy, &offset, copy->method_len, &wire->method)) return false;
-    if (!hostsim_take_slice(copy, &offset, copy->host_len, &wire->host)) return false;
-    if (!hostsim_take_slice(copy, &offset, copy->path_len, &wire->path)) return false;
-    if (!hostsim_take_slice(copy, &offset, copy->content_type_len, &wire->content_type)) return false;
-    if (!hostsim_take_slice(copy, &offset, copy->authorization_len, &wire->authorization)) return false;
-    return hostsim_take_slice(copy, &offset, copy->body_len, &wire->body);
+    if (!hostsim_take_fixed(copy, &offset, wire)) return false;
+    return hostsim_take_headers(copy, &offset, wire);
 }

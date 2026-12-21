@@ -16,7 +16,7 @@ static const ev_field editorial_posting_audited_fields[] = {
     {.name = "post_id", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, post_id), .count = EDITORIAL_ID_BYTES},
     {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(editorial_posting_audited, call_conn), .count = 1},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(editorial_posting_audited, person), .count = 1},
-    {.name = "action", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, action), .count = 1, .bounded = true, .low = 0, .high = 9},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, action), .count = 1, .bounded = true, .low = 0, .high = 22},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, caller), .count = 1, .bounded = true, .low = 0, .high = 3},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, outcome), .count = 1, .bounded = true, .low = 1, .high = 4},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, reason), .count = 1, .bounded = true, .low = 0, .high = 63},
@@ -46,7 +46,7 @@ static const ev_field editorial_posting_answered_fields[] = {
     {.name = "refused_count", .scalar = EV_U16, .offset = offsetof(editorial_posting_answered, refused_count), .count = 1},
     {.name = "tail_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(editorial_posting_answered, tail_bytes),
      .count = 1, .bounded = true, .low = 0, .high = 4096},
-    {.name = "action", .scalar = EV_U8, .offset = offsetof(editorial_posting_answered, action), .count = 1, .bounded = true, .low = 0, .high = 9},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(editorial_posting_answered, action), .count = 1, .bounded = true, .low = 0, .high = 22},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(editorial_posting_answered, outcome), .count = 1, .bounded = true, .low = 1, .high = 5},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_posting_answered, reason), .count = 1, .bounded = true, .low = 0, .high = 63},
     {.name = "has_blob", .scalar = EV_U8, .offset = offsetof(editorial_posting_answered, has_blob), .count = 1, .bounded = true, .low = 0, .high = 1},
@@ -102,6 +102,23 @@ const ev_entry editorial_posting_edit_blob_entry = {
     .name = "editorial.posting_edit_blob", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_posting_edit_blob), .fields = editorial_posting_edit_blob_fields,
     .field_count = sizeof editorial_posting_edit_blob_fields / sizeof editorial_posting_edit_blob_fields[0]};
+
+
+static const ev_field editorial_desk_cleared_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(editorial_desk_cleared, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "site_id", .scalar = EV_U16, .offset = offsetof(editorial_desk_cleared, site_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT16_MAX},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_desk_cleared, reason), .count = 1,
+     .bounded = true, .low = 1, .high = 11},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(editorial_desk_cleared, reserved),
+     .count = 1},
+};
+
+const ev_entry editorial_desk_cleared_entry = {
+    .name = "editorial.desk_cleared", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_desk_cleared), .fields = editorial_desk_cleared_fields,
+    .field_count = sizeof editorial_desk_cleared_fields / sizeof editorial_desk_cleared_fields[0]};
 
 static const ev_field editorial_setup_audited_fields[] = {
     {.name = "value_hash", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, value_hash), .count = EDITORIAL_HASH_BYTES},

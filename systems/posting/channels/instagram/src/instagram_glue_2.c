@@ -28,10 +28,20 @@ static void instagram_calls_thunk_started(void *state, const ev_head *head, cons
     instagram_calls_on_started(state, head, &event);
 }
 
+static void instagram_calls_thunk_carousel_item_ready(void *state, const ev_head *head,
+                                                      const unsigned char *payload) {
+    channels_carousel_item_ready event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    instagram_calls_on_carousel_item_ready(state, head, &event, tail);
+}
+
 static const ev_emit instagram_answered_emits[] = {
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
 };
 
 static const ev_handler instagram_handlers[] = {
@@ -47,6 +57,8 @@ static const ev_fold instagram_calls_folds[] = {
      .fold = instagram_calls_thunk_result},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = instagram_calls_thunk_started},
+    {.kind = CHANNELS_CAROUSEL_ITEM_READY, .least = sizeof(channels_carousel_item_ready),
+     .entry = &channels_carousel_item_ready_entry, .fold = instagram_calls_thunk_carousel_item_ready},
 };
 
 static const ev_selector instagram_selectors[] = {

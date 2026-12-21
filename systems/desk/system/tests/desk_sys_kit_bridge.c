@@ -285,8 +285,65 @@ static void desk_kit_observe_work_end(desk_sys_kit *kit, const ev_head *head, co
     }
 }
 
+typedef struct desk_kit_req_tail {
+    const unsigned char *payload;
+    uint32_t len;
+    uint32_t offset;
+} desk_kit_req_tail;
+
+typedef struct desk_kit_req_lens {
+    uint8_t names[4];
+    uint16_t values[4];
+} desk_kit_req_lens;
+
+static bool desk_kit_copy_req_names(desk_sys_kit *kit, const desk_kit_req_tail *tail,
+                                    const desk_kit_req_lens *lens, uint32_t *offset) {
+    for (size_t index = 0u; index < 4u; index++) {
+        uint32_t count = lens->names[index];
+        if (*offset > tail->len || count > tail->len - *offset || count >= 41u) return false;
+        if (count > 0u) memcpy(kit->pending_req_header_names[index], tail->payload + *offset, count);
+        kit->pending_req_header_names[index][count] = '\0';
+        *offset += count;
+    }
+    return true;
+}
+
+static bool desk_kit_copy_req_values(desk_sys_kit *kit, const desk_kit_req_tail *tail,
+                                     const desk_kit_req_lens *lens, uint32_t *offset) {
+    for (size_t index = 0u; index < 4u; index++) {
+        uint32_t count = lens->values[index];
+        if (*offset > tail->len || count > tail->len - *offset || count >= 257u) return false;
+        if (count > 0u) memcpy(kit->pending_req_header_values[index], tail->payload + *offset, count);
+        kit->pending_req_header_values[index][count] = '\0';
+        *offset += count;
+    }
+    return true;
+}
+
+static void desk_kit_req_lens_of(const outcall_request_headers *req, desk_kit_req_lens *lens) {
+    lens->names[0] = req->header_name_bytes_1;
+    lens->names[1] = req->header_name_bytes_2;
+    lens->names[2] = req->header_name_bytes_3;
+    lens->names[3] = req->header_name_bytes_4;
+    lens->values[0] = req->header_value_bytes_1;
+    lens->values[1] = req->header_value_bytes_2;
+    lens->values[2] = req->header_value_bytes_3;
+    lens->values[3] = req->header_value_bytes_4;
+}
+
+static bool desk_kit_parse_req_headers(desk_sys_kit *kit, const outcall_request_headers *req,
+                                       const desk_kit_req_tail *tail) {
+    desk_kit_req_lens lens;
+    uint32_t offset = tail->offset;
+    kit->pending_req_header_count = req->header_count <= 4u ? req->header_count : 4u;
+    desk_kit_req_lens_of(req, &lens);
+    if (!desk_kit_copy_req_names(kit, tail, &lens, &offset)) return false;
+    if (!desk_kit_copy_req_values(kit, tail, &lens, &offset)) return false;
+    return offset == tail->len;
+}
+
 static void desk_kit_observe_club_req(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
-    outcall_request req;
+    outcall_request_headers req;
     uint32_t body_off;
     if (head->len < sizeof req) return;
     memcpy(&req, payload, sizeof req);
@@ -294,12 +351,21 @@ static void desk_kit_observe_club_req(desk_sys_kit *kit, const ev_head *head, co
     kit->has_pending_req = 1u;
     kit->counts.club_req_count += 1u;
     kit->pending_req_body_len = 0u;
-    body_off = OUTCALL_REQUEST_BYTES + req.method_bytes + req.host_bytes + req.path_bytes +
+    kit->pending_req_header_count = 0u;
+    body_off = OUTCALL_REQUEST_HEADERS_BYTES + req.method_bytes + req.host_bytes + req.path_bytes +
                req.type_bytes + req.auth_bytes + req.capture_bytes;
     if (body_off <= head->len && head->len - body_off >= req.body_bytes && req.body_bytes <= DESK_KIT_REQ_BODY_MAX) {
         if (req.body_bytes > 0u) memcpy(kit->pending_req_body, payload + body_off, req.body_bytes);
         kit->pending_req_body_len = req.body_bytes;
+        desk_kit_req_tail tail = {.payload = payload, .len = head->len, .offset = body_off + req.body_bytes};
+        if (!desk_kit_parse_req_headers(kit, &req, &tail)) kit->pending_req_header_count = 0u;
     }
+}
+
+bool desk_sys_kit_req_header_is(const desk_sys_kit *kit, uint8_t index, const char *name, const char *value) {
+    if (kit == NULL || name == NULL || value == NULL || index >= kit->pending_req_header_count) return false;
+    return strcmp(kit->pending_req_header_names[index], name) == 0 &&
+           strcmp(kit->pending_req_header_values[index], value) == 0;
 }
 
 static void desk_kit_observe_content(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
@@ -326,7 +392,7 @@ static void desk_kit_observe_club_report(desk_sys_kit *kit, const ev_head *head,
 }
 
 static void desk_kit_observe_club(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
-    if (head->kind == WORK_OUTCALL_REQUEST) desk_kit_observe_club_req(kit, head, payload);
+    if (head->kind == WORK_OUTCALL_REQUEST_HEADERS) desk_kit_observe_club_req(kit, head, payload);
     else if (head->kind == WORK_CLUB_REPORT_QUEUED || head->kind == WORK_CLUB_REPORT_DONE) {
         desk_kit_observe_club_report(kit, head, payload);
     } else if (head->kind == WORK_CLUB_CLAIM_DONE) {

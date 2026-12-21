@@ -140,6 +140,36 @@ its rounds.
   With `assist.manual_ask` and `desk_blob` (5 posting actions, `assist` catalog 26 entries, `CLUB_BINDINGS` 82)
   it was written again: 787,072 bytes, 3,894 records (3,893 folded), prefix 516. `small-prev.raw` is now the file
   before it (773,464 bytes, 3,805 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the channel address entry (`channels.address`, `channels` catalog 27 entries) it was written again: 787,072 bytes
+  and the same 3,894 records (3,893 folded), and the prefix holds 516. `small-prev.raw` is now the file before it
+  (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With posting's open-alert list and the `alerts` and `waiting_all` actions (`posting_alerts`, `CLUB_BINDINGS` 80)
+  it was written again: 792,240 bytes, 3,928 records (3,927 folded), prefix 516. `small-prev.raw` is now the file
+  before it (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the channel `status` action (posting channels tools 4, front actions 199) it was written again: 794,880 bytes,
+  3,945 records (3,944 folded), prefix 517. `small-prev.raw` is now the file before it (792,240 bytes, 3,928 records),
+  which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the desk-stop alert and `clear` action (posting editorial tools 22, front actions 200) it was written again:
+  797,936 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (794,880 bytes,
+  3,945 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the weekly batch rules (`editorial.rule_week_batch_set` and `editorial.week_batch_released`, editorial catalog
+  61 to 63 entries) it was written again: 798,032 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw`
+  is now the file before it (797,936 bytes, 3,966 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
+  With the Instagram carousel and publishing limit (`channels` catalog 27 to 30 entries) it was written again:
+  798,032 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (798,032 bytes,
+  3,966 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With live-post follow (`pub_follow`, `posting.editorial` catalog 63 to 66 entries) it was written again:
+  798,032 bytes and the same 3,966 records (3,965 folded), and the prefix holds 517. `small-prev.raw` is now the
+  file before it (798,032 bytes, 3,966 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the Viber header pair (`outcall.request_headers`, `outcall.answered_headers`, channels catalog 30 to 32
+  entries) it was written again: 798,040 bytes and the same 3,966 records (3,965 folded), prefix 517.
+  `small-prev.raw` is now the file before it (798,032 bytes, 3,966 records), which this build folds `EVREPLAY_SAME`
+  and refolds `EVHOST_OK`.
+  With Instagram stories (`editorial.route_story_set`, `channels.story_refused`, editorial catalog 66 to 67
+  entries, channels catalog 32 to 33 entries) it was written again: 798,120 bytes and the same 3,966 records
+  (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (798,040 bytes, 3,966 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

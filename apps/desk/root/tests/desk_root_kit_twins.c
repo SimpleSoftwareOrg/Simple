@@ -137,18 +137,35 @@ const qmp_port_ops desk_kit_qmp_ops = {
     .close = desk_kit_qmp_close,
 };
 
+static void desk_kit_store_header_part(core_str_t part, char *dst, size_t cap) {
+    size_t len = part.ptr == NULL ? 0u : (part.len < cap ? part.len : cap - 1u);
+    if (len > 0u) memcpy(dst, part.ptr, len);
+    dst[len] = '\0';
+}
+
+static void desk_kit_store_headers(desk_kit_club_req *rec, const https_wire *wire) {
+    rec->header_count = wire->header_count <= 4u ? wire->header_count : 4u;
+    for (uint8_t index = 0u; index < 4u; index++) {
+        if (index < rec->header_count) {
+            desk_kit_store_header_part(wire->header_names[index], rec->header_names[index], DESK_KIT_HEADER_NAME_MAX + 1u);
+            desk_kit_store_header_part(wire->header_values[index], rec->header_values[index], DESK_KIT_HEADER_VALUE_MAX + 1u);
+        }
+    }
+}
+
 static void desk_kit_record_req(desk_root_kit *kit, const https_wire *wire) {
     const run_state *run;
     if (kit->club_req_count >= DESK_KIT_CLUB_REQS_MAX) return;
     desk_kit_club_req *rec = &kit->club_reqs[kit->club_req_count];
     run = desk_app_selector_state(&kit->app, kit->app.sel_run, NULL);
+    memset(rec, 0, sizeof *rec);
     rec->body_len = desk_kit_u32_of(wire->body.len, DESK_KIT_CLUB_BODY_MAX);
     rec->auth_len = desk_kit_u32_of(wire->authorization.len, DESK_KIT_CLUB_AUTH_MAX);
     rec->run_active = run != NULL && run_is_active(run) ? 1u : 0u;
     rec->active_site_id = run != NULL && run_is_active(run) ? run->active_site_id : 0u;
-    rec->req_pad = 0u;
     if (rec->body_len > 0u) memcpy(rec->body, wire->body.ptr, rec->body_len);
     if (rec->auth_len > 0u) memcpy(rec->auth, wire->authorization.ptr, rec->auth_len);
+    desk_kit_store_headers(rec, wire);
 }
 
 static desk_kit_club_reply desk_kit_pop_reply(desk_root_kit *kit, uint32_t *out_len) {

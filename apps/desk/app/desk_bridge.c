@@ -363,11 +363,14 @@ static void desk_app_after_deliver(desk_app *app, const evhost_delivery *deliver
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);
 }
 
+static bool desk_app_is_claim_request(uint16_t kind) {
+    return kind == WORK_OUTCALL_REQUEST || kind == WORK_OUTCALL_REQUEST_HEADERS;
+}
+
 bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
     desk_app *app = context;
     if (app == NULL || delivery == NULL) return false;
-    if (!delivery->again && delivery->system == DESK_APP_SYSTEM &&
-        delivery->head.kind == WORK_OUTCALL_REQUEST) {
+    if (!delivery->again && delivery->system == DESK_APP_SYSTEM && desk_app_is_claim_request(delivery->head.kind)) {
         desk_app_clear_before_claim(app);
     }
     if (!drvloop_deliver(&app->loop, delivery)) return false;

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/io/posix_net/posix_net.h"
@@ -19,7 +20,10 @@ enum {
     HTTPSX_HOST_MAX = 253,
     HTTPSX_PRODUCT_MAX = 128,
     HTTPSX_PORT = 443,
-    HTTPSX_RETRY_AFTER_MAX_S = 86400
+    HTTPSX_RETRY_AFTER_MAX_S = 86400,
+    HTTPSX_HEADERS = 4,
+    HTTPSX_HEADER_NAME_MAX = 40,
+    HTTPSX_HEADER_VALUE_MAX = 128
 };
 
 typedef enum {
@@ -41,11 +45,31 @@ typedef struct httpsx_request_t {
     core_str_t body;
 } httpsx_request_t;
 
+typedef struct httpsx_header_t {
+    core_str_t name;
+    core_str_t value;
+} httpsx_header_t;
+
+typedef struct httpsx_extra_t {
+    httpsx_header_t headers[HTTPSX_HEADERS];
+    uint8_t count;
+    uint8_t reserved[7];
+} httpsx_extra_t;
+
 typedef struct httpsx_response_t {
     uint16_t status;
     size_t body_len;
     uint32_t retry_after_s;
 } httpsx_response_t;
+
+typedef struct httpsx_call_t {
+    const httpsx_request_t *request;
+    const httpsx_extra_t *extra;
+    uint64_t deadline_ms;
+    char *body;
+    size_t cap;
+    httpsx_response_t *response;
+} httpsx_call_t;
 
 typedef struct httpsx_config_t {
     const pnet_sys_t *net;
@@ -73,5 +97,7 @@ bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg);
 
 httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t deadline_ms, char *body, size_t cap,
                             httpsx_response_t *rs);
+httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call);
+bool httpsx_request_build(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
 bool httpsx_connect_began(httpsx_t *client);
 #endif

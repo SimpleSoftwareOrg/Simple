@@ -1,0 +1,194 @@
+#include <string.h>
+
+#include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
+
+static void telegram_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
+                                     uint8_t outcome, uint8_t reason) {
+    sources_send_ended ended = {.outcome = outcome, .reason = reason};
+    memcpy(ended.reply_id, reply_id, 16U);
+    (void)telegram_send_emit_send_ended(out, &ended);
+}
+
+static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
+                                         const telegram_send_item *item, uint32_t from_s) {
+    telegram_send_arg arg;
+    outcall_want want;
+    clock_wake wake = {.after_s = 1U, .from_s = from_s};
+    memset(&arg, 0, sizeof arg);
+    arg.send_seq = item->send_seq;
+    memcpy(arg.reply_id, item->reply_id, 16U);
+    memset(&want, 0, sizeof want);
+    want.call = telegram_send_next_call(last_call);
+    want.service = SOURCES_SERVICE_TELEGRAM_SEND;
+    want.operation = SOURCES_OP_SEND_MESSAGE;
+    want.budget_ms = TELEGRAM_SEND_BUDGET_MS;
+    want.attempts_max = 1U;
+    memcpy(want.arg, &arg, sizeof arg);
+    if (!telegram_send_emit_want(out, &want)) return false;
+    return telegram_send_emit_wake(out, &wake);
+}
+
+void telegram_send_on_send_wanted(const ev_view *view, const ev_head *head,
+                                  const sources_send_wanted *event, ev_out *out) {
+    const telegram_send_book *book = telegram_send_read_book(view);
+    telegram_send_item staged;
+    (void)head;
+    if (book == NULL || event == NULL || out == NULL) return;
+    if (event->channel != SOURCES_CHANNEL_TELEGRAM) return;
+    if (telegram_send_find_slot_reply(book, event->reply_id) != TELEGRAM_SEND_NO_SLOT) return;
+    if (telegram_send_find_free_slot(book) == TELEGRAM_SEND_NO_SLOT) {
+        telegram_send_emit_ended(out, event->reply_id, SOURCES_SEND_OUTCOME_FAILED, SOURCES_SEND_FAIL_NOT_SENT);
+        return;
+    }
+    if (telegram_send_has_active(book)) return;
+    memset(&staged, 0, sizeof staged);
+    staged.send_seq = event->send_seq;
+    memcpy(staged.reply_id, event->reply_id, 16U);
+    (void)telegram_send_emit_item_want(out, book->last_call, &staged, 0U);
+}
+
+void telegram_send_on_send_cancel(const ev_view *view, const ev_head *head,
+                                  const sources_send_cancel *event, ev_out *out) {
+    const telegram_send_book *book = telegram_send_read_book(view);
+    uint32_t slot;
+    uint8_t state;
+    (void)head;
+    if (book == NULL || event == NULL || out == NULL) return;
+    if (!telegram_send_all_zero(event->reserved, sizeof event->reserved)) return;
+    slot = telegram_send_find_slot_reply(book, event->reply_id);
+    if (slot == TELEGRAM_SEND_NO_SLOT) return;
+    state = book->items[slot].state;
+    if (state == TELEGRAM_SEND_SLOT_QUEUED || state == TELEGRAM_SEND_SLOT_RETRY_WAIT) {
+        telegram_send_emit_ended(out, event->reply_id, SOURCES_SEND_OUTCOME_FAILED, SOURCES_SEND_FAIL_NOT_SENT);
+    }
+}
+
+static uint32_t telegram_send_left_now(const telegram_send_book *book, const telegram_send_item *item,
+                                       const clock_tick *event) {
+    uint32_t delta = 0U;
+    if (book->tick_seen == 0U) return item->left_s;
+    if (event->at_s >= book->last_tick_s) delta = event->at_s - book->last_tick_s;
+    return delta >= item->left_s ? 0U : item->left_s - delta;
+}
+
+static uint32_t telegram_send_pick_ready(const telegram_send_book *book, const clock_tick *event,
+                                         uint32_t *out_min_wait) {
+    uint32_t min_wait = UINT32_MAX;
+    for (uint32_t index = 0U; index < TELEGRAM_SEND_QUEUE_CAP; index++) {
+        const telegram_send_item *item = &book->items[index];
+        uint32_t wait;
+        if (item->state == TELEGRAM_SEND_SLOT_QUEUED) return index;
+        if (item->state != TELEGRAM_SEND_SLOT_RETRY_WAIT) continue;
+        wait = telegram_send_left_now(book, item, event);
+        if (wait == 0U) return index;
+        if (wait < min_wait) min_wait = wait;
+    }
+    *out_min_wait = min_wait;
+    return TELEGRAM_SEND_NO_SLOT;
+}
+
+void telegram_send_on_clock_tick(const ev_view *view, const ev_head *head,
+                                 const clock_tick *event, ev_out *out) {
+    const telegram_send_book *book = telegram_send_read_book(view);
+    uint32_t min_wait = UINT32_MAX;
+    uint32_t ready_slot;
+    (void)head;
+    if (book == NULL || event == NULL || out == NULL || telegram_send_has_active(book)) return;
+    ready_slot = telegram_send_pick_ready(book, event, &min_wait);
+    if (ready_slot != TELEGRAM_SEND_NO_SLOT) {
+        (void)telegram_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
+        return;
+    }
+    if (min_wait != UINT32_MAX) {
+        clock_wake wake = {.after_s = min_wait, .from_s = event->at_s};
+        (void)telegram_send_emit_wake(out, &wake);
+    }
+}
+
+static void telegram_send_fill_unknown(sources_send_ended *ended, const outcall_done *event,
+                                       const telegram_send_done_arg *done_arg) {
+    ended->outcome = SOURCES_SEND_OUTCOME_UNKNOWN;
+    if (event->outcome == OUTCALL_OUTCOME_LOST) {
+        ended->reason = SOURCES_SEND_UNK_LOST;
+    } else if (done_arg->unk_reason >= SOURCES_SEND_UNK_RESTART &&
+               done_arg->unk_reason <= SOURCES_SEND_UNK_LEASE) {
+        ended->reason = done_arg->unk_reason;
+    } else {
+        ended->reason = SOURCES_SEND_UNK_BAD_ANSWER;
+    }
+}
+
+static void telegram_send_classify_end(sources_send_ended *ended, const outcall_done *event,
+                                       const telegram_send_done_arg *done_arg) {
+    if (event->outcome == OUTCALL_OUTCOME_OK && done_arg->has_far_id != 0U &&
+        !telegram_send_all_zero(done_arg->far_id_hash, SOURCES_HASH_BYTES)) {
+        memcpy(ended->far_id_hash, done_arg->far_id_hash, SOURCES_HASH_BYTES);
+        ended->outcome = SOURCES_SEND_OUTCOME_SENT;
+    } else if (done_arg->fail_reason >= SOURCES_SEND_FAIL_REFUSED &&
+               done_arg->fail_reason <= SOURCES_SEND_FAIL_NOT_SENT) {
+        ended->outcome = SOURCES_SEND_OUTCOME_FAILED;
+        ended->reason = done_arg->fail_reason;
+    } else if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0U) {
+        ended->outcome = SOURCES_SEND_OUTCOME_FAILED;
+        ended->reason = SOURCES_SEND_FAIL_NOT_SENT;
+    } else {
+        telegram_send_fill_unknown(ended, event, done_arg);
+    }
+}
+
+static void telegram_send_finish_done(ev_out *out, const telegram_send_item *item,
+                                      const outcall_done *event, int64_t now_utc) {
+    telegram_send_done_arg done_arg;
+    sources_send_ended ended = {.ended_utc = now_utc};
+    memcpy(&done_arg, event->done_arg, sizeof done_arg);
+    memcpy(ended.reply_id, item->reply_id, 16U);
+    ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
+    telegram_send_classify_end(&ended, event, &done_arg);
+    (void)telegram_send_emit_send_ended(out, &ended);
+}
+
+static bool telegram_send_other_waiting(const telegram_send_book *book, uint32_t skip_slot) {
+    for (uint32_t index = 0U; index < TELEGRAM_SEND_QUEUE_CAP; index++) {
+        uint8_t state = book->items[index].state;
+        if (index == skip_slot) continue;
+        if (state == TELEGRAM_SEND_SLOT_QUEUED || state == TELEGRAM_SEND_SLOT_RETRY_WAIT) return true;
+    }
+    return false;
+}
+
+static bool telegram_send_should_retry(const outcall_done *event, const telegram_send_item *item) {
+    if (event->outcome != OUTCALL_OUTCOME_LIMITED || event->retry_after_s == 0U) return false;
+    return item->attempts < TELEGRAM_SEND_MAX_ATTEMPTS;
+}
+
+void telegram_send_on_outcall_done(const ev_view *view, const ev_head *head,
+                                   const outcall_done *event, ev_out *out) {
+    const telegram_send_book *book = telegram_send_read_book(view);
+    uint32_t slot;
+    clock_wake wake = {.after_s = 1U};
+    if (book == NULL || head == NULL || event == NULL || out == NULL) return;
+    if (event->service != SOURCES_SERVICE_TELEGRAM_SEND) return;
+    slot = telegram_send_find_slot_call(book, event->call);
+    if (slot == TELEGRAM_SEND_NO_SLOT) return;
+    wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
+    if (telegram_send_should_retry(event, &book->items[slot])) {
+        wake.after_s = telegram_send_clamp_retry(event->retry_after_s, 0U);
+        (void)telegram_send_emit_wake(out, &wake);
+        return;
+    }
+    telegram_send_finish_done(out, &book->items[slot], event, telegram_send_time_seconds(head->time_us));
+    if (telegram_send_other_waiting(book, slot)) (void)telegram_send_emit_wake(out, &wake);
+}
+
+void telegram_send_on_started(const ev_view *view, const ev_head *head,
+                              const ev_started *event, ev_out *out) {
+    const telegram_send_book *book = telegram_send_read_book(view);
+    (void)head;
+    (void)event;
+    if (book == NULL || out == NULL) return;
+    for (uint32_t index = 0U; index < TELEGRAM_SEND_QUEUE_CAP; index++) {
+        if (book->items[index].state == TELEGRAM_SEND_SLOT_EMPTY) continue;
+        telegram_send_emit_ended(out, book->items[index].reply_id, SOURCES_SEND_OUTCOME_UNKNOWN,
+                                 SOURCES_SEND_UNK_RESTART);
+    }
+}

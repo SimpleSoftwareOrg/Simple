@@ -50,6 +50,7 @@ c_library(
         "src/reviews_in_parse.c",
         "src/reviews_in_parse_emit.c",
         "src/reviews_in_parse_item.c",
+        "src/reviews_in_parse_root.c",
     ],
     headers = [
         "reviews_in.h",
@@ -60,6 +61,7 @@ c_library(
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/pct:pct",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     exported_deps = [":core"],
     visibility = ["PUBLIC"],

@@ -168,6 +168,91 @@ static void t_parse_module_check_uses_approved_caption_target(ctest_t *test) {
     CHECK_EQ_U64(test, run_ig_check(test, match_body, 0u), 3);
 }
 
+static void t_instagram_module_check_permalink_emits_address(ctest_t *test) {
+    static const char body[] =
+        "{\"data\":[{\"id\":\"med_9\",\"caption\":\"Concert tonight\","
+        "\"timestamp\":\"2026-01-31T20:05:00+0000\",\"permalink\":\"https://example.invalid/p/9\"}]}";
+    outcall_go go_ev = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH, NULL);
+    ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 40, 1769889600);
+    outcall_answered ans = bench_make_answered(40, 200, INSTAGRAM_DRIVER_ANSWERED, 1);
+    ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 41, 1769889601);
+    channels_address address;
+    outcall_result res;
+    memset(&state, 0, sizeof state);
+    bench_host_fold(&instagram_2_module, &state, &go_head, &go_ev);
+    bench_init_view(&view, bench_fake_image_url, "Concert tonight");
+    bench_load_pc(&pc_state, &view);
+    memset(&host, 0, sizeof host);
+    host.content = &pc_state; host.calls = &state.calls; host.tail = core_str_from_cstr(body);
+    ans.body_bytes = (uint32_t)host.tail.len; ans_head.len = sizeof ans;
+    CHECK(test, bench_host_run_handler(&host, &instagram_2_module, &ans_head, &ans));
+    CHECK_EQ_U64(test, host.count, 2); CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_ADDRESS);
+    memcpy(&address, host.items[0].bytes, sizeof address);
+    CHECK_EQ_U64(test, address.pub_id[0], 0xAAu); CHECK_EQ_U64(test, address.channel, 5);
+    CHECK_EQ_U64(test, address.url_bytes, 27);
+    CHECK(test, ig_bench_contains(host.items[0].bytes + sizeof address, address.url_bytes,
+                                  "https://example.invalid/p/9"));
+    CHECK_EQ_U64(test, host.items[1].kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&res, host.items[1].bytes, sizeof res); CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_OK);
+}
+
+static void t_instagram_module_check_drops_permalink_with_token(ctest_t *test) {
+    static const char body[] =
+        "{\"data\":[{\"id\":\"med_9\",\"caption\":\"Concert tonight\","
+        "\"timestamp\":\"2026-01-31T20:05:00+0000\","
+        "\"permalink\":\"https://example.invalid/p/9?access_token=abc\"}]}";
+    outcall_go go_ev = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH, NULL);
+    ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 50, 1769889600);
+    outcall_answered ans = bench_make_answered(50, 200, INSTAGRAM_DRIVER_ANSWERED, 1);
+    ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 51, 1769889601);
+    outcall_result res;
+    memset(&state, 0, sizeof state);
+    bench_host_fold(&instagram_2_module, &state, &go_head, &go_ev);
+    bench_init_view(&view, bench_fake_image_url, "Concert tonight");
+    bench_load_pc(&pc_state, &view);
+    memset(&host, 0, sizeof host);
+    host.content = &pc_state;
+    host.calls = &state.calls;
+    host.tail = core_str_from_cstr(body);
+    ans.body_bytes = (uint32_t)host.tail.len;
+    ans_head.len = sizeof ans;
+    CHECK(test, bench_host_run_handler(&host, &instagram_2_module, &ans_head, &ans));
+    CHECK_EQ_U64(test, host.count, 1);
+    CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&res, host.items[0].bytes, sizeof res);
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_OK);
+}
+
+static void ig_story_refusal_no_request(ctest_t *test, uint8_t images, uint32_t expected_code) {
+    outcall_go send_ev = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
+    ev_head head = bench_make_head(CHANNELS_OUTCALL_GO, 6, 1769889600);
+    outcall_result res;
+    channels_done_arg done;
+    head.len = sizeof send_ev;
+    if (images == 0u) bench_init_view(&view, NULL, "Story text");
+    else if (images == 1u) bench_init_view(&view, bench_fake_image_url, "Story text");
+    else bench_init_carousel_view(&view, "Story text");
+    view.story = 1u;
+    if (images == 2u) view.image_count = 2u;
+    bench_load_pc(&pc_state, &view);
+    pc_state.channel_story[view.channel - 1u] = 2u;
+    memset(&host, 0, sizeof host);
+    host.content = &pc_state;
+    CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &send_ev));
+    CHECK_EQ_U64(test, host.count, 1);
+    CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&res, host.items[0].bytes, sizeof res);
+    memcpy(&done, res.done_arg, sizeof done);
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, expected_code);
+}
+
+static void t_story_refused_locally_before_request(ctest_t *test) {
+    ig_story_refusal_no_request(test, 0u, 5u);
+    ig_story_refusal_no_request(test, 2u, 6u);
+}
+
 CTEST_SUITE("instagram_module",
             {"request_module_emits_request_and_refuses_edit", t_request_module_emits_request_and_refuses_edit},
             {"parse_module_emits_refusal_text_before_result", t_parse_module_emits_refusal_text_before_result},
@@ -176,4 +261,9 @@ CTEST_SUITE("instagram_module",
             {"parse_module_reads_blob_and_clears_on_start", t_parse_module_reads_blob_and_clears_on_start},
             {"short_scratch_refuses_cleanly", t_short_scratch_refuses_cleanly},
             {"parse_module_check_uses_approved_caption_target",
-             t_parse_module_check_uses_approved_caption_target})
+             t_parse_module_check_uses_approved_caption_target},
+            {"parse_module_check_permalink_emits_address_before_result",
+             t_instagram_module_check_permalink_emits_address},
+            {"parse_module_check_drops_permalink_with_token_query",
+             t_instagram_module_check_drops_permalink_with_token},
+            {"story_refused_locally_before_request", t_story_refused_locally_before_request})

@@ -10,6 +10,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
 
 enum {
     POSTING_ASK_APPROVERS_CAP = 64,
@@ -69,6 +70,9 @@ typedef struct posting_ask_scratch {
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
     char note_buf[EDITORIAL_NOTE_MAX];
+    char desk_work[POSTING_DESK_JSON_TEXT_MAX];
+    posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];
+    posting_desk_json_result desk_result;
 } posting_ask_scratch;
 
 _Static_assert(sizeof(posting_ask_approver) == 8, "posting_ask_approver is 8 bytes");

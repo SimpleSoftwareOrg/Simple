@@ -23,11 +23,11 @@ static const char flow_lost_body[] =
 static bool club_calls_flow_start_go(club_calls_bench *bench, uint16_t operation, uint32_t call, uint64_t *go_seq) {
     outcall_go go_ev = {.starts = 1u, .call = call, .service = 1u, .operation = operation, .budget_ms = 5000u,
                         .attempt = 1u};
-    outcall_request req;
+    outcall_request_headers req;
     const unsigned char *ptr = NULL;
     ev_head head;
     if (!club_calls_bench_step(bench, WORK_OUTCALL_GO, &go_ev, sizeof go_ev)) return false;
-    if (!club_calls_bench_find_out(bench, WORK_OUTCALL_REQUEST, &head, &ptr) || ptr == NULL) return false;
+    if (!club_calls_bench_find_out(bench, WORK_OUTCALL_REQUEST_HEADERS, &head, &ptr) || ptr == NULL) return false;
     memcpy(&req, ptr, sizeof req);
     *go_seq = req.go_seq;
     return true;

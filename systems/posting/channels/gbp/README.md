@@ -79,6 +79,13 @@ mismatch, and `CHECK_UNSURE` when approved content or title is missing.
 copied whole; otherwise the `<post-id>` after `/localPosts/` is copied if it fits. If neither fits, `SEND`/`EDIT`
 emit `BAD_ANSWER` instead of `OK` with a truncated id.
 
+## Address recording
+
+On a successful `SEND`, `EDIT` or `CHECK` answer whose `searchUrl` passes `channels_address_valid`, `gbp_module` emits
+`channels.address` (24 B fixed plus the URL tail) directly before `outcall.result`. A missing, non-`https://`,
+credential-bearing, token-query or over-512-byte `searchUrl` is dropped and no address event is emitted; the answer
+still classifies normally, so the post can be live with an empty address.
+
 ## Assumed, to check against the live service
 
 - `mediaFormat` is `"PHOTO"` and `callToAction.actionType` is `"LEARN_MORE"`.

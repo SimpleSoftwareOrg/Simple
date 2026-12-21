@@ -23,8 +23,8 @@ static const ev_bind club_calls_bench_binds[] = {
     {3, WORK_OUTCALL_GO},
     {4, WORK_OUTCALL_RESULT},
     {5, WORK_OUTCALL_DONE},
-    {6, WORK_OUTCALL_REQUEST},
-    {7, WORK_OUTCALL_ANSWERED},
+    {6, WORK_OUTCALL_REQUEST_HEADERS},
+    {7, WORK_OUTCALL_ANSWERED_HEADERS},
     {8, CLUB_BENCH_FOREIGN_UNLOCKED},
     {9, CLUB_BENCH_FOREIGN_MONITOR_UP},
     {10, CLUB_BENCH_FOREIGN_MONITOR_DOWN},
@@ -42,7 +42,7 @@ static const ev_kind_ref club_calls_bench_inputs[] = {
     {WORK_OUTCALL_GO, &outcall_go_entry},
     {WORK_OUTCALL_RESULT, &outcall_result_entry},
     {WORK_OUTCALL_DONE, &outcall_done_entry},
-    {WORK_OUTCALL_ANSWERED, &outcall_answered_entry},
+    {WORK_OUTCALL_ANSWERED_HEADERS, &outcall_answered_headers_entry},
     {WORK_RUN_STARTED, &work_run_started_entry},
     {WORK_GATE_OPENED, &work_gate_opened_entry},
     {WORK_READBACK_STARTED, &work_readback_started_entry},
@@ -152,19 +152,19 @@ bool club_calls_bench_restart(club_calls_bench *bench, uint64_t starts) {
 bool club_calls_bench_answer(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body) {
     size_t raw_len = strlen(body);
     uint32_t body_len = 0u;
-    outcall_answered event = {.go_seq = go_seq, .status = status, .outcome = OUTCALL_OUTCOME_OK, .exchanged = 1u};
+    outcall_answered_headers event = {.go_seq = go_seq, .status = status, .outcome = OUTCALL_OUTCOME_OK, .exchanged = 1u};
     if (raw_len > CLUB_BENCH_BLOB_MAX) return false;
     memcpy(&body_len, &raw_len, sizeof body_len);
     event.body_bytes = body_len;
     memcpy(bench->work_buf, &event, sizeof event);
     if (body_len > 0u) memcpy(bench->work_buf + sizeof event, body, body_len);
-    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED, bench->work_buf, OUTCALL_ANSWERED_BYTES + body_len);
+    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED_HEADERS, bench->work_buf, OUTCALL_ANSWERED_HEADERS_BYTES + body_len);
 }
 
 bool club_calls_bench_answer_blob(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body) {
     size_t raw_len = strlen(body);
     uint32_t body_len = 0u;
-    outcall_answered event = {.go_seq = go_seq, .status = status, .outcome = OUTCALL_OUTCOME_OK,
+    outcall_answered_headers event = {.go_seq = go_seq, .status = status, .outcome = OUTCALL_OUTCOME_OK,
                               .in_blob = 1u, .exchanged = 1u};
     if (raw_len > CLUB_BENCH_BLOB_MAX || !sha256_of(body, raw_len, event.blob_hash)) return false;
     memcpy(&body_len, &raw_len, sizeof body_len);
@@ -172,12 +172,12 @@ bool club_calls_bench_answer_blob(club_calls_bench *bench, uint64_t go_seq, uint
     memcpy(bench->blob.data, body, body_len);
     bench->blob.bytes = body_len;
     bench->blob.present = 1u;
-    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED, &event, sizeof event);
+    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED_HEADERS, &event, sizeof event);
 }
 
 bool club_calls_bench_answer_outcome(club_calls_bench *bench, uint64_t go_seq, uint8_t outcome, uint16_t status) {
-    outcall_answered event = {.go_seq = go_seq, .status = status, .outcome = outcome, .exchanged = 0u};
-    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED, &event, sizeof event);
+    outcall_answered_headers event = {.go_seq = go_seq, .status = status, .outcome = outcome, .exchanged = 0u};
+    return club_calls_bench_step(bench, WORK_OUTCALL_ANSWERED_HEADERS, &event, sizeof event);
 }
 
 const club_calls_state *club_calls_bench_state(const club_calls_bench *bench) {

@@ -7,6 +7,7 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 
 typedef struct schedule_slot_scan {
     int64_t earliest_utc;
@@ -52,6 +53,9 @@ void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_
 void schedule_state_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
 const schedule_state *schedule_read_schedule(const ev_view *view);
+const posts_state *schedule_read_posts(const ev_view *view);
+const rules_state *schedule_read_rules(const ev_view *view);
+const week_batch_state *schedule_read_week_batch(const ev_view *view);
 bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
 bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);

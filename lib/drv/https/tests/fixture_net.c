@@ -15,6 +15,8 @@ typedef struct wire_copy {
     char type[FX_WIRE_BYTES];
     char authorization[2 * CRED_AUTHORIZATION_MAX];
     char body[HTTPS_BLOB_BODY_MAX];
+    char header_names[HTTPS_HEADERS][OUTCALL_HEADER_NAME_MAX];
+    char header_values[HTTPS_HEADERS][OUTCALL_HEADER_VALUE_MAX];
 } wire_copy;
 
 static wire_copy copied;
@@ -40,6 +42,11 @@ static void see(const https_exchange *exchange) {
     fx_wire.type = keep(copied.type, sizeof copied.type, wire->content_type);
     fx_wire.authorization = keep(copied.authorization, sizeof copied.authorization, wire->authorization);
     fx_wire.body = keep(copied.body, sizeof copied.body, wire->body);
+    fx_wire.header_count = wire->header_count <= HTTPS_HEADERS ? wire->header_count : HTTPS_HEADERS;
+    for (uint8_t index = 0; index < fx_wire.header_count; index++) {
+        fx_wire.header_names[index] = keep(copied.header_names[index], sizeof copied.header_names[index], wire->header_names[index]);
+        fx_wire.header_values[index] = keep(copied.header_values[index], sizeof copied.header_values[index], wire->header_values[index]);
+    }
 }
 
 static https_outcome scripted(void *context, const https_exchange *exchange, https_reply *reply) {

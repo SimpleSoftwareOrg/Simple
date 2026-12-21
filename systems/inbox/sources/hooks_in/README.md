@@ -46,11 +46,17 @@ Each entry requires `id` (account id), `time` (seconds, or milliseconds if `>= 1
   optional `parent_id`, `post_id`, or `media.id`, optional `created_time`, and optional `verb`
   (`"add"`, `"edited"`, or `"remove"`, defaulting to `"add"`).
 
-Each accepted item emits four events in order:
+Each accepted item emits four events in order, plus a fifth for a lawful Page comment:
 1. `sources.message_ready` (136 B, matching `mail.receive_message` byte for byte)
 2. `sources.message_window` (48 B, matching `mail.receive_window` byte for byte, carrying `window_closes_utc`)
 3. `sources.text_span` (120 B, `in_blob = 1`, raw escaped byte range in `blob_hash`)
 4. `sources.hook_seen` (88 B, carrying `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited`)
+5. `sources.recipient_blob_long` (104 B) for a Page comment with a lawful comment id: `thread_key_hash`,
+   `recipient_mark_hash = sender_hash`, `blob_hash = SHA-256(comment id)`, `blob_bytes` `1..128`, `channel = 4`.
+
+The comment id is never in an event. The application ingest edge stores the decoded comment id bytes in
+`lib/drv/blobs` under that hash. An unlawful comment id (not a path segment of `1..128` bytes of letters, digits,
+`-`, `.`, `_`, `~`, or `.` or `..`) gets no recipient blob. Page messages and Instagram comments also get none.
 
 Every `sources.hook_received` ends with one `sources.hook_ended` carrying per-body counts for `accepted`,
 `no_text`, `malformed`, `wrong_account`, `echo`, `own_sender`, `removed`, `duplicate`, and `cut`.

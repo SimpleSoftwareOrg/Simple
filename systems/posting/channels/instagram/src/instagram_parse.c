@@ -48,7 +48,7 @@ static void on_simple_string(simple_walk *walk, const jpull_tok_t *tok) {
             walk->dest->malformed = true;
             return;
         }
-        walk->dest->id_bytes = instagram_to_u8(tok->text.len);
+        walk->dest->id_bytes = posting_media_to_u8(tok->text.len);
         memcpy(walk->dest->remote_id, tok->text.ptr, tok->text.len);
     } else if (walk->expect == SIMPLE_EXPECT_STATUS) {
         instagram_container_state state = tok->overlong ? INSTAGRAM_STATUS_UNKNOWN : state_from_text(tok->text);
@@ -205,6 +205,7 @@ static void handle_publish_ok(const instagram_parse_input *input, instagram_pars
     }
     done->remote_id_bytes = parsed.id_bytes;
     memcpy(done->remote_id, parsed.remote_id, parsed.id_bytes);
+    if (input->record->operation == CHANNELS_OP_SEND) done->expires_in_s = input->media_count;
     outcome->result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(outcome->result.done_arg, done, sizeof *done);
 }
@@ -240,6 +241,7 @@ static void handle_check_status_ok(const instagram_parse_input *input, instagram
                                    instagram_parse_outcome *outcome, channels_done_arg *done) {
     instagram_status_verdict parsed;
     instagram_graph_error err;
+    done->expires_in_s = input->media_count <= INSTAGRAM_CAROUSEL_MAX ? input->media_count : 0;
     if (!instagram_parse_status_body(input->body, work, &parsed)) {
         if (parsed.has_error && instagram_parse_graph_error(input->body, work, &err) && err.has_error) {
             instagram_classify_graph_error(input->record, &err, input->event->status, outcome);
@@ -279,10 +281,31 @@ static void handle_check_list_ok(const instagram_parse_input *input, instagram_p
     memcpy(outcome->result.done_arg, done, sizeof *done);
 }
 
+static void handle_quota_ok(const instagram_parse_input *input, instagram_parse_work *work,
+                            instagram_parse_outcome *outcome, channels_done_arg *done) {
+    posting_media_quota_verdict parsed;
+    instagram_graph_error err;
+    if (!posting_media_parse_quota(input->body, work->tok_room, sizeof work->tok_room, &parsed)) {
+        if (parsed.malformed && instagram_parse_graph_error(input->body, work, &err) && err.has_error) {
+            instagram_classify_graph_error(input->record, &err, input->event->status, outcome);
+            return;
+        }
+        outcome->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER;
+        memcpy(outcome->result.done_arg, done, sizeof *done);
+        return;
+    }
+    done->expires_in_s = parsed.total;
+    done->error_code = parsed.used;
+    outcome->result.outcome = OUTCALL_OUTCOME_OK;
+    memcpy(outcome->result.done_arg, done, sizeof *done);
+}
+
 static void dispatch_answered(const instagram_parse_input *input, instagram_parse_work *work,
                               instagram_parse_outcome *outcome, channels_done_arg *done) {
     if (input->event->status < INSTAGRAM_HTTP_OK_MIN || input->event->status > INSTAGRAM_HTTP_OK_MAX) {
         handle_non_ok_http(input, work, outcome, done);
+    } else if (input->record->operation == CHANNELS_OP_CHECK && instagram_call_is_quota(input->record)) {
+        handle_quota_ok(input, work, outcome, done);
     } else if (input->record->operation == CHANNELS_OP_CHECK && input->record->step == CHANNELS_STEP_CONTAINER) {
         handle_check_status_ok(input, work, outcome, done);
     } else if (input->record->operation == CHANNELS_OP_CHECK) {

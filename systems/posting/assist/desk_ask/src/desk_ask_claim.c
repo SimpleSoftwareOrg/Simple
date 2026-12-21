@@ -137,12 +137,18 @@ static void desk_ask_claim_new(const desk_ask_run *run, const desk_job_summary *
     desk_ask_wake_for_lease(run, spec.lease_end_utc);
 }
 
+static bool desk_ask_pub_waiting(const desk_ask_run *run, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    if (!posting_content_lookup(run->facts.content, pub_id, &run->scratch->content)) return false;
+    return run->scratch->content.pub_state == EDITORIAL_PUB_WAITS_PERSON_STATE;
+}
+
 static bool desk_ask_first_unclaimed(const desk_ask_run *run, desk_job_summary *out_job) {
     desk_summary_page page = {.items = run->scratch->summaries, .cap = DESK_JOBS_OPEN_CAP};
     (void)desk_jobs_open_list(run->facts.jobs, &page);
     for (size_t idx = 0; idx < page.total && idx < page.cap; idx++) {
         if (page.items[idx].state != DESK_JOB_UNCLAIMED) continue;
         if (desk_ask_find_lease_by_job(run->facts.state, page.items[idx].job_id) != DESK_ASK_NO_SLOT) continue;
+        if (desk_ask_pub_waiting(run, page.items[idx].pub_id)) continue;
         *out_job = page.items[idx];
         return true;
     }

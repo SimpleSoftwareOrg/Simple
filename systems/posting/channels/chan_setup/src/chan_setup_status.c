@@ -1,0 +1,120 @@
+#include <string.h>
+
+#include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
+
+static const char *const CHAN_SETUP_STATUS_KEYS[1] = {"channel"};
+static const char *const CHAN_SETUP_STATUS_MODES[4] = {"none", "api", "manual", "desk"};
+static const char *const CHAN_SETUP_STATUS_HALTS[4] = {
+    "none", "authorization expired", "not configured", "repeated failure"};
+static const char *const CHAN_SETUP_STATUS_RESULTS[10] = {
+    "none", "live", "retry", "rate_limited", "queue_busy",
+    "content_refused", "auth_refused", "unknown", "container_ready", "refreshed"};
+static const char *const CHAN_SETUP_STATUS_OUTCOMES[11] = {
+    "ok", "refused", "unreachable", "timeout", "bad_answer", "too_large",
+    "unauthorized", "limited", "not_configured", "unknown", "lost"};
+
+static const args_field CHAN_SETUP_STATUS_CHANNEL = {
+    .name = "channel", .wrong = "Refused: channel must be an integer between 1 and 16.\n",
+    .bad = "Refused: channel must be between 1 and 16.\n", .low = 1, .high = CHANNELS_CHANNELS_MAX};
+
+static const char *chan_setup_status_word(const char *const *table, uint8_t limit, uint8_t value) {
+    return value <= limit ? table[value] : table[0];
+}
+
+static bool chan_setup_status_present(const chan_setup_facts *facts, uint8_t channel) {
+    const posting_content_channel *slot = &facts->content->channels[channel - 1u];
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    if (slot->has_desc != 0u || slot->has_set != 0u) return true;
+    if (sync == NULL) return false;
+    return sync->has_desc != 0u || sync->switch_on != 0u || sync->halted != 0u ||
+           sync->last_ok_set != 0u || sync->last_fail_set != 0u;
+}
+
+static uint8_t chan_setup_status_mode(const chan_setup_facts *facts, uint8_t channel) {
+    const posting_content_channel *slot = &facts->content->channels[channel - 1u];
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    if (sync != NULL && sync->has_desc != 0u) return sync->mode;
+    if (slot->has_desc != 0u) return slot->desc.mode;
+    return slot->mode;
+}
+
+static void chan_setup_status_append_ok(chan_setup_buf *buf, const chan_sync_book *sync, uint8_t channel) {
+    int64_t time_utc = 0;
+    const char *remote = NULL;
+    uint16_t bytes;
+    if (!chan_sync_last_success(sync, channel, &time_utc)) {
+        chan_setup_buf_cstr(buf, " ok_utc=none ok_id=none");
+        return;
+    }
+    bytes = chan_sync_last_success_remote(sync, channel, &remote);
+    chan_setup_buf_cstr(buf, " ok_utc=");
+    chan_setup_buf_i64(buf, time_utc);
+    chan_setup_buf_cstr(buf, " ok_id=");
+    if (bytes > 0u && remote != NULL) chan_setup_buf_plain(buf, remote, bytes);
+    else chan_setup_buf_cstr(buf, "none");
+}
+
+static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_book *sync, uint8_t channel) {
+    chan_sync_failure failure;
+    if (!chan_sync_last_failure(sync, channel, &failure)) {
+        chan_setup_buf_cstr(buf, " fail_utc=none fail_class=none fail_reason=none fail_status=0");
+        return;
+    }
+    chan_setup_buf_cstr(buf, " fail_utc=");
+    chan_setup_buf_i64(buf, failure.time_utc);
+    chan_setup_buf_cstr(buf, " fail_class=");
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_RESULTS, 9u, failure.result));
+    chan_setup_buf_cstr(buf, " fail_reason=");
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure.outcall_outcome));
+    chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
+}
+
+static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *facts,
+                                  uint8_t channel, bool forced) {
+    const chan_sync_channel *sync;
+    if (!forced && !chan_setup_status_present(facts, channel)) return;
+    sync = chan_sync_channel_of(facts->sync, channel);
+    chan_setup_buf_kv(buf, "ch=", channel);
+    chan_setup_buf_cstr(buf, " mode=");
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_MODES, 3u,
+                                                     chan_setup_status_mode(facts, channel)));
+    chan_setup_buf_cstr(buf, " switch=");
+    chan_setup_buf_cstr(buf, sync != NULL && sync->switch_on != 0u ? "on" : "off");
+    chan_setup_buf_cstr(buf, " halted=");
+    chan_setup_buf_cstr(buf, sync != NULL && sync->halted != 0u ? "yes" : "no");
+    chan_setup_buf_cstr(buf, " why=");
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_HALTS, 3u,
+                                                     sync != NULL ? sync->halt_reason : 0u));
+    chan_setup_status_append_ok(buf, facts->sync, channel);
+    chan_setup_status_append_fail(buf, facts->sync, channel);
+    chan_setup_buf_raw(buf, "\n", 1u);
+}
+
+static void chan_setup_status_all(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
+    if (filter > 0u) {
+        chan_setup_status_one(buf, facts, filter, true);
+        return;
+    }
+    for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+        chan_setup_status_one(buf, facts, channel, false);
+    }
+}
+
+void chan_setup_do_status(chan_setup_run *run) {
+    args_keys keys = {.names = CHAN_SETUP_STATUS_KEYS, .count = 1u};
+    uint64_t raw_ch = 0u;
+    uint8_t filter = 0u;
+    args_rc got_ch;
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
+    (void)args_known(run->reader, &keys);
+    got_ch = args_u64(run->reader, &CHAN_SETUP_STATUS_CHANNEL, &raw_ch);
+    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !chan_setup_narrow_u8(raw_ch, &filter))) {
+        chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
+                               "Refused: channel must be between 1 and 16.\n");
+        return;
+    }
+    chan_setup_status_all(&buf, &run->facts, filter);
+    buf.data[buf.used] = '\0';
+    chan_setup_finish(run, &spec);
+}

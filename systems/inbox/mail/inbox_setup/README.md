@@ -16,7 +16,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 15 | `inbox_retention_set` | Active owner only | `channel`, `open_days`, `closed_days` |
 | 16 | `inbox_erase_thread` | Active owner only | `thread_id`, `confirm` |
 
-Tools `0..10` and `>= 17` are ignored here (`mail.inbox_ask` handles them).
+Tools `0..10` and `>= 17` are ignored here (`mail.inbox_ask` handles `0..10`; `mail.mail_link` handles `17..18`).
 Every handled call emits one metadata-only `mail.setup_viewed` audit entry and one `mail.call_reply` in the same step.
 
 ## Limits and rules

@@ -49,9 +49,10 @@ typedef struct mail_thread_slot {
     uint8_t thread_id[MAIL_ID_BYTES];
     int64_t opened_utc;
     int64_t last_utc;
+    uint32_t person_id;
     uint8_t channel;
     uint8_t used;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } mail_thread_slot;
 
 typedef struct mail_retention_slot {
@@ -123,5 +124,7 @@ uint32_t mail_messages_blob_fate(const mail_messages_book *book, const uint8_t h
 bool mail_messages_window_closes_utc(const mail_messages_book *book,
                                      const uint8_t message_id[MAIL_ID_BYTES],
                                      int64_t *out_closes_utc);
+uint32_t mail_messages_thread_person(const mail_messages_book *book,
+                                     const uint8_t thread_id[MAIL_ID_BYTES]);
 
 #endif

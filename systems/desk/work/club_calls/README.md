@@ -2,8 +2,8 @@
 
 Pure event-sourced client for the club's MCP endpoint in `systems/desk/work`.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
-All HTTP calls go through `lib/mod/outcall` (`outcall.want` -> `outcall.go` -> `outcall.request` -> driver ->
-`outcall.answered` -> `outcall.result` -> `outcall.done`).
+All HTTP calls go through `lib/mod/outcall` (`outcall.want` -> `outcall.go` -> `outcall.request_headers` ->
+driver -> `outcall.answered_headers` -> `outcall.result` -> `outcall.done`).
 
 ## Protocol contract
 
@@ -11,8 +11,10 @@ The module calls MCP tool `posting` over `POST <path>` (default `/mcp`) with `Co
 Authorization uses a `lib/fmt/cred` template `GROUP(LITERAL("Bearer "), SECRET(<secret_name>))` (default name
 `DESK_CLUB_TOKEN`). Secret bytes never enter any event or module state.
 Every JSON-RPC 2.0 `tools/call` body carries `_meta` with protocol version `2026-07-28` and empty client capabilities.
-`outcall.request` has no custom header slot, so `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` HTTP headers are
-left to the driver or future `outcall` extension.
+Each request also sends three literal extra headers beside the bearer authorization template:
+`MCP-Protocol-Version: 2026-07-28`, `Mcp-Method: tools/call`, and `Mcp-Name: posting`.
+The three header values are literals and never secrets.
+Old logs with `outcall.answered` fold to the same state.
 
 | Operation | Code | Action | `to_blob` | Request arguments |
 |---|---|---|---|---|
@@ -71,6 +73,9 @@ and zeroed `pub_id` is queued.
   - `UNKNOWN` or any run at/after submit (`gate_opened`, `readback_started`, or `readback_live`) without confirmed live
     read-back -> `unknown` (`submitted: true`), never `failed`.
   - Pre-submit `DONE` (for example `PREPARE_ONLY`) or other stop -> `stopped` with mapped reason.
+  - `WORK_STOP_VERIFIER_REFUSED` (10) maps to `WORK_CLUB_STOP_MODEL_BAD_REPLY` (10) and reports
+    `reason = "model_bad_reply"`. The club shows a refusal as a bad reply until it gets its own code;
+    `systems/posting/assist/desk_ask` validates the reason text but does not keep it.
 - **Report retries:** lost or transient failures repeat with the same `lease_seq` using bounded exponential backoff
   (default 5 s base, 300 s max; honors `Retry-After` up to 3600 s).
 - **Refusals:** `lease_lost`, `job_unknown`, `not_allowed`, or HTTP 401/403 drop a pending report with

@@ -170,41 +170,29 @@ static bool club_mdb_extract_u64(const char *marker, uint64_t *out) {
 }
 
 static void club_mdb_setup_channels(ctest_t *test) {
-    CHECK(test, club_mdb_ok("caller01", "people",
-                            "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
+    CHECK(test, club_mdb_ok("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"channel_set\",\"channel\":2,\"mode\":2,\"enabled\":true,\"lang_count\":1,"
-                            "\"name\":\"board_manual\""));
+                            "\"action\":\"channel_set\",\"channel\":2,\"mode\":2,\"enabled\":true,\"lang_count\":1,\"name\":\"board_manual\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
                             "\"action\":\"channel_desc_set\",\"channel\":2,\"mode\":2,\"outcome_class\":3,\"service\":0,"
-                            "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":0,\"langs\":[\"en\"],"
-                            "\"name\":\"board_manual\""));
+                            "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":0,\"langs\":[\"en\"],\"name\":\"board_manual\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"route_set\",\"route_id\":1,\"channel\":2,\"brand\":1,"
-                            "\"kind_mask\":1,\"enabled\":true,\"lang\":\"en\""));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"editors_set\",\"person\":1,\"role\":2"));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"approvers_set\",\"person\":1,\"enabled\":true"));
+                            "\"action\":\"route_set\",\"route_id\":1,\"channel\":2,\"brand\":1,\"kind_mask\":1,\"enabled\":true,\"lang\":\"en\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":1,\"role\":2"));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"approvers_set\",\"person\":1,\"enabled\":true"));
 }
 
 static void club_mdb_setup_desk(ctest_t *test) {
-    CHECK(test, club_mdb_ok("caller01", "people",
-                            "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
+    CHECK(test, club_mdb_ok("caller01", "people", "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"channel_set\",\"channel\":3,\"mode\":3,\"enabled\":true,\"lang_count\":1,"
-                            "\"name\":\"site_desk\""));
+                            "\"action\":\"channel_set\",\"channel\":3,\"mode\":3,\"enabled\":true,\"lang_count\":1,\"name\":\"site_desk\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
                             "\"action\":\"channel_desc_set\",\"channel\":3,\"mode\":3,\"outcome_class\":3,\"service\":0,"
-                            "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":0,\"langs\":[\"en\"],"
-                            "\"name\":\"site_desk\""));
+                            "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":0,\"langs\":[\"en\"],\"name\":\"site_desk\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"route_set\",\"route_id\":2,\"channel\":3,\"brand\":1,"
-                            "\"kind_mask\":1,\"enabled\":true,\"lang\":\"en\""));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"desk_caller_set\",\"person\":3,\"enabled\":true"));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"desk_site_set\",\"channel\":3,\"site_id\":10,\"flags\":1"));
+                            "\"action\":\"route_set\",\"route_id\":2,\"channel\":3,\"brand\":1,\"kind_mask\":1,\"enabled\":true,\"lang\":\"en\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"desk_caller_set\",\"person\":3,\"enabled\":true"));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"desk_site_set\",\"channel\":3,\"site_id\":10,\"flags\":1"));
     CHECK(test, club_mdb_ok("caller01", "posting",
                             "\"action\":\"playbook_set\",\"channel\":3,\"name\":\"site_pb\","
                             "\"playbook_hash\":\"abababababababababababababababababababababababababababababababab\""));
@@ -224,11 +212,9 @@ static void club_mdb_approve_one(ctest_t *test, const char *hex_post, int64_t du
     (void)snprintf(club_mdb_args, sizeof club_mdb_args, "\"action\":\"show\",\"post_id\":\"%s\"", hex_post);
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "content_hash: ", hex_hash, 64u));
-    (void)snprintf(club_mdb_args, sizeof club_mdb_args,
-                   "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", hex_post, hex_hash);
+    (void)snprintf(club_mdb_args, sizeof club_mdb_args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", hex_post, hex_hash);
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
-    (void)snprintf(club_mdb_args, sizeof club_mdb_args,
-                   "\"action\":\"schedule\",\"post_id\":\"%s\",\"due_utc\":%lld", hex_post, (long long)due_utc);
+    (void)snprintf(club_mdb_args, sizeof club_mdb_args, "\"action\":\"schedule\",\"post_id\":\"%s\",\"due_utc\":%lld", hex_post, (long long)due_utc);
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
 }
 
@@ -244,8 +230,7 @@ static void club_mdb_approve_all_waiting(ctest_t *test) {
     CHECK(test, club_mdb_extract_hex_from(after_first + 32u, "post ", second_post, 32u));
     club_mdb_approve_one(test, first_post, due_utc);
     club_mdb_approve_one(test, second_post, due_utc);
-    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host,
-                                       CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
 }
 
 static void club_mdb_check_manual_read(ctest_t *test, char pub_hex[33]) {
@@ -392,10 +377,7 @@ static void club_mdb_check_wrong_hash_refused(ctest_t *test, const char *job_hex
     CHECK(test, strstr(club_mdb_reply, "not_found") != NULL);
 }
 
-static void club_mdb_check_desk_blob_flow(ctest_t *test) {
-    static const char expected[] =
-        "{\"title\":\"Manual and desk concert\",\"body_text\":\"Manual and desk concert\","
-        "\"event_date\":\"2027-01-16\",\"event_time\":\"19:30-01:30\"}";
+static void club_mdb_check_desk_object_matches(ctest_t *test, const char *expected, size_t expected_len) {
     static char job_hex[33], text_hash[65], actual_hex[65];
     uint8_t actual_digest[32];
     uint64_t lease_seq = 0u, text_bytes = 0u;
@@ -411,11 +393,23 @@ static void club_mdb_check_desk_blob_flow(ctest_t *test) {
     CHECK(test, club_mdb_ok("service_reader", "posting", club_mdb_args));
     CHECK(test, club_mdb_unwrap_mcp_text(club_mdb_reply, club_mdb_unwrapped, &unwrapped_len));
     CHECK_EQ_U64(test, unwrapped_len, text_bytes);
-    CHECK_EQ_MEM(test, club_mdb_unwrapped, unwrapped_len, expected, sizeof expected - 1u);
+    CHECK_EQ_MEM(test, club_mdb_unwrapped, unwrapped_len, expected, expected_len);
     CHECK(test, club_mdb_valid_desk_object(club_mdb_unwrapped, unwrapped_len));
     CHECK(test, sha256_of(club_mdb_unwrapped, unwrapped_len, actual_digest));
     club_mdb_format_hex(actual_digest, 32u, actual_hex);
     CHECK_EQ_STR(test, actual_hex, text_hash);
+}
+
+static void club_mdb_check_desk_blob_flow(ctest_t *test) {
+    static const char expected[] =
+        "{\"title\":\"Manual and desk concert\",\"body_text\":\"Manual and desk concert\","
+        "\"event_date\":\"2027-01-16\",\"event_time\":\"19:30-01:30\"}";
+    static char job_hex[33];
+    uint64_t lease_seq = 0u;
+    club_mdb_check_desk_object_matches(test, expected, sizeof expected - 1u);
+    CHECK(test, club_mdb_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"job_id\\\":\\\"", job_hex, 32u));
+    CHECK(test, club_mdb_extract_u64("\\\"lease_seq\\\":", &lease_seq));
     club_mdb_check_wrong_hash_refused(test, job_hex, lease_seq);
 }
 
@@ -436,8 +430,7 @@ static void club_mdb_open_one_manual_pack(ctest_t *test, char pub_hex[33]) {
     CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"waiting\""));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "post ", post_hex, 32u));
     club_mdb_approve_one(test, post_hex, due_utc);
-    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host,
-                                       CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
     CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"manual_list\""));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"pub_id\\\":\\\"", pub_hex, 32u));
 }
@@ -473,18 +466,28 @@ static void club_mdb_setup_untypeable(ctest_t *test) {
 }
 
 static void club_mdb_t_untypeable_desk_post_refused(ctest_t *test) {
-    static char post_hex[33];
+    static const char expected[] = "{\"title\":\"Cafe Show\",\"body_text\":\"Cafe Show\","
+                                   "\"event_date\":\"2027-01-16\",\"event_time\":\"19:30-01:30\"}";
+    static char post_hex[33], hex_hash[65];
     int64_t due_utc;
     club_mdb_setup_untypeable(test);
     due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_MDB_HOUR_S;
     CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"waiting\""));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "post ", post_hex, 32u));
-    club_mdb_approve_one(test, post_hex, due_utc);
-    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host,
-                                       CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
-    CHECK(test, club_mdb_refused("service_reader", "posting", "\"action\":\"desk_claim\""));
-    CHECK(test, strstr(club_mdb_reply, "bad_content: text not typeable (4 characters)") != NULL);
+    (void)snprintf(club_mdb_args, sizeof club_mdb_args, "\"action\":\"show\",\"post_id\":\"%s\"", post_hex);
+    CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
+    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "content_hash: ", hex_hash, 64u));
+    (void)snprintf(club_mdb_args, sizeof club_mdb_args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", post_hex, hex_hash);
+    CHECK(test, club_mdb_refused("caller01", "posting", club_mdb_args));
+    CHECK(test, strstr(club_mdb_reply, "Refused: desk cannot type this post (4 characters, first field title).") != NULL);
     CHECK(test, strstr(club_mdb_reply, "Cafe") == NULL);
+    club_mdb_net.d1_name = "Cafe Show";
+    CHECK(test, club_mdb_ok("caller01", "sync", "\"action\":\"run\""));
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_SYNC_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&club_sim_host), HOSTSIM_RUNNING);
+    club_mdb_approve_one(test, post_hex, due_utc);
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
+    club_mdb_check_desk_object_matches(test, expected, sizeof expected - 1u);
     CHECK(test, club_sim_stopped());
 }
 

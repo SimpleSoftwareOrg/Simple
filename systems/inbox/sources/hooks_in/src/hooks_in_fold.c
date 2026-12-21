@@ -14,6 +14,33 @@ bool hooks_in_all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
+static bool hooks_in_segment_byte(unsigned char symbol) {
+    if ((symbol >= 'A' && symbol <= 'Z') || (symbol >= 'a' && symbol <= 'z')) return true;
+    if (symbol >= '0' && symbol <= '9') return true;
+    return symbol == '-' || symbol == '.' || symbol == '_' || symbol == '~';
+}
+
+static bool hooks_in_segment_range(const char *bytes, uint32_t length) {
+    if (bytes == NULL) return false;
+    if (length < 1U) return false;
+    return length <= HOOKS_IN_ID_MAX_BYTES;
+}
+
+static bool hooks_in_segment_dot_run(const char *bytes, uint32_t length) {
+    if (bytes[0] != '.') return true;
+    if (length == 1U) return false;
+    return !(length == 2U && bytes[1] == '.');
+}
+
+bool hooks_in_segment_ok(const char *bytes, uint32_t length) {
+    if (!hooks_in_segment_range(bytes, length)) return false;
+    if (!hooks_in_segment_dot_run(bytes, length)) return false;
+    for (uint32_t index = 0U; index < length; index++) {
+        if (!hooks_in_segment_byte((unsigned char)bytes[index])) return false;
+    }
+    return true;
+}
+
 uint16_t hooks_in_sat_inc16(uint16_t value) {
     uint32_t next = (uint32_t)value + 1U;
     uint16_t out = 0;

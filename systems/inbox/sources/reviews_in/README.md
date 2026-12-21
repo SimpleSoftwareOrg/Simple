@@ -57,6 +57,7 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md),
 - `ext_id_hash`: `SHA-256("gmb:rev:<reviewId>:<utc_s>.<nanos9>")` (so an edit produces a new record).
 - `thread_key_hash`: `SHA-256("gmb:thread:<reviewId>")` (an edit stays in the same thread).
 - `sender_hash`: `SHA-256("gmb:name:<name>")` (never the reviewer's `displayName`).
+- `recipient_hash`: `SHA-256(reviewId)` for a lawful review id; the recipient blob holds the review id only.
 - `text_hash`: `SHA-256(comment)` or `SHA-256("")` when `comment` is absent or empty.
 - `mail.messages` accepts `text_bytes = 0` with a non-zero `text_hash` (`SHA-256("")`). A rating without text
   therefore emits `sources.message_ready` (`text_bytes = 0`), `sources.text_span` (zero span), and
@@ -73,11 +74,18 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md),
 - Malformed JSON or undocumented shape: returns `OUTCALL_OUTCOME_BAD_ANSWER`, emits no review records, and does not
   advance the mark.
 
-## Replies (not in scope here)
+## Recipient blob and replies
 
-Replying to a review belongs to a later outbound reply task. That task will need the review's full `name` path
-(`accounts/<account>/locations/<location>/reviews/<reviewId>`) to target the reply endpoint. This module hashes `name`
-for `sender_hash` and does not store it in any event.
+For each accepted review with a lawful recipient this module emits `sources.recipient_blob_long` (104 B) with
+`thread_key_hash`, `recipient_mark_hash = sender_hash`, `blob_hash = SHA-256(review id)`, `blob_bytes`
+(`1..128`), and `channel = 2`. The blob content is the review id only: the last segment of the review's `name`, or
+the answer's `reviewId` field when they agree. The full `name` path is never written to any event or blob.
+A review whose name does not start with the configured account and location from `sources.reviews_target`
+(`accounts/<account>/locations/<location>/reviews/`), or whose review id is not a lawful path segment (1 to 128
+bytes of letters, digits, `-`, `.`, `_`, `~`, not `.` or `..`), gets no recipient blob. The thread stays readable;
+a reply to it ends `failed` before any call. A review id longer than 256 bytes is refused as a bad item.
+The application ingest edge stores the decoded review id bytes under the hash emitted in the recipient blob.
+Replying to a review is handled by `sources.reviews_send`.
 
 ## Selectors
 
@@ -88,7 +96,7 @@ for `sender_hash` and does not store it in any event.
 - `reviews_in_in_flight` — whether a call is currently in flight.
 - `reviews_in_poll_settings` — effective `period_s`, `cold_start_days`, and `channel`.
 
-## Assumed, to check against the live service
+## Service checks
 
 - `mybusiness.googleapis.com` v4 reviews list endpoint returns the documented JSON shape and honors
   `pageSize=50&orderBy=updateTime%20desc&pageToken=<token>`.

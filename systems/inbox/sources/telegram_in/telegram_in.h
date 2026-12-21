@@ -10,7 +10,7 @@
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 
 enum {
-    TELEGRAM_IN_SCRATCH_BYTES = 40960,
+    TELEGRAM_IN_SCRATCH_BYTES = 49152,
     TELEGRAM_IN_TEXT_SCRATCH = 16384,
     TELEGRAM_IN_REQUEST_BUDGET_MS = OUTCALL_BUDGET_MAX_MS,
     TELEGRAM_IN_RETRY_FALLBACK_S = 30,
@@ -92,6 +92,7 @@ _Static_assert(sizeof(telegram_in_state) == 2104, "telegram_in_state is 2104 byt
 extern const ev_module telegram_in_module;
 
 bool telegram_in_chat_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+bool telegram_in_chat_blob_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES], uint32_t *out_bytes);
 int64_t telegram_in_offset(const telegram_in_poll *poll);
 uint32_t telegram_in_allow_count(const telegram_in_poll *poll);
 bool telegram_in_chat_allowed(const telegram_in_poll *poll, const uint8_t chat_hash[SOURCES_HASH_BYTES]);

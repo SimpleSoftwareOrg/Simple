@@ -35,7 +35,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
 `editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
 `editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
-`clock.tick`, and `clock.wake`. It reads `editorial.schedule` and handles:
+`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.rules`, and
+`editorial.week_batch` and handles:
 
 | Request | Emits |
 |---|---|
@@ -59,6 +60,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
   - Ticks with `head->time_us == INT64_MIN` (unsynced wall clock) are ignored.
 - At most 16 `editorial.pub_due` facts (and 16 missed items) are returned per tick. When more remain, `more_waiting`
   is set and the returned wake asks for "now" (`immediate = 1`, `after_s = 1`).
+- A scheduled post whose channel and local week are held by an enabled weekly batch rule is skipped on tick (neither
+  `editorial.pub_due` nor `editorial.post_missed` is emitted) until the batch releases it.
 - At most one wake is kept at a time. It holds the earliest UTC due time and sets `replaces = 1` when an active wake
   changes (such as an earlier due time arriving or the earliest post closing).
 - Before any tick arrives (`has_tick == 0`), `wake.due_utc` carries the exact UTC second and `wake.after_s` is 0.

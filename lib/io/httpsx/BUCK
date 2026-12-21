@@ -168,6 +168,24 @@ c_test(
     ],
 )
 
+
+c_test(
+    name = "headers_test",
+    srcs = [
+        "tests/headers_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
 c_test(name = "init_test", srcs = [
     "tests/init_test.c",
     "tests/kit.c",

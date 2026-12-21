@@ -315,6 +315,88 @@ const ev_entry channels_setup_audited_entry = {
     .fields = channels_setup_audited_fields,
     .field_count = sizeof channels_setup_audited_fields / sizeof channels_setup_audited_fields[0]};
 
+static const ev_field channels_address_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_address, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "url_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_address, url_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_ADDRESS_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_address, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_address, reserved), .count = 5},
+};
+
+const ev_entry channels_address_entry = {
+    .name = "channels.address", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_address),
+    .fields = channels_address_fields,
+    .field_count = sizeof channels_address_fields / sizeof channels_address_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_ADDRESS_MAX};
+
+static const ev_field channels_carousel_item_ready_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_carousel_item_ready, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_carousel_item_ready, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "slot", .scalar = EV_U8, .offset = offsetof(channels_carousel_item_ready, slot), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CAROUSEL_MAX},
+    {.name = "container_id_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_carousel_item_ready, container_id_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CAROUSEL_ID_MAX},
+    {.name = "total", .scalar = EV_U8, .offset = offsetof(channels_carousel_item_ready, total), .count = 1,
+     .bounded = true, .low = CHANNELS_CAROUSEL_MIN, .high = CHANNELS_CAROUSEL_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_carousel_item_ready, reserved), .count = 3},
+};
+
+const ev_entry channels_carousel_item_ready_entry = {
+    .name = "channels.carousel_item_ready", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_carousel_item_ready),
+    .fields = channels_carousel_item_ready_fields,
+    .field_count = sizeof channels_carousel_item_ready_fields / sizeof channels_carousel_item_ready_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_CAROUSEL_ID_MAX};
+
+static const ev_field channels_quota_read_fields[] = {
+    {.name = "used", .scalar = EV_U32, .offset = offsetof(channels_quota_read, used), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "total", .scalar = EV_U32, .offset = offsetof(channels_quota_read, total), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "read_utc", .scalar = EV_I64, .offset = offsetof(channels_quota_read, read_utc), .count = 1},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_quota_read, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_quota_read, reserved), .count = 7},
+};
+
+const ev_entry channels_quota_read_entry = {
+    .name = "channels.quota_read", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_quota_read),
+    .fields = channels_quota_read_fields,
+    .field_count = sizeof channels_quota_read_fields / sizeof channels_quota_read_fields[0]};
+
+static const ev_field channels_quota_failed_fields[] = {
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_quota_failed, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "result", .scalar = EV_U8, .offset = offsetof(channels_quota_failed, result), .count = 1,
+     .bounded = true, .low = CHANNELS_RESULT_RETRY, .high = CHANNELS_RESULT_UNKNOWN},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_quota_failed, reserved), .count = 2},
+    {.name = "wait_s", .scalar = EV_U32, .offset = offsetof(channels_quota_failed, wait_s), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_WAIT_MAX_S},
+    {.name = "outcall_outcome", .scalar = EV_U8,
+     .offset = offsetof(channels_quota_failed, outcall_outcome), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_MAX},
+    {.name = "reserved_tail", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_quota_failed, reserved_tail), .count = 7},
+};
+
+const ev_entry channels_quota_failed_entry = {
+    .name = "channels.quota_failed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_quota_failed),
+    .fields = channels_quota_failed_fields,
+    .field_count = sizeof channels_quota_failed_fields / sizeof channels_quota_failed_fields[0]};
+
 static const ev_entry *const channels_entries[] = {
     &channels_switch_set_entry,
     &channels_started_entry,
@@ -342,6 +424,13 @@ static const ev_entry *const channels_entries[] = {
     &call_reply_entry,
     &declare_row_entry,
     &channels_setup_audited_entry,
+    &channels_address_entry,
+    &channels_carousel_item_ready_entry,
+    &channels_quota_read_entry,
+    &channels_quota_failed_entry,
+    &outcall_request_headers_entry,
+    &outcall_answered_headers_entry,
+    &channels_story_refused_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {

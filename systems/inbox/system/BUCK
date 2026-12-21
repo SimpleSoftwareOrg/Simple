@@ -15,14 +15,19 @@ c_library(
         "//systems/inbox/mail/inbox_ask:inbox_ask",
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/inbox/sources/telegram_send:telegram_send",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -54,14 +59,19 @@ c_library(
         "//systems/inbox/mail/inbox_ask:inbox_ask",
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/inbox/sources/telegram_send:telegram_send",
     ],
 )
 
@@ -79,14 +89,19 @@ c_test(
         "//systems/inbox/mail/inbox_ask:inbox_ask",
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/inbox/sources/telegram_send:telegram_send",
     ],
 )
 
@@ -156,6 +171,17 @@ c_test(
 )
 
 c_test(
+    name = "inbox_link_test",
+    srcs = ["tests/inbox_link_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/mail_link:mail_link",
+    ],
+)
+
+c_test(
     name = "inbox_replies_retention_test",
     srcs = ["tests/inbox_replies_retention_test.c"],
     deps = [
@@ -163,4 +189,52 @@ c_test(
         ":system",
         "//lib/fmt/sha256:sha256",
     ],
+)
+
+c_library(
+    name = "actor_bench",
+    srcs = ["tests/inbox_actor_bench.c", "tests/inbox_actor_twin.c"],
+    headers = ["tests/inbox_actor_bench.h", "tests/inbox_actor_twin.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":bench",
+        ":system",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/https:https",
+        "//lib/drv/secrets:secrets",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/inbox/sources/telegram_send:telegram_send",
+        "//systems/inbox/sources/reviews_send:reviews_send",
+    ],
+)
+
+c_test(
+    name = "inbox_actor_test",
+    srcs = ["tests/inbox_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_reviews_actor_test",
+    srcs = ["tests/inbox_reviews_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_hooks_actor_test",
+    srcs = ["tests/inbox_hooks_actor_test.c"],
+    deps = [":actor_bench"],
 )

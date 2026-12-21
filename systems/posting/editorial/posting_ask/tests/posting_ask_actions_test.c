@@ -258,6 +258,201 @@ static void t_posting_ask_cut_checks_used_fields_only(ctest_t *test) {
     CHECK_EQ_U64(test, ans.reason, 5);
 }
 
+static char ask_act_long_body[8180];
+
+static void posting_ask_act_set_channel(uint8_t channel, uint8_t mode) {
+    publications_book *pubs = posting_ask_bench_pubs();
+    pubs->channels[channel - 1u] = (publications_channel){.channel = channel, .mode = mode, .enabled = 1u};
+}
+
+static void posting_ask_act_seed_ch(uint32_t num, uint8_t channel, const char *text, uint8_t out_hash[32]) {
+    posting_ask_bench_post_spec spec = {.num = num, .channel = channel,
+                                        .start_utc = POSTING_ASK_BENCH_START_UTC + 100, .text = text};
+    (void)posting_ask_bench_seed_post(&spec, out_hash);
+}
+
+static void posting_ask_act_check_desk_tail(ctest_t *test, const char *want_field, uint32_t want_count,
+                                            const char *secret) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    editorial_posting_audited audit;
+    CHECK(test, evtest_output(&ask_act_bench.kit.bench, 0u, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, EDITORIAL_POSTING_ANSWERED);
+    CHECK_EQ_U64(test, head.len, (uint32_t)sizeof(editorial_posting_answered) + strlen(want_field));
+    CHECK_EQ_MEM(test, payload + sizeof(editorial_posting_answered), strlen(want_field),
+                 want_field, strlen(want_field));
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audit));
+    CHECK_EQ_U64(test, audit.reason, 50u);
+    CHECK(test, strstr((const char *)payload + sizeof(editorial_posting_answered), secret) == NULL);
+    (void)want_count;
+}
+
+static void t_posting_ask_desk_channel_refusals_and_api_ok(ctest_t *test) {
+    editorial_posting_answered ans;
+    editorial_posting_audited audit;
+    uint8_t hash[32];
+    drafting_event *ev_slot;
+    posting_ask_act_setup(test);
+    posting_ask_act_set_channel(1u, 1u);
+    posting_ask_act_set_channel(7u, 3u);
+    posting_ask_act_seed_ch(1u, 7u, "HiddenBody \xC3\xA9", hash);
+    posting_ask_act_approve_num(test, 1u, hash, &ans);
+    CHECK_EQ_U64(test, ans.outcome, 2u);
+    CHECK_EQ_U64(test, ans.reason, 50u);
+    CHECK_EQ_U64(test, ans.revision, 1u);
+    posting_ask_act_check_desk_tail(test, "body_text", 1u, "HiddenBody");
+    posting_ask_act_seed_ch(2u, 7u, "Clean body", hash);
+    CHECK(test, posting_ask_bench_seed_event_cut(posting_ask_bench_posts()->entries[1].event_id, 0u));
+    ev_slot = &posting_ask_bench_drafting()->events[0];
+    memcpy(ev_slot->name, "Fact\xC3\xA9", 6u);
+    ev_slot->name_len = 6u;
+    posting_ask_act_approve_num(test, 2u, hash, &ans);
+    CHECK_EQ_U64(test, ans.reason, 50u);
+    CHECK_EQ_U64(test, ans.revision, 1u);
+    posting_ask_act_check_desk_tail(test, "title", 1u, "Fact");
+    posting_ask_act_seed_ch(3u, 1u, "HiddenBody \xC3\xA9", hash);
+    posting_ask_act_approve_num(test, 3u, hash, &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1u);
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audit) && audit.reason == 0u);
+}
+
+static void t_posting_ask_desk_too_long_and_typeable(ctest_t *test) {
+    editorial_posting_answered ans;
+    uint8_t hash_bad[32];
+    uint8_t hash_ok[32];
+    posting_ask_act_setup(test);
+    posting_ask_act_set_channel(7u, 3u);
+    memset(ask_act_long_body, 'a', 8177u);
+    ask_act_long_body[8177] = '\0';
+    posting_ask_act_seed_ch(1u, 7u, ask_act_long_body, hash_bad);
+    posting_ask_act_approve_num(test, 1u, hash_bad, &ans);
+    CHECK_EQ_U64(test, ans.outcome, 2u);
+    CHECK_EQ_U64(test, ans.reason, 51u);
+    posting_ask_act_seed_ch(2u, 7u, "Typeable desk post", hash_ok);
+    posting_ask_act_approve_num(test, 2u, hash_ok, &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1u);
+}
+
+static void t_posting_ask_desk_period_refusal_keeps_api(ctest_t *test) {
+    editorial_posting_answered ans;
+    uint8_t hash_bad[32];
+    uint8_t hash_ok[32];
+    ev_head head;
+    const unsigned char *payload = NULL;
+    size_t used;
+    posting_ask_act_setup(test);
+    posting_ask_act_set_channel(1u, 1u);
+    posting_ask_act_set_channel(7u, 3u);
+    posting_ask_act_seed_ch(3u, 7u, "PeriodSecret \xC3\xA9", hash_bad);
+    posting_ask_act_seed_ch(4u, 1u, "PeriodSecret \xC3\xA9", hash_ok);
+    used = (size_t)snprintf(ask_act_json, sizeof ask_act_json, "{\"from_utc\":%lld,\"to_utc\":%lld,\"items\":[",
+                            (long long)POSTING_ASK_BENCH_START_UTC, (long long)(POSTING_ASK_BENCH_START_UTC + 200));
+    used = posting_ask_act_add_pair(used, 3u, hash_bad, false);
+    used = posting_ask_act_add_pair(used, 4u, hash_ok, true);
+    (void)snprintf(ask_act_json + used, sizeof ask_act_json - used, "]}");
+    posting_ask_act_ask(test, 4u, ask_act_json, &ans);
+    CHECK_EQ_U64(test, ans.count, 1u);
+    CHECK_EQ_U64(test, ans.refused_count, 1u);
+    CHECK_EQ_U64(test, ans.reason, 50u);
+    CHECK(test, evtest_output(&ask_act_bench.kit.bench, 1u, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, EDITORIAL_POSTING_ANSWERED);
+    CHECK(test, strstr((const char *)payload + sizeof(editorial_posting_answered), "0 50 1 body_text\n") != NULL);
+    CHECK(test, strstr((const char *)payload + sizeof(editorial_posting_answered), "PeriodSecret") == NULL);
+}
+
+
+static void t_posting_ask_alerts_action(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_act_setup(test);
+    posting_ask_act_ask(test, 19, "{\"offset\":3,\"limit\":7}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 19);
+    CHECK_EQ_U64(test, ans.revision, 3);
+    CHECK_EQ_U64(test, ans.count, 7);
+    posting_ask_act_ask(test, 19, "{\"limit\":17}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+}
+
+static void t_posting_ask_clear_action(ctest_t *test) {
+    editorial_posting_answered ans;
+    editorial_posting_audited audit;
+    editorial_desk_cleared cleared;
+    posting_ask_bench_call call = {.tool = 21, .caller = 1, .person = 6, .args = "{\"site_id\":23,\"reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_act_bench, 6, 2), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 2);
+    CHECK_EQ_U64(test, ans.reason, 32);
+    call.person = 5;
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 21);
+    CHECK_EQ_U64(test, ans.revision, 23);
+    CHECK_EQ_U64(test, ans.count, 4);
+    CHECK(test, posting_ask_bench_cleared(&ask_act_bench, &cleared));
+    CHECK_EQ_U64(test, cleared.person, 5);
+    CHECK_EQ_U64(test, cleared.site_id, 23);
+    CHECK_EQ_U64(test, cleared.reason, 4);
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audit));
+    CHECK_EQ_U64(test, audit.action, 21);
+}
+
+static void t_posting_ask_clear_aliases_and_bounds(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_bench_call call = {.tool = 21, .caller = 1, .person = 5,
+                                   .args = "{\"site\":23,\"stop_reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    call.args = "{\"site_id\":0,\"reason\":4}";
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+}
+
+static void t_posting_ask_unknown_tool_runs_no_clear(ctest_t *test) {
+    editorial_posting_answered answered;
+    editorial_posting_audited audited;
+    posting_ask_bench_call call = {.tool = 22, .caller = 1, .person = 5,
+                                   .args = "{\"site_id\":23,\"reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &answered));
+    CHECK_EQ_U64(test, answered.outcome, 2);
+    CHECK_EQ_U64(test, answered.reason, 33);
+    CHECK_EQ_U64(test, answered.action, 22);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_act_bench, EDITORIAL_DESK_CLEARED), 0);
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audited));
+    CHECK_EQ_U64(test, audited.action, 22);
+    CHECK_EQ_U64(test, audited.reason, 33);
+}
+
+static void t_posting_ask_waiting_all_action_and_roles(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_bench_call call = {.tool = 20, .caller = 1, .person = 6, .args = "{}"};
+    posting_ask_act_setup(test);
+    posting_ask_act_ask(test, 20, "{}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 20);
+    posting_ask_act_ask(test, 20, "{\"offset\":1}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+    CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_act_bench, 6, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    call.person = 7;
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 2);
+    CHECK_EQ_U64(test, ans.reason, 31);
+}
+
 CTEST_SUITE("posting_ask_actions",
             {"waiting_and_show", t_posting_ask_waiting_and_show},
             {"where_action", t_posting_ask_where_action},
@@ -267,4 +462,12 @@ CTEST_SUITE("posting_ask_actions",
             {"approve_period_mixed_and_unlisted", t_posting_ask_approve_period_mixed_and_unlisted},
             {"approve_period_cap_65_and_dup", t_posting_ask_approve_period_cap_65_and_dup},
             {"reject_withdraw_and_schedule", t_posting_ask_reject_withdraw_and_schedule},
-            {"cut_checks_used_fields_only", t_posting_ask_cut_checks_used_fields_only})
+            {"cut_checks_used_fields_only", t_posting_ask_cut_checks_used_fields_only},
+            {"desk_channel_refusals_and_api_ok", t_posting_ask_desk_channel_refusals_and_api_ok},
+            {"desk_too_long_and_typeable", t_posting_ask_desk_too_long_and_typeable},
+            {"desk_period_refusal_keeps_api", t_posting_ask_desk_period_refusal_keeps_api},
+            {"alerts_action", t_posting_ask_alerts_action},
+            {"clear_action", t_posting_ask_clear_action},
+            {"clear_aliases_and_bounds", t_posting_ask_clear_aliases_and_bounds},
+            {"unknown_tool_runs_no_clear", t_posting_ask_unknown_tool_runs_no_clear},
+            {"waiting_all_action_and_roles", t_posting_ask_waiting_all_action_and_roles})

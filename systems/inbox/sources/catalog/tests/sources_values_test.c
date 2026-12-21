@@ -122,6 +122,21 @@ static void t_review_control_entries_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&sources_reviews_mark_entry, buffer, sizeof mark), EVCAT_VALID);
 }
 
+static void t_reviews_target_bounds(ctest_t *test) {
+    sources_reviews_target target = {.account_bytes = 6, .location_bytes = 6};
+    unsigned char buffer[SOURCES_REVIEWS_TARGET_BYTES];
+    memcpy(target.account, "100001", 6);
+    memcpy(target.location, "200002", 6);
+    memcpy(buffer, &target, sizeof target);
+    CHECK_EQ_I64(test, evcat_values(&sources_reviews_target_entry, buffer, sizeof target), EVCAT_VALID);
+    target.account_bytes = 33;
+    memcpy(buffer, &target, sizeof target);
+    CHECK_EQ_I64(test, evcat_values(&sources_reviews_target_entry, buffer, sizeof target), EVCAT_OUT_OF_RANGE);
+    target.account_bytes = 0;
+    memcpy(buffer, &target, sizeof target);
+    CHECK_EQ_I64(test, evcat_values(&sources_reviews_target_entry, buffer, sizeof target), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_hook_received_and_settings_bounds(ctest_t *test) {
     sources_hook_received received = {.arrived_utc = 100, .byte_count = 1048576, .product = 1};
     sources_hook_settings cfg = {.dm_window_s = 86400, .comment_window_s = 604800, .account_count = 0};
@@ -233,6 +248,7 @@ CTEST_SUITE("sources_values",
             {"message_ready_bounds", t_message_ready_bounds},
             {"review_seen_and_summary_bounds", t_review_seen_and_summary_bounds},
             {"review_control_entries_bounds", t_review_control_entries_bounds},
+            {"reviews_target_bounds", t_reviews_target_bounds},
             {"hook_received_and_settings_bounds", t_hook_received_and_settings_bounds},
             {"hook_seen_and_ended_bounds", t_hook_seen_and_ended_bounds},
             {"submit_settings_and_seen_bounds", t_submit_settings_and_seen_bounds},

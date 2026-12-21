@@ -1,7 +1,7 @@
 system 7 posting
 catalog posting 0 rt 2
-catalog posting 1 posting.editorial 60
-catalog posting 2 posting.channels 26
+catalog posting 1 posting.editorial 67
+catalog posting 2 posting.channels 33
 catalog posting 4 posting.assist 26
 catalog posting 15 posting.foreign 13
 route posting posting.editorial 48 call.reply front front.mcp 26 call.reply
@@ -29,9 +29,13 @@ declare posting 7 1 tool 15 posting_limits_set
 declare posting 7 1 tool 16 posting_editors_set
 declare posting 7 1 tool 17 posting_approvers_set
 declare posting 7 1 tool 18 posting_rule_set
+declare posting 7 1 tool 19 posting_alerts
+declare posting 7 1 tool 20 posting_waiting_all
+declare posting 7 1 tool 21 posting_clear
 declare posting 7 2 tool 0 posting_chan_setup_show
 declare posting 7 2 tool 1 posting_switch_set
 declare posting 7 2 tool 2 posting_watch_set
+declare posting 7 2 tool 3 posting_status
 declare posting 7 4 tool 0 posting_desk_claim
 declare posting 7 4 tool 1 posting_desk_report
 declare posting 7 4 tool 2 posting_desk_renew

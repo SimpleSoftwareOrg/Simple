@@ -55,6 +55,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "hooks_in_recipient_test",
+    srcs = ["tests/hooks_in_recipient_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "hooks_in_parse_fuzz",
     srcs = ["tests/hooks_in_parse_fuzz.c"],

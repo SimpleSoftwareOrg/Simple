@@ -414,8 +414,6 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_POSTING, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST, .reply = CHANNELS_OUTCALL_ANSWERED,
      .driver = ROOT_DRIVER_HTTPS},
-    {.system = CLUB_POSTING, .kind = CHANNELS_ALERT, .driver = ROOT_DRIVER_DROP},
-    {.system = CLUB_POSTING, .kind = ASSIST_MANUAL_ALERTED, .driver = ROOT_DRIVER_DROP},
     {.system = CLUB_POSTING, .kind = EDITORIAL_IO_BLOB_PART, .reply = EDITORIAL_IO_BLOB_STORED,
      .driver = ROOT_DRIVER_BLOBS},
     {.system = CLUB_POSTING, .kind = EDITORIAL_IO_BLOB_CLOSE, .reply = EDITORIAL_IO_BLOB_STORED,
@@ -424,4 +422,6 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
      .driver = ROOT_DRIVER_BLOBS},
     {.system = CLUB_POSTING, .kind = ASSIST_IO_BLOB_CLOSE, .reply = ASSIST_IO_BLOB_STORED,
      .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST_HEADERS,
+     .reply = CHANNELS_OUTCALL_ANSWERED_HEADERS, .driver = ROOT_DRIVER_HTTPS},
 };

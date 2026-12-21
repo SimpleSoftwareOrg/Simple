@@ -130,6 +130,17 @@ static void t_restart_neither_escalates_never_repeats(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
 
+static void start_two_step_quota_reply(ctest_t *test, outcall_want *want) {
+    channels_done_arg quota_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .error_code = 0, .expires_in_s = 100};
+    outcall_done done;
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
+    done = bench_make_done(want->call, 5, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done = bench_done_with_arg(&done, &quota_arg);
+    CHECK(test, bench_answer(&done));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
+}
+
 static void start_two_step_step2(ctest_t *test) {
     outcall_want want;
     channels_done_arg step1_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 4, .remote_id = "c123"};
@@ -139,7 +150,7 @@ static void start_two_step_step2(ctest_t *test) {
     CHECK(test, bench_set_switch(5, 1));
     CHECK(test, bench_queue_pub(80, 5, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
-    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    start_two_step_quota_reply(test, &want);
     done = bench_make_done(want.call, 5, 1, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &step1_arg);
     CHECK(test, bench_answer(&done));

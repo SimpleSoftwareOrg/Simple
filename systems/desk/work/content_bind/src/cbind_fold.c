@@ -159,20 +159,20 @@ void content_bind_state_on_job_content(content_bind_state *state, const ev_head 
     state->active_go_seq = 0u;
 }
 
-static bool cbind_answered_ok(const content_bind_state *state, const outcall_answered *event) {
+static bool cbind_answered_ok(const content_bind_state *state, const outcall_answered_headers *event) {
     return state != NULL && state->has_job != 0u && state->call_in_flight != 0u &&
            event->go_seq == state->active_go_seq && event->outcome == OUTCALL_OUTCOME_OK &&
            event->status == 200u && event->in_blob != 0u;
 }
 
-static void cbind_store_text_envelope(content_bind_state *state, const outcall_answered *event) {
+static void cbind_store_text_envelope(content_bind_state *state, const outcall_answered_headers *event) {
     if (state->job.has_text_blob == 0u) return;
     memcpy(state->stored_text_hash, state->job.text_blob_hash, WORK_CONTENT_HASH_BYTES);
     memcpy(state->stored_text_envelope, event->blob_hash, WORK_CONTENT_HASH_BYTES);
     state->stored_text_valid = 1u;
 }
 
-static void cbind_store_image_envelope(content_bind_state *state, const outcall_answered *event) {
+static void cbind_store_image_envelope(content_bind_state *state, const outcall_answered_headers *event) {
     uint8_t slot = cbind_u8_of((uint32_t)state->fetch_slot - 1u);
     if (slot >= state->job.image_count || slot >= WORK_CONTENT_IMAGES_MAX) return;
     memcpy(state->stored_image_hash[slot], state->job.images[slot].blob_hash, WORK_CONTENT_HASH_BYTES);
@@ -180,11 +180,18 @@ static void cbind_store_image_envelope(content_bind_state *state, const outcall_
     state->stored_image_mask |= cbind_u8_of(1u << (uint32_t)slot);
 }
 
-void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered *event) {
+void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered_headers *event) {
     (void)head;
     if (!cbind_answered_ok(state, event)) return;
     if (state->fetch_slot == 0u) cbind_store_text_envelope(state, event);
     else cbind_store_image_envelope(state, event);
+}
+
+void content_bind_state_on_answered_old(content_bind_state *state, const ev_head *head, const outcall_answered *event) {
+    outcall_answered_headers converted;
+    if (event == NULL) return;
+    memcpy(&converted, event, sizeof converted);
+    content_bind_state_on_answered(state, head, &converted);
 }
 
 bool cbind_stored_text_envelope(const content_bind_state *state, const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],

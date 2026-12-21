@@ -145,9 +145,28 @@ static void t_posting_setup_show_inline_and_blob(ctest_t *test) {
     CHECK(test, strstr(setup_act_bench.reply_text, "setup_show_blob: ") != NULL);
 }
 
+static void t_posting_setup_show_routes_includes_story_flag(ctest_t *test) {
+    posting_content_state *content = posting_setup_bench_content();
+    posting_setup_act_open(test);
+    content->routes[0].used = 1u;
+    content->routes[0].route_id = 1u;
+    content->routes[0].channel = 1u;
+    content->routes[0].brand = 1u;
+    content->routes[0].kind_mask = 1u;
+    content->routes[0].enabled = 1u;
+    content->routes[0].lang[0] = 'e';
+    content->routes[0].lang[1] = 'n';
+    content->route_story[0] = 2u;
+    CHECK_EQ_I64(test, posting_setup_act_ask(9u, "{\"section\":\"routes\"}"), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_setup_bench_run_show_handoff(&setup_act_bench), EVTEST_OK);
+    CHECK(test, strstr(setup_act_bench.reply_text, "route=1") != NULL);
+    CHECK(test, strstr(setup_act_bench.reply_text, "story=1") != NULL);
+}
+
 CTEST_SUITE("posting_setup_actions",
             {"channel_and_desc_bounds", t_posting_setup_channel_and_desc_bounds},
             {"route_and_hashed_route_ids", t_posting_setup_route_and_hashed_route_ids},
             {"image_base_hash_and_clear", t_posting_setup_image_base_hash_and_clear},
             {"limits_editors_approvers_caps", t_posting_setup_limits_editors_approvers_caps},
-            {"show_inline_and_blob", t_posting_setup_show_inline_and_blob})
+            {"show_inline_and_blob", t_posting_setup_show_inline_and_blob},
+            {"show_routes_includes_story_flag", t_posting_setup_show_routes_includes_story_flag})

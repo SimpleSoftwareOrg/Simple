@@ -44,6 +44,7 @@ bool reviews_in_bench_open(void);
 const reviews_in_poll *reviews_in_bench_poll(void);
 bool reviews_in_bench_refold(void);
 bool reviews_in_bench_set_settings(uint32_t period_s, uint16_t cold_start_days);
+bool reviews_in_bench_set_target(const char *account, const char *location);
 bool reviews_in_bench_set_mark(int64_t mark_utc, uint32_t mark_nanos);
 bool reviews_in_bench_tick(uint32_t at_s);
 bool reviews_in_bench_go(const outcall_go *event);

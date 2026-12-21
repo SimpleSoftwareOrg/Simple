@@ -38,8 +38,15 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 23 | 8215 | `call.reply` | library | - | - |
 | 24 | 8216 | `declare.row` | library | - | - |
 | 25 | 8217 | `channels.setup_audited` | 56 | none | 88 |
+| 26 | 8218 | `channels.address` | 24 | text 512 | 568 |
+| 27 | 8219 | `channels.carousel_item_ready` | 24 | text 31 | 87 |
+| 28 | 8220 | `channels.quota_read` | 24 | none | 56 |
+| 29 | 8221 | `channels.quota_failed` | 16 | none | 48 |
+| 30 | 8222 | `outcall.request_headers` | library | - | - |
+| 31 | 8223 | `outcall.answered_headers` | library | - | - |
+| 32 | 8224 | `channels.story_refused` | 24 | none | 56 |
 
-All six original own entries and all six appended watch entries are `EV_EXTERNAL` and `EV_CONSUMED`.
+All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
 `channels.watch_started` locks `operation` to `CHANNELS_OP_CHECK` (4) so watch checks stay distinct from `chan_sync`'s `channels.started`.
 `channels.confirmed` and `channels.rejected_after` carry `remote_id` in the text tail.
@@ -56,6 +63,31 @@ far side's refusal text for a person. Because `outcall.done` carries only 48 byt
 `editorial.pub_failed.error` carries the text for a person. Pure parse modules never hold secret bytes; `lib/drv/https`
 blocks echoed secrets before `outcall.answered` by emitting `HTTPS_BAD_ANSWER` with an empty body.
 Entry 21 (`io.blob_stored`) comes from `lib/mod/io/catalog` so `outcall.queue` can run in `posting_system`.
+Entry 26 (`channels.address`) carries a post address from a codec parse to `editorial.publications`: 24 B fixed
+(`pub_id[16]`, `url_bytes` u16 at 16, `channel` u8 at 18, `reserved[5]` at 19) plus a UTF-8 URL tail of 1..512 B.
+A codec emits it before `outcall.result` only when the answer holds an address that starts with `https://`, has no
+credential in the authority, has no query parameter whose name looks like a token or secret, has printable ASCII bytes
+and fits 512 B. An invalid or oversized address is dropped, so the publication stays live with an empty address.
+`channels_address_valid` implements that rule. `channels_address_cache` keeps the last 32 pending addresses by
+`(pub_id, channel)`, replacing an older entry for the same publication and evicting the oldest slot past capacity.
+Entry 27 (`channels.carousel_item_ready`) records one finished carousel item container: fixed 24 B
+(`pub_id[16]`, `channel` u8 1..16, `slot` u8 1..4, `container_id_bytes` u16 at 18 range 1..31, `total` u8 2..4,
+`reserved[3]`) plus the container id as a UTF-8 text tail of 1..31 bytes. `slot` is 1-based and never exceeds
+`total`; the tail is the item's own id, never a packed record.
+Entry 28 (`channels.quota_read`) records one successful publishing-limit reading: fixed 24 B
+(`used` u32, `total` u32, `read_utc` i64 at 8, `channel` u8 1..16, `reserved[7]`), no tail.
+Entry 29 (`channels.quota_failed`) records one failed quota check: fixed 16 B
+(`channel` u8 1..16, `result` u8 2..7, `reserved[2]`, `wait_s` u32 at 4 range 0..3600,
+`outcall_outcome` u8 0..10, `reserved_tail[7]`), no tail.
+`channels.ended` keeps its original 40 B layout and only ever carries a remote id or step-1 container id in its
+text tail; new carousel and quota facts use entries 27..29 instead.
+Entries 30 and 31 list the header-carrying outcall pair (`outcall.request_headers` and
+`outcall.answered_headers`) so a channel codec can send custom request headers through `lib/drv/https`.
+Entry 32 (`channels.story_refused`) records one local story refusal: fixed 24 B (`pub_id[16]`, `channel` u8 1..16,
+`reason` u8 1..2 where 1 = no image and 2 = many images, `reserved[6]`), no tail. `chan_sync` emits it after
+`channels.ended` when a codec returns `CHANNELS_REFUSE_STORY_NO_IMAGE` or `CHANNELS_REFUSE_STORY_MANY_IMAGES` with
+`NOT_SENT`, and `editorial.posting_alerts` folds it into `pub_attention` reasons 7 and 8; far-side error codes alone
+do not raise it.
 
 ## Codec contract
 
@@ -141,6 +173,8 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 | `TWO_STEP` step 1 ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | container id in `remote_id` (1..31 B) |
 | `CHECK` verdict | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `check_verdict` 1/2/3; id if `PRESENT` |
 | `TOKEN_REFRESH` ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED | CAPTURED` | `expires_in_s` |
+| Two-step container ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `remote_id` container id; `expires_in_s` image count 0..4 |
+| Quota check ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `error_code` used, `expires_in_s` total, zero `remote_id` |
 | Rate limited | `LIMITED` (7) | 429 or 2xx | 0..3600 | 1 / `EXCHANGED` | wait clamped to 360..3600 s |
 | Content refused | `REFUSED` (1) or `TOO_LARGE` (5) | 4xx | 0 | 1 / `EXCHANGED` (or 0 / `NOT_SENT` local build) | optional `error_code` |
 | Credential refused | `UNAUTHORIZED` (6) | 401/403 | 0 | 1 / `EXCHANGED` plus `REFRESH` 8 when codec 401 | optional `error_code` |
@@ -154,7 +188,8 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 Pre-call refusal codes in `channels_done_arg.error_code` (`OUTCALL_OUTCOME_REFUSED` or `TOO_LARGE`, `exchanged = 0`,
 `http_status = 0`, `flags = CHANNELS_DONE_FLAG_NOT_SENT`):
 0 `CHANNELS_REFUSE_NONE`, 1 `CHANNELS_REFUSE_UNSUPPORTED_OP`, 2 `CHANNELS_REFUSE_CONTENT_MISSING`,
-3 `CHANNELS_REFUSE_OVER_LIMIT`, 4 `CHANNELS_REFUSE_BAD_ROUTE`.
+3 `CHANNELS_REFUSE_OVER_LIMIT`, 4 `CHANNELS_REFUSE_BAD_ROUTE`, 5 `CHANNELS_REFUSE_STORY_NO_IMAGE`,
+6 `CHANNELS_REFUSE_STORY_MANY_IMAGES`.
 
 `channels_sanitize_refusal` copies up to 128 bytes on a UTF-8 boundary, replacing control bytes (`< 0x20`, `0x7F`)
 with spaces.

@@ -101,9 +101,10 @@ bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_
 }
 
 static bool driven_entry(const ev_entry *entry) {
-    return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
-           entry == &io_line_entry || entry == &clock_wake_entry || root_socket_entry(entry) ||
-           media_entry(entry) || export_entry(entry);
+    return entry == &outcall_request_entry || entry == &outcall_request_blobs_entry ||
+           entry == &outcall_request_headers_entry || entry == &io_blob_part_entry ||
+           entry == &io_blob_close_entry || entry == &io_line_entry || entry == &clock_wake_entry ||
+           root_socket_entry(entry) || media_entry(entry) || export_entry(entry);
 }
 
 static bool front_kind(const root_wiring *wiring, const root_wish *wish) {

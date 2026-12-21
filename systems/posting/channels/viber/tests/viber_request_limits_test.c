@@ -25,6 +25,14 @@ static void check_request_error(ctest_t *test, uint32_t expected_err) {
     CHECK_EQ_U64(test, done.error_code, expected_err);
 }
 
+static void check_request_sent(ctest_t *test) {
+    outcall_go req;
+    viber_bench_init_go(&req, 20, 2, 1);
+    viber_bench_run_request(&view_slot, &req, &cap_slot);
+    CHECK_EQ_U64(test, cap_slot.count, 1);
+    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST_HEADERS);
+}
+
 static void t_default_and_descriptor_limits_are_pinned(ctest_t *test) {
     viber_limits limits;
     editorial_channel_desc desc;
@@ -53,7 +61,7 @@ static void setup_case(bool with_desc, const char *text) {
 static void t_cyrillic_text_at_and_over_descriptor_limit_768(ctest_t *test) {
     viber_bench_repeat_cyrillic(cyrillic_text, 768);
     setup_case(true, cyrillic_text);
-    check_request_error(test, 1);
+    check_request_sent(test);
     viber_bench_repeat_cyrillic(cyrillic_text, 769);
     setup_case(true, cyrillic_text);
     check_request_error(test, 3);
@@ -63,7 +71,7 @@ static void t_cyrillic_caption_at_and_over_limit_768(ctest_t *test) {
     viber_bench_repeat_cyrillic(cyrillic_text, 768);
     setup_case(true, cyrillic_text);
     viber_bench_set_pic(&view_slot, "https://media.example.test/p.jpg");
-    check_request_error(test, 1);
+    check_request_sent(test);
     viber_bench_repeat_cyrillic(cyrillic_text, 769);
     setup_case(true, cyrillic_text);
     viber_bench_set_pic(&view_slot, "https://media.example.test/p.jpg");
@@ -74,7 +82,7 @@ static void t_ascii_text_at_and_over_fallback_limit_7000(ctest_t *test) {
     memset(cyrillic_text, 'x', 7000);
     cyrillic_text[7000] = '\0';
     setup_case(false, cyrillic_text);
-    check_request_error(test, 1);
+    check_request_sent(test);
     cyrillic_text[7000] = 'y';
     cyrillic_text[7001] = '\0';
     setup_case(false, cyrillic_text);
@@ -113,6 +121,24 @@ static void t_media_url_over_limit_and_bad_url_and_count_refused(ctest_t *test) 
     check_request_error(test, 3);
 }
 
+static void t_picture_address_must_end_jpg_or_jpeg_before_query(ctest_t *test) {
+    CHECK(test, viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.jpg"), 2000));
+    CHECK(test, viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.JPG"), 2000));
+    CHECK(test, viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.JpEg?size=1"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.png"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.jpgx"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.jpg/tail"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.png?file=.jpg"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("https://media.example.test/a.webp?x=.jpg"), 2000));
+    CHECK(test, !viber_request_valid_picture_url(core_str_from_cstr("http://media.example.test/a.jpg"), 2000));
+    setup_case(true, "ok");
+    viber_bench_set_pic(&view_slot, "https://media.example.test/poster.png");
+    check_request_error(test, 2);
+    setup_case(true, "ok");
+    viber_bench_set_pic(&view_slot, "https://media.example.test/poster");
+    check_request_error(test, 2);
+}
+
 static void t_json_escaping_covers_quotes_slash_ctrl_amp_pct_and_cyrillic(ctest_t *test) {
     core_buf_t out_buf;
     const char *raw = "a\"b\\c\n\t\x01&% \xD0\x9F\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82";
@@ -139,6 +165,8 @@ CTEST_SUITE("viber_request_limits",
             {"cyrillic_text_count_at_fallback_limit_7000", t_cyrillic_text_count_at_fallback_limit_7000},
             {"media_url_over_limit_and_bad_url_and_count_refused",
              t_media_url_over_limit_and_bad_url_and_count_refused},
+            {"picture_address_must_end_jpg_or_jpeg_before_query",
+             t_picture_address_must_end_jpg_or_jpeg_before_query},
             {"json_escaping_covers_quotes_slash_ctrl_amp_pct_and_cyrillic",
              t_json_escaping_covers_quotes_slash_ctrl_amp_pct_and_cyrillic},
             {"empty_text_and_bad_utf8_are_refused", t_empty_text_and_bad_utf8_are_refused})

@@ -95,6 +95,7 @@ bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16
 bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out);
 bool run_emit_capture_for_step(uint16_t step_index, ev_out *out);
 bool run_emit_typed_for_preview(const run_state *state, ev_out *out);
+bool run_in_submit_step(const run_state *state);
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out);
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out);
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out);

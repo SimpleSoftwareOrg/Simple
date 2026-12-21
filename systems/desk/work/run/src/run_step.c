@@ -345,7 +345,7 @@ static bool run_stop_job_matches(const run_state *state, const work_run_stop_wan
     return true;
 }
 
-static bool run_in_submit_step(const run_state *state) {
+bool run_in_submit_step(const run_state *state) {
     if (state->waiting_readback != 0u) return true;
     if (state->step_phase == WORK_PHASE_NONE || state->step_index >= RUN_MAX_STEPS) return false;
     return (state->steps[state->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u;

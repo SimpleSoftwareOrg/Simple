@@ -276,6 +276,30 @@ static void t_module_parses_delete_answer_and_ignores_after_restart(ctest_t *tes
     CHECK_EQ_U64(test, bench_out_count(), 0);
 }
 
+static void t_facebook_module_answer_without_url_emits_no_address(ctest_t *test) {
+    static const char ok_body[] = "{\"id\":\"100000000001_200000000002\"}";
+    uint64_t go_seq = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_result result;
+    outcall_go send_go = make_go(4, 1, NULL);
+    outcall_answered answered;
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved show text", 1u);
+    CHECK(test, bench_step_go(&send_go, &go_seq));
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.exchanged = 1;
+    answered.body_bytes = (uint32_t)(sizeof ok_body - 1u);
+    CHECK(test, bench_step_answered(&answered, core_str_from_cstr(ok_body)));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+}
+
 CTEST_SUITE("facebook_module",
             {"module_builds_check_without_leaking_credentials",
              t_module_builds_check_without_leaking_credentials},
@@ -292,4 +316,6 @@ CTEST_SUITE("facebook_module",
             {"module_send_multiple_images_is_refused",
              t_module_send_multiple_images_is_refused},
             {"module_parses_delete_answer_and_ignores_after_restart",
-             t_module_parses_delete_answer_and_ignores_after_restart})
+             t_module_parses_delete_answer_and_ignores_after_restart},
+            {"module_answer_without_url_emits_no_address",
+             t_facebook_module_answer_without_url_emits_no_address})

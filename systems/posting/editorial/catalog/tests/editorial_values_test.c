@@ -73,6 +73,7 @@ static void t_pub_and_rejected_reasons_hold_stated_values(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_WAIT_UNKNOWN, 2);
     CHECK_EQ_U64(test, EDITORIAL_WAIT_CHALLENGE, 3);
     CHECK_EQ_U64(test, EDITORIAL_WAIT_AUTH_FAILED, 4);
+    CHECK_EQ_U64(test, EDITORIAL_WAIT_DESK_CONTENT, 5);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_FULL, 1);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_BAD_CHANNEL, 2);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_TOO_LONG, 3);
@@ -127,6 +128,22 @@ static void t_limits_hold_stated_values(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_LIVE_TAIL_MAX, 640);
     CHECK_EQ_U64(test, EDITORIAL_ERROR_MAX, 512);
     CHECK_EQ_U64(test, EDITORIAL_CHANNEL_NAME_MAX, 32);
+}
+
+static void t_posting_tools_hold_stated_values(ctest_t *test) {
+    CHECK_EQ_U64(test, POSTING_TOOL_WAITING, 0);
+    CHECK_EQ_U64(test, POSTING_TOOL_SHOW, 1);
+    CHECK_EQ_U64(test, POSTING_TOOL_EDIT, 2);
+    CHECK_EQ_U64(test, POSTING_TOOL_APPROVE, 3);
+    CHECK_EQ_U64(test, POSTING_TOOL_APPROVE_PERIOD, 4);
+    CHECK_EQ_U64(test, POSTING_TOOL_REJECT, 5);
+    CHECK_EQ_U64(test, POSTING_TOOL_WITHDRAW, 6);
+    CHECK_EQ_U64(test, POSTING_TOOL_SCHEDULE, 7);
+    CHECK_EQ_U64(test, POSTING_TOOL_WHERE, 8);
+    CHECK_EQ_U64(test, POSTING_TOOL_ALERTS, 19);
+    CHECK_EQ_U64(test, POSTING_TOOL_WAITING_ALL, 20);
+    CHECK_EQ_U64(test, POSTING_TOOL_CLEAR, 21);
+    CHECK_EQ_U64(test, POSTING_TOOL_UNKNOWN, 22);
 }
 
 static bool fixed_valid(const ev_entry *entry, const void *value, size_t bytes) {
@@ -212,6 +229,34 @@ static void t_rule_bounds_enforced(ctest_t *test) {
     CHECK(test, fixed_valid(&editorial_rule_quiet_date_set_entry, &quiet_date, sizeof quiet_date));
     quiet_date.local_day = 84006;
     CHECK(test, !fixed_valid(&editorial_rule_quiet_date_set_entry, &quiet_date, sizeof quiet_date));
+}
+
+static void t_week_batch_bounds_enforced(ctest_t *test) {
+    editorial_rule_week_batch rule = {.channel = 16, .enabled = 1};
+    editorial_week_batch_released released = {.week_day = 84005, .total = 2048, .left_out = 1, .channel = 16};
+    CHECK(test, fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.channel = 0;
+    CHECK(test, !fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.channel = 16;
+    rule.enabled = 2;
+    CHECK(test, !fixed_valid(&editorial_rule_week_batch_set_entry, &rule, sizeof rule));
+    rule.enabled = 1;
+    rule.reserved[0] = 1;
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, &rule, sizeof rule);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_rule_week_batch_set_entry, payload, sizeof rule), EVCAT_NOT_ZERO);
+    CHECK(test, fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.week_day = 84006;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.week_day = 0;
+    released.total = 0;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.total = 4;
+    released.left_out = 2049;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
+    released.left_out = 0;
+    released.channel = 17;
+    CHECK(test, !fixed_valid(&editorial_week_batch_released_entry, &released, sizeof released));
 }
 
 static void t_term_and_missed_bounds_enforced(ctest_t *test) {
@@ -301,6 +346,13 @@ static void t_handoff_entry_bounds_enforced(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_USER, 7);
 }
 
+static void t_wait_reason_bounds_enforced(ctest_t *test) {
+    editorial_pub_waits_person wait = {.channel = 16, .reason = 5};
+    CHECK(test, fixed_valid(&editorial_pub_waits_person_entry, &wait, sizeof wait));
+    wait.reason = 6;
+    CHECK(test, !fixed_valid(&editorial_pub_waits_person_entry, &wait, sizeof wait));
+}
+
 CTEST_SUITE("editorial_values",
             {"states_hold_stated_values", t_states_hold_stated_values},
             {"actors_modes_classes_and_image_rules", t_actors_modes_classes_and_image_rules},
@@ -311,10 +363,13 @@ CTEST_SUITE("editorial_values",
             {"limits_hold_stated_values", t_limits_hold_stated_values},
             {"post_drafted_bounds_enforced", t_post_drafted_bounds_enforced},
             {"pub_and_rejected_bounds_enforced", t_pub_and_rejected_bounds_enforced},
+            {"wait_reason_bounds_enforced", t_wait_reason_bounds_enforced},
             {"channel_and_route_bounds_enforced", t_channel_and_route_bounds_enforced},
             {"rule_bounds_enforced", t_rule_bounds_enforced},
             {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},
+            {"week_batch_bounds_enforced", t_week_batch_bounds_enforced},
             {"request_entries_accept_out_of_range_business_fields",
              t_request_entries_accept_out_of_range_business_fields},
             {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced},
-            {"handoff_entry_bounds_enforced", t_handoff_entry_bounds_enforced})
+            {"handoff_entry_bounds_enforced", t_handoff_entry_bounds_enforced},
+            {"posting_tools_hold_stated_values", t_posting_tools_hold_stated_values})

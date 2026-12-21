@@ -24,7 +24,7 @@ enum {
 
 static bool parse_u32_tok(const jpull_tok_t *tok, uint32_t *dest) {
     if (tok->overlong || tok->kind != JP_NUMBER) return false;
-    return instagram_parse_u32(tok->text, dest);
+    return posting_media_parse_u32(tok->text, dest);
 }
 
 static void handle_err_key(err_walk *walk, const jpull_tok_t *tok) {

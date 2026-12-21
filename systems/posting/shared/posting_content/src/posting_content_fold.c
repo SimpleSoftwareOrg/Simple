@@ -422,6 +422,15 @@ void posting_content_book_on_rids(void *raw, const ev_head *head, const editoria
     else state->route_slot_ids[event->route_id - 1u] = parsed;
 }
 
+void posting_content_book_on_rstory(void *raw, const ev_head *head, const editorial_route_story_set *event) {
+    posting_content_state *state = raw; uint8_t value; (void)head;
+    if (event == NULL || event->route_id > EDITORIAL_ROUTES_MAX || event->channel < 1 ||
+        event->channel > EDITORIAL_CHANNELS_MAX || event->story > 1 ||
+        !pc_all_zero(event->reserved, sizeof event->reserved)) { bump_unapplied(state); return; }
+    value = event->story != 0 ? 2u : 1u;
+    if (event->route_id == 0) state->channel_story[event->channel - 1u] = value; else state->route_story[event->route_id - 1u] = value;
+}
+
 static void clear_image_base(posting_content_state *state) {
     memset(state->image_base, 0, sizeof state->image_base);
     state->image_base_bytes = 0;

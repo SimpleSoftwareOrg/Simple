@@ -113,6 +113,7 @@ typedef struct rules_state {
     uint32_t quiet_count;
     uint32_t term_count;
     uint32_t scheduled_count;
+    uint8_t week_batch[RULES_CHANNELS_MAX];
     uint8_t zone_set;
     uint8_t reserved[3];
 } rules_state;
@@ -185,7 +186,7 @@ _Static_assert(sizeof(rules_utc_match) == 24, "rules_utc_match is 24 bytes");
 _Static_assert(sizeof(rules_post_req) == 40, "rules_post_req is 40 bytes");
 _Static_assert(sizeof(rules_schedule_answer) == 16, "rules_schedule_answer is 16 bytes");
 _Static_assert(sizeof(rules_text_answer) == 76, "rules_text_answer is 76 bytes");
-_Static_assert(sizeof(rules_state) == 17440, "rules_state is 17440 bytes");
+_Static_assert(sizeof(rules_state) == 17456, "rules_state is 17456 bytes");
 _Static_assert(sizeof(rules_state) <= EV_MAX_STATE_BYTES, "rules_state fits EV_MAX_STATE_BYTES");
 
 typedef struct rules_state editorial_rules_state;
@@ -203,6 +204,7 @@ uint8_t rules_apply_term_add(rules_state *state, const uint8_t *bytes, size_t le
 uint8_t rules_apply_term_remove(rules_state *state, const uint8_t *bytes, size_t length);
 uint8_t rules_apply_slot_set(rules_state *state, const rules_slot_set *slot);
 uint8_t rules_apply_slot_remove(rules_state *state, const uint8_t event_id[RULES_ID_BYTES], uint8_t channel);
+uint8_t rules_apply_week_batch(rules_state *state, uint8_t channel, uint8_t enabled);
 
 bool rules_zone_valid(const rules_zone_set *zone);
 bool rules_day_from_ymd(int32_t year, uint8_t month, uint8_t day, int32_t *out_day);
@@ -215,6 +217,9 @@ uint8_t rules_local_to_utc(const rules_zone_set *zone, const rules_local_time *l
 
 const rules_cadence_set *rules_channel_of(const rules_state *state, uint8_t channel);
 bool rules_quiet_date_has(const rules_state *state, int32_t local_day);
+bool rules_week_batch_enabled(const rules_state *state, uint8_t channel);
+bool rules_week_day(const rules_state *state, int64_t utc, int32_t *out_week_day);
+uint32_t rules_channel_lead_s(const rules_state *state, uint8_t channel);
 uint32_t rules_day_post_count(const rules_state *state, uint8_t channel, int32_t local_day);
 uint8_t rules_post_reject_reason(uint8_t reason);
 

@@ -224,6 +224,28 @@ static void t_replies_refusals_bad_person_and_hash_mismatch(ctest_t *test) {
     CHECK_EQ_U64(test, replies_bench_last_reject(NULL), MAIL_REPLY_REJECT_HASH_MISMATCH);
 }
 
+static void t_replies_unsupported_returns_ready_to_approved(ctest_t *test) {
+    mail_reply_draft draft = replies_state_make_draft(9, 9, 70, MAIL_AUTHOR_PERSON);
+    mail_reply_unsupported unsupported;
+    uint8_t reply_id[16];
+    const mail_reply_slot *slot;
+    CHECK(test, replies_bench_open());
+    CHECK(test, replies_bench_seed_inbound(3, 9, 900, 15));
+    CHECK(test, mail_replies_derive_id(draft.thread_id, draft.nonce, reply_id));
+    CHECK(test, replies_bench_draft(&draft));
+    CHECK(test, replies_state_approve_current(reply_id, 6));
+    CHECK(test, mail_replies_in_flight(replies_bench_book(), draft.thread_id) != NULL);
+    memset(&unsupported, 0, sizeof unsupported);
+    memcpy(unsupported.reply_id, reply_id, 16);
+    unsupported.detail_utc = replies_bench_now_sec();
+    unsupported.channel = 3;
+    CHECK(test, replies_bench_fold_stored(MAIL_REPLY_UNSUPPORTED, &unsupported, sizeof unsupported));
+    slot = mail_replies_find(replies_bench_book(), reply_id);
+    CHECK(test, slot != NULL);
+    CHECK_EQ_U64(test, slot->state, 2);
+    CHECK(test, mail_replies_in_flight(replies_bench_book(), draft.thread_id) == NULL);
+}
+
 CTEST_SUITE("replies_state",
             {"draft_approve_ready_and_sent", t_replies_draft_approve_ready_and_sent},
             {"edit_after_approval_returns_to_drafted", t_replies_edit_after_approval_returns_to_drafted},
@@ -233,4 +255,5 @@ CTEST_SUITE("replies_state",
             {"unknown_resolved_not_sent_never_ready", t_replies_unknown_resolved_not_sent_never_ready},
             {"restart_refold_identical_and_idempotent", t_replies_restart_refold_identical_and_idempotent},
             {"selectors_list_waiting_and_thread_order", t_replies_selectors_list_waiting_and_thread_order},
-            {"refusals_bad_person_and_hash_mismatch", t_replies_refusals_bad_person_and_hash_mismatch})
+            {"refusals_bad_person_and_hash_mismatch", t_replies_refusals_bad_person_and_hash_mismatch},
+            {"unsupported_returns_ready_to_approved", t_replies_unsupported_returns_ready_to_approved})

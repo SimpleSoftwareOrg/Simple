@@ -17,17 +17,19 @@
 #include "systems/posting/channels/chan_watch/chan_watch.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    POSTING_BENCH_KINDS = 512,
-    POSTING_BENCH_REFS = 512,
-    POSTING_BENCH_INSTANCES = 32,
+    POSTING_BENCH_KINDS = 1024,
+    POSTING_BENCH_REFS = 4096,
+    POSTING_BENCH_INSTANCES = 128,
     POSTING_BENCH_AREA_BYTES = 8388608,
     POSTING_BENCH_SCRATCH_BYTES = 524288,
     POSTING_BENCH_RECORDS_MAX = 256,
@@ -64,6 +66,7 @@ const posting_bench_record *posting_bench_first_kind(const posting_bench *bench,
 
 const posts_state *posting_bench_posts(const posting_bench *bench);
 const publications_book *posting_bench_pubs(const posting_bench *bench);
+const pub_marks_state *posting_bench_marks(const posting_bench *bench);
 const schedule_state *posting_bench_schedule(const posting_bench *bench);
 const rules_state *posting_bench_rules(const posting_bench *bench);
 const drafting_state *posting_bench_drafting(const posting_bench *bench);
@@ -72,6 +75,7 @@ const chan_sync_book *posting_bench_sync(const posting_bench *bench);
 const chan_watch_book *posting_bench_watch(const posting_bench *bench);
 const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
 const manual_state *posting_bench_manual(const posting_bench *bench);
+const posting_alerts_state *posting_bench_alerts(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;

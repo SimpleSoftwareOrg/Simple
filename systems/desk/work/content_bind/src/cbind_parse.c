@@ -8,6 +8,20 @@
 #include "lib/fmt/url/url.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
 
+enum { CBIND_HEADER_COUNT = 3, CBIND_HEADER_EXTRA_BYTES = 65 };
+
+static const core_str_t cbind_header_names[CBIND_HEADER_COUNT] = {
+    {.ptr = "MCP-Protocol-Version", .len = 20u},
+    {.ptr = "Mcp-Method", .len = 10u},
+    {.ptr = "Mcp-Name", .len = 8u}
+};
+
+static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
+    {.ptr = "2026-07-28", .len = 10u},
+    {.ptr = "tools/call", .len = 10u},
+    {.ptr = "posting", .len = 7u}
+};
+
 uint8_t cbind_u8_of(uint32_t value) {
     uint8_t out = 0u;
     uint32_t masked = value & 0xFFu;
@@ -279,24 +293,43 @@ typedef struct cbind_req_rooms {
     uint32_t body_len;
 } cbind_req_rooms;
 
+static void cbind_init_headers(outcall_request_headers *fixed) {
+    fixed->header_count = CBIND_HEADER_COUNT;
+    fixed->header_name_bytes_1 = 20u;
+    fixed->header_name_bytes_2 = 10u;
+    fixed->header_name_bytes_3 = 8u;
+    fixed->header_value_bytes_1 = 10u;
+    fixed->header_value_bytes_2 = 10u;
+    fixed->header_value_bytes_3 = 7u;
+}
+
+static void cbind_copy_base_tail(const cbind_config *cfg, const cbind_req_rooms *rooms, unsigned char *tail) {
+    unsigned char *cursor = cbind_append(tail, "POST", 4u);
+    cursor = cbind_append(cursor, cfg->host, cfg->host_bytes);
+    cursor = cbind_append(cursor, rooms->path_room, rooms->path_len);
+    cursor = cbind_append(cursor, "application/json", 16u);
+    cursor = cbind_append(cursor, rooms->auth_room, rooms->auth_len);
+    cursor = cbind_append(cursor, rooms->body_room, rooms->body_len);
+    for (size_t index = 0u; index < CBIND_HEADER_COUNT; index++)
+        cursor = cbind_append(cursor, cbind_header_names[index].ptr, cbind_header_names[index].len);
+    for (size_t index = 0u; index < CBIND_HEADER_COUNT; index++)
+        cursor = cbind_append(cursor, cbind_header_values[index].ptr, cbind_header_values[index].len);
+}
+
 static bool cbind_pack_blob_req(const cbind_req_ctx *ctx, const cbind_req_rooms *rooms, cbind_req_out *built) {
     const cbind_config *cfg = &ctx->state->config;
-    size_t total = 20u + (size_t)cfg->host_bytes + rooms->path_len + rooms->auth_len + rooms->body_len;
-    unsigned char *cursor;
+    size_t total = 20u + (size_t)cfg->host_bytes + rooms->path_len + rooms->auth_len + rooms->body_len +
+                   CBIND_HEADER_EXTRA_BYTES;
     if (built->tail == NULL || total > built->tail_cap || total > CBIND_REQ_TAIL_MAX) return false;
-    built->fixed = (outcall_request){
+    built->fixed = (outcall_request_headers){
         .starts = ctx->event->starts, .go_seq = ctx->head->seq, .start_by_us = ctx->event->start_by_us,
         .deadline_us = ctx->event->deadline_us, .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = 4u,
         .budget_ms = ctx->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? ctx->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
         .host_bytes = cfg->host_bytes, .path_bytes = cbind_u16_of(rooms->path_len), .type_bytes = 16u,
         .auth_bytes = cbind_u16_of(rooms->auth_len), .body_bytes = rooms->body_len, .to_blob = 1u};
+    cbind_init_headers(&built->fixed);
     built->tail_bytes = cbind_u32_of(total);
-    cursor = cbind_append(built->tail, "POST", 4u);
-    cursor = cbind_append(cursor, cfg->host, cfg->host_bytes);
-    cursor = cbind_append(cursor, rooms->path_room, rooms->path_len);
-    cursor = cbind_append(cursor, "application/json", 16u);
-    cursor = cbind_append(cursor, rooms->auth_room, rooms->auth_len);
-    (void)cbind_append(cursor, rooms->body_room, rooms->body_len);
+    cbind_copy_base_tail(cfg, rooms, built->tail);
     return true;
 }
 

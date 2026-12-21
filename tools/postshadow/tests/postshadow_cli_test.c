@@ -148,10 +148,10 @@ static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, 
     CHECK_EQ_U64(test, POSTSHADOW_SCRATCH_BYTES, 524288);
     CHECK_EQ_U64(test, POSTSHADOW_KINDS_CAP, 512);
     CHECK_EQ_U64(test, POSTSHADOW_REFS_CAP, 512);
-    CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 32);
-    CHECK_EQ_U64(test, need->kinds, 188);
-    CHECK_EQ_U64(test, need->refs, 346);
-    CHECK_EQ_U64(test, need->instances, 32);
+    CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 64);
+    CHECK_EQ_U64(test, need->kinds, 202);
+    CHECK_EQ_U64(test, need->refs, 414);
+    CHECK_EQ_U64(test, need->instances, 37);
     CHECK_EQ_U64(test, replay_need, 8912976);
     CHECK_EQ_U64(test, largest_scratch, 344064);
 }

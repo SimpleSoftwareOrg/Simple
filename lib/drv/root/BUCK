@@ -53,7 +53,7 @@ c_library(
         "tests/fixture_run.c",
         "tests/fixture_world.c",
     ],
-    headers = ["tests/fixture.h", "tests/fixture_rows.h"],
+    headers = ["tests/fixture.h", "tests/fixture_rows.h", "tests/root_call.h"],
     deps = [
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
@@ -62,12 +62,12 @@ c_library(
         "//lib/mod/endpoints:endpoints",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/sim/simrng:simrng",
     ],
     exported_deps = [
         ":root",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
@@ -121,6 +121,18 @@ c_test(name = "root_access_test", srcs = ["tests/root_access_test.c"], deps = _D
 c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = _DEPS)
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
+c_test(
+    name = "root_outcall_test",
+    srcs = ["tests/root_outcall_test.c", "tests/root_call_app.c"],
+    deps = _DEPS + [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+)
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
 c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_test(name = "root_order_test", srcs = ["tests/root_order_test.c"], deps = _DEPS)

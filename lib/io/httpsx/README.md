@@ -32,6 +32,14 @@ if (!httpsx_init(&https, &c)) { ... configuration error ... }
 httpsx_request_t rq = {method, host, path, content_type, authorization, body};
 httpsx_response_t rs;
 httpsx_rc_t rc = httpsx_exchange(&https, &rq, now_ms + budget_ms, body_buf, sizeof body_buf, &rs);
+
+httpsx_extra_t extra = {0};
+extra.headers[0].name = core_str_from_cstr("MCP-Protocol-Version");
+extra.headers[0].value = core_str_from_cstr("2026-07-28");
+extra.count = 1;
+httpsx_call_t call = {.request = &rq, .extra = &extra, .deadline_ms = now_ms + budget_ms,
+                      .body = body_buf, .cap = sizeof body_buf, .response = &rs};
+rc = httpsx_exchange_headers(&https, &call);
 ```
 
 `deadline_ms` is absolute on `c.clock`, so the caller must compute it from the same clock instance it hands in
@@ -77,9 +85,17 @@ Checked before anything touches the network (else `HTTPSX_E_REQUEST`, nothing se
 - `content_type`, `authorization`: empty, or bytes 0x20 to 0x7E without a leading or trailing space (so no CR, LF,
   TAB, NUL or byte >= 0x80). The same rule applies to `user_agent`.
 - `body`: any bytes. Every slice may be `{NULL, 0}`; `{NULL, n > 0}` is refused.
+- extra headers (`httpsx_extra_t`, NULL or count 0 for none): `count` 0 to 4; each active name 1 to 40 bytes of
+  letters, digits and hyphen, compared without case against the closed deny list `host`, `content-length`,
+  `transfer-encoding`, `connection`, `authorization`, `cookie`, `proxy-authorization`, `upgrade`, `te`, `trailer`,
+  `expect`, `content-type`, `accept`, `user-agent`, and compared without case against earlier names for duplicates; each
+  value 0 to 128 bytes of 0x20 to 0x7E; a NULL slice with a positive length is refused. `httpsx_exchange` is unchanged
+  and passes no extra headers. `httpsx_request_build` writes the checked head into a caller `core_buf_t` without any
+  network call.
 - `deadline_ms` 0, `rq` or `rs` NULL, `body` NULL with `cap` > 0: refused.
 
-Bytes sent, in this order (optional lines only when the value is not empty):
+Bytes sent, in this order (optional lines only when the value is not empty; the extra header lines only when
+`extra` is given, after the optional fixed fields and before `Accept`):
 
 ```
 <method> <path> HTTP/1.1\r\n
@@ -87,12 +103,18 @@ Host: <host>\r\n
 Content-Type: <content_type>\r\n
 Authorization: <authorization>\r\n
 Content-Length: <body length>\r\n
+<extra name>: <extra value>\r\n
 Accept: application/json\r\n
 User-Agent: <user_agent>\r\n
 Connection: close\r\n
 \r\n
 <body>
 ```
+
+The builder writes each extra header line itself from the checked name and value slices, so no name or value can end
+its line or start another header. The checks run before anything touches the network; a refused request returns
+`HTTPSX_E_REQUEST` and sends no byte. `httpsx_request_t` is unchanged, so existing callers and requests stay
+byte-identical.
 
 The head is written into `out`; a head that does not fit is `HTTPSX_E_REQUEST`. The body is written to the TLS
 stream straight from the caller's memory, never copied.
@@ -158,11 +180,9 @@ attempt, and nothing after that waits). A lookup happens only when the
 host has no remembered address, or when its remembered address has just failed. A remembered address is never
 refreshed while it keeps working; it changes only when it fails.
 
-## Secrets
-
-The `authorization` value is copied only into `out`; the body is not copied at all. Before every return (any
-result), `httpsx_exchange` closes the connection, ends the TLS object (`tls_stream_deinit`) and zeroes `out`, `in`
-and the whole TLS arena, which held the TLS record buffers and keys. The tests search the state object and check
+The `authorization` value and the extra header names and values are copied only into `out`; the body is not copied at
+all. Before every return (any result), `httpsx_exchange` closes the connection, ends the TLS object (`tls_stream_deinit`)
+and zeroes `out`, `in` and the whole TLS arena, which held the TLS record buffers and keys. The tests search the state object and check
 the three buffers for zeroes after a success, a bad answer and a write timeout.
 
 ## Process-wide state imposed by `tls_stream`
@@ -195,6 +215,8 @@ address and open descriptors, and keeps the plaintext request the server receive
 - `retry_after_test`: every rule of `retry_after_s`, each on a 429 and a 503 with a `Content-Length` and a chunked
   body; a trailer; a failed exchange; the next exchange starting from 0.
 - `init_test`: every configuration rule and the arena sizes.
+- `headers_test`: four extra headers in exact wire bytes, empty extra, name and value limits, every denied name in any
+  case, hostile names and values, duplicates, five headers, slices without bytes, and the public head builder.
 
 ## Deviations from the composition the task named
 

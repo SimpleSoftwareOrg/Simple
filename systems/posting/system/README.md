@@ -2,18 +2,22 @@
 
 The system declaration of `posting`, system 7 of Simple.
 It declares subsystems `editorial` (slot 1), `channels` (slot 2), and `assist` (slot 4), plus the shared
-content selector `posting.content`. No application links `posting_system` yet.
+content selector `posting.content`. The club application links `posting_system`.
 
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup` (10 instances; catalog `posting.editorial`, 60 entries, libraries `clock`, `call`, `declare`, `io`) |
-| subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 26 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
+| subsystem `editorial` (slot 1) | 15 instances (catalog `posting.editorial`, 67 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 33 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (48) | 32 `editorial.*` (including `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `io.blob_stored`), 6 `channels.*`, 10 `assist.*` |
-| outlets (8) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close` |
+| inputs (52) | 34 `editorial.*` (including `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 7 `channels.*`, 11 `assist.*` |
+| outlets (9) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.outcall.request_headers`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
+
+Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
+`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`,
+`pub_follow`.
 
 ## Wiring
 
@@ -21,20 +25,31 @@ Cross-subsystem reactions follow the `evwire` wake-exception pattern: each recei
 subsystem's event into a bounded queue and posts its own subsystem's `clock.wake`, then drains on its own
 `clock.tick`.
 
+- `editorial.pub_marks` folds `channels.gone` directly and serves `editorial.pub_marks` (publication gone marks).
+- `editorial.pub_follow` folds `editorial.pub_follow_op`, `editorial.pub_follow_alert`, `editorial.pub_follow_closed`,
+  `editorial.pub_live`, `editorial.pub_failed`, `editorial.pub_unknown`, `channels.started`, and `channels.ended`; it
+  reads publications, posts, drafting, posting content, and its own selector, and emits follow operations, alerts,
+  closed marks, revisions, addresses, and channel commands for live edits and deletes.
+- `editorial.posting_alerts` binds slots 0..12 to `channels.switch_set`, `channels.alert`, `channels.ended`,
+  `channels.confirmed`, `assist.manual_opened`, `assist.manual_alerted`, `assist.manual_link_recorded`,
+  `assist.manual_closed`, `assist.job_opened`, `assist.job_reported`, `assist.lease_expired`,
+  `assist.desk_site_set`, and `channels.story_refused` (fold only), and folds its own editorial alert-raising
+  entries including `editorial.desk_cleared`.
 - `editorial.publications` binds slots 0..10 to `channels.started`, `channels.ended`, `channels.alert`,
   `channels.refusal_text` (fold only), `assist.job_opened` (fold only), `assist.job_claimed`,
   `assist.lease_expired`, `assist.job_reported`, `assist.manual_opened`, `assist.manual_link_recorded`, and
   `assist.manual_closed`.
-- `channels.sync` binds slots 0..2 to `editorial.pub_due`, `editorial.channel_desc`, and `editorial.channel_set`,
-  emitting `channels.started`, `channels.ended`, `channels.alert`, and `outcall.want` to `posting`'s
-  `outcall.queue` (initialized with `.blobs.system = 7`).
+- `channels.sync` binds slots 0..3 to `editorial.pub_due`, `editorial.channel_desc`, `editorial.channel_set`, and
+  `editorial.pub_follow_op`, emitting `channels.started`, `channels.ended`, `channels.alert`,
+  `channels.story_refused`, and `outcall.want` to `posting`'s `outcall.queue` (initialized with `.blobs.system = 7`).
 - `channels.watch` binds slots 0..5 to `editorial.pub_live`, `editorial.pub_failed`, `editorial.post_withdrawn`,
   `editorial.pub_due`, `editorial.channel_desc`, and `editorial.channel_set`.
 - All five codecs (`telegram`, `viber`, `facebook`, `instagram`, `gbp`) read `posting.content`, return shared
   `CHANNELS_REFUSE_*` codes on pre-call refusals, and emit sanitized `channels.refusal_text` before
   `outcall.result`.
 - `editorial.posting_ask` and `editorial.posting_view` serve the `posting` MCP tool family (`waiting`, `show`,
-  `edit`, `approve`, `approve_period`, `reject`, `withdraw`, `schedule`, `where`); `call.unwrap_7` forwards
+  `edit`, `approve`, `approve_period`, `reject`, `withdraw`, `schedule`, `where`, `alerts`, `waiting_all`, `clear`);
+  `call.unwrap_7` forwards
   routed `call.request_7` envelopes to `editorial.call_asked`, and `declare.rows` emits `posting_tool_rows`.
 - `assist.desk_jobs` and `assist.manual` bind slot 0 to `editorial.pub_due`, read `posting.content` for the
   approved hash, and open desk jobs or manual packs on `assist.clock.tick`.
@@ -51,6 +66,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,
   unknown outcome on `record_only` escalating without repeat, and two-step `instagram`.
+- `tests/posting_instagram_e2e_test.c` — carousel and publishing-limit flows plus story two-step publish and
+  zero/many-image story refusal with `pub_attention` alerts.
 - `tests/posting_e2e_assist_test.c` — desk job opened/claimed/reported live, manual pack/link recorded live, and
   watcher reporting a live `facebook` post gone (`channels.gone` + `channels.alert(POST_GONE)`).
 - `tests/posting_tool_system_test.c` — end-to-end `posting` tool flows: `waiting`, `show` (blob reference, no
@@ -62,11 +79,33 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_setup_system_test.c` — owner-only setup actions from an empty system: combined tool tables and
   single-module dispatch for every action index, non-owner refusals, draft-to-approve after setup, switch ON/OFF
   prerequisites and reactor effect, restart replay, and blob reply for long `setup_show`.
+- `tests/posting_alerts_system_test.c` — manual failure and draft alerts raised and closed, and replay rebuilding
+  the same alert table.
+- `tests/posting_gone_system_test.c` — a live post, two clean absent checks, its `pub_marks` gone mark, `where`
+  showing it while the publication stays live, no resend on due paths, restart and replay, and the gone alert
+  closed by a person withdraw.
+- `tests/posting_follow_system_test.c` — end-to-end live edit via `CAN_EDIT`/`remote_id`, story change attention
+  without follow edit, unsupported edit alert and new publication, cancel delete success on 404, cancel without
+  delete alert and alert clear via withdraw, person withdraw delete, unknown outcome never repeated, and restart
+  replay preserving unknown without resend.
+- `tests/posting_follow_carousel_test.c` — editing a live carousel publication on a two-step channel keeps the
+  carousel intact, reports the refused edit as a follow failure alert, and sends no new story calls.
+- `tests/posting_follow_held_test.c` — an edit held by the weekly batch waits for release, and an edit on a desk
+  site with an open person stop raises a manual follow alert alongside the desk stop without a call.
+- `tests/posting_week_batch_test.c` — weekly batch rules through the system: held posts wait for blocking drafts,
+  liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
+- `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing
+  it, the approver `clear` action closing it, and replay rebuilding the same alert table.
+- `tests/posting_viber_system_test.c` — text and picture Viber calls reach a simulated far side with the expanded
+  token header and body, no token byte is in the raw log or any state, and an unknown outcome is not retried
+  across a restart.
 
 ## Application tool table and routing
 
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
-- Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows (30 active actions across 3 tools-only subsystem tables:
-  `editorial` tools 0..18, `channels` tools 0..2, `assist` tools 0..7; families and actions live in `front`).
+- Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts`, `posting_waiting_all`,
+  and `posting_clear` (39 active tools across 3 tools-only subsystem tables: `editorial` tools 0..21, `channels`
+  tools 0..3, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
+  switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

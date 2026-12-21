@@ -8,6 +8,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/week_batch:week_batch",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -27,6 +28,9 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/week_batch:week_batch",
     ],
 )
 

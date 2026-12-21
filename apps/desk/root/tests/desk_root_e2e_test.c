@@ -150,6 +150,7 @@ static void t_desk_e2e_no_job_sends_no_monitor_command(ctest_t *test) {
     CHECK(test, desk_kit_run_turns(&e2e_kit, 24u, 250u));
     CHECK_EQ_U64(test, e2e_kit.club_req_count, 1u);
     CHECK(test, desk_kit_req_has(&e2e_kit, 0u, "\"action\":\"desk_claim\""));
+    CHECK(test, desk_kit_req_has_mcp_headers(&e2e_kit, 0u));
     CHECK_EQ_MEM(test, e2e_kit.club_reqs[0].auth, e2e_kit.club_reqs[0].auth_len,
                  "Bearer fake-club-secret-token-99", 32u);
     CHECK_EQ_STR(test, qmpsim_recorded(&e2e_kit.qmp).ptr, desk_e2e_caps_cmd);
@@ -266,7 +267,9 @@ static bool desk_e2e_log_clean_and_replays(void) {
     return desk_kit_replay_matches_live(&e2e_kit) &&
            !desk_kit_scan_events_for(&e2e_kit, "fake-club-secret-token-99") &&
            !desk_kit_scan_events_for(&e2e_kit, "fake-verifier-secret-key-77") &&
-           !desk_kit_scan_events_for(&e2e_kit, "fake approved venue copy");
+           !desk_kit_scan_events_for(&e2e_kit, "fake approved venue copy") &&
+           desk_kit_req_has_mcp_headers(&e2e_kit, 0u) &&
+           desk_kit_req_has_mcp_headers(&e2e_kit, 1u);
 }
 
 static bool desk_e2e_live_report_and_log_ok(void) {
@@ -395,6 +398,41 @@ static void t_desk_e2e_working_hours_blocks_claim_outside_window(ctest_t *test) 
     CHECK(test, e2e_kit.club_req_count >= 1u);
 }
 
+static bool desk_e2e_set_renew(uint32_t renew_s) {
+    club_calls_config_text parts = {
+        .host = core_str_from_cstr("club.test.example"),
+        .path = core_str_from_cstr("/mcp"),
+        .secret_name = core_str_from_cstr("DESK_CLUB_TOKEN"),
+    };
+    work_club_config_set hdr = {
+        .lease_renew_s = renew_s, .report_backoff_base_s = 5u, .report_backoff_max_s = 300u,
+        .host_bytes = 17u, .path_bytes = 4u, .secret_name_bytes = 15u, .budget_ms = 10000u,
+    };
+    unsigned char buf[128];
+    uint32_t len = club_calls_pack_config(&hdr, &parts, buf, sizeof buf);
+    return len > 0u && desk_app_push_input(&e2e_kit.app, WORK_CLUB_CONFIG_SET, buf, len) == DESK_APP_OK;
+}
+
+static void desk_e2e_check_renew_requests(ctest_t *test) {
+    CHECK(test, desk_kit_req_has(&e2e_kit, 0u, "\"action\":\"desk_claim\""));
+    CHECK(test, desk_kit_req_has(&e2e_kit, 1u, "\"action\":\"desk_renew\""));
+    CHECK(test, desk_kit_req_has_mcp_headers(&e2e_kit, 0u));
+    CHECK(test, desk_kit_req_has_mcp_headers(&e2e_kit, 1u));
+}
+
+static void t_desk_e2e_renew_request_carries_mcp_headers(ctest_t *test) {
+    desk_kit_club_reply job_rep = {HTTPS_ANSWERED, 200u, 1u, 0u, desk_e2e_job_json};
+    uint32_t turn;
+    CHECK(test, desk_e2e_setup(1800000000, false));
+    CHECK(test, desk_e2e_set_renew(1u));
+    desk_kit_queue_club(&e2e_kit, &job_rep);
+    for (turn = 0u; turn < 100u && e2e_kit.club_req_count < 2u; turn++) {
+        CHECK(test, desk_kit_run_turns(&e2e_kit, 1u, 500u));
+    }
+    CHECK(test, e2e_kit.club_req_count >= 2u);
+    desk_e2e_check_renew_requests(test);
+}
+
 CTEST_SUITE("desk_root_e2e",
             {"desk_e2e_no_job_sends_no_monitor_command", t_desk_e2e_no_job_sends_no_monitor_command},
             {"desk_e2e_job_to_live_exact_commands_and_report", t_desk_e2e_job_to_live_exact_commands_and_report},
@@ -402,4 +440,5 @@ CTEST_SUITE("desk_root_e2e",
             {"desk_e2e_console_lock_mid_run_stops_and_waits_clear",
              t_desk_e2e_console_lock_mid_run_stops_and_waits_clear},
             {"desk_e2e_working_hours_blocks_claim_outside_window",
-             t_desk_e2e_working_hours_blocks_claim_outside_window})
+             t_desk_e2e_working_hours_blocks_claim_outside_window},
+            {"desk_e2e_renew_request_carries_mcp_headers", t_desk_e2e_renew_request_carries_mcp_headers})

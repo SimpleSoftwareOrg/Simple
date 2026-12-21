@@ -41,7 +41,8 @@ Total module state is 260,432 bytes; scratch is 262,432 bytes (261,920-byte blob
 - Inline answers stay at or under 50 rows and 24,000 bytes.
 - Longer `waiting`, `get`, or `audit` answers emit 1..4 `io.blob_part` records (up to 65,480 bytes each,
   261,920 bytes total) and one `io.blob_close`, then return `blob <64-hex sha256> <bytes> bytes (<shown> of <matching> rows)\n`.
-- `get` prints small fields, blob reference `<64-hex>:<bytes>`, and fate (`unknown`, `present`, `removed`).
+- `get` prints small fields, `person_id=<id>` (`0` when unlinked), blob reference `<64-hex>:<bytes>`, and fate
+  (`unknown`, `present`, `removed`). `waiting` prints `linked=yes|no` only (no `person_id`).
   A removed message or swept reply prints `fate=removed | blob=none` with no hash. Reply rows also print
   `disclosure_version=<v>`.
 - Approving a swept draft prints `The reply draft text has been swept by retention and cannot be approved.\n`.

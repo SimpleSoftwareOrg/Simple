@@ -30,7 +30,7 @@ static viber_parse_scratch fuzz_scratch;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     viber_parsed parsed;
-    outcall_answered ans;
+    outcall_answered_headers ans;
     outcall_result res;
     channels_done_arg done;
     core_str_t body = {(const char *)data, size};

@@ -5,9 +5,10 @@ c_library(
     srcs = [
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
+        "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_role.c",
         "src/posting_content_select.c",
-        "src/posting_content_shape.c",
         "src/posting_content_time.c",
     ],
     headers = [
@@ -53,7 +54,7 @@ c_test(
 c_test(
     name = "posting_content_shape_test",
     srcs = ["tests/posting_content_shape_test.c"],
-    deps = _TEST_DEPS,
+    deps = _TEST_DEPS + ["//systems/posting/editorial/posting_content_shape:posting_content_shape"],
 )
 
 c_fuzz(

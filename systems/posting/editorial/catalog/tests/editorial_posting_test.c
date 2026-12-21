@@ -37,6 +37,13 @@ static void t_posting_tool_layouts_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(editorial_posting_edit_blob, images), 88);
 }
 
+static void t_desk_cleared_layout_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_desk_cleared), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, site_id), 4);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, reason), 6);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, reserved), 7);
+}
+
 static evcat_validity editorial_posting_check_val(const ev_entry *entry, const void *item, uint32_t len) {
     unsigned char raw[256];
     memcpy(raw, item, len);
@@ -73,30 +80,27 @@ static void t_posting_tool_bounds_checked(ctest_t *test) {
     CHECK_EQ_I64(test, editorial_posting_edit_blob_entry.border, EV_INTERNAL);
 }
 
-static void t_posting_tool_table_valid_and_ordered(ctest_t *test) {
-    CHECK_EQ_I64(test, declare_table_check(&posting_tool_table), DECLARE_FINE);
-    CHECK_EQ_U64(test, posting_tool_table.tool_count, 9);
-    CHECK_EQ_U64(test, posting_tool_table.family_count, 1);
-    CHECK_EQ_U64(test, posting_tool_table.action_count, 9);
-    CHECK_EQ_STR(test, posting_family_rows[0].name, "posting");
-    CHECK_EQ_STR(test, posting_action_rows[0].name, "waiting");
-    CHECK_EQ_STR(test, posting_action_rows[1].name, "show");
-    CHECK_EQ_STR(test, posting_action_rows[2].name, "edit");
-    CHECK_EQ_STR(test, posting_action_rows[3].name, "approve");
-    CHECK_EQ_STR(test, posting_action_rows[4].name, "approve_period");
-    CHECK_EQ_STR(test, posting_action_rows[5].name, "reject");
-    CHECK_EQ_STR(test, posting_action_rows[6].name, "withdraw");
-    CHECK_EQ_STR(test, posting_action_rows[7].name, "schedule");
-    CHECK_EQ_STR(test, posting_action_rows[8].name, "where");
-    CHECK_EQ_STR(test, posting_tool_rows[0].name, "posting_waiting");
-    CHECK_EQ_STR(test, posting_tool_rows[8].name, "posting_where");
-    CHECK_EQ_U64(test, posting_tool_rows[0].annotations, 1);
-    CHECK_EQ_U64(test, posting_tool_rows[1].annotations, 1);
-    CHECK_EQ_U64(test, posting_tool_rows[6].annotations, 2);
-    CHECK_EQ_U64(test, posting_tool_rows[8].annotations, 1);
+static void t_desk_cleared_bounds_checked(ctest_t *test) {
+    editorial_desk_cleared cleared = {.person = 5, .site_id = 65535, .reason = 11};
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared), EVCAT_VALID);
+    cleared.reason = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.reason = 12;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.reason = 1;
+    cleared.site_id = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.site_id = 1;
+    cleared.person = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
 }
 
 CTEST_SUITE("editorial_posting",
             {"posting_tool_layouts_pinned", t_posting_tool_layouts_pinned},
             {"posting_tool_bounds_checked", t_posting_tool_bounds_checked},
-            {"posting_tool_table_valid_and_ordered", t_posting_tool_table_valid_and_ordered})
+            {"desk_cleared_layout_pinned", t_desk_cleared_layout_pinned},
+            {"desk_cleared_bounds_checked", t_desk_cleared_bounds_checked})

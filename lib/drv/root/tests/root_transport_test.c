@@ -102,13 +102,18 @@ static root_exchanger begin(void) {
     return root_httpsx_transport(&transport);
 }
 
-static https_outcome exchange_with(root_exchanger port, const char *path, uint64_t deadline_ms, https_reply *reply) {
-    https_wire wire = {.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
-                       .path = core_str_from_cstr(path)};
-    https_exchange call = {.wire = &wire, .deadline_ms = deadline_ms, .answer = answer, .capacity = sizeof answer};
+static https_outcome exchange_wire(root_exchanger port, const https_wire *wire, uint64_t deadline_ms,
+                                  https_reply *reply) {
+    https_exchange call = {.wire = wire, .deadline_ms = deadline_ms, .answer = answer, .capacity = sizeof answer};
     root_asked asked = {.exchange = &call, .reply = reply};
     memset(reply, 0x5A, sizeof *reply);
     return port.exchange(port.context, &asked);
+}
+
+static https_outcome exchange_with(root_exchanger port, const char *path, uint64_t deadline_ms, https_reply *reply) {
+    https_wire wire = {.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
+                       .path = core_str_from_cstr(path)};
+    return exchange_wire(port, &wire, deadline_ms, reply);
 }
 
 static void t_a_failed_socket_exchanged_nothing(ctest_t *test) {
@@ -166,10 +171,31 @@ static void t_a_missing_net_is_refused(ctest_t *test) {
     CHECK(test, !root_httpsx_init(NULL, &scripted, simclock_port(&clock_now), simclock_wall_port(&clock_now)));
 }
 
+static void t_extra_headers_go_through_the_builder_before_the_net(ctest_t *test) {
+    root_exchanger port = begin();
+    static https_wire header_wire;
+    static https_wire many_wire;
+    https_reply reply;
+    header_wire = (https_wire){.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
+                               .path = core_str_from_cstr("/keys"), .header_count = 1};
+    many_wire = (https_wire){.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
+                             .path = core_str_from_cstr("/keys"), .header_count = 5};
+    header_wire.header_names[0] = core_str_from_cstr("Bad Name");
+    header_wire.header_values[0] = core_str_from_cstr("value");
+    CHECK_EQ_I64(test, exchange_wire(port, &header_wire, START_MS + BUDGET_MS, &reply), HTTPS_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply.exchanged, 0);
+    CHECK_EQ_U64(test, script.sockets, 0);
+    CHECK_EQ_I64(test, exchange_wire(port, &many_wire, START_MS + BUDGET_MS, &reply), HTTPS_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply.exchanged, 0);
+    CHECK_EQ_U64(test, script.sockets, 0);
+}
+
 CTEST_SUITE("root_transport",
             {"a_failed_socket_exchanged_nothing", t_a_failed_socket_exchanged_nothing},
             {"a_refused_connect_counts_as_exchanged", t_a_refused_connect_counts_as_exchanged},
             {"a_handshake_cut_short_counts_as_exchanged", t_a_handshake_cut_short_counts_as_exchanged},
             {"a_passed_deadline_touches_nothing", t_a_passed_deadline_touches_nothing},
             {"a_request_httpsx_refuses_is_a_bad_answer", t_a_request_httpsx_refuses_is_a_bad_answer},
-            {"a_missing_net_is_refused", t_a_missing_net_is_refused})
+            {"a_missing_net_is_refused", t_a_missing_net_is_refused},
+            {"extra_headers_go_through_the_builder_before_the_net",
+             t_extra_headers_go_through_the_builder_before_the_net})

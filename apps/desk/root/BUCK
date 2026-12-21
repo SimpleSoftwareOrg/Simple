@@ -6,9 +6,11 @@ c_library(
         "desk_root.c",
         "desk_root_args.c",
         "desk_root_ctl_io.c",
+        "desk_root_transport.c",
     ],
     headers = [
         "desk_root.h",
+        "desk_root_transport.h",
     ],
     deps = [
         "//lib/fmt/url:url",

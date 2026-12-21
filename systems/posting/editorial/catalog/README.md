@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 60 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 67 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -10,7 +10,13 @@ Entries 41..42 are `clock.tick` and `clock.wake` from `lib/mod/clock/catalog`.
 Entries 43..44 are `editorial.planning_window_set` and `editorial.pub_attention_needed` appended for `drafting`.
 Entries 45..46 are `editorial.route_ids_set` and `editorial.image_base_set` appended for the shared content handoff.
 Entries 47..56 declare the `call`, `declare`, and `io` library entries plus the `posting` tool access, audit, answer,
-Entries 57..58 append `editorial.setup_audited` (external) and `editorial.setup_show_wanted` (internal) for `posting_setup`.
+Entries 57..60 append `editorial.setup_audited` (external), `editorial.setup_show_wanted` (internal) for
+`posting_setup`, `io.blob_stored`, and `editorial.desk_cleared` (external) for person-cleared desk stops.
+Entries 61..62 append `editorial.rule_week_batch_set` (external) and `editorial.week_batch_released` (internal) for
+`week_batch` and `week_rule_setup`. Entries 63..65 append `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and
+`editorial.pub_follow_closed` for `pub_follow` live-post follow actions, alerts, and closed marks.
+Entry 66 appends `editorial.route_story_set` (external) for the owner route story setting and the
+`posting_content`/`drafting` folds.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -79,11 +85,18 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 57 | 4153 | `editorial.setup_audited` | external | 56 | none | 88 |
 | 58 | 4154 | `editorial.setup_show_wanted` | internal | 40 | none | 72 |
 | 59 | 4155 | `io.blob_stored` | external | 56 | none | 88 |
+| 60 | 4156 | `editorial.desk_cleared` | external | 8 | none | 40 |
+| 61 | 4157 | `editorial.rule_week_batch_set` | external | 8 | none | 40 |
+| 62 | 4158 | `editorial.week_batch_released` | internal | 12 | none | 48 |
+| 63 | 4159 | `editorial.pub_follow_op` | external | 64 | `remote_id` 128 | 224 |
+| 64 | 4160 | `editorial.pub_follow_alert` | external | 56 | none | 88 |
+| 65 | 4161 | `editorial.pub_follow_closed` | external | 40 | none | 72 |
+| 66 | 4162 | `editorial.route_story_set` | external | 8 | none | 40 |
 
 ## Decisions
 
-- New structs and entry declarations live in `editorial_inputs.h`, included by `editorial_catalog.h`, to keep every
-  header under 500 lines.
+- New structs and entry declarations live in the `editorial_inputs` helper header, included by `editorial_catalog.h`,
+  to keep every header under 500 lines and the catalog module under the code-line limit.
 - Request and report entries leave business scalar fields unbounded so invalid requests reach handlers and emit
   `editorial.rejected` with the exact reason. Reserved bytes and tail lengths stay strictly checked.
 - Fact, rule-setting, missed-window, and `missed_limit_set` entries bound their declared ranges.
@@ -107,6 +120,25 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   secrets). Kind values: 1 `CHAT`, 2 `PAGE`, 3 `ACCOUNT`, 4 `LOCATION`, 5 `MEMBER`, 6 `CHANNEL`, 7 `USER`, 8 `OTHER`.
 - `editorial.image_base_set` is 8 B fixed (`base_bytes` 0..256, `reserved[6]`) plus up to 256 B text tail holding the
   public `https://` image base prefix. Length 0 clears it so no image addresses are handed out.
+- `editorial.pub_waits_person.reason` accepts `1..5` (appended `EDITORIAL_WAIT_DESK_CONTENT = 5` for a due desk
+  publication whose field object cannot be typed, exceeds 8,192 bytes, or carries images). Old logs with `1..4` fold
+  unchanged.
+- `editorial_posting.h` appends `POSTING_REASON_DESK_UNTYPEABLE = 50` and `POSTING_REASON_DESK_TOO_LONG = 51` inside
+  the existing `0..63` range.
+- `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
+  `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
+- `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`
+  and 22 is an unknown tool number. Old audit records with action 21 were unknown tools and stay read as `clear`.
+- `editorial.rule_week_batch_set` is 8 B (`channel` 1..16, `enabled` 0..1, `reserved[6]`) and sets or clears the
+  per-channel weekly batch rule.
+- `editorial.week_batch_released` is 12 B (`week_day` 0..84,005 Monday local day, `total` 1..2,048,
+  `left_out` 0..2,048 and not above total, `channel` 1..16, `reserved[3]`), emitted once when a week batch is
+  released; non-zero `left_out` raises the incomplete alert.
+- `editorial.pub_follow_op` is 64 B fixed (`pub_id[16]`, `old_pub_id[16]`, `post_id[16]`, `revision` 1..`UINT32_MAX`,
+  `operation` 2..3, `channel` 1..16, `remote_id_bytes` 0..128, `reserved[8]`) with a tail up to 128 B carrying the
+  remote id; `editorial.pub_follow_alert` is 56 B fixed (`pub_id[16]`, `post_id[16]`, `event_id[16]`, `revision`,
+  `channel` 1..16, `reason` 1..6, `reserved[2]`); `editorial.pub_follow_closed` is 40 B fixed (`pub_id[16]`,
+  `post_id[16]`, `channel` 1..16, `reason` 1..2, `reserved[6]`).
 - `editorial.lock` is generated by `python3 -I -B tools/evlock.py write systems/posting/editorial/catalog`.
 
 ## Limits and failure cases

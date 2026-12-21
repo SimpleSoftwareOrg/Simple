@@ -161,6 +161,27 @@ static void t_module_restart_clears_go_table(ctest_t *test) {
     CHECK_EQ_U64(test, tg_bench_outputs(), 0);
 }
 
+static void t_telegram_module_answer_without_url_emits_no_address(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    ev_head req_head;
+    const unsigned char *req_payload = NULL;
+    ev_head answer_head;
+    const unsigned char *answer_payload = NULL;
+    outcall_answered ans;
+    outcall_result result;
+    CHECK(test, tg_bench_open());
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, tg_bench_output(0, &req_head, &req_payload));
+    ans = tg_bench_make_answered(req_head.cause, 200u, 0u, 1u);
+    ans.body_bytes = (uint32_t)strlen(tg_fx_send_msg_ok);
+    CHECK(test, tg_bench_send_answered(&ans, core_str_from_cstr(tg_fx_send_msg_ok)));
+    CHECK_EQ_U64(test, tg_bench_outputs(), 1);
+    CHECK(test, tg_bench_output(0, &answer_head, &answer_payload));
+    CHECK_EQ_U64(test, answer_head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, answer_payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+}
+
 CTEST_SUITE("telegram_module",
             {"module_send_photo_go_and_answer_round_trip", t_module_send_photo_go_and_answer_round_trip},
             {"module_edit_not_modified_preserves_ref_from_go_table",
@@ -170,4 +191,5 @@ CTEST_SUITE("telegram_module",
             {"module_refusal_emits_refusal_text_before_result", t_module_refusal_emits_refusal_text_before_result},
             {"module_ignores_other_service_go", t_module_ignores_other_service_go},
             {"module_unknown_go_seq_and_duplicate_ignored", t_module_unknown_go_seq_and_duplicate_ignored},
-            {"module_restart_clears_go_table", t_module_restart_clears_go_table})
+            {"module_restart_clears_go_table", t_module_restart_clears_go_table},
+            {"module_answer_without_url_emits_no_address", t_telegram_module_answer_without_url_emits_no_address})

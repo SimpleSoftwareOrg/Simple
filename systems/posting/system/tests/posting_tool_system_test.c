@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/editorial_tables/editorial_tables.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -26,7 +27,7 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum { TOOL_TEST_KINDS = 512, TOOL_TEST_REFS = 512, TOOL_TEST_INSTANCES = 32,
+enum { TOOL_TEST_KINDS = 1024, TOOL_TEST_REFS = 4096, TOOL_TEST_INSTANCES = 128,
        TOOL_TEST_AREA = 8388608, TOOL_TEST_SCRATCH = 524288, TOOL_TEST_RECS = 128, TOOL_TEST_START_UTC = 1800000000 };
 
 typedef struct posting_tool_rec { ev_head head; const unsigned char *payload; } posting_tool_rec;

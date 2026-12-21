@@ -1,0 +1,8 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "posting_pub_rules",
+    srcs = ["src/posting_pub_rules.c"],
+    headers = ["posting_pub_rules.h"],
+    visibility = ["PUBLIC"],
+)

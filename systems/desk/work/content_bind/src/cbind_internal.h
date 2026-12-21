@@ -21,7 +21,7 @@ enum {
 };
 
 typedef struct cbind_req_out {
-    outcall_request fixed;
+    outcall_request_headers fixed;
     unsigned char *tail;
     uint32_t tail_cap;
     uint32_t tail_bytes;
@@ -48,7 +48,7 @@ void cbind_fill_image_hashes(const cbind_job *job, uint8_t out_hashes[WORK_CONTE
 
 const content_bind_state *content_bind_read_state(const ev_view *view);
 bool content_bind_emit_want(ev_out *out, const outcall_want *event);
-unsigned char *content_bind_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
 bool content_bind_emit_result(ev_out *out, const outcall_result *event);
 bool content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event);
 bool content_bind_emit_content_failed(ev_out *out, const work_content_failed *event);
@@ -60,7 +60,7 @@ void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_
 void content_bind_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void content_bind_on_job_content(const ev_view *view, const ev_head *head, const work_club_job_content *event, ev_out *out);
 void content_bind_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
-void content_bind_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+void content_bind_on_answered(const ev_view *view, const ev_head *head, const outcall_answered_headers *event, ev_out *out);
 void content_bind_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 void content_bind_on_media_staged(const ev_view *view, const ev_head *head, const work_media_staged *event, ev_out *out);
 void content_bind_on_unlocked(const ev_view *view, const ev_head *head, const guest_console_unlocked *event, ev_out *out);
@@ -72,7 +72,8 @@ void content_bind_state_on_unlocked(content_bind_state *state, const ev_head *he
 void content_bind_state_on_monitor_up(content_bind_state *state, const ev_head *head, const guest_monitor_up *event);
 void content_bind_state_on_monitor_down(content_bind_state *state, const ev_head *head, const guest_monitor_down *event);
 void content_bind_state_on_job_content(content_bind_state *state, const ev_head *head, const work_club_job_content *event, ev_bytes tail);
-void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered *event);
+void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered_headers *event);
+void content_bind_state_on_answered_old(content_bind_state *state, const ev_head *head, const outcall_answered *event);
 void content_bind_state_on_want(content_bind_state *state, const ev_head *head, const outcall_want *event);
 void content_bind_state_on_go(content_bind_state *state, const ev_head *head, const outcall_go *event);
 void content_bind_state_on_result(content_bind_state *state, const ev_head *head, const outcall_result *event);

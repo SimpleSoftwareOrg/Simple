@@ -20,20 +20,23 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 | `src/https_blobs.c` | validating blob references, encoding `json_string`, `base64`, and `urlencoded`, splicing body chunks and blobs |
 | `src/https_serve.c` | one request: the start-by, the wall clock, the fills, the index's end |
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
+| `src/https_headers.c` | extra header validation and the up to four header fills |
 | `src/https_exchange.c` | the exchange, what its outcome and `exchanged` become, zeroing `work` and `answer` |
 | `src/https_answer.c`, `src/https_capture.c` | the echo check of what would be stored, inline bodies, blobs, capture |
 | `src/https_line.c` | operator lines through the config sink and the wipe (`memset` called through a volatile pointer) |
 
 ## Memory
 
-Everything is in the driver's object, which the root declares `static` (3,002,360 bytes): `held` (one answer the
-host refused as full, 65,504), `queue` (8 requests of up to 65,504 bytes), `work` (the three fills), `answer` (1 MiB)
-and `index` (`cred_index`, 1,310,736). Nothing is allocated; the stack holds views, never a secret's bytes (a
+Everything is in the driver's object, which the root declares `static` (`sizeof(https)` = 3,003,464 bytes): `held`
+(one answer the host refused as full, 65,504), `queue` (8 requests of up to 65,504 bytes), `work` (the fills), `answer`
+(1 MiB) and `index` (`cred_index`, 1,310,736). Nothing is allocated; the stack holds views, never a secret's bytes (a
 decimal literal of a plain number is written on the stack and wiped).
 
 `work` has one region per output, each twice its limit, since `cred_fill_forms` uses the free part of its buffer as
-its work area: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes from 0, the authorization `CRED_AUTHORIZATION_MAX`
-(8,192) in 16,384 from 4,096, the body `CRED_BODY_MAX` (16,384) in 32,768 from 20,480; 53,248 in all.
+its work area: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes from 0,000, the authorization `CRED_AUTHORIZATION_MAX`
+(8,192) in 16,384 from 4,096, the body `CRED_BODY_MAX` (16,384) in 32,768 from 20,480, and the four extra header
+fills of `OUTCALL_HEADER_VALUE_MAX` (128) in 256 bytes each from 53,248; 54,272 in all. The extra header work adds
+1,024 bytes to `sizeof(https)` (3,002,440 before, 3,003,464 after) and 8 bytes to each `https_kinds` row (24 to 32).
 
 ## The driver port
 
@@ -112,6 +115,16 @@ A subsystem enables `outcall.request_blobs` by setting both `blob_request_kind` 
 `https_kinds` row (same scope as `answered_kind`, distinct from each other, `answered_kind`, and `stored_kind`, with
 `blob_reserved` zero). Leaving both zero keeps the row on `outcall.request` alone.
 
+At most one active blob part may have encoding `4` (`OUTCALL_BLOB_ENC_PATH_SEGMENT`), the added value of the widened
+`blob_encoding` range. Its `blob_place` is a byte offset in the path template: the path template splits there into a
+prefix and a suffix, each filled with `cred_fill_forms` like a body chunk, and the validated raw segment is spliced
+between the filled forms in `driver->work`. The segment is 1 to 128 bytes of letters, digits, `-`, `.`, `_` or `~`,
+and is neither `.` nor `..`; no byte is transformed. The final path must be at most `CRED_PATH_MAX` bytes after
+insertion, else the path fill fails as too long (`NO_SECRET`, `exchanged` 0). An empty, missing, corrupt,
+length-mismatched, invalid or overlong segment refuses before any connection as `HTTPS_BAD_BLOB` (10), `exchanged` 0,
+and its line carries only the host and category. The prefix fill is staged in `driver->answer` and wiped after
+splicing; the final path stays only in `driver->work`, wiped after the exchange, and never enters an event or state.
+
 The codec writes the body slice as `blob_count + 1` separate `cred` templates placed back to back, with each
 `blob_place[i]` marking the byte offset where template `i` ends (non-decreasing, at most `body_bytes`). For each step
 from 0 to `blob_count`, the driver expands template `i` with `cred_fill_forms` in `driver->work` (sharing one
@@ -122,7 +135,8 @@ into `driver->answer`, wipes the body region of `driver->work`, and then (for `i
 
 Encodings: `1` `json_string` (JSON string content only, no outer quotes; escapes `"`, `\`, and bytes below 0x20 as
 `\u00xx`; rejects invalid UTF-8), `2` `base64` (RFC 4648 standard alphabet, `=` padding, no line breaks), `3`
-`urlencoded` (RFC 3986 unreserved kept, every other byte `%XX` upper-case). No `raw` encoding exists.
+`urlencoded` (RFC 3986 unreserved kept, every other byte `%XX` upper-case), `4` one raw path segment as above. No
+`raw` body encoding exists.
 
 The encoded body reuses `driver->answer` (1,048,576 bytes), adding 0 bytes to `sizeof(https)` (3,002,440 bytes before
 and after) and 8 bytes per `https_kinds` row (at most 32 bytes for 4 rows). Transports must finish reading
@@ -131,6 +145,41 @@ missing blob, hash or length mismatch, invalid UTF-8, or encoded body past 1,048
 `HTTPS_BAD_BLOB` (10) and `exchanged` 0 before any byte is sent, wipes `driver->work`, `driver->answer`, and
 `driver->index`, and emits an operator line with only the host and failure category (never a blob or secret byte).
 After any exchange, `driver->answer` is wiped over `max(capacity, encoded_body_len)`.
+
+The path-segment part adds no field or buffer to `https`: its filled prefix borrows `driver->answer` and its final
+path borrows the `CRED_PATH_MAX`-bounded path region of `driver->work`, both covered by the existing wipes.
+
+## Extra request headers
+
+A subsystem enables `outcall.request_headers` by setting both `header_request_kind` and `header_answered_kind` on its
+`https_kinds` row (same scope as `answered_kind`, distinct from each other, `answered_kind`, `stored_kind` and the
+blob pair, with `header_reserved` zero). Leaving both zero keeps the row on `outcall.request` and the blob pair alone.
+The request fixed part is `outcall.request_headers` (80 bytes, prefix 0..56 matching `outcall.request`); its tail is
+method, host, path, type, auth, capture, body, then the four header names, then the four values/templates. Unused
+slots carry zero lengths and flags. The answer is pushed as `outcall.answered_headers` (outcome 0..11) and has the same
+104-byte fixed layout as `outcall.answered`.
+
+Checks happen in this order before any byte is sent. 1. The fixed part and the seven base parts are read with their
+bounds; a bad length or reserved byte is malformed (`NO_SECRET`, 0). 2. `header_count` above 4 is refused
+`HTTPS_BAD_HEADER` (11). 3. Each active name is checked: 1..40 letters, digits or hyphen; compared without case
+against the closed deny list `host`, `content-length`, `transfer-encoding`, `connection`, `authorization`, `cookie`,
+`proxy-authorization`, `upgrade`, `te`, `trailer`, `expect`, `content-type`, `accept`, `user-agent` (the builder writes
+`Host`, `Content-Type`, `Authorization`, `Content-Length`, `Accept`, `User-Agent` and `Connection` itself); and compared
+without case against earlier names of the request for duplicates. 4. A literal value is 0..128 bytes of 0x20..0x7E; a
+secret value is one `cred` template of 0..256 bytes that passes `cred_check` (the literal text is never run through
+`cred`, so a template marker inside a literal is refused as a control byte, or sent verbatim when it is plain ASCII).
+5. Start-by and wall-clock checks run. 6. The base fills run, then each secret header template is filled with the
+host-bound lookup into its `work` region; the expanded bytes must be 0x20..0x7E and at most 128 bytes (a control byte
+or overlong secret refuses `HTTPS_BAD_HEADER`; a missing secret refuses `NO_SECRET`). 7. The span forms of every secret
+header are added to the echo index, and the index also holds every secret of the host, so an answer echoing a header
+secret or any form of it is refused `BAD_ANSWER` with no body stored. 8. The index is sealed and the exchange runs.
+Every refusal wipes `work`, `answer` as far as filled, and the index, and its operator line carries only the host and a
+fixed reason, never a name value or secret byte.
+
+The driver never builds a header line. It passes each checked pair as a name slice and a value slice in `https_wire`
+(`header_names`, `header_values`, `header_count`); `lib/io/httpsx` checks them again and writes `Name: value\r\n`
+itself from the two slices. No name can contain colon, space, CR or LF (token grammar) and no value can contain CR, LF,
+NUL, a control byte or a byte above 0x7E, so no part can end its line or start another header or the body.
 
 ## Kinds rows
 
@@ -165,9 +214,18 @@ captured values, Basic and percent forms, MACs stored, blob-bound bodies, plain 
 `the_index_is_zero_after_every_turn`), `https_capture_test` (`a_view_is_not_used_after_a_take`), `https_passage_test` (T547c: a token captured from one host
 is the bearer at the host a passage names, at no other host and not the other way; the echo check at the second host
 searches for it, filled or not), `https_blob_test`,
-`https_init_test`, `https_sink_test` (`the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`), `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its
-control), and the fuzz target `https_fuzz`. The tests run a real host over `lib/sim/simfs` with the blob driver and the
-secrets holder, and a scripted transport; nothing opens a socket.
+`https_init_test`, `https_sink_test` (`the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`),
+`https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its control),
+`https_headers_test` (the four extra headers, a secret and literal marker, hostile names and values, denied names in
+mixed case, duplicates, five headers, an expanded control-byte secret with no leak, a missing secret, a header secret
+echoed in an answer and its encoded form, kinds rows, a short request), `https_path_blob_test` (a path segment from
+a blob beside a body blob part at its place, a secret path template around it, each refused segment class before any
+connection, empty, missing, overlong and over-limit path, and no segment byte in the log or driver state after the
+call), and the fuzz targets `https_fuzz`, `https_headers_fuzz` and `https_req_blobs_fuzz` (names, values and secret
+bytes checked before send, the sent wire parsed through the httpsx builder as exactly the expected header lines,
+refused requests send zero bytes), and `https_path_fuzz` (path segment bytes and lengths at every boundary against
+the segment rule, the final path on the wire when valid, refusal before any exchange otherwise). The tests run a real
+host over `lib/sim/simfs` with the blob driver and the secrets holder, and a scripted transport; nothing opens a socket.
 
 `https_fuzz` (with `tests/fuzz_model.c` and `tests/fuzz_net.c`, target `https_fuzz_kit`) holds its own model and
 checks the driver against it after every operation. Each input binds the five fixture secrets to random sets of three

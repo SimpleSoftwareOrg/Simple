@@ -5,26 +5,28 @@ Both modules live in one package so `tools/evborders.py` validates them as a sin
 
 | Part | Target | Descriptor | Handles | Emits |
 |---|---|---|---|---|
-| Request codec | `:viber_request` | `viber_module` (`"channels.viber_request"`) | `outcall.go` | `outcall.request`, `outcall.result` |
-| Answer parser | `:viber_parse` | `viber_2_module` (`"channels.viber_parse"`) | `outcall.answered` | `channels.refusal_text`, `outcall.result` |
+| Request codec | `:viber_request` | `viber_module` (`"channels.viber_request"`) | `outcall.go` | `outcall.request_headers`, `outcall.result` |
+| Answer parser | `:viber_parse` | `viber_2_module` (`"channels.viber_parse"`) | `outcall.answered_headers` | `channels.refusal_text`, `outcall.result` |
 
 Both modules are pure: no allocation, no writable static data, no I/O, no recursion, and no calls into other modules.
 The channel slot is `2` (`CHANNELS_SLOT_BROADCAST`), service is `2` (`CHANNELS_SERVICE_BROADCAST`), and outcome class is `record_only` (`2`).
 
 ## Request codec
 
-`viber_on_go` checks `posting.content`, limits, routes, and operations, then refuses every Viber call before sending
-with `OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT` (`2`), and
-`CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`). It never emits `outcall.request` while the transport cannot send the
-`X-Viber-Auth-Token` header verbatim.
+`viber_on_go` checks `posting.content`, limits, routes, and operations, then emits `outcall.request_headers`
+for an accepted send and `outcall.result` with `OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`,
+`CHANNELS_DONE_FLAG_NOT_SENT` (`2`) for a refused one.
 
 The internal request builder (`src/viber_request_body.c`) targets `POST /pa/post` on `chatapi.viber.com` with
-`Content-Type: application/json` and `to_blob = 0`.
-Its auth template names the secret reference only: `GROUP(LITERAL("X-Viber-Auth-Token: "), SECRET("VIBER_AUTH_TOKEN"))`.
-No credential byte ever enters an event, state, scratch buffer, or test expectation.
+`Content-Type: application/json`, `to_blob = 0`, and an empty auth part. Its single extra header slot is named
+`X-Viber-Auth-Token` with the value template `SECRET("VIBER_AUTH_TOKEN")`.
+No credential byte ever enters an event, state, scratch buffer, or test expectation; the HTTPS driver fills the
+template for the request host.
 
 - `CHANNELS_OP_SEND` (`1`) with no media builds `{"from":"<member>","type":"text","text":"<escaped>"}`.
 - `CHANNELS_OP_SEND` (`1`) with one JPEG media item builds `{"from":"<member>","type":"picture","text":"<caption>","media":"<url>"}`.
+- A picture address must end in `.jpg` or `.jpeg` in any letter case before any query string; any other address
+  is refused with `CONTENT_MISSING` (`2`) before any call (`VIBER_IMAGE_NOT_JPEG`).
 - Text is JSON-escaped through `lib/fmt/jw` (`json_w_string`), keeping valid Cyrillic UTF-8 verbatim and escaping quotes, backslashes, and bytes below `0x20`.
 - `CHANNELS_OP_EDIT` (`2`), `DELETE` (`3`), `CHECK` (`4`), `TOKEN_REFRESH` (`5`), and `PUBLISH_STEP` (`6`) are refused before any call.
 - Refusals emit `outcall.result` with `outcome = OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, and `CHANNELS_DONE_FLAG_NOT_SENT` (`2`).
@@ -45,9 +47,21 @@ Limits come from `editorial_channel_desc` when `has_desc` is set, with fallbacks
 | Picture caption characters | 768 | 768 | `OVER_LIMIT` (3) |
 | Picture URL bytes (`https://`) | unspecified | 2,000 | `OVER_LIMIT` (3) / `CONTENT_MISSING` (2) |
 | Image count | 1 | 1 | `OVER_LIMIT` (3) |
+| Picture address suffix | `.jpg` or `.jpeg` before `?` | same | `CONTENT_MISSING` (2) |
+| Descriptor media formats | `JPEG` bit required | `JPEG` | `CONTENT_MISSING` (2) |
 
-Image format and raw image byte size are not carried by `posting.content`; they belong to media ingestion before
-publication. `docs/posting/channels.md` sets text limit to `768` characters; without a descriptor, `7,000` applies.
+`viber_request_check_image` reports its own `viber_image_reason`: `MISSING`, `NOT_JPEG` and `FORMAT_NOT_ACCEPTED`
+map to `CONTENT_MISSING` (`2`), while `COUNT_OVER_LIMIT` and `REFERENCE_OVER_LIMIT` map to `OVER_LIMIT` (`3`).
+The handler emits the same `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `NOT_SENT` result before any call as the other
+channel codecs, so the shared failure and alert path sees the refusal.
+
+Viber accepts JPEG pictures only and caps an image file at 1 MB (`1048576` bytes).
+The calendar image facts hold only `variant`, `order` and a public `https://` URL (up to 256 bytes), with no media type
+and no image file byte size, so the codec can prove the type only from a `.jpg` or `.jpeg` address suffix and can check
+only the byte length of the reference URL (2,000 bytes; the calendar cap is tighter at 256 bytes).
+The image file byte size over the 1 MB limit cannot be checked here and is not checked; rejection of an oversized file
+is left to the far side or to media ingestion, which this repository does not have.
+`docs/posting/channels.md` sets text limit to `768` characters; without a descriptor, `7,000` applies.
 
 ## Answer parser
 
@@ -77,14 +91,23 @@ It is never converted through a floating-point type or signed 64-bit integer.
 On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `channels.refusal_text` (sanitized via
 `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
 `viber_2_module` owns selector `"channels.viber_parse"` (last 4 Viber gos, cleared on `rt.started`) and ignores
-`outcall.answered` events whose `go_seq` is not in the table.
+`outcall.answered_headers` events whose `go_seq` is not in the table.
+All rows of the answer table above apply to `outcall.answered_headers`.
 
-## Known gaps outside this package
+## Address recording
 
-- `lib/io/httpsx/src/request.c` unconditionally writes `Authorization: ` before `outcall_request.auth`, and
-  `lib/mod/outcall/catalog/outcall_catalog.h` has no header-name field. Because `lib/fmt/cred` cannot name a custom
-  header either, `viber_on_go` refuses before any call with `CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`) instead of sending
-  the token inside `Authorization: `.
+Recorded Viber answers carry only `status`, `status_message` and `message_token`; no answer holds an address and
+neither this README nor the posting notes states an address form. The parser emits no `channels.address`; a live Viber
+post keeps an empty address.
+
+## Webhook
+
+Viber requires a webhook URL to be registered for the channel before it can post; Simple serves no webhook endpoint
+and handles no Viber callbacks. The repository notes say nothing Simple needs arrives there, so the smallest way to
+satisfy the requirement without serving anything in Simple is for the owner, once and by hand, to register any HTTPS
+address outside Simple that the owner controls and that answers HTTP 200; no inbound route, tunnel or secret in Simple
+is needed for posting. The repository notes do not say whether Viber checks the answer body or calls the address before
+posting, and no live request was made, so that part is unverified.
 
 ## Assumed, to check against the live service
 
@@ -98,10 +121,17 @@ On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `chann
 
 ## Tests and fuzz target
 
-- `viber_request_build_test`: text send, picture send, empty caption, `call_arg.ref` fallback, unsupported ops, wrong service.
-- `viber_request_limits_test`: literal limits, Cyrillic at and over 768, fallback 7,000, URL 2,000, bad URL/format/count/size, JSON escaping, bad UTF-8.
-- `viber_request_secret_test`: secret template check, fill with fake token, scan all emitted events for absence of credential bytes.
-- `viber_request_stored_test`: missing reads, mismatched draft, bad member id, extreme lengths, budget clamp, descriptor service mismatch.
-- `viber_parse_answer_test`: status 0 with 19-digit token above `INT64_MAX`, statuses 1/2/3/4/7/10/12, sanitized `status_message`, undocumented/13+ statuses, blob answer.
-- `viber_parse_unknown_test`: HTTP 5xx, 429/401/403/unexpected statuses, driver failures, bad tokens, malformed/truncated JSON, missing blob/short tail.
-- `viber_parse_fuzz`: arbitrary bytes as answer body never crash and never yield `OK` without `status = 0`, `status_message = "ok"`, and a valid 1 to 19 digit token.
+- `viber_request_build_test`: exact text and picture bodies, header slot name and template, empty auth, empty caption,
+  `call_arg.ref` fallback, unsupported ops, wrong service.
+- `viber_request_limits_test`: literal limits, Cyrillic at and over 768, fallback 7,000, URL 2,000,
+  bad URL/format/count, picture extension rule, JSON escaping, bad UTF-8.
+- `viber_request_image_test`: non-JPEG and oversize references refused before any call, the 2,000-byte reference
+  boundary, image count over the descriptor limit, and a good JPEG still sent.
+- `viber_request_secret_test`: header template names the secret, fills with a fake token, and no emitted event holds a credential byte.
+- `viber_request_stored_test`: missing reads, mismatched draft, bad member id, extreme budget clamp, descriptor service mismatch.
+- `viber_parse_answer_test`: status 0 with 19-digit token above `INT64_MAX`, statuses 1/2/3/4/7/10/12,
+  sanitized `status_message`, undocumented/13+ statuses, blob answer, all over `outcall.answered_headers`.
+- `viber_parse_unknown_test`: HTTP 5xx, 429/401/403/unexpected statuses, driver failures including header and blob
+  refusals, bad tokens, malformed/truncated JSON, missing blob/short tail.
+- `viber_parse_fuzz`: arbitrary bytes as answer body never crash and never yield `OK` without `status = 0`,
+  `status_message = "ok"`, and a valid 1 to 19 digit token.

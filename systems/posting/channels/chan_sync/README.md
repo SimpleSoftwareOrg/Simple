@@ -10,11 +10,11 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | Part | Content |
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
-| selector | `channels.sync` (`chan_sync_book`, 7,576 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set` |
-| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..2 |
-| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `outcall.want`, `clock.wake` |
-| scratch | `CHAN_SYNC_SCRATCH_BYTES` (8,192 bytes) for wake computation |
+| selector | `channels.sync` (`chan_sync_book`, 35,736 bytes) |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op` |
+| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 |
+| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `outcall.want`, `clock.wake` |
+| scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
@@ -33,13 +33,33 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   call (`outcall.want` with `attempts_max = 1`). Multiple idle channels start in the same tick.
 - **Outcomes:**
   - `OK`: `channels.ended(LIVE)` with `remote_id` tail (or `CONTAINER_READY` for step 1 of a `TWO_STEP` channel,
-    saving the container id up to 31 bytes for step 2).
+    saving the container id up to 31 bytes for step 2). A 2..4 image post on a `TWO_STEP` channel sends each image
+    as a carousel item first (`ref` empty for slot 1, `"1".."3"` for later slots), then a carousel container
+    (`ref = "carousel"`), then `PUBLISH_STEP`; each item answer emits the ordinary `channels.ended` with its real
+    container id and a separate `channels.carousel_item_ready` (`pub_id`, `channel`, `slot` 1..4, `total` 2..4,
+    container id tail 1..31 bytes) and the item stage advances from that entry. A single image uses the existing
+    single-container path.
+  - **Quota gate:** before the first `SEND` of a `TWO_STEP` publication, if that channel has no cached publishing
+    limit reading or the last reading is over one hour old (or `used >= total`), `chan_sync` sends a quota `CHECK`
+    (zero `pub_id`, `ref = "quota"`, `step = SINGLE`) and does not send the post while the reading is full. A full
+    reading (`used >= total`) waits with reason `CHAN_WAIT_QUOTA` (`quota` in `chan_sync_waiting`), keeping a cached
+    reading for an hour and retrying after the oldest recorded live post leaves the 24-hour window or after 3,600 s
+    at most, never in a tight loop. A successful reading is `channels.quota_read` (`channel`, `used`, `total`,
+    `read_utc`) and a failed check is `channels.quota_failed` (`channel`, `result`, `wait_s`, `outcall_outcome`);
+    the matching `channels.ended` carries the ordinary call result and an empty remote id tail.
+    Each successful `LIVE` on a `TWO_STEP` channel records its time in a 128-entry ring and bumps the cached usage.
+  - **Unknown containers:** a container `SEND` answer that is unknown/lost/bad with a known remote id saves that id
+    and asks for a status `CHECK`; a `PRESENT` status resolves the item into `channels.carousel_item_ready` (or
+    container ready),
+    while no id / no resolution gives up without repeating the container.
   - `UNREACHABLE` / `TIMEOUT` with `DONE_FLAG_NOT_SENT` and non-5xx status: `RETRY` (`retryable = 1`),
     backoff 60 s doubling to 900 s.
   - `LIMITED` with `attempts = 0`: `QUEUE_BUSY` (`retryable = 1`, wait 5 s); stays due and does not count as failure.
   - `LIMITED` with `attempts > 0`: `RATE_LIMITED` (`retryable = 0`), channel hold `max(retry_after_s, 360)` clamped
     to 3,600 s; stays due.
-  - `REFUSED` / `TOO_LARGE`: `CONTENT_REFUSED` (`retryable = 0`); never repeated.
+  - `REFUSED` / `TOO_LARGE`: `CONTENT_REFUSED` (`retryable = 0`); never repeated. A local (`NOT_SENT`) story refusal
+    with code 5 (no image) or 6 (many images) also emits `channels.story_refused` with reason 1 or 2 after
+    `channels.ended`; far-side HTTP error codes do not emit it.
   - `UNAUTHORIZED` / `NOT_CONFIGURED`: `AUTH_REFUSED` (`retryable = 0`); halts only that channel and emits
     `channels.alert` (`stopped = 1`). A codec that can refresh also sets `done_arg.flags`
     `CHANNELS_DONE_FLAG_REFRESH` (8) on its unauthorized answer (`gbp` on HTTP 401, not 403).
@@ -77,6 +97,11 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   - `UNKNOWN` / `LOST` / `BAD_ANSWER` / exchanged timeout / 5xx / ambiguous flags: `UNKNOWN` (`retryable = 0`).
 - **Repeated failure:** 5 consecutive failures on a channel halt that channel and emit
   `channels.alert(REPEATED_FAILURE, stopped = 1)`. Any success resets the streak.
+- **Live follow operations:** `editorial.pub_follow_op` queues `EDIT` or `DELETE` for one channel with the old
+  remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
+  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a
+  restart in flight: restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
+  `DELETE` answered 404 is success and is not sent again.
 - **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).
@@ -84,6 +109,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`.
   - For `record_only` (2) and `neither` (3): nothing is ever repeated and `channels.alert(UNKNOWN_GAVE_UP)` fires.
   - Two-step channels track `step` (1 container, 2 publish) separately so a step-2 restart checks step 2 only.
+  - Carousel progress, the staged item container ids and the cached quota reading persist through
+    `channels.carousel_item_ready`, `channels.quota_read`, `channels.quota_failed`, `channels.started`, and
+    `channels.ended`, so replay and restart keep the same step and never duplicate a container.
 
 ## Selectors
 
@@ -91,9 +119,11 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - `chan_sync_switch_is_on`: whether the cutover switch is on.
 - `chan_sync_in_flight`: currently active item for a channel (`NULL` when idle).
 - `chan_sync_last_success`: timestamp (UTC seconds) of the last successful call.
+- `chan_sync_last_success_remote`: far-side id bytes of the last successful call (0 and NULL when none; a success
+  without an id clears it, up to 128 bytes).
 - `chan_sync_last_failure`: timestamp, status, result, outcall outcome, and failure streak of the last failure.
 - `chan_sync_waiting`: counts of waiting items (`switch_off`, `halted`, `disabled`, `busy`, `rate_limited`,
-  `checking`, `ready`) and primary wait reason.
+  `checking`, `ready`, `quota`) and primary wait reason (including `CHAN_WAIT_QUOTA`).
 - `chan_sync_need` / `chan_sync_need_view`: `clockwake_probe` wake calculation.
 
 ## Limits and failure cases
@@ -110,6 +140,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | Refresh floor per channel | 600 s between refresh starts | earlier refresh wanted halts + `channels.alert` |
 | Refresh exchanges in flight per channel | 1 | next refresh waits on the same halt |
 | Step-1 container id | 31 bytes | treated as `UNKNOWN` (`BAD_ANSWER`) |
+| Carousel images | 2..4 | >4 refused as `BAD_ANSWER`; 1 uses the single path |
+| Quota reading age | 1 hour | re-read before the next publication |
+| Quota window / ring | 24 hours / 128 live times | wait clamped 1..3,600 s |
 
 ## Files
 
@@ -119,12 +152,13 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
-| `src/chan_sync_fold.c`, `src/chan_sync_fold_misc.c` | event folds with bounds checks |
+| `src/chan_sync_fold.c`, `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
+| `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
 | `src/chan_sync_select.c` | public selectors |
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
-| `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, and selector tests |
+| `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |
 | `tests/chan_sync_fuzz.c` | fuzz target folding extreme stored records and refresh answers first |

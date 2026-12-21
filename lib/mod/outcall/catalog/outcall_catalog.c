@@ -179,6 +179,84 @@ static const ev_field outcall_answered_blobs_fields[] = {
     {.name = "blob_hash", .scalar = EV_U8, .offset = offsetof(outcall_answered_blobs, blob_hash), .count = OUTCALL_HASH_BYTES},
 };
 
+
+static const ev_field outcall_request_headers_fields[] = {
+    {.name = "starts", .scalar = EV_U64, .offset = offsetof(outcall_request_headers, starts), .count = 1},
+    {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(outcall_request_headers, go_seq), .count = 1},
+    {.name = "start_by_us", .scalar = EV_I64, .offset = offsetof(outcall_request_headers, start_by_us), .count = 1},
+    {.name = "deadline_us", .scalar = EV_I64, .offset = offsetof(outcall_request_headers, deadline_us), .count = 1},
+    {.name = "budget_ms", .scalar = EV_U32, .offset = offsetof(outcall_request_headers, budget_ms), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_BUDGET_MAX_MS},
+    {.name = "answer_max", .scalar = EV_U32, .offset = offsetof(outcall_request_headers, answer_max), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_ANSWER_MAX},
+    {.name = "method_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, method_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = OUTCALL_METHOD_MAX},
+    {.name = "host_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, host_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = OUTCALL_HOST_MAX},
+    {.name = "path_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, path_bytes), .count = 1},
+    {.name = "type_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, type_bytes), .count = 1},
+    {.name = "auth_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, auth_bytes), .count = 1},
+    {.name = "capture_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, capture_bytes), .count = 1},
+    {.name = "body_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, body_bytes), .count = 1},
+    {.name = "to_blob", .scalar = EV_U8, .offset = offsetof(outcall_request_headers, to_blob), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "header_count", .scalar = EV_U8, .offset = offsetof(outcall_request_headers, header_count), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_COUNT_MAX},
+    {.name = "header_secret", .scalar = EV_U8, .offset = offsetof(outcall_request_headers, header_secret), .count = OUTCALL_HEADER_COUNT_MAX,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_KIND_MAX},
+    {.name = "header_name_bytes_1", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_name_bytes_1), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_NAME_MAX},
+    {.name = "header_name_bytes_2", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_name_bytes_2), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_NAME_MAX},
+    {.name = "header_name_bytes_3", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_name_bytes_3), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_NAME_MAX},
+    {.name = "header_name_bytes_4", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_name_bytes_4), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_NAME_MAX},
+    {.name = "header_value_bytes_1", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_value_bytes_1), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_TEMPLATE_MAX},
+    {.name = "header_value_bytes_2", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_value_bytes_2), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_TEMPLATE_MAX},
+    {.name = "header_value_bytes_3", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_value_bytes_3), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_TEMPLATE_MAX},
+    {.name = "header_value_bytes_4", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_request_headers, header_value_bytes_4), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADER_TEMPLATE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(outcall_request_headers, reserved),
+     .count = OUTCALL_REQUEST_HEADERS_RESERVED_BYTES},
+};
+
+static const ev_field outcall_answered_headers_fields[] = {
+    {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(outcall_answered_headers, go_seq), .count = 1},
+    {.name = "retry_after_s", .scalar = EV_U32, .offset = offsetof(outcall_answered_headers, retry_after_s), .count = 1},
+    {.name = "body_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(outcall_answered_headers, body_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_ANSWERED_TAIL_MAX},
+    {.name = "captured", .scalar = EV_U32, .offset = offsetof(outcall_answered_headers, captured), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_CAPTURED_MAX},
+    {.name = "status", .scalar = EV_U16, .offset = offsetof(outcall_answered_headers, status), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_STATUS_MAX},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, outcome), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_HEADERS_OUTCOME_MAX},
+    {.name = "in_blob", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, in_blob), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "exchanged", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, exchanged), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "plain_count", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, plain_count), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_MAX},
+    {.name = "plain_state", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, plain_state), .count = OUTCALL_PLAIN_MAX,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_STATE_MAX},
+    {.name = "plain_bytes_1", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_answered_headers, plain_bytes_1), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_TEXT_MAX},
+    {.name = "plain_bytes_2", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_answered_headers, plain_bytes_2), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_TEXT_MAX},
+    {.name = "plain_bytes_3", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_answered_headers, plain_bytes_3), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_TEXT_MAX},
+    {.name = "plain_bytes_4", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(outcall_answered_headers, plain_bytes_4), .count = 1,
+     .bounded = true, .low = 0, .high = OUTCALL_PLAIN_TEXT_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(outcall_answered_headers, reserved),
+     .count = OUTCALL_ANSWERED_RESERVED_BYTES},
+    {.name = "plain_number", .scalar = EV_U64, .offset = offsetof(outcall_answered_headers, plain_number), .count = OUTCALL_PLAIN_MAX},
+    {.name = "blob_hash", .scalar = EV_U8, .offset = offsetof(outcall_answered_headers, blob_hash), .count = OUTCALL_HASH_BYTES},
+};
+
 const ev_entry outcall_want_entry = {
     .name = "outcall.want", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(outcall_want),
     .fields = outcall_want_fields, .field_count = sizeof outcall_want_fields / sizeof outcall_want_fields[0]};
@@ -215,10 +293,22 @@ const ev_entry outcall_answered_blobs_entry = {
     .fields = outcall_answered_blobs_fields, .field_count = sizeof outcall_answered_blobs_fields / sizeof outcall_answered_blobs_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = OUTCALL_ANSWERED_TAIL_MAX};
 
+
+const ev_entry outcall_request_headers_entry = {
+    .name = "outcall.request_headers", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(outcall_request_headers),
+    .fields = outcall_request_headers_fields, .field_count = sizeof outcall_request_headers_fields / sizeof outcall_request_headers_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = OUTCALL_REQUEST_HEADERS_TAIL_MAX};
+
+const ev_entry outcall_answered_headers_entry = {
+    .name = "outcall.answered_headers", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(outcall_answered_headers),
+    .fields = outcall_answered_headers_fields, .field_count = sizeof outcall_answered_headers_fields / sizeof outcall_answered_headers_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = OUTCALL_ANSWERED_TAIL_MAX};
+
 static const ev_entry *const outcall_entries[] = {
     &outcall_want_entry, &outcall_go_entry, &outcall_result_entry, &outcall_done_entry,
     &outcall_request_entry, &outcall_answered_entry,
-    &outcall_request_blobs_entry, &outcall_answered_blobs_entry};
+    &outcall_request_blobs_entry, &outcall_answered_blobs_entry,
+    &outcall_request_headers_entry, &outcall_answered_headers_entry};
 
 const ev_catalog outcall_library = {
     .name = "outcall",

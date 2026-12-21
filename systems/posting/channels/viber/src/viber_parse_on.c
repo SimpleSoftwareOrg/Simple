@@ -49,7 +49,7 @@ static uint8_t map_driver_exchanged(uint8_t drv_outcome, uint8_t raw_exchanged) 
     return 1;
 }
 
-static void fill_driver_failure(const outcall_answered *event, outcall_result *out_result, channels_done_arg *arg) {
+static void fill_driver_failure(const outcall_answered_headers *event, outcall_result *out_result, channels_done_arg *arg) {
     out_result->outcome = map_driver_outcome(event->outcome);
     out_result->exchanged = map_driver_exchanged(event->outcome, event->exchanged);
     arg->flags = out_result->exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : CHANNELS_DONE_FLAG_NOT_SENT;
@@ -79,7 +79,7 @@ static void fill_http_200(const viber_body_arg *body_arg, outcall_result *out_re
     }
 }
 
-static void fill_http_answer(const outcall_answered *event, const viber_body_arg *body_arg,
+static void fill_http_answer(const outcall_answered_headers *event, const viber_body_arg *body_arg,
                              outcall_result *out_result, channels_done_arg *arg) {
     uint16_t status = event->status <= CHANNELS_HTTP_STATUS_MAX ? event->status : 0;
     out_result->http_status = status;
@@ -100,7 +100,7 @@ static void fill_http_answer(const outcall_answered *event, const viber_body_arg
     }
 }
 
-void viber_parse_answered(const outcall_answered *event, core_str_t body, viber_parse_scratch *scratch,
+void viber_parse_answered(const outcall_answered_headers *event, core_str_t body, viber_parse_scratch *scratch,
                           outcall_result *out_result) {
     channels_done_arg arg;
     viber_body_arg body_arg = {body, scratch, body.ptr != NULL || body.len == 0};
@@ -115,7 +115,7 @@ void viber_parse_answered(const outcall_answered *event, core_str_t body, viber_
     write_done_arg(out_result, &arg);
 }
 
-static bool body_from_event(const ev_view *view, const outcall_answered *event, core_str_t *out_body) {
+static bool body_from_event(const ev_view *view, const outcall_answered_headers *event, core_str_t *out_body) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     out_body->ptr = NULL;
@@ -180,7 +180,7 @@ static void mark_viber_answered(viber_go_table *table, uint64_t go_seq) {
     }
 }
 
-void viber_gos_on_answered(void *state, const ev_head *head, const outcall_answered *event) {
+void viber_gos_on_answered(void *state, const ev_head *head, const outcall_answered_headers *event) {
     (void)head;
     if (event != NULL) mark_viber_answered(state, event->go_seq);
 }
@@ -220,7 +220,7 @@ static void emit_viber_refusal(ev_out *evout, const viber_go_slot *slot, const o
     ev_commit(evout);
 }
 
-void viber_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
+void viber_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered_headers *event, ev_out *evout) {
     const viber_go_slot *slot = find_go(viber_read_gos(evview), event->go_seq);
     outcall_result result;
     core_str_t body;

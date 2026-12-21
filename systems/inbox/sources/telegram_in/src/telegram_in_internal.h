@@ -97,6 +97,7 @@ typedef struct telegram_in_parse_work {
     telegram_in_parse_sum sum;
     sources_message_ready ready[SOURCES_LIMIT_MAX];
     sources_text_span span[SOURCES_LIMIT_MAX];
+    sources_recipient_blob recipient[SOURCES_LIMIT_MAX];
     uint8_t blob_hash[SOURCES_HASH_BYTES];
     uint64_t go_seq;
     int64_t start_offset;
@@ -162,6 +163,7 @@ bool telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
 bool telegram_in_emit_offset_advanced(ev_out *out, const sources_offset_advanced *event);
 bool telegram_in_emit_stopped(ev_out *out, const sources_stopped *event);
 bool telegram_in_emit_text_span(ev_out *out, const sources_text_span *event);
+bool telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event);
 bool telegram_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
 bool telegram_in_emit_want(ev_out *out, const outcall_want *event);
 bool telegram_in_emit_result(ev_out *out, const outcall_result *event);

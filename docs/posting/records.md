@@ -132,8 +132,13 @@ Field values:
 - `pub_waits_person.reason`: 1 manual channel, 2 unknown unresolved, 3 login or challenge, 4 auth failed.
 
 `editorial` also carries `editorial.rejected` (24 B fixed: `subject[16]`, `reason` 1..7, `reserved[7]`: 1 `FULL`,
-2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`) and
-`posting.answered` (MCP reply envelope, not built yet).
+2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`),
+`editorial.desk_cleared` (8 B fixed: `person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
+`reserved` u8), and `posting.answered` (MCP reply envelope, not built yet).
+
+`editorial.posting_audited` and `editorial.posting_answered` carry `action` from 0 to 22: 21 is `clear` and 22 is
+an unknown tool number. Audit records written before this change with action 21 were unknown tools; readers keep
+reading 21 as `clear`.
 
 ## 3. States and transitions
 
@@ -356,10 +361,28 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 ## Built so far and open gaps
 
 - §2: `posting.answered` MCP reply envelope is not built (`systems/posting/editorial/catalog`).
+- §3/§8: `pub_marks` marks a live publication `gone` from `channels.gone` (the publication stays `live` with its
+  `remote_id` and address), refuses every later due path, and keeps the mark on a later `channels.confirmed`; the
+  `post_gone` alert is raised once and closes when a person withdraws the post (`systems/posting/editorial/pub_marks`,
+  `posting_alerts`).
+- §7: `where` prints live addresses, `watch=unwatched (channel cannot be asked)`, `gone=1 gone_utc=...` and plain
+  wait reasons; the `posting` action `status` prints each channel's mode, switch, halt reason, last success time and
+  far-side id, and last failure time, class and reason (`posting_view`, `chan_setup`, `chan_sync`).
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
   (`systems/posting/editorial/schedule`).
 - §4: `drafting` and shared selector `posting.venue` are not built; `editorial.route_set` is not folded by any module (`systems/posting/editorial`).
-- §6: `posting_system` wires only `editorial` (4 instances); `channels`, `assist`, `outcall.queue`, `posting_ask`,
-  `posting_view`, `declare.rows`, and `call.unwrap_7` are not wired (`systems/posting/system`).
-- §6: `apps/club` does not link `posting_system` and no MCP tool `posting` exists yet (`systems/posting/system`).
-- §7: `notify.raise` `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`, `systems/posting/channels/chan_watch`).
+- §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,
+  `posting_alerts`, `posting_view`, `declare.rows`, and `call.unwrap_7`; `watch` (slot 3) is still not built
+  (`systems/posting/system`).
+- §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts`, `waiting_all`,
+  and `clear` (`systems/posting/system`).
+- §7: posting keeps its own bounded open-alert list (`posting_alerts`, cap 512) with `alerts` and `waiting_all`;
+  a desk stop is one open alert per encoded `(site_id, reason)` subject (site from `assist.desk_site_set`,
+  defaulting to the channel), shown in `where` with site and reason, listed per site in `waiting_all` as
+  `needs_person` lines, and closed only by approver `clear` emitting `editorial.desk_cleared`; `notify.raise`
+  `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`,
+  `systems/posting/channels/chan_watch`).
+- §6: live-post follow records are the appended `editorial.pub_follow_op` (64 B fixed + 128 B remote-id tail),
+  `editorial.pub_follow_alert` (56 B), and `editorial.pub_follow_closed` (40 B) entries; `pub_follow` keeps up to
+  4,096 actions and 4,096 marks and `where` prints the follow state (`systems/posting/editorial/catalog`,
+  `systems/posting/editorial/pub_follow`, `systems/posting/editorial/posting_view`).

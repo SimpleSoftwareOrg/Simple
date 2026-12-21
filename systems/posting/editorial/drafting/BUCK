@@ -9,6 +9,9 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -27,6 +30,7 @@ c_library(
         ":drafting",
         "//lib/rt/evtest:evtest",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -45,7 +49,7 @@ c_test(
 c_test(
     name = "drafting_change_test",
     srcs = ["tests/drafting_change_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
 )
 
 c_test(
@@ -63,5 +67,6 @@ c_test(
 c_fuzz(
     name = "drafting_fuzz",
     srcs = ["tests/drafting_fuzz.c"],
-    deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign"],
+    deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
+            "//systems/posting/shared/posting_content:posting_content"],
 )

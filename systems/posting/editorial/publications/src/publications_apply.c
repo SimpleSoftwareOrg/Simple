@@ -5,13 +5,6 @@
 
 #include "systems/posting/editorial/publications/src/publications_glue.h"
 
-static void write_fixed(publications_emitted *emitted, uint16_t kind, const void *event, uint32_t len) {
-    if (emitted == NULL) return;
-    memset(emitted, 0, sizeof *emitted);
-    if (len > sizeof emitted->payload) return;
-    emitted->kind = kind; emitted->len = len; memcpy(emitted->payload, event, len);
-}
-
 static publications_reason write_refusal(publications_emitted *emitted, const uint8_t subject[EDITORIAL_ID_BYTES],
                                          publications_reason reason) {
     editorial_rejected event;
@@ -19,7 +12,7 @@ static publications_reason write_refusal(publications_emitted *emitted, const ui
         memset(&event, 0, sizeof event);
         if (subject != NULL) memcpy(event.subject, subject, EDITORIAL_ID_BYTES);
         event.reason = publications_catalog_reason(reason);
-        write_fixed(emitted, EDITORIAL_REJECTED, &event, sizeof event);
+        posting_pub_write_fixed(emitted, EDITORIAL_REJECTED, &event, sizeof event);
     }
     return reason;
 }
@@ -95,12 +88,12 @@ static publications_reason apply_existing_due(const publications_record *record,
     publications_reason reason;
     if (record->state == EDITORIAL_PUB_DUE_STATE && move->actor == EDITORIAL_PUB_ACTOR_SYSTEM) {
         editorial_pub_due first = existing_due_of(record);
-        write_fixed(emitted, EDITORIAL_PUB_DUE, &first, sizeof first);
+        posting_pub_write_fixed(emitted, EDITORIAL_PUB_DUE, &first, sizeof first);
         return PUB_REASON_DUPLICATE;
     }
     reason = publications_check_transition(&step);
     if (reason != PUB_REASON_OK) return write_refusal(emitted, checked->pub_id, reason);
-    write_fixed(emitted, EDITORIAL_PUB_DUE, checked, sizeof *checked);
+    posting_pub_write_fixed(emitted, EDITORIAL_PUB_DUE, checked, sizeof *checked);
     return PUB_REASON_OK;
 }
 
@@ -111,7 +104,7 @@ static publications_reason apply_new_due(const publications_book *book, const pu
     }
     if (move->actor != EDITORIAL_PUB_ACTOR_SYSTEM) return write_refusal(emitted, checked->pub_id, PUB_REASON_BAD_ACTOR);
     if (publications_safe_count(book) >= PUBLICATIONS_CAP) return write_refusal(emitted, checked->pub_id, PUB_REASON_FULL);
-    write_fixed(emitted, EDITORIAL_PUB_DUE, checked, sizeof *checked);
+    posting_pub_write_fixed(emitted, EDITORIAL_PUB_DUE, checked, sizeof *checked);
     return PUB_REASON_OK;
 }
 
@@ -129,13 +122,6 @@ publications_reason publications_apply_due(const publications_book *book, const 
     return apply_new_due(book, move, &checked, emitted);
 }
 
-static publications_reason check_move_step(const publications_record *record, uint8_t to_state,
-                                           uint8_t actor, uint8_t confirmed) {
-    publications_transition step = {.from_state = record->state, .to_state = to_state, .actor = actor,
-                                    .mode = record->mode, .retryable = record->retryable, .confirmed = confirmed};
-    return publications_check_transition(&step);
-}
-
 publications_reason publications_apply_in_flight(const publications_book *book, const publications_move *move,
                                                  const editorial_pub_in_flight *event, publications_emitted *emitted) {
     uint32_t slot = 0;
@@ -143,9 +129,9 @@ publications_reason publications_apply_in_flight(const publications_book *book, 
     if (book == NULL || move == NULL || event == NULL) return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
     reason = publications_check_flight_fields(event);
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, event->pub_id, event->channel, &slot);
-    if (reason == PUB_REASON_OK) reason = check_move_step(&book->records[slot], EDITORIAL_PUB_IN_FLIGHT_STATE, move->actor, 0);
+    if (reason == PUB_REASON_OK) reason = posting_pub_check_move_step(&book->records[slot], EDITORIAL_PUB_IN_FLIGHT_STATE, move->actor, 0);
     if (reason != PUB_REASON_OK) return write_refusal(emitted, event->pub_id, reason);
-    write_fixed(emitted, EDITORIAL_PUB_IN_FLIGHT, event, sizeof *event);
+    posting_pub_write_fixed(emitted, EDITORIAL_PUB_IN_FLIGHT, event, sizeof *event);
     return PUB_REASON_OK;
 }
 
@@ -170,7 +156,7 @@ publications_reason publications_apply_live(const publications_book *book, const
     reason = validate_live_input(input, move->actor);
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, input->event->pub_id, input->event->channel, &slot);
     if (reason == PUB_REASON_OK) {
-        reason = check_move_step(&book->records[slot], EDITORIAL_PUB_LIVE_STATE, move->actor, input->event->confirmed);
+        reason = posting_pub_check_move_step(&book->records[slot], EDITORIAL_PUB_LIVE_STATE, move->actor, input->event->confirmed);
     }
     if (reason != PUB_REASON_OK) return write_refusal(emitted, input->event->pub_id, reason);
     write_live_event(emitted, input);
@@ -194,7 +180,7 @@ publications_reason publications_apply_failed(const publications_book *book, con
     }
     reason = validate_failed_input(input, move->actor);
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, input->event->pub_id, input->event->channel, &slot);
-    if (reason == PUB_REASON_OK) reason = check_move_step(&book->records[slot], EDITORIAL_PUB_FAILED_STATE, move->actor, 0);
+    if (reason == PUB_REASON_OK) reason = posting_pub_check_move_step(&book->records[slot], EDITORIAL_PUB_FAILED_STATE, move->actor, 0);
     if (reason != PUB_REASON_OK) return write_refusal(emitted, input->event->pub_id, reason);
     write_failed_event(emitted, input);
     return PUB_REASON_OK;
@@ -207,25 +193,23 @@ publications_reason publications_apply_unknown(const publications_book *book, co
     if (book == NULL || move == NULL || event == NULL) return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
     reason = publications_check_unknown_fields(event);
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, event->pub_id, event->channel, &slot);
-    if (reason == PUB_REASON_OK) reason = check_move_step(&book->records[slot], EDITORIAL_PUB_UNKNOWN_STATE, move->actor, 0);
+    if (reason == PUB_REASON_OK) reason = posting_pub_check_move_step(&book->records[slot], EDITORIAL_PUB_UNKNOWN_STATE, move->actor, 0);
     if (reason != PUB_REASON_OK) return write_refusal(emitted, event->pub_id, reason);
-    write_fixed(emitted, EDITORIAL_PUB_UNKNOWN, event, sizeof *event);
+    posting_pub_write_fixed(emitted, EDITORIAL_PUB_UNKNOWN, event, sizeof *event);
     return PUB_REASON_OK;
 }
 
 publications_reason publications_apply_waits_person(const publications_book *book, const publications_move *move,
                                                     const publications_wait_input *input, publications_emitted *emitted) {
-    uint32_t slot = 0;
-    publications_reason reason;
-    if (book == NULL || move == NULL || input == NULL || input->event == NULL) {
-        return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
-    }
+    uint32_t slot = 0; publications_reason reason; publications_transition step;
+    if (book == NULL || move == NULL || input == NULL || input->event == NULL) return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
     reason = bytes_present(input->note) ? publications_check_wait_fields(input->event, input->note.len) : PUB_REASON_BAD_ARG;
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, input->event->pub_id, input->event->channel, &slot);
     if (reason == PUB_REASON_OK) {
-        reason = check_move_step(&book->records[slot], EDITORIAL_PUB_WAITS_PERSON_STATE, move->actor, 0);
+        step = (publications_transition){.from_state = book->records[slot].state, .to_state = EDITORIAL_PUB_WAITS_PERSON_STATE,
+                                         .actor = move->actor, .mode = book->records[slot].mode, .reason = input->event->reason};
+        reason = publications_check_transition(&step);
     }
     if (reason != PUB_REASON_OK) return write_refusal(emitted, input->event->pub_id, reason);
-    write_wait_event(emitted, input);
-    return PUB_REASON_OK;
+    write_wait_event(emitted, input); return PUB_REASON_OK;
 }

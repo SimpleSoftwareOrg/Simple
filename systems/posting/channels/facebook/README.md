@@ -77,6 +77,12 @@ struct members trigger `debtcheck`.
 requires `src/<basename>_glue.c` defining `<basename>_module`. Therefore `facebook_common`, `facebook_request`,
 `facebook_parse`, and `facebook` live as separate library targets inside `systems/posting/channels/facebook/BUCK`.
 
+## Address recording
+
+Recorded Graph answers carry only post or photo ids and listing rows (`id`, `message`, `created_time`); no answer
+holds an address and neither this README nor the posting notes states an address form. The codec emits no
+`channels.address`; a live Facebook post keeps an empty address.
+
 ## Assumed, to check against the live service
 
 - API version `v21.0` is current and supports all five endpoints above.

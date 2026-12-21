@@ -9,7 +9,8 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
 | handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
-| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting` |
+| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
+  `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow` |
 | state | none |
 
 ## Small answers and blob references
@@ -19,10 +20,38 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
   and publications (up to 16 inline).
 - `waiting`: oldest first across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
-  `complete_challenge`, `refresh_auth`). When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
+  `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
+  appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
+  approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
+  metadata-only note (counts and field name).
+  When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
   512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
-  language, and `post_id`. More than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes).
+  language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
+  `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
+  `gone=1 gone_utc=<seconds>` and keeps its address. A publication with a `pub_follow` mark prints
+  `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
+  (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
+  `delete_in_flight`, `delete_applied`, `delete_failed`, `delete_unknown`, `withdrawn`, `manual_remove`).
+  A `waits_person` publication prints `waits for a person`
+  with `reason=<plain words>` and, when an open desk stop covers its post, `site=<site id>` using the stop's
+  reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
+  weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
+  4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
+- `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
+  count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
+  `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
+  present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
+  `offset`/`limit` (1..16); more than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes),
+  never including post or message text.
+- `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
+  action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person, and
+  channels halted. Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
+  `clear site_id=<n> reason=<n>`). Up to 16 open desk stops follow as `needs_person`
+  lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
+  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are. Inbox
+  messages are not included.
+- `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
 - Control bytes (`< 0x20` or `0x7F`) in displayed strings (language, variant names, live addresses) become spaces.
@@ -32,5 +61,6 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
-- Reason codes: `0..49` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..49` own
-  plain sentences documented in `posting_ask/README.md`).
+- Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
+  plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
+  include the untypeable character count and first field name, never post text.

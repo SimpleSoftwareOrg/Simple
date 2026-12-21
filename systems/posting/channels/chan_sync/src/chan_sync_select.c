@@ -31,6 +31,16 @@ bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t
     return true;
 }
 
+uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote) {
+    const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
+    if (chan == NULL || chan->last_ok_set == 0 || chan->last_ok_remote_bytes > CHANNELS_REMOTE_ID_MAX) {
+        if (out_remote != NULL) *out_remote = NULL;
+        return 0;
+    }
+    if (out_remote != NULL) *out_remote = chan->last_ok_remote_id;
+    return chan->last_ok_remote_bytes;
+}
+
 bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *failure) {
     const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
     if (chan == NULL || chan->last_fail_set == 0) return false;
@@ -55,10 +65,17 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
     } else if (flying) {
         info->busy++;
     } else if (chan->wait_s > 0 || item->wait_s > 0) {
-        info->rate_limited++;
+        if (chan->wait_is_quota != 0) info->quota++;
+        else info->rate_limited++;
     } else {
         info->ready++;
     }
+}
+
+static chan_sync_wait_reason due_wait_reason(const chan_sync_waiting_info *info) {
+    if (info->quota > 0) return CHAN_WAIT_QUOTA;
+    if (info->rate_limited > 0) return CHAN_WAIT_RATE_LIMITED;
+    return CHAN_WAIT_READY;
 }
 
 static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
@@ -69,8 +86,7 @@ static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const
     if (info->checking > 0) return CHAN_WAIT_CHECKING;
     if (chan->switch_on == 0) return CHAN_WAIT_SWITCH_OFF;
     if (info->busy > 0) return CHAN_WAIT_BUSY;
-    if (info->rate_limited > 0) return CHAN_WAIT_RATE_LIMITED;
-    return CHAN_WAIT_READY;
+    return due_wait_reason(info);
 }
 
 static void count_item_for_channel(const chan_sync_channel *chan, const chan_sync_item *item,
@@ -97,4 +113,17 @@ chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t cha
     }
     info.reason = primary_reason(chan, &info);
     return info;
+}
+
+bool chan_sync_chan_usable(const chan_sync_channel *chan) {
+    if (chan == NULL || chan->has_desc == 0) return false;
+    if (chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
+    return chan->enabled != 0 && chan->halted == 0;
+}
+
+bool chan_sync_refresh_due(const chan_sync_channel *chan) {
+    if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
+    return chan->halted != 0 && chan->refresh_pending != 0 && chan->refresh_used == 0;
 }

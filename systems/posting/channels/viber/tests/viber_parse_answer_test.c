@@ -7,7 +7,7 @@ static viber_capture_out cap_slot;
 static viber_parse_scratch scratch_slot;
 
 static void run_http_200(const char *body, outcall_result *out_res, channels_done_arg *out_done) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     memset(&ans, 0, sizeof ans);
     ans.go_seq = 101;
     ans.status = 200;
@@ -92,7 +92,7 @@ static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) 
     CHECK_EQ_U64(test, parsed.status_code, 3);
     CHECK_EQ_STR(test, parsed.status_message, "bad data field");
     {
-        outcall_answered ans;
+        outcall_answered_headers ans;
         memset(&ans, 0, sizeof ans);
         ans.go_seq = 103;
         ans.status = 200;
@@ -111,7 +111,7 @@ static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) 
 
 static void t_unknown_go_seq_is_ignored(ctest_t *test) {
     viber_go_table empty;
-    outcall_answered ans;
+    outcall_answered_headers ans;
     const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":123}";
     memset(&empty, 0, sizeof empty);
     memset(&ans, 0, sizeof ans);
@@ -142,7 +142,7 @@ static void t_undocumented_and_out_of_range_statuses_are_bad_answer(ctest_t *tes
 }
 
 static void t_blob_body_is_parsed_when_present(ctest_t *test) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     outcall_result res;
     channels_done_arg done;
     const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":12345678901}";
@@ -159,6 +159,18 @@ static void t_blob_body_is_parsed_when_present(ctest_t *test) {
     CHECK_EQ_MEM(test, done.remote_id, done.remote_id_bytes, "12345678901", 11);
 }
 
+static void t_viber_parse_answer_without_url_emits_no_address(ctest_t *test) {
+    outcall_result res;
+    channels_done_arg done;
+    const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":5741311803571721087,"
+                       "\"chat_hostname\":\"SN-CHAT-01_\"}";
+    run_http_200(body, &res, &done);
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, cap_slot.count, 1);
+    CHECK_EQ_U64(test, cap_slot.first_kind, CHANNELS_OUTCALL_RESULT);
+    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_RESULT);
+}
+
 CTEST_SUITE("viber_parse_answer",
             {"status_zero_extracts_19_digit_message_token", t_status_zero_extracts_19_digit_message_token},
             {"status_zero_keeps_token_above_int64_max_exact", t_status_zero_keeps_token_above_int64_max_exact},
@@ -167,4 +179,6 @@ CTEST_SUITE("viber_parse_answer",
             {"unknown_go_seq_is_ignored", t_unknown_go_seq_is_ignored},
             {"undocumented_and_out_of_range_statuses_are_bad_answer",
              t_undocumented_and_out_of_range_statuses_are_bad_answer},
-            {"blob_body_is_parsed_when_present", t_blob_body_is_parsed_when_present})
+            {"blob_body_is_parsed_when_present", t_blob_body_is_parsed_when_present},
+            {"recorded_answer_without_url_emits_no_address",
+             t_viber_parse_answer_without_url_emits_no_address})

@@ -225,3 +225,49 @@ void messages_book_on_receive_window(void *state, const ev_head *head, const mai
         return;
     }
 }
+
+void messages_book_on_thread_linked(void *state, const ev_head *head, const mail_thread_linked *event) {
+    messages_state *holder = state;
+    uint32_t slot;
+    (void)head;
+    if (event->person_id == 0U || event->linked_by == 0U || event->linked_utc < 0) return;
+    if (mail_all_zero(event->thread_id, MAIL_ID_BYTES)) return;
+    slot = mail_find_thread_slot(&holder->book, event->thread_id);
+    if (slot == MAIL_NO_SLOT || holder->book.threads[slot].person_id != 0U) return;
+    holder->book.threads[slot].person_id = event->person_id;
+}
+
+void messages_book_on_thread_unlinked(void *state, const ev_head *head, const mail_thread_unlinked *event) {
+    messages_state *holder = state;
+    uint32_t slot;
+    (void)head;
+    if (event->person_id == 0U || event->unlinked_by == 0U || event->unlinked_utc < 0) return;
+    if (mail_all_zero(event->thread_id, MAIL_ID_BYTES)) return;
+    slot = mail_find_thread_slot(&holder->book, event->thread_id);
+    if (slot == MAIL_NO_SLOT || holder->book.threads[slot].person_id != event->person_id) return;
+    holder->book.threads[slot].person_id = 0U;
+}
+
+void messages_book_on_thread_erased(void *state, const ev_head *head, const mail_thread_erased *event) {
+    messages_state *holder = state;
+    uint32_t slot;
+    (void)head;
+    if (event->person == 0U || event->erased_utc < 0) return;
+    if (mail_all_zero(event->thread_id, MAIL_ID_BYTES)) return;
+    if (!mail_all_zero(event->reserved, sizeof event->reserved)) return;
+    slot = mail_find_thread_slot(&holder->book, event->thread_id);
+    if (slot == MAIL_NO_SLOT) return;
+    holder->book.threads[slot].person_id = 0U;
+}
+
+void messages_book_on_people_removed(void *state, const ev_head *head, const people_removed *event) {
+    messages_state *holder = state;
+    mail_messages_book *book = &holder->book;
+    (void)head;
+    if (event->person == 0U) return;
+    for (uint32_t index = 0; index < MAIL_THREADS_CAP; index++) {
+        mail_thread_slot *slot = &book->threads[index];
+        if (slot->used == 0U || slot->person_id != event->person) continue;
+        slot->person_id = 0U;
+    }
+}

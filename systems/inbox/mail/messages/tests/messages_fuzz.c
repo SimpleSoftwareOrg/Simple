@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/messages/tests/messages_bench.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -25,9 +26,13 @@ static int64_t fuzz_time(uint8_t sel) {
 }
 
 static uint16_t stored_kind(uint8_t sel) {
-    uint8_t pick = (uint8_t)(sel % 10U);
+    uint8_t pick = (uint8_t)(sel % 14U);
     if (pick == 8U) return MAIL_RECEIVE_MESSAGE;
     if (pick == 9U) return MAIL_RECEIVE_WINDOW;
+    if (pick == 10U) return MAIL_THREAD_LINKED;
+    if (pick == 11U) return MAIL_THREAD_UNLINKED;
+    if (pick == 12U) return MAIL_THREAD_ERASED;
+    if (pick == 13U) return INBOX_FOREIGN_PEOPLE_REMOVED;
     return (uint16_t)(MAIL_THREAD_OPENED + pick);
 }
 
@@ -46,6 +51,7 @@ static void fill_stored_event(const uint8_t *chunk, evtest_event *event, uint8_t
     else if (kind == MAIL_REJECTED) event->len = MAIL_REJECTED_BYTES;
     else if (kind == MAIL_RECEIVE_MESSAGE) event->len = MAIL_RECEIVE_MESSAGE_BYTES;
     else if (kind == MAIL_RECEIVE_WINDOW) event->len = MAIL_RECEIVE_WINDOW_BYTES;
+    else if (kind == INBOX_FOREIGN_PEOPLE_REMOVED) event->len = sizeof(people_removed);
     else event->len = MAIL_STATE_CHANGED_BYTES;
 }
 
@@ -83,6 +89,7 @@ static void check_selectors_safe(void) {
     (void)mail_messages_removal_queue(book, INT64_MAX, queue, 4);
     (void)mail_messages_thread(book, hash, listed, 4);
     (void)mail_messages_blob_fate(book, hash);
+    (void)mail_messages_thread_person(book, hash);
     int64_t closes = 0;
     (void)mail_messages_window_closes_utc(book, hash, &closes);
 }

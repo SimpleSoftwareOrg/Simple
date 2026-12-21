@@ -13,7 +13,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 39);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 48);
     CHECK_EQ_U64(test, sources_catalog.library_count, 5);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
@@ -251,6 +251,50 @@ static void t_setup_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(sources_setup_viewed), 40);
 }
 
+static void t_send_entries_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_OUTCALL_REQUEST_BLOBS, 8231);
+    CHECK_EQ_U64(test, SOURCES_OUTCALL_ANSWERED_BLOBS, 8232);
+    CHECK_EQ_U64(test, SOURCES_RECIPIENT_BLOB, 8233);
+    CHECK_EQ_U64(test, SOURCES_SEND_WANTED, 8234);
+    CHECK_EQ_U64(test, SOURCES_SEND_ENDED, 8235);
+    CHECK_EQ_U64(test, SOURCES_SEND_CANCEL, 8236);
+    CHECK_EQ_STR(test, sources_catalog.entries[39]->name, "outcall.request_blobs");
+    CHECK_EQ_STR(test, sources_catalog.entries[40]->name, "outcall.answered_blobs");
+    CHECK_EQ_STR(test, sources_catalog.entries[41]->name, "sources.recipient_blob");
+    CHECK_EQ_STR(test, sources_catalog.entries[42]->name, "sources.send_wanted");
+    CHECK_EQ_STR(test, sources_catalog.entries[43]->name, "sources.send_ended");
+    CHECK_EQ_STR(test, sources_catalog.entries[44]->name, "sources.send_cancel");
+    CHECK_EQ_U64(test, sizeof(sources_recipient_blob), 104);
+    CHECK_EQ_U64(test, sizeof(sources_send_wanted), 160);
+    CHECK_EQ_U64(test, sizeof(sources_send_ended), 64);
+    CHECK_EQ_U64(test, sizeof(sources_send_cancel), 24);
+    CHECK_EQ_U64(test, SOURCES_SERVICE_TELEGRAM_SEND, 3);
+    CHECK_EQ_U64(test, SOURCES_OP_SEND_MESSAGE, 4);
+    CHECK_EQ_U64(test, SOURCES_SERVICE_REVIEWS_SEND, 4);
+    CHECK_EQ_U64(test, SOURCES_OP_REPLY_REVIEW, 5);
+    CHECK_EQ_U64(test, SOURCES_REVIEWS_SEND_MAX_ATTEMPTS, 3);
+    CHECK_EQ_U64(test, SOURCES_REVIEWS_SEND_TEXT_MAX_BYTES, 4096);
+    CHECK_EQ_U64(test, SOURCES_SERVICE_PAGE_SEND, 5);
+    CHECK_EQ_U64(test, SOURCES_OP_REPLY_COMMENT, 6);
+    CHECK_EQ_U64(test, SOURCES_PAGE_SEND_TEXT_MAX_BYTES, 8192);
+}
+
+static void t_long_send_entries_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_SEND_FAIL_TOO_LONG, 5);
+    CHECK_EQ_U64(test, SOURCES_RECIPIENT_BLOB_LONG_MAX_BYTES, 128);
+    CHECK_EQ_U64(test, SOURCES_REVIEWS_TARGET_MAX_BYTES, 32);
+    CHECK_EQ_U64(test, SOURCES_REVIEWS_TARGET, 8237);
+    CHECK_EQ_U64(test, SOURCES_RECIPIENT_BLOB_LONG, 8238);
+    CHECK_EQ_U64(test, SOURCES_SEND_WANTED_LONG, 8239);
+    CHECK_EQ_STR(test, sources_catalog.entries[45]->name, "sources.reviews_target");
+    CHECK_EQ_STR(test, sources_catalog.entries[46]->name, "sources.recipient_blob_long");
+    CHECK_EQ_STR(test, sources_catalog.entries[47]->name, "sources.send_wanted_long");
+    CHECK_EQ_U64(test, sizeof(sources_reviews_target), 72);
+    CHECK_EQ_I64(test, sources_catalog.entries[45]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, sources_catalog.entries[46]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, sources_catalog.entries[47]->tail, EV_TAIL_NONE);
+}
+
 CTEST_SUITE("sources_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -264,4 +308,6 @@ CTEST_SUITE("sources_catalog",
             {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned},
             {"submit_kinds_and_table_pinned", t_submit_kinds_and_table_pinned},
             {"submit_sizes_and_limits_pinned", t_submit_sizes_and_limits_pinned},
-            {"setup_entries_pinned", t_setup_entries_pinned})
+            {"setup_entries_pinned", t_setup_entries_pinned},
+            {"send_entries_pinned", t_send_entries_pinned},
+            {"long_send_entries_pinned", t_long_send_entries_pinned})

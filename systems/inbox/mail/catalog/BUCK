@@ -3,12 +3,14 @@ load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 c_library(
     name = "catalog",
     srcs = [
+        "mail_actor_entries.c",
         "mail_catalog.c",
         "mail_entries.c",
         "mail_inbox_entries.c",
         "mail_inbox_table.c",
+        "mail_link_entries.c",
     ],
-    headers = ["mail_catalog.h"],
+    headers = ["mail_catalog.h", "mail_catalog_long.h"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",

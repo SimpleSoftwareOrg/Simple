@@ -47,8 +47,10 @@ void httpsx_memo_keep(httpsx_obj_t *o, core_str_t host, const pnet_addr_t *addr)
 void httpsx_memo_forget(httpsx_memo_t *m);
 
 bool httpsx_field_ok(core_str_t value);
-bool httpsx_request_ok(const httpsx_request_t *rq);
-bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, core_str_t user_agent);
+bool httpsx_request_ok(const httpsx_request_t *rq, const httpsx_extra_t *extra);
+bool httpsx_head_write(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
+bool httpsx_headers_ok(const httpsx_extra_t *extra);
+void httpsx_headers_write(core_buf_t *out, const httpsx_extra_t *extra);
 
 bool httpsx_late(const httpsx_obj_t *o);
 httpsx_rc_t httpsx_open(httpsx_obj_t *o, ports_stream_t port, core_str_t host);

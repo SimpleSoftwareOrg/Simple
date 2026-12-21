@@ -42,7 +42,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | Console lock probe | `lib/drv/consolelock` | `HELD` (1) -> `PROBE_HELD`; errors `2..6` -> `UNKNOWN` |
 | `work.clock_tick` / `work.clock_wake` | `lib/drv/clock` (binding 0, loop slot 0) | Asked clock over `ports_clock_t` |
 | `guest.clock_tick` / `guest.clock_wake` | `lib/drv/clock` (binding 1, loop slot 0) | Asked clock over `ports_clock_t` |
-| `work.outcall_request` / `answered` | `lib/drv/https` | Auth injected by secret name via `lib/drv/secrets` |
+| `work.outcall_request_headers` / `answered_headers` | `lib/drv/https` | Auth injected by secret name via `lib/drv/secrets` |
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
@@ -57,7 +57,9 @@ A blob-typed text leaves only its blob hash, slice offsets, key indices, request
 - External verifier port (no client built yet): `work.verify_asked`, `work.preview_asked`, and
   `guest.console_landmark_wanted` remain external entries. Unanswered step, preview, and read-back questions
   expire inside `systems/desk` after `work.verify_timeout_set` (configured from `verifier_timeout_s`, default 5 s)
-  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). Unanswered `guest.console_landmark_wanted` stays locked forever.
+  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). A `WORK_VERIFY_REFUSED` (9) answer stops at once with
+  `WORK_STOP_VERIFIER_REFUSED` (10), never retried, applies the site warning rest, and ends `unknown` after submit.
+  Unanswered `guest.console_landmark_wanted` stays locked forever.
 - Secret names: exactly two (`DESK_CLUB_TOKEN` and `DESK_VERIFIER_KEY` by default, configurable via
   settings and required to be distinct). No site credential exists anywhere in `apps/desk`.
 
@@ -116,13 +118,11 @@ How text outside those 97 characters should reach the guest is an open owner dec
 
 ## Seams worked around inside `apps/desk`
 
-Seam 1 is closed: `lib/mod/guestmon/catalog` and `lib/mod/consolelock/catalog` entries are appended to the
-`guest` catalog and bound in `desk_system`; both drivers push directly into the desk log through the ordinary
-`evhost` inlet, with no in-process RAM inbox. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
-`systems/desk`. One seam remains worked around inside `apps/desk`:
-
-8. `outcall.request` (`lib/mod/outcall/catalog`) has no custom header slot for `MCP-Protocol-Version`,
-   `Mcp-Method`, or `Mcp-Name`. System change: add custom headers to `outcall.request` and `lib/drv/https`.
+No seam remains worked around inside `apps/desk`. Seam 1 is closed: `lib/mod/guestmon/catalog` and
+`lib/mod/consolelock/catalog` entries are appended to the `guest` catalog and bound in `desk_system`; both drivers
+push directly into the desk log through the ordinary `evhost` inlet, with no in-process RAM inbox. Seam 8 is closed:
+`outcall.request_headers` and `outcall.answered_headers` carry the literal `MCP-Protocol-Version`, `Mcp-Method`,
+and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in `systems/desk`.
 
 ## Local control (no listening port)
 

@@ -60,3 +60,26 @@ bool telegram_in_text_hash(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]
     if (text.len > 0 && text.ptr == NULL) return false;
     return sha256_of(text.len > 0 ? text.ptr : "", text.len, out_hash);
 }
+
+static void telegram_in_wipe_room(char *room, size_t count) {
+    volatile char *cursor = room;
+    for (size_t index = 0; index < count; index++) cursor[index] = 0;
+}
+
+bool telegram_in_chat_blob_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES], uint32_t *out_bytes) {
+    char room[TELEGRAM_IN_KEY_PREIMAGE_BYTES];
+    core_buf_t buf;
+    size_t len;
+    uint32_t len_u32 = 0;
+    bool hashed = false;
+    if (out_hash == NULL || out_bytes == NULL || !core_buf_init(&buf, room, sizeof room)) return false;
+    put_i64(&buf, chat_id);
+    len = core_buf_len(&buf);
+    if (!core_buf_overflow(&buf) && len >= 1U && len <= SOURCES_TELEGRAM_SEND_CHAT_MAX_BYTES) {
+        memcpy(&len_u32, &len, sizeof len_u32);
+        hashed = sha256_of(core_buf_cstr(&buf), len, out_hash);
+        if (hashed) *out_bytes = len_u32;
+    }
+    telegram_in_wipe_room(room, sizeof room);
+    return hashed;
+}

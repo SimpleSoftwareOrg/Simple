@@ -46,6 +46,15 @@ static const ev_entry *const sources_entries[] = {
     &sources_message_window_entry,
     &sources_source_enabled_set_entry,
     &sources_setup_viewed_entry,
+    &outcall_request_blobs_entry,
+    &outcall_answered_blobs_entry,
+    &sources_recipient_blob_entry,
+    &sources_send_wanted_entry,
+    &sources_send_ended_entry,
+    &sources_send_cancel_entry,
+    &sources_reviews_target_entry,
+    &sources_recipient_blob_long_entry,
+    &sources_send_wanted_long_entry,
 };
 
 static const ev_catalog *const sources_libraries[] = {

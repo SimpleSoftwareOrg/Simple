@@ -52,13 +52,19 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
 }
 
 static bool is_read_action(uint8_t action) {
-    return action == POSTING_TOOL_WAITING || action == POSTING_TOOL_SHOW || action == POSTING_TOOL_WHERE;
+    return action == POSTING_TOOL_WAITING || action == POSTING_TOOL_SHOW || action == POSTING_TOOL_WHERE ||
+           action == POSTING_TOOL_ALERTS || action == POSTING_TOOL_WAITING_ALL;
+}
+
+static bool tool_known(uint16_t tool) {
+    return tool < POSTING_TOOLS || tool == POSTING_TOOL_ALERTS || tool == POSTING_TOOL_WAITING_ALL ||
+           tool == POSTING_TOOL_CLEAR;
 }
 
 static uint8_t authorize_action(const posting_ask_access *access, const call_ticket *ticket, uint8_t action) {
     uint8_t role;
     if (ticket->caller != CALL_CALLER_PERSON || ticket->person == 0) return POSTING_REASON_CALLER_CLASS;
-    if (action == POSTING_TOOL_APPROVE || action == POSTING_TOOL_APPROVE_PERIOD) {
+    if (action == POSTING_TOOL_APPROVE || action == POSTING_TOOL_APPROVE_PERIOD || action == POSTING_TOOL_CLEAR) {
         return posting_ask_is_approver(access, ticket->person) ? POSTING_REASON_OK : POSTING_REASON_NOT_APPROVER;
     }
     role = posting_ask_role_of(access, ticket->person);
@@ -77,13 +83,20 @@ static bool open_reader(posting_ask_work *work, const ev_view *view, posting_ask
                      &work->text);
 }
 
+static void run_known_tool(const posting_ask_run *run) {
+    if (run->action == POSTING_TOOL_ALERTS) { posting_ask_do_alerts(run); return; }
+    if (run->action == POSTING_TOOL_WAITING_ALL) { posting_ask_do_waiting_all(run); return; }
+    if (run->action == POSTING_TOOL_CLEAR) { posting_ask_do_clear(run); return; }
+    POSTING_ASK_HANDLERS[run->call->ticket.tool](run);
+}
+
 static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask_work *work) {
     uint8_t denied;
     if (!load_facts(view, run->out, run)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_BROKEN, POSTING_REASON_UNAVAILABLE);
         return;
     }
-    if (run->call->ticket.tool >= POSTING_TOOLS) {
+    if (!tool_known(run->call->ticket.tool)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, POSTING_REASON_UNKNOWN_TOOL);
         return;
     }
@@ -93,7 +106,7 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
         return;
     }
-    POSTING_ASK_HANDLERS[run->call->ticket.tool](run);
+    run_known_tool(run);
 }
 
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
@@ -104,7 +117,7 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     if (view == NULL || event == NULL || out == NULL) return;
     if (!ticket_valid(event) || !address_own(view, event)) return;
     if (event->ticket.tool >= EDITORIAL_SETUP_TOOL_FIRST && event->ticket.tool <= EDITORIAL_SETUP_TOOL_LAST) return;
-    if (event->ticket.tool < POSTING_TOOLS) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
+    if (tool_known(event->ticket.tool)) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
     run = (posting_ask_run){.call = event, .out = out, .action = action};
     dispatch_call(view, &run, &work);
 }

@@ -96,6 +96,42 @@ static void t_stop_verifier_bad_reply_counts_unavailable(ctest_t *test) {
     CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), 6);
 }
 
+static void t_stop_verifier_refused(ctest_t *test) {
+    run_step step;
+    run_bench_make_step(&step, WORK_STEP_WAIT, 0, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(13, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_REFUSED, 1, 0), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(2, WORK_STOP_VERIFIER_REFUSED, 2));
+    CHECK(test, !run_is_active(run_bench_state()));
+    CHECK_EQ_U64(test, run_last_result(run_bench_state()), 2);
+    CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), WORK_STOP_VERIFIER_REFUSED);
+    CHECK_EQ_U64(test, run_bench_state()->last_frame_hash[0], 13);
+}
+
+static void t_stop_verifier_refused_at_submit_is_unknown(ctest_t *test) {
+    run_step steps[2];
+    run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
+    run_bench_make_step(&steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(steps, 2, 1, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_gate_open(1, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_REFUSED, 1, 1), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(3, WORK_STOP_VERIFIER_REFUSED, 2));
+    CHECK(test, !run_is_active(run_bench_state()));
+    CHECK_EQ_U64(test, run_last_result(run_bench_state()), 3);
+    CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), WORK_STOP_VERIFIER_REFUSED);
+    CHECK_EQ_U64(test, run_bench_state()->last_frame_hash[0], 5);
+}
+
 static void t_stop_submit_gate_closed(ctest_t *test) {
     run_step steps[2];
     run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
@@ -118,4 +154,6 @@ CTEST_SUITE("run_stops",
             {"stop_person_at_console", t_stop_person_at_console},
             {"stop_verifier_unavailable", t_stop_verifier_unavailable},
             {"stop_verifier_bad_reply_counts_unavailable", t_stop_verifier_bad_reply_counts_unavailable},
+            {"stop_verifier_refused", t_stop_verifier_refused},
+            {"stop_verifier_refused_at_submit_is_unknown", t_stop_verifier_refused_at_submit_is_unknown},
             {"stop_submit_gate_closed", t_stop_submit_gate_closed})

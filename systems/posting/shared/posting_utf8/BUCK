@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_utf8",
+    srcs = ["src/posting_utf8.c"],
+    headers = ["posting_utf8.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_utf8_test",
+    srcs = ["tests/posting_utf8_test.c"],
+    deps = [":posting_utf8"],
+)

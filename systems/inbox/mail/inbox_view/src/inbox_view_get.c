@@ -140,6 +140,8 @@ static void inbox_view_put_reply_row(inbox_view_writer *writer, const mail_repli
     inbox_view_put_u64(writer, slot->disclosure_version);
     inbox_view_put_cstr(writer, " | approved_by=");
     inbox_view_put_u64(writer, slot->approved_by);
+    if (slot->state == MAIL_REPLY_STATE_UNKNOWN) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
+    else if (slot->state == MAIL_REPLY_STATE_APPROVED) inbox_view_put_cstr(writer, " | status=not supported");
     inbox_view_put_reply_ref(writer, replies, slot);
 }
 
@@ -152,6 +154,8 @@ static void inbox_view_put_thread_header(inbox_view_writer *writer, const inbox_
     inbox_view_put_hex(writer, thread_id, MAIL_ID_BYTES);
     inbox_view_put_cstr(writer, " | ch=");
     inbox_view_put_u64(writer, thread != NULL ? thread->channel : 0U);
+    inbox_view_put_cstr(writer, " | person_id=");
+    inbox_view_put_u64(writer, thread != NULL ? thread->person_id : 0U);
     inbox_view_put_cstr(writer, " | window=");
     if (mail_replies_window_closes_utc(ctx->replies, reply_thread, &closes)) {
         inbox_view_put_i64(writer, closes);

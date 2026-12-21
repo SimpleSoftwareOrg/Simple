@@ -108,6 +108,12 @@ c_test(
 )
 
 c_test(
+    name = "viber_request_image_test",
+    srcs = ["tests/viber_request_image_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "viber_parse_answer_test",
     srcs = ["tests/viber_parse_answer_test.c"],
     deps = [":bench"],

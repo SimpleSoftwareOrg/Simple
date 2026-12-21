@@ -41,9 +41,11 @@ typedef struct instagram_request_work {
     core_buf_t body;
     cred_writer writer;
     posting_content_view view_room;
+    const instagram_carousel_table *carousel;
     char user_id_room[POSTING_CONTENT_ROUTE_ID_BYTES];
     uint8_t user_id_bytes;
     uint8_t reserved[7];
+    char children_room[INSTAGRAM_CAROUSEL_MAX * (INSTAGRAM_CONTAINER_ID_MAX + 1)];
     char form_room[INSTAGRAM_REQ_FORM_CAP];
     char path_room[INSTAGRAM_REQ_PATH_CAP];
     char auth_room[INSTAGRAM_REQ_AUTH_CAP];
@@ -121,14 +123,10 @@ typedef struct instagram_status_verdict {
 _Static_assert(sizeof(instagram_request_work) <= sizeof(instagram_request_scratch), "request work fits scratch");
 _Static_assert(sizeof(instagram_parse_work) <= sizeof(instagram_parse_scratch), "parse work fits scratch");
 
-uint8_t instagram_to_u8(size_t val);
-uint16_t instagram_to_u16(size_t val);
-uint32_t instagram_to_u32(size_t val);
-bool instagram_parse_u32(core_str_t text, uint32_t *val_dest);
 bool instagram_https_url_valid(core_str_t url);
 
-bool instagram_req_plan_valid(const posting_content_view *content, const outcall_go *event,
-                              instagram_refuse_reason *reason);
+bool instagram_req_plan_valid(const posting_content_view *content, const instagram_carousel_table *carousel,
+                              const outcall_go *event, instagram_refuse_reason *reason);
 bool instagram_req_build_into(instagram_request_work *work, const posting_content_view *content,
                               const outcall_go *event, instagram_refuse_reason *reason);
 uint32_t instagram_req_tail_bytes(const instagram_request_work *work, uint16_t operation);
@@ -145,5 +143,9 @@ void instagram_parse_list_body(core_str_t body, const instagram_check_target *ta
 bool instagram_parse_status_body(core_str_t body, instagram_parse_work *work, instagram_status_verdict *dest);
 bool instagram_parse_id_body(core_str_t body, size_t max_bytes, instagram_parse_work *work,
                              instagram_status_verdict *dest);
+bool instagram_call_is_quota(const instagram_call_record *record);
+bool instagram_call_is_carousel_container(const instagram_call_record *record);
+bool instagram_call_is_carousel_item(const instagram_call_record *record);
+bool instagram_carousel_index(const instagram_call_record *record, uint8_t *index_out);
 
 #endif

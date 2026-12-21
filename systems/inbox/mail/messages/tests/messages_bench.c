@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/messages/tests/messages_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 4194304, USEC_PER_SEC = 1000000 };
@@ -29,8 +30,9 @@ static const ev_kind_ref inputs[] = {
 };
 
 bool messages_bench_open(void) {
-    evtest_config config = {.system_name = "inbox", .subsystem = &subsystem, .module = "mail.messages",
-                            .area = area, .area_bytes = sizeof area, .system_number = MAIL_SYSTEM_NUMBER};
+    evtest_config config = {.system_name = "inbox", .subsystem = &subsystem, .foreign = &inbox_foreign,
+                            .module = "mail.messages", .area = area, .area_bytes = sizeof area,
+                            .system_number = MAIL_SYSTEM_NUMBER};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
                                .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0]};
     memset(&state_store, 0, sizeof state_store);

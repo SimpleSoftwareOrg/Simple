@@ -4,16 +4,12 @@
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
 void gbp_parse_answer(const gbp_parse_input *input, gbp_parse_scratch *scratch, gbp_parsed *parsed) {
-    void *raw;
-    gbp_parse_work *work;
-    if (parsed == NULL) return;
-    memset(parsed, 0, sizeof *parsed);
+    void *raw; gbp_parse_work *work;
+    if (parsed == NULL) return; memset(parsed, 0, sizeof *parsed);
     if (input == NULL || scratch == NULL) {
-        parsed->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER;
-        return;
+        parsed->result.outcome = OUTCALL_OUTCOME_BAD_ANSWER; return;
     }
-    raw = scratch->bytes;
-    work = raw;
+    raw = scratch->bytes; work = raw;
     memset(work, 0, sizeof *work);
     if (input->answered.outcome != GBP_DRIVER_ANSWERED) {
         gbp_verdict_driver(input, parsed);
@@ -25,11 +21,9 @@ void gbp_parse_answer(const gbp_parse_input *input, gbp_parse_scratch *scratch, 
 }
 
 static bool answer_body_of(const ev_view *view, const outcall_answered *event, core_str_t *out) {
-    uint32_t bytes = 0;
-    const unsigned char *ptr;
+    uint32_t bytes = 0; const unsigned char *ptr;
     if (event->in_blob != 0) {
-        ptr = ev_view_blob(view, event->blob_hash, &bytes);
-        if (ptr == NULL) return false;
+        ptr = ev_view_blob(view, event->blob_hash, &bytes); if (ptr == NULL) return false;
         *out = (core_str_t){(const char *)ptr, bytes};
         return true;
     }
@@ -37,17 +31,14 @@ static bool answer_body_of(const ev_view *view, const outcall_answered *event, c
         *out = (core_str_t){"", 0};
         return true;
     }
-    ptr = ev_view_tail(view, &bytes);
-    if (ptr == NULL || event->body_bytes > bytes) return false;
+    ptr = ev_view_tail(view, &bytes); if (ptr == NULL || event->body_bytes > bytes) return false;
     *out = (core_str_t){(const char *)ptr, event->body_bytes};
     return true;
 }
 
 static gbp_parse_work *work_of(ev_out *out, posting_content_view **view_room) {
-    uint32_t bytes = 0;
-    void *base = ev_scratch(out, &bytes);
-    unsigned char *area = base;
-    if (base == NULL || bytes < sizeof(gbp_parse_work) + sizeof(posting_content_view)) return NULL;
+    uint32_t bytes = 0; void *base = ev_scratch(out, &bytes);
+    unsigned char *area = base; if (base == NULL || bytes < sizeof(gbp_parse_work) + sizeof(posting_content_view)) return NULL;
     *view_room = (void *)(area + sizeof(gbp_parse_work));
     return base;
 }
@@ -57,8 +48,7 @@ static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *b
     if (book->operation != CHANNELS_OP_CHECK || input->has_expect != 0) return;
     if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, view_room)) return;
     if (view_room->approved == 0 || view_room->event_title.len == 0 || view_room->event_title.ptr == NULL) return;
-    input->expect = (gbp_check_expect){.title = view_room->event_title, .call_start_utc = book->call_start_utc};
-    input->has_expect = 1u;
+    input->expect = (gbp_check_expect){.title = view_room->event_title, .call_start_utc = book->call_start_utc}; input->has_expect = 1u;
 }
 
 static void decide_answered(const ev_view *view, gbp_parse_work *work, gbp_parse_input *input) {
@@ -76,34 +66,31 @@ static void decide_answered(const ev_view *view, gbp_parse_work *work, gbp_parse
 static void emit_gbp_refusal(ev_out *evout, const gbp_parse_book *book, const gbp_parsed *detail) {
     channels_refusal_text ref = {.go_seq = detail->result.go_seq, .call = book->call,
                                  .http_status = detail->result.http_status, .channel = book->channel};
-    char safe[CHANNELS_REFUSAL_TEXT_MAX];
-    uint8_t safe_len;
-    unsigned char *tail;
-    if (detail->result.outcome != OUTCALL_OUTCOME_REFUSED || detail->message_bytes == 0) return;
-    safe_len = channels_sanitize_refusal(detail->message, detail->message_bytes, safe);
-    if (safe_len == 0) return;
-    memcpy(ref.pub_id, book->pub_id, CHANNELS_ID_BYTES);
-    ref.text_bytes = safe_len;
-    tail = gbp_emit_refusal(evout, &ref, safe_len);
-    if (tail == NULL) return;
-    memcpy(tail, safe, safe_len);
-    ev_commit(evout);
+    char safe[CHANNELS_REFUSAL_TEXT_MAX]; uint8_t safe_len;
+    unsigned char *tail; if (detail->result.outcome != OUTCALL_OUTCOME_REFUSED || detail->message_bytes == 0) return;
+    safe_len = channels_sanitize_refusal(detail->message, detail->message_bytes, safe); if (safe_len == 0) return;
+    memcpy(ref.pub_id, book->pub_id, CHANNELS_ID_BYTES); ref.text_bytes = safe_len;
+    tail = gbp_emit_refusal(evout, &ref, safe_len); if (tail == NULL) return;
+    memcpy(tail, safe, safe_len); ev_commit(evout);
+}
+
+static void emit_gbp_address(ev_out *evout, const gbp_parse_book *book, const gbp_parsed *detail) {
+    channels_address address; uint16_t url_bytes = 0; unsigned char *tail; if (detail->result.outcome != OUTCALL_OUTCOME_OK) return;
+    if (detail->search_url_bytes == 0 || detail->search_url_bytes > CHANNELS_ADDRESS_MAX) return;
+    if (!channels_address_valid(detail->search_url, detail->search_url_bytes)) return;
+    memset(&address, 0, sizeof address); memcpy(address.pub_id, book->pub_id, CHANNELS_ID_BYTES);
+    memcpy(&url_bytes, &detail->search_url_bytes, sizeof url_bytes); address.url_bytes = url_bytes; address.channel = book->channel;
+    tail = gbp_emit_address(evout, &address, detail->search_url_bytes); if (tail == NULL) return;
+    memcpy(tail, detail->search_url, detail->search_url_bytes); ev_commit(evout);
 }
 
 void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
-    const gbp_parse_state *state = gbp_read_calls(evview);
-    const gbp_parse_book *book = gbp_find_call(state, event->go_seq);
-    posting_content_view *view_room = NULL;
-    gbp_parse_work *work = work_of(evout, &view_room);
-    gbp_parse_input input;
-    (void)head;
-    if (book == NULL || book->answered != 0 || work == NULL) return;
-    memset(&input, 0, sizeof input);
-    input.answered = *event;
-    input.operation = book->operation;
-    fill_gbp_check_expect(evview, book, view_room, &input);
-    memset(work, 0, sizeof *work);
-    decide_answered(evview, work, &input);
-    emit_gbp_refusal(evout, book, &work->detail);
-    (void)gbp_emit_result(evout, &work->detail.result);
+    const gbp_parse_state *state = gbp_read_calls(evview); const gbp_parse_book *book = gbp_find_call(state, event->go_seq);
+    posting_content_view *view_room = NULL; gbp_parse_work *work = work_of(evout, &view_room);
+    gbp_parse_input input; (void)head;
+    if (book == NULL || book->answered != 0 || work == NULL) return; memset(&input, 0, sizeof input);
+    input.answered = *event; input.operation = book->operation;
+    fill_gbp_check_expect(evview, book, view_room, &input); memset(work, 0, sizeof *work);
+    decide_answered(evview, work, &input); emit_gbp_refusal(evout, book, &work->detail);
+    emit_gbp_address(evout, book, &work->detail); (void)gbp_emit_result(evout, &work->detail.result);
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/messages/tests/messages_bench.h"
 
 static uint8_t last_reject_reason(void) {
@@ -172,6 +173,59 @@ static void t_receive_window_recorded_and_absent_answers_none(ctest_t *test) {
     CHECK_EQ_I64(test, closes, 1700003600);
 }
 
+static void messages_check_link_clears(ctest_t *test, const uint8_t thr_id[16]) {
+    mail_thread_linked linked = {.linked_utc = 1000, .person_id = 7, .linked_by = 1};
+    mail_thread_erased erased = {.erased_utc = 1003, .person = 1};
+    people_removed removed = {.person = 7};
+    memcpy(linked.thread_id, thr_id, 16);
+    memcpy(erased.thread_id, thr_id, 16);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_LINKED, &linked, sizeof linked));
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_ERASED, &erased, sizeof erased));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 0);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_LINKED, &linked, sizeof linked));
+    CHECK(test, messages_bench_fold_stored(INBOX_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 0);
+}
+
+static void t_thread_person_link_unlink_and_clears(ctest_t *test) {
+    mail_receive_message req = messages_bench_make_receive(1, 91, 92, 93);
+    uint8_t thr_id[16];
+    mail_thread_linked linked = {.linked_utc = 1000, .person_id = 7, .linked_by = 1};
+    mail_thread_linked second = {.linked_utc = 1001, .person_id = 9, .linked_by = 1};
+    mail_thread_unlinked unlinked = {.unlinked_utc = 1002, .person_id = 7, .unlinked_by = 1};
+    CHECK(test, messages_bench_open());
+    CHECK(test, messages_bench_thread_id_for(&req, thr_id));
+    CHECK(test, messages_bench_receive(&req));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 0);
+    memcpy(linked.thread_id, thr_id, 16);
+    memcpy(second.thread_id, thr_id, 16);
+    memcpy(unlinked.thread_id, thr_id, 16);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_LINKED, &linked, sizeof linked));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 7);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_LINKED, &second, sizeof second));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 7);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_UNLINKED, &unlinked, sizeof unlinked));
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 0);
+    messages_check_link_clears(test, thr_id);
+}
+
+static void t_thread_person_survives_retention_sweep(ctest_t *test) {
+    mail_receive_message req = messages_bench_make_receive(1, 94, 95, 96);
+    uint8_t thr_id[16];
+    uint8_t msg_id[16];
+    mail_thread_linked linked = {.linked_utc = 1000, .person_id = 12, .linked_by = 1};
+    CHECK(test, messages_bench_open());
+    CHECK(test, messages_bench_thread_id_for(&req, thr_id));
+    CHECK(test, messages_bench_id_for(&req, msg_id));
+    CHECK(test, messages_bench_receive(&req));
+    memcpy(linked.thread_id, thr_id, 16);
+    CHECK(test, messages_bench_fold_stored(MAIL_THREAD_LINKED, &linked, sizeof linked));
+    messages_bench_advance_seconds(31U * 86400U);
+    CHECK(test, messages_bench_tick());
+    CHECK_EQ_U64(test, mail_messages_find(messages_bench_book(), msg_id)->state, 5);
+    CHECK_EQ_U64(test, mail_messages_thread_person(messages_bench_book(), thr_id), 12);
+}
+
 CTEST_SUITE("messages_state",
             {"receive_opens_thread_and_records_hash_only", t_receive_opens_thread_and_records_hash_only},
             {"duplicate_receive_is_idempotent", t_duplicate_receive_is_idempotent},
@@ -182,4 +236,6 @@ CTEST_SUITE("messages_state",
             {"waiting_counts_per_channel", t_waiting_counts_per_channel},
             {"receive_rejects_bad_inputs", t_receive_rejects_bad_inputs},
             {"receive_window_recorded_and_absent_answers_none",
-             t_receive_window_recorded_and_absent_answers_none})
+             t_receive_window_recorded_and_absent_answers_none},
+            {"thread_person_link_unlink_and_clears", t_thread_person_link_unlink_and_clears},
+            {"thread_person_survives_retention_sweep", t_thread_person_survives_retention_sweep})

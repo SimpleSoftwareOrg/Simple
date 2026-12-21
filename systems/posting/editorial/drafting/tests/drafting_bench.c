@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     BENCH_AREA_BYTES = 4194304,
@@ -23,6 +24,8 @@ static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
 static _Alignas(8) unsigned char bench_log[BENCH_LOG_BYTES];
 static _Alignas(8) unsigned char bench_room[BENCH_ROOM_BYTES];
+static posting_content_state bench_content_state;
+static posting_content_state bench_content_initial;
 static drafting_state bench_state;
 static drafting_state bench_initial;
 static drafting_scratch bench_scratch;
@@ -37,6 +40,11 @@ static const ev_instance bench_instances[] = {
      .state_bytes = sizeof bench_state},
 };
 
+static const ev_instance bench_shared[] = {
+    {.module = &posting_content_module, .state = &bench_content_state, .initial = &bench_content_initial,
+     .state_bytes = sizeof bench_content_state},
+};
+
 static const ev_subsystem bench_subsystem = {
     .name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances,
     .instance_count = 1,
@@ -45,6 +53,7 @@ static const ev_subsystem bench_subsystem = {
 static const ev_kind_ref bench_inputs[] = {
     {.kind = EDITORIAL_CLOCK_TICK, .entry = &clock_tick_entry},
     {.kind = EDITORIAL_ROUTE_SET, .entry = &editorial_route_set_entry},
+    {.kind = EDITORIAL_ROUTE_STORY_SET, .entry = &editorial_route_story_set_entry},
     {.kind = EDITORIAL_CHANNEL_SET, .entry = &editorial_channel_set_entry},
     {.kind = EDITORIAL_PLANNING_WINDOW_SET, .entry = &editorial_planning_window_set_entry},
 };
@@ -52,6 +61,7 @@ static const ev_kind_ref bench_inputs[] = {
 static bool open_kit(void) {
     evtest_config config = {
         .system_name = "posting", .subsystem = &bench_subsystem, .foreign = &posting_foreign,
+        .shared = bench_shared, .shared_count = 1,
         .module = "editorial.drafting", .area = bench_area, .area_bytes = sizeof bench_area,
         .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
         .system_number = DRAFTING_BENCH_SYSTEM};
@@ -177,6 +187,11 @@ evtest_rc drafting_bench_set_route(const drafting_bench_route *route) {
     req.flags = route->flags;
     memcpy(req.lang, route->lang, 2u);
     return drafting_bench_step(EDITORIAL_ROUTE_SET, &req, sizeof req);
+}
+
+evtest_rc drafting_bench_set_route_story(uint16_t route_id, uint8_t channel, uint8_t story) {
+    editorial_route_story_set req = {.route_id = route_id, .channel = channel, .story = story};
+    return drafting_bench_step(EDITORIAL_ROUTE_STORY_SET, &req, sizeof req);
 }
 
 evtest_rc drafting_bench_set_window(uint16_t days_before) {

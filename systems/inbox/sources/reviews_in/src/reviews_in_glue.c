@@ -76,6 +76,12 @@ static void reviews_in_poll_thunk_mark(void *state, const ev_head *head, const u
     reviews_in_poll_on_mark(state, head, &event);
 }
 
+static void reviews_in_poll_thunk_target(void *state, const ev_head *head, const unsigned char *payload) {
+    sources_reviews_target event;
+    memcpy(&event, payload, sizeof event);
+    reviews_in_poll_on_target(state, head, &event);
+}
+
 static void reviews_in_poll_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event;
     memcpy(&event, payload, sizeof event);
@@ -120,6 +126,8 @@ static const ev_emit reviews_in_answered_emits[] = {
     {.kind = SOURCES_MESSAGE_READY, .most = SOURCES_REVIEWS_PAGE_SIZE, .entry = &sources_message_ready_entry},
     {.kind = SOURCES_TEXT_SPAN, .most = SOURCES_REVIEWS_PAGE_SIZE, .entry = &sources_text_span_entry},
     {.kind = SOURCES_REVIEW_SEEN, .most = SOURCES_REVIEWS_PAGE_SIZE, .entry = &sources_review_seen_entry},
+    {.kind = SOURCES_RECIPIENT_BLOB_LONG, .most = SOURCES_REVIEWS_PAGE_SIZE,
+     .entry = &sources_recipient_blob_long_entry},
     {.kind = SOURCES_REVIEWS_SUMMARY, .most = 1, .entry = &sources_reviews_summary_entry},
     {.kind = SOURCES_REVIEWS_PAGE, .most = 1, .entry = &sources_reviews_page_entry},
     {.kind = SOURCES_REVIEWS_MARK, .most = 1, .entry = &sources_reviews_mark_entry},
@@ -139,7 +147,7 @@ static const ev_handler reviews_in_handlers[] = {
     {.kind = SOURCES_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .handle = reviews_in_thunk_outcall_go, .emits = reviews_in_go_emits, .emit_count = 1},
     {.kind = SOURCES_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
-     .handle = reviews_in_thunk_outcall_answered, .emits = reviews_in_answered_emits, .emit_count = 10},
+     .handle = reviews_in_thunk_outcall_answered, .emits = reviews_in_answered_emits, .emit_count = 11},
     {.kind = SOURCES_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = reviews_in_thunk_outcall_done, .emits = reviews_in_done_emits, .emit_count = 1},
 };
@@ -157,6 +165,8 @@ static const ev_fold reviews_in_poll_folds[] = {
      .entry = &sources_reviews_page_entry, .fold = reviews_in_poll_thunk_page},
     {.kind = SOURCES_REVIEWS_MARK, .least = sizeof(sources_reviews_mark),
      .entry = &sources_reviews_mark_entry, .fold = reviews_in_poll_thunk_mark},
+    {.kind = SOURCES_REVIEWS_TARGET, .least = sizeof(sources_reviews_target),
+     .entry = &sources_reviews_target_entry, .fold = reviews_in_poll_thunk_target},
     {.kind = SOURCES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = reviews_in_poll_thunk_clock_tick},
     {.kind = SOURCES_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
@@ -245,6 +255,14 @@ bool reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event) {
 
 bool reviews_in_emit_review_seen(ev_out *out, const sources_review_seen *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_REVIEW_SEEN, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool reviews_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_RECIPIENT_BLOB_LONG, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

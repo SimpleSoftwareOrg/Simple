@@ -17,15 +17,21 @@ static bool build_path(telegram_in_request_work *work) {
 }
 
 static bool build_body(telegram_in_request_work *work, const telegram_in_arg *arg) {
+    core_buf_t json;
+    if (!core_buf_init(&json, (char *)work->tail_room, TELEGRAM_IN_REQUEST_BODY_BYTES)) return false;
+    core_buf_put_str(&json, core_str_from_cstr("{\"offset\":"));
+    core_buf_put_u64(&json, (uint64_t)arg->offset);
+    core_buf_put_str(&json, core_str_from_cstr(",\"limit\":"));
+    core_buf_put_u64(&json, arg->limit);
+    core_buf_put_str(&json, core_str_from_cstr(",\"timeout\":"));
+    core_buf_put_u64(&json, arg->timeout_s);
+    core_buf_put_str(&json, core_str_from_cstr(",\"allowed_updates\":[\"message\",\"channel_post\"]}"));
+    if (core_buf_overflow(&json)) return false;
+    memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->body, work->body_room, sizeof work->body_room)) return false;
-    core_buf_put_str(&work->body, core_str_from_cstr("{\"offset\":"));
-    core_buf_put_u64(&work->body, (uint64_t)arg->offset);
-    core_buf_put_str(&work->body, core_str_from_cstr(",\"limit\":"));
-    core_buf_put_u64(&work->body, arg->limit);
-    core_buf_put_str(&work->body, core_str_from_cstr(",\"timeout\":"));
-    core_buf_put_u64(&work->body, arg->timeout_s);
-    core_buf_put_str(&work->body, core_str_from_cstr(",\"allowed_updates\":[\"message\",\"channel_post\"]}"));
-    return !core_buf_overflow(&work->body);
+    work->writer.out = &work->body;
+    cred_put_literal(&work->writer, core_buf_str(&json));
+    return !core_buf_overflow(&work->body) && work->writer.depth == 0;
 }
 
 static bool valid_arg(const outcall_go *event, telegram_in_arg *out_arg) {

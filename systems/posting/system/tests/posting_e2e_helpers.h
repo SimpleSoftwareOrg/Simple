@@ -11,9 +11,10 @@ typedef struct e2e_post_spec {
     uint8_t channel;
     uint8_t mode;
     uint8_t has_image;
-    uint8_t reserved;
+    uint8_t image_count;
     const char *text;
     const char *variant;
+    const char *const *variants;
     int64_t due_utc;
 } e2e_post_spec;
 
@@ -23,8 +24,14 @@ typedef struct e2e_chan_spec {
     uint8_t outcome_class;
     uint8_t service;
     uint16_t flags;
-    uint16_t reserved;
+    uint8_t image_max;
+    uint8_t reserved;
 } e2e_chan_spec;
+
+typedef struct e2e_image_spec {
+    const char *variant;
+    const char *url;
+} e2e_image_spec;
 
 typedef struct e2e_answer_spec {
     uint16_t status;
@@ -38,8 +45,11 @@ bool e2e_open(posting_bench *bench);
 evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec);
 evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value);
 evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url);
+evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel, const char *lang);
+evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story);
 evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled);
 evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url);
+evstep_rc e2e_seed_event_images(posting_bench *bench, uint32_t num, const e2e_image_spec *rows, uint8_t count);
 evstep_rc e2e_schedule_to_due(posting_bench *bench, const e2e_post_spec *spec);
 evstep_rc e2e_tick_kind(posting_bench *bench, uint16_t kind, uint32_t advance_s);
 evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s);

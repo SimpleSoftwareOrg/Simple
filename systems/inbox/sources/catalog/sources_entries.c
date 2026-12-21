@@ -426,3 +426,22 @@ const ev_entry sources_message_window_entry = {
     .fixed_bytes = sizeof(sources_message_window),
     .fields = sources_message_window_fields,
     .field_count = sizeof sources_message_window_fields / sizeof sources_message_window_fields[0]};
+
+static const ev_field sources_reviews_target_fields[] = {
+    {.name = "account", .scalar = EV_U8, .offset = offsetof(sources_reviews_target, account),
+     .count = SOURCES_REVIEWS_TARGET_MAX_BYTES},
+    {.name = "location", .scalar = EV_U8, .offset = offsetof(sources_reviews_target, location),
+     .count = SOURCES_REVIEWS_TARGET_MAX_BYTES},
+    {.name = "account_bytes", .scalar = EV_U8, .offset = offsetof(sources_reviews_target, account_bytes),
+     .count = 1, .bounded = true, .low = 1, .high = SOURCES_REVIEWS_TARGET_MAX_BYTES},
+    {.name = "location_bytes", .scalar = EV_U8, .offset = offsetof(sources_reviews_target, location_bytes),
+     .count = 1, .bounded = true, .low = 1, .high = SOURCES_REVIEWS_TARGET_MAX_BYTES},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_reviews_target, reserved), .count = 6},
+};
+
+const ev_entry sources_reviews_target_entry = {
+    .name = "sources.reviews_target", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_reviews_target),
+    .fields = sources_reviews_target_fields,
+    .field_count = sizeof sources_reviews_target_fields / sizeof sources_reviews_target_fields[0]};

@@ -1,0 +1,130 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_ALERTS_POSTING_ALERTS_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_ALERTS_POSTING_ALERTS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+
+enum {
+    POSTING_ALERTS_CAP = 512,
+    POSTING_ALERTS_LINKS = 1024,
+    POSTING_ALERTS_RECORD_BYTES = 72,
+    POSTING_ALERTS_LINK_BYTES = 56,
+    POSTING_ALERTS_STATE_BYTES = 94272
+};
+
+enum {
+    POSTING_ALERT_DRAFT_WAIT = 1,
+    POSTING_ALERT_PUB_WAIT = 2,
+    POSTING_ALERT_UNKNOWN_GAVE_UP = 3,
+    POSTING_ALERT_CHANNEL_HALTED = 4,
+    POSTING_ALERT_REFRESH_FAILED = 5,
+    POSTING_ALERT_POST_GONE = 6,
+    POSTING_ALERT_REJECTED_AFTER = 7,
+    POSTING_ALERT_MANUAL_PACK = 8,
+    POSTING_ALERT_DESK_JOB = 9,
+    POSTING_ALERT_DESK_STOPPED = 10,
+    POSTING_ALERT_PUB_ATTENTION = 11,
+    POSTING_ALERT_WEEK_BATCH_INCOMPLETE = 12,
+    POSTING_ALERT_MAX = 12
+};
+
+enum {
+    POSTING_ALERT_SEVERITY_INFO = 1,
+    POSTING_ALERT_SEVERITY_PERSON = 2
+};
+
+enum {
+    POSTING_ALERT_ARG_NONE = 0,
+    POSTING_ALERT_ARG_POST = 1,
+    POSTING_ALERT_ARG_PUB = 2,
+    POSTING_ALERT_ARG_CHANNEL = 3,
+    POSTING_ALERT_ARG_JOB = 4,
+    POSTING_ALERT_ARG_SITE = 5
+};
+
+enum {
+    POSTING_ALERT_LINK_PUB = 1,
+    POSTING_ALERT_LINK_JOB = 2
+};
+
+typedef struct posting_alert_record {
+    int64_t first_us;
+    int64_t last_us;
+    uint8_t subject[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint32_t count;
+    uint8_t channel;
+    uint8_t kind;
+    uint8_t reason;
+    uint8_t severity;
+    uint8_t active;
+    uint8_t reserved;
+    uint16_t site_id;
+    uint32_t person;
+    int32_t week_day;
+    uint16_t left_out;
+    uint16_t total;
+} posting_alert_record;
+
+typedef struct posting_alert_link {
+    uint8_t key[EDITORIAL_ID_BYTES];
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t kind;
+    uint8_t used;
+    uint8_t reserved[6];
+} posting_alert_link;
+
+typedef struct posting_alert_action {
+    const char *name;
+    uint8_t arg;
+    uint8_t reserved[7];
+} posting_alert_action;
+
+typedef struct posting_alerts_state {
+    posting_alert_record records[POSTING_ALERTS_CAP];
+    posting_alert_link links[POSTING_ALERTS_LINKS];
+    uint32_t dropped;
+    uint32_t unapplied;
+    uint32_t link_count;
+    uint32_t link_head;
+    uint32_t reserved[4];
+    uint16_t site_ids[EDITORIAL_CHANNELS_MAX];
+} posting_alerts_state;
+
+_Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 72 bytes");
+_Static_assert(offsetof(posting_alert_record, subject) == 16, "alert subject is at 16");
+_Static_assert(offsetof(posting_alert_record, post_id) == 32, "alert post id is at 32");
+_Static_assert(offsetof(posting_alert_record, count) == 48, "alert count is at 48");
+_Static_assert(offsetof(posting_alert_record, active) == 56, "alert active is at 56");
+_Static_assert(offsetof(posting_alert_record, site_id) == 58, "alert site id is at 58");
+_Static_assert(offsetof(posting_alert_record, person) == 60, "alert person is at 60");
+_Static_assert(offsetof(posting_alert_record, week_day) == 64, "alert week_day is at 64");
+_Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out is at 68");
+_Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
+_Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 94272 bytes");
+_Static_assert(offsetof(posting_alerts_state, site_ids) == 94240, "alert site map is at 94240");
+_Static_assert(POSTING_ALERTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting alerts state fits the runtime cap");
+
+extern const ev_module posting_alerts_module;
+
+void posting_alerts_init(posting_alerts_state *state);
+bool posting_alerts_fold(posting_alerts_state *state, const ev_head *head, const void *payload);
+uint32_t posting_alerts_active(const posting_alerts_state *state);
+uint32_t posting_alerts_dropped(const posting_alerts_state *state);
+uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
+uint8_t posting_alerts_severity(uint8_t kind);
+const char *posting_alerts_kind_name(uint8_t kind);
+const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+const char *posting_alerts_stop_action_text(uint8_t reason);
+uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
+posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
+
+#endif

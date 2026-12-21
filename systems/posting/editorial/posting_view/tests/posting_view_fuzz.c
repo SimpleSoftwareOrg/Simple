@@ -45,13 +45,15 @@ static void view_fuzz_seed_pubs(const uint8_t *data, size_t size) {
     }
 }
 
+static const uint8_t VIEW_FUZZ_ACTIONS[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21};
+
 static void view_fuzz_build_answer(const uint8_t *data, uint32_t tail_len, editorial_posting_answered *ans) {
     memset(ans, 0, sizeof *ans);
     ans->call.ticket.conn = 1u + data[2];
     ans->call.ticket.caller = (data[35] & 7u) == 0 ? 0u : 1u;
     ans->call.address.system = 1u;
     ans->call.address.slot = 1u;
-    ans->action = data[3] % 10u;
+    ans->action = VIEW_FUZZ_ACTIONS[data[3] % 12u];
     ans->outcome = (uint8_t)(1u + (data[36] % 5u));
     ans->reason = data[37] % 64u;
     ans->revision = data[38];

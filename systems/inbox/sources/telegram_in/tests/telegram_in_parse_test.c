@@ -51,6 +51,34 @@ static void t_direct_message_accepted_with_text_span(ctest_t *test) {
     CHECK_EQ_MEM(test, body + span.offset, span.raw_bytes, "\"fake dm body\"", 14);
 }
 
+static void t_direct_message_emits_recipient_blob_ref(ctest_t *test) {
+    static const char body[] =
+        "{\"ok\":true,\"result\":[{\"update_id\":5,\"message\":{\"message_id\":9,\"date\":1700000050,"
+        "\"chat\":{\"id\":2002,\"type\":\"private\"},\"from\":{\"id\":2002},\"text\":\"fake dm body\"}}]}";
+    uint8_t blob_hash[SOURCES_HASH_BYTES];
+    uint8_t expect_chat_hash[SOURCES_HASH_BYTES];
+    uint32_t expect_chat_bytes = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    sources_message_ready ready;
+    sources_recipient_blob recipient;
+    CHECK(test, telegram_in_bench_open() && telegram_in_bench_add_chat(2002) && telegram_in_bench_tick(BENCH_BASE_TIME_S));
+    CHECK(test, telegram_in_bench_answer_blob(200, body, blob_hash));
+    CHECK_EQ_U64(test, telegram_in_bench_count_kind(SOURCES_RECIPIENT_BLOB), 1);
+    CHECK(test, telegram_in_bench_find_kind(SOURCES_MESSAGE_READY, 0, &head, &payload));
+    memcpy(&ready, payload, sizeof ready);
+    CHECK(test, telegram_in_bench_find_kind(SOURCES_RECIPIENT_BLOB, 0, &head, &payload));
+    memcpy(&recipient, payload, sizeof recipient);
+    CHECK(test, telegram_in_chat_blob_hash(2002, expect_chat_hash, &expect_chat_bytes));
+    CHECK_EQ_U64(test, expect_chat_bytes, 4);
+    CHECK_EQ_U64(test, recipient.blob_bytes, 4);
+    CHECK_EQ_U64(test, recipient.channel, 1);
+    CHECK_EQ_MEM(test, recipient.blob_hash, 32, expect_chat_hash, 32);
+    CHECK_EQ_MEM(test, recipient.thread_key_hash, 32, ready.thread_key_hash, 32);
+    CHECK_EQ_MEM(test, recipient.recipient_mark_hash, 32, ready.sender_hash, 32);
+    CHECK(test, telegram_in_bench_all_outputs_lack("2002"));
+}
+
 static void t_group_message_with_negative_chat_id(ctest_t *test) {
     static const char body[] =
         "{\"ok\":true,\"result\":[{\"update_id\":12,\"message\":{\"message_id\":33,\"date\":1700000060,"
@@ -137,6 +165,7 @@ static void t_unsupported_update_kind_dropped_and_advances_offset(ctest_t *test)
 CTEST_SUITE("telegram_in_parse",
             {"chat_off_allow_list_dropped_and_counted", t_chat_off_allow_list_dropped_and_counted},
             {"direct_message_accepted_with_text_span", t_direct_message_accepted_with_text_span},
+            {"direct_message_emits_recipient_blob_ref", t_direct_message_emits_recipient_blob_ref},
             {"group_message_with_negative_chat_id", t_group_message_with_negative_chat_id},
             {"channel_post_without_from_accepted", t_channel_post_without_from_accepted},
             {"reply_threading_shares_thread_key", t_reply_threading_shares_thread_key},

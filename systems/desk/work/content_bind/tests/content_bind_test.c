@@ -52,6 +52,7 @@ static const ev_kind_ref cbind_bench_inputs[] = {
     {.kind = CBIND_BENCH_FOREIGN_MONITOR_DOWN, .entry = &guest_monitor_down_entry},
     {.kind = WORK_CLUB_JOB_CONTENT, .entry = &work_club_job_content_entry},
     {.kind = WORK_OUTCALL_GO, .entry = &outcall_go_entry},
+    {.kind = WORK_OUTCALL_ANSWERED_HEADERS, .entry = &outcall_answered_headers_entry},
     {.kind = WORK_OUTCALL_ANSWERED, .entry = &outcall_answered_entry},
     {.kind = WORK_OUTCALL_DONE, .entry = &outcall_done_entry},
     {.kind = WORK_MEDIA_STAGED, .entry = &work_media_staged_entry},
@@ -87,7 +88,7 @@ static void cbind_bench_put_blob(cbind_bench *bench, const cbind_blob_put *put) 
 
 static const ev_bind cbind_bench_binds[] = {
     {0, WORK_CLOCK_TICK}, {1, WORK_CLOCK_WAKE}, {2, WORK_OUTCALL_WANT}, {3, WORK_OUTCALL_GO},
-    {4, WORK_OUTCALL_RESULT}, {5, WORK_OUTCALL_DONE}, {6, WORK_OUTCALL_REQUEST}, {7, WORK_OUTCALL_ANSWERED},
+    {4, WORK_OUTCALL_RESULT}, {5, WORK_OUTCALL_DONE}, {6, WORK_OUTCALL_REQUEST_HEADERS}, {7, WORK_OUTCALL_ANSWERED_HEADERS},
     {8, CBIND_BENCH_FOREIGN_UNLOCKED}, {9, CBIND_BENCH_FOREIGN_MONITOR_UP}, {10, CBIND_BENCH_FOREIGN_MONITOR_DOWN},
 };
 
@@ -156,15 +157,15 @@ static uint64_t cbind_bench_find_last_kind(const evtest *bench, uint16_t want_ki
 }
 
 static void cbind_bench_drive_fetch(ctest_t *test, cbind_bench *bench, uint32_t call_id,
-                                    outcall_answered *ans) {
+                                    outcall_answered_headers *ans) {
     clock_tick tick = {0};
     outcall_go go_ev = {.starts = 1u, .call = call_id, .service = 2u, .operation = 1u, .budget_ms = 5000u};
     ev_head req_head = {0};
     CHECK_EQ_I64(test, evtest_kit_step(&bench->kit, &(evtest_event){WORK_CLOCK_TICK, sizeof tick, &tick, 3000000, true}), EVTEST_OK);
     CHECK_EQ_I64(test, evtest_kit_step(&bench->kit, &(evtest_event){WORK_OUTCALL_GO, sizeof go_ev, &go_ev, 3000000, true}), EVTEST_OK);
-    CHECK(test, cbind_bench_find_last_kind(&bench->kit.bench, WORK_OUTCALL_REQUEST, &req_head, NULL) != 0u);
+    CHECK(test, cbind_bench_find_last_kind(&bench->kit.bench, WORK_OUTCALL_REQUEST_HEADERS, &req_head, NULL) != 0u);
     ans->go_seq = req_head.cause;
-    CHECK_EQ_I64(test, evtest_kit_step(&bench->kit, &(evtest_event){WORK_OUTCALL_ANSWERED, sizeof *ans, ans, 3000000, true}), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_step(&bench->kit, &(evtest_event){WORK_OUTCALL_ANSWERED_HEADERS, sizeof *ans, ans, 3000000, true}), EVTEST_OK);
 }
 
 static void t_cbind_ascii_set_and_untypeable_count(ctest_t *test) {
@@ -228,7 +229,7 @@ static void t_cbind_oversize_image_fails_before_fetch(ctest_t *test) {
     CHECK_EQ_U64(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_OUTCALL_WANT, NULL, NULL), 0u);
 }
 
-static bool cbind_bench_complete_fetch(ctest_t *test, cbind_bench *bench, uint32_t call_id, outcall_answered *ans) {
+static bool cbind_bench_complete_fetch(ctest_t *test, cbind_bench *bench, uint32_t call_id, outcall_answered_headers *ans) {
     static outcall_result res;
     static outcall_done done;
     const unsigned char *ptr = NULL;
@@ -296,7 +297,7 @@ typedef struct cbind_test_case {
     uint8_t expected_code;
 } cbind_test_case;
 
-static bool cbind_test_seed_text_job(work_club_job_content *job, outcall_answered *ans,
+static bool cbind_test_seed_text_job(work_club_job_content *job, outcall_answered_headers *ans,
                                      const char *text, uint32_t text_len) {
     memset(job, 0, sizeof *job); memset(ans, 0, sizeof *ans);
     job->lease_seq = 9u; job->site_id = 3u; job->text_bytes = text_len;
@@ -309,7 +310,7 @@ static bool cbind_test_seed_text_job(work_club_job_content *job, outcall_answere
 static void cbind_test_run(ctest_t *test, const cbind_test_case *spec) {
     static cbind_bench bench;
     static work_club_job_content job;
-    static outcall_answered ans;
+    static outcall_answered_headers ans;
     cbind_blob_put put = {0u, spec->envelope, spec->envelope_len, NULL};
     bool saw_bound;
     CHECK(test, cbind_test_seed_text_job(&job, &ans, spec->job_text, spec->job_len));
@@ -345,7 +346,7 @@ static void cbind_test_run_raw(ctest_t *test, const char *job_text, const char *
     cbind_test_run(test, &spec);
 }
 
-static void cbind_seed_fetch_job(work_club_job_content *job, outcall_answered *ans, work_media_staged *staged,
+static void cbind_seed_fetch_job(work_club_job_content *job, outcall_answered_headers *ans, work_media_staged *staged,
                                  uint32_t text_len) {
     memset(job, 0, sizeof *job); memset(ans, 0, sizeof *ans); memset(staged, 0, sizeof *staged);
     job->lease_seq = 9u; job->text_bytes = text_len; job->site_id = 3u;
@@ -359,7 +360,7 @@ static void cbind_seed_fetch_job(work_club_job_content *job, outcall_answered *a
 static void t_cbind_fetch_text_and_image_then_stage_and_run(ctest_t *test) {
     static cbind_bench bench;
     static work_club_job_content job;
-    static outcall_answered ans;
+    static outcall_answered_headers ans;
     static work_media_staged staged;
     static char text_env[256], img_env[128];
     const char json[] = "{\"title\":\"Ok\"}";

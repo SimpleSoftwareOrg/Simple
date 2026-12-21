@@ -9,11 +9,14 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 5,250,080 bytes) |
-| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc`, `clock.tick`, `clock.wake`, and 11 foreign slots |
-| handlers | `editorial.pub_due_checked`, 5 `pub_*_report` handlers, `clock.tick`, and 9 cross-subsystem wake handlers |
-| slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`, `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
-| reads | `editorial.publications` |
+| selector | `editorial.publications` (`publications_book`, 5,271,336 bytes) |
+| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`,
+  `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
+| handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
+  `clock.tick`, and 9 cross-subsystem wake handlers |
+| slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`,
+  `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
+| reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `editorial.rules` |
 | emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
 
@@ -35,7 +38,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 |---|---|---|---|
 | empty | `due` | `system` | valid key, non-zero `post_id`, `revision >= 1`, `channel` 1..16, `mode` 1..3, `attempt` 0..100, count < 4,096 |
 | `due` | `in_flight` | `system`, `worker` | `mode` is API or desk (never manual) |
-| `due` | `waits_person` | `system` | `mode` is manual |
+| `due` | `waits_person` | `system` | `mode` is manual, or `mode` is desk with `reason == EDITORIAL_WAIT_DESK_CONTENT` (5) |
 | `due` | `failed` | `system`, `person` | never sent |
 | `in_flight` | `live`, `failed`, `unknown` | `system`, `worker` | matching channel |
 | `in_flight` | `waits_person` | `system` | `mode` is desk (`stopped` after submit) |
@@ -65,6 +68,8 @@ Nothing moves `unknown` to `due`, `in_flight`, or `unknown` (`PUB_REASON_UNKNOWN
 | `remote_id` tail | 128 bytes | `PUB_REASON_TOO_LONG` |
 | `url` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
 | `pub_live` combined tail | 640 bytes | `PUB_REASON_TOO_LONG` |
+| Pending live tail | 640 bytes (`remote_id` then `url`) | `PUB_REASON_TOO_LONG` |
+| Address cache | 32 slots by `(pub_id, channel)` | oldest slot evicted |
 | `error` / `note` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
 | `attempt` | 0..100 (`due`), 1..100 (`in_flight`) | `PUB_REASON_BAD_ATTEMPT` |
 | `http_status` | 0..599 | `PUB_REASON_BAD_FIELD` |
@@ -94,21 +99,48 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
   field in `editorial_catalog.h`. Their folds accept any transition permitted to at least one valid
   actor; `publications_apply_*` enforce the exact actor passed in `publications_move`.
 - `editorial.pub_due` carries `post_id`, not `event_id`.
-- `live -> live` from `system` with empty `remote_id` and `url` keeps the stored address.
+- `live -> live` from `system` with empty `remote_id` and `url` keeps the stored address; an empty `url` keeps the
+  stored address, and an empty `remote_id` keeps the stored remote id.
+- `channels.address` stores a validated URL for a `(pub_id, channel)`; `channels.ended` live combines the stored
+  address with its `remote_id` into one `pub_live`, and `channels.confirmed` emits `live -> live` with `confirmed = 1`
+  and the stored address, filling an address on a later read-back.
 - `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
   `reserved` bytes and tail lengths that disagree with fixed-part length fields.
+
+## Desk content check design
+
+The after-approval desk check runs inside `editorial.publications` because it already lives in subsystem `editorial`
+and may read `editorial.posts`, `editorial.drafting`, and `editorial.rules` with no new cross-subsystem route.
+When `editorial.pub_due` enters `due` with `mode == 3`, the fold queues `PUBLICATIONS_OP_DESK_CHECK` once and the
+`editorial.pub_due` handler emits `editorial.clock.wake` (creating no emit cycle back to `editorial.pub_due`).
+On the next `clock.tick`, the handler runs `publications_check_desk_post` (`posting_desk_json_build`); if the post has
+images, untypeable characters, or exceeds 8,192 bytes, it emits `editorial.pub_waits_person` with reason `5` and a
+metadata-only note (counts and field name only, never text), and the `clock.tick` fold pops the pending check once.
+
+## Shared packages
+
+The reason texts, the reason-to-catalog mapping, and the transition rules live in
+`systems/posting/shared/posting_pub_rules`. `publications.h` includes its header and re-exports
+`publications_reason`, `publications_transition`, and their functions.
+
+The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
+the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
+emitted types, and small fold and apply helpers. `publications.h` includes its header and re-exports those
+declarations. `src/publications_rules.c` holds the event field bounds checks and pins the shared state, mode,
+actor, wait, and rejected constants plus the derive constants against `editorial_catalog.h` with static asserts.
 
 ## Files
 
 | File | Content |
 |---|---|
-| `publications.h` | public types, reason codes, module descriptor, key, apply, and selectors |
+| `publications.h` | public types, module descriptor, key, apply, and selectors |
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
-| `src/publications_key.c` | SHA-256 key derivation and hash index |
-| `src/publications_rules.c` | transition table, actor checks, field bounds, reason text |
+| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation |
+| `src/publications_rules.c` | field bounds checks and catalog value static asserts |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
-| `src/publications_select.c` | bounded selectors |
+| `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
+| `src/publications_select.c` | bounded selectors and view lookups |
 | `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
 | `tests/publications_*_test.c` | key, transition, fold, and selector tests |

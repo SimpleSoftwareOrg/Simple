@@ -39,6 +39,12 @@ c_test(
 )
 
 c_test(
+    name = "rules_week_test",
+    srcs = ["tests/rules_week_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
     name = "rules_capacity_test",
     srcs = ["tests/rules_capacity_test.c"],
     deps = [":rules"],

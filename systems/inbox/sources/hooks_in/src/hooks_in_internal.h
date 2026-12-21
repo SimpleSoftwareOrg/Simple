@@ -100,6 +100,8 @@ typedef struct hooks_in_parse_work {
     sources_message_ready ready[SOURCES_HOOK_ITEMS_MAX];
     sources_text_span span[SOURCES_HOOK_ITEMS_MAX];
     sources_hook_seen seen[SOURCES_HOOK_ITEMS_MAX];
+    sources_recipient_blob recipient[SOURCES_HOOK_ITEMS_MAX];
+    uint8_t has_recipient[SOURCES_HOOK_ITEMS_MAX];
     sources_hook_ended ended;
     char edit_ids[SOURCES_HOOK_ITEMS_MAX][HOOKS_IN_ID_MAX_BYTES];
     uint16_t edit_id_lens[SOURCES_HOOK_ITEMS_MAX];
@@ -144,6 +146,7 @@ typedef struct hooks_in_edit_ref {
 } hooks_in_edit_ref;
 
 bool hooks_in_text_hash(const unsigned char *bytes, size_t length, uint8_t out_hash[SOURCES_HASH_BYTES]);
+bool hooks_in_segment_ok(const char *bytes, uint32_t length);
 bool hooks_in_dm_ext_hash(uint8_t product, core_str_t mid, uint8_t out_hash[SOURCES_HASH_BYTES]);
 bool hooks_in_thread_hash(uint8_t product, core_str_t thread_ref, uint8_t out_hash[SOURCES_HASH_BYTES]);
 bool hooks_in_comment_add_hash(uint8_t product, core_str_t comment_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
@@ -165,6 +168,11 @@ bool hooks_in_parse_dm_obj(const hooks_in_book *book, hooks_in_parse_work *work,
 bool hooks_in_parse_change_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
 bool hooks_in_stage_item(const hooks_in_book *book, hooks_in_parse_work *work, const hooks_in_entry_info *info,
                          uint8_t status);
+bool hooks_in_finalize_entry(const hooks_in_book *book, hooks_in_parse_work *work);
+bool hooks_in_handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *work,
+                               const jpull_tok_t *key, core_str_t body);
+bool hooks_in_parse_entry_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+bool hooks_in_parse_entry_array(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
 bool hooks_in_parse_body(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
 bool hooks_in_seen_in_work(const hooks_in_parse_work *work, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
 
@@ -182,6 +190,7 @@ bool hooks_in_emit_message_ready(ev_out *out, const sources_message_ready *event
 bool hooks_in_emit_message_window(ev_out *out, const sources_message_window *event);
 bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event);
 bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event);
+bool hooks_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
 bool hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
 
 #endif

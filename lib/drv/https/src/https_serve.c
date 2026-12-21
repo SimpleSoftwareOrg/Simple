@@ -21,21 +21,25 @@ static bool wall_unsynced(const https *driver) {
 
 static void fail_fill(https_call *call, https_filled *filled, cred_rc filled_rc) {
     https *driver = call->driver;
+    bool header_failed = filled->header_rc != HTTPS_HEADER_OK;
+    bool header_bad = header_failed && filled->header_rc != HTTPS_HEADER_NO_SECRET;
     bool blob_failed = filled->blob_rc != HTTPS_BLOB_OK;
+    uint8_t outcome = header_bad ? HTTPS_BAD_HEADER : blob_failed ? HTTPS_BAD_BLOB : HTTPS_NO_SECRET;
     https_wipe(driver->work, sizeof driver->work);
     https_wipe(driver->answer, filled->body_len);
     https_wipe(&driver->index, sizeof driver->index);
-    if (blob_failed) https_line_blob(driver, call->request.host, filled->blob_rc);
+    if (header_failed) https_line_headers(driver, call->request.host, filled->header_rc);
+    else if (blob_failed) https_line_blob(driver, call->request.host, filled->blob_rc);
     else https_line_fill(driver, call->request.host, filled, filled_rc);
     https_wipe(filled, sizeof *filled);
-    (void)https_push_fixed(call, blob_failed ? HTTPS_BAD_BLOB : HTTPS_NO_SECRET);
+    (void)https_push_fixed(call, outcome);
 }
 
 static void fill_and_exchange(https_call *call) {
     https *driver = call->driver;
     https_filled filled;
     cred_rc filled_rc = https_fill(driver, &call->request, &filled);
-    if (filled_rc != CRED_OK || filled.blob_rc != HTTPS_BLOB_OK) {
+    if (filled_rc != CRED_OK || filled.blob_rc != HTTPS_BLOB_OK || filled.header_rc != HTTPS_HEADER_OK) {
         fail_fill(call, &filled, filled_rc);
         return;
     }
@@ -44,9 +48,50 @@ static void fill_and_exchange(https_call *call) {
     https_wipe(&driver->index, sizeof driver->index);
 }
 
+static uint8_t slot_mode(const https_slot *slot) {
+    uint16_t flags = slot->reserved[HTTPS_BLOB_FLAG_FIELD];
+    if ((flags & HTTPS_HEADER_FLAG) != 0) return HTTPS_REQUEST_HEADERS;
+    return (flags & HTTPS_BLOB_FLAG) != 0 ? HTTPS_REQUEST_BLOBS : HTTPS_REQUEST_PLAIN;
+}
+
 static bool read_slot_request(const https_slot *slot, https_request *request) {
-    if (slot->reserved[HTTPS_BLOB_FLAG_FIELD] != 0) return https_blob_request_read(slot->bytes, slot->len, request);
+    uint8_t mode = slot_mode(slot);
+    if (mode == HTTPS_REQUEST_HEADERS) return https_request_headers_read(slot->bytes, slot->len, request);
+    if (mode == HTTPS_REQUEST_BLOBS) return https_blob_request_read(slot->bytes, slot->len, request);
     return https_request_read(slot->bytes, slot->len, request);
+}
+
+static void refuse_header(https_call *call, https_header_rc code) {
+    https *driver = call->driver;
+    https_wipe(driver->work, sizeof driver->work);
+    https_wipe(&driver->index, sizeof driver->index);
+    https_line_headers(driver, call->request.host, code);
+    (void)https_push_fixed(call, HTTPS_BAD_HEADER);
+}
+
+static bool headers_accepted(https_call *call) {
+    if (call->request.mode != HTTPS_REQUEST_HEADERS) return true;
+    https_header_rc header_rc = https_headers_validate(&call->request);
+    if (header_rc == HTTPS_HEADER_OK) return true;
+    refuse_header(call, header_rc);
+    return false;
+}
+
+static bool request_accepted(https_call *call, https_slot *slot) {
+    https *driver = call->driver;
+    if (!read_slot_request(slot, &call->request)) {
+        call->request.mode = slot_mode(slot);
+        https_line_malformed(driver, slot->system);
+        memcpy(&call->request.fixed, slot->bytes, offsetof(outcall_request, reserved));
+        (void)https_push_fixed(call, HTTPS_NO_SECRET);
+        return false;
+    }
+    if (!headers_accepted(call)) return false;
+    if (start_by_passed(driver, slot) || wall_unsynced(driver)) {
+        (void)https_push_fixed(call, HTTPS_TIMEOUT);
+        return false;
+    }
+    return true;
 }
 
 void https_serve(https *driver, https_slot *slot) {
@@ -55,16 +100,5 @@ void https_serve(https *driver, https_slot *slot) {
     call.driver = driver;
     call.slot = slot;
     call.row = (uint8_t)slot->reserved[HTTPS_ROW_FIELD];
-    if (!read_slot_request(slot, &call.request)) {
-        call.request.blob_request = slot->reserved[HTTPS_BLOB_FLAG_FIELD] != 0;
-        https_line_malformed(driver, slot->system);
-        memcpy(&call.request.fixed, slot->bytes, offsetof(outcall_request, reserved));
-        (void)https_push_fixed(&call, HTTPS_NO_SECRET);
-        return;
-    }
-    if (start_by_passed(driver, slot) || wall_unsynced(driver)) {
-        (void)https_push_fixed(&call, HTTPS_TIMEOUT);
-        return;
-    }
-    fill_and_exchange(&call);
+    if (request_accepted(&call, slot)) fill_and_exchange(&call);
 }

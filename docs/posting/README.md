@@ -43,7 +43,7 @@ Eight notes below cover the design; parts of `systems/posting`, `systems/desk`, 
 | `systems/posting/editorial/publications` | `editorial.publications` state machine, `pub_id` key, and transition checks |
 | `systems/posting/editorial/schedule` | `editorial.schedule` due-time scheduling, clock wakes, and missed-window handling |
 | `systems/posting/editorial/editorial_rules` | `editorial.rules` local time, cadence, restricted terms, and price checks |
-| `systems/posting/channels/catalog` | 20-entry `posting.channels` catalog (kinds 8192..8211) and codec contract |
+| `systems/posting/channels/catalog` | 30-entry `posting.channels` catalog (kinds 8192..8221) and codec contract |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, and unknown handling |
 | `systems/posting/channels/chan_watch` | `channels.watch` read-back watcher for `listing` channels |
 | `systems/posting/channels/telegram` | Telegram Bot API request codec and answer parser (`service` 1) |

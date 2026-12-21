@@ -298,3 +298,7 @@ Replaying the event log after a sweep rebuilds the same index and reports remove
   for `unknown` (`systems/posting/assist/desk_jobs`).
 - §9: `work.site_rest` applies fixed `warning_rest_s` (default 86,400 s, bounds 3,600..2,592,000 s) without doubling on repeat (`systems/desk/work/site_rest`).
 - §9: `work.site_rest` keys sites by `playbook_hash` (32 B) because `work.run_wanted` carries only 16-bit `site_id` (`systems/desk/work/site_rest`).
+- §5/§8: the club's open desk-stop alert is one record per `(site_id, reason)` (site mapped by `assist.desk_site_set`,
+  defaulting to the channel), shown by `where` and per site in `waiting_all`, and closed by the approver posting
+  action `clear` (`editorial.desk_cleared`), in addition to the desk's own clear spool (`posting_alerts`,
+  `posting_ask`, `posting_view`).

@@ -7,6 +7,7 @@
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
 
 enum {
     CLUB_PSETUP_TEXT_BYTES = 2048,
@@ -16,7 +17,7 @@ enum {
     CLUB_PSETUP_TEN_MIN_MS = 600000,
     CLUB_PSETUP_SYNC_MS = 30000,
     CLUB_PSETUP_BLOBS_STORE = 167772160,
-    CLUB_PSETUP_NON_OWNER_ACTIONS = 18
+    CLUB_PSETUP_NON_OWNER_ACTIONS = 19
 };
 
 typedef struct club_psetup_capture {
@@ -72,6 +73,7 @@ static const char *const club_psetup_refused_args[CLUB_PSETUP_NON_OWNER_ACTIONS]
     "\"action\":\"desk_lease_set\",\"lease_minutes\":30",
     "\"action\":\"playbook_set\",\"channel\":2,\"name\":\"site_pb\","
     "\"playbook_hash\":\"abababababababababababababababababababababababababababababababab\"",
+    "\"action\":\"status\"",
 };
 
 static bool club_psetup_is_posting_host(core_str_t host) {
@@ -322,6 +324,35 @@ static void club_psetup_check_live_publication(ctest_t *test) {
                                     "\"action\":\"where\",\"event_id\":\"e1000000000000000000000000000007\""));
     CHECK(test, strstr(club_psetup_reply, "state=live") != NULL);
     club_psetup_check_remote_id(test);
+    CHECK(test, club_psetup_call_ok("caller01", "posting", "\"action\":\"status\""));
+    CHECK(test, strstr(club_psetup_reply, "ch=1 mode=api switch=on halted=no why=none") != NULL);
+    CHECK(test, strstr(club_psetup_reply, "ok_id=-1009998887776:42") != NULL);
+    CHECK(test, strstr(club_psetup_reply, "fail_utc=none") != NULL);
+}
+
+static const rules_state *club_psetup_rule_send(ctest_t *test, const char *args) {
+    uint32_t bytes = 0u;
+    CHECK(test, club_psetup_call_ok("caller01", "posting", args));
+    return hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.rules", &bytes);
+}
+
+static void club_psetup_rule_week_batch_through_endpoint(ctest_t *test) {
+    const rules_state *rules = NULL;
+    CHECK(test, club_psetup_start());
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":0,"
+                                  "\"dst_offset_s\":0,\"dst_start_month\":0,\"dst_start_hour_utc\":0,"
+                                  "\"dst_end_month\":0,\"dst_end_hour_utc\":0");
+    CHECK(test, rules != NULL);
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"week_batch_add\",\"channel\":1");
+    CHECK(test, rules != NULL);
+    if (rules != NULL) CHECK(test, rules_week_batch_enabled(rules, 1u));
+    rules = club_psetup_rule_send(test,
+                                  "\"action\":\"rule_set\",\"kind\":\"week_batch_remove\",\"channel\":1");
+    CHECK(test, rules != NULL);
+    if (rules != NULL) CHECK(test, !rules_week_batch_enabled(rules, 1u));
+    CHECK(test, club_sim_stopped());
 }
 
 static void club_psetup_t_full_path_through_endpoint(ctest_t *test) {
@@ -337,7 +368,35 @@ static void club_psetup_t_full_path_through_endpoint(ctest_t *test) {
     CHECK(test, club_sim_stopped());
 }
 
+
+static void club_psetup_reader_setup(ctest_t *test, char hex_post[33], char hex_hash[65]) {
+    CHECK(test, club_psetup_start());
+    CHECK(test, club_psetup_call_ok("caller01", "people",
+                                    "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
+    club_psetup_configure_channel(test);
+    club_psetup_configure_roles_and_switch(test);
+    CHECK(test, club_psetup_call_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":2,\"role\":1"));
+    CHECK(test, club_psetup_publish_event());
+    club_psetup_fetch_waiting_hash(test, hex_post, hex_hash);
+    club_psetup_approve_schedule_and_send(test, hex_post, hex_hash);
+}
+
+static void club_psetup_t_reader_sees_where_and_status(ctest_t *test) {
+    static char hex_post[33];
+    static char hex_hash[65];
+    club_psetup_reader_setup(test, hex_post, hex_hash);
+    CHECK(test, club_psetup_call_ok("caller02", "posting",
+                                    "\"action\":\"where\",\"event_id\":\"e1000000000000000000000000000007\""));
+    CHECK(test, strstr(club_psetup_reply, "state=live") != NULL);
+    CHECK(test, club_psetup_call_ok("caller02", "posting", "\"action\":\"status\""));
+    CHECK(test, strstr(club_psetup_reply, "ch=1 mode=api switch=on") != NULL);
+    CHECK(test, strstr(club_psetup_reply, "ok_id=-1009998887776:42") != NULL);
+    CHECK(test, club_sim_stopped());
+}
+
 CTEST_SUITE("club_posting_setup",
             {"empty_allows_setup_but_refuses_people", club_psetup_t_empty_allows_setup_but_refuses_people},
             {"non_owner_refused_every_setup_action", club_psetup_t_non_owner_refused_every_setup_action},
-            {"full_path_through_endpoint", club_psetup_t_full_path_through_endpoint})
+            {"rule_week_batch_through_endpoint", club_psetup_rule_week_batch_through_endpoint},
+            {"full_path_through_endpoint", club_psetup_t_full_path_through_endpoint},
+            {"reader_sees_where_and_status", club_psetup_t_reader_sees_where_and_status})

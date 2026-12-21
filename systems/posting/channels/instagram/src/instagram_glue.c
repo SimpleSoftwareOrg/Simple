@@ -14,6 +14,7 @@ static const ev_emit instagram_go_emits[] = {
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
 };
 
 static const ev_handler instagram_handlers[] = {
@@ -61,6 +62,13 @@ bool instagram_emit_result(ev_out *out, const outcall_result *event) {
 
 unsigned char *instagram_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *instagram_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_ADDRESS, CHANNELS_ADDRESS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

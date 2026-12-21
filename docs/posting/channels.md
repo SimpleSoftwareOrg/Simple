@@ -105,8 +105,15 @@ Notes:
 - For Business profile, `1333` represents the preferred 4:3 aspect ratio; post payload carries start and end times.
 - For Social page feed, the schedule window is 10 minutes (`600` s) to 30 days (`2,592,000` s) ahead; v1 text cap is 8,192 B.
 - For Photo network, `800..1910` represents aspect 4:5 to 1.91:1; `rate_per_day` is set in operator config; v1 sends at most 4 images.
+  A per-route story setting (`editorial.route_story_set`, 1 = story) makes that route's Instagram posts single-image
+  story containers (`media_type=STORIES`, no caption); zero or more than one image is refused before the container
+  call with codes 5/6 and raises a publication-attention alert. Changed story posts never emit edits; a person is
+  alerted instead.
 - For Manual and Desk, capabilities not known to Simple are encoded as `0` so generic modules never assume support.
 - `unspec` means the given channel facts do not pin a tighter bound; operator config or the codec may tighten it.
+
+The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
+address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
 
 ## 3. Outcome classes
 
@@ -248,13 +255,26 @@ How each consumer uses the selectors:
 
 - §2: `editorial.route_set` lacks per-route ids (`chat_id`, `member_id`), and `channels_call_arg` (56 B) lacks post text; `gbp`, `facebook`, and `instagram`
   refuse `SEND` from `outcall.go` until wired (`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}`).
-- §2: `lib/io/httpsx/src/request.c` always writes `Authorization: ` before `outcall_request.auth`, so Viber cannot send
-  `X-Viber-Auth-Token` verbatim (`lib/io/httpsx`, `lib/mod/outcall/catalog`).
-- §2: `channels_done_arg` (48 B) lacks fields for `searchUrl`, `permalink`, `PROCESSING`, error text, 128-byte GBP `name`,
-  401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`).
+- §2: Viber sends `X-Viber-Auth-Token` through the appended `outcall.request_headers` pair and an empty auth part
+  (`systems/posting/channels/viber`, `systems/posting/channels/catalog`).
+- §2: `channels_done_arg` (48 B) lacks fields for `PROCESSING`, error text, 128-byte GBP `name`,
+  401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`); `searchUrl` and `permalink` travel in the
+  appended `channels.address` entry (24 B fixed + 512 B tail) to `editorial.publications` (`systems/posting/channels/catalog`).
 - §2: `instagram` enforces a 20-mention limit not present in `editorial_channel_desc` (`systems/posting/channels/instagram`).
+- §2: `instagram` carousels send 2..4 images as item containers then a carousel container; each finished item is
+  appended as `channels.carousel_item_ready` (24 B fixed + 1..31 B container id tail), alt text is not sent because
+  the calendar holds none, and stories send one image as `media_type=STORIES` without caption; zero/many images
+  refuse locally with `channels.story_refused` and alert reasons 7/8, and a per-route `editorial.route_story_set`
+  selects story routes (`systems/posting/channels/catalog`, `chan_sync`, `instagram`, `drafting`).
+- §2: `instagram` reads the publishing limit (`GET /content_publishing_limit?fields=quota_usage,config`) before a
+  two-step publication when the cached reading is over an hour old or full, and waits up to an hour for the 24-hour
+  window instead of repeating calls; readings and failed checks are appended as `channels.quota_read` (24 B fixed)
+  and `channels.quota_failed` (16 B fixed), never in a `channels.ended` tail (`systems/posting/channels/catalog`).
 - §2: `viber` falls back to 7,000 text chars without a descriptor (descriptor sets 768) (`systems/posting/channels/viber`).
 - §4: `manual_pack` requires `image_base` and uses `lib/fmt/post`; no MCP tool `posting` records links yet (`systems/posting/assist/manual`).
 - §5: no startup handler emits `editorial.channel_desc` rows yet (`systems/posting/editorial`).
 - §6: `editorial_channel_of`, `editorial_channel_text_limit`, `editorial_channel_image_rule`, `editorial_channel_can`,
   `editorial_channel_outcome_class`, and `editorial_channel_langs` do not exist under those names (`systems/posting/editorial`).
+- §6: live edit and delete calls use `CAN_EDIT`/`CAN_DELETE` with the stored `remote_id` through `chan_sync` and
+  `outcall.queue`; unsupported channels or missing remote ids alert a person, delete 404 is success, and unknown
+  outcomes are not repeated (`systems/posting/channels/chan_sync`, `systems/posting/editorial/pub_follow`).

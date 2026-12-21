@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_desk_json",
+    srcs = ["src/posting_desk_json.c"],
+    headers = ["posting_desk_json.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/post:post",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_desk_json_test",
+    srcs = ["tests/posting_desk_json_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_fuzz(
+    name = "posting_desk_json_fuzz",
+    srcs = ["tests/posting_desk_json_fuzz.c"],
+    deps = [":posting_desk_json"],
+)

@@ -3,6 +3,9 @@
 #include <string.h>
 
 #include "systems/posting/editorial/schedule/tests/schedule_bench.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 
 static _Alignas(8) unsigned char bench_area[SCHED_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[SCHED_BENCH_JOURNAL_BYTES];
@@ -14,15 +17,32 @@ static sched_log_entry bench_log[SCHED_BENCH_LOG_CAP];
 static size_t bench_log_len;
 static uint64_t bench_seq;
 
+static posts_state bench_posts_state;
+static rules_state bench_rules_state;
+static week_batch_state bench_week_batch_state;
+
+static const ev_selector bench_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_selector bench_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_selector bench_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
+static const ev_module bench_posts_stub = {.name = "editorial.posts_stub", .selectors = bench_posts_sel,
+                                           .selector_count = 1, .state_bytes = sizeof(posts_state)};
+static const ev_module bench_rules_stub = {.name = "editorial.rules_stub", .selectors = bench_rules_sel,
+                                           .selector_count = 1, .state_bytes = sizeof(rules_state)};
+static const ev_module bench_week_stub = {.name = "editorial.week_stub", .selectors = bench_week_sel,
+                                          .selector_count = 1, .state_bytes = sizeof(week_batch_state)};
+
 static const ev_instance bench_instances[] = {
     {.module = &schedule_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &bench_posts_stub, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
+    {.module = &bench_rules_stub, .state = &bench_rules_state, .state_bytes = sizeof bench_rules_state},
+    {.module = &bench_week_stub, .state = &bench_week_batch_state, .state_bytes = sizeof bench_week_batch_state},
 };
 
 static const ev_subsystem bench_subsystem = {
     .name = "editorial",
     .catalog = &editorial_catalog,
     .instances = bench_instances,
-    .instance_count = 1,
+    .instance_count = sizeof bench_instances / sizeof bench_instances[0],
 };
 
 bool sched_bench_open(void) {
@@ -33,6 +53,9 @@ bool sched_bench_open(void) {
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = SCHED_BENCH_STEP_BYTES};
     schedule_init(&bench_state);
+    posts_init(&bench_posts_state);
+    rules_state_init(&bench_rules_state);
+    week_batch_init(&bench_week_batch_state);
     simclock_init(&bench_clock, 1000u);
     simclock_wall_set(&bench_clock, SCHED_BENCH_START_UTC, 0u);
     sched_bench_log_clear();

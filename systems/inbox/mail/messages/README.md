@@ -68,5 +68,9 @@ Illegal transitions and unknown ids emit `mail.rejected` with `MAIL_REJECT_BAD_T
 - `mail_messages_removal_queue` — list non-removed messages due at `now_utc`, oldest deadline first.
 - `mail_messages_blob_fate` — report `0` unknown, `1` present, or `2` removed for a blob hash.
 - `mail_messages_window_closes_utc` — report a non-removed message's close time, or `false` (`none`) when absent.
+- `mail_messages_thread_person` — report the explicitly linked `person_id` of a thread, or `0` when unlinked or absent.
+
+Only `mail.thread_linked` sets `person_id` (and only when `0`). `mail.thread_unlinked`, `mail.thread_erased`, and
+`people.removed` (`inbox.foreign` entry 5) clear it. Retention sweeps leave `person_id` intact.
 
 A later access-control task must guard reads of selector `mail.messages` using `systems/house/shared/house_access` roles and no-existence-oracle rules.

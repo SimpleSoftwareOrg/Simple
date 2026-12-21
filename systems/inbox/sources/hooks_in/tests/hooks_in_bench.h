@@ -49,6 +49,7 @@ bool hooks_in_bench_read_ready(uint32_t occur, sources_message_ready *out_event)
 bool hooks_in_bench_read_window(uint32_t occur, sources_message_window *out_event);
 bool hooks_in_bench_read_span(uint32_t occur, sources_text_span *out_event);
 bool hooks_in_bench_read_seen(uint32_t occur, sources_hook_seen *out_event);
+bool hooks_in_bench_read_recipient(uint32_t occur, sources_recipient_blob *out_event);
 bool hooks_in_bench_read_ended(uint32_t occur, sources_hook_ended *out_event);
 bool hooks_in_bench_contains_bytes(const unsigned char *haystack, size_t hay_len, const char *needle);
 bool hooks_in_bench_all_outputs_lack(const char *needle);

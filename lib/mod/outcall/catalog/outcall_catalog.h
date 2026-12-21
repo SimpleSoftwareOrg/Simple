@@ -9,7 +9,8 @@
 enum {
     OUTCALL_WANT_BYTES = 72, OUTCALL_GO_BYTES = 96, OUTCALL_RESULT_BYTES = 72, OUTCALL_DONE_BYTES = 72,
     OUTCALL_REQUEST_BYTES = 64, OUTCALL_ANSWERED_BYTES = 104,
-    OUTCALL_REQUEST_BLOBS_BYTES = 224, OUTCALL_ANSWERED_BLOBS_BYTES = 104
+    OUTCALL_REQUEST_BLOBS_BYTES = 224, OUTCALL_ANSWERED_BLOBS_BYTES = 104,
+    OUTCALL_REQUEST_HEADERS_BYTES = 80, OUTCALL_ANSWERED_HEADERS_BYTES = 104
 };
 
 enum {
@@ -19,7 +20,9 @@ enum {
     OUTCALL_RETRY_AFTER_MAX = 3600, OUTCALL_CAPTURED_MAX = 4, OUTCALL_PLAIN_MAX = 4, OUTCALL_PLAIN_TEXT_MAX = 256,
     OUTCALL_PLAIN_STATE_MAX = 3, OUTCALL_BLOB_PARTS_MAX = 4,
     OUTCALL_BLOB_HASHES_BYTES = OUTCALL_BLOB_PARTS_MAX * OUTCALL_HASH_BYTES,
-    OUTCALL_REQUEST_BLOBS_TAIL_MAX = 65280
+    OUTCALL_REQUEST_BLOBS_TAIL_MAX = 65280, OUTCALL_HEADER_COUNT_MAX = 4, OUTCALL_HEADER_NAME_MAX = 40,
+    OUTCALL_HEADER_VALUE_MAX = 128, OUTCALL_HEADER_TEMPLATE_MAX = 256,
+    OUTCALL_REQUEST_HEADERS_TAIL_MAX = 65424
 };
 
 enum {
@@ -27,10 +30,15 @@ enum {
     OUTCALL_BLOB_ENC_JSON_STRING = 1,
     OUTCALL_BLOB_ENC_BASE64 = 2,
     OUTCALL_BLOB_ENC_URLENCODED = 3,
-    OUTCALL_BLOB_ENC_MAX = 3
+    OUTCALL_BLOB_ENC_PATH_SEGMENT = 4,
+    OUTCALL_BLOB_ENC_MAX = 4,
+    OUTCALL_PATH_SEGMENT_MAX = 128
 };
 
-enum { OUTCALL_OUTCOME_MAX = 10, OUTCALL_DRIVER_OUTCOME_MAX = 9, OUTCALL_BLOBS_OUTCOME_MAX = 10 };
+enum { OUTCALL_OUTCOME_MAX = 10, OUTCALL_DRIVER_OUTCOME_MAX = 9, OUTCALL_BLOBS_OUTCOME_MAX = 10,
+       OUTCALL_HEADERS_OUTCOME_MAX = 11 };
+
+enum { OUTCALL_HEADER_LITERAL = 0, OUTCALL_HEADER_SECRET = 1, OUTCALL_HEADER_KIND_MAX = 1 };
 
 enum {
     OUTCALL_OUTCOME_OK = 0, OUTCALL_OUTCOME_REFUSED = 1, OUTCALL_OUTCOME_UNREACHABLE = 2, OUTCALL_OUTCOME_TIMEOUT = 3,
@@ -41,7 +49,7 @@ enum {
 enum {
     OUTCALL_WANT_RESERVED_BYTES = 3, OUTCALL_GO_RESERVED_BYTES = 3, OUTCALL_RESULT_RESERVED_BYTES = 4,
     OUTCALL_REQUEST_RESERVED_BYTES = 7, OUTCALL_ANSWERED_RESERVED_BYTES = 2,
-    OUTCALL_REQUEST_BLOBS_RESERVED_BYTES = 2
+    OUTCALL_REQUEST_BLOBS_RESERVED_BYTES = 2, OUTCALL_REQUEST_HEADERS_RESERVED_BYTES = 6
 };
 
 typedef struct outcall_want {
@@ -251,6 +259,55 @@ typedef struct outcall_answered_blobs {
     uint8_t blob_hash[OUTCALL_HASH_BYTES];
 } outcall_answered_blobs;
 
+
+typedef struct outcall_request_headers {
+    uint64_t starts;
+    uint64_t go_seq;
+    int64_t start_by_us;
+    int64_t deadline_us;
+    uint32_t budget_ms;
+    uint32_t answer_max;
+    uint16_t method_bytes;
+    uint16_t host_bytes;
+    uint16_t path_bytes;
+    uint16_t type_bytes;
+    uint16_t auth_bytes;
+    uint16_t capture_bytes;
+    uint32_t body_bytes;
+    uint8_t to_blob;
+    uint8_t header_count;
+    uint8_t header_secret[OUTCALL_HEADER_COUNT_MAX];
+    uint8_t header_name_bytes_1;
+    uint8_t header_name_bytes_2;
+    uint8_t header_name_bytes_3;
+    uint8_t header_name_bytes_4;
+    uint16_t header_value_bytes_1;
+    uint16_t header_value_bytes_2;
+    uint16_t header_value_bytes_3;
+    uint16_t header_value_bytes_4;
+    uint8_t reserved[OUTCALL_REQUEST_HEADERS_RESERVED_BYTES];
+} outcall_request_headers;
+
+typedef struct outcall_answered_headers {
+    uint64_t go_seq;
+    uint32_t retry_after_s;
+    uint32_t body_bytes;
+    uint32_t captured;
+    uint16_t status;
+    uint8_t outcome;
+    uint8_t in_blob;
+    uint8_t exchanged;
+    uint8_t plain_count;
+    uint8_t plain_state[OUTCALL_PLAIN_MAX];
+    uint16_t plain_bytes_1;
+    uint16_t plain_bytes_2;
+    uint16_t plain_bytes_3;
+    uint16_t plain_bytes_4;
+    uint8_t reserved[OUTCALL_ANSWERED_RESERVED_BYTES];
+    uint64_t plain_number[OUTCALL_PLAIN_MAX];
+    uint8_t blob_hash[OUTCALL_HASH_BYTES];
+} outcall_answered_headers;
+
 _Static_assert(sizeof(outcall_request_blobs) == OUTCALL_REQUEST_BLOBS_BYTES, "outcall_request_blobs is 224 bytes");
 _Static_assert(offsetof(outcall_request_blobs, starts) == 0, "outcall_request_blobs.starts is at 0");
 _Static_assert(offsetof(outcall_request_blobs, go_seq) == 8, "outcall_request_blobs.go_seq is at 8");
@@ -292,6 +349,34 @@ _Static_assert(offsetof(outcall_answered_blobs, reserved) == 38, "outcall_answer
 _Static_assert(offsetof(outcall_answered_blobs, plain_number) == 40, "outcall_answered_blobs.plain_number is at 40");
 _Static_assert(offsetof(outcall_answered_blobs, blob_hash) == 72, "outcall_answered_blobs.blob_hash is at 72");
 
+_Static_assert(sizeof(outcall_request_headers) == OUTCALL_REQUEST_HEADERS_BYTES, "outcall_request_headers is 80 bytes");
+_Static_assert(offsetof(outcall_request_headers, starts) == 0, "outcall_request_headers.starts is at 0");
+_Static_assert(offsetof(outcall_request_headers, go_seq) == 8, "outcall_request_headers.go_seq is at 8");
+_Static_assert(offsetof(outcall_request_headers, start_by_us) == 16, "outcall_request_headers.start_by_us is at 16");
+_Static_assert(offsetof(outcall_request_headers, deadline_us) == 24, "outcall_request_headers.deadline_us is at 24");
+_Static_assert(offsetof(outcall_request_headers, budget_ms) == 32, "outcall_request_headers.budget_ms is at 32");
+_Static_assert(offsetof(outcall_request_headers, answer_max) == 36, "outcall_request_headers.answer_max is at 36");
+_Static_assert(offsetof(outcall_request_headers, method_bytes) == 40, "outcall_request_headers.method_bytes is at 40");
+_Static_assert(offsetof(outcall_request_headers, host_bytes) == 42, "outcall_request_headers.host_bytes is at 42");
+_Static_assert(offsetof(outcall_request_headers, path_bytes) == 44, "outcall_request_headers.path_bytes is at 44");
+_Static_assert(offsetof(outcall_request_headers, type_bytes) == 46, "outcall_request_headers.type_bytes is at 46");
+_Static_assert(offsetof(outcall_request_headers, auth_bytes) == 48, "outcall_request_headers.auth_bytes is at 48");
+_Static_assert(offsetof(outcall_request_headers, capture_bytes) == 50, "outcall_request_headers.capture_bytes is at 50");
+_Static_assert(offsetof(outcall_request_headers, body_bytes) == 52, "outcall_request_headers.body_bytes is at 52");
+_Static_assert(offsetof(outcall_request_headers, to_blob) == 56, "outcall_request_headers.to_blob is at 56");
+_Static_assert(offsetof(outcall_request_headers, header_count) == 57, "outcall_request_headers.header_count is at 57");
+_Static_assert(offsetof(outcall_request_headers, header_secret) == 58, "outcall_request_headers.header_secret is at 58");
+_Static_assert(offsetof(outcall_request_headers, header_name_bytes_1) == 62, "outcall_request_headers.header_name_bytes_1 is at 62");
+_Static_assert(offsetof(outcall_request_headers, header_name_bytes_4) == 65, "outcall_request_headers.header_name_bytes_4 is at 65");
+_Static_assert(offsetof(outcall_request_headers, header_value_bytes_1) == 66, "outcall_request_headers.header_value_bytes_1 is at 66");
+_Static_assert(offsetof(outcall_request_headers, header_value_bytes_4) == 72, "outcall_request_headers.header_value_bytes_4 is at 72");
+_Static_assert(offsetof(outcall_request_headers, reserved) == 74, "outcall_request_headers.reserved is at 74");
+
+_Static_assert(sizeof(outcall_answered_headers) == OUTCALL_ANSWERED_HEADERS_BYTES, "outcall_answered_headers is 104 bytes");
+_Static_assert(offsetof(outcall_answered_headers, go_seq) == 0, "outcall_answered_headers.go_seq is at 0");
+_Static_assert(offsetof(outcall_answered_headers, outcome) == 22, "outcall_answered_headers.outcome is at 22");
+_Static_assert(offsetof(outcall_answered_headers, blob_hash) == 72, "outcall_answered_headers.blob_hash is at 72");
+
 extern const ev_entry outcall_want_entry;
 extern const ev_entry outcall_go_entry;
 extern const ev_entry outcall_result_entry;
@@ -300,6 +385,8 @@ extern const ev_entry outcall_request_entry;
 extern const ev_entry outcall_answered_entry;
 extern const ev_entry outcall_request_blobs_entry;
 extern const ev_entry outcall_answered_blobs_entry;
+extern const ev_entry outcall_request_headers_entry;
+extern const ev_entry outcall_answered_headers_entry;
 extern const ev_catalog outcall_library;
 
 #endif

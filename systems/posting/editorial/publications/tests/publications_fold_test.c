@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
 
 static publications_book refold_snapshot;
@@ -223,8 +224,160 @@ static void test_a_refused_request_is_emitted_once(ctest_t *test) {
     publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_WAITS_PERSON, 3u, 1u, 5u, {0}});
 }
 
+static void test_due_desk_content_wait_allowed_and_wrong_reason_ignored(ctest_t *test) {
+    static const char note[] = "desk cannot type post (1 character, first field body_text)";
+    editorial_pub_due desk_due = bench_make_due(21, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_due bad_due = bench_make_due(22, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_waits_person wait = {.note_bytes = sizeof note - 1u, .channel = 7, .reason = 5};
+    const publications_record *rec;
+    CHECK(test, bench_open() && bench_fold_due(&desk_due));
+    memcpy(wait.pub_id, desk_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, note));
+    rec = publications_by_id(bench_book(), desk_due.pub_id);
+    CHECK_EQ_U64(test, rec->state, 6u);
+    CHECK_EQ_U64(test, rec->reason, 5u);
+    CHECK(test, core_str_eq(publications_text(bench_book(), rec), core_str_from_cstr(note)));
+    CHECK_EQ_U64(test, bench_book()->pending_count, 0u);
+    CHECK(test, bench_fold_due(&bad_due));
+    wait.reason = 1u;
+    wait.note_bytes = 0u;
+    memcpy(wait.pub_id, bad_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, NULL));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), bad_due.pub_id)->state, 1u);
+}
+
+static void test_old_desk_log_folds_and_refolds_identically(ctest_t *test) {
+    editorial_pub_due old_due = bench_make_due(23, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_in_flight flight = {.call_seq = 3, .attempt = 1, .channel = 7, .actor = 2};
+    CHECK(test, bench_open() && bench_fold_due(&old_due));
+    memcpy(flight.pub_id, old_due.pub_id, 16u);
+    CHECK(test, bench_fold_in_flight(&flight));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), old_due.pub_id)->state, 2u);
+    memcpy(&refold_snapshot, bench_book(), sizeof refold_snapshot);
+    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK(test, memcmp(&refold_snapshot, bench_book(), sizeof refold_snapshot) == 0);
+}
+
+static unsigned char pubfold_buf[sizeof(channels_address) + EDITORIAL_URL_MAX + sizeof(channels_confirmed)];
+
+static bool pubfold_address(const uint8_t pub_id[16], uint8_t channel, const char *url) {
+    channels_address event;
+    size_t len = strlen(url);
+    memset(&event, 0, sizeof event);
+    memcpy(event.pub_id, pub_id, 16u);
+    memcpy(&event.url_bytes, &len, sizeof event.url_bytes);
+    event.channel = channel;
+    memcpy(pubfold_buf, &event, sizeof event);
+    memcpy(pubfold_buf + sizeof event, url, len);
+    return bench_fold_event(CHANNELS_ADDRESS, pubfold_buf, (uint32_t)(sizeof event + len));
+}
+
+static bool pubfold_ended_live(const uint8_t pub_id[16], uint8_t channel, const char *remote) {
+    channels_ended event;
+    size_t len = strlen(remote);
+    memset(&event, 0, sizeof event);
+    memcpy(event.pub_id, pub_id, 16u);
+    event.call = 1u;
+    event.operation = CHANNELS_OP_SEND;
+    event.attempt = 1u;
+    event.channel = channel;
+    event.result = CHANNELS_RESULT_LIVE;
+    memcpy(&event.remote_id_bytes, &len, sizeof event.remote_id_bytes);
+    memcpy(pubfold_buf, &event, sizeof event);
+    memcpy(pubfold_buf + sizeof event, remote, len);
+    return bench_fold_event(CHANNELS_ENDED, pubfold_buf, (uint32_t)(sizeof event + len));
+}
+
+static evtest_rc pubfold_confirmed(const uint8_t pub_id[16], uint8_t channel, const char *remote) {
+    channels_confirmed event;
+    size_t len = strlen(remote);
+    evtest_event delivered;
+    memset(&event, 0, sizeof event);
+    memcpy(event.pub_id, pub_id, 16u);
+    event.confirmed_utc = 1797000600;
+    memcpy(&event.remote_id_bytes, &len, sizeof event.remote_id_bytes);
+    event.channel = channel;
+    memcpy(pubfold_buf, &event, sizeof event);
+    memcpy(pubfold_buf + sizeof event, remote, len);
+    delivered = (evtest_event){.kind = CHANNELS_CONFIRMED, .len = (uint32_t)(sizeof event + len),
+                               .payload = pubfold_buf, .time_us = 1797000000000000, .stored = true};
+    return evtest_kit_deliver(bench_kit(), &delivered);
+}
+
+static void pubfold_drain_tick(ctest_t *test) {
+    clock_tick tick = {.at_s = 10, .missed = 0};
+    evtest_event event = {.kind = EDITORIAL_CLOCK_TICK, .len = sizeof tick, .payload = &tick,
+                          .time_us = 1797000010000000};
+    CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &event), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
+}
+
+static void test_address_event_reaches_system_live_publication(ctest_t *test) {
+    editorial_pub_due due = bench_make_due(30, 1, 1, EDITORIAL_MODE_API);
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    CHECK(test, pubfold_address(due.pub_id, 1, "https://events.example/post/30"));
+    CHECK(test, pubfold_ended_live(due.pub_id, 1, "rem-30"));
+    pubfold_drain_tick(test);
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK(test, record != NULL);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_LIVE_STATE);
+    CHECK(test, core_str_eq(publications_remote_id(bench_book(), record), core_str_from_cstr("rem-30")));
+    CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr("https://events.example/post/30")));
+}
+
+static void test_bad_address_event_is_dropped_and_keeps_live_empty(ctest_t *test) {
+    editorial_pub_due due = bench_make_due(31, 1, 1, EDITORIAL_MODE_API);
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    CHECK(test, pubfold_address(due.pub_id, 1, "https://events.example/post/31?access_token=abc"));
+    CHECK(test, pubfold_ended_live(due.pub_id, 1, "rem-31"));
+    pubfold_drain_tick(test);
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK(test, record != NULL);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_LIVE_STATE);
+    CHECK_EQ_U64(test, publications_url(bench_book(), record).len, 0u);
+}
+
+static void test_confirmed_live_fills_address_from_read_back_answer(ctest_t *test) {
+    editorial_pub_due due = bench_make_due(32, 1, 1, EDITORIAL_MODE_API);
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_LIVE_STATE, 0));
+    CHECK(test, pubfold_address(due.pub_id, 1, "https://events.example/post/32"));
+    CHECK_EQ_I64(test, pubfold_confirmed(due.pub_id, 1, "rem-32"), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK(test, record != NULL);
+    CHECK_EQ_U64(test, record->confirmed, 1u);
+    CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr("https://events.example/post/32")));
+}
+
+static void test_confirmed_live_without_address_keeps_stored_address(ctest_t *test) {
+    static const char address[] = "https://events.example/keep-33";
+    editorial_pub_due due = bench_make_due(33, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_live live = {.live_utc = 100, .remote_id_bytes = 6, .url_bytes = sizeof address - 1u,
+                               .channel = 1, .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 0};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    memcpy(live.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_live(&live, "rem-33", address));
+    CHECK_EQ_I64(test, pubfold_confirmed(due.pub_id, 1, "rem-33"), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK(test, record != NULL);
+    CHECK_EQ_U64(test, record->confirmed, 1u);
+    CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr(address)));
+}
+
 CTEST_SUITE("publications_fold",
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
+            {"due_desk_content_wait_allowed_and_wrong_reason_ignored",
+             test_due_desk_content_wait_allowed_and_wrong_reason_ignored},
+            {"old_desk_log_folds_and_refolds_identically", test_old_desk_log_folds_and_refolds_identically},
             {"system_confirm_keeps_existing_live_address", test_system_confirm_keeps_existing_live_address},
             {"failed_keeps_outcome_and_reason_text", test_failed_keeps_outcome_and_reason_text},
             {"worker_flight_actor_maps_to_pub_worker", test_worker_flight_actor_maps_to_pub_worker},
@@ -234,4 +387,10 @@ CTEST_SUITE("publications_fold",
             {"channel_desc_and_channel_set_fold", test_channel_desc_and_channel_set_fold},
             {"corrupt_stored_counts_and_lengths_are_clamped", test_corrupt_stored_counts_and_lengths_are_clamped},
             {"in_flight_wait_allowed_only_for_desk_mode", test_in_flight_wait_allowed_only_for_desk_mode},
-            {"a_refused_request_is_emitted_once", test_a_refused_request_is_emitted_once})
+            {"a_refused_request_is_emitted_once", test_a_refused_request_is_emitted_once},
+            {"address_event_reaches_system_live_publication", test_address_event_reaches_system_live_publication},
+            {"bad_address_event_is_dropped_and_keeps_live_empty", test_bad_address_event_is_dropped_and_keeps_live_empty},
+            {"confirmed_live_fills_address_from_read_back_answer",
+             test_confirmed_live_fills_address_from_read_back_answer},
+            {"confirmed_live_without_address_keeps_stored_address",
+             test_confirmed_live_without_address_keeps_stored_address})

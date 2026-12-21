@@ -80,10 +80,12 @@ unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_w
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
 unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
 unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
 unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
                                                  uint32_t tail_bytes);
 bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
+bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event);
 
 bool posting_ask_all_zero(const void *bytes, size_t len);
 bool posting_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
@@ -111,5 +113,8 @@ void posting_ask_do_approve_period(const posting_ask_run *run);
 void posting_ask_do_reject(const posting_ask_run *run);
 void posting_ask_do_withdraw(const posting_ask_run *run);
 void posting_ask_do_schedule(const posting_ask_run *run);
+void posting_ask_do_alerts(const posting_ask_run *run);
+void posting_ask_do_waiting_all(const posting_ask_run *run);
+void posting_ask_do_clear(const posting_ask_run *run);
 
 #endif

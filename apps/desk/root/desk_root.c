@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "apps/desk/root/desk_root.h"
+#include "apps/desk/root/desk_root_transport.h"
 #include "lib/io/httpsx/httpsx.h"
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
@@ -25,13 +26,6 @@ typedef struct desk_root_flock {
     int32_t descriptor;
     char path[DESK_ROOT_PATH_MAX + 32u];
 } desk_root_flock;
-
-typedef struct desk_root_https {
-    httpsx_t client;
-    _Alignas(16) unsigned char heap[HTTPSX_HEAP_BYTES];
-    char outgoing[HTTPSX_OUT_BYTES];
-    char incoming[HTTPSX_IN_BYTES];
-} desk_root_https;
 
 typedef struct desk_root_prod {
     desk_app app;
@@ -245,31 +239,6 @@ static const ports_lock_ops_t desk_root_lock_ops = {
     .held = desk_root_lock_held,
 };
 
-static https_outcome desk_root_map_https(httpsx_rc_t status) {
-    if (status == HTTPSX_OK) return HTTPS_ANSWERED;
-    if (status == HTTPSX_E_UNREACHABLE) return HTTPS_UNREACHABLE;
-    if (status == HTTPSX_E_TLS) return HTTPS_TLS;
-    if (status == HTTPSX_E_TIMEOUT) return HTTPS_TIMEOUT;
-    if (status == HTTPSX_E_TOO_LARGE) return HTTPS_TOO_LARGE;
-    return HTTPS_BAD_ANSWER;
-}
-
-static https_outcome desk_root_exchange(void *context, const https_exchange *call, https_reply *reply) {
-    desk_root_https *transport = context;
-    const https_wire *wire = call->wire;
-    httpsx_request_t req = {wire->method, wire->host, wire->path, wire->content_type,
-                            wire->authorization, wire->body};
-    httpsx_response_t resp = {0, 0, 0};
-    httpsx_rc_t status = httpsx_exchange(&transport->client, &req, call->deadline_ms,
-                                         (char *)call->answer, call->capacity, &resp);
-    memset(reply, 0, sizeof *reply);
-    reply->exchanged = httpsx_connect_began(&transport->client) ? 1u : 0u;
-    reply->status = resp.status;
-    reply->retry_after_s = resp.retry_after_s;
-    reply->body_len = resp.body_len;
-    return desk_root_map_https(status);
-}
-
 static void desk_root_push_display(desk_app *app, const desk_root_settings *settings) {
     guest_input_frame_set frame = {.width = settings->display_width, .height = settings->display_height};
     guest_screen_size_set sz_ev = {.width = settings->display_width, .height = settings->display_height};
@@ -456,7 +425,7 @@ static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     prod->world.lock_key = core_str_from_cstr(lock_buf);
     prod->world.qmp = qmp_io_port(&prod->qmp_client);
     prod->world.console_stat = consolelock_posix_stat_port();
-    prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_exchange};
+    prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_https_exchange};
     prod->world.sink = (https_sink){.context = prod, .say = desk_root_say};
 }
 

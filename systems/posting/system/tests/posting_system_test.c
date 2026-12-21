@@ -103,6 +103,19 @@ static evstep_rc send_wait(uint32_t num, uint32_t rev, uint8_t reason, uint8_t s
     return posting_bench_step(&bench, EDITORIAL_PUB_WAIT_REPORT, &req, sizeof req);
 }
 
+static void check_posting_outlets(ctest_t *test) {
+    CHECK_EQ_U64(test, posting_system.outlet_count, 9);
+    CHECK_EQ_U64(test, posting_system.outlets[0].kind, 4138);
+    CHECK_EQ_U64(test, posting_system.outlets[1].kind, 8199);
+    CHECK_EQ_U64(test, posting_system.outlets[2].kind, 8204);
+    CHECK_EQ_U64(test, posting_system.outlets[3].kind, 16395);
+    CHECK_EQ_U64(test, posting_system.outlets[4].kind, 4146);
+    CHECK_EQ_U64(test, posting_system.outlets[5].kind, 4147);
+    CHECK_EQ_U64(test, posting_system.outlets[6].kind, 16405);
+    CHECK_EQ_U64(test, posting_system.outlets[7].kind, 16406);
+    CHECK_EQ_U64(test, posting_system.outlets[8].kind, 8222);
+}
+
 static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *test) {
     CHECK_EQ_STR(test, posting_system.name, "posting");
     CHECK_EQ_U64(test, POSTING_SYSTEM_NUMBER, 7);
@@ -111,7 +124,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK_EQ_U64(test, POSTING_ASSIST_SLOT, 4);
     CHECK_EQ_U64(test, posting_system.subsystem_count, 3);
     CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
-    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 10);
+    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 15);
     CHECK_EQ_STR(test, posting_system.subsystems[1].name, "channels");
     CHECK_EQ_U64(test, posting_system.subsystems[1].instance_count, 13);
     CHECK_EQ_STR(test, posting_system.subsystems[2].name, "assist");
@@ -119,14 +132,8 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK(test, posting_system.foreign == &posting_foreign);
     CHECK_EQ_U64(test, posting_system.shared_count, 1);
     CHECK(test, posting_system.shared[0].module == &posting_content_module);
-    CHECK_EQ_U64(test, posting_system.input_count, 49);
-    CHECK_EQ_U64(test, posting_system.outlet_count, 10);
-    CHECK_EQ_U64(test, posting_system.outlets[0].kind, 4138);
-    CHECK_EQ_U64(test, posting_system.outlets[1].kind, 8199);
-    CHECK_EQ_U64(test, posting_system.outlets[2].kind, 8204);
-    CHECK_EQ_U64(test, posting_system.outlets[3].kind, 8197);
-    CHECK_EQ_U64(test, posting_system.outlets[4].kind, 16393);
-    CHECK_EQ_U64(test, posting_system.outlets[5].kind, 16395);
+    CHECK_EQ_U64(test, posting_system.input_count, 52);
+    check_posting_outlets(test);
     CHECK_EQ_U64(test, posting_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, posting_system.inbox_bytes, 65536);
     CHECK_EQ_U64(test, posting_system.inbox_inputs, 8);

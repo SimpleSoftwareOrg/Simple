@@ -50,7 +50,7 @@ range field checks_done 0 16
 11 editorial.pub_waits_person a67785657d83cf5c45cbac9d3732cc5f657e0b62324e779815fd6eec7d39b4a9
 range field note_bytes 0 512
 range field channel 1 16
-range field reason 1 4
+range field reason 1 5
 12 editorial.channel_set 38d9419d65902e2dae6b8c6bad3d12a7485d7c70a5423f9d8704e21519a5ba7e
 range field channel 1 16
 range field mode 1 3
@@ -178,7 +178,7 @@ range field enabled 0 1
 range field person 1 4294967295
 range field role 0 2
 54 editorial.posting_audited ced2512895d9ef93ac9dfec354af2302c80f8e0b5c413b3f0fb694827eb55ab7
-range field action 0 9
+range field action 0 22
 range field caller 0 3
 range field outcome 1 4
 range field reason 0 63
@@ -189,7 +189,7 @@ range field call.address.system 1 16
 range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field tail_bytes 0 4096
-range field action 0 9
+range field action 0 22
 range field outcome 1 5
 range field reason 0 63
 range field has_blob 0 1
@@ -219,4 +219,32 @@ range field section 0 5
 range field system 1 16
 range field source 1 2
 range field outcome 0 4
-head 60 90c03caf8639f3bf0a01aef20777e54b6cc902a2e1e154c515b49b980d7d7724
+60 editorial.desk_cleared f0373bf487911ec882429b6c59e565eb8827a0b3335e334875a10be4ea259402
+range field person 1 4294967295
+range field site_id 1 65535
+range field reason 1 11
+61 editorial.rule_week_batch_set 531517916bef118a663babf422edbdfc6ffb283862f298d27c2fe363003759a1
+range field channel 1 16
+range field enabled 0 1
+62 editorial.week_batch_released c446543d8fb712b0c410474c95eed2c4f5ce4ba5485fddc2fb49cfe558d13f2b
+range field week_day 0 84005
+range field total 1 2048
+range field left_out 0 2048
+range field channel 1 16
+63 editorial.pub_follow_op cf7888038bb43d53880b153204228cb535b7847f04bec18f5a3f6ee7226bdbfd
+range field revision 1 4294967295
+range field operation 2 3
+range field channel 1 16
+range field remote_id_bytes 0 128
+64 editorial.pub_follow_alert 46490df228162ba53cc316199235a16034e546b7a7aa77d1cfdfd45dba89014f
+range field revision 1 4294967295
+range field channel 1 16
+range field reason 1 6
+65 editorial.pub_follow_closed 8fbcda845e511cfb94c4190eaf9443c58dee582ec047bc938685af1dda6bf1ff
+range field channel 1 16
+range field reason 1 2
+66 editorial.route_story_set 8d6faf4edd36f7ece33a91a4338df36659f9ddd8cef4219e79f27f7318a5cae2
+range field route_id 0 64
+range field channel 1 16
+range field story 0 1
+head 67 199ad6a8b58118297e7fd8b7284f8671a3c8dd5bec99c33984408943176e131e

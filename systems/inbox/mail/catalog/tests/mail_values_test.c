@@ -122,6 +122,16 @@ static void t_receive_window_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&mail_receive_window_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_reply_failed_too_long_bounds(ctest_t *test) {
+    mail_reply_failed failed = {.failed_utc = 100, .reason = 5};
+    unsigned char buffer[MAIL_REPLY_FAILED_BYTES];
+    memcpy(buffer, &failed, sizeof failed);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_failed_too_long_entry, buffer, sizeof failed), EVCAT_VALID);
+    failed.reason = 4;
+    memcpy(buffer, &failed, sizeof failed);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_failed_too_long_entry, buffer, sizeof failed), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_inbox_access_and_audit_bounds(ctest_t *test) {
     mail_access_set access = {.person = 1, .enabled = 1};
     mail_thread_erased erased = {.person = 1};
@@ -151,11 +161,43 @@ static void t_inbox_access_and_audit_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&mail_inbox_answered_entry, buffer, sizeof answered), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_mail_link_bounds(ctest_t *test) {
+    mail_thread_linked linked = {.linked_utc = 100, .person_id = 1, .linked_by = 1};
+    mail_thread_unlinked unlinked = {.unlinked_utc = 100, .person_id = 1, .unlinked_by = 1};
+    mail_link_viewed viewed = {.action = 2, .outcome = 4, .caller = 1};
+    unsigned char buffer[MAIL_LINK_VIEWED_BYTES];
+    memcpy(buffer, &linked, sizeof linked);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_linked_entry, buffer, sizeof linked), EVCAT_VALID);
+    linked.person_id = 0;
+    memcpy(buffer, &linked, sizeof linked);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_linked_entry, buffer, sizeof linked), EVCAT_OUT_OF_RANGE);
+    linked.person_id = 1;
+    linked.linked_by = 0;
+    memcpy(buffer, &linked, sizeof linked);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_linked_entry, buffer, sizeof linked), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &unlinked, sizeof unlinked);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_unlinked_entry, buffer, sizeof unlinked), EVCAT_VALID);
+    unlinked.unlinked_by = 0;
+    memcpy(buffer, &unlinked, sizeof unlinked);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_unlinked_entry, buffer, sizeof unlinked), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &viewed, sizeof viewed);
+    CHECK_EQ_I64(test, evcat_values(&mail_link_viewed_entry, buffer, sizeof viewed), EVCAT_VALID);
+    viewed.action = 3;
+    memcpy(buffer, &viewed, sizeof viewed);
+    CHECK_EQ_I64(test, evcat_values(&mail_link_viewed_entry, buffer, sizeof viewed), EVCAT_OUT_OF_RANGE);
+    viewed.action = 1;
+    viewed.reserved[0] = 1;
+    memcpy(buffer, &viewed, sizeof viewed);
+    CHECK_EQ_I64(test, evcat_layout(&mail_link_viewed_entry, buffer, sizeof viewed), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("mail_values",
             {"receive_message_bounds", t_receive_message_bounds},
             {"retention_bounds", t_retention_bounds},
             {"removed_and_rejected_bounds", t_removed_and_rejected_bounds},
             {"mark_and_state_changed_bounds", t_mark_and_state_changed_bounds},
             {"reply_request_and_fact_bounds", t_reply_request_and_fact_bounds},
+            {"reply_failed_too_long_bounds", t_reply_failed_too_long_bounds},
             {"receive_window_bounds", t_receive_window_bounds},
-            {"inbox_access_and_audit_bounds", t_inbox_access_and_audit_bounds})
+            {"inbox_access_and_audit_bounds", t_inbox_access_and_audit_bounds},
+            {"mail_link_bounds", t_mail_link_bounds})

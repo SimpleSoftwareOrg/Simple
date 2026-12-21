@@ -120,12 +120,12 @@ static httpsx_rc_t converse(httpsx_obj_t *o, ports_stream_t port, core_str_t hea
     return e == PORTS_STREAM_OK ? httpsx_answer_read(o, port) : write_failure(o, e);
 }
 
-static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq)
+static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq, const httpsx_extra_t *extra)
 {
     core_buf_t out;
     ports_stream_t port;
     httpsx_rc_t rc;
-    if (!core_buf_init(&out, o->cfg.out, o->cfg.out_cap) || !httpsx_head_write(&out, rq, o->cfg.user_agent)) {
+    if (!core_buf_init(&out, o->cfg.out, o->cfg.out_cap) || !httpsx_head_write(&out, rq, extra, o->cfg.user_agent)) {
         return HTTPSX_E_REQUEST;
     }
     if (!tls_begin(o)) {
@@ -161,36 +161,41 @@ static void clear_outputs(httpsx_obj_t *obj, httpsx_response_t *response)
     }
 }
 
-static bool call_ok(const httpsx_request_t *rq, uint64_t deadline_ms, const char *body, size_t cap,
-                    const httpsx_response_t *rs)
+static bool call_ok(const httpsx_call_t *call)
 {
-    return rq != NULL && rs != NULL && (body != NULL || cap == 0u) && deadline_ms != PORTS_NO_DEADLINE &&
-           httpsx_request_ok(rq);
+    return call != NULL && call->request != NULL && call->response != NULL && (call->body != NULL || call->cap == 0u) &&
+           call->deadline_ms != PORTS_NO_DEADLINE && httpsx_request_ok(call->request, call->extra);
+}
+
+static void copy_response(const httpsx_obj_t *obj, httpsx_response_t *response)
+{
+    response->status = obj->status;
+    response->body_len = obj->body_len;
+    response->retry_after_s = httpsx_retry_after_s(obj);
+}
+
+httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call)
+{
+    httpsx_obj_t *obj = obj_of(x);
+    httpsx_rc_t rc;
+    clear_outputs(obj, call != NULL ? call->response : NULL);
+    if (obj == NULL || !call_ok(call)) return HTTPSX_E_REQUEST;
+    obj->deadline_ms = call->deadline_ms;
+    if (httpsx_late(obj)) return HTTPSX_E_TIMEOUT;
+    obj->body = call->body;
+    obj->cap = call->cap;
+    rc = run(obj, call->request, call->extra);
+    wipe(obj);
+    if (rc == HTTPSX_OK) copy_response(obj, call->response);
+    return rc;
 }
 
 httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t deadline_ms, char *body, size_t cap,
                             httpsx_response_t *rs)
 {
-    httpsx_obj_t *o = obj_of(x);
-    httpsx_rc_t rc;
-    clear_outputs(o, rs);
-    if (o == NULL || !call_ok(rq, deadline_ms, body, cap, rs)) {
-        return HTTPSX_E_REQUEST;
-    }
-    o->deadline_ms = deadline_ms;
-    if (httpsx_late(o)) {
-        return HTTPSX_E_TIMEOUT;
-    }
-    o->body = body;
-    o->cap = cap;
-    rc = run(o, rq);
-    wipe(o);
-    if (rc == HTTPSX_OK) {
-        rs->status = o->status;
-        rs->body_len = o->body_len;
-        rs->retry_after_s = httpsx_retry_after_s(o);
-    }
-    return rc;
+    httpsx_call_t call = {.request = rq, .extra = NULL, .deadline_ms = deadline_ms, .body = body, .cap = cap,
+                          .response = rs};
+    return httpsx_exchange_headers(x, &call);
 }
 
 bool httpsx_connect_began(httpsx_t *client)

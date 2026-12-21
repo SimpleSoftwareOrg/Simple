@@ -383,6 +383,19 @@ bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle
     return desk_kit_has_bytes(kit->club_reqs[idx].body, kit->club_reqs[idx].body_len, needle);
 }
 
+bool desk_kit_req_has_mcp_headers(const desk_root_kit *kit, uint32_t idx) {
+    const desk_kit_club_req *req;
+    if (idx >= kit->club_req_count || idx >= DESK_KIT_CLUB_REQS_MAX) return false;
+    req = &kit->club_reqs[idx];
+    if (req->header_count != 3u) return false;
+    return strcmp(req->header_names[0], "MCP-Protocol-Version") == 0 &&
+           strcmp(req->header_values[0], "2026-07-28") == 0 &&
+           strcmp(req->header_names[1], "Mcp-Method") == 0 &&
+           strcmp(req->header_values[1], "tools/call") == 0 &&
+           strcmp(req->header_names[2], "Mcp-Name") == 0 &&
+           strcmp(req->header_values[2], "posting") == 0;
+}
+
 uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle) {
     core_str_t rec = qmpsim_recorded(&kit->qmp);
     size_t nlen = strlen(needle);

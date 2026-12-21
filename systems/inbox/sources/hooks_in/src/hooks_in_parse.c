@@ -23,6 +23,8 @@ static void move_slot(hooks_in_parse_work *work, uint16_t dst, uint16_t src) {
     work->ready[dst] = work->ready[src];
     work->span[dst] = work->span[src];
     work->seen[dst] = work->seen[src];
+    work->recipient[dst] = work->recipient[src];
+    work->has_recipient[dst] = work->has_recipient[src];
     work->need_entry_time[dst] = work->need_entry_time[src];
     work->edit_id_lens[dst] = work->edit_id_lens[src];
     if (work->edit_id_lens[src] > 0) {
@@ -60,7 +62,7 @@ static bool resolve_deferred_slot(const hooks_in_book *book, hooks_in_parse_work
     return false;
 }
 
-static bool finalize_entry(const hooks_in_book *book, hooks_in_parse_work *work) {
+bool hooks_in_finalize_entry(const hooks_in_book *book, hooks_in_parse_work *work) {
     hooks_in_entry_info *entry = &work->entry;
     uint16_t write_idx = entry->saved_accepted;
     uint16_t end_idx = work->ended.accepted;
@@ -114,7 +116,7 @@ static bool parse_changes_array(const hooks_in_book *book, hooks_in_parse_work *
     }
 }
 
-static bool handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *work,
+bool hooks_in_handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *work,
                              const jpull_tok_t *key, core_str_t body) {
     jpull_kind_t kind = hooks_in_next_tok(&work->reader);
     if (hooks_in_key_is(key, "id")) return read_entry_id(work, kind);
@@ -132,65 +134,11 @@ static bool handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *wor
     return hooks_in_skip_value(&work->reader, kind);
 }
 
-static bool parse_entry_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body) {
-    char key_room[HOOKS_IN_KEY_MAX_BYTES];
-    jpull_tok_t key;
-    memset(&work->entry, 0, sizeof work->entry);
-    work->entry.saved_ended = work->ended;
-    work->entry.saved_accepted = work->ended.accepted;
-    work->entry.saved_items = work->items_seen;
-    for (;;) {
-        jpull_kind_t kind = hooks_in_next_tok(&work->reader);
-        if (kind == JP_END_OBJ) break;
-        if (kind != JP_KEY || !hooks_in_save_key(&work->reader, key_room, &key)) return false;
-        if (!handle_entry_key(book, work, &key, body)) return false;
-    }
-    return finalize_entry(book, work);
-}
-
-static bool parse_entry_array(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body) {
+bool hooks_in_parse_entry_array(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body) {
     for (;;) {
         jpull_kind_t kind = hooks_in_next_tok(&work->reader);
         if (kind == JP_END_ARR) return true;
         if (kind != JP_BEGIN_OBJ) return false;
-        if (!parse_entry_obj(book, work, body)) return false;
+        if (!hooks_in_parse_entry_obj(book, work, body)) return false;
     }
-}
-
-static bool object_matches_product(const hooks_in_reader *reader, jpull_kind_t kind, uint8_t product) {
-    core_str_t text;
-    const char *expected = product == SOURCES_HOOK_PRODUCT_PAGE ? "page" : "instagram";
-    if (!hooks_in_read_str(reader, kind, &text)) return false;
-    return core_str_eq(text, core_str_from_cstr(expected));
-}
-
-static bool handle_root_key(const hooks_in_book *book, hooks_in_parse_work *work,
-                            const jpull_tok_t *key, core_str_t body) {
-    jpull_kind_t kind = hooks_in_next_tok(&work->reader);
-    if (hooks_in_key_is(key, "object")) {
-        if (!object_matches_product(&work->reader, kind, work->product)) return false;
-        work->has_object = 1;
-        return true;
-    }
-    if (hooks_in_key_is(key, "entry")) {
-        if (kind != JP_BEGIN_ARR) return false;
-        work->has_entry = 1;
-        return parse_entry_array(book, work, body);
-    }
-    return hooks_in_skip_value(&work->reader, kind);
-}
-
-bool hooks_in_parse_body(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body) {
-    char key_room[HOOKS_IN_KEY_MAX_BYTES];
-    jpull_tok_t key;
-    if (!hooks_in_reader_open(&work->reader, body)) return false;
-    if (hooks_in_next_tok(&work->reader) != JP_BEGIN_OBJ) return false;
-    for (;;) {
-        jpull_kind_t kind = hooks_in_next_tok(&work->reader);
-        if (kind == JP_END_OBJ) break;
-        if (kind != JP_KEY || !hooks_in_save_key(&work->reader, key_room, &key)) return false;
-        if (!handle_root_key(book, work, &key, body)) return false;
-    }
-    if (hooks_in_next_tok(&work->reader) != JP_END) return false;
-    return work->has_object != 0 && work->has_entry != 0;
 }

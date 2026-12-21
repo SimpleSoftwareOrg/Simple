@@ -160,6 +160,66 @@ static void push_route_ids(uint16_t route_id, uint8_t channel, uint8_t kind, con
     fold_ev(EDITORIAL_ROUTE_IDS_SET, buf, (uint32_t)sizeof item + item.len_0);
 }
 
+static void push_route_story(uint16_t route_id, uint8_t channel, uint8_t story) {
+    editorial_route_story_set item = {.route_id = route_id, .channel = channel, .story = story};
+    fold_ev(EDITORIAL_ROUTE_STORY_SET, &item, sizeof item);
+}
+
+static void posting_content_story_setup(uint8_t pub_id[16], uint8_t post_id[16]) {
+    editorial_route_set route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1,
+                                 .enabled = 1, .lang = {'e', 'n'}};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Story body", "portrait", 1, false);
+    memcpy(post_id, state.posts[0].post_id, 16);
+    fold_ev(EDITORIAL_ROUTE_SET, &route, sizeof route);
+}
+
+static void t_story_setting_resolves_route_then_channel(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    posting_content_story_setup(pub_id, post_id);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 0);
+    push_route_story(1, 1, 1);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 1);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 1);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 1);
+    push_route_story(0, 1, 1);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 1);
+}
+
+static void t_post_story_lookup_uses_route_and_channel_defaults(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    posting_content_story_setup(pub_id, post_id);
+    push_route_story(0, 1, 1);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 1);
+    push_route_story(1, 1, 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 0);
+    push_route_story(0, 1, 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 17), 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(NULL, post_id, 1), 0);
+}
+
+static void t_story_setting_rejects_invalid_and_ignores_bad_lookup(ctest_t *test) {
+    editorial_route_story_set bad[4] = {
+        {.route_id = 65, .channel = 1, .story = 1},
+        {.route_id = 1, .channel = 0, .story = 1},
+        {.route_id = 1, .channel = 1, .story = 2},
+        {.route_id = 1, .channel = 1, .story = 1, .reserved = {1}}
+    };
+    memset(&state, 0, sizeof state);
+    for (size_t idx = 0; idx < 4; idx++) fold_ev(EDITORIAL_ROUTE_STORY_SET, &bad[idx], sizeof bad[idx]);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 4);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(NULL, 1, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 0), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 17), 0);
+}
+
 static void t_lookup_requires_image_base(ctest_t *test) {
     uint8_t pub_id[16];
     const char *url = "https://media.club.example/events/poster.jpg";
@@ -172,6 +232,7 @@ static void t_lookup_requires_image_base(ctest_t *test) {
     push_route_ids(0, 1, 1, "@club_channel");
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 1);
+    CHECK_EQ_U64(test, view.story, 0);
     CHECK_EQ_U64(test, view.has_image_base, 0);
     CHECK_EQ_U64(test, view.images[0].has_url, 0);
     CHECK_EQ_STR(test, view.text.ptr, "Live tonight");
@@ -345,8 +406,69 @@ static void t_desk_facts_resolves_lang_zone_and_absent_event(ctest_t *test) {
     CHECK_EQ_U64(test, facts.end_local.hour, 3u);
 }
 
+
+static void t_role_fold_sets_updates_clears_and_caps(ctest_t *test) {
+    editorial_posting_editor_set event;
+    memset(&state, 0, sizeof state);
+    memset(&event, 0, sizeof event);
+    event.person = 12u;
+    event.role = POSTING_ROLE_EDITOR;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 2u);
+    event.role = POSTING_ROLE_READER;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 1u);
+    event.role = POSTING_ROLE_NONE;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 0u);
+    event.role = POSTING_ROLE_EDITOR;
+    event.person = 0u;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+    for (uint32_t person = 1u; person <= 129u; person++) {
+        event.person = person;
+        fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    }
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 128u), 2u);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 129u), 0u);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 2u);
+}
+
+static void t_follow_op_copies_remote_id_to_publication(ctest_t *test) {
+    editorial_pub_follow_op operation;
+    uint8_t pub_id[16];
+    char raw[sizeof operation + 4u];
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Desk post", "portrait", 1, false);
+    memset(&operation, 0, sizeof operation);
+    make_id(operation.pub_id, 0x30, 1);
+    make_id(operation.old_pub_id, 0x30, 1);
+    make_id(operation.post_id, 0x10, 1);
+    operation.revision = 1u;
+    operation.operation = EDITORIAL_FOLLOW_OP_EDIT;
+    operation.channel = 1u;
+    operation.remote_id_bytes = 4u;
+    memcpy(raw, &operation, sizeof operation);
+    memcpy(raw + sizeof operation, "rem1", 4u);
+    fold_ev(EDITORIAL_PUB_FOLLOW_OP, raw, sizeof raw);
+    CHECK_EQ_U64(test, posting_content_lookup(&state, pub_id, &view), 1u);
+    CHECK_EQ_U64(test, view.has_remote_id, 1u);
+    CHECK_EQ_U64(test, view.remote_id.len, 4u);
+    CHECK_EQ_MEM(test, view.remote_id.ptr, 4u, "rem1", 4u);
+    operation.remote_id_bytes = 5u;
+    memcpy(raw, &operation, sizeof operation);
+    fold_ev(EDITORIAL_PUB_FOLLOW_OP, raw, sizeof raw);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+}
+
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
+            {"story_setting_resolves_route_then_channel", t_story_setting_resolves_route_then_channel},
+            {"post_story_lookup_uses_route_and_channel_defaults",
+             t_post_story_lookup_uses_route_and_channel_defaults},
+            {"story_setting_rejects_invalid_and_ignores_bad_lookup",
+             t_story_setting_rejects_invalid_and_ignores_bad_lookup},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
             {"zone_offsets_follow_dst_and_route_slot_overrides_default",
              t_zone_offsets_follow_dst_and_route_slot_overrides_default},
@@ -354,4 +476,6 @@ CTEST_SUITE("posting_content",
              t_missing_image_base_prefix_boundary_and_clear},
             {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
             {"desk_facts_resolves_lang_zone_and_absent_event",
-             t_desk_facts_resolves_lang_zone_and_absent_event})
+             t_desk_facts_resolves_lang_zone_and_absent_event},
+            {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps},
+            {"follow_op_copies_remote_id_to_publication", t_follow_op_copies_remote_id_to_publication})

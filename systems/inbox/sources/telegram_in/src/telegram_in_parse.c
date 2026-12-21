@@ -58,6 +58,15 @@ static void record_update_id(telegram_in_parse_sum *sum, int64_t update_id) {
     }
 }
 
+static bool fill_recipient(const telegram_in_msg *msg, sources_recipient_blob *recipient) {
+    memset(recipient, 0, sizeof *recipient);
+    if (!telegram_in_chat_blob_hash(msg->chat_id, recipient->blob_hash, &recipient->blob_bytes)) return false;
+    memcpy(recipient->thread_key_hash, msg->thread_key_hash, SOURCES_HASH_BYTES);
+    memcpy(recipient->recipient_mark_hash, msg->sender_hash, SOURCES_HASH_BYTES);
+    recipient->channel = SOURCES_CHANNEL_TELEGRAM;
+    return true;
+}
+
 static void account_message(const telegram_in_poll *poll, telegram_in_parse_work *work, uint8_t msg_rc) {
     uint16_t slot = work->sum.accepted;
     if (msg_rc == TELEGRAM_IN_MSG_NO_TEXT) {
@@ -65,11 +74,8 @@ static void account_message(const telegram_in_poll *poll, telegram_in_parse_work
         work->sum.dropped = sat_inc(work->sum.dropped);
         return;
     }
-    if (msg_rc != TELEGRAM_IN_MSG_OK || !telegram_in_chat_allowed(poll, work->msg.chat_hash)) {
-        work->sum.dropped = sat_inc(work->sum.dropped);
-        return;
-    }
-    if (slot >= SOURCES_LIMIT_MAX) {
+    if (msg_rc != TELEGRAM_IN_MSG_OK || !telegram_in_chat_allowed(poll, work->msg.chat_hash) ||
+        slot >= SOURCES_LIMIT_MAX || !fill_recipient(&work->msg, &work->recipient[slot])) {
         work->sum.dropped = sat_inc(work->sum.dropped);
         return;
     }
@@ -272,6 +278,7 @@ static void emit_staged_messages(const telegram_in_parse_work *work, ev_out *out
     for (uint16_t index = 0; index < work->sum.accepted; index++) {
         if (!telegram_in_emit_message_ready(out, &work->ready[index])) return;
         if (!telegram_in_emit_text_span(out, &work->span[index])) return;
+        if (!telegram_in_emit_recipient_blob(out, &work->recipient[index])) return;
     }
 }
 

@@ -61,7 +61,8 @@ Fixed rows and remaining seams:
   See `systems/desk/guest/input/README.md` for what guest input caps count.
 - **Console lock and verifier:** `work.guest_console_locked` stops immediately with
   `WORK_STOP_PERSON_AT_CONSOLE` (5). `WORK_VERIFY_UNAVAILABLE`, `WORK_VERIFY_BAD_REPLY`, or out-of-range
-  answers stop with `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
+  answers stop with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). `WORK_VERIFY_REFUSED` (9) stops at once with
+  `WORK_STOP_VERIFIER_REFUSED` (10), never retried; at or after submit the run ends `UNKNOWN` with a person.
 - **Submit gate, prepare-only, dry run:** steps marked `WORK_STEP_FLAG_SUBMIT` check the folded gate state
   from `work.gate_opened` / `work.gate_refused`. Only `WORK_STEP_CLICK` can carry `GUEST_INPUT_FLAG_SUBMIT`.
   If `WORK_RUN_FLAG_PREPARE_ONLY` is set, the run ends at the gate with `WORK_RESULT_WAITS_PERSON` (4).
@@ -86,6 +87,9 @@ Fixed rows and remaining seams:
 5. `WORK_STOP_PERSON_AT_CONSOLE` (5)
 6. `WORK_STOP_VERIFIER_UNAVAILABLE` (6)
 7. `WORK_STOP_SUBMIT_GATE_CLOSED` (7)
+8. `WORK_STOP_MONITOR_DOWN` (8)
+9. `WORK_STOP_VM_GONE` (9)
+10. `WORK_STOP_VERIFIER_REFUSED` (10)
 
 ## Selectors
 

@@ -16,6 +16,7 @@ enum {
     PUBLICATIONS_OP_FAILED = 3,
     PUBLICATIONS_OP_UNKNOWN = 4,
     PUBLICATIONS_OP_WAIT = 5,
+    PUBLICATIONS_OP_DESK_CHECK = 6,
     PUBLICATIONS_SLOT_CHAN_STARTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
     PUBLICATIONS_SLOT_CHAN_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
     PUBLICATIONS_SLOT_CHAN_ALERT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
@@ -29,12 +30,10 @@ enum {
     PUBLICATIONS_SLOT_MANUAL_CLOSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10
 };
 
-bool publications_all_zero(const void *bytes, size_t count);
 uint32_t publications_safe_count(const publications_book *book);
 bool publications_slot_valid(const publications_book *book, size_t slot);
 uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool publications_index_insert(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t slot);
-bool publications_key_matches(const editorial_pub_due *event, uint8_t out_key[EDITORIAL_ID_BYTES]);
 publications_reason publications_check_due_fields(const editorial_pub_due *event);
 publications_reason publications_check_flight_fields(const editorial_pub_in_flight *event);
 publications_reason publications_check_live_fields(const editorial_pub_live *event, uint32_t tail_bytes);
@@ -42,6 +41,7 @@ publications_reason publications_check_failed_fields(const editorial_pub_failed 
 publications_reason publications_check_unknown_fields(const editorial_pub_unknown *event);
 publications_reason publications_check_wait_fields(const editorial_pub_waits_person *event, uint32_t tail_bytes);
 void publications_clear_pending(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t op_kind);
+void publications_queue_desk_check(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void publications_book_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
 void publications_book_on_pub_in_flight(void *state, const ev_head *head, const editorial_pub_in_flight *event);
 void publications_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
@@ -52,6 +52,7 @@ void publications_book_on_rejected(void *state, const ev_head *head, const edito
 void publications_book_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event);
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event);
 void publications_book_on_refusal_text(void *state, const ev_head *head, const channels_refusal_text *event, ev_bytes tail);
+void publications_book_on_address(void *state, const ev_head *head, const channels_address *event, ev_bytes tail);
 void publications_book_on_job_opened(void *state, const ev_head *head, const assist_job_opened *event);
 void publications_book_on_chan_started(void *state, const ev_head *head, const channels_started *event);
 void publications_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event, ev_bytes tail);
@@ -65,6 +66,9 @@ void publications_book_on_manual_closed(void *state, const ev_head *head, const 
 void publications_book_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void publications_book_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 const publications_book *publications_read_book(const ev_view *view);
+const posts_state *publications_read_posts(const ev_view *view);
+const drafting_state *publications_read_drafting(const ev_view *view);
+const rules_state *publications_read_rules(const ev_view *view);
 bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event);
 bool publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event);
 unsigned char *publications_emit_pub_live(ev_out *out, const editorial_pub_live *event, uint32_t tail_bytes);
@@ -73,6 +77,7 @@ bool publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *eve
 unsigned char *publications_emit_pub_waits_person(ev_out *out, const editorial_pub_waits_person *event, uint32_t tail_bytes);
 bool publications_emit_rejected(ev_out *out, const editorial_rejected *event);
 void publications_on_pub_due_checked(const ev_view *view, const ev_head *head, const editorial_pub_due_wanted *event, ev_out *out);
+void publications_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
 void publications_on_pub_flight_report(const ev_view *view, const ev_head *head, const editorial_pub_flight_report *event, ev_out *out);
 void publications_on_pub_live_report(const ev_view *view, const ev_head *head, const editorial_pub_live_report *event, ev_out *out);
 void publications_on_pub_failed_report(const ev_view *view, const ev_head *head, const editorial_pub_failed_report *event, ev_out *out);
@@ -80,6 +85,8 @@ void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head
 void publications_on_pub_wait_report(const ev_view *view, const ev_head *head, const editorial_pub_wait_report *event, ev_out *out);
 void publications_on_chan_started(const ev_view *view, const ev_head *head, const channels_started *event, ev_out *out);
 void publications_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
+void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, const channels_confirmed *event,
+                                    ev_out *out);
 void publications_on_chan_alert(const ev_view *view, const ev_head *head, const channels_alert *event, ev_out *out);
 void publications_on_job_claimed(const ev_view *view, const ev_head *head, const assist_job_claimed *event, ev_out *out);
 void publications_on_lease_expired(const ev_view *view, const ev_head *head, const assist_lease_expired *event, ev_out *out);

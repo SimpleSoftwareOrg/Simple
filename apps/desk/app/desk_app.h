@@ -51,7 +51,8 @@ enum {
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
     DESK_APP_LOOP_DRIVERS = 3,
-    DESK_APP_LOOP_BINDINGS = 6
+    DESK_APP_LOOP_BINDINGS = 6,
+    DESK_APP_LOOP_BINDINGS_MOST = 8
 };
 
 typedef enum desk_app_rc {
@@ -214,6 +215,7 @@ typedef struct desk_app {
     drvclock clock_drv;
     blobs blobs_drv;
     https https_drv;
+    https_kinds https_row;
     secrets secret_store;
     guestmon guestmon_drv;
     consolelock consolelock_drv;
@@ -329,6 +331,9 @@ bool desk_app_handle_driver(desk_app *app, const evhost_delivery *delivery);
 void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len);
 void desk_app_clear_verifier(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 bool desk_app_init_drivers(desk_app *app);
+uint16_t desk_app_kind_of(const ev_entry *entry);
+https_kinds desk_app_https_row(void);
+uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings);
 bool desk_media_clear(desk_app *app);
 void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);
 void desk_media_run_pending_stage(desk_app *app);

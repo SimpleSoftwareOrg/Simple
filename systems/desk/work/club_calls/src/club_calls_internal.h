@@ -43,7 +43,7 @@ typedef struct club_calls_report_spec {
 
 const club_calls_state *club_calls_read_state(const ev_view *view);
 bool club_calls_emit_want(ev_out *out, const outcall_want *event);
-unsigned char *club_calls_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+unsigned char *club_calls_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
 bool club_calls_emit_result(ev_out *out, const outcall_result *event);
 bool club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event);
 bool club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event);
@@ -67,7 +67,7 @@ void club_calls_on_tick(const ev_view *view, const ev_head *head, const clock_ti
 void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void club_calls_on_config_set(const ev_view *view, const ev_head *head, const work_club_config_set *event, ev_out *out);
 void club_calls_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
-void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered_headers *event, ev_out *out);
 void club_calls_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 void club_calls_on_run_ended(const ev_view *view, const ev_head *head, const work_run_ended *event, ev_out *out);
 void club_calls_on_content_failed(const ev_view *view, const ev_head *head, const work_content_failed *event, ev_out *out);

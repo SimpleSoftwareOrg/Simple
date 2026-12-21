@@ -105,6 +105,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_refusal_test",
+    srcs = ["tests/desk_refusal_test.c"],
+    deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
     name = "desk_driver_entries_test",
     srcs = ["tests/desk_driver_entries_test.c"],
     deps = [

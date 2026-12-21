@@ -170,6 +170,25 @@ static void t_desk_app_bridge_translates_run_started_and_copies_others(ctest_t *
     CHECK(test, !desk_app_translate_bridge(GUEST_DRIVER_KEY, (const unsigned char *)&click, 8u, &wiring_out));
 }
 
+static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t *test) {
+    drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
+    uint16_t count;
+    bool found = false;
+    memset(&wiring_app, 0, sizeof wiring_app);
+    wiring_app.https_row = desk_app_https_row();
+    CHECK_EQ_U64(test, wiring_app.https_row.answered_kind, WORK_OUTCALL_ANSWERED);
+    CHECK_EQ_U64(test, wiring_app.https_row.stored_kind, WORK_IO_BLOB_STORED);
+    CHECK_EQ_U64(test, wiring_app.https_row.header_request_kind, WORK_OUTCALL_REQUEST_HEADERS);
+    CHECK_EQ_U64(test, wiring_app.https_row.header_answered_kind, WORK_OUTCALL_ANSWERED_HEADERS);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_request_kind, 0u);
+    CHECK_EQ_U64(test, wiring_app.https_row.blob_answered_kind, 0u);
+    count = desk_app_fill_bindings(&wiring_app, bindings);
+    for (uint16_t idx = 0u; idx < count; idx++) {
+        if (bindings[idx].kind == WORK_OUTCALL_REQUEST_HEADERS && bindings[idx].driver == 2u) found = true;
+    }
+    CHECK(test, found);
+}
+
 static void t_desk_app_secret_names_list_exactly_two(ctest_t *test) {
     core_str_t names[4] = {0};
     memset(&wiring_app, 0, sizeof wiring_app);
@@ -196,4 +215,6 @@ CTEST_SUITE("desk_wiring",
              t_desk_app_bridge_translates_move_to_input_move},
             {"desk_app_bridge_translates_run_started_and_copies_others",
              t_desk_app_bridge_translates_run_started_and_copies_others},
+            {"desk_app_https_row_wires_the_header_pair_from_the_catalog",
+             t_desk_app_https_row_wires_the_header_pair_from_the_catalog},
             {"desk_app_secret_names_list_exactly_two", t_desk_app_secret_names_list_exactly_two})

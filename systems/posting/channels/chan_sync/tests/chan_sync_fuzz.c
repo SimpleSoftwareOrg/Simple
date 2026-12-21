@@ -36,22 +36,25 @@ static void take_bytes(fuzz_cursor *cursor, void *out, size_t count) {
 
 static void fold_stored_one(fuzz_cursor *cursor, uint8_t tag) {
     unsigned char buf[sizeof(editorial_channel_desc) + FUZZ_MAX_TAIL];
-    uint16_t kinds[12] = {
+    uint16_t kinds[15] = {
         CHANNELS_SWITCH_SET, CHANNELS_STARTED, CHANNELS_ENDED,
         CHANNELS_CHECK_WANTED, CHANNELS_CHECK_RESULT, CHANNELS_ALERT,
         CHANNELS_CLOCK_TICK, CHANNELS_CLOCK_WAKE, EV_KIND_STARTED,
         BENCH_PUB_DUE_KIND, BENCH_CHANNEL_DESC_KIND, BENCH_CHANNEL_SET_KIND,
+        CHANNELS_CAROUSEL_ITEM_READY, CHANNELS_QUOTA_READ, CHANNELS_QUOTA_FAILED,
     };
-    uint32_t sizes[12] = {
+    uint32_t sizes[15] = {
         sizeof(channels_switch_set), sizeof(channels_started), sizeof(channels_ended),
         sizeof(channels_check_wanted), sizeof(channels_check_result), sizeof(channels_alert),
         sizeof(clock_tick), sizeof(clock_wake), sizeof(ev_started),
         sizeof(editorial_pub_due), sizeof(editorial_channel_desc), sizeof(editorial_channel_set),
+        sizeof(channels_carousel_item_ready), sizeof(channels_quota_read), sizeof(channels_quota_failed),
     };
-    uint8_t slot = (uint8_t)(tag % 12);
+    uint8_t slot = (uint8_t)(tag % 15);
     uint32_t extra = 0;
     if (slot == 2 || slot == 4) extra = (uint32_t)(take_byte(cursor) % 129);
     else if (slot == 10 || slot == 11) extra = (uint32_t)(take_byte(cursor) % 33);
+    else if (slot == 12) extra = (uint32_t)(take_byte(cursor) % 33);
     take_bytes(cursor, buf, sizes[slot] + extra);
     (void)bench_fold(kinds[slot], buf, sizes[slot] + extra);
 }
@@ -110,6 +113,7 @@ static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
 static void check_selectors(const chan_sync_book *book) {
     int64_t ok_time = 0;
     chan_sync_failure fail;
+    const char *remote = NULL;
     (void)chan_sync_need(book, INT64_MIN);
     (void)chan_sync_need(book, (int64_t)BENCH_BASE_TIME_S * 1000000);
     for (uint8_t channel = 0; channel <= 17; channel++) {
@@ -117,6 +121,7 @@ static void check_selectors(const chan_sync_book *book) {
         (void)chan_sync_switch_is_on(book, channel);
         (void)chan_sync_in_flight(book, channel);
         (void)chan_sync_last_success(book, channel, &ok_time);
+        (void)chan_sync_last_success_remote(book, channel, &remote);
         (void)chan_sync_last_failure(book, channel, &fail);
         (void)chan_sync_waiting(book, channel);
     }
@@ -127,7 +132,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t stored_count;
     uint8_t step_count;
     if (!bench_open()) return 0;
-    stored_count = (uint8_t)(take_byte(&cursor) % 12);
+    stored_count = (uint8_t)(take_byte(&cursor) % 15);
     for (uint8_t idx = 0; idx < stored_count && cursor.pos < cursor.size; idx++) {
         fold_stored_one(&cursor, take_byte(&cursor));
     }

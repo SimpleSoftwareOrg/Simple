@@ -83,6 +83,72 @@ bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes) {
     return http_url_split(url, &parsed) == HTTP_OK;
 }
 
+static unsigned char viber_ascii_fold(unsigned char byte) {
+    unsigned char result = byte;
+    if (byte >= 'A' && byte <= 'Z') {
+        unsigned int folded = (unsigned int)byte + 0x20u;
+        memcpy(&result, &folded, 1u);
+    }
+    return result;
+}
+
+static bool viber_suffix_is(const char *text, size_t len, const char *suffix, size_t suffix_len) {
+    if (len < suffix_len) return false;
+    for (size_t idx = 0; idx < suffix_len; idx++) {
+        unsigned char left = viber_ascii_fold((unsigned char)text[len - suffix_len + idx]);
+        if (left != (unsigned char)suffix[idx]) return false;
+    }
+    return true;
+}
+
+bool viber_request_valid_picture_url(core_str_t url, uint32_t max_bytes) {
+    http_url_t parsed;
+    size_t prefix_len;
+    if (!viber_request_valid_media_url(url, max_bytes)) return false;
+    if (http_url_split(url, &parsed) != HTTP_OK) return false;
+    prefix_len = parsed.target.len;
+    for (size_t idx = 0; idx < parsed.target.len; idx++) {
+        if (parsed.target.ptr[idx] == '?') {
+            prefix_len = idx;
+            break;
+        }
+    }
+    if (viber_suffix_is(parsed.target.ptr, prefix_len, ".jpeg", 5u)) return true;
+    return viber_suffix_is(parsed.target.ptr, prefix_len, ".jpg", 4u);
+}
+
+uint32_t viber_request_image_refusal(viber_image_reason reason) {
+    if (reason == VIBER_IMAGE_OK) return CHANNELS_REFUSE_NONE;
+    if (reason == VIBER_IMAGE_COUNT_OVER_LIMIT || reason == VIBER_IMAGE_REFERENCE_OVER_LIMIT) {
+        return CHANNELS_REFUSE_OVER_LIMIT;
+    }
+    return CHANNELS_REFUSE_CONTENT_MISSING;
+}
+
+static viber_image_reason viber_image_url_reason(const posting_content_image *img, const viber_limits *limits) {
+    if (img->url_len > limits->media_url_max_bytes) return VIBER_IMAGE_REFERENCE_OVER_LIMIT;
+    if ((limits->media_formats & (EDITORIAL_MEDIA_JPEG | EDITORIAL_MEDIA_ANY)) == 0) {
+        return VIBER_IMAGE_FORMAT_NOT_ACCEPTED;
+    }
+    if (!viber_request_valid_media_url((core_str_t){img->url, img->url_len}, limits->media_url_max_bytes)) {
+        return VIBER_IMAGE_MISSING;
+    }
+    if (!viber_request_valid_picture_url((core_str_t){img->url, img->url_len}, limits->media_url_max_bytes)) {
+        return VIBER_IMAGE_NOT_JPEG;
+    }
+    return VIBER_IMAGE_OK;
+}
+
+viber_image_reason viber_request_check_image(const posting_content_view *content,
+                                             const editorial_channel_desc *desc) {
+    viber_limits limits;
+    viber_request_limits_of(desc, &limits);
+    if (content == NULL) return VIBER_IMAGE_MISSING;
+    if (content->image_count > limits.image_max) return VIBER_IMAGE_COUNT_OVER_LIMIT;
+    if (content->images[0].has_url == 0 || content->images[0].url_len == 0) return VIBER_IMAGE_MISSING;
+    return viber_image_url_reason(&content->images[0], &limits);
+}
+
 static uint32_t check_operation(uint16_t operation) {
     if (operation == CHANNELS_OP_SEND) return CHANNELS_REFUSE_NONE;
     return CHANNELS_REFUSE_UNSUPPORTED_OP;
@@ -103,15 +169,11 @@ static uint32_t resolve_member(const posting_content_view *content, const channe
     return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t check_media_fields(const posting_content_view *content, const viber_limits *limits,
+static uint32_t check_media_fields(const posting_content_view *content, const editorial_channel_desc *desc,
                                    core_str_t *out_media) {
-    const posting_content_image *img = &content->images[0];
-    core_str_t media = {img->url, img->url_len};
-    if (content->image_count > limits->image_max) return CHANNELS_REFUSE_OVER_LIMIT;
-    if (img->has_url == 0 || img->url_len == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
-    if (img->url_len > limits->media_url_max_bytes) return CHANNELS_REFUSE_OVER_LIMIT;
-    if (!viber_request_valid_media_url(media, limits->media_url_max_bytes)) return CHANNELS_REFUSE_CONTENT_MISSING;
-    *out_media = media;
+    viber_image_reason reason = viber_request_check_image(content, desc);
+    if (reason != VIBER_IMAGE_OK) return viber_request_image_refusal(reason);
+    *out_media = (core_str_t){content->images[0].url, content->images[0].url_len};
     return CHANNELS_REFUSE_NONE;
 }
 
@@ -126,12 +188,13 @@ static uint32_t check_text_chars(core_str_t text, const viber_limits *limits, bo
     return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t check_draft_content(const posting_content_view *content, viber_request_work *work) {
+static uint32_t check_draft_content(const posting_content_view *content, const editorial_channel_desc *desc,
+                                    viber_request_work *work) {
     uint32_t err;
     if (content->text.len > EDITORIAL_TEXT_MAX) return CHANNELS_REFUSE_OVER_LIMIT;
     work->plan.has_media = content->image_count > 0;
     if (work->plan.has_media) {
-        err = check_media_fields(content, &work->limits, &work->plan.media);
+        err = check_media_fields(content, desc, &work->plan.media);
         if (err != CHANNELS_REFUSE_NONE) return err;
     }
     return check_text_chars(content->text, &work->limits, work->plan.has_media, &work->plan.text);
@@ -153,15 +216,17 @@ static bool content_matches(const posting_content_view *content, const channels_
 uint32_t viber_request_check_go(const posting_content_view *content, const outcall_go *event,
                                 viber_request_work *work) {
     channels_call_arg arg;
+    const editorial_channel_desc *desc;
     uint32_t err;
     if (content == NULL) return CHANNELS_REFUSE_CONTENT_MISSING;
+    desc = content->has_desc != 0 ? &content->desc : NULL;
     err = check_service_and_op(content, event);
     if (err != CHANNELS_REFUSE_NONE) return err;
     memcpy(&arg, event->arg, sizeof arg);
     if (arg.step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
     if (!content_matches(content, &arg) || content->approved == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
-    viber_request_limits_of(content->has_desc != 0 ? &content->desc : NULL, &work->limits);
+    viber_request_limits_of(desc, &work->limits);
     err = resolve_member(content, &arg, work);
     if (err != CHANNELS_REFUSE_NONE) return err;
-    return check_draft_content(content, work);
+    return check_draft_content(content, desc, work);
 }

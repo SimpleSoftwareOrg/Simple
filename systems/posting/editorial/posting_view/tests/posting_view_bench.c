@@ -8,6 +8,12 @@
 static posts_state view_bench_posts_state;
 static publications_book view_bench_pubs_state;
 static drafting_state view_bench_drafting_state;
+static posting_alerts_state view_bench_alerts_state;
+static pub_marks_state view_bench_marks_state;
+static pub_follow_state view_bench_follow_state;
+static posting_content_state view_bench_content_state;
+static rules_state view_bench_rules_state;
+static week_batch_state view_bench_week_batch_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
 static _Alignas(16) unsigned char view_bench_journal[POSTING_VIEW_BENCH_JOURNAL];
 static _Alignas(16) unsigned char view_bench_scratch[sizeof(posting_view_scratch) * 2u];
@@ -16,6 +22,12 @@ static _Alignas(8) unsigned char view_bench_sent[EDITORIAL_POSTING_ANSWERED_BYTE
 static const ev_selector view_stub_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
 static const ev_selector view_stub_pubs_sel[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
 static const ev_selector view_stub_draft_sel[] = {{.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
+static const ev_selector view_stub_alerts_sel[] = {{.name = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)}};
+static const ev_selector view_stub_marks_sel[] = {{.name = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)}};
+static const ev_selector view_stub_follow_sel[] = {{.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
+static const ev_selector view_stub_content_sel[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
+static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 
 static const ev_module view_stub_posts = {
     .name = "editorial.posts", .selectors = view_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -25,12 +37,40 @@ static const ev_module view_stub_pubs = {
 static const ev_module view_stub_draft = {
     .name = "editorial.drafting", .selectors = view_stub_draft_sel, .selector_count = 1,
     .state_bytes = sizeof(drafting_state)};
+static const ev_module view_stub_alerts = {
+    .name = "editorial.posting_alerts", .selectors = view_stub_alerts_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_alerts_state)};
+static const ev_module view_stub_marks = {
+    .name = "editorial.pub_marks", .selectors = view_stub_marks_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_marks_state)};
+static const ev_module view_stub_follow = {
+    .name = "editorial.pub_follow", .selectors = view_stub_follow_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_follow_state)};
+static const ev_module view_stub_content = {
+    .name = "posting.content", .selectors = view_stub_content_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state)};
+static const ev_module view_stub_rules = {
+    .name = "editorial.rules", .selectors = view_stub_rules_sel, .selector_count = 1,
+    .state_bytes = sizeof(rules_state)};
+static const ev_module view_stub_week = {
+    .name = "editorial.week_batch", .selectors = view_stub_week_sel, .selector_count = 1,
+    .state_bytes = sizeof(week_batch_state)};
 
 static const ev_instance view_bench_instances[] = {
     {.module = &posting_view_module},
     {.module = &view_stub_posts, .state = &view_bench_posts_state, .state_bytes = sizeof view_bench_posts_state},
     {.module = &view_stub_pubs, .state = &view_bench_pubs_state, .state_bytes = sizeof view_bench_pubs_state},
     {.module = &view_stub_draft, .state = &view_bench_drafting_state, .state_bytes = sizeof view_bench_drafting_state},
+    {.module = &view_stub_alerts, .state = &view_bench_alerts_state, .state_bytes = sizeof view_bench_alerts_state},
+    {.module = &view_stub_marks, .state = &view_bench_marks_state, .state_bytes = sizeof view_bench_marks_state},
+    {.module = &view_stub_follow, .state = &view_bench_follow_state, .state_bytes = sizeof view_bench_follow_state},
+    {.module = &view_stub_rules, .state = &view_bench_rules_state, .state_bytes = sizeof view_bench_rules_state},
+    {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
+};
+
+static const ev_instance view_bench_shared[] = {
+    {.module = &view_stub_content, .state = &view_bench_content_state,
+     .state_bytes = sizeof view_bench_content_state},
 };
 
 static const ev_subsystem view_bench_subsystem = {
@@ -65,6 +105,12 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
     posts_init(&view_bench_posts_state);
     memset(&view_bench_pubs_state, 0, sizeof view_bench_pubs_state);
     drafting_init(&view_bench_drafting_state);
+    posting_alerts_init(&view_bench_alerts_state);
+    pub_marks_init(&view_bench_marks_state);
+    pub_follow_init(&view_bench_follow_state);
+    memset(&view_bench_content_state, 0, sizeof view_bench_content_state);
+    rules_state_init(&view_bench_rules_state);
+    week_batch_init(&view_bench_week_batch_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -78,6 +124,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
 bool posting_view_bench_open(posting_view_bench *bench) {
     evwire_report report;
     evtest_config cfg = {.system_name = "posting", .subsystem = &view_bench_subsystem,
+                         .shared = view_bench_shared, .shared_count = 1u,
                          .module = "editorial.posting_view", .area = view_bench_area,
                          .area_bytes = sizeof view_bench_area, .scratch = view_bench_scratch,
                          .scratch_bytes = sizeof view_bench_scratch, .system_number = 1u};
@@ -92,6 +139,12 @@ bool posting_view_bench_open(posting_view_bench *bench) {
 posts_state *posting_view_bench_posts(void) { return &view_bench_posts_state; }
 publications_book *posting_view_bench_pubs(void) { return &view_bench_pubs_state; }
 drafting_state *posting_view_bench_drafting(void) { return &view_bench_drafting_state; }
+posting_alerts_state *posting_view_bench_alerts(void) { return &view_bench_alerts_state; }
+pub_marks_state *posting_view_bench_marks(void) { return &view_bench_marks_state; }
+pub_follow_state *posting_view_bench_follow(void) { return &view_bench_follow_state; }
+posting_content_state *posting_view_bench_content(void) { return &view_bench_content_state; }
+rules_state *posting_view_bench_rules(void) { return &view_bench_rules_state; }
+week_batch_state *posting_view_bench_week_batch(void) { return &view_bench_week_batch_state; }
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
     memset(out, 0, EDITORIAL_ID_BYTES);
@@ -118,7 +171,8 @@ void posting_view_bench_seed_post(const posting_view_bench_post_spec *spec) {
     if (slot >= POSTS_CAP || spec->text == NULL) return;
     if (!view_bench_u16(strlen(spec->text), &text_len) || text_len > EDITORIAL_TEXT_MAX) return;
     entry = &view_bench_posts_state.entries[slot];
-    *entry = (posts_entry){.created_us = spec->stamp_us, .updated_us = spec->stamp_us, .revision = 1u,
+    *entry = (posts_entry){.event_start_utc = spec->event_start_utc, .created_us = spec->stamp_us,
+                           .updated_us = spec->stamp_us, .revision = 1u,
                            .channel = spec->channel, .brand = 1u, .state = spec->state,
                            .lang = {'e', 'n'}, .text_bytes = text_len};
     posting_view_bench_id(entry->post_id, 0x10u, spec->num);

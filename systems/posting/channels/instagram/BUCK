@@ -21,6 +21,7 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_media:posting_media",
     ],
     visibility = ["PUBLIC"],
 )
@@ -97,6 +98,7 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_media:posting_media",
     ],
 )
 
@@ -133,6 +135,18 @@ c_test(
 c_test(
     name = "instagram_module_test",
     srcs = ["tests/instagram_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "instagram_carousel_test",
+    srcs = ["tests/instagram_carousel_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "instagram_quota_test",
+    srcs = ["tests/instagram_quota_test.c"],
     deps = [":bench"],
 )
 

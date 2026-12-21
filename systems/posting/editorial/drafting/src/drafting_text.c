@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 static void append_raw(drafting_text_buf *buf, const char *bytes, size_t len) {
     size_t room; size_t copy;
@@ -11,7 +12,7 @@ static void append_raw(drafting_text_buf *buf, const char *bytes, size_t len) {
     memcpy(buf->data + buf->used, bytes, copy); buf->used += copy;
 }
 static void append_utf8(drafting_text_buf *buf, const char *bytes, size_t len, size_t max_len) {
-    size_t safe = drafting_utf8_prefix(bytes, len <= max_len ? len : max_len, buf->used < buf->cap ? buf->cap - buf->used : 0);
+    size_t safe = posting_utf8_prefix(bytes, len <= max_len ? len : max_len, buf->used < buf->cap ? buf->cap - buf->used : 0);
     if (safe > 0) append_raw(buf, bytes, safe);
 }
 static void begin_section(drafting_text_buf *buf) {
@@ -19,7 +20,7 @@ static void begin_section(drafting_text_buf *buf) {
     append_raw(buf, "\n\n", 2u);
 }
 static void append_lineup(drafting_text_buf *buf, const char *djs, size_t len) {
-    size_t safe = drafting_utf8_prefix(djs, len <= CALENDAR_DJS_MAX ? len : CALENDAR_DJS_MAX, CALENDAR_DJS_MAX);
+    size_t safe = posting_utf8_prefix(djs, len <= CALENDAR_DJS_MAX ? len : CALENDAR_DJS_MAX, CALENDAR_DJS_MAX);
     size_t start = 0; bool first = true;
     if (safe == 0) return;
     begin_section(buf); append_raw(buf, "Lineup: ", 8u);
@@ -118,7 +119,7 @@ uint16_t drafting_assemble_text(const drafting_event *event, const char lang[EDI
     body_cap = reserve < EDITORIAL_TEXT_MAX ? EDITORIAL_TEXT_MAX - reserve : 0;
     buf = (drafting_text_buf){.data = out, .cap = body_cap, .used = 0, .first_section = true};
     append_event_body(&buf, event, drafting_is_bg(lang));
-    buf.used = drafting_utf8_prefix(out, buf.used, body_cap);
+    buf.used = posting_utf8_prefix(out, buf.used, body_cap);
     if (cut_len > 0) { buf.cap = EDITORIAL_TEXT_MAX; begin_section(&buf); append_raw(&buf, suffix, cut_len); }
     return clamp_u16_len(buf.used);
 }

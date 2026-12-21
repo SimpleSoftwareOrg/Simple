@@ -36,6 +36,12 @@ static const ev_read posting_view_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
+    {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
 };
 
 const ev_module posting_view_module = {
@@ -58,6 +64,30 @@ const publications_book *posting_view_read_pubs(const ev_view *view) {
 
 const drafting_state *posting_view_read_drafting(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(drafting_state));
+}
+
+const posting_alerts_state *posting_view_read_alerts(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(posting_alerts_state));
+}
+
+const pub_marks_state *posting_view_read_marks(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(pub_marks_state));
+}
+
+const posting_content_state *posting_view_read_content(const ev_view *view) {
+    return ev_view_state(view, 5, sizeof(posting_content_state));
+}
+
+const rules_state *posting_view_read_rules(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(rules_state));
+}
+
+const week_batch_state *posting_view_read_week_batch(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(week_batch_state));
+}
+
+const pub_follow_state *posting_view_read_follow(const ev_view *view) {
+    return ev_view_state(view, 8, sizeof(pub_follow_state));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

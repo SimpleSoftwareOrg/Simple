@@ -38,7 +38,9 @@ enum {
     DESK_KIT_QMP_SITES_MAX = 1024,
     DESK_KIT_SITE_ID = 1,
     DESK_KIT_HASH_SEED = 17,
-    DESK_KIT_LOCK_UID = 1001
+    DESK_KIT_LOCK_UID = 1001,
+    DESK_KIT_HEADER_NAME_MAX = 40,
+    DESK_KIT_HEADER_VALUE_MAX = 128
 };
 
 typedef struct desk_kit_club_reply {
@@ -54,9 +56,12 @@ typedef struct desk_kit_club_req {
     uint32_t auth_len;
     uint16_t active_site_id;
     uint8_t run_active;
-    uint8_t req_pad;
+    uint8_t header_count;
+    uint8_t req_pad[3];
     char body[DESK_KIT_CLUB_BODY_MAX];
     char auth[DESK_KIT_CLUB_AUTH_MAX];
+    char header_names[4][DESK_KIT_HEADER_NAME_MAX + 1];
+    char header_values[4][DESK_KIT_HEADER_VALUE_MAX + 1];
 } desk_kit_club_req;
 
 typedef struct desk_kit_stat_entry {
@@ -156,6 +161,7 @@ bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_
 bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
 bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen);
 bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
+bool desk_kit_req_has_mcp_headers(const desk_root_kit *kit, uint32_t idx);
 uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
 uint32_t desk_kit_count_blobs(desk_root_kit *kit);
 uint32_t desk_kit_count_media(desk_root_kit *kit);

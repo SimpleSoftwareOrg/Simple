@@ -26,5 +26,9 @@ bool viber_request_count_chars(core_str_t text, uint32_t *out_chars);
 bool viber_request_escape_json(core_buf_t *out_buf, core_str_t text);
 bool viber_request_valid_member(core_str_t member);
 bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes);
+bool viber_request_valid_picture_url(core_str_t url, uint32_t max_bytes);
+viber_image_reason viber_request_check_image(const posting_content_view *content,
+                                             const editorial_channel_desc *desc);
+uint32_t viber_request_image_refusal(viber_image_reason reason);
 
 #endif

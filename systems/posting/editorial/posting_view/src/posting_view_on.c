@@ -18,24 +18,51 @@ void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_
     ev_commit(ctx->out);
 }
 
+static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
+    *facts = (posting_view_facts){
+        .posts = posting_view_read_posts(view),
+        .pubs = posting_view_read_pubs(view),
+        .drafting = posting_view_read_drafting(view),
+        .alerts = posting_view_read_alerts(view),
+        .marks = posting_view_read_marks(view),
+        .content = posting_view_read_content(view),
+        .follow = posting_view_read_follow(view),
+        .rules = posting_view_read_rules(view),
+        .week_batch = posting_view_read_week_batch(view),
+    };
+}
+
+static bool view_facts_present(const posting_view_facts *facts) {
+    return facts->posts != NULL && facts->pubs != NULL && facts->drafting != NULL &&
+           facts->alerts != NULL && facts->marks != NULL && facts->content != NULL &&
+           facts->follow != NULL && facts->rules != NULL && facts->week_batch != NULL;
+}
+
 static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {
     uint32_t scratch_bytes = 0;
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     ctx->scratch = ev_scratch(out, &scratch_bytes);
     ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
-    ctx->facts = (posting_view_facts){
-        .posts = posting_view_read_posts(view),
-        .pubs = posting_view_read_pubs(view),
-        .drafting = posting_view_read_drafting(view),
-    };
+    read_view_facts(view, &ctx->facts);
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL;
+    return view_facts_present(&ctx->facts);
 }
 
 static void send_refusal(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
+        ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
+        const char *unit = ctx->answer->revision == 1u ? " character, first field " : " characters, first field ";
+        posting_view_buf_cstr(&buf, "Refused: desk cannot type this post (");
+        posting_view_buf_u64(&buf, ctx->answer->revision);
+        posting_view_buf_cstr(&buf, unit);
+        posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+        posting_view_buf_cstr(&buf, ").\n");
+        posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
+        return;
+    }
     posting_view_buf_cstr(&buf, posting_view_reason_text(ctx->answer->reason));
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
@@ -58,12 +85,14 @@ static void dispatch_ok(const posting_view_ctx *ctx) {
     if (action == POSTING_TOOL_SHOW) { posting_view_render_show(ctx); return; }
     if (action == POSTING_TOOL_WHERE) { posting_view_render_where(ctx); return; }
     if (action == POSTING_TOOL_APPROVE_PERIOD) { posting_view_render_period(ctx); return; }
+    if (action == POSTING_TOOL_ALERTS) { posting_view_render_alerts(ctx); return; }
+    if (action == POSTING_TOOL_WAITING_ALL) { posting_view_render_waiting_all(ctx); return; }
     posting_view_render_simple(ctx);
 }
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out) {
-    posting_view_ctx ctx = {.answer = event, .out = out};
+    posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!load_view_facts(view, out, &ctx)) {

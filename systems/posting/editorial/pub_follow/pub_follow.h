@@ -1,0 +1,90 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_PUB_FOLLOW_PUB_FOLLOW_H
+#define SYSTEMS_POSTING_EDITORIAL_PUB_FOLLOW_PUB_FOLLOW_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+
+enum {
+    PUB_FOLLOW_ACTION_CAP = 4096,
+    PUB_FOLLOW_MARK_CAP = 4096,
+    PUB_FOLLOW_ACTION_BYTES = 216,
+    PUB_FOLLOW_MARK_BYTES = 32,
+    PUB_FOLLOW_STATE_BYTES = 1015824,
+    PUB_FOLLOW_SCRATCH_BYTES = 8824
+};
+
+enum {
+    PUB_FOLLOW_STATUS_NONE = 0,
+    PUB_FOLLOW_STATUS_PENDING = 1,
+    PUB_FOLLOW_STATUS_IN_FLIGHT = 2,
+    PUB_FOLLOW_STATUS_APPLIED = 3,
+    PUB_FOLLOW_STATUS_FAILED = 4,
+    PUB_FOLLOW_STATUS_UNKNOWN = 5,
+    PUB_FOLLOW_STATUS_MANUAL = 6,
+    PUB_FOLLOW_STATUS_WITHDRAWN = 7
+};
+
+enum {
+    PUB_FOLLOW_MARK_NONE = 0,
+    PUB_FOLLOW_MARK_SUPERSEDED = 1,
+    PUB_FOLLOW_MARK_WITHDRAWN = 2
+};
+
+typedef struct pub_follow_action {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t old_pub_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    char remote_id[EDITORIAL_REMOTE_ID_MAX];
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t operation;
+    uint8_t status;
+    uint8_t reason;
+    int64_t changed_us;
+    uint16_t remote_id_bytes;
+    uint8_t reserved[6];
+} pub_follow_action;
+
+typedef struct pub_follow_mark {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    int64_t changed_us;
+    uint8_t channel;
+    uint8_t state;
+    uint8_t used;
+    uint8_t reserved[5];
+} pub_follow_mark;
+
+typedef struct pub_follow_state {
+    pub_follow_action actions[PUB_FOLLOW_ACTION_CAP];
+    pub_follow_mark marks[PUB_FOLLOW_MARK_CAP];
+    uint32_t action_count;
+    uint32_t mark_count;
+    uint32_t dropped;
+    uint32_t reserved;
+} pub_follow_state;
+
+_Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");
+_Static_assert(sizeof(pub_follow_mark) == PUB_FOLLOW_MARK_BYTES, "a mark is 32 bytes");
+_Static_assert(sizeof(pub_follow_state) == PUB_FOLLOW_STATE_BYTES, "pub_follow state is 1,015,824 bytes");
+_Static_assert(PUB_FOLLOW_STATE_BYTES <= EV_MAX_STATE_BYTES, "pub_follow state fits the runtime cap");
+
+extern const ev_module pub_follow_module;
+
+void pub_follow_init(pub_follow_state *state);
+bool pub_follow_fold(pub_follow_state *state, const ev_head *head, const void *payload);
+uint32_t pub_follow_count(const pub_follow_state *state);
+uint32_t pub_follow_mark_count(const pub_follow_state *state);
+uint32_t pub_follow_dropped(const pub_follow_state *state);
+const pub_follow_action *pub_follow_action_for(const pub_follow_state *state,
+                                               const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+const pub_follow_action *pub_follow_action_for_old(const pub_follow_state *state,
+                                                   const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
+                                                   uint8_t channel);
+const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
+                                           const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+
+#endif

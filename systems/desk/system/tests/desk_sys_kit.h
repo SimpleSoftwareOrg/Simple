@@ -152,8 +152,12 @@ typedef struct desk_sys_kit {
     work_club_fail_detail last_fail_detail;
     uint8_t has_fail_detail;
     uint8_t fail_detail_pad[7];
-    outcall_request pending_req;
+    outcall_request_headers pending_req;
     uint32_t pending_req_body_len;
+    uint8_t pending_req_header_count;
+    uint8_t pending_req_header_pad[3];
+    char pending_req_header_names[4][41];
+    char pending_req_header_values[4][257];
     char pending_req_body[DESK_KIT_REQ_BODY_MAX];
     work_club_report_queued reports[DESK_KIT_REPORTS_MAX];
     work_club_report_done last_report_done;
@@ -204,6 +208,7 @@ bool desk_sys_kit_open_num(desk_sys_kit *kit, uint16_t system_number);
 void desk_sys_kit_fill(uint8_t *dest, uint32_t count, uint8_t seed);
 
 bool desk_sys_kit_step(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len);
+bool desk_sys_kit_req_header_is(const desk_sys_kit *kit, uint8_t index, const char *name, const char *value);
 bool desk_sys_kit_restart(desk_sys_kit *kit, uint64_t starts);
 bool desk_sys_kit_journal_append(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload);
 bool desk_sys_kit_enqueue(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len);

@@ -162,7 +162,8 @@ evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *pa
 evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .check_states = false};
-    rawfile_origin origin = {.system = 2u, .seq = bench->next_origin_seq};
+    uint16_t from_system = kind == POSTING_FOREIGN_CALL_REQUEST_7 ? 3u : 2u;
+    rawfile_origin origin = {.system = from_system, .seq = bench->next_origin_seq};
     evstep_input input = {.system = 0, .stored = false, .origin = &origin,
                           .head = {.len = len, .kind = kind, .seq = bench->next_seq,
                                    .time_us = bench_time_us(bench)},
@@ -176,6 +177,7 @@ evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *
     }
     return status;
 }
+
 
 bool posting_bench_restart(posting_bench *bench) {
     uint32_t offset = 0;
@@ -221,6 +223,12 @@ const publications_book *posting_bench_pubs(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
+const pub_marks_state *posting_bench_marks(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.pub_marks");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
 const schedule_state *posting_bench_schedule(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.schedule");
@@ -260,6 +268,12 @@ const chan_watch_book *posting_bench_watch(const posting_bench *bench) {
 const desk_jobs_state *posting_bench_desk(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "assist.desk_jobs");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const posting_alerts_state *posting_bench_alerts(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_alerts");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 

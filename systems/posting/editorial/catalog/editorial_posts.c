@@ -101,8 +101,7 @@ static const ev_field editorial_post_withdrawn_fields[] = {
 const ev_entry editorial_post_drafted_entry = {
     .name = "editorial.post_drafted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_post_drafted),
-    .fields = editorial_post_drafted_fields,
-    .field_count = sizeof editorial_post_drafted_fields / sizeof editorial_post_drafted_fields[0],
+    .fields = editorial_post_drafted_fields, .field_count = sizeof editorial_post_drafted_fields / sizeof editorial_post_drafted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_TEXT_MAX};
 
 const ev_entry editorial_post_stale_entry = {
@@ -126,13 +125,11 @@ const ev_entry editorial_post_scheduled_entry = {
 const ev_entry editorial_post_rejected_entry = {
     .name = "editorial.post_rejected", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_post_rejected),
-    .fields = editorial_post_rejected_fields,
-    .field_count = sizeof editorial_post_rejected_fields / sizeof editorial_post_rejected_fields[0],
+    .fields = editorial_post_rejected_fields, .field_count = sizeof editorial_post_rejected_fields / sizeof editorial_post_rejected_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};
 
 const ev_entry editorial_post_withdrawn_entry = {
     .name = "editorial.post_withdrawn", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_post_withdrawn),
-    .fields = editorial_post_withdrawn_fields,
-    .field_count = sizeof editorial_post_withdrawn_fields / sizeof editorial_post_withdrawn_fields[0],
+    .fields = editorial_post_withdrawn_fields, .field_count = sizeof editorial_post_withdrawn_fields / sizeof editorial_post_withdrawn_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_NOTE_MAX};

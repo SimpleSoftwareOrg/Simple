@@ -13,7 +13,8 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md) a
 - Method: `POST`, host: `api.telegram.org`, content type: `application/json`, `to_blob = 1`.
 - Path template (via `lib/fmt/cred`): `"/bot" + CRED_SECRET("TELEGRAM_BOT_TOKEN") + "/getUpdates"`.
   The bot token is named as a secret and never stored in any event or state slot.
-- JSON body: `{"offset":<N>,"limit":<L>,"timeout":<T>,"allowed_updates":["message","channel_post"]}`.
+- JSON body (wrapped as one `cred` literal template so `lib/drv/https` fills it cleanly):
+  `{"offset":<N>,"limit":<L>,"timeout":<T>,"allowed_updates":["message","channel_post"]}`.
 
 ## Polling and offset rules
 
@@ -39,6 +40,14 @@ message text. This module therefore emits `sources.text_span` for each accepted 
 - `text_hash`, `text_bytes`: SHA-256 and byte length of the decoded UTF-8 text (matching `sources.message_ready`).
 
 A later driver task is needed to slice and store each decoded message text as its own removable blob by `text_hash`.
+
+## Recipient blob reference
+
+For each accepted message, `telegram_in` also emits `sources.recipient_blob` (104 B) containing `thread_key_hash`,
+`recipient_mark_hash`, `blob_hash = SHA-256(<canonical decimal chat_id>)`, `blob_bytes` (1..20), and `channel = 1`.
+No raw chat id byte enters any event; the local buffer used to hash the decimal string is wiped immediately.
+Because pure modules cannot write blobs and `io.blob_part` payloads enter the raw event file, the application's ingest
+edge must store the canonical decimal `chat_id` blob in the blob store under that SHA-256 before a reply can be sent.
 
 ## Identity and hashing
 
@@ -72,7 +81,7 @@ plus payload rounded up to 8 bytes (for `{"ok":true,"result":[]}`):
 - `telegram_in_in_flight` — whether one call is currently in flight.
 - `telegram_in_poll_settings` — effective `period_s`, `timeout_s`, `limit`, and `channel`.
 
-## Assumed, to check against the live service
+## Service checks
 
 - `getUpdates` accepts JSON `POST` bodies with `offset`, `limit`, `timeout`, and `allowed_updates`.
 - `api.telegram.org` accepts `limit` up to `64` (Telegram allows `1..100`; Simple caps `EV_MAX_MOST = 64`).

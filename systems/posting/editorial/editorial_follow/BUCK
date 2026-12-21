@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "editorial_follow",
+    srcs = [],
+    headers = ["editorial_follow.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "editorial_follow_test",
+    srcs = ["tests/editorial_follow_test.c"],
+    deps = [":editorial_follow"],
+)

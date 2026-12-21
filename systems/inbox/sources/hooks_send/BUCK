@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hooks_send",
+    srcs = glob(["src/*.c"]),
+    headers = ["hooks_send.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/hooks_send_bench.c"],
+    headers = ["tests/hooks_send_bench.h"],
+    exported_deps = [
+        ":hooks_send",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "hooks_send_test",
+    srcs = ["tests/hooks_send_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "hooks_send_parse_fuzz",
+    srcs = ["tests/hooks_send_parse_fuzz.c"],
+    deps = [":bench"],
+)

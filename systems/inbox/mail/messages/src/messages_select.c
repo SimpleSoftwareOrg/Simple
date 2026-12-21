@@ -229,6 +229,13 @@ bool mail_messages_window_closes_utc(const mail_messages_book *book,
     return true;
 }
 
+uint32_t mail_messages_thread_person(const mail_messages_book *book,
+                                     const uint8_t thread_id[MAIL_ID_BYTES]) {
+    const mail_thread_slot *slot = mail_messages_find_thread(book, thread_id);
+    if (slot == NULL) return 0U;
+    return slot->person_id;
+}
+
 static bool removal_eligible(const mail_removal_item *item, const mail_removal_item *after,
                              const mail_removal_item *best, bool has_best) {
     if (item->reason == MAIL_REMOVE_NONE) return false;

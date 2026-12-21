@@ -48,7 +48,7 @@ static void store_item_id(list_item *item, const jpull_tok_t *tok) {
         item->bad_field = 1;
         return;
     }
-    item->id_bytes = instagram_to_u8(tok->text.len);
+    item->id_bytes = posting_media_to_u8(tok->text.len);
     memcpy(item->remote_id, tok->text.ptr, tok->text.len);
     item->has_id = 1;
 }
@@ -56,7 +56,7 @@ static void store_item_id(list_item *item, const jpull_tok_t *tok) {
 static void store_item_link(list_item *item, const jpull_tok_t *tok) {
     if (tok->overlong || tok->text.len > INSTAGRAM_PERMALINK_MAX) return;
     if (!core_str_starts_with(tok->text, core_str_from_cstr("https://"))) return;
-    item->permalink_bytes = instagram_to_u16(tok->text.len);
+    item->permalink_bytes = posting_media_to_u16(tok->text.len);
     memcpy(item->permalink, tok->text.ptr, tok->text.len);
 }
 

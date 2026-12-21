@@ -18,6 +18,18 @@ static bool inbox_view_thread_has_draft(const mail_replies_book *replies,
     return false;
 }
 
+static uint8_t inbox_view_thread_reply_tag(const mail_replies_book *replies,
+                                           const uint8_t thread_id[MAIL_ID_BYTES]) {
+    uint8_t tag = 0U;
+    for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
+        const mail_reply_slot *slot = &replies->replies[index];
+        if (slot->swept != 0U || memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) != 0) continue;
+        if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return 1U;
+        if (slot->state == MAIL_REPLY_STATE_APPROVED) tag = 2U;
+    }
+    return tag;
+}
+
 static void inbox_view_fill_wait_item(const inbox_view_ctx *ctx, const mail_thread_slot *thread,
                                       const inbox_view_wait_span *span, inbox_view_wait_item *item) {
     const mail_reply_thread_slot *reply_thread = mail_replies_find_thread(ctx->replies, thread->thread_id);
@@ -33,6 +45,8 @@ static void inbox_view_fill_wait_item(const inbox_view_ctx *ctx, const mail_thre
         item->has_close = 1U;
     }
     item->approval = inbox_view_thread_has_draft(ctx->replies, thread->thread_id) ? 1U : 0U;
+    item->reply_tag = inbox_view_thread_reply_tag(ctx->replies, thread->thread_id);
+    item->linked = thread->person_id != 0U ? 1U : 0U;
 }
 
 static bool inbox_view_consider_wait(const inbox_view_ctx *ctx, const mail_thread_slot *thread,
@@ -77,7 +91,12 @@ static void inbox_view_put_wait_row(inbox_view_writer *writer, const inbox_view_
     if (item->has_close != 0U) inbox_view_put_i64(writer, item->closes_utc);
     else inbox_view_put_cstr(writer, "none");
     inbox_view_put_cstr(writer, " | approval=");
-    inbox_view_put_cstr(writer, item->approval != 0U ? "yes\n" : "no\n");
+    inbox_view_put_cstr(writer, item->approval != 0U ? "yes" : "no");
+    inbox_view_put_cstr(writer, " | linked=");
+    inbox_view_put_cstr(writer, item->linked != 0U ? "yes" : "no");
+    if (item->reply_tag == 1U) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
+    else if (item->reply_tag == 2U) inbox_view_put_cstr(writer, " | status=not supported");
+    inbox_view_put_cstr(writer, "\n");
 }
 
 static void inbox_view_advance_wait(inbox_view_wait_cursor *cursor, const inbox_view_wait_item *item) {

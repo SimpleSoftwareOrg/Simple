@@ -21,7 +21,8 @@ enum {
     POSTING_CONTENT_IMAGES_MAX = EDITORIAL_IMAGES_MAX,
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
-    POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX
+    POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
+    POSTING_CONTENT_ROLES_CAP = 128
 };
 
 typedef struct posting_content_route_id {
@@ -140,6 +141,13 @@ typedef struct posting_content_event {
     calendar_image_row images[CALENDAR_IMAGES_MAX];
 } posting_content_event;
 
+typedef struct posting_content_role {
+    uint32_t person;
+    uint8_t role;
+    uint8_t used;
+    uint8_t reserved[2];
+} posting_content_role;
+
 typedef struct posting_content_state {
     posting_content_post posts[POSTING_CONTENT_POSTS_CAP];
     posting_content_pub pubs[POSTING_CONTENT_PUBS_CAP];
@@ -148,6 +156,8 @@ typedef struct posting_content_state {
     posting_content_route_entry routes[POSTING_CONTENT_ROUTES_CAP];
     posting_content_route_ids channel_route_ids[POSTING_CONTENT_CHANNELS_CAP];
     posting_content_route_ids route_slot_ids[POSTING_CONTENT_ROUTES_CAP];
+    uint8_t route_story[POSTING_CONTENT_ROUTES_CAP];
+    uint8_t channel_story[POSTING_CONTENT_CHANNELS_CAP];
     editorial_rule_zone_set zone;
     uint64_t next_order;
     uint32_t posts_dropped;
@@ -159,6 +169,7 @@ typedef struct posting_content_state {
     uint8_t has_zone;
     uint8_t reserved[4];
     char image_base[POSTING_CONTENT_IMAGE_BASE_MAX];
+    posting_content_role roles[POSTING_CONTENT_ROLES_CAP];
 } posting_content_state;
 
 typedef struct posting_content_image {
@@ -187,7 +198,8 @@ typedef struct posting_content_view {
     uint8_t has_event;
     uint8_t has_event_time;
     uint8_t has_offsets;
-    uint8_t reserved[3];
+    uint8_t story;
+    uint8_t reserved[2];
     core_str_t text;
     core_str_t remote_id;
     core_str_t event_title;
@@ -270,8 +282,12 @@ bool posting_content_channel_of(const posting_content_state *state, uint8_t chan
                                 posting_content_channel *out);
 bool posting_content_route_ids_of(const posting_content_state *state, uint8_t channel,
                                   posting_content_route_ids *out);
+uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel);
+uint8_t posting_content_post_story_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                      uint8_t channel);
 bool posting_content_shape(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                            const posting_content_shape_req *req, posting_content_shape_out *out);
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
+uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif
