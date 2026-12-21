@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 81, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
+enum { OWN_ENTRIES = 84, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 82, REC_RANGE_ROWS = 14 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -95,6 +95,9 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 0, 0, {11, 5}, {0, 0}, {0, 0}, {0, 0}},
     {224, 65280, 0, {62, 2}, {0, 0}, {40, 2}, {0, 0}},
     {104, 65400, 0, {38, 2}, {0, 0}, {30, 2}, {0, 0}},
+    {88, 0, 0, {83, 5}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 0, 0, {9, 3}, {0, 0}, {0, 0}, {0, 0}},
+    {40, 6144, 48, {34, 6}, {32, 2}, {0, 0}, {5, 3}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -125,12 +128,17 @@ static const range_row ranges[RANGE_ROWS] = {
     {36, 16, 4, 1, 16384},      {36, 20, 4, 1, 16384},      {36, 56, 1, 0, 1},
     {73, 40, 4, 1, 4294967295}, {73, 44, 1, 0, 1},
     {74, 48, 4, 1, 4294967295},
+    {81, 80, 1, 1, 2}, {81, 81, 1, 0, 100}, {82, 8, 1, 1, 7},
+    {83, 32, 2, 1, 128},
 };
 
 static const range_row rec_ranges[REC_RANGE_ROWS] = {
     {13, 32, 1, 1, 10}, {21, 0, 1, 1, 2}, {40, 32, 2, 0, 2048}, {40, 34, 1, 1, 10},
     {55, 32, 4, 1, 16777216},
     {64, 32, 4, 1, 16777216}, {67, 44, 1, 1, 9}, {68, 32, 4, 1, 16777216},
+    {83, 2, 1, 1, 2}, {83, 3, 1, 0, 100},
+    {83, 8, 2, 0, 1279}, {83, 10, 2, 0, 799},
+    {83, 12, 2, 1, 1280}, {83, 14, 2, 1, 800},
 };
 
 static const range_row extra_ranges[] = {
@@ -337,6 +345,59 @@ static bool multi_part_entry(uint8_t entry) {
            entry == 79 || entry == 80;
 }
 
+static bool work_screen_fuzz_zero(uint32_t offset, uint32_t bytes) {
+    for (uint32_t index = 0u; index < bytes; index++) {
+        if (buffer[offset + index] != 0u) return false;
+    }
+    return true;
+}
+
+static bool work_screen_fuzz_hash_ok(const work_screen_check *record) {
+    if (record->kind != WORK_SCREEN_KIND_HASH) return true;
+    if (record->tol_pct != 0u) return false;
+    return record->delta == 0u;
+}
+
+static bool work_screen_fuzz_rect_ok(const work_screen_check *record) {
+    if (record->width == 0u || record->height == 0u) return false;
+    if ((uint32_t)record->left + record->width > 1280u) return false;
+    return (uint32_t)record->top + record->height <= 800u;
+}
+
+static bool work_screen_fuzz_record_ok(uint32_t offset) {
+    work_screen_check record;
+    memcpy(&record, buffer + offset, sizeof record);
+    if (record.kind < WORK_SCREEN_KIND_HASH || record.kind > WORK_SCREEN_KIND_CROP) return false;
+    if (record.tol_pct > 100u) return false;
+    if (!work_screen_fuzz_hash_ok(&record)) return false;
+    if (!work_screen_fuzz_zero(offset + 5u, 3u)) return false;
+    return work_screen_fuzz_rect_ok(&record);
+}
+
+static bool work_screen_fuzz_order_ok(uint32_t previous_offset, uint32_t current_offset) {
+    work_screen_check previous;
+    work_screen_check current;
+    memcpy(&previous, buffer + previous_offset, sizeof previous);
+    memcpy(&current, buffer + current_offset, sizeof current);
+    if (previous.step_index != current.step_index) return previous.step_index < current.step_index;
+    return previous.kind < current.kind;
+}
+
+static bool work_screen_fuzz_model(uint32_t length) {
+    uint64_t count;
+    if (length < WORK_SCREEN_CHECKS_LOADED_BYTES) return false;
+    count = load_le(buffer, 32u, 2u);
+    if (count < 1u || count > WORK_SCREEN_CHECKS_MAX) return false;
+    if (length != WORK_SCREEN_CHECKS_LOADED_BYTES + (uint32_t)count * WORK_SCREEN_CHECK_BYTES) return false;
+    if (!work_screen_fuzz_zero(34u, 6u)) return false;
+    for (uint32_t index = 0u; index < count; index++) {
+        uint32_t offset = WORK_SCREEN_CHECKS_LOADED_BYTES + index * WORK_SCREEN_CHECK_BYTES;
+        if (!work_screen_fuzz_record_ok(offset)) return false;
+        if (index > 0u && !work_screen_fuzz_order_ok(offset - WORK_SCREEN_CHECK_BYTES, offset)) return false;
+    }
+    return true;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
@@ -358,5 +419,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     } else {
         require((uint32_t)evcat_values(work_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
     }
+    if (entry == 83u) require(work_screen_checks_valid(buffer, length) == work_screen_fuzz_model(length));
     return 0;
 }
