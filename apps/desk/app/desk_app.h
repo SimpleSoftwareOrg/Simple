@@ -10,6 +10,7 @@
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/clock/drvclock.h"
 #include "lib/drv/consolelock/consolelock.h"
+#include "lib/drv/framecheck/framecheck.h"
 #include "lib/drv/guestmon/guestmon.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
@@ -50,9 +51,9 @@ enum {
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
-    DESK_APP_LOOP_DRIVERS = 3,
-    DESK_APP_LOOP_BINDINGS = 6,
-    DESK_APP_LOOP_BINDINGS_MOST = 8
+    DESK_APP_LOOP_DRIVERS = 4,
+    DESK_APP_LOOP_BINDINGS = 7,
+    DESK_APP_LOOP_BINDINGS_MOST = 9
 };
 
 typedef enum desk_app_rc {
@@ -216,6 +217,7 @@ typedef struct desk_app {
     blobs blobs_drv;
     https https_drv;
     https_kinds https_row;
+    framecheck framecheck_drv;
     secrets secret_store;
     guestmon guestmon_drv;
     consolelock consolelock_drv;

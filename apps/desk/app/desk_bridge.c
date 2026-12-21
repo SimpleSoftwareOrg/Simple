@@ -40,6 +40,7 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_RETENTION_SET,
     WORK_SITE_REST_SET,
     WORK_SITE_HOURS_SET,
+    WORK_FRAMECHECK_WANTED,
     WORK_RUN_WANTED,
     WORK_TYPED_CONTENT,
     WORK_PREVIEW_FIELDS,

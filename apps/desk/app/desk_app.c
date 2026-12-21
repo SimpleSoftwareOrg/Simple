@@ -2,6 +2,7 @@
 
 #include "apps/desk/app/desk_app.h"
 #include "lib/fmt/url/url.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/desk/system/desk_system.h"
 
@@ -55,6 +56,7 @@ static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
     {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
     {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
     {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = 2u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = 3u},
 };
 
 uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
@@ -196,6 +198,18 @@ static void desk_app_lookup_selectors(desk_app *app) {
     app->sel_content_bind = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.content_bind");
 }
 
+static void desk_app_mark_framecheck_kinds(desk_app *app) {
+    for (uint32_t index = 0u; index < DESK_APP_PLAN_KINDS; index++) {
+        evplan_kind *row = &app->memory->kinds[index];
+        if (row->entry == &framecheck_wanted_entry) {
+            row->flags |= EVPLAN_INPUT;
+            row->flags |= EVPLAN_OUTLET;
+        } else if (row->entry == &framecheck_done_entry) {
+            row->flags |= EVPLAN_INPUT;
+        }
+    }
+}
+
 static evhost_rc desk_app_open_host(desk_app *app) {
     evhost_config host_cfg;
     if (!desk_system_bind(&app->memory->sys_binding, DESK_APP_SYSTEM + 1u)) return EVHOST_ARG;
@@ -231,6 +245,7 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
         secrets_forget(&app->secret_store);
         return DESK_APP_E_HOST;
     }
+    desk_app_mark_framecheck_kinds(app);
     if (!desk_media_clear(app)) {
         evhost_close(&app->host);
         secrets_forget(&app->secret_store);

@@ -121,6 +121,19 @@ c_test(
     deps = _TEST_DEPS,
 )
 
+c_embed(
+    name = "desk_root_fixture_rgb_1x1",
+    src = "tests/fixtures/rgb_1x1.png",
+    symbol = "desk_root_fixture_rgb_1x1",
+    max_bytes = 65536,
+)
+
+c_test(
+    name = "desk_root_framecheck_test",
+    srcs = ["tests/desk_root_framecheck_test.c"],
+    deps = _TEST_DEPS + [":desk_root_fixture_rgb_1x1", "//lib/drv/framecheck:framecheck"],
+)
+
 c_test(
     name = "desk_root_keys_test",
     srcs = ["tests/desk_root_keys_test.c"],
