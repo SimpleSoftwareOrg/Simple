@@ -43,6 +43,7 @@ static bool add_origin(root_args *args, core_str_t value) {
 
 static bool media_option(root_args *args, core_str_t option, core_str_t value) {
     if (same(option, "--media-port") && args->media_port == 0) return port_of(value, &args->media_port);
+    if (same(option, "--hooks-port") && args->hooks_port == 0) return port_of(value, &args->hooks_port);
     if (!same(option, "--media-origin") || args->media_origin.ptr != NULL) return false;
     args->media_origin = value;
     return true;
@@ -51,6 +52,11 @@ static bool media_option(root_args *args, core_str_t option, core_str_t value) {
 static bool media_whole(const root_args *args) {
     if (args->media_port == 0) return args->media_origin.ptr == NULL;
     return args->media_origin.ptr != NULL && args->media_port != args->port;
+}
+
+static bool hooks_whole(const root_args *args) {
+    if (args->hooks_port == 0) return true;
+    return args->hooks_port != args->port && args->hooks_port != args->media_port;
 }
 
 static bool take_option(root_args *args, core_str_t option, core_str_t value) {
@@ -68,6 +74,11 @@ static bool take_option(root_args *args, core_str_t option, core_str_t value) {
     return media_option(args, option, value);
 }
 
+static bool arguments_whole(const root_args *args) {
+    if (args->dir == NULL || args->port == 0) return false;
+    return media_whole(args) && hooks_whole(args);
+}
+
 static bool take_all(root_args *args, const root_words *words) {
     for (int32_t index = 2; index < words->count; index += 2) {
         core_str_t option;
@@ -76,7 +87,7 @@ static bool take_all(root_args *args, const root_words *words) {
         if (option.len == 0 || option.ptr[0] != '-') return false;
         if (!take_option(args, option, word_of(words->words[index + 1]))) return false;
     }
-    return args->dir != NULL && args->port != 0 && media_whole(args);
+    return arguments_whole(args);
 }
 
 bool root_args_parse(const root_words *words, root_args *args) {

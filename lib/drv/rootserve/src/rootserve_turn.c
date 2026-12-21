@@ -119,6 +119,7 @@ static int32_t listen_now(const root_crew *crew) {
 int32_t root_serve_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
     if (code == ROOT_GOING) root_media_listen(crew);
+    if (code == ROOT_GOING) root_hooks_listen(crew);
     while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }
@@ -147,9 +148,11 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     evhost_close(&memory->host);
     if (memory->listening) (void)plis_close(world->listener);
     if (memory->media.listening) (void)plis_close(world->media_listener);
+    if (memory->hooks.listening) (void)plis_close(world->hooks_listener);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->listening = false;
     memory->media.listening = false;
+    memory->hooks.listening = false;
     memory->locked = false;
     return code;
 }

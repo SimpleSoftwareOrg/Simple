@@ -19,7 +19,8 @@ typedef enum {
     ROOT_DRIVER_CLOCK,
     ROOT_DRIVER_DROP,
     ROOT_DRIVER_MEDIA,
-    ROOT_DRIVER_EXPORTS
+    ROOT_DRIVER_EXPORTS,
+    ROOT_DRIVER_HOOKS
 } root_driver;
 
 typedef bool (*root_driver_start_fn)(const struct root_crew *crew);

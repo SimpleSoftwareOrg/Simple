@@ -3,6 +3,8 @@
 #include <stdint.h>
 
 #include "lib/drv/root/src/root_internal.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 
 static const root_driver_spec *driver_by_id(const root_memory *memory, uint8_t driver_id) {
     uint8_t count = 0;
@@ -13,15 +15,68 @@ static const root_driver_spec *driver_by_id(const root_memory *memory, uint8_t d
     return NULL;
 }
 
-static bool wire_one(const root_memory *memory, root_wiring *wiring, const ev_application *application,
+static uint16_t hook_input_kind(const ev_system *system, const ev_entry *entry) {
+    for (uint16_t index = 0; index < system->input_count; index++) {
+        if (system->inputs[index].entry == entry) return system->inputs[index].kind;
+    }
+    return EVHOST_NONE;
+}
+
+static bool hook_store_keep(root_wiring *wiring, uint16_t system, uint16_t stored_kind) {
+    for (uint16_t index = 0; index < wiring->store_count; index++) {
+        const blobs_kinds *row = &wiring->stores[index];
+        if (row->system == system && row->stored_kind == stored_kind) return true;
+    }
+    if (wiring->store_count >= BLOBS_KINDS) return false;
+    wiring->stores[wiring->store_count] =
+        (blobs_kinds){.system = system, .stored_kind = stored_kind, .stored_only = true};
+    wiring->store_count++;
+    return true;
+}
+
+static bool hook_bind_meta(root_memory *memory, root_wiring *wiring, const ev_system *system,
+                           const root_binding *binding) {
+    uint16_t stored;
+    if (system == NULL || memory->hooks.bound) return false;
+    if (root_entry_of(system, binding->kind) != &hooks_received_entry) return false;
+    stored = hook_input_kind(system, &io_blob_stored_entry);
+    if (stored == EVHOST_NONE || !hook_store_keep(wiring, binding->system, stored)) return false;
+    memory->hooks.system = binding->system;
+    memory->hooks.received_kind = binding->kind;
+    memory->hooks.blob_kind = stored;
+    memory->hooks.bound = true;
+    return true;
+}
+
+static bool hooks_requested(const root_config *config) {
+    if (config->bindings == NULL) return false;
+    for (uint16_t index = 0; index < config->binding_count; index++) {
+        if (config->bindings[index].driver == ROOT_DRIVER_HOOKS) return true;
+    }
+    return false;
+}
+
+static bool hook_binding_ok(root_memory *memory, const ev_system *system, const root_binding *binding,
+                            const root_driver_spec *spec) {
+    if (binding->driver != ROOT_DRIVER_HOOKS || spec->wire != root_wire_hooks) return true;
+    return hook_bind_meta(memory, &memory->wiring, system, binding);
+}
+
+static bool wire_one(root_memory *memory, root_wiring *wiring, const ev_application *application,
                      const root_binding *binding) {
-    const root_driver_spec *spec = binding->driver == 0 ? NULL : driver_by_id(memory, binding->driver);
-    root_wish wish = {.system = binding->system, .kind = binding->kind, .reply = binding->reply,
-                      .slot = spec == NULL ? 0 : spec->slot, .settle = binding->settle};
+    const root_driver_spec *spec;
+    const ev_system *system;
+    root_wish wish;
     if (binding->system >= application->system_count || binding->system >= EV_MAX_SYSTEMS) return false;
-    if (application->systems[binding->system] == NULL || spec == NULL || spec->wire == NULL) return false;
+    system = application->systems[binding->system];
+    if (system == NULL) return false;
+    spec = driver_by_id(memory, binding->driver);
+    if (spec == NULL || spec->wire == NULL) return false;
     if (binding->settle != NULL && !spec->takes_settle) return false;
-    return spec->wire(wiring, application->systems[binding->system], &wish);
+    if (!hook_binding_ok(memory, system, binding, spec)) return false;
+    wish = (root_wish){.system = binding->system, .kind = binding->kind, .reply = binding->reply,
+                       .slot = spec->slot, .settle = binding->settle};
+    return spec->wire(wiring, system, &wish);
 }
 
 static int32_t binding_misfit(const root_crew *crew, uint16_t system, uint16_t kind) {
@@ -42,25 +97,36 @@ static int32_t config_invalid(const root_crew *crew) {
     return ROOT_EXIT_FAILED;
 }
 
+static int32_t wire_bindings(root_job *job, const ev_application *application) {
+    root_crew crew = root_crew_of(job);
+    for (uint16_t index = 0; index < job->config->binding_count; index++) {
+        const root_binding *binding = &job->config->bindings[index];
+        if (!wire_one(job->memory, &job->memory->wiring, application, binding)) {
+            return binding_misfit(&crew, binding->system, binding->kind);
+        }
+    }
+    return ROOT_GOING;
+}
+
 int32_t root_wire(root_job *job) {
     const ev_application *application = job->config->host->application;
     const ev_system *front = application->systems[job->config->front];
     root_crew crew = root_crew_of(job);
     uint16_t system = 0;
     uint16_t kind = 0;
+    int32_t code;
     if (!root_drivers_sound(job->config->drivers, job->config->driver_count)) return config_invalid(&crew);
     job->memory->drivers = job->config->drivers;
     job->memory->driver_count = job->config->driver_count;
+    job->memory->hooks.planned = hooks_requested(job->config);
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
     }
-    for (uint16_t index = 0; index < job->config->binding_count; index++) {
-        const root_binding *binding = &job->config->bindings[index];
-        if (!wire_one(job->memory, &job->memory->wiring, application, binding))
-            return binding_misfit(&crew, binding->system, binding->kind);
+    code = wire_bindings(job, application);
+    if (code == ROOT_GOING && root_clock_misfit(&job->memory->wiring, &system, &kind)) {
+        return binding_misfit(&crew, system, kind);
     }
-    if (root_clock_misfit(&job->memory->wiring, &system, &kind)) return binding_misfit(&crew, system, kind);
-    return ROOT_GOING;
+    return code;
 }
 
 int32_t root_outlets_bound(root_job *job) {

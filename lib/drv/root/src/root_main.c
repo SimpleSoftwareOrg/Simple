@@ -23,6 +23,7 @@ typedef struct root_production {
     posix_clock_t clock;
     plis_t listener;
     plis_t media_listener;
+    plis_t hooks_listener;
     root_flock lock;
     root_httpsx transport;
 } root_production;
@@ -89,7 +90,8 @@ static bool stopping(void *context) {
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
     if (!posix_clock_init_real(&self->clock)) return false;
-    if (!plis_init_real(&self->listener) || !plis_init_real(&self->media_listener)) return false;
+    if (!plis_init_real(&self->listener) || !plis_init_real(&self->media_listener) ||
+        !plis_init_real(&self->hooks_listener)) return false;
     world->context = self;
     world->open = open_place;
     world->say = say_line;
@@ -100,6 +102,7 @@ static bool production_init(root_production *self) {
     world->lock = root_flock_port(&self->lock);
     world->listener = &self->listener;
     world->media_listener = &self->media_listener;
+    world->hooks_listener = &self->hooks_listener;
     if (!root_httpsx_init(&self->transport, &pnet_sys_libc, world->mono, world->wall)) return false;
     world->transport = root_httpsx_transport(&self->transport);
     return true;

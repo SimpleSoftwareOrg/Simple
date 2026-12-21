@@ -196,6 +196,11 @@ bool fx_write_credentials(const char *text) {
     return files.ops->replace(files.ctx, name, text, strlen(text), 0600) == PORTS_KFS_OK;
 }
 
+void fx_set_application(const ev_application *application) {
+    fx_serving = application;
+    hosting.application = application;
+}
+
 int32_t fx_run_words(const char *const *words, int32_t count) {
     int kept = count < WORDS_MOST ? count : WORDS_MOST;
     root_words given = {.count = kept, .words = word_list};

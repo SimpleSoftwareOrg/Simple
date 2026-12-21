@@ -101,6 +101,11 @@ static drv media_port(const root_crew *crew) {
     return idle_unless(memory->media.server.config.host != NULL, mserve_driver(&memory->media.server));
 }
 
+static drv hooks_port(const root_crew *crew) {
+    root_memory *memory = crew->memory;
+    return idle_unless(memory->hooks.server.config.host != NULL, hookserve_driver(&memory->hooks.server));
+}
+
 static drv exports_port(const root_crew *crew) {
     root_memory *memory = crew->memory;
     return idle_unless(root_exports_bound(&memory->wiring), exports_driver(&memory->media.maker));
@@ -130,6 +135,8 @@ static const drv_inlet *exports_inlet(const root_memory *memory) {
     return &memory->media.maker.inlet;
 }
 
+enum { HOOK_DRIVER_SLOTS = 9, HOOK_DRIVER_SLOT = ROOT_SLOT_SOCKET, HOOK_SOCKET_SLOT = ROOT_SLOT_SOCKET + 1 };
+
 static const root_driver_spec DEFAULT_DRIVERS[ROOT_SLOTS] = {
     {.driver_id = ROOT_DRIVER_BLOBS, .slot = ROOT_SLOT_BLOBS, .start = init_stores, .port = blobs_port,
      .wire = root_wire_store, .inlet = blobs_inlet, .failure = "cannot start: the blob driver did not initialise"},
@@ -147,6 +154,25 @@ static const root_driver_spec DEFAULT_DRIVERS[ROOT_SLOTS] = {
     {.driver_id = ROOT_DRIVER_DROP, .slot = ROOT_SLOT_DROP, .port = drop_port, .wire = root_wire_drop},
 };
 
+static const root_driver_spec HOOK_DRIVERS[HOOK_DRIVER_SLOTS] = {
+    {.driver_id = ROOT_DRIVER_BLOBS, .slot = ROOT_SLOT_BLOBS, .start = init_stores, .port = blobs_port,
+     .wire = root_wire_store, .inlet = blobs_inlet, .failure = "cannot start: the blob driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_HTTPS, .slot = ROOT_SLOT_HTTPS, .takes_settle = true, .start = init_calls, .port = https_port,
+     .wire = root_wire_call, .inlet = https_inlet, .failure = "cannot start: the HTTPS driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_SOCKET, .slot = HOOK_SOCKET_SLOT, .start = init_sockets, .port = socket_port,
+     .wire = root_wire_socket, .inlet = socket_inlet, .failure = "cannot start: the socket driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_MEDIA, .slot = ROOT_SLOT_MEDIA, .start = root_media_init, .port = media_port,
+     .wire = root_wire_media, .failure = "cannot start: the media driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_EXPORTS, .slot = ROOT_SLOT_EXPORTS, .start = root_exports_init, .port = exports_port,
+     .wire = root_wire_exports, .inlet = exports_inlet, .failure = "cannot start: the export driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_HOOKS, .slot = HOOK_DRIVER_SLOT, .start = root_hooks_init, .port = hooks_port,
+     .wire = root_wire_hooks, .failure = "cannot start: the hooks driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_CLOCK, .slot = ROOT_SLOT_CLOCK, .start = init_clock, .port = clock_port,
+     .wire = root_wire_clock, .inlet = clock_inlet, .failure = "cannot start: the clock driver did not initialise"},
+    {.driver_id = ROOT_DRIVER_CONSOLE, .slot = ROOT_SLOT_CONSOLE, .port = console_port, .wire = root_wire_console},
+    {.driver_id = ROOT_DRIVER_DROP, .slot = ROOT_SLOT_DROP, .port = drop_port, .wire = root_wire_drop},
+};
+
 const root_driver_spec *root_default_drivers(uint8_t *count) {
     *count = ROOT_SLOTS;
     return DEFAULT_DRIVERS;
@@ -156,6 +182,10 @@ const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *
     if (memory->driver_count > 0 && memory->drivers != NULL) {
         *count = memory->driver_count;
         return memory->drivers;
+    }
+    if (memory->hooks.planned || memory->args.hooks_port != 0) {
+        *count = HOOK_DRIVER_SLOTS;
+        return HOOK_DRIVERS;
     }
     return root_default_drivers(count);
 }
@@ -168,6 +198,7 @@ static bool driver_seen(const root_driver_spec *drivers, uint8_t count, uint8_t 
 }
 
 static uint8_t builtin_id_of_wire(root_driver_wire_fn wire) {
+    if (wire == root_wire_hooks) return ROOT_DRIVER_HOOKS;
     for (uint8_t index = 0; index < ROOT_SLOTS; index++) {
         if (DEFAULT_DRIVERS[index].wire == wire) return DEFAULT_DRIVERS[index].driver_id;
     }
