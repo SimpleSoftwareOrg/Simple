@@ -1,6 +1,8 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/consolelock/catalog/consolelock_catalog.h"
+#include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 
 static const ev_entry *const guest_entries[] = {
     &guest_input_click_wanted_entry,
@@ -45,10 +47,25 @@ static const ev_entry *const guest_entries[] = {
     &guest_input_blob_type_wanted_entry,
     &guest_input_blob_key_entry,
     &guest_driver_blob_key_entry,
+    &guestmon_pointer_move_entry,
+    &guestmon_button_entry,
+    &guestmon_key_entry,
+    &guestmon_screendump_entry,
+    &guestmon_done_entry,
+    &guestmon_shot_done_entry,
+    &guestmon_failed_entry,
+    &guestmon_up_entry,
+    &guestmon_down_entry,
+    &guestmon_vm_event_entry,
+    &consolelock_probe_entry,
+    &consolelock_locked_entry,
+    &consolelock_unlocked_entry,
 };
 
 static const ev_catalog *const guest_libraries[] = {
     &clock_library,
+    &guestmon_library,
+    &consolelock_library,
 };
 
 const ev_catalog guest_catalog = {

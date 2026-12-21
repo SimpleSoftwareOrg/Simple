@@ -3,13 +3,15 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/consolelock/catalog/consolelock_catalog.h"
+#include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 42);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -196,7 +198,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
     CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
     CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
-    CHECK_EQ_U64(test, GUEST_ENTRIES, 42);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 55);
     CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
@@ -231,7 +233,7 @@ static void t_guest_move_wanted_entry_and_layout(ctest_t *test) {
 static void t_guest_life_and_clock_entries_and_ranges(ctest_t *test) {
     guest_screen_wanted drv_shot = {.step_num = 3, .short_lived = 1};
     unsigned char raw_shot[8];
-    CHECK_EQ_U64(test, guest_catalog.library_count, 1);
+    CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     CHECK_EQ_U64(test, GUEST_INPUT_DONE, 4128);
     CHECK_EQ_U64(test, GUEST_DRIVER_SCREEN_WANTED, 4129);
     CHECK_EQ_U64(test, GUEST_MONITOR_UP, 4130);
@@ -276,6 +278,37 @@ static void t_guest_blob_entries_and_layout(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_layout(&guest_input_blob_type_wanted_entry, raw_req, 48), EVCAT_NOT_ZERO);
 }
 
+static const uint16_t desk_guest_driver_kinds[13] = {
+    GUEST_GUESTMON_POINTER_MOVE, GUEST_GUESTMON_BUTTON, GUEST_GUESTMON_KEY,
+    GUEST_GUESTMON_SCREENDUMP, GUEST_GUESTMON_DONE, GUEST_GUESTMON_SHOT_DONE,
+    GUEST_GUESTMON_FAILED, GUEST_GUESTMON_UP, GUEST_GUESTMON_DOWN,
+    GUEST_GUESTMON_VM_EVENT, GUEST_CONSOLELOCK_PROBE, GUEST_CONSOLELOCK_LOCKED,
+    GUEST_CONSOLELOCK_UNLOCKED,
+};
+
+static const uint16_t desk_guest_driver_values[13] = {
+    4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150,
+};
+
+static const ev_entry *const desk_guest_driver_entries[13] = {
+    &guestmon_pointer_move_entry, &guestmon_button_entry, &guestmon_key_entry,
+    &guestmon_screendump_entry, &guestmon_done_entry, &guestmon_shot_done_entry,
+    &guestmon_failed_entry, &guestmon_up_entry, &guestmon_down_entry,
+    &guestmon_vm_event_entry, &consolelock_probe_entry, &consolelock_locked_entry,
+    &consolelock_unlocked_entry,
+};
+
+static void t_guest_catalog_binds_driver_libraries(ctest_t *test) {
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
+    CHECK_EQ_U64(test, guest_catalog.library_count, 3);
+    CHECK(test, guest_catalog.libraries[1] == &guestmon_library);
+    CHECK(test, guest_catalog.libraries[2] == &consolelock_library);
+    for (uint16_t index = 0u; index < 13u; index++) {
+        CHECK_EQ_U64(test, desk_guest_driver_kinds[index], desk_guest_driver_values[index]);
+        CHECK(test, guest_catalog.entries[42u + index] == desk_guest_driver_entries[index]);
+    }
+}
+
 CTEST_SUITE("guest_catalog",
             {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
             {"guest_catalog_pins_screen_kinds_and_limits", t_guest_catalog_pins_screen_kinds_and_limits},
@@ -288,4 +321,5 @@ CTEST_SUITE("guest_catalog",
             {"guest_driver_entries_and_ranges", t_guest_driver_entries_and_ranges},
             {"guest_move_wanted_entry_and_layout", t_guest_move_wanted_entry_and_layout},
             {"guest_life_and_clock_entries_and_ranges", t_guest_life_and_clock_entries_and_ranges},
-            {"guest_blob_entries_and_layout", t_guest_blob_entries_and_layout})
+            {"guest_blob_entries_and_layout", t_guest_blob_entries_and_layout},
+            {"guest_catalog_binds_driver_libraries", t_guest_catalog_binds_driver_libraries})

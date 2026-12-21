@@ -50,29 +50,8 @@ enum {
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
-    DESK_APP_SHIM_INBOX_BYTES = 4096,
-    DESK_APP_SHIM_INBOX_INPUTS = 32,
-    DESK_APP_SHIM_KINDS = 16,
     DESK_APP_LOOP_DRIVERS = 3,
-    DESK_APP_LOOP_BINDINGS = 6,
-    DESK_APP_GUESTMON_SCOPE = 1,
-    DESK_APP_CONSOLELOCK_SCOPE = 3
-};
-
-enum {
-    DESK_APP_SHIM_MOVE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 0,
-    DESK_APP_SHIM_BUTTON = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 1,
-    DESK_APP_SHIM_KEY = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 2,
-    DESK_APP_SHIM_SHOT = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 3,
-    DESK_APP_SHIM_DONE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 4,
-    DESK_APP_SHIM_SHOT_DONE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 5,
-    DESK_APP_SHIM_FAILED = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 6,
-    DESK_APP_SHIM_UP = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 7,
-    DESK_APP_SHIM_DOWN = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 8,
-    DESK_APP_SHIM_VM_EVENT = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 9,
-    DESK_APP_SHIM_CL_PROBE = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 0,
-    DESK_APP_SHIM_CL_LOCKED = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 1,
-    DESK_APP_SHIM_CL_UNLOCKED = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 2
+    DESK_APP_LOOP_BINDINGS = 6
 };
 
 typedef enum desk_app_rc {
@@ -166,14 +145,6 @@ typedef struct desk_app_counts {
     uint64_t media_clear_failures;
 } desk_app_counts;
 
-typedef struct desk_app_shim {
-    evhost host;
-    evplan_kind kinds[DESK_APP_SHIM_KINDS];
-    _Alignas(8) unsigned char inbox_mem[DESK_APP_SHIM_INBOX_BYTES];
-    bool ready;
-    uint8_t reserved[7];
-} desk_app_shim;
-
 typedef struct desk_app_config {
     ports_kfs_t data_files;
     core_str_t event_file_name;
@@ -244,7 +215,6 @@ typedef struct desk_app {
     blobs blobs_drv;
     https https_drv;
     secrets secret_store;
-    desk_app_shim shim;
     guestmon guestmon_drv;
     consolelock consolelock_drv;
     drv guestmon_port;
@@ -317,11 +287,6 @@ bool desk_app_is_external_input(uint16_t kind);
 bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payload, uint32_t len,
                                desk_app_queued *out_entry);
 
-bool desk_app_shim_init(desk_app_shim *shim);
-evhost *desk_app_shim_host(desk_app_shim *shim);
-bool desk_app_shim_pop(desk_app_shim *shim, evinbox_entry *out_entry);
-void desk_app_shim_clear(desk_app_shim *shim);
-
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config);
 void desk_app_stop(desk_app *app);
 desk_app_rc desk_app_turn(desk_app *app);
@@ -353,11 +318,14 @@ bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+void desk_app_push_probe(desk_app *app);
+uint64_t desk_app_key_bit(uint16_t driver_key);
 bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
+void desk_app_flush_host_queue(desk_app *app);
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space);
 void desk_app_step_clock(desk_app *app);
-void desk_app_handle_shim(desk_app *app);
+bool desk_app_handle_driver(desk_app *app, const evhost_delivery *delivery);
 void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len);
 void desk_app_clear_verifier(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 bool desk_app_init_drivers(desk_app *app);

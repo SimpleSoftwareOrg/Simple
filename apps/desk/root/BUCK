@@ -131,6 +131,21 @@ c_test(
     deps = _TEST_DEPS,
 )
 
+c_test(
+    name = "desk_root_text_log_test",
+    srcs = ["tests/desk_root_text_log_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_old_log_test",
+    srcs = ["tests/desk_root_old_log_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/rt/evlink:evlink",
+        "//lib/rt/evplan:evplan",
+    ],
+)
+
 c_fuzz(
     name = "desk_root_args_fuzz",
     srcs = ["tests/desk_root_args_fuzz.c"],

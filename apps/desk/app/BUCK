@@ -6,10 +6,10 @@ c_library(
         "desk_app.c",
         "desk_bridge.c",
         "desk_content.c",
+        "desk_driver_events.c",
         "desk_drivers.c",
         "desk_maps.c",
         "desk_media.c",
-        "desk_shim.c",
     ],
     headers = ["desk_app.h"],
     deps = [
@@ -65,6 +65,7 @@ c_test(
         ":app",
         "//lib/mod/consolelock/catalog:catalog",
         "//lib/mod/guestmon/catalog:catalog",
+        "//lib/rt/evcat:evcat",
     ],
 )
 

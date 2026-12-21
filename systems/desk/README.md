@@ -6,7 +6,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 
 ## Subsystems
 
-- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 42 entries):
+- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 55 entries):
   - `input` — pointer Bezier paths, UTF-8 typing, blob-key pacing without text in events, refused chords, caps, `guest.input_done`.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
@@ -94,9 +94,14 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
 
 - Monitor driver (out): `guest.driver_pointer_move`, `guest.driver_button`, `guest.driver_key`,
   `guest.driver_screen_wanted` (emitted only when `guest.screen` accepts a capture).
-- Monitor and blob drivers (in): `guest.input_sent`, `guest.input_failed`, `guest.screen_captured`,
+- Monitor driver library entries (in and out): `guestmon.done`, `guestmon.shot_done`, `guestmon.failed`,
+  `guestmon.up`, `guestmon.down`, `guestmon.vm_event`; requests `guestmon.pointer_move`, `guestmon.button`,
+  `guestmon.key`, `guestmon.screendump` are declared outlets.
+- Monitor and blob inputs (in): `guest.input_sent`, `guest.input_failed`, `guest.screen_captured`,
   `guest.screen_failed`, `guest.monitor_up`, `guest.monitor_down`, `guest.vm_event`.
-- Console probe (in): `guest.console_probed`, `guest.console_settings_set`, `guest.console_landmark_set`.
+- Console driver library entries: `consolelock.locked` and `consolelock.unlocked` (in and out), and
+  `consolelock.probe` (out); `guest.console_probed`, `guest.console_settings_set`, `guest.console_landmark_set`
+  remain inputs.
 - Landmark verifier (out / in): `guest.console_landmark_wanted` / `guest.console_landmark_checked`.
 - Verifier port (out / in): `work.verify_asked`, `work.preview_asked` / `work.verify_replied`
   (legacy `work.verify_answered` still folded), `work.verify_usage`.

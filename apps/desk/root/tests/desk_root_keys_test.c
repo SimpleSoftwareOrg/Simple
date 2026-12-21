@@ -207,7 +207,7 @@ static bool desk_keys_press_chord(void) {
     desk_app_mon_req tab_req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_TAB, .request_id = 11u};
     if (!desk_app_enqueue_mon(&keys_kit.app, &shift_req) || !desk_app_enqueue_mon(&keys_kit.app, &tab_req)) return false;
     for (uint32_t turn = 0u; turn < 6u; turn++) {
-        desk_app_step_drivers(&keys_kit.app, 0u, false);
+        if (desk_app_turn(&keys_kit.app) != DESK_APP_OK) return false;
         simclock_advance(&keys_kit.clock, 50u);
     }
     return keys_kit.app.mon_keys_down != 0u;
@@ -222,7 +222,9 @@ static void t_desk_keys_release_on_run_stop_before_next(ctest_t *test) {
     CHECK(test, desk_keys_press_chord());
     desk_app_queue_cancel_monitor(&keys_kit.app);
     CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &after_req));
-    for (uint32_t turn = 0u; turn < 12u; turn++) desk_app_step_drivers(&keys_kit.app, 0u, false);
+    for (uint32_t turn = 0u; turn < 12u; turn++) {
+        CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
+    }
     CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, UINT64_C(1) << 48);
     tab_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"tab\"},\"down\":false");
     shift_up = desk_keys_find_after(tab_up, "{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false");
@@ -246,36 +248,48 @@ static void t_desk_keys_release_on_lock(ctest_t *test) {
     CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
 }
 
-static void t_desk_keys_release_on_monitor_down(ctest_t *test) {
-    desk_app_mon_req next_req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_ENTER, .request_id = 20u};
-    guestmon_down down = {.reason = 1u};
-    evhost_input down_in = {.system = 0u, .kind = DESK_APP_SHIM_DOWN, .len = sizeof down, .payload = &down};
-    size_t shift_up;
-    size_t ret_down;
-    CHECK(test, desk_keys_setup_unlocked_qmp());
-    CHECK(test, desk_keys_press_chord());
-    CHECK_EQ_I64(test, evhost_push(desk_app_shim_host(&keys_kit.app.shim), &down_in), EVHOST_OK);
-    desk_app_handle_shim(&keys_kit.app);
-    CHECK(test, keys_kit.app.mon_release_pending != 0u);
-    CHECK(test, keys_kit.app.mon_keys_down != 0u);
-    CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &next_req));
-    for (uint32_t turn = 0u; turn < 12u; turn++) desk_app_step_drivers(&keys_kit.app, 0u, false);
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, UINT64_C(1) << 48);
-    shift_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false");
-    ret_down = desk_keys_find_after(shift_up, "{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":true");
+static void desk_keys_check_shift_released_before_next(ctest_t *test) {
+    size_t shift_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false");
+    size_t ret_down = desk_keys_find_after(shift_up, "{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":true");
     CHECK(test, shift_up < ret_down);
     CHECK(test, ret_down != SIZE_MAX);
 }
 
-static void t_desk_keys_release_on_driver_fail(ctest_t *test) {
-    guestmon_failed failed = {.reason = 3u};
-    evhost_input fail_in = {.system = 0u, .kind = DESK_APP_SHIM_FAILED, .len = sizeof failed, .payload = &failed};
+static void t_desk_keys_release_on_monitor_down(ctest_t *test) {
+    desk_app_mon_req next_req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_ENTER, .request_id = 20u};
+    guestmon_down down = {.reason = 1u};
+    unsigned char down_raw[sizeof down];
+    evhost_delivery down_in = {.system = 0u, .again = false,
+                               .head = {.kind = GUEST_GUESTMON_DOWN, .len = sizeof down}};
+    memcpy(down_raw, &down, sizeof down);
+    down_in.payload = down_raw;
     CHECK(test, desk_keys_setup_unlocked_qmp());
     CHECK(test, desk_keys_press_chord());
-    CHECK_EQ_I64(test, evhost_push(desk_app_shim_host(&keys_kit.app.shim), &fail_in), EVHOST_OK);
-    desk_app_handle_shim(&keys_kit.app);
+    CHECK(test, desk_app_handle_driver(&keys_kit.app, &down_in));
     CHECK(test, keys_kit.app.mon_release_pending != 0u);
-    for (uint32_t turn = 0u; turn < 10u; turn++) desk_app_step_drivers(&keys_kit.app, 0u, false);
+    CHECK(test, keys_kit.app.mon_keys_down != 0u);
+    CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &next_req));
+    for (uint32_t turn = 0u; turn < 12u; turn++) {
+        CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
+    }
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, UINT64_C(1) << 48);
+    desk_keys_check_shift_released_before_next(test);
+}
+
+static void t_desk_keys_release_on_driver_fail(ctest_t *test) {
+    guestmon_failed failed = {.reason = 3u};
+    unsigned char fail_raw[sizeof failed];
+    evhost_delivery fail_in = {.system = 0u, .again = false,
+                               .head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
+    memcpy(fail_raw, &failed, sizeof failed);
+    fail_in.payload = fail_raw;
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_press_chord());
+    CHECK(test, desk_app_handle_driver(&keys_kit.app, &fail_in));
+    CHECK(test, keys_kit.app.mon_release_pending != 0u);
+    for (uint32_t turn = 0u; turn < 10u; turn++) {
+        CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
+    }
     CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
 }
 
