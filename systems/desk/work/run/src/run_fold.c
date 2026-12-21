@@ -2,70 +2,14 @@
 
 #include "systems/desk/work/run/src/run_glue.h"
 
-bool run_step_kind_ok(uint8_t kind) {
-    return kind >= WORK_STEP_MOVE && kind <= WORK_STEP_MAX;
-}
 
-static bool run_step_valid(const run_step *step) {
-    if (!run_step_kind_ok(step->kind)) return false;
-    if (step->question_code > WORK_QID_MAX) return false;
-    if (step->reserved[0] != 0 || step->reserved[1] != 0 || step->reserved[2] != 0) return false;
-    return true;
-}
 
-bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes) {
-    uint32_t expected;
-    if (header == NULL || header->step_count == 0 || header->step_count > WORK_STEPS_MAX) return false;
-    if (header->gate_step >= header->step_count) return false;
-    expected = (uint32_t)header->step_count * WORK_STEP_BYTES;
-    return tail_bytes == expected;
-}
 
-bool run_steps_array_ok(const run_step *steps, uint16_t count) {
-    uint16_t index;
-    if (steps == NULL || count == 0 || count > WORK_STEPS_MAX) return false;
-    for (index = 0; index < count; index++) {
-        if (!run_step_valid(&steps[index])) return false;
-    }
-    return true;
-}
 
-bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count) {
-    uint16_t index;
-    run_step step;
-    if (tail == NULL || tail_bytes != (uint32_t)count * WORK_STEP_BYTES) return false;
-    for (index = 0; index < count; index++) {
-        memcpy(&step, tail + (uint32_t)index * WORK_STEP_BYTES, sizeof step);
-        if (!run_step_valid(&step)) return false;
-    }
-    return true;
-}
 
-bool run_step_is_gate(const run_state *state, uint16_t step_index) {
-    if (step_index >= state->step_count || step_index >= RUN_MAX_STEPS) return false;
-    if ((state->steps[step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) return true;
-    return step_index == state->gate_step && (state->steps[step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u;
-}
 
-uint32_t run_effective_step_cap(const run_state *state) {
-    if (state->step_cap == 0u || state->step_cap > RUN_MAX_STEPS) return RUN_MAX_STEPS;
-    return state->step_cap;
-}
 
-uint32_t run_add_ticks_sat(uint32_t base, uint32_t delta) {
-    if (UINT32_MAX - base < delta) return UINT32_MAX;
-    return base + delta;
-}
 
-uint8_t run_step_question(const run_step *step) {
-    if (step->question_code >= WORK_QID_SESSION_ALIVE && step->question_code <= WORK_QID_MAX) {
-        return step->question_code;
-    }
-    if ((step->flags & WORK_STEP_FLAG_LANDMARK) != 0u) return WORK_QID_SESSION_ALIVE;
-    if ((step->flags & WORK_STEP_FLAG_PREVIEW) != 0u) return WORK_QID_PREVIEW_MATCHES;
-    if ((step->flags & WORK_STEP_FLAG_SUBMIT) != 0u) return WORK_QID_SUBMIT_READY;
-    return WORK_QID_SCREEN_MATCHES;
-}
 
 static void run_fold_playbook_copy(run_state *state, const work_playbook_loaded *header,
                                    const unsigned char *tail) {
@@ -151,7 +95,7 @@ void run_state_on_step_started(run_state *state, const ev_head *head, const work
         state->verify_wait_fresh = 0u;
     }
     state->waiting_verify = event->phase == WORK_PHASE_CHECK ? 1u : 0u;
-    state->run_phase = run_step_is_gate(state, event->step_index) ? RUN_STATE_AT_GATE : RUN_STATE_RUNNING;
+    state->run_phase = run_step_is_gate(state->steps, state->step_count, state->gate_step, event->step_index) ? RUN_STATE_AT_GATE : RUN_STATE_RUNNING;
 }
 
 void run_state_on_step_ended(run_state *state, const ev_head *head, const work_step_ended *event) {
@@ -287,19 +231,7 @@ void run_state_on_rb_wait_set(run_state *state, const ev_head *head, const work_
     state->readback_wait_set = 1u;
 }
 
-static bool run_media_byte_ok(const unsigned char *bytes, uint16_t idx, uint16_t len) {
-    if (bytes[idx] < 0x20u || bytes[idx] == 0x7fu) return false;
-    return !(idx + 1u < len && bytes[idx] == '.' && bytes[idx + 1u] == '.');
-}
 
-static bool run_media_dir_valid(const unsigned char *bytes, uint16_t len) {
-    if (bytes == NULL || len == 0u || len > WORK_MEDIA_DIR_MAX || bytes[0] != '/') return false;
-    if (len > 1u && bytes[len - 1u] == '/') return false;
-    for (uint16_t idx = 0u; idx < len; idx++) {
-        if (!run_media_byte_ok(bytes, idx, len)) return false;
-    }
-    return true;
-}
 
 void run_state_on_content_bound(run_state *state, const ev_head *head, const work_content_bound *event, ev_bytes tail) {
     (void)head;
@@ -337,20 +269,12 @@ void run_state_on_media_dir_set(run_state *state, const ev_head *head, const wor
     state->media_dir_len = byte_len;
 }
 
-static bool run_mods_entries_ok(const run_state *state, ev_bytes tail, uint16_t count) {
-    for (uint16_t idx = 0u; idx < count; idx++) {
-        uint8_t mod = tail.bytes[idx];
-        bool bad = state->steps[idx].kind == WORK_STEP_KEY ? !run_key_chord_allowed(state->steps[idx].key_code, mod) : mod != 0u;
-        if (bad) return false;
-    }
-    return true;
-}
 
 static bool run_mods_tail_ok(const run_state *state, const work_playbook_mods_set *hdr, ev_bytes tail) {
     if (state->has_playbook == 0u || hdr->step_count == 0u || hdr->step_count != state->step_count) return false;
     if (hdr->step_count > RUN_MAX_STEPS || tail.len != hdr->step_count || tail.bytes == NULL) return false;
     if (memcmp(hdr->playbook_hash, state->playbook_hash, WORK_HASH_BYTES) != 0) return false;
-    return run_mods_entries_ok(state, tail, hdr->step_count);
+    return run_mods_entries_ok(state->steps, tail.bytes, hdr->step_count);
 }
 
 void run_on_playbook_mods(const ev_view *view, const ev_head *head, const work_playbook_mods_set *event, ev_out *out) {
@@ -358,7 +282,10 @@ void run_on_playbook_mods(const ev_view *view, const ev_head *head, const work_p
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (state == NULL) return;
-    if (state->active != 0u) { run_emit_reject(out, state->run_id, WORK_REJECT_BUSY, 0u); return; }
+    if (state->active != 0u) {
+        run_emit_reject(out, state->run_id, WORK_REJECT_BUSY, 0u);
+        return;
+    }
     if (head->len < sizeof *event || !run_mods_tail_ok(state, event, (ev_bytes){.bytes = tail, .len = tail_bytes})) {
         run_emit_reject(out, state->run_id, WORK_REJECT_BAD_PLAYBOOK, event->step_count);
     }
@@ -370,16 +297,6 @@ void run_state_on_playbook_mods(run_state *state, const ev_head *head, const wor
     memcpy(state->step_mods, tail.bytes, event->step_count);
 }
 
-uint32_t run_pack_playbook_mods(const work_playbook_mods_set *header, const uint8_t *mods,
-                                unsigned char *buffer, uint32_t buffer_bytes) {
-    uint32_t total;
-    if (header == NULL || mods == NULL || buffer == NULL || header->step_count == 0u || header->step_count > RUN_MAX_STEPS) return 0u;
-    total = WORK_PLAYBOOK_MODS_SET_BYTES + header->step_count;
-    if (total > buffer_bytes) return 0u;
-    memcpy(buffer, header, WORK_PLAYBOOK_MODS_SET_BYTES);
-    memcpy(buffer + WORK_PLAYBOOK_MODS_SET_BYTES, mods, header->step_count);
-    return total;
-}
 
 uint8_t run_step_modifiers(const run_state *state, uint16_t step_index) {
     if (state == NULL || step_index >= RUN_MAX_STEPS) return 0u;

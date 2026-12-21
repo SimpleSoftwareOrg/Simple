@@ -79,15 +79,6 @@ void run_state_on_clock_tick(run_state *state, const ev_head *head, const clock_
 void run_state_on_clock_wake(run_state *state, const ev_head *head, const clock_wake *event);
 void run_state_on_started(run_state *state, const ev_head *head, const ev_started *event);
 
-bool run_step_kind_ok(uint8_t kind);
-bool run_key_chord_allowed(uint16_t key_code, uint8_t modifiers);
-bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes);
-bool run_steps_array_ok(const run_step *steps, uint16_t count);
-bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
-bool run_step_is_gate(const run_state *state, uint16_t step_index);
-uint32_t run_effective_step_cap(const run_state *state);
-uint32_t run_add_ticks_sat(uint32_t base, uint32_t delta);
-uint8_t run_step_question(const run_step *step);
 
 typedef struct run_stop_ctx {
     uint32_t run_id;

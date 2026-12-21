@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/work/run_rules/run_rules.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
 enum {
@@ -88,12 +89,8 @@ typedef struct run_state {
     run_step steps[RUN_MAX_STEPS];
 } run_state;
 
-uint32_t run_pack_playbook(const work_playbook_loaded *header, const run_step *steps,
-                           unsigned char *buffer, uint32_t buffer_bytes);
 bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
                        uint32_t step_count);
-uint32_t run_pack_playbook_mods(const work_playbook_mods_set *header, const uint8_t *mods,
-                                unsigned char *buffer, uint32_t buffer_bytes);
 uint8_t run_step_modifiers(const run_state *state, uint16_t step_index);
 
 bool run_is_active(const run_state *state);

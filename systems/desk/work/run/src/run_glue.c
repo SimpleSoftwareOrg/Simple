@@ -328,7 +328,9 @@ const ev_module run_module = {
     .state_bytes = sizeof(run_state),
 };
 
-const run_state *run_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(run_state)); }
+const run_state *run_read_state(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(run_state));
+}
 
 bool run_emit_work_run_started(ev_out *out, const work_run_started *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_STARTED, sizeof *event);
