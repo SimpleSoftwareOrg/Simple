@@ -104,7 +104,8 @@ wire. Without `serve`, a request no rule takes is `UNREACHABLE` with `exchanged`
 `hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per logical request), and the first 64
 exchanges are logged with their time and rule (`hostsim_exchange_at`). To read the exact bytes sent, pass a
 caller-owned `hostsim_wire_copy` buffer to `hostsim_watch_sent` and decode it with `hostsim_last_wire`; the transport
-copies all six slices before a rule or `serve` writes `call->answer`.
+copies all six slices before a rule or `serve` writes `call->answer`, so `wire.path` is the final path the far side
+received.
 
 ## Unix-domain listener twin (`hostsim_unix.h`)
 

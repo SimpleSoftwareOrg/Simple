@@ -65,6 +65,11 @@ static const char ROOT_CALL_BLOB_BODY[] = "{\"blob\":\"a\\\"b\"}";
 
 static const char ROOT_CALL_ECHO_BODY[] = "{\"echo\":\"fake-header-token-1234\"}";
 
+static const char ROOT_CALL_PATH_WIRE[] =
+    "PUT /v4/shop/reviews/member-9Qz/reply HTTP/1.1\r\nHost: tls.test.invalid\r\n"
+    "Content-Type: application/json\r\nAccept: application/json\r\n"
+    "User-Agent: simple-club/0.2\r\nConnection: close\r\n\r\n";
+
 static root_call_test_seen root_call_test_seen_state;
 
 static void root_call_test_save(char *dest, size_t capacity, core_str_t source, size_t *length) {
@@ -175,6 +180,23 @@ static void t_blob_body_part_reaches_far_side_encoded(ctest_t *test) {
     CHECK(test, fx_memory.stores.ready);
 }
 
+static void t_path_blob_segment_reaches_far_side(ctest_t *test) {
+    const root_call_book *book;
+    root_call_test_seen *seen = &root_call_test_seen_state;
+    static const char expected_path[] = "/v4/shop/reviews/member-9Qz/reply";
+    CHECK(test, root_call_test_start(ROOT_CALL_PATH_SEGMENT, "{}"));
+    CHECK(test, root_call_seed_path_blob());
+    CHECK_EQ_I64(test, fx_serve(ROOT_CALL_TEST_TURNS), ROOT_EXIT_OK);
+    root_call_test_head_is(test, ROOT_CALL_PATH_WIRE);
+    CHECK_EQ_U64(test, seen->exchanges, 1);
+    CHECK_EQ_U64(test, seen->path_len, strlen(expected_path));
+    CHECK_EQ_MEM(test, seen->path, seen->path_len, expected_path, strlen(expected_path));
+    book = root_call_book_get();
+    CHECK_EQ_U64(test, book->blob_answers, 1);
+    CHECK_EQ_U64(test, book->last.outcome, HTTPS_ANSWERED);
+    CHECK_EQ_U64(test, book->last.go_seq, 4);
+}
+
 static void t_existing_call_bytes_are_unchanged(ctest_t *test) {
     const root_call_book *book;
     CHECK(test, root_call_test_start(ROOT_CALL_PLAIN, "{}"));
@@ -246,6 +268,7 @@ static void t_header_secret_echo_is_refused(ctest_t *test) {
 CTEST_SUITE("root_outcall",
             {"header_request_reaches_far_side", t_header_request_reaches_far_side},
             {"blob_body_part_reaches_far_side_encoded", t_blob_body_part_reaches_far_side_encoded},
+            {"path_blob_segment_reaches_far_side", t_path_blob_segment_reaches_far_side},
             {"existing_call_bytes_are_unchanged", t_existing_call_bytes_are_unchanged},
             {"wiring_adds_pairs_when_catalog_has_them", t_wiring_adds_pairs_when_catalog_has_them},
             {"catalog_without_kinds_wires_none", t_catalog_without_kinds_wires_none},

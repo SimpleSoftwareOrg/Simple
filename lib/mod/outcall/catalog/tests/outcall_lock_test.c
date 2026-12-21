@@ -26,7 +26,7 @@ static const range_expect range_lines[] = {
     {"range field host_bytes 1 253\n", 3},
     {"range field to_blob 0 1\n", 3},
     {"range field blob_count 0 4\n", 1},
-    {"range field blob_encoding 0 3\n", 1},
+    {"range field blob_encoding 0 4\n", 1},
     {"range field blob_bytes 0 1048576\n", 1},
     {"range field blob_place 0 65280\n", 1},
     {"range field body_bytes 0 65400\n", 3},

@@ -57,6 +57,9 @@ static void t_request_blobs_sizes_and_bounds_fit_the_event_limit(ctest_t *test) 
     CHECK_EQ_U64(test, OUTCALL_BLOB_ENC_JSON_STRING, 1);
     CHECK_EQ_U64(test, OUTCALL_BLOB_ENC_BASE64, 2);
     CHECK_EQ_U64(test, OUTCALL_BLOB_ENC_URLENCODED, 3);
+    CHECK_EQ_U64(test, OUTCALL_BLOB_ENC_PATH_SEGMENT, 4);
+    CHECK_EQ_U64(test, OUTCALL_BLOB_ENC_MAX, 4);
+    CHECK_EQ_U64(test, OUTCALL_PATH_SEGMENT_MAX, 128);
     CHECK_EQ_U64(test, OUTCALL_BLOBS_OUTCOME_MAX, 10);
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&outcall_request_blobs_entry), 65536);
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&outcall_answered_blobs_entry), 65536);
@@ -90,7 +93,7 @@ static void t_request_blobs_fields_and_reserved_are_bounded(ctest_t *test) {
     fixed.blob_count = 5;
     CHECK_EQ_I64(test, reqblobs_verdict(&outcall_request_blobs_entry, reqblobs_build(&fixed)), EVCAT_OUT_OF_RANGE);
     fixed.blob_count = 1;
-    fixed.blob_encoding[0] = 4;
+    fixed.blob_encoding[0] = 5;
     CHECK_EQ_I64(test, reqblobs_verdict(&outcall_request_blobs_entry, reqblobs_build(&fixed)), EVCAT_OUT_OF_RANGE);
     fixed.blob_encoding[0] = 1;
     fixed.blob_bytes[0] = 1048577;

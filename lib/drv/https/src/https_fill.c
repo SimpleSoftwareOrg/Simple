@@ -103,6 +103,9 @@ static core_str_t template_of(const https_request *request, uint8_t output) {
 static cred_rc fill_output(https_fill_job *job, const https_request *request) {
     uint8_t output = job->filled->failed;
     job->most = OUTPUT_MOST[output];
+    if (output == HTTPS_OUT_PATH && request->mode == HTTPS_REQUEST_BLOBS) {
+        return https_fill_path_blobs(job, request, template_of(request, output));
+    }
     if (output == HTTPS_OUT_BODY && request->mode == HTTPS_REQUEST_BLOBS) return https_fill_body_blobs(job, request);
     return https_fill_one(job, template_of(request, output), output);
 }

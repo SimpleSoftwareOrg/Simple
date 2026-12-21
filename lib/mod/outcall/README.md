@@ -159,9 +159,15 @@ A codec that must send blob bytes (such as an approved reply or a screenshot) em
 of `outcall.request`, and receives `outcall.answered_blobs` (entries 6 and 7 of `lib/mod/outcall/catalog`). It splits
 its body template into `blob_count + 1` independent `cred` templates placed end to end in the body slice, sets
 `blob_place[i]` to the byte offset where chunk `i` ends, and sets each slot's hash, expected length, and encoding
-(`1` `json_string`, `2` `base64`, `3` `urlencoded`). `outcall.queue` itself is unchanged and never sees request
-bodies or blob bytes; the HTTPS driver reads and encodes each blob at send time. `lib/fmt/cred` is unchanged because
-it only ever sees the template chunks, never blob bytes.
+(`1` `json_string`, `2` `base64`, `3` `urlencoded`, or `4` one path segment). Encoding 4 is the widened range of the
+existing field, not a new entry. One slot at most may be a path segment: its `blob_place` splits the path template
+into a prefix and a suffix, both self-contained `cred` templates, and the validated raw segment goes between their
+filled bytes. The blob is 1 to 128 bytes of letters, digits, `-`, `.`, `_` or `~` and is neither `.` nor `..`; no
+percent-encoding is done. A bad, missing, mismatched or overlong blob refuses before any connection as
+`HTTPS_BAD_BLOB` without naming a byte of it. The final path stays in the driver's working memory, is limited to
+`CRED_PATH_MAX` bytes after insertion, and is in no event, line or state after the call. `outcall.queue` itself is
+unchanged and never sees request bodies, paths or blob bytes; the HTTPS driver reads and encodes each blob at send
+time. `lib/fmt/cred` is unchanged because it only ever sees the template chunks, never blob bytes.
 
 ## Extra request headers
 

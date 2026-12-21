@@ -103,6 +103,8 @@ c_test(
 
 c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS)
 
+c_test(name = "https_path_blob_test", srcs = ["tests/https_path_blob_test.c"], deps = _DEPS)
+
 c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS + [":https_fuzz_kit"])
 
 c_fuzz(
@@ -116,3 +118,5 @@ c_fuzz(
     srcs = ["tests/https_req_blobs_fuzz.c"],
     deps = _DEPS + ["//lib/fmt/jutf8:jutf8"],
 )
+
+c_fuzz(name = "https_path_fuzz", srcs = ["tests/https_path_fuzz.c"], deps = _DEPS)

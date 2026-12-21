@@ -40,7 +40,7 @@ range field method_bytes 1 16
 range field host_bytes 1 253
 range field to_blob 0 1
 range field blob_count 0 4
-range field blob_encoding 0 3
+range field blob_encoding 0 4
 range field blob_bytes 0 1048576
 range field blob_place 0 65280
 7 outcall.answered_blobs 06f1102fecd5f704c23bc68170408c9d89b5a939593d0384b8ff299fa361cdf5

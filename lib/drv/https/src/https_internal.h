@@ -164,6 +164,7 @@ cred_rc https_fill_one(https_fill_job *job, core_str_t template_bytes, size_t ou
 cred_rc https_headers_fill(https_fill_job *job, const https_request *request, https_filled *filled);
 https_header_rc https_headers_validate(const https_request *request);
 bool https_header_value_ok(core_str_t value);
+cred_rc https_fill_path_blobs(https_fill_job *job, const https_request *request, core_str_t template_bytes);
 cred_rc https_fill_body_blobs(https_fill_job *job, const https_request *request);
 bool https_blobs_valid(const outcall_request_blobs *fixed);
 https_blob_rc https_encode_blob(uint8_t encoding, core_str_t source, https_blob_sink *sink);

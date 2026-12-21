@@ -28,14 +28,20 @@ enum {
     ROOT_CALL_BLOB_CHUNK_ONE = 9,
     ROOT_CALL_BLOB_CHUNK_TWO = 2,
     ROOT_CALL_BLOB_PLAIN_LEN = 3,
-    ROOT_CALL_BLOB_TAIL_BYTES = 4 + 16 + 8 + 16 + 9 + 2
+    ROOT_CALL_BLOB_TAIL_BYTES = 4 + 16 + 8 + 16 + 9 + 2,
+    ROOT_CALL_PUT_LEN = 3,
+    ROOT_CALL_PATH_BLOB_LEN = 10
 };
 
 static const char ROOT_CALL_METHOD[] = "GET";
 static const char ROOT_CALL_POST[] = "POST";
+static const char ROOT_CALL_PUT[] = "PUT";
 static const char ROOT_CALL_HOST[] = "tls.test.invalid";
 static const char ROOT_CALL_PATH[] = "/v1/items";
 static const char ROOT_CALL_BLOB_PATH[] = "/v1/blob";
+static const char ROOT_CALL_PATH_PREFIX[] = "/v4/shop/reviews/";
+static const char ROOT_CALL_PATH_SUFFIX[] = "/reply";
+static const char ROOT_CALL_PATH_BLOB_RAW[] = "member-9Qz";
 static const char ROOT_CALL_JSON[] = "application/json";
 static const char ROOT_CALL_NAME_ONE[] = "X-One";
 static const char ROOT_CALL_NAME_TWO[] = "X-Token";
@@ -296,11 +302,15 @@ void root_call_emit_headers(ev_out *out) {
     ev_commit(out);
 }
 
-static bool root_call_digest(unsigned char digest[OUTCALL_HASH_BYTES]) {
-    return sha256_of(ROOT_CALL_BLOB_RAW, ROOT_CALL_BLOB_PLAIN_LEN, digest);
+static bool root_call_digest_of(const char *text, size_t length, unsigned char digest[OUTCALL_HASH_BYTES]) {
+    return sha256_of(text, length, digest);
 }
 
-static bool root_call_blob_file(const unsigned char digest[OUTCALL_HASH_BYTES]) {
+static bool root_call_digest(unsigned char digest[OUTCALL_HASH_BYTES]) {
+    return root_call_digest_of(ROOT_CALL_BLOB_RAW, ROOT_CALL_BLOB_PLAIN_LEN, digest);
+}
+
+static bool root_call_blob_file(const unsigned char digest[OUTCALL_HASH_BYTES], const char *data, size_t length) {
     char name[2u * OUTCALL_HASH_BYTES + 1u];
     ports_kfs_t files = simfs_port(&drv_root_fx_blob_fs);
     for (size_t index = 0u; index < OUTCALL_HASH_BYTES; index++) {
@@ -308,13 +318,19 @@ static bool root_call_blob_file(const unsigned char digest[OUTCALL_HASH_BYTES]) 
         name[2u * index + 1u] = ROOT_CALL_HEX[digest[index] & 15u];
     }
     name[2u * OUTCALL_HASH_BYTES] = '\0';
-    return files.ops->replace(files.ctx, (core_str_t){name, 2u * OUTCALL_HASH_BYTES}, ROOT_CALL_BLOB_RAW,
-                              ROOT_CALL_BLOB_PLAIN_LEN, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, (core_str_t){name, 2u * OUTCALL_HASH_BYTES}, data, length,
+                              0600) == PORTS_KFS_OK;
 }
 
 bool root_call_seed_blob(void) {
     unsigned char digest[OUTCALL_HASH_BYTES];
-    return root_call_digest(digest) && root_call_blob_file(digest);
+    return root_call_digest(digest) && root_call_blob_file(digest, ROOT_CALL_BLOB_RAW, ROOT_CALL_BLOB_PLAIN_LEN);
+}
+
+bool root_call_seed_path_blob(void) {
+    unsigned char digest[OUTCALL_HASH_BYTES];
+    return root_call_digest_of(ROOT_CALL_PATH_BLOB_RAW, ROOT_CALL_PATH_BLOB_LEN, digest) &&
+           root_call_blob_file(digest, ROOT_CALL_PATH_BLOB_RAW, ROOT_CALL_PATH_BLOB_LEN);
 }
 
 typedef struct root_call_blob_parts {
@@ -379,6 +395,44 @@ void root_call_emit_blobs(ev_out *out) {
     ev_commit(out);
 }
 
+static uint32_t root_call_path_tail(unsigned char *bytes, uint32_t offset, core_str_t prefix, core_str_t suffix) {
+    offset = root_call_put(bytes, offset, ROOT_CALL_PUT, ROOT_CALL_PUT_LEN);
+    offset = root_call_put(bytes, offset, ROOT_CALL_HOST, ROOT_CALL_HOST_LEN);
+    offset = root_call_put(bytes, offset, prefix.ptr, prefix.len);
+    offset = root_call_put(bytes, offset, suffix.ptr, suffix.len);
+    return root_call_put(bytes, offset, ROOT_CALL_JSON, ROOT_CALL_JSON_LEN);
+}
+
+void root_call_emit_path(ev_out *out) {
+    unsigned char digest[OUTCALL_HASH_BYTES];
+    char path_prefix[ROOT_CALL_LINE_LEN], path_suffix[ROOT_CALL_LINE_LEN];
+    outcall_request_blobs fixed = {0};
+    uint32_t prefix_len = root_call_literal_into(path_prefix, sizeof path_prefix, ROOT_CALL_PATH_PREFIX);
+    uint32_t suffix_len = root_call_literal_into(path_suffix, sizeof path_suffix, ROOT_CALL_PATH_SUFFIX);
+    uint32_t tail;
+    unsigned char *bytes;
+    if (prefix_len == 0u || suffix_len == 0u || !root_call_digest_of(ROOT_CALL_PATH_BLOB_RAW, ROOT_CALL_PATH_BLOB_LEN,
+                                                                     digest)) return;
+    fixed.go_seq = 4;
+    fixed.budget_ms = 10000;
+    fixed.method_bytes = ROOT_CALL_PUT_LEN;
+    fixed.host_bytes = ROOT_CALL_HOST_LEN;
+    fixed.path_bytes = (uint16_t)(prefix_len + suffix_len);
+    fixed.type_bytes = ROOT_CALL_JSON_LEN;
+    fixed.blob_count = 1;
+    fixed.blob_encoding[0] = OUTCALL_BLOB_ENC_PATH_SEGMENT;
+    fixed.blob_bytes[0] = ROOT_CALL_PATH_BLOB_LEN;
+    fixed.blob_place[0] = prefix_len;
+    memcpy(fixed.blob_hash, digest, OUTCALL_HASH_BYTES);
+    tail = ROOT_CALL_PUT_LEN + ROOT_CALL_HOST_LEN + fixed.path_bytes + ROOT_CALL_JSON_LEN;
+    bytes = ev_reserve(out, ROOT_CALL_BLOB_REQUEST, OUTCALL_REQUEST_BLOBS_BYTES + tail);
+    if (bytes == NULL) return;
+    memcpy(bytes, &fixed, sizeof fixed);
+    (void)root_call_path_tail(bytes, OUTCALL_REQUEST_BLOBS_BYTES,
+                              (core_str_t){path_prefix, prefix_len}, (core_str_t){path_suffix, suffix_len});
+    ev_commit(out);
+}
+
 static void root_call_on_issuer(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                 ev_out *out) {
     (void)view;
@@ -386,5 +440,6 @@ static void root_call_on_issuer(const ev_view *view, const ev_head *head, const 
     (void)payload;
     if (root_call_mode_setting == ROOT_CALL_PLAIN) root_call_emit_plain(out);
     else if (root_call_mode_setting == ROOT_CALL_HEADERS) root_call_emit_headers(out);
+    else if (root_call_mode_setting == ROOT_CALL_PATH_SEGMENT) root_call_emit_path(out);
     else root_call_emit_blobs(out);
 }

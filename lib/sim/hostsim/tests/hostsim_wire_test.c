@@ -93,7 +93,27 @@ static void t_watch_sent_flags_a_copy_too_small_for_headers(ctest_t *test) {
     CHECK(test, !hostsim_last_wire(&copy, &sent));
 }
 
+static void t_watch_sent_records_the_final_path(ctest_t *test) {
+    hostsim_answer answer = hostsim_wire_answer();
+    static unsigned char sent_bytes[128];
+    static hostsim_wire_copy copy;
+    static https_wire wire;
+    static https_wire sent;
+    copy = (hostsim_wire_copy){.bytes = sent_bytes, .capacity = sizeof sent_bytes};
+    CHECK(test, fix_init());
+    answer.path = core_str_from_cstr("/v4/acme/reviews/member-9Qz/reply");
+    CHECK_EQ_U64(test, hostsim_rule_add(&fix_sim, &answer), 1);
+    hostsim_watch_sent(&fix_sim, &copy);
+    wire = hostsim_wire_request(0);
+    wire.method = core_str_from_cstr("PUT");
+    wire.path = answer.path;
+    hostsim_wire_exchange(&wire);
+    CHECK(test, hostsim_last_wire(&copy, &sent));
+    CHECK(test, core_str_eq(sent.path, answer.path));
+}
+
 CTEST_SUITE("hostsim_wire",
     {"watch_sent_records_extra_header_pairs_in_order", t_watch_sent_records_extra_header_pairs_in_order},
     {"watch_sent_without_extra_headers_has_none", t_watch_sent_without_extra_headers_has_none},
+    {"watch_sent_records_the_final_path", t_watch_sent_records_the_final_path},
     {"watch_sent_flags_a_copy_too_small_for_headers", t_watch_sent_flags_a_copy_too_small_for_headers})

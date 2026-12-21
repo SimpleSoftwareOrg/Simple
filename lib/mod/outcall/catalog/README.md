@@ -15,7 +15,7 @@ The ten entries of `plan/wave5/host.md` section 3.8 and the two appended pairs b
 | 3 | `outcall.done` | 72 bytes | none |
 | 4 | `outcall.request` | 64 bytes | text, 65,440 |
 | 5 | `outcall.answered` | 104 bytes | text, 65,400 |
-| 6 | `outcall.request_blobs` | 224 bytes | text, 65,280 |
+| 6 | `outcall.request_blobs` | 224 bytes | text, 65,280 (four body parts or one path segment and body parts) |
 | 7 | `outcall.answered_blobs` | 104 bytes | text, 65,400 |
 | 8 | `outcall.request_headers` | 80 bytes | text, 65,424 |
 | 9 | `outcall.answered_headers` | 104 bytes | text, 65,400 |
@@ -153,21 +153,27 @@ Tail: the body, then the plain texts, at most 65,400 bytes; never both.
 ## outcall.request_blobs
 
 Appended entry for requests whose body takes up to 4 parts from the blob store, so personal data or large screenshots
-never enter the event log. Existing `outcall.request` and `outcall.answered` stay unchanged.
+never enter the event log. Existing `outcall.request` and `outcall.answered` stay unchanged. The lawful extension
+for a blob path segment is a widened range on the existing `blob_encoding` field: its values stay 0..4, the layout
+hash and entry index are unchanged, and old records with encodings 0..3 replay the same.
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
 | 0 | `starts`..`to_blob` | (as `outcall.request`) | offsets 0..56 match `outcall.request` |
 | 57 | `blob_count` | u8, 0..4 | number of active blob parts |
-| 58 | `blob_encoding` | u8[4], each 0..3 | 1 `json_string`, 2 `base64`, 3 `urlencoded`; 0 for unused slots |
+| 58 | `blob_encoding` | u8[4], each 0..4 | 1 `json_string`, 2 `base64`, 3 `urlencoded`, 4 one path segment; 0 for unused slots |
 | 62 | `reserved` | u8[2] | zero |
-| 64 | `blob_bytes` | u32[4], 0..1,048,576 | expected raw length of each blob |
-| 80 | `blob_place` | u32[4], 0..65,280 | non-decreasing byte offset in the body tail slice |
+| 64 | `blob_bytes` | u32[4], 0..1,048,576 | expected raw length of each blob; 1..128 for a path segment |
+| 80 | `blob_place` | u32[4], 0..65,280 | body offset in the body tail slice; path offset in the path tail slice |
 | 96 | `blob_hash` | u8[128] | four 32-byte SHA-256 hashes laid end to end |
 
 Tail: method, host, path, type, auth, capture, body in that order, at most 65,280 bytes. A codec splits its body
 template into `blob_count + 1` self-contained `cred` templates placed end to end in the body slice, recording the end
-offset of each template chunk in `blob_place`. Each unused slot must be all zero.
+offset of each template chunk in `blob_place`. At most one active part may have encoding 4; its `blob_place` splits
+the path template into a prefix and a suffix, each a self-contained `cred` template, with the validated blob segment
+inserted between their filled forms. A path segment is 1 to 128 bytes of letters, digits, `-`, `.`, `_` or `~`, and
+is neither `.` nor `..`. Body parts keep non-decreasing `blob_place` values; each unused slot must be all zero.
+`outcall.request_headers` carries no blob parts and stays unchanged.
 
 ## outcall.answered_blobs
 

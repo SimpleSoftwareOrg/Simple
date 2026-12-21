@@ -28,7 +28,8 @@ enum {
 typedef enum root_call_mode {
     ROOT_CALL_PLAIN = 0,
     ROOT_CALL_HEADERS,
-    ROOT_CALL_BLOBS
+    ROOT_CALL_BLOBS,
+    ROOT_CALL_PATH_SEGMENT
 } root_call_mode;
 
 typedef struct root_call_book {
@@ -49,7 +50,9 @@ const root_call_book *root_call_book_get(void);
 void root_call_emit_plain(ev_out *out);
 void root_call_emit_headers(ev_out *out);
 void root_call_emit_blobs(ev_out *out);
+void root_call_emit_path(ev_out *out);
 bool root_call_seed_blob(void);
+bool root_call_seed_path_blob(void);
 
 
 #endif
