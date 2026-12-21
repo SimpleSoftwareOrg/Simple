@@ -60,6 +60,9 @@ site_rest_decision site_rest_may_start(const site_rest_state *state,
                                        int64_t now_us) {
     site_rest_decision decision = {.allowed = 1u, .reason = WORK_START_ALLOWED};
     if (state == NULL || site_key == NULL) return site_rest_refuse(WORK_START_OTHER_ACTIVE, 0u, 0u, 0);
+    if (!site_rest_site_enabled(state, site_key)) {
+        return site_rest_refuse(WORK_START_DISABLED, 0u, 0u, 0);
+    }
     if (site_rest_check_blocked(state, site_key, now_us, &decision)) return decision;
     if (site_rest_other_active(state, site_key)) {
         return site_rest_refuse(WORK_START_OTHER_ACTIVE, 0u, state->active_run_id, 0);
@@ -80,6 +83,9 @@ static void site_rest_fill_site_times(const site_rest_state *state, const site_r
     uint32_t gap_s = site_rest_effective_gap_s(state);
     info->resting = site->has_rest != 0u && now_us < site->rest_until_us ? 1u : 0u;
     info->rest_until_us = site->has_rest != 0u ? site->rest_until_us : 0;
+    info->rest_length_s = site->has_rest != 0u ? site->rest_length_s : 0u;
+    info->warnings_7d = site_rest_count_recent_warnings(site, now_us);
+    info->enabled = site->enabled != 0u ? 1u : 0u;
     info->has_last_run_end = site->has_last_run_end;
     info->last_run_end_us = site->last_run_end_us;
     if (site->has_last_run_end != 0u && gap_s > 0u) {
@@ -205,4 +211,12 @@ uint16_t site_rest_work_start_min(const site_rest_state *state) {
 
 uint16_t site_rest_work_end_min(const site_rest_state *state) {
     return state == NULL ? 0u : state->work_end_min;
+}
+
+bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]) {
+    const site_rest_site *site;
+    if (state == NULL || site_key == NULL) return false;
+    site = site_rest_find_site_const(state, site_key);
+    if (site == NULL) return true;
+    return site->enabled != 0u;
 }

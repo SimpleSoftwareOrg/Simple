@@ -469,7 +469,7 @@ static int32_t desk_root_run_cmd(desk_root_prod *prod) {
     if (!posix_clock_init_real(&prod->clock)) return DESK_ROOT_EXIT_FAILED;
     desk_root_bind_prod_min(prod);
     if (prod->settings.mode == DESK_CTL_MODE_STATUS) return desk_root_cmd_status(&prod->world, &prod->settings, &prod->status_io);
-    return desk_root_cmd_clear(&prod->world, &prod->settings);
+    return desk_root_cmd_request(&prod->world, &prod->settings);
 }
 
 static int32_t desk_root_serve_main(desk_root_prod *prod) {
@@ -491,7 +491,7 @@ int32_t desk_root_main(int32_t count, char **words) {
     if (!desk_root_parse_args(count, words, &desk_prod.settings, &why)) {
         desk_root_say(NULL, true, core_buf_str(&why)); return DESK_ROOT_EXIT_USAGE;
     }
-    if (desk_prod.settings.mode == DESK_CTL_MODE_STATUS || desk_prod.settings.mode == DESK_CTL_MODE_CLEAR) {
+    if (desk_prod.settings.mode != DESK_CTL_MODE_SERVE) {
         return desk_root_run_cmd(&desk_prod);
     }
     return desk_root_serve_main(&desk_prod);

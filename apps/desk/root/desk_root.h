@@ -48,6 +48,7 @@ typedef struct desk_root_settings {
     core_str_t clear_site;
     uint32_t lock_uid;
     uint32_t owner_uid;
+    uint32_t rest_minutes;
     uint32_t display_width;
     uint32_t display_height;
     uint32_t qmp_timeout_ms;
@@ -91,6 +92,7 @@ desk_app_rc desk_root_turn_ctl(desk_app *app, desk_ctl_state *ctl);
 int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
                              desk_ctl_status_io *io_buf);
 int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings);
+int32_t desk_root_cmd_request(desk_root_world *world, const desk_root_settings *settings);
 int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                       const desk_root_settings *settings);
 int32_t desk_root_main(int32_t count, char **words);

@@ -99,7 +99,7 @@ range field stop_reason 0 9
 29 work.person_needed 81ff1622e05e20c4e447da2363cb16defa1fd878487b9e97c28a45b7963d04f3
 range field stop_reason 0 9
 30 work.site_start_refused b302daa859a16c322a49c5dd03547e4a09559b7f3e328b95a0d4fc74bad67130
-range field reason 1 5
+range field reason 1 6
 range field stop_reason 0 9
 31 work.guest_click_wanted 3713498f532257bc1d7923bb96540cee41c0bbabae99e08dd18fb52c64c5c8ba
 32 work.guest_type_wanted 7121176e944055e8d916d72f551cc598720ee7973a96d52fe96ea81706e1b63a
@@ -243,4 +243,9 @@ range field path_bytes 1 128
 71 work.guest_blob_type_wanted 95e7160511c0c68491ca220a3fca1a0eeb3b1569059067b5dace8627b8c557db
 72 work.playbook_mods_set ba1517f585247cf48153f2028361c553babed96ffa9a62918fc574a90c8c1aaf
 range field step_count 1 64
-head 73 d1c8eb7e2fada276c676885c7596a886ca04b57bde8aae068a626f781e4f47fb
+73 work.site_enabled_set 1a822221503fd940738e193fefd078d2afd28ce2191821f05e69545d2ec854d3
+range field person_id 1 4294967295
+range field enabled 0 1
+74 work.site_rested 3359a4b777ee1ffe3276691ee892018c29697ddab266ae5f0cd6fc2280131d0a
+range field person_id 1 4294967295
+head 75 e84b0c1ff305563d7fb521af4d454d4f8d68a1aa4b4541fd3cdca64ca65cbb8a

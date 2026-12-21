@@ -185,6 +185,8 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_VERIFY_USAGE, &work_verify_usage_entry},
     {WORK_READBACK_ADDRESS, &work_readback_address_entry},
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
+    {WORK_SITE_ENABLED_SET, &work_site_enabled_set_entry},
+    {WORK_SITE_RESTED, &work_site_rested_entry},
     {WORK_TICK, &work_tick_entry},
     {WORK_GUEST_INPUT_REFUSED, &work_guest_input_refused_entry},
     {WORK_GUEST_SCREEN_FRAME, &work_guest_screen_frame_entry},

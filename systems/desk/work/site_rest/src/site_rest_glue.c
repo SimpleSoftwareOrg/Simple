@@ -93,6 +93,20 @@ static void site_rest_state_thunk_site_cleared(void *state, const ev_head *head,
     site_rest_state_on_site_cleared(state, head, &event);
 }
 
+static void site_rest_state_thunk_enabled_set(void *state, const ev_head *head,
+                                              const unsigned char *payload) {
+    work_site_enabled_set event;
+    memcpy(&event, payload, sizeof event);
+    site_rest_state_on_enabled_set(state, head, &event);
+}
+
+static void site_rest_state_thunk_rested(void *state, const ev_head *head,
+                                         const unsigned char *payload) {
+    work_site_rested event;
+    memcpy(&event, payload, sizeof event);
+    site_rest_state_on_rested(state, head, &event);
+}
+
 static const ev_emit site_rest_run_wanted_emits[] = {
     {.kind = WORK_SITE_START_REFUSED, .most = 1, .entry = &work_site_start_refused_entry},
     {.kind = WORK_SITE_START_ALLOWED, .most = 1, .entry = &work_site_start_allowed_entry},
@@ -152,6 +166,10 @@ static const ev_fold site_rest_state_folds[] = {
      .entry = &work_person_needed_entry, .fold = site_rest_state_thunk_person_needed},
     {.kind = WORK_SITE_CLEARED, .least = sizeof(work_site_cleared),
      .entry = &work_site_cleared_entry, .fold = site_rest_state_thunk_site_cleared},
+    {.kind = WORK_SITE_ENABLED_SET, .least = sizeof(work_site_enabled_set),
+     .entry = &work_site_enabled_set_entry, .fold = site_rest_state_thunk_enabled_set},
+    {.kind = WORK_SITE_RESTED, .least = sizeof(work_site_rested),
+     .entry = &work_site_rested_entry, .fold = site_rest_state_thunk_rested},
 };
 
 static const ev_selector site_rest_selectors[] = {

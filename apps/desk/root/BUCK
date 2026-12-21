@@ -86,6 +86,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_site_ctl_test",
+    srcs = ["tests/desk_root_site_ctl_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
     name = "desk_root_ctl_test",
     srcs = ["tests/desk_root_ctl_test.c"],
     deps = _TEST_DEPS,

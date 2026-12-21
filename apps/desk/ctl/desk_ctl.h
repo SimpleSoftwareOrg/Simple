@@ -12,12 +12,21 @@
 
 typedef struct desk_ctl_clear_req {
     uint32_t version;
+    uint8_t kind;
     uint8_t site_len;
-    uint8_t reserved[3];
+    uint8_t reserved[2];
+    uint32_t minutes;
     char site_name[DESK_CTL_SITE_NAME_MAX + 1u];
     int64_t req_time_us;
     uint8_t nonce[DESK_CTL_NONCE_BYTES];
 } desk_ctl_clear_req;
+
+typedef struct desk_ctl_request_spec {
+    core_str_t site_name;
+    uint32_t minutes;
+    uint8_t kind;
+    uint8_t reserved[3];
+} desk_ctl_request_spec;
 
 typedef struct desk_ctl_ignored_entry {
     uint8_t used;
@@ -28,13 +37,22 @@ typedef struct desk_ctl_ignored_entry {
     char name[PORTS_KFS_NAME_MAX + 1u];
 } desk_ctl_ignored_entry;
 
+typedef struct desk_ctl_spool_ctx {
+    core_str_t file_name;
+    const desk_ctl_clear_req *req;
+    uint32_t owner_uid;
+} desk_ctl_spool_ctx;
+
 typedef struct desk_ctl_pending_clear {
     uint8_t active;
     uint8_t name_len;
     uint8_t refused_seen;
-    uint8_t reserved;
+    uint8_t kind;
+    uint8_t enabled;
+    uint8_t reserved[3];
     uint32_t person_id;
     int64_t req_time_us;
+    int64_t rest_until_us;
     uint8_t site_key[WORK_HASH_BYTES];
     char file_name[PORTS_KFS_NAME_MAX + 1u];
     char site_name[DESK_CTL_SITE_NAME_MAX + 1u];
@@ -80,6 +98,10 @@ typedef struct desk_ctl_state {
     char last_clear_site[DESK_CTL_SITE_NAME_MAX + 1u];
     char last_clear_outcome[16];
     char last_clear_reason[DESK_CTL_REASON_MAX];
+    char last_control_site[DESK_CTL_SITE_NAME_MAX + 1u];
+    char last_control_command[16];
+    char last_control_outcome[16];
+    char last_control_reason[DESK_CTL_REASON_MAX];
     uint8_t last_status_hash[32];
     char settings_full_path[256];
     char settings_dir_path[256];
@@ -114,12 +136,18 @@ typedef struct desk_ctl_status_io {
 bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
 bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
 
+bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
+bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out);
+bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
+                            const desk_ctl_request_spec *spec);
 bool desk_ctl_parse_clear_req(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
 bool desk_ctl_format_clear_req(const desk_ctl_clear_req *req, core_buf_t *out);
 bool desk_ctl_write_clear_req(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,
                               core_str_t site_name);
 void desk_ctl_process_spool(desk_app *app, desk_ctl_state *ctl);
 void desk_ctl_finish_spool(desk_app *app, desk_ctl_state *ctl);
+void desk_ctl_spool_finish_pending(desk_app *app, desk_ctl_state *ctl);
+void desk_ctl_spool_handle(desk_app *app, desk_ctl_state *ctl, const desk_ctl_spool_ctx *ctx);
 
 bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,
                             int64_t now_utc_s, core_buf_t *out);

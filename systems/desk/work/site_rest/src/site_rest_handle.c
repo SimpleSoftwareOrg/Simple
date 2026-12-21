@@ -40,12 +40,15 @@ static void site_rest_maybe_emit_person(const site_rest_state *state,
                                         const uint8_t site_key[WORK_HASH_BYTES],
                                         const work_person_needed *candidate,
                                         ev_out *out) {
+    const site_rest_site *site;
     work_person_needed emitted;
     uint32_t rest_s;
     if (candidate->stop_reason > WORK_STOP_MAX) return;
     if (site_rest_find_open_item(state, site_key, candidate->stop_reason) != NULL) return;
+    site = site_rest_find_site_const(state, site_key);
     rest_s = site_rest_is_warning_stop(candidate->stop_reason) ?
-        site_rest_effective_warn_s(state) : site_rest_effective_other_s(state);
+        site_rest_next_warning_rest_s(state, site, candidate->rest_until_us)
+        : site_rest_effective_other_s(state);
     emitted = *candidate;
     emitted.rest_until_us = rest_s > 0u ?
         site_rest_add_sec_sat(candidate->rest_until_us, rest_s) : 0;

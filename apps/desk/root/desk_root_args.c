@@ -311,14 +311,26 @@ static bool desk_root_validate_status_mode(const desk_root_settings *settings, c
     return true;
 }
 
+static bool desk_root_validate_site_mode(const desk_root_settings *settings, core_buf_t *why) {
+    if (!desk_ctl_site_name_ok(settings->clear_site)) return desk_root_fail(why, "bad site name");
+    if (settings->mode == DESK_CTL_MODE_REST &&
+        (settings->rest_minutes < DESK_CTL_REST_MIN_MINUTES ||
+         settings->rest_minutes > DESK_CTL_REST_MAX_MINUTES)) {
+        return desk_root_fail(why, "bad rest minutes");
+    }
+    return desk_root_path_clean(settings->spool_dir, DESK_ROOT_PATH_MAX) ||
+           desk_root_fail(why, "bad spool dir");
+}
+
+static bool desk_root_is_site_mode(uint8_t mode) {
+    return mode == DESK_CTL_MODE_CLEAR || mode == DESK_CTL_MODE_REST ||
+           mode == DESK_CTL_MODE_ENABLE || mode == DESK_CTL_MODE_DISABLE;
+}
+
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why) {
     if (settings == NULL) return desk_root_fail(why, "missing settings");
     if (settings->mode == DESK_CTL_MODE_STATUS) return desk_root_validate_status_mode(settings, why);
-    if (settings->mode == DESK_CTL_MODE_CLEAR) {
-        if (!desk_ctl_site_name_ok(settings->clear_site)) return desk_root_fail(why, "bad site name");
-        return desk_root_path_clean(settings->spool_dir, DESK_ROOT_PATH_MAX) ||
-               desk_root_fail(why, "bad spool dir");
-    }
+    if (desk_root_is_site_mode(settings->mode)) return desk_root_validate_site_mode(settings, why);
     if (!desk_root_validate_paths(settings, why) || !desk_root_validate_club(settings, why)) return false;
     return desk_root_validate_limits(settings, why);
 }
@@ -349,12 +361,9 @@ static bool desk_root_parse_status_args(int32_t count, char **words,
     return desk_root_validate_settings(out, why);
 }
 
-static bool desk_root_parse_clear_args(int32_t count, char **words,
-                                       desk_root_settings *out, core_buf_t *why) {
-    int32_t idx = 3;
-    out->mode = DESK_CTL_MODE_CLEAR;
-    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker clear SITE --spool DIR");
-    out->clear_site = core_str_from_cstr(words[2]);
+static bool desk_root_parse_site_options(int32_t count, char **words,
+                                         desk_root_settings *out, core_buf_t *why) {
+    int32_t idx = out->mode == DESK_CTL_MODE_REST ? 4 : 3;
     while (idx < count) {
         if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
             return desk_root_fail(why, "option missing value");
@@ -364,6 +373,27 @@ static bool desk_root_parse_clear_args(int32_t count, char **words,
         idx += 2;
     }
     return desk_root_validate_settings(out, why);
+}
+
+static bool desk_root_parse_switch_args(int32_t count, char **words,
+                                        desk_root_settings *out, core_buf_t *why) {
+    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker enable|disable SITE --spool DIR");
+    out->clear_site = core_str_from_cstr(words[2]);
+    return desk_root_parse_site_options(count, words, out, why);
+}
+
+static bool desk_root_parse_rest_args(int32_t count, char **words,
+                                      desk_root_settings *out, core_buf_t *why) {
+    uint32_t minutes = 0u;
+    if (count < 4 || words[2] == NULL || words[3] == NULL) {
+        return desk_root_fail(why, "usage: desk_worker rest SITE MINUTES --spool DIR");
+    }
+    if (!desk_root_parse_u32(core_str_from_cstr(words[3]), &minutes)) {
+        return desk_root_fail(why, "bad rest minutes");
+    }
+    out->clear_site = core_str_from_cstr(words[2]);
+    out->rest_minutes = minutes;
+    return desk_root_parse_site_options(count, words, out, why);
 }
 
 static bool desk_root_parse_serve_args(int32_t count, char **words,
@@ -383,13 +413,27 @@ static bool desk_root_parse_serve_args(int32_t count, char **words,
     return desk_root_validate_settings(out, why);
 }
 
+static bool desk_root_site_mode_of(const char *word, uint8_t *out_mode) {
+    if (strcmp(word, "clear") == 0) *out_mode = DESK_CTL_MODE_CLEAR;
+    else if (strcmp(word, "enable") == 0) *out_mode = DESK_CTL_MODE_ENABLE;
+    else if (strcmp(word, "disable") == 0) *out_mode = DESK_CTL_MODE_DISABLE;
+    else if (strcmp(word, "rest") == 0) *out_mode = DESK_CTL_MODE_REST;
+    else return false;
+    return true;
+}
+
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
+    uint8_t site_mode = 0u;
     if (out == NULL || words == NULL || count < 2 || words[1] == NULL) {
-        return desk_root_fail(why, "usage: desk_worker serve|status|clear ...");
+        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable ...");
     }
     desk_root_defaults(out);
     if (strcmp(words[1], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
     if (strcmp(words[1], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
-    if (strcmp(words[1], "clear") == 0) return desk_root_parse_clear_args(count, words, out, why);
-    return desk_root_fail(why, "usage: desk_worker serve|status|clear ...");
+    if (!desk_root_site_mode_of(words[1], &site_mode)) {
+        return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable ...");
+    }
+    out->mode = site_mode;
+    if (site_mode == DESK_CTL_MODE_REST) return desk_root_parse_rest_args(count, words, out, why);
+    return desk_root_parse_switch_args(count, words, out, why);
 }

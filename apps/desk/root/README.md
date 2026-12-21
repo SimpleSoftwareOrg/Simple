@@ -16,11 +16,17 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
 desk_worker status --status PATH [--max-age SEC]
 
 desk_worker clear SITE --spool DIR
+
+desk_worker rest SITE MINUTES --spool DIR
+
+desk_worker enable SITE --spool DIR
+
+desk_worker disable SITE --spool DIR
 ```
 
 Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
 All arguments are validated before any directory or file is opened.
-`status` opens only the status file directory. `clear` opens only the spool directory.
+`status` opens only the status file directory. `clear`, `rest`, `enable`, and `disable` open only the spool directory.
 
 ## How to operate the desk step by step
 
@@ -52,11 +58,15 @@ All arguments are validated before any directory or file is opened.
    `10` s) followed by `key=value` lines. Status carries no post text, no secret, and no club host.
 7. When a site stops, inspect the console over the SSH lock wrapper, fix the issue, and close the console.
    Confirm `console_locked=false` and `input_events_since_lock=0` and `capture_events_since_lock=0`.
-8. Run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
+8. Run `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, or
+   `disable SITE --spool DIR` as `--owner-uid`.
    The worker processes spool files in name order, checks file owner and mode (`!0022`) and spool mode
-   (`0700`), checks `events.raw` so each request runs at most once across crashes, refuses while locked,
-   emits `work.site_cleared` or `work.site_clear_refused`, stores it before removing the file, and updates
-   `last_clear_site`, `last_clear_outcome`, and `last_clear_reason` in status.
+   (`0700`), checks `events.raw` so each request runs at most once across crashes, refuses an unknown site,
+   emits the matching site entry, stores it before removing the file, and updates `last_control_site`,
+   `last_control_command`, `last_control_outcome`, and `last_control_reason` in status (clear also keeps
+   `last_clear_site`, `last_clear_outcome`, and `last_clear_reason`). Clear refuses while locked or a run is
+   active; rest, enable, and disable apply to one site without interrupting an active run or other sites.
+   Status shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`.
 
 ## Limits and failure rules
 
@@ -67,10 +77,11 @@ All arguments are validated before any directory or file is opened.
   `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms).
-- Request file: max `160` bytes (`clear 1 SITE TIME_US NONCE_HEX`), mode `0600`, filename `<20d>-<16hex>.req`.
+- Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
+  Forms: `clear|enable|disable 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
+  `MINUTES` is `1..43200` (1 minute to the 30-day warning rest cap).
 - Spool files from wrong owners, writable by others, symlinks, or invalid text are ignored and counted in
   `spool_ignored`.
-- Per-site `rest` and `enable`/`disable` commands are not present because `systems/desk` has no entries for them.
 
 ## User service description (prose only; nothing is installed)
 

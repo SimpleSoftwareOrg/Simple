@@ -13,9 +13,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t text = {(const char *)data, size};
     core_buf_t out_buf;
     core_buf_t st_buf;
-    if (desk_ctl_parse_clear_req(text, &desk_req_fuzz_req, &desk_req_fuzz_err)) {
+    if (desk_ctl_parse_request(text, &desk_req_fuzz_req, &desk_req_fuzz_err)) {
         if (core_buf_init(&out_buf, desk_req_fuzz_out, sizeof desk_req_fuzz_out)) {
-            (void)desk_ctl_format_clear_req(&desk_req_fuzz_req, &out_buf);
+            (void)desk_ctl_format_request(&desk_req_fuzz_req, &out_buf);
         }
     }
     if (core_buf_init(&st_buf, desk_req_fuzz_st, sizeof desk_req_fuzz_st)) {

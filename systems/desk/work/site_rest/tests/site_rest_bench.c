@@ -51,6 +51,8 @@ static const ev_kind_ref site_rest_inputs[] = {
     {WORK_SITE_HOURS_SET, &work_site_hours_set_entry},
     {WORK_PERSON_NEEDED, &work_person_needed_entry},
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
+    {WORK_SITE_ENABLED_SET, &work_site_enabled_set_entry},
+    {WORK_SITE_RESTED, &work_site_rested_entry},
     {SITE_REST_BENCH_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 
@@ -144,6 +146,19 @@ evtest_rc site_rest_bench_clear(uint8_t site_seed, uint32_t person_id, uint8_t s
     work_site_cleared event = {.cleared_time_us = time_us, .person_id = person_id, .stop_reason = stop_reason};
     site_rest_bench_key(event.site_key, site_seed);
     return site_rest_bench_step_raw(WORK_SITE_CLEARED, &event, sizeof event, time_us);
+}
+
+evtest_rc site_rest_bench_set_enabled(uint8_t site_seed, uint8_t enabled, int64_t time_us) {
+    work_site_enabled_set event = {.changed_time_us = time_us, .person_id = 1u, .enabled = enabled};
+    site_rest_bench_key(event.site_key, site_seed);
+    return site_rest_bench_step_raw(WORK_SITE_ENABLED_SET, &event, sizeof event, time_us);
+}
+
+evtest_rc site_rest_bench_rest_site(uint8_t site_seed, uint32_t minutes, int64_t time_us) {
+    int64_t span_us = (int64_t)minutes * 60 * (int64_t)SITE_REST_BENCH_USEC;
+    work_site_rested event = {.rest_until_us = time_us + span_us, .requested_time_us = time_us, .person_id = 1u};
+    site_rest_bench_key(event.site_key, site_seed);
+    return site_rest_bench_step_raw(WORK_SITE_RESTED, &event, sizeof event, time_us);
 }
 
 evtest_rc site_rest_bench_tick(int64_t time_us) {

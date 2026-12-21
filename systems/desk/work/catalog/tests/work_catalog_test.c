@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 73);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 75);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -197,7 +197,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 73);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 75);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -245,6 +245,10 @@ static void t_work_site_rest_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_START_OUTSIDE_HOURS, 3);
     CHECK_EQ_U64(test, WORK_START_TOO_SOON, 4);
     CHECK_EQ_U64(test, WORK_START_OTHER_ACTIVE, 5);
+    CHECK_EQ_U64(test, WORK_START_DISABLED, 6);
+    CHECK_EQ_U64(test, WORK_START_REFUSE_MAX, 6);
+    CHECK_EQ_U64(test, WORK_WARN_REST_WINDOW_S, 604800);
+    CHECK_EQ_U64(test, WORK_REST_CAP_MINUTES, 43200);
     CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_UNKNOWN_SITE, 1);
     CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_NOTHING_OPEN, 2);
     CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_BAD_PERSON, 3);
@@ -428,6 +432,25 @@ static void t_work_content_entries_pin_kinds_and_sizes(ctest_t *test) {
     CHECK_EQ_I64(test, work_catalog.entries[71]->border, EV_EXTERNAL);
 }
 
+static void t_work_site_control_entries_pin_kinds_and_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_SITE_ENABLED_SET, 8265);
+    CHECK_EQ_U64(test, WORK_SITE_RESTED, 8266);
+    CHECK_EQ_U64(test, WORK_SITE_ENABLED_SET_BYTES, 48);
+    CHECK_EQ_U64(test, WORK_SITE_RESTED_BYTES, 56);
+    CHECK_EQ_U64(test, sizeof(work_site_enabled_set), 48);
+    CHECK_EQ_U64(test, offsetof(work_site_enabled_set, changed_time_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_site_enabled_set, person_id), 40);
+    CHECK_EQ_U64(test, offsetof(work_site_enabled_set, enabled), 44);
+    CHECK_EQ_U64(test, offsetof(work_site_enabled_set, reserved), 45);
+    CHECK_EQ_U64(test, sizeof(work_site_rested), 56);
+    CHECK_EQ_U64(test, offsetof(work_site_rested, rest_until_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_site_rested, requested_time_us), 40);
+    CHECK_EQ_U64(test, offsetof(work_site_rested, person_id), 48);
+    CHECK_EQ_U64(test, offsetof(work_site_rested, reserved), 52);
+    CHECK_EQ_I64(test, work_catalog.entries[73]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[74]->border, EV_EXTERNAL);
+}
+
 static void t_work_keys_entries_pin_kinds_and_sizes(ctest_t *test) {
     static unsigned char raw_mods[40 + 65];
     work_playbook_mods_set hdr = {.step_count = 64};
@@ -470,4 +493,5 @@ CTEST_SUITE("work_catalog",
             {"work_move_wanted_entry_and_layout", t_work_move_wanted_entry_and_layout},
             {"work_life_and_timeout_entries_and_limits", t_work_life_and_timeout_entries_and_limits},
             {"work_content_entries_pin_kinds_and_sizes", t_work_content_entries_pin_kinds_and_sizes},
-            {"work_keys_entries_pin_kinds_and_sizes", t_work_keys_entries_pin_kinds_and_sizes})
+            {"work_keys_entries_pin_kinds_and_sizes", t_work_keys_entries_pin_kinds_and_sizes},
+            {"work_site_control_entries_pin_kinds_and_sizes", t_work_site_control_entries_pin_kinds_and_sizes})
