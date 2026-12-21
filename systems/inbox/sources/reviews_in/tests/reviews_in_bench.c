@@ -69,6 +69,7 @@ bool reviews_in_bench_open(void) {
 }
 
 const reviews_in_poll *reviews_in_bench_poll(void) { return &module_state.poll; }
+evtest_kit *reviews_in_bench_kit(void) { return &kit_store; }
 bool reviews_in_bench_refold(void) { return evtest_kit_refold(&kit_store) == EVTEST_OK; }
 
 void reviews_in_bench_clear_blobs(void) {
@@ -190,7 +191,8 @@ static void ensure_active_go(void) {
 
 static void fill_answer_head(const bench_answer_spec *spec, uint32_t tail_len, outcall_answered *head) {
     memset(head, 0, sizeof *head);
-    head->go_seq = module_state.poll.go_active != 0 ? module_state.poll.go_seq : 1;
+    head->go_seq = spec->go_seq != 0 ? spec->go_seq :
+                   (module_state.poll.go_active != 0 ? module_state.poll.go_seq : 1);
     head->retry_after_s = spec->retry_after_s;
     head->body_bytes = tail_len;
     head->captured = spec->captured;

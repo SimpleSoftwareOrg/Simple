@@ -26,6 +26,7 @@ typedef struct bench_answer_spec {
     uint8_t driver_outcome;
     uint8_t in_blob;
     uint32_t retry_after_s;
+    uint64_t go_seq;
     uint8_t blob_hash[SOURCES_HASH_BYTES];
 } bench_answer_spec;
 
@@ -41,6 +42,7 @@ typedef struct bench_req_parts {
 } bench_req_parts;
 
 bool reviews_in_bench_open(void);
+evtest_kit *reviews_in_bench_kit(void);
 const reviews_in_poll *reviews_in_bench_poll(void);
 bool reviews_in_bench_refold(void);
 bool reviews_in_bench_set_settings(uint32_t period_s, uint16_t cold_start_days);

@@ -113,3 +113,16 @@ Replying to a review is handled by `sources.reviews_send`.
 - `nextPageToken` decodes within `1024` bytes and percent-encodes within `3072` bytes.
 - Decoded comment text fits within `REVIEWS_IN_TEXT_SCRATCH = 16384` bytes.
 - Error responses use `{"error":{"code":N,"message":"...","status":"..."}}`; `message` is ignored.
+
+## Tests
+
+- `tests/reviews_in_parse_test.c` — answer staging, recipient, and empty review cases.
+- `tests/reviews_in_error_test.c` — HTTP error, refresh, retry, and bad shape cases.
+- `tests/reviews_in_poll_test.c` — polling, paging, cold start, and settings cases.
+- `tests/reviews_in_privacy_test.c` — no sensitive text in emitted events.
+- `tests/reviews_in_refusal_request_test.c` — outcall argument and page token refusals.
+- `tests/reviews_in_refusal_answer_test.c` — answer body, refresh, and list error refusals.
+- `tests/reviews_in_refusal_driver_test.c` — driver outcome mapping refusals.
+- `tests/reviews_in_refusal_input_test.c` — settings, target, page, mark, summary, and stopped refusals.
+- `tests/reviews_in_refusal_event_test.c` — outcall fold and clock handler refusals.
+- `tests/reviews_in_parse_fuzz.c` — fuzz target for arbitrary answer bodies.
