@@ -63,7 +63,7 @@ static void t_preview_differs_reports_failing_field(ctest_t *test) {
 }
 
 static void t_preview_answer_outside_closed_set_is_unavailable(ctest_t *test) {
-    const uint8_t bad_answers[7] = {0, 3, 4, 5, 6, 7, 9};
+    const uint8_t bad_answers[7] = {0, 3, 4, 5, 6, 7, 10};
     const uint8_t fields[2] = {1, 3};
     vb_ask ask = {1, 1, 55, 5};
     for (uint8_t index = 0; index < 7; index++) {
@@ -77,6 +77,23 @@ static void t_preview_answer_outside_closed_set_is_unavailable(ctest_t *test) {
         CHECK(test, vb_out_gate_refused(2));
         CHECK_EQ_U64(test, verify_preview_field_result(vb_state(), 1), 7);
     }
+}
+
+static void t_preview_refused_stops_with_refused_reason(ctest_t *test) {
+    const uint8_t fields[2] = {1, 3};
+    vb_ask ask = {1, 1, 55, 5};
+    CHECK(test, vb_open());
+    vb_load_standard_pb(test);
+    CHECK_EQ_I64(test, vb_start_run(1, 0, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_typed(1, 0, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_preview(ask, fields, 2), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_answer(ask, WORK_VERIFY_REFUSED), EVTEST_OK);
+    CHECK(test, vb_out_preview_ended(0, WORK_STOP_VERIFIER_REFUSED, 1));
+    CHECK(test, vb_out_gate_refused(2));
+    CHECK_EQ_U64(test, verify_preview_state(vb_state()), 3);
+    CHECK_EQ_U64(test, verify_preview_field_result(vb_state(), 1), WORK_VERIFY_REFUSED);
+    CHECK_EQ_U64(test, verify_preview_failed_field(vb_state()), 1);
+    CHECK(test, !verify_gate_is_open(vb_state()));
 }
 
 static void t_preview_wrong_frame_or_question_is_unavailable(ctest_t *test) {
@@ -178,6 +195,7 @@ CTEST_SUITE("verify_preview",
             {"preview_differs_reports_failing_field", t_preview_differs_reports_failing_field},
             {"preview_answer_outside_closed_set_is_unavailable",
              t_preview_answer_outside_closed_set_is_unavailable},
+            {"preview_refused_stops_with_refused_reason", t_preview_refused_stops_with_refused_reason},
             {"preview_wrong_frame_or_question_is_unavailable",
              t_preview_wrong_frame_or_question_is_unavailable},
             {"preview_rejects_duplicate_and_out_of_bounds_fields",

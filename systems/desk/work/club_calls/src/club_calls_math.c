@@ -170,10 +170,10 @@ const char *club_calls_report_reason_text(const work_club_report_queued *head) {
 }
 
 uint8_t club_calls_map_run_stop(uint8_t stop_reason) {
-    static const uint8_t table[10] = {WORK_CLUB_STOP_PRECOND, WORK_CLUB_STOP_SIGNIN, WORK_CLUB_STOP_SCREEN,
+    static const uint8_t table[11] = {WORK_CLUB_STOP_PRECOND, WORK_CLUB_STOP_SIGNIN, WORK_CLUB_STOP_SCREEN,
                                       WORK_CLUB_STOP_PREVIEW, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_LOCKED,
                                       WORK_CLUB_STOP_MODEL_BAD_REPLY, WORK_CLUB_STOP_GATE,
-                                      WORK_CLUB_STOP_IO, WORK_CLUB_STOP_IO};
+                                      WORK_CLUB_STOP_IO, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_MODEL_BAD_REPLY};
     return stop_reason <= WORK_STOP_MAX ? table[stop_reason] : WORK_CLUB_STOP_PRECOND;
 }
 

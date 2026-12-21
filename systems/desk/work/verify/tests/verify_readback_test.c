@@ -136,6 +136,18 @@ static void t_readback_ambiguous_and_bad_reply_ask_person(ctest_t *test) {
     CHECK(test, vb_out_rb_ended(2, 2, 6, 1));
 }
 
+static void t_readback_refused_ends_unknown_asking_person(ctest_t *test) {
+    vb_ask ask = {1, 1, 88, 7};
+    vb_rb_setup(test, 3, 60);
+    CHECK_EQ_I64(test, vb_step_ended(1, 2, 1), EVTEST_OK);
+    vb_rb_walk_one_try(test, 88);
+    CHECK_EQ_I64(test, vb_answer(ask, WORK_VERIFY_REFUSED), EVTEST_OK);
+    CHECK(test, vb_out_rb_ended(WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_VERIFIER_REFUSED, 1));
+    CHECK_EQ_U64(test, verify_readback_state(vb_state()), 6);
+    CHECK_EQ_U64(test, verify_readback_result(vb_state()), WORK_RB_RES_UNKNOWN);
+    CHECK(test, !vb_any_submit_emitted());
+}
+
 static void t_readback_frame_ignores_corrupt_step_count(ctest_t *test) {
     static verify_state preset;
     memset(&preset, 0, sizeof preset);
@@ -184,5 +196,7 @@ CTEST_SUITE("verify_readback",
              t_readback_refuses_submit_step_and_never_emits_submit},
             {"readback_ambiguous_and_bad_reply_ask_person",
              t_readback_ambiguous_and_bad_reply_ask_person},
+            {"readback_refused_ends_unknown_asking_person",
+             t_readback_refused_ends_unknown_asking_person},
             {"readback_frame_ignores_corrupt_step_count", t_readback_frame_ignores_corrupt_step_count},
             {"verify_readback_move_and_key_zero_safe", t_verify_readback_move_and_key_zero_safe})

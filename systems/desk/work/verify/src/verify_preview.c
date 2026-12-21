@@ -204,22 +204,33 @@ static void verify_preview_advance(const verify_state *state, ev_out *out) {
     verify_emit_pv_end(state, spec, out);
 }
 
+static bool verify_preview_answer_state_ok(const verify_state *state, const work_verify_answered *event) {
+    if (event->step_index != state->preview_step_index) return false;
+    return state->preview_index < state->preview_field_count &&
+           state->preview_index < WORK_PREVIEW_FIELDS_MAX &&
+           state->preview_field_count <= WORK_PREVIEW_FIELDS_MAX &&
+           state->preview_step_index <= WORK_STEP_INDEX_MAX;
+}
+
+static bool verify_preview_code_known(uint8_t answer_code) {
+    return answer_code == WORK_VERIFY_YES || answer_code == WORK_VERIFY_NO ||
+           answer_code == WORK_VERIFY_REFUSED;
+}
+
 void verify_preview_answer(const verify_state *state, const work_verify_answered *event, ev_out *out) {
     uint8_t field_code = state->pending_field_code;
-    if (event->step_index != state->preview_step_index || state->preview_index >= state->preview_field_count ||
-        state->preview_index >= WORK_PREVIEW_FIELDS_MAX || state->preview_field_count > WORK_PREVIEW_FIELDS_MAX ||
-        state->preview_step_index > WORK_STEP_INDEX_MAX) {
+    if (!verify_preview_answer_state_ok(state, event)) {
         verify_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->answer_code);
         return;
     }
-    if (!verify_preview_reply_matches(state, event) ||
-        (event->answer_code != WORK_VERIFY_YES && event->answer_code != WORK_VERIFY_NO)) {
+    if (!verify_preview_reply_matches(state, event) || !verify_preview_code_known(event->answer_code)) {
         verify_preview_fail_and_gate(state, WORK_STOP_VERIFIER_UNAVAILABLE, field_code, out);
         return;
     }
-    if (event->answer_code == WORK_VERIFY_NO) {
-        verify_preview_fail_and_gate(state, WORK_STOP_PREVIEW_DIFFERS, field_code, out);
+    if (event->answer_code == WORK_VERIFY_YES) {
+        verify_preview_advance(state, out);
         return;
     }
-    verify_preview_advance(state, out);
+    verify_preview_fail_and_gate(state, event->answer_code == WORK_VERIFY_REFUSED
+                                     ? WORK_STOP_VERIFIER_REFUSED : WORK_STOP_PREVIEW_DIFFERS, field_code, out);
 }

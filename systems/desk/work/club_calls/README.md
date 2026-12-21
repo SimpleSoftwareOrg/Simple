@@ -73,6 +73,9 @@ and zeroed `pub_id` is queued.
   - `UNKNOWN` or any run at/after submit (`gate_opened`, `readback_started`, or `readback_live`) without confirmed live
     read-back -> `unknown` (`submitted: true`), never `failed`.
   - Pre-submit `DONE` (for example `PREPARE_ONLY`) or other stop -> `stopped` with mapped reason.
+  - `WORK_STOP_VERIFIER_REFUSED` (10) maps to `WORK_CLUB_STOP_MODEL_BAD_REPLY` (10) and reports
+    `reason = "model_bad_reply"`. The club shows a refusal as a bad reply until it gets its own code;
+    `systems/posting/assist/desk_ask` validates the reason text but does not keep it.
 - **Report retries:** lost or transient failures repeat with the same `lease_seq` using bounded exponential backoff
   (default 5 s base, 300 s max; honors `Retry-After` up to 3600 s).
 - **Refusals:** `lease_lost`, `job_unknown`, `not_allowed`, or HTTP 401/403 drop a pending report with

@@ -318,6 +318,13 @@ void run_on_readback_ended(const ev_view *view, const ev_head *head,
     (void)run_emit_work_run_ended(out, &run_end);
 }
 
+static run_stop_spec run_refusal_stop(const run_state *state) {
+    if (run_in_submit_step(state)) {
+        return (run_stop_spec){WORK_STEP_RES_UNKNOWN, WORK_RESULT_UNKNOWN, WORK_STOP_VERIFIER_REFUSED, WORK_NEXT_PERSON};
+    }
+    return (run_stop_spec){WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_VERIFIER_REFUSED, WORK_NEXT_PERSON};
+}
+
 void run_on_verify_answered(const ev_view *view, const ev_head *head,
                             const work_verify_answered *event, ev_out *out) {
     const run_state *state = run_read_state(view);
@@ -328,8 +335,9 @@ void run_on_verify_answered(const ev_view *view, const ev_head *head,
         run_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->answer_code);
         return;
     }
-    if (run_answer_is_unavailable(event->answer_code)) {
-        run_emit_stop(state, out, state->step_index, spec);
+    if (event->answer_code == WORK_VERIFY_REFUSED || run_answer_is_unavailable(event->answer_code)) {
+        run_emit_stop(state, out, state->step_index,
+                      event->answer_code == WORK_VERIFY_REFUSED ? run_refusal_stop(state) : spec);
         return;
     }
     if (run_answer_is_negative(event->answer_code)) {

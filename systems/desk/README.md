@@ -106,7 +106,10 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
 - Verifier port (out / in): `work.verify_asked`, `work.preview_asked` / `work.verify_replied`
   (legacy `work.verify_answered` still folded), `work.verify_usage`.
   Unanswered step, preview, and read-back questions expire after `work.verify_timeout_set` (default 5 ticks, 1..60)
-  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
+  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). A `WORK_VERIFY_REFUSED` (9) answer stops at once with
+  `WORK_STOP_VERIFIER_REFUSED` (10), never retried, applies the site warning rest, and ends `unknown` after submit.
+  The club report maps refusal to `WORK_CLUB_STOP_MODEL_BAD_REPLY` (10) and shows it as a bad reply until it has
+  its own code.
 - Blob sweep (out): `work.frame_removed`.
 - Club job boundary and operator (in): `work.playbook_loaded`, `work.readback_loaded`,
   `work.step_classes_set`, `work.retention_set`, `work.site_rest_set`, `work.site_hours_set`,

@@ -57,7 +57,9 @@ A blob-typed text leaves only its blob hash, slice offsets, key indices, request
 - External verifier port (no client built yet): `work.verify_asked`, `work.preview_asked`, and
   `guest.console_landmark_wanted` remain external entries. Unanswered step, preview, and read-back questions
   expire inside `systems/desk` after `work.verify_timeout_set` (configured from `verifier_timeout_s`, default 5 s)
-  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). Unanswered `guest.console_landmark_wanted` stays locked forever.
+  with `WORK_STOP_VERIFIER_UNAVAILABLE` (6). A `WORK_VERIFY_REFUSED` (9) answer stops at once with
+  `WORK_STOP_VERIFIER_REFUSED` (10), never retried, applies the site warning rest, and ends `unknown` after submit.
+  Unanswered `guest.console_landmark_wanted` stays locked forever.
 - Secret names: exactly two (`DESK_CLUB_TOKEN` and `DESK_VERIFIER_KEY` by default, configurable via
   settings and required to be distinct). No site credential exists anywhere in `apps/desk`.
 

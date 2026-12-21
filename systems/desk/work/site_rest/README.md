@@ -13,9 +13,10 @@ This module maps `run_id` to `site_key` by folding `work.run_started` in a 64-en
 
 ## Stop classification
 
-`work.run_ended.stop_reason` is locked to `0..9` in `work.lock`.
+`work.run_ended.stop_reason` is locked to `0..10` in `work.lock`.
 `WORK_STOP_UNEXPECTED_SCREEN` (2) is the stop reason `run` emits for blockers, warnings, unexpected screens, and
 refusals (`WORK_QID_NO_BLOCKER`, `WORK_QID_SCREEN_MATCHES`, and guest refusals); it applies the warning rest.
+`WORK_STOP_VERIFIER_REFUSED` (10) also applies the same warning rest and records a warning for the site.
 All other stops for a person (`WORK_RESULT_STOPPED`, `WORK_RESULT_WAITS_PERSON`, or `WORK_NEXT_PERSON`) apply
 `other_rest_s` (default 0: only the person's clear matters).
 `work.readback_ended` with `next_action == WORK_NEXT_PERSON` (2) follows the same rule.
@@ -60,7 +61,7 @@ Replaying an old stored log (warning events without the new control entries) fol
     The fold still records the warning and extends `rest_until_us` monotonically when a newer warning runs longer.
 - **Clearing:**
   - `work.site_cleared` closes matching open items for `site_key` (`stop_reason == 0` closes all open items on the
-    site; `1..9` closes that reason).
+    site; `1..10` closes that reason).
   - Clearing never removes or shortens an active rest deadline.
     Both the clear and rest expiration must hold before a run may start.
   - Invalid clears emit `work.site_clear_refused` with a pinned reason code:

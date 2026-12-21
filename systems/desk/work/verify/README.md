@@ -13,12 +13,13 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   against `typed_fields` before asking the verifier; a mismatch refuses the gate and emits
   `work.preview_ended` with `WORK_STOP_PREVIEW_DIFFERS` (3) and `fields_checked = index + 1`.
   Only `work.verify_replied` with `WORK_QKIND_PREVIEW` (2) (or legacy `work.verify_answered`) and
-  `WORK_VERIFY_YES` (1) or `WORK_VERIFY_NO` (2) for the matching frame hash and question code are accepted;
-  any other answer counts as `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
+  `WORK_VERIFY_YES` (1), `WORK_VERIFY_NO` (2), or `WORK_VERIFY_REFUSED` (9) for the matching frame hash and
+  question code are accepted; any other answer counts as `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
   Gate decision events (`work.gate_opened` / `work.gate_refused` / `work.gate_result`) are emitted before
   `work.preview_ended` so `work.run` folds the gate state first.
   All fields `yes` passes the preview (`work.preview_ended` with `passed = 1`).
   Any `no` fails with `WORK_STOP_PREVIEW_DIFFERS` (3) and the failing `field_code`.
+  A refusal fails with `WORK_STOP_VERIFIER_REFUSED` (10) and the current field code.
 - **Submit gate:** evaluates all four conditions and emits `work.gate_opened` or `work.gate_refused`
   (plus `work.gate_result` with frame hash and sub-reason):
   1. Preview check of this run passed (`WORK_GATE_REFUSE_PREVIEW`, 2).
@@ -40,6 +41,7 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   `WORK_VERIFY_ABSENT` (5) retries up to `max_tries` (default 3) spaced `spacing_ticks` (default 60)
   apart, then ends `WORK_RB_RES_UNKNOWN` (2) with `WORK_NEXT_PERSON` (2).
   `WORK_VERIFY_AMBIGUOUS` (6) or any invalid answer ends `UNKNOWN` asking a person.
+  `WORK_VERIFY_REFUSED` (9) ends `UNKNOWN` with `WORK_STOP_VERIFIER_REFUSED` (10) and asks a person.
   `work.verify_replied` with `WORK_QKIND_READBACK` (3) (or legacy `work.verify_answered`) carries the
   read-back answer.
   Read-back emits `work.guest_move_wanted` for `WORK_STEP_MOVE` (never `click`), rejects unlisted

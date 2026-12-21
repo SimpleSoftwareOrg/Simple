@@ -76,7 +76,8 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 Stop reasons (closed list, pinned by value):
 `WORK_STOP_NONE` (0), `WORK_STOP_LANDMARK_FAILED` (1), `WORK_STOP_UNEXPECTED_SCREEN` (2),
 `WORK_STOP_PREVIEW_DIFFERS` (3), `WORK_STOP_CAP_REACHED` (4), `WORK_STOP_PERSON_AT_CONSOLE` (5),
-`WORK_STOP_VERIFIER_UNAVAILABLE` (6), `WORK_STOP_SUBMIT_GATE_CLOSED` (7).
+`WORK_STOP_VERIFIER_UNAVAILABLE` (6), `WORK_STOP_SUBMIT_GATE_CLOSED` (7), `WORK_STOP_MONITOR_DOWN` (8),
+`WORK_STOP_VM_GONE` (9), `WORK_STOP_VERIFIER_REFUSED` (10).
 
 Run results:
 `WORK_RESULT_NONE` (0), `WORK_RESULT_DONE` (1), `WORK_RESULT_STOPPED` (2),
@@ -136,7 +137,12 @@ Verify question kinds (`work.verify_replied.question_kind`):
 `WORK_QKIND_STEP` (1), `WORK_QKIND_PREVIEW` (2), `WORK_QKIND_READBACK` (3).
 `work.verify_replied` leaves `question_kind` unbounded at input so modules ignore or reject unknown kinds.
 `work.typed_fields` carries `field_hash[32]`, `field_len` (`0..2048`), and `field_code` (`1..10`) with no text.
-`work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..7`).
+`work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..10`).
+
+Verify answer codes (closed list, pinned by value):
+`WORK_VERIFY_YES` (1), `WORK_VERIFY_NO` (2), `WORK_VERIFY_POINT` (3), `WORK_VERIFY_PRESENT` (4),
+`WORK_VERIFY_ABSENT` (5), `WORK_VERIFY_AMBIGUOUS` (6), `WORK_VERIFY_UNAVAILABLE` (7),
+`WORK_VERIFY_BAD_REPLY` (8), `WORK_VERIFY_REFUSED` (9).
 
 Site control entries:
 - `work.site_enabled_set`: `site_key[32]`, `changed_time_us` (i64), `person_id` (1..UINT32_MAX), `enabled` (0..1), `reserved[3]`.

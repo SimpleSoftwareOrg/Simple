@@ -142,16 +142,17 @@ static bool prop_send_preview_fields(void) {
 }
 
 static bool prop_do_verify_or_restart(uint32_t roll, uint32_t step_idx) {
-    static const uint8_t codes[6] = {WORK_VERIFY_YES, WORK_VERIFY_NO, WORK_VERIFY_PRESENT,
-                                     WORK_VERIFY_ABSENT, WORK_VERIFY_AMBIGUOUS, WORK_VERIFY_UNAVAILABLE};
+    static const uint8_t codes[7] = {WORK_VERIFY_YES, WORK_VERIFY_NO, WORK_VERIFY_PRESENT,
+                                     WORK_VERIFY_ABSENT, WORK_VERIFY_AMBIGUOUS, WORK_VERIFY_UNAVAILABLE,
+                                     WORK_VERIFY_REFUSED};
     if (roll == 8u && prop_kit.has_pending_verify != 0u) {
-        return desk_sys_kit_answer_verify(&prop_kit, codes[step_idx % 6u]);
+        return desk_sys_kit_answer_verify(&prop_kit, codes[step_idx % 7u]);
     }
     if (roll == 9u && prop_kit.has_pending_preview != 0u) {
         return desk_sys_kit_answer_preview(&prop_kit, step_idx % 3u == 0u ? WORK_VERIFY_NO : WORK_VERIFY_YES);
     }
     if (roll == 10u && prop_kit.has_pending_readback != 0u) {
-        return desk_sys_kit_answer_readback(&prop_kit, codes[step_idx % 6u]);
+        return desk_sys_kit_answer_readback(&prop_kit, codes[step_idx % 7u]);
     }
     if (roll == 11u) return prop_send_preview_fields();
     if (roll == 12u) return desk_sys_kit_restart(&prop_kit, 2u + step_idx);

@@ -40,7 +40,8 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_SUBMIT_GATE_CLOSED, 7);
     CHECK_EQ_U64(test, WORK_STOP_MONITOR_DOWN, 8);
     CHECK_EQ_U64(test, WORK_STOP_VM_GONE, 9);
-    CHECK_EQ_U64(test, WORK_STOP_MAX, 9);
+    CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 10);
     CHECK_EQ_U64(test, WORK_RESULT_NONE, 0);
     CHECK_EQ_U64(test, WORK_RESULT_DONE, 1);
     CHECK_EQ_U64(test, WORK_RESULT_STOPPED, 2);
@@ -81,6 +82,8 @@ static void t_work_catalog_pins_step_and_verify_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_VERIFY_AMBIGUOUS, 6);
     CHECK_EQ_U64(test, WORK_VERIFY_UNAVAILABLE, 7);
     CHECK_EQ_U64(test, WORK_VERIFY_BAD_REPLY, 8);
+    CHECK_EQ_U64(test, WORK_VERIFY_REFUSED, 9);
+    CHECK_EQ_U64(test, WORK_VERIFY_MAX, 9);
 }
 
 static void t_work_catalog_pins_sizes_and_offsets(ctest_t *test) {
@@ -138,7 +141,7 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
-    ended.stop_reason = 10;
+    ended.stop_reason = 11;
     started.step_kind = 7;
     rejected.reason = 10;
     memcpy(raw_ended, &ended, sizeof ended);

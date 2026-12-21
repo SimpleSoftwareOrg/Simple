@@ -215,14 +215,15 @@ static void verify_fold_pv_answer(verify_state *state, const work_verify_answere
                  verify_hash_equal(event->frame_hash, state->pending_frame_hash);
     state->waiting_verify = 0u;
     if (field_code < WORK_FIELD_TITLE || field_code > WORK_FIELD_MAX) return;
-    if (valid && event->answer_code == WORK_VERIFY_YES) {
+    state->preview_results[field_code] = WORK_VERIFY_UNAVAILABLE;
+    if (!valid) return;
+    if (event->answer_code == WORK_VERIFY_YES) {
         state->preview_results[field_code] = WORK_VERIFY_YES;
         if (state->preview_index < WORK_PREVIEW_FIELDS_MAX) state->preview_index += 1u;
         return;
     }
-    state->preview_results[field_code] = (valid && event->answer_code == WORK_VERIFY_NO)
-                                             ? WORK_VERIFY_NO
-                                             : WORK_VERIFY_UNAVAILABLE;
+    if (event->answer_code == WORK_VERIFY_NO) state->preview_results[field_code] = WORK_VERIFY_NO;
+    else if (event->answer_code == WORK_VERIFY_REFUSED) state->preview_results[field_code] = WORK_VERIFY_REFUSED;
 }
 
 static void verify_fold_rb_answer(verify_state *state, const work_verify_answered *event) {
