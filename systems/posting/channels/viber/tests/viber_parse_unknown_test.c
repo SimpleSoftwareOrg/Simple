@@ -13,7 +13,7 @@ typedef struct viber_ans_spec {
 } viber_ans_spec;
 
 static void run_ans(const viber_ans_spec *spec, outcall_result *out_res, channels_done_arg *out_done) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     size_t body_len = spec->body != NULL ? strlen(spec->body) : 0;
     memset(&ans, 0, sizeof ans);
     ans.go_seq = 201;
@@ -70,12 +70,16 @@ static void t_driver_failures_preserve_exchanged_safely(ctest_t *test) {
         uint8_t flags;
     } cases[] = {
         {{1, 0, 0, ""}, 2, 0, 2},
+        {{2, 0, 0, ""}, 2, 0, 2},
         {{3, 0, 1, ""}, 3, 1, 1},
         {{4, 200, 0, ""}, 4, 1, 1},
+        {{5, 200, 0, ""}, 4, 1, 1},
         {{6, 0, 1, ""}, 8, 0, 2},
         {{7, 0, 1, ""}, 7, 0, 2},
         {{8, 0, 0, ""}, 9, 1, 1},
         {{9, 0, 0, ""}, 9, 1, 1},
+        {{10, 0, 0, ""}, 9, 1, 1},
+        {{11, 0, 0, ""}, 9, 1, 1},
     };
     for (size_t idx = 0; idx < sizeof cases / sizeof cases[0]; idx++) {
         outcall_result res;
@@ -134,7 +138,7 @@ static void t_malformed_json_and_truncated_bodies_yield_bad_answer(ctest_t *test
 }
 
 static void t_missing_blob_and_short_tail_yield_bad_answer(ctest_t *test) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     outcall_result res;
     viber_parse_input empty_input = {NULL, 0, NULL, 0};
     viber_parse_input short_input = {(const unsigned char *)"{}", 2, NULL, 0};

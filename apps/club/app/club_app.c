@@ -422,4 +422,6 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
      .driver = ROOT_DRIVER_BLOBS},
     {.system = CLUB_POSTING, .kind = ASSIST_IO_BLOB_CLOSE, .reply = ASSIST_IO_BLOB_STORED,
      .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST_HEADERS,
+     .reply = CHANNELS_OUTCALL_ANSWERED_HEADERS, .driver = ROOT_DRIVER_HTTPS},
 };

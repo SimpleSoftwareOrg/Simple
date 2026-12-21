@@ -50,13 +50,19 @@ static bool in_scope(const ev_system *system, uint16_t scope, const ev_entry *en
     return false;
 }
 
-static bool outcall_fits(const ev_system *system, const root_binding *binding) {
+static bool outcall_pair_fits(const ev_system *system, const root_binding *binding,
+                             const ev_entry *request, const ev_entry *answered) {
     uint16_t scope = binding->kind / EV_SCOPE_KINDS;
-    if (club_entry_of(system, binding->kind) != &outcall_request_entry) return false;
+    if (club_entry_of(system, binding->kind) != request) return false;
     if (binding->reply / EV_SCOPE_KINDS != scope) return false;
-    if (club_entry_of(system, binding->reply) != &outcall_answered_entry) return false;
+    if (club_entry_of(system, binding->reply) != answered) return false;
     if (!club_input_of(system, binding->reply)) return false;
     return in_scope(system, scope, &io_blob_stored_entry);
+}
+
+static bool outcall_fits(const ev_system *system, const root_binding *binding) {
+    if (outcall_pair_fits(system, binding, &outcall_request_entry, &outcall_answered_entry)) return true;
+    return outcall_pair_fits(system, binding, &outcall_request_headers_entry, &outcall_answered_headers_entry);
 }
 
 static bool store_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {

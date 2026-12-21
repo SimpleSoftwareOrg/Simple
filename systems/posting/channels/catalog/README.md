@@ -42,6 +42,8 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 27 | 8219 | `channels.carousel_item_ready` | 24 | text 31 | 87 |
 | 28 | 8220 | `channels.quota_read` | 24 | none | 56 |
 | 29 | 8221 | `channels.quota_failed` | 16 | none | 48 |
+| 30 | 8222 | `outcall.request_headers` | library | - | - |
+| 31 | 8223 | `outcall.answered_headers` | library | - | - |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
@@ -78,6 +80,8 @@ Entry 29 (`channels.quota_failed`) records one failed quota check: fixed 16 B
 `outcall_outcome` u8 0..10, `reserved_tail[7]`), no tail.
 `channels.ended` keeps its original 40 B layout and only ever carries a remote id or step-1 container id in its
 text tail; new carousel and quota facts use entries 27..29 instead.
+Entries 30 and 31 list the header-carrying outcall pair (`outcall.request_headers` and
+`outcall.answered_headers`) so a channel codec can send custom request headers through `lib/drv/https`.
 
 ## Codec contract
 

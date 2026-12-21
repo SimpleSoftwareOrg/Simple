@@ -182,7 +182,20 @@ static core_str_t take_slice(const unsigned char *base, size_t *offset, size_t s
     return view;
 }
 
-void viber_bench_split_request(const unsigned char *payload, uint32_t len, outcall_request *fixed, viber_parts *parts) {
+static void split_request_headers(const unsigned char *payload, size_t *offset,
+                                  const outcall_request_headers *fixed, viber_parts *parts) {
+    parts->header_name[0] = take_slice(payload, offset, fixed->header_name_bytes_1);
+    parts->header_name[1] = take_slice(payload, offset, fixed->header_name_bytes_2);
+    parts->header_name[2] = take_slice(payload, offset, fixed->header_name_bytes_3);
+    parts->header_name[3] = take_slice(payload, offset, fixed->header_name_bytes_4);
+    parts->header_value[0] = take_slice(payload, offset, fixed->header_value_bytes_1);
+    parts->header_value[1] = take_slice(payload, offset, fixed->header_value_bytes_2);
+    parts->header_value[2] = take_slice(payload, offset, fixed->header_value_bytes_3);
+    parts->header_value[3] = take_slice(payload, offset, fixed->header_value_bytes_4);
+}
+
+void viber_bench_split_request(const unsigned char *payload, uint32_t len, outcall_request_headers *fixed,
+                               viber_parts *parts) {
     size_t offset = sizeof *fixed;
     memset(parts, 0, sizeof *parts);
     if (len < sizeof *fixed) return;
@@ -194,6 +207,7 @@ void viber_bench_split_request(const unsigned char *payload, uint32_t len, outca
     parts->auth = take_slice(payload, &offset, fixed->auth_bytes);
     parts->capture = take_slice(payload, &offset, fixed->capture_bytes);
     parts->body = take_slice(payload, &offset, fixed->body_bytes);
+    split_request_headers(payload, &offset, fixed, parts);
 }
 
 static core_str_t fake_secret_lookup(const void *ctx, core_str_t name, bool taken) {
@@ -301,8 +315,8 @@ void viber_bench_run_request(const posting_content_view *item, const outcall_go 
     viber_module.handlers[0].handle(&evview, &head, (const unsigned char *)req, &evout);
 }
 
-void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answered *ans, core_str_t body,
-                                 viber_capture_out *captured) {
+void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answered_headers *ans,
+                                 core_str_t body, viber_capture_out *captured) {
     ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
                              {table, bench_u32(sizeof *table), 0}};
     ev_view evview = {.reads = reads, .read_count = 2,
@@ -314,7 +328,8 @@ void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answ
     viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
 }
 
-void viber_bench_run_parse(const outcall_answered *ans, const viber_parse_input *input, viber_capture_out *captured) {
+void viber_bench_run_parse(const outcall_answered_headers *ans, const viber_parse_input *input,
+                           viber_capture_out *captured) {
     viber_fake_blob blob_ctx = {input->blob, input->blob_len};
     ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
                              {&bench_go_table, bench_u32(sizeof bench_go_table), 0}};
@@ -331,7 +346,8 @@ void viber_bench_run_parse(const outcall_answered *ans, const viber_parse_input 
     viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
 }
 
-void viber_bench_run_parse_raw(const outcall_answered *ans, core_str_t body, viber_capture_out *captured) {
+void viber_bench_run_parse_raw(const outcall_answered_headers *ans, core_str_t body,
+                               viber_capture_out *captured) {
     viber_parse_input input = {(const unsigned char *)body.ptr, bench_u32(body.len), NULL, 0};
     viber_bench_run_parse(ans, &input, captured);
 }

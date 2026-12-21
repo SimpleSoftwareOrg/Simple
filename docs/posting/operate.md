@@ -18,7 +18,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`) | works in tests | No `unschedule`; use `withdraw` or `schedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
 | API channel `telegram` (`service` 1) | works in tests with twins | Plain text only; no `parse_mode`; `CHECK`/refresh refused |
-| API channel `viber` (`service` 2) | refuses every send | `lib/io/httpsx` always writes `Authorization: `, not `X-Viber-Auth-Token` |
+| API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
 | API channel `gbp` (`service` 3) | works in tests with twins | Local events, `CHECK`, `TOKEN_REFRESH`; `name` over 36 B yields `BAD_ANSWER` |
 | API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; max 1 image per send; no token refresh |
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
@@ -123,10 +123,13 @@ Do steps 1 through 10 in order.
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |
 |---|---|---|---|
 | `telegram` (1) | `TELEGRAM_BOT_TOKEN` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
-| `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; send currently blocked |
+| `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; JPEG only; `.jpg`/`.jpeg` URL; image size not checked |
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
 | `instagram` (5) | `IG_ACCESS_TOKEN` | `IG_USER_ID` | Not named; must call media/media_publish |
+
+The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
+address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
 
 9. **Optional watch policy (`posting_watch_set`).**
    Arguments: `first_delay_s` (`60..86400`, default `600`), `repeat_s` (`300..604800`, default `21600`),
@@ -489,7 +492,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `publish.md`: `channels` not wired; 4 subsystems incl. `watch` | Wired in `posting_system`; 3 subsystems (`chan_watch` in `channels`) |
 | `publish.md` §7: switch is "person-only" (`channel_publish_set`) | `posting_switch_set` (`channels.switch_set`), active seeded owner only |
 | `docs/posting/publish.md` §5, §2: emits `notify.raise` (`0x0B01`) | Emits `channels.alert`; `posting_alerts` folds it; no `notify.raise` |
-| `channels.md`: `gbp`/`facebook`/`instagram` refuse `SEND` | Those three send; `viber` refuses all sends (`Authorization:` header) |
+| `channels.md`: `gbp`/`facebook`/`instagram` refuse `SEND` | Those three send; `viber` sends `X-Viber-Auth-Token` through `outcall.request_headers` |
 | `channels.md` §2: Viber cap 768; no mention cap | `viber` falls back to 7,000 without descriptor; `instagram` caps 20 mentions |
 | `publish.md` §1 vs `desk_jobs`: initial `pub_live` `confirmed = 0` | `desk_jobs` sets `confirmed = 1` on `live` and `UNKNOWN_LOST` (2) on `unknown` |
 | `docs/posting/desk.md`: status says "no `apps/desk` app yet" | `apps/desk` (`app`, `ctl`, `ctl_cfg`, `root`/`desk_worker`) exists and is tested |

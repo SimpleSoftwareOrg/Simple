@@ -287,3 +287,49 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_library(
+    name = "viber_test_app",
+    srcs = [
+        "tests/posting_viber_app.c",
+        "tests/posting_viber_events.c",
+    ],
+    headers = [
+        "tests/posting_viber_app.h",
+        "tests/posting_viber_events.h",
+    ],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/foreign:foreign",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
+
+c_test(
+    name = "posting_viber_system_test",
+    srcs = ["tests/posting_viber_system_test.c"],
+    deps = [
+        ":viber_test_app",
+        "//lib/base/core:core",
+        "//lib/io/httpsx:httpsx",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+)

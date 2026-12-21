@@ -42,6 +42,8 @@ static void t_address_sizes_and_values_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(channels_address, channel), 18);
     CHECK_EQ_U64(test, offsetof(channels_address, reserved), 19);
     CHECK_EQ_U64(test, CHANNELS_ADDRESS, 8218);
+    CHECK_EQ_U64(test, CHANNELS_OUTCALL_REQUEST_HEADERS, 8222);
+    CHECK_EQ_U64(test, CHANNELS_OUTCALL_ANSWERED_HEADERS, 8223);
     CHECK_EQ_U64(test, CHANNELS_ADDRESS_BYTES, 24);
     CHECK_EQ_U64(test, CHANNELS_ADDRESS_MAX, 512);
     CHECK_EQ_U64(test, sizeof(channels_address_slot), 536);

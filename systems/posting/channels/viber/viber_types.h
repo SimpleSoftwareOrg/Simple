@@ -41,6 +41,15 @@ enum {
     VIBER_STATUS_DOC_MAX = 12
 };
 
+typedef enum viber_image_reason {
+    VIBER_IMAGE_OK = 0,
+    VIBER_IMAGE_MISSING = 1,
+    VIBER_IMAGE_COUNT_OVER_LIMIT = 2,
+    VIBER_IMAGE_REFERENCE_OVER_LIMIT = 3,
+    VIBER_IMAGE_FORMAT_NOT_ACCEPTED = 4,
+    VIBER_IMAGE_NOT_JPEG = 5
+} viber_image_reason;
+
 typedef struct viber_limits {
     uint32_t text_max_chars;
     uint32_t caption_max_chars;

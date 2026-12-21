@@ -171,15 +171,19 @@ static void t_houses_blob_writes_are_bound_to_the_store(ctest_t *test) {
 
 static void t_every_outcall_answer_comes_from_an_https_binding(ctest_t *test) {
     uint16_t answers = 0;
+    uint16_t header_answers = 0;
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         const ev_system *declared = club_application.systems[system];
         for (uint16_t index = 0; index < declared->input_count; index++) {
-            if (declared->inputs[index].entry != &outcall_answered_entry) continue;
+            const ev_entry *entry = declared->inputs[index].entry;
+            if (entry == &outcall_answered_headers_entry) header_answers++;
+            if (entry != &outcall_answered_entry && entry != &outcall_answered_headers_entry) continue;
             CHECK(test, answered_through_https(system, declared->inputs[index].kind));
-            answers++;
+            if (entry == &outcall_answered_entry) answers++;
         }
     }
     CHECK_EQ_U64(test, answers, 5);
+    CHECK_EQ_U64(test, header_answers, 1);
     CHECK(test, answered_through_https(CLUB_OUTSIDE, ICASH_OUTCALL_ANSWERED));
 }
 

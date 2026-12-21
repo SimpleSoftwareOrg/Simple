@@ -256,6 +256,7 @@ static const ev_kind_ref posting_inputs[] = {
     {ASSIST_DESK_SITE_SET, &assist_desk_site_set_entry},
     {ASSIST_DESK_LEASE_MINUTES_SET, &assist_desk_lease_minutes_set_entry},
     {ASSIST_IO_BLOB_STORED, &io_blob_stored_entry},
+    {CHANNELS_OUTCALL_ANSWERED_HEADERS, &outcall_answered_headers_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -267,6 +268,7 @@ static const ev_kind_ref posting_outlets[] = {
     {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},
     {ASSIST_IO_BLOB_PART, &io_blob_part_entry},
     {ASSIST_IO_BLOB_CLOSE, &io_blob_close_entry},
+    {CHANNELS_OUTCALL_REQUEST_HEADERS, &outcall_request_headers_entry},
 };
 
 const ev_system posting_system = {

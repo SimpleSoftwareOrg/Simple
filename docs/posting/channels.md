@@ -108,6 +108,9 @@ Notes:
 - For Manual and Desk, capabilities not known to Simple are encoded as `0` so generic modules never assume support.
 - `unspec` means the given channel facts do not pin a tighter bound; operator config or the codec may tighten it.
 
+The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
+address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
+
 ## 3. Outcome classes
 
 When an outside call may have left the host (`exchanged == 1`, `OUTCALL_OUTCOME_UNKNOWN = 9`, or
@@ -248,8 +251,8 @@ How each consumer uses the selectors:
 
 - §2: `editorial.route_set` lacks per-route ids (`chat_id`, `member_id`), and `channels_call_arg` (56 B) lacks post text; `gbp`, `facebook`, and `instagram`
   refuse `SEND` from `outcall.go` until wired (`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}`).
-- §2: `lib/io/httpsx/src/request.c` always writes `Authorization: ` before `outcall_request.auth`, so Viber cannot send
-  `X-Viber-Auth-Token` verbatim (`lib/io/httpsx`, `lib/mod/outcall/catalog`).
+- §2: Viber sends `X-Viber-Auth-Token` through the appended `outcall.request_headers` pair and an empty auth part
+  (`systems/posting/channels/viber`, `systems/posting/channels/catalog`).
 - §2: `channels_done_arg` (48 B) lacks fields for `PROCESSING`, error text, 128-byte GBP `name`,
   401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`); `searchUrl` and `permalink` travel in the
   appended `channels.address` entry (24 B fixed + 512 B tail) to `editorial.publications` (`systems/posting/channels/catalog`).

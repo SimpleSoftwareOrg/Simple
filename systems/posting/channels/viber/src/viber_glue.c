@@ -12,7 +12,7 @@ static void viber_thunk_go(const ev_view *view, const ev_head *head, const unsig
 }
 
 static const ev_emit viber_go_emits[] = {
-    {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = CHANNELS_OUTCALL_REQUEST_HEADERS, .most = 1, .entry = &outcall_request_headers_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
 };
@@ -44,8 +44,8 @@ const viber_go_table *viber_read_gos(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(viber_go_table));
 }
 
-unsigned char *viber_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes);
+unsigned char *viber_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_REQUEST_HEADERS, OUTCALL_REQUEST_HEADERS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

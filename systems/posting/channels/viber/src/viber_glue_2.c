@@ -6,7 +6,7 @@
 #include "systems/posting/channels/viber/src/viber_parse_part.h"
 
 static void viber_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_answered event;
+    outcall_answered_headers event;
     memcpy(&event, payload, sizeof event);
     viber_on_answered(view, head, &event, out);
 }
@@ -18,7 +18,7 @@ static void viber_gos_thunk_go(void *state, const ev_head *head, const unsigned 
 }
 
 static void viber_gos_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_answered event;
+    outcall_answered_headers event;
     memcpy(&event, payload, sizeof event);
     viber_gos_on_answered(state, head, &event);
 }
@@ -44,20 +44,20 @@ static void viber_gos_thunk_started(void *state, const ev_head *head, const unsi
 static const ev_emit viber_answered_emits[] = {
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
-    {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = CHANNELS_OUTCALL_REQUEST_HEADERS, .most = 1, .entry = &outcall_request_headers_entry},
 };
 
 static const ev_handler viber_handlers[] = {
-    {.kind = CHANNELS_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
-     .handle = viber_thunk_answered,
+    {.kind = CHANNELS_OUTCALL_ANSWERED_HEADERS, .least = sizeof(outcall_answered_headers),
+     .entry = &outcall_answered_headers_entry, .handle = viber_thunk_answered,
      .emits = viber_answered_emits, .emit_count = sizeof viber_answered_emits / sizeof viber_answered_emits[0]},
 };
 
 static const ev_fold viber_gos_folds[] = {
     {.kind = CHANNELS_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .fold = viber_gos_thunk_go},
-    {.kind = CHANNELS_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
-     .fold = viber_gos_thunk_answered},
+    {.kind = CHANNELS_OUTCALL_ANSWERED_HEADERS, .least = sizeof(outcall_answered_headers),
+     .entry = &outcall_answered_headers_entry, .fold = viber_gos_thunk_answered},
     {.kind = CHANNELS_OUTCALL_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry,
      .fold = viber_gos_thunk_result},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,

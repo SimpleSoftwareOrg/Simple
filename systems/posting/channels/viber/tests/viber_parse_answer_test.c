@@ -7,7 +7,7 @@ static viber_capture_out cap_slot;
 static viber_parse_scratch scratch_slot;
 
 static void run_http_200(const char *body, outcall_result *out_res, channels_done_arg *out_done) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     memset(&ans, 0, sizeof ans);
     ans.go_seq = 101;
     ans.status = 200;
@@ -92,7 +92,7 @@ static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) 
     CHECK_EQ_U64(test, parsed.status_code, 3);
     CHECK_EQ_STR(test, parsed.status_message, "bad data field");
     {
-        outcall_answered ans;
+        outcall_answered_headers ans;
         memset(&ans, 0, sizeof ans);
         ans.go_seq = 103;
         ans.status = 200;
@@ -111,7 +111,7 @@ static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) 
 
 static void t_unknown_go_seq_is_ignored(ctest_t *test) {
     viber_go_table empty;
-    outcall_answered ans;
+    outcall_answered_headers ans;
     const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":123}";
     memset(&empty, 0, sizeof empty);
     memset(&ans, 0, sizeof ans);
@@ -142,7 +142,7 @@ static void t_undocumented_and_out_of_range_statuses_are_bad_answer(ctest_t *tes
 }
 
 static void t_blob_body_is_parsed_when_present(ctest_t *test) {
-    outcall_answered ans;
+    outcall_answered_headers ans;
     outcall_result res;
     channels_done_arg done;
     const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":12345678901}";

@@ -13,7 +13,7 @@
 
 enum {
     VIBER_PATH_TPL_MAX = 64,
-    VIBER_AUTH_TPL_MAX = 128,
+    VIBER_HEADER_TPL_MAX = 64,
     VIBER_BODY_RAW_MAX = CRED_BODY_MAX + 1,
     VIBER_BODY_TPL_MAX = CRED_BODY_MAX + 16
 };
@@ -30,11 +30,11 @@ typedef struct viber_request_work {
     cred_writer writer;
     core_buf_t raw_buf;
     core_buf_t path_buf;
-    core_buf_t auth_buf;
+    core_buf_t header_value_buf;
     core_buf_t body_buf;
     char raw_room[VIBER_BODY_RAW_MAX];
     char path_room[VIBER_PATH_TPL_MAX];
-    char auth_room[VIBER_AUTH_TPL_MAX];
+    char header_value_room[VIBER_HEADER_TPL_MAX];
     char body_room[VIBER_BODY_TPL_MAX];
     char member_room[VIBER_MEMBER_ID_MAX];
     posting_content_view view_room;
@@ -49,7 +49,7 @@ uint32_t viber_request_check_go(const posting_content_view *content, const outca
 bool viber_request_build_templates(viber_request_work *work);
 uint32_t viber_request_tail_bytes(const viber_request_work *work);
 void viber_request_fill_fixed(const viber_request_work *work, const ev_head *head, const outcall_go *event,
-                              outcall_request *out_fixed);
+                              outcall_request_headers *out_fixed);
 void viber_request_write_tail(const viber_request_work *work, unsigned char *tail);
 
 #endif

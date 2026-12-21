@@ -63,11 +63,11 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 783);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 785);
     CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1707);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 205);
     CHECK_EQ_U64(test, CLUB_ROUTES, 202);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 80);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 81);
     CHECK_EQ_U64(test, CLUB_TABLES, 20);
 }
 
@@ -212,31 +212,29 @@ static void t_front_serves_the_tools_of_systems_1_to_7(ctest_t *test) {
 }
 
 
-static bool club_wiring_catalog_has_new(const ev_catalog *catalog) {
+static bool club_wiring_catalog_has_header(const ev_catalog *catalog) {
     if (catalog == NULL || catalog->entries == NULL) return false;
     for (uint16_t index = 0u; index < catalog->entry_count; index++) {
         const ev_entry *entry = catalog->entries[index];
-        if (entry == &outcall_request_blobs_entry || entry == &outcall_answered_blobs_entry ||
-            entry == &outcall_request_headers_entry || entry == &outcall_answered_headers_entry) {
-            return true;
-        }
+        if (entry == &outcall_request_headers_entry || entry == &outcall_answered_headers_entry) return true;
     }
     return false;
 }
 
-static bool club_wiring_system_has_new(const ev_system *system) {
-    if (club_wiring_catalog_has_new(system->foreign)) return true;
+static bool club_wiring_system_has_header(const ev_system *system) {
+    if (club_wiring_catalog_has_header(system->foreign)) return true;
     for (uint16_t part = 0u; part < system->subsystem_count; part++) {
-        if (club_wiring_catalog_has_new(system->subsystems[part].catalog)) return true;
+        if (club_wiring_catalog_has_header(system->subsystems[part].catalog)) return true;
     }
     return false;
 }
 
-static void club_wiring_check_no_new_kinds(ctest_t *test) {
+static void club_wiring_check_header_pair(ctest_t *test) {
     static root_wiring wiring;
     memset(&wiring, 0, sizeof wiring);
     for (uint16_t system = 0u; system < club_application.system_count; system++) {
-        CHECK(test, !club_wiring_system_has_new(club_application.systems[system]));
+        CHECK_EQ_U64(test, club_wiring_system_has_header(club_application.systems[system]),
+                     system == CLUB_POSTING ? 1u : 0u);
     }
     for (uint16_t index = 0u; index < CLUB_BINDINGS; index++) {
         const root_binding *binding = &club_bindings[index];
@@ -248,10 +246,11 @@ static void club_wiring_check_no_new_kinds(ctest_t *test) {
     }
     CHECK_EQ_U64(test, wiring.call_count, 5);
     for (uint16_t row = 0u; row < wiring.call_count; row++) {
+        uint16_t expected = wiring.calls[row].system == CLUB_POSTING ? 1u : 0u;
         CHECK_EQ_U64(test, wiring.calls[row].blob_request_kind, 0);
         CHECK_EQ_U64(test, wiring.calls[row].blob_answered_kind, 0);
-        CHECK_EQ_U64(test, wiring.calls[row].header_request_kind, 0);
-        CHECK_EQ_U64(test, wiring.calls[row].header_answered_kind, 0);
+        CHECK_EQ_U64(test, wiring.calls[row].header_request_kind != 0 ? 1u : 0u, expected);
+        CHECK_EQ_U64(test, wiring.calls[row].header_answered_kind != 0 ? 1u : 0u, expected);
     }
 }
 
@@ -275,14 +274,14 @@ static void club_wiring_check_wallet_bytes(ctest_t *test) {
     CHECK(test, core_str_eq(core_buf_str(&out), core_str_from_cstr(expected)));
 }
 
-static void t_wires_no_new_outcall_kinds_and_keeps_call_bytes(ctest_t *test) {
-    club_wiring_check_no_new_kinds(test);
+static void t_wires_header_pair_only_for_posting_and_keeps_call_bytes(ctest_t *test) {
+    club_wiring_check_header_pair(test);
     club_wiring_check_wallet_bytes(test);
 }
 
 CTEST_SUITE("club_wiring",
-            {"wires_no_new_outcall_kinds_and_keeps_call_bytes",
-             t_wires_no_new_outcall_kinds_and_keeps_call_bytes},
+            {"wires_header_pair_only_for_posting_and_keeps_call_bytes",
+             t_wires_header_pair_only_for_posting_and_keeps_call_bytes},
             {"plan_need_equals_the_three_declared_sizes", t_plan_need_equals_the_three_declared_sizes},
             {"plan_sizes_are_pinned", t_plan_sizes_are_pinned},
             {"front_serves_the_tools_of_systems_1_to_7", t_front_serves_the_tools_of_systems_1_to_7},

@@ -42,6 +42,18 @@ static uint32_t prepare_request(const ev_view *evview, const outcall_go *event, 
     return CHANNELS_REFUSE_NONE;
 }
 
+static void emit_request(ev_out *out, const ev_head *head, const outcall_go *event,
+                         const viber_request_work *work) {
+    outcall_request_headers fixed;
+    uint32_t tail_bytes = viber_request_tail_bytes(work);
+    unsigned char *tail;
+    viber_request_fill_fixed(work, head, event, &fixed);
+    tail = viber_emit_request(out, &fixed, tail_bytes);
+    if (tail == NULL) return;
+    viber_request_write_tail(work, tail);
+    ev_commit(out);
+}
+
 void viber_on_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *out) {
     viber_request_work *work;
     uint32_t err;
@@ -49,5 +61,5 @@ void viber_on_go(const ev_view *evview, const ev_head *head, const outcall_go *e
     work = work_from_out(out);
     err = prepare_request(evview, event, work);
     if (err != CHANNELS_REFUSE_NONE) { emit_refused(out, head, err); return; }
-    emit_refused(out, head, CHANNELS_REFUSE_UNSUPPORTED_OP);
+    emit_request(out, head, event, work);
 }

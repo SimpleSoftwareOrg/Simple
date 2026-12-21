@@ -162,6 +162,10 @@ its rounds.
   With live-post follow (`pub_follow`, `posting.editorial` catalog 63 to 66 entries) it was written again:
   798,032 bytes and the same 3,966 records (3,965 folded), and the prefix holds 517. `small-prev.raw` is now the
   file before it (798,032 bytes, 3,966 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the Viber header pair (`outcall.request_headers`, `outcall.answered_headers`, channels catalog 30 to 32
+  entries) it was written again: 798,040 bytes and the same 3,966 records (3,965 folded), prefix 517.
+  `small-prev.raw` is now the file before it (798,032 bytes, 3,966 records), which this build folds `EVREPLAY_SAME`
+  and refolds `EVHOST_OK`.
 
 ## Layout
 
