@@ -1,0 +1,78 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "group",
+    srcs = [],
+    headers = ["factory_group.h"],
+    exported_deps = ["//lib/drv/loop:loop"],
+)
+
+c_library(
+    name = "app",
+    srcs = [
+        "factory_app.c",
+        "factory_check.c",
+        "factory_host.c",
+    ],
+    headers = ["factory_app.h"],
+    deps = [
+        ":group",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http:http",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/factory_front/mcp/catalog:catalog",
+        "//systems/factory_front/system:system",
+        "//systems/factory_front/system:table",
+        "//systems/factory_work/foreign:foreign",
+        "//systems/factory_work/system:system",
+        "//systems/factory_work/task/catalog:catalog",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_plan_test",
+    srcs = ["tests/factory_plan_test.c"],
+    deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+c_test(
+    name = "factory_check_test",
+    srcs = ["tests/factory_check_test.c"],
+    deps = [
+        ":app",
+        "//lib/view/declare:declare",
+        "//systems/factory_front/system:table",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
+)
+
+c_test(
+    name = "factory_wiring_test",
+    srcs = ["tests/factory_wiring_test.c"],
+    deps = [
+        ":app",
+        "//lib/drv/root:clockbind_kit",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)

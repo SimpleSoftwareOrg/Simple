@@ -2,3 +2,4 @@
 # One Buck2 target per line; blank lines and # comments are allowed.
 simple//apps/club/clubd:clubd
 simple//apps/demo/root:demo
+simple//apps/factory/root:factory

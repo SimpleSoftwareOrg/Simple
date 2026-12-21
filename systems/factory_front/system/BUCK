@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "table",
+    srcs = ["factory_front_table.c"],
+    headers = ["factory_front_table.h"],
+    deps = ["//lib/fmt/httproute:httproute"],
+    exported_deps = ["//lib/view/declare:declare"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "system",
+    srcs = ["front_system.c"],
+    headers = ["front_system.h"],
+    deps = [
+        ":table",
+        "//lib/mod/caller:caller",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/http:http",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/factory_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "front_table_test",
+    srcs = ["tests/front_table_test.c"],
+    deps = [
+        ":system",
+        ":table",
+        "//lib/fmt/httproute:httproute",
+        "//lib/mod/declare:declare",
+    ],
+)

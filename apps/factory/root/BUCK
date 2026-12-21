@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "root",
+    srcs = ["factory_root.c"],
+    headers = ["factory_root.h"],
+    deps = [
+        "//apps/factory/app:app",
+        "//systems/factory_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory",
+    srcs = ["main.c"],
+    deps = [":root"],
+)
+
+c_test(
+    name = "factory_served_test",
+    srcs = ["tests/factory_served_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)

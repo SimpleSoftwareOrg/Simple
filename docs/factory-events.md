@@ -1,6 +1,6 @@
 # Design note: the factory's event vocabulary
 
-> Status: design note, draft: no catalog header is created from it before the listed open questions are answered. Issue #276.
+> Status: design note, draft: no catalog header is created from it before the listed open questions are answered. Issue #276. The app shell (#277) locks `factory.task` at scope 1 (`systems/factory_work/task/catalog/task.lock:1-29`) and `factory.foreign` at scope 15 with library entries only; no entry defined by this note exists yet, and its task entries would be appended after them.
 >
 > Every claim about today's code cites `path:line` or `path:first-last`. Anything not settled by the repository or this issue is listed under [Open questions](#open-questions).
 

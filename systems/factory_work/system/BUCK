@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["factory_system.c"],
+    headers = ["factory_system.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//systems/factory_work/foreign:foreign",
+        "//systems/factory_work/task/catalog:catalog",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_instances_test",
+    srcs = ["tests/factory_instances_test.c"],
+    deps = [
+        ":system",
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
+)

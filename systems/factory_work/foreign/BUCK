@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["factory_foreign.c"],
+    headers = ["factory_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "factory_foreign_lock", src = "factory_foreign.lock", symbol = "factory_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "factory_foreign_lock_test",
+    srcs = ["tests/factory_foreign_lock_test.c"],
+    deps = [":foreign", ":factory_foreign_lock", "//lib/rt/evcat:evcat"],
+)
