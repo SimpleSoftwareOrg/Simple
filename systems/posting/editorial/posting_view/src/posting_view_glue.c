@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 static void posting_view_thunk_posting_answered(const ev_view *view, const ev_head *head,
                                                 const unsigned char *payload, ev_out *out) {
@@ -15,6 +16,12 @@ static void posting_view_thunk_io_blob_stored(const ev_view *view, const ev_head
     io_blob_stored event;
     memcpy(&event, payload, sizeof event);
     posting_view_on_io_blob_stored(view, head, &event, out);
+}
+
+static void posting_view_messages_thunk_summary(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_waiting_summary event;
+    memcpy(&event, payload, sizeof event);
+    posting_view_messages_on_summary(state, head, &event);
 }
 
 static const ev_emit posting_view_posting_answered_emits[] = {
@@ -32,6 +39,17 @@ static const ev_handler posting_view_handlers[] = {
      .entry = &io_blob_stored_entry, .handle = posting_view_thunk_io_blob_stored},
 };
 
+static const ev_fold posting_view_messages_folds[] = {
+    {.kind = POSTING_FOREIGN_MAIL_WAITING_SUMMARY, .least = sizeof(mail_waiting_summary),
+     .entry = &mail_waiting_summary_entry, .fold = posting_view_messages_thunk_summary},
+};
+
+static const ev_selector posting_view_selectors[] = {
+    {.name = "editorial.posting_view_messages", .offset = 0, .bytes = sizeof(posting_view_state),
+     .folds = posting_view_messages_folds,
+     .fold_count = sizeof posting_view_messages_folds / sizeof posting_view_messages_folds[0]},
+};
+
 static const ev_read posting_view_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
@@ -42,6 +60,8 @@ static const ev_read posting_view_reads[] = {
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
     {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
     {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
+    {.selector = "editorial.posting_view_messages", .bytes = sizeof(posting_view_state)},
+    {.selector = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)},
 };
 
 const ev_module posting_view_module = {
@@ -50,7 +70,9 @@ const ev_module posting_view_module = {
     .handler_count = sizeof posting_view_handlers / sizeof posting_view_handlers[0],
     .reads = posting_view_reads,
     .read_count = sizeof posting_view_reads / sizeof posting_view_reads[0],
-    .state_bytes = 0,
+    .selectors = posting_view_selectors,
+    .selector_count = sizeof posting_view_selectors / sizeof posting_view_selectors[0],
+    .state_bytes = sizeof(posting_view_state),
     .scratch_bytes = sizeof(posting_view_scratch),
 };
 
@@ -88,6 +110,14 @@ const week_batch_state *posting_view_read_week_batch(const ev_view *view) {
 
 const pub_follow_state *posting_view_read_follow(const ev_view *view) {
     return ev_view_state(view, 8, sizeof(pub_follow_state));
+}
+
+const posting_view_state *posting_view_read_messages(const ev_view *view) {
+    return ev_view_state(view, 9, sizeof(posting_view_state));
+}
+
+const posting_setup_state *posting_view_read_owners(const ev_view *view) {
+    return ev_view_state(view, 10, sizeof(posting_setup_state));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

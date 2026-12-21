@@ -24,6 +24,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_inbox_stub.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -37,7 +38,7 @@ typedef struct posting_tool_blob {
 typedef struct posting_tool_ask_spec { uint16_t tool; uint8_t caller; uint8_t reserved; uint32_t person; const char *args; } posting_tool_ask_spec;
 
 typedef struct posting_tool_env {
-    const ev_system *systems[3];
+    const ev_system *systems[4];
     ev_application app;
     evplan plan;
     evplan_kind kinds[TOOL_TEST_KINDS];
@@ -118,6 +119,7 @@ static const ev_route tool_routes[] = {
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
     {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
+    {3, MAIL_WAITING_SUMMARY, 0, POSTING_FOREIGN_MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry, false},
 };
 
 static const unsigned char *posting_tool_blob_cb(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -222,7 +224,8 @@ static bool posting_tool_open(evwire_report *report) {
     tool_env.systems[0] = &posting_system;
     tool_env.systems[1] = &tool_venue_sys;
     tool_env.systems[2] = &tool_front_sys;
-    tool_env.app = (ev_application){.name = "posting_tool_test", .systems = tool_env.systems, .system_count = 3,
+    tool_env.systems[3] = &posting_inbox_stub;
+    tool_env.app = (ev_application){.name = "posting_tool_test", .systems = tool_env.systems, .system_count = 4,
                                     .routes = tool_routes, .route_count = sizeof tool_routes / sizeof tool_routes[0]};
     args = (evplan_args){.application = &tool_env.app, .mode = EVWIRE_STRICT,
                          .tables = {.kinds = tool_env.kinds, .kind_cap = TOOL_TEST_KINDS,

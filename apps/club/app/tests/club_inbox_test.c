@@ -5,6 +5,19 @@
 
 #include "apps/club/app/tests/club_inbox_support.h"
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/foreign/posting_foreign.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/posting/system/posting_system.h"
+
+enum { CLUB_INBOX_TEST_POSTING = 6 };
+
+static const ev_subsystem club_inbox_test_stub_parts[] = {
+    {.name = "mail", .catalog = &mail_catalog, .instances = NULL, .instance_count = 0}};
+
+static const ev_system club_inbox_test_stub_system = {
+    .name = "inbox_stub", .subsystems = club_inbox_test_stub_parts, .subsystem_count = 1,
+    .step_bytes = 65536, .inbox_bytes = 0, .inbox_inputs = 0};
 
 static const uint16_t club_inbox_test_front_controls[] = {
     MCP_CLOCK_TICK, MCP_CLOCK_WAKE, MCP_DECLARE_ROW, MCP_ENDPOINTS_VERDICT, MCP_OUTCALL_WANT, MCP_OUTCALL_GO,
@@ -40,6 +53,7 @@ static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
     club_inbox_test_snap *snap = context;
     if (rec->system < 1u || rec->system > 7u) return true;
     if (rec->type == RAWFILE_RECEIVED || club_inbox_test_control_kind(rec->system, rec->head.kind)) return true;
+    if (rec->system == CLUB_INBOX_TEST_POSTING + 1u && rec->head.kind == POSTING_FOREIGN_MAIL_WAITING_SUMMARY) return true;
     if (snap->count >= CLUB_INBOX_TEST_RECS || rec->head.len > CLUB_INBOX_TEST_KEEP_BYTES - snap->used) return false;
     snap->recs[snap->count] = (club_inbox_test_rec){.system = rec->system, .kind = rec->head.kind,
                                                      .type = rec->type, .offset = snap->used, .len = rec->head.len};
@@ -49,13 +63,7 @@ static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
     return true;
 }
 
-static void club_inbox_test_build_seven(void) {
-    club_inbox_test_seven *seven = &club_inbox_test_seven_env;
-    seven->host = club_host;
-    seven->application = club_application;
-    seven->application.system_count = 7u;
-    seven->application.route_count = CLUB_INBOX_TEST_SEVEN_ROUTES;
-    for (uint16_t index = 0; index < 7u; index++) seven->systems[index] = club_application.systems[index];
+static void club_inbox_test_build_seven_front(club_inbox_test_seven *seven) {
     seven->front = front_system;
     memcpy(seven->parts, front_system.subsystems, sizeof seven->parts);
     memcpy(seven->instances, seven->parts[0].instances, sizeof seven->instances);
@@ -72,6 +80,42 @@ static void club_inbox_test_build_seven(void) {
     seven->parts[0].instances = seven->instances;
     seven->front.subsystems = seven->parts;
     seven->systems[CLUB_FRONT] = &seven->front;
+}
+
+static bool club_inbox_test_build_seven_posting(club_inbox_test_seven *seven) {
+    uint32_t view_index = 0u;
+    bool view_found = false;
+    seven->posting = posting_system;
+    memcpy(seven->posting_parts, posting_system.subsystems, sizeof seven->posting_parts);
+    memcpy(seven->posting_instances, posting_system.subsystems[0].instances,
+           POSTING_EDITORIAL_INSTANCES * sizeof seven->posting_instances[0]);
+    seven->nofold_selector = (ev_selector){.name = "editorial.posting_view_messages", .offset = 0,
+                                           .bytes = sizeof(posting_view_state)};
+    seven->nofold_view = posting_view_module;
+    seven->nofold_view.selectors = &seven->nofold_selector;
+    seven->nofold_view.selector_count = 1;
+    for (view_index = 0u; view_index < POSTING_EDITORIAL_INSTANCES; view_index++) {
+        if (seven->posting_instances[view_index].module != &posting_view_module) continue;
+        seven->posting_instances[view_index].module = &seven->nofold_view;
+        view_found = true;
+    }
+    if (!view_found) return false;
+    seven->posting_parts[0].instances = seven->posting_instances;
+    seven->posting.subsystems = seven->posting_parts;
+    seven->systems[CLUB_INBOX_TEST_POSTING] = &seven->posting;
+    return true;
+}
+
+static void club_inbox_test_build_seven(void) {
+    club_inbox_test_seven *seven = &club_inbox_test_seven_env;
+    seven->host = club_host;
+    seven->application = club_application;
+    seven->application.system_count = 8u;
+    seven->application.route_count = CLUB_INBOX_TEST_SEVEN_ROUTES;
+    for (uint16_t index = 0; index < 7u; index++) seven->systems[index] = club_application.systems[index];
+    seven->systems[7] = &club_inbox_test_stub_system;
+    club_inbox_test_build_seven_front(seven);
+    if (!club_inbox_test_build_seven_posting(seven)) return;
     seven->application.systems = seven->systems;
     seven->host.application = &seven->application;
     seven->root = *club_sim_root(0);
@@ -324,6 +368,58 @@ static void club_inbox_test_t_flow(ctest_t *test) {
     CHECK(test, club_inbox_test_log_lacks("fake-inbox-token-001"));
 }
 
+typedef struct club_inbox_test_summary_pair {
+    bool has_source;
+    bool has_target;
+    unsigned char source[MAIL_WAITING_SUMMARY_BYTES];
+    unsigned char target[MAIL_WAITING_SUMMARY_BYTES];
+} club_inbox_test_summary_pair;
+
+static bool club_inbox_test_summary_rec(void *context, const rawfile_record *rec) {
+    club_inbox_test_summary_pair *pair = context;
+    if ((rec->type != RAWFILE_EVENT && rec->type != RAWFILE_RECEIVED) ||
+        rec->head.len != MAIL_WAITING_SUMMARY_BYTES) return true;
+    if (rec->system == CLUB_INBOX + 1u && rec->head.kind == MAIL_WAITING_SUMMARY) {
+        memcpy(pair->source, rec->payload, MAIL_WAITING_SUMMARY_BYTES);
+        pair->has_source = true;
+    }
+    if (rec->system == CLUB_INBOX_TEST_POSTING + 1u && rec->head.kind == POSTING_FOREIGN_MAIL_WAITING_SUMMARY) {
+        memcpy(pair->target, rec->payload, MAIL_WAITING_SUMMARY_BYTES);
+        pair->has_target = true;
+    }
+    return true;
+}
+
+static void club_inbox_test_t_route_carries_summary_bytes(ctest_t *test) {
+    club_inbox_test_summary_pair pair;
+    memset(&pair, 0, sizeof pair);
+    CHECK(test, club_inbox_test_start());
+    club_inbox_test_add_people(test);
+    club_inbox_test_add_chat(test);
+    club_inbox_test_enable_telegram(test);
+    club_inbox_test_owner_thread(test);
+    {
+        uint32_t at_s = (uint32_t)(hostsim_wall_ms(&club_sim_host) / 1000u);
+        clock_tick tick = {.at_s = at_s, .asked_s = at_s};
+        evhost_input input = {.system = CLUB_INBOX, .kind = MAIL_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
+        CHECK_EQ_I64(test, evhost_push(&club_sim_host.memory.host, &input), EVHOST_OK);
+        CHECK_EQ_I64(test, hostsim_turn(&club_sim_host), HOSTSIM_RUNNING);
+        CHECK_EQ_I64(test, hostsim_settle(&club_sim_host), HOSTSIM_RUNNING);
+    }
+    CHECK(test, club_inbox_test_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":1,\"role\":2"));
+
+    CHECK(test, club_inbox_test_ok("caller01", "posting", "\"action\":\"waiting_all\""));
+
+    CHECK(test, strstr(club_inbox_test_reply, "messages count=1 oldest_age_s=") != NULL);
+    CHECK(test, strstr(club_inbox_test_reply, "action=inbox_waiting") != NULL);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_summary_rec, &pair), RAWFILE_OK);
+    CHECK(test, pair.has_source);
+    CHECK(test, pair.has_target);
+    CHECK_EQ_MEM(test, pair.source, MAIL_WAITING_SUMMARY_BYTES, pair.target, MAIL_WAITING_SUMMARY_BYTES);
+}
+
 CTEST_SUITE("club_inbox",
             {"silent_day_matches_seven_systems", club_inbox_test_t_silent_day},
-            {"inbox_flow_through_endpoint", club_inbox_test_t_flow})
+            {"inbox_flow_through_endpoint", club_inbox_test_t_flow},
+            {"route_carries_summary_bytes", club_inbox_test_t_route_carries_summary_bytes})

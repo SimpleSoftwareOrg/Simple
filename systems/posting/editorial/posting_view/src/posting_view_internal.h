@@ -13,6 +13,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -31,6 +32,8 @@ typedef struct posting_view_facts {
     const pub_follow_state *follow;
     const rules_state *rules;
     const week_batch_state *week_batch;
+    const posting_view_state *messages;
+    const posting_setup_state *owners;
 } posting_view_facts;
 
 typedef struct posting_view_ctx {
@@ -81,6 +84,8 @@ const posting_content_state *posting_view_read_content(const ev_view *view);
 const pub_follow_state *posting_view_read_follow(const ev_view *view);
 const rules_state *posting_view_read_rules(const ev_view *view);
 const week_batch_state *posting_view_read_week_batch(const ev_view *view);
+const posting_view_state *posting_view_read_messages(const ev_view *view);
+const posting_setup_state *posting_view_read_owners(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
@@ -108,6 +113,9 @@ void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
+void posting_view_messages_on_summary(void *state, const ev_head *head, const mail_waiting_summary *event);
+bool posting_view_caller_is_owner(const posting_view_ctx *ctx);
+void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx *ctx);
 void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 bool posting_view_held_counts(const posting_view_ctx *ctx, const posts_entry *entry, week_batch_counts *counts);
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,

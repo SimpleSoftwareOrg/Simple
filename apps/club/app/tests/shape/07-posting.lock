@@ -3,7 +3,7 @@ catalog posting 0 rt 2
 catalog posting 1 posting.editorial 67
 catalog posting 2 posting.channels 33
 catalog posting 4 posting.assist 26
-catalog posting 15 posting.foreign 13
+catalog posting 15 posting.foreign 14
 route posting posting.editorial 48 call.reply front front.mcp 26 call.reply
 route posting posting.editorial 49 declare.row front front.mcp 27 declare.row
 route posting posting.assist 13 call.reply front front.mcp 26 call.reply

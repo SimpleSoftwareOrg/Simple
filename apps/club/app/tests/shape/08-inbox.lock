@@ -7,6 +7,7 @@ route inbox inbox.mail 35 call.reply front front.mcp 26 call.reply
 route inbox inbox.mail 36 declare.row front front.mcp 27 declare.row
 route inbox inbox.sources 30 call.reply front front.mcp 26 call.reply
 route inbox inbox.sources 31 declare.row front front.mcp 27 declare.row
+route inbox inbox.mail 60 mail.waiting_summary posting posting.foreign 13 mail.waiting_summary
 declare inbox 8 1 tool 0 inbox_waiting
 declare inbox 8 1 tool 1 inbox_get
 declare inbox 8 1 tool 2 inbox_seen

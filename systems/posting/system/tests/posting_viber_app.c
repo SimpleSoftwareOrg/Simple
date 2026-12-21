@@ -189,6 +189,20 @@ static const ev_system app_venue_system = {
     .step_bytes = 65536, .inbox_bytes = 32768, .inbox_inputs = 8
 };
 
+static const ev_subsystem app_inbox_subsystems[] = {
+    {.name = "mail", .catalog = &mail_catalog, .instances = NULL, .instance_count = 0}
+};
+
+static const ev_kind_ref app_inbox_inputs[] = {
+    {MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry}
+};
+
+static const ev_system app_inbox_system = {
+    .name = "viberinbox", .subsystems = app_inbox_subsystems, .subsystem_count = 1,
+    .inputs = app_inbox_inputs, .input_count = 1,
+    .step_bytes = 65536, .inbox_bytes = 65536, .inbox_inputs = 1
+};
+
 static const ev_route app_routes[] = {
     {POSTING_VIBER_APP_VENUE, CALENDAR_EVENT_SET, POSTING_VIBER_APP_POSTING,
      POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
@@ -227,15 +241,17 @@ static const ev_route app_routes[] = {
     {POSTING_VIBER_APP_VENUE, PEOPLE_REMOVED, POSTING_VIBER_APP_POSTING,
      POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
     {POSTING_VIBER_APP_VENUE, PEOPLE_OWNERS_SEEDED, POSTING_VIBER_APP_POSTING,
-     POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false}
+     POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
+    {POSTING_VIBER_APP_INBOX, MAIL_WAITING_SUMMARY, POSTING_VIBER_APP_POSTING,
+     POSTING_FOREIGN_MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry, false}
 };
 
 static const ev_system *const app_systems[] = {
-    &posting_system, &app_venue_system, &app_front_system
+    &posting_system, &app_venue_system, &app_front_system, &app_inbox_system
 };
 
 static const ev_application app_application = {
-    .name = "postingviber", .systems = app_systems, .system_count = 3,
+    .name = "postingviber", .systems = app_systems, .system_count = 4,
     .routes = app_routes, .route_count = sizeof app_routes / sizeof app_routes[0]
 };
 

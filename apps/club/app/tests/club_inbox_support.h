@@ -35,7 +35,7 @@ enum {
     CLUB_INBOX_TEST_DAY_MS = 86400000,
     CLUB_INBOX_TEST_WAIT_MS = 5000,
     CLUB_INBOX_TEST_SETTLE_MS = 2000,
-    CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 11,
+    CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 12,
     CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 27,
     CLUB_INBOX_TEST_INBOX_ACTIONS = 25
 };
@@ -77,12 +77,17 @@ typedef struct club_inbox_test_seven {
     evhost_config host;
     root_config root;
     ev_application application;
-    const ev_system *systems[7];
+    const ev_system *systems[8];
     ev_system front;
     ev_subsystem parts[2];
     ev_instance instances[FRONT_INSTANCES];
     ev_bind binds[10];
     declare_state declared;
+    ev_system posting;
+    ev_subsystem posting_parts[3];
+    ev_instance posting_instances[16];
+    ev_module nofold_view;
+    ev_selector nofold_selector;
 } club_inbox_test_seven;
 
 typedef struct club_inbox_test_scan {

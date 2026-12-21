@@ -398,6 +398,10 @@ c_test(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/viva/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
     ],
 )
 

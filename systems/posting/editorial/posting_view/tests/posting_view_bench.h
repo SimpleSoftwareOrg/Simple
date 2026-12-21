@@ -12,6 +12,7 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -75,6 +76,9 @@ void posting_view_bench_seed_post(const posting_view_bench_post_spec *spec);
 void posting_view_bench_seed_pub(const posting_view_bench_pub_spec *spec);
 void posting_view_bench_seed_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
 
+bool posting_view_bench_seed_owner(uint32_t person, const char *email);
+bool posting_view_bench_fold_summary(posting_view_bench *bench, const mail_waiting_summary *summary);
+const posting_view_state *posting_view_bench_state(void);
 evtest_rc posting_view_bench_render(posting_view_bench *bench, const editorial_posting_answered *answer,
                                     const void *tail, uint32_t tail_len);
 uint32_t posting_view_bench_count(const posting_view_bench *bench, uint16_t kind);

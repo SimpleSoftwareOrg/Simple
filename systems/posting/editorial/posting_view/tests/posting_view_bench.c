@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "systems/posting/foreign/posting_foreign.h"
 #include "lib/view/rows/rows.h"
 
 static posts_state view_bench_posts_state;
@@ -14,6 +15,8 @@ static pub_follow_state view_bench_follow_state;
 static posting_content_state view_bench_content_state;
 static rules_state view_bench_rules_state;
 static week_batch_state view_bench_week_batch_state;
+static posting_view_state view_bench_view_state;
+static posting_setup_state view_bench_owners_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
 static _Alignas(16) unsigned char view_bench_journal[POSTING_VIEW_BENCH_JOURNAL];
 static _Alignas(16) unsigned char view_bench_scratch[sizeof(posting_view_scratch) * 2u];
@@ -28,6 +31,7 @@ static const ev_selector view_stub_follow_sel[] = {{.name = "editorial.pub_follo
 static const ev_selector view_stub_content_sel[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
 static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
+static const ev_selector view_stub_owners_sel[] = {{.name = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)}};
 
 static const ev_module view_stub_posts = {
     .name = "editorial.posts", .selectors = view_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -55,9 +59,12 @@ static const ev_module view_stub_rules = {
 static const ev_module view_stub_week = {
     .name = "editorial.week_batch", .selectors = view_stub_week_sel, .selector_count = 1,
     .state_bytes = sizeof(week_batch_state)};
+static const ev_module view_stub_owners = {
+    .name = "editorial.setup_owners", .selectors = view_stub_owners_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_setup_state)};
 
 static const ev_instance view_bench_instances[] = {
-    {.module = &posting_view_module},
+    {.module = &posting_view_module, .state = &view_bench_view_state, .state_bytes = sizeof view_bench_view_state},
     {.module = &view_stub_posts, .state = &view_bench_posts_state, .state_bytes = sizeof view_bench_posts_state},
     {.module = &view_stub_pubs, .state = &view_bench_pubs_state, .state_bytes = sizeof view_bench_pubs_state},
     {.module = &view_stub_draft, .state = &view_bench_drafting_state, .state_bytes = sizeof view_bench_drafting_state},
@@ -66,6 +73,7 @@ static const ev_instance view_bench_instances[] = {
     {.module = &view_stub_follow, .state = &view_bench_follow_state, .state_bytes = sizeof view_bench_follow_state},
     {.module = &view_stub_rules, .state = &view_bench_rules_state, .state_bytes = sizeof view_bench_rules_state},
     {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
+    {.module = &view_stub_owners, .state = &view_bench_owners_state, .state_bytes = sizeof view_bench_owners_state},
 };
 
 static const ev_instance view_bench_shared[] = {
@@ -101,7 +109,7 @@ static bool view_bench_u32(size_t value, uint32_t *out) {
     return true;
 }
 
-void posting_view_bench_reset_facts(posting_view_bench *bench) {
+static void view_bench_reset_states(void) {
     posts_init(&view_bench_posts_state);
     memset(&view_bench_pubs_state, 0, sizeof view_bench_pubs_state);
     drafting_init(&view_bench_drafting_state);
@@ -111,6 +119,12 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
     memset(&view_bench_content_state, 0, sizeof view_bench_content_state);
     rules_state_init(&view_bench_rules_state);
     week_batch_init(&view_bench_week_batch_state);
+    memset(&view_bench_view_state, 0, sizeof view_bench_view_state);
+    memset(&view_bench_owners_state, 0, sizeof view_bench_owners_state);
+}
+
+void posting_view_bench_reset_facts(posting_view_bench *bench) {
+    view_bench_reset_states();
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -124,7 +138,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
 bool posting_view_bench_open(posting_view_bench *bench) {
     evwire_report report;
     evtest_config cfg = {.system_name = "posting", .subsystem = &view_bench_subsystem,
-                         .shared = view_bench_shared, .shared_count = 1u,
+                         .shared = view_bench_shared, .shared_count = 1u, .foreign = &posting_foreign,
                          .module = "editorial.posting_view", .area = view_bench_area,
                          .area_bytes = sizeof view_bench_area, .scratch = view_bench_scratch,
                          .scratch_bytes = sizeof view_bench_scratch, .system_number = 1u};
@@ -145,6 +159,40 @@ pub_follow_state *posting_view_bench_follow(void) { return &view_bench_follow_st
 posting_content_state *posting_view_bench_content(void) { return &view_bench_content_state; }
 rules_state *posting_view_bench_rules(void) { return &view_bench_rules_state; }
 week_batch_state *posting_view_bench_week_batch(void) { return &view_bench_week_batch_state; }
+
+static bool view_bench_u8(size_t value, uint8_t *out) {
+    if (value > UINT8_MAX) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
+bool posting_view_bench_seed_owner(uint32_t person, const char *email) {
+    size_t email_len = email != NULL ? strlen(email) : 0u;
+    uint8_t stored_len = 0u;
+    posting_setup_person *record;
+    if (person == 0u || person > POSTING_SETUP_PEOPLE_CAP || email_len < POSTING_SETUP_OWNER_EMAIL_MIN ||
+        email_len > POSTING_SETUP_EMAIL_MAX || !view_bench_u8(email_len, &stored_len)) return false;
+    memset(&view_bench_owners_state, 0, sizeof view_bench_owners_state);
+    view_bench_owners_state.owner_count = 1u;
+    view_bench_owners_state.owner_bytes[0] = stored_len;
+    memcpy(view_bench_owners_state.owner_emails, email, email_len);
+    record = &view_bench_owners_state.people[person - 1u];
+    record->number = person;
+    record->active = 1u;
+    record->email_bytes = stored_len;
+    memcpy(record->email, email, email_len);
+    return true;
+}
+
+bool posting_view_bench_fold_summary(posting_view_bench *bench, const mail_waiting_summary *summary) {
+    evtest_event event;
+    if (bench == NULL || summary == NULL) return false;
+    event = (evtest_event){.kind = POSTING_FOREIGN_MAIL_WAITING_SUMMARY, .len = sizeof *summary,
+                           .payload = summary, .time_us = POSTING_VIEW_BENCH_BASE_US, .stored = true};
+    return evtest_kit_fold(&bench->kit, &event) == EVTEST_OK;
+}
+
+const posting_view_state *posting_view_bench_state(void) { return &view_bench_view_state; }
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
     memset(out, 0, EDITORIAL_ID_BYTES);

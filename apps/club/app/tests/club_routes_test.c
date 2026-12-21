@@ -263,6 +263,7 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {CLUB_VENUE, PEOPLE_REMOVED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
     {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
+    {CLUB_INBOX, MAIL_WAITING_SUMMARY, CLUB_POSTING, POSTING_FOREIGN_MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -293,7 +294,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     HEARD, FINE, HEARD, FINE, HEARD, FINE,
     LINK, LINK, LINK, LINK,
-    LINK, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK, LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
@@ -304,7 +305,7 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {0, 0, 1, 6, 0, 0, 0, 0},
     {0, 0, 0, 5, 0, 0, 0, 0},
     {0, 0, 0, 6, 0, 0, 0, 0},
-    {0, 0, 0, 4, 0, 0, 0, 0},
+    {0, 0, 0, 4, 0, 0, 1, 0},
 };
 
 static bool club_routes_is_posting_people(const club_wanted *want) {

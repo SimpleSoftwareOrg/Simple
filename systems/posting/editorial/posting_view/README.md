@@ -10,8 +10,10 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
-  `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow` |
-| state | none |
+  `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
+  `editorial.posting_view_messages`, `editorial.setup_owners` |
+| folds | `mail.waiting_summary` (posting foreign entry) into `editorial.posting_view_messages` |
+| state | `posting_view_state` (16 B): last `mail.waiting_summary`; zero before the first summary |
 
 ## Small answers and blob references
 
@@ -47,10 +49,11 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person, and
   channels halted. Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
-  `clear site_id=<n> reason=<n>`). Up to 16 open desk stops follow as `needs_person`
+  `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
+  follows with `waiting_count` and age from the last `mail.waiting_summary` and action `inbox_waiting`; for any other
+  caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`
   lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
-  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are. Inbox
-  messages are not included.
+  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are.
 - `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
@@ -64,3 +67,6 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
   plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
   include the untypeable character count and first field name, never post text.
+- `mail.waiting_summary` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
+  previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
+  later than the answer's time.

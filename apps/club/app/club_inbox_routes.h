@@ -23,5 +23,7 @@
      .into_kind = INBOX_FOREIGN_PEOPLE_REMOVED, .entry = &people_removed_entry, .backfill = true},
     {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_INBOX,
      .into_kind = INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry, .backfill = true},
+    {.from = CLUB_INBOX, .from_kind = MAIL_WAITING_SUMMARY, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_MAIL_WAITING_SUMMARY, .entry = &mail_waiting_summary_entry},
 
 #endif

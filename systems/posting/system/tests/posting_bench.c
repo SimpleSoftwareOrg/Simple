@@ -76,6 +76,15 @@ static const ev_system bench_front_stub = {
     .name = "frontstub", .subsystems = bench_front_sub, .subsystem_count = 1,
     .step_bytes = 262144, .inbox_bytes = 0, .inbox_inputs = 0};
 
+static const ev_subsystem bench_inbox_sub[] = {
+    {.name = "mail", .catalog = &mail_catalog, .instances = NULL, .instance_count = 0}};
+static const ev_kind_ref bench_inbox_inputs[] = {
+    {MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry}};
+static const ev_system bench_inbox_stub = {
+    .name = "inbox_stub", .subsystems = bench_inbox_sub, .subsystem_count = 1,
+    .inputs = bench_inbox_inputs, .input_count = 1,
+    .step_bytes = 65536, .inbox_bytes = 65536, .inbox_inputs = 1};
+
 static const ev_route bench_routes[] = {
     {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
     {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
@@ -99,6 +108,7 @@ static const ev_route bench_routes[] = {
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
     {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
+    {3, MAIL_WAITING_SUMMARY, 0, POSTING_FOREIGN_MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry, false},
 };
 
 static void reset_bench_clock(posting_bench *bench) {
@@ -117,8 +127,9 @@ bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *r
     bench->systems[0] = &posting_system;
     bench->systems[1] = &bench_venue_stub;
     bench->systems[2] = &bench_front_stub;
+    bench->systems[3] = &bench_inbox_stub;
     bench->application = (ev_application){
-        .name = "posting_bench", .systems = bench->systems, .system_count = 3,
+        .name = "posting_bench", .systems = bench->systems, .system_count = 4,
         .routes = bench_routes, .route_count = sizeof bench_routes / sizeof bench_routes[0]};
     args = (evplan_args){.application = &bench->application, .mode = mode,
                          .tables = {.kinds = bench->kinds, .kind_cap = POSTING_BENCH_KINDS,
@@ -162,7 +173,8 @@ evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *pa
 evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .check_states = false};
-    uint16_t from_system = kind == POSTING_FOREIGN_CALL_REQUEST_7 ? 3u : 2u;
+    uint16_t from_system = kind == POSTING_FOREIGN_CALL_REQUEST_7 ? 3u :
+                           (kind == POSTING_FOREIGN_MAIL_WAITING_SUMMARY ? 4u : 2u);
     rawfile_origin origin = {.system = from_system, .seq = bench->next_origin_seq};
     evstep_input input = {.system = 0, .stored = false, .origin = &origin,
                           .head = {.len = len, .kind = kind, .seq = bench->next_seq,
@@ -274,6 +286,12 @@ const desk_jobs_state *posting_bench_desk(const posting_bench *bench) {
 const posting_alerts_state *posting_bench_alerts(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_alerts");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const posting_view_state *posting_bench_view_messages(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_view_messages");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
