@@ -176,3 +176,25 @@ c_test(
         "//lib/io/posix_unix:posix_unix",
     ],
 )
+
+c_library(
+    name = "hostsim_stream_kit",
+    srcs = [
+        "tests/stream_app.c",
+        "tests/stream_run.c",
+    ],
+    headers = ["tests/stream.h"],
+    deps = [
+        "//lib/drv/rootserve:rootserve",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/ui/catalog:catalog",
+    ],
+    exported_deps = [
+        ":hostsim",
+        ":hostsim_unix",
+        "//lib/drv/uistream:uistream",
+    ],
+    visibility = ["//lib/drv/uistream/..."],
+)
