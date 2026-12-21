@@ -2,6 +2,10 @@
 
 #include "systems/desk/work/run/src/run_glue.h"
 
+_Static_assert(RUN_RULES_MOD_SHIFT == GUEST_MOD_SHIFT && RUN_RULES_KEY_SPACE == GUEST_KEY_SPACE && RUN_RULES_KEY_ENTER == GUEST_KEY_ENTER, "keys 1");
+_Static_assert(RUN_RULES_KEY_TAB == GUEST_KEY_TAB && RUN_RULES_KEY_BACKSPACE == GUEST_KEY_BACKSPACE && RUN_RULES_KEY_ESCAPE == GUEST_KEY_ESCAPE, "keys 2");
+_Static_assert(RUN_RULES_KEY_ARROW_UP == GUEST_KEY_ARROW_UP && RUN_RULES_KEY_ARROW_DOWN == GUEST_KEY_ARROW_DOWN, "keys 3");
+
 void run_emit_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index, run_stop_spec spec) {
     work_step_ended step_end = {0};
     work_run_ended run_end = {0};
@@ -111,6 +115,18 @@ void run_on_start_allowed(const ev_view *view, const ev_head *head,
     run_on_run_wanted(view, head, &wanted, out);
 }
 
+static void run_finish_start_checks(const run_state *state, const work_run_started *started, ev_out *out) {
+    if (state->console_locked != 0u) {
+        run_stop_locked_start(started, out);
+        return;
+    }
+    if (state->monitor_down != 0u) {
+        run_stop_monitor_down_start(started, out);
+        return;
+    }
+    run_start_step_after_wanted(state, started, out);
+}
+
 void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_wanted *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     work_run_started started;
@@ -118,12 +134,13 @@ void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_
     (void)head;
     if (state == NULL) return;
     problem = run_wanted_problem(state, event);
-    if (problem != 0u) { run_emit_reject(out, state->run_id, problem, event->flags); return; }
+    if (problem != 0u) {
+        run_emit_reject(out, state->run_id, problem, event->flags);
+        return;
+    }
     run_build_started(state, event, &started);
     if (!run_emit_work_run_started(out, &started)) return;
-    if (state->console_locked != 0u) { run_stop_locked_start(&started, out); return; }
-    if (state->monitor_down != 0u) { run_stop_monitor_down_start(&started, out); return; }
-    run_start_step_after_wanted(state, &started, out);
+    run_finish_start_checks(state, &started, out);
 }
 
 bool run_tick_exceeds_cap(const run_state *state, uint32_t delta) {
@@ -146,7 +163,10 @@ void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *even
     const run_state *state = run_read_state(view);
     (void)head;
     if (state == NULL || state->active == 0u) return;
-    if (state->waiting_readback != 0u) { run_tick_readback_wait(state, event->count, out); return; }
+    if (state->waiting_readback != 0u) {
+        run_tick_readback_wait(state, event->count, out);
+        return;
+    }
     if (state->step_index >= RUN_MAX_STEPS) return;
     if (state->verify_asked_pending != 0u &&
         run_add_ticks_sat(state->verify_wait_ticks, event->count) >= run_verify_timeout_limit(state)) {
@@ -190,12 +210,6 @@ void run_on_screen_frame(const ev_view *view, const ev_head *head,
     run_wake_after_step(state, out);
 }
 
-static uint8_t run_stop_for_qid(uint8_t qid) {
-    if (qid == WORK_QID_SESSION_ALIVE) return WORK_STOP_LANDMARK_FAILED;
-    if (qid == WORK_QID_PREVIEW_MATCHES) return WORK_STOP_PREVIEW_DIFFERS;
-    if (qid == WORK_QID_SUBMIT_READY) return WORK_STOP_SUBMIT_GATE_CLOSED;
-    return WORK_STOP_UNEXPECTED_SCREEN;
-}
 
 static void run_handle_verify_negative(const run_state *state, uint8_t answer_code, ev_out *out) {
     const run_step *step = &state->steps[state->step_index];
@@ -221,15 +235,7 @@ static bool run_answer_matches_active(const run_state *state, const work_verify_
     return event->run_id == state->run_id && event->step_index == state->step_index;
 }
 
-static bool run_answer_is_unavailable(uint8_t answer_code) {
-    return answer_code == WORK_VERIFY_UNAVAILABLE || answer_code == WORK_VERIFY_BAD_REPLY ||
-           answer_code == 0u || answer_code > WORK_VERIFY_MAX;
-}
 
-static bool run_answer_is_negative(uint8_t answer_code) {
-    return answer_code == WORK_VERIFY_NO || answer_code == WORK_VERIFY_ABSENT ||
-           answer_code == WORK_VERIFY_AMBIGUOUS;
-}
 
 static void run_handle_verify_positive(const run_state *state, ev_out *out) {
     work_step_ended step_end = {.run_id = state->run_id, .step_index = state->step_index,
@@ -374,21 +380,6 @@ void run_on_started(const ev_view *view, const ev_head *head, const ev_started *
     run_emit_stop(state, out, state->step_index, spec);
 }
 
-uint32_t run_pack_playbook(const work_playbook_loaded *header, const run_step *steps,
-                           unsigned char *buffer, uint32_t buffer_bytes) {
-    uint32_t tail_bytes;
-    uint32_t total;
-    if (header == NULL || buffer == NULL || header->step_count == 0u || header->step_count > RUN_MAX_STEPS) {
-        return 0;
-    }
-    if (header->gate_step >= header->step_count || !run_steps_array_ok(steps, header->step_count)) return 0;
-    tail_bytes = (uint32_t)header->step_count * WORK_STEP_BYTES;
-    total = WORK_PLAYBOOK_LOADED_BYTES + tail_bytes;
-    if (total > buffer_bytes) return 0;
-    memcpy(buffer, header, WORK_PLAYBOOK_LOADED_BYTES);
-    memcpy(buffer + WORK_PLAYBOOK_LOADED_BYTES, steps, tail_bytes);
-    return total;
-}
 
 bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
                        uint32_t step_count) {

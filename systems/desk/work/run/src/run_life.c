@@ -23,10 +23,6 @@ bool run_input_is_done(const run_state *state) {
     return state != NULL && state->input_done != 0u;
 }
 
-static uint32_t run_clock_delta(uint8_t fresh, uint32_t missed) {
-    if (fresh != 0u) return 1u;
-    return missed == UINT32_MAX ? UINT32_MAX : missed + 1u;
-}
 
 void run_wake_after_step(const run_state *state, ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};

@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "run_rules",
+    srcs = [
+        "src/run_rules.c",
+    ],
+    headers = ["run_rules.h"],
+    exported_deps = [
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
