@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "pct",
@@ -17,3 +17,7 @@ c_test(name = "url_pct_test", srcs = ["tests/url_pct_test.c"], deps = [":pct", "
 c_test(name = "pinned_test", srcs = ["tests/pinned_test.c"], deps = [":pct", "//lib/base/core:core"])
 
 c_test(name = "wipe_test", srcs = ["tests/wipe_test.c"], deps = [":pct", "//lib/base/core:core"])
+
+c_fuzz(name = "pct_roundtrip_fuzz", srcs = ["tests/pct_roundtrip_fuzz.c"], deps = [":pct", "//lib/base/core:core"])
+
+c_fuzz(name = "pct_decode_fuzz", srcs = ["tests/pct_decode_fuzz.c"], deps = [":pct", "//lib/base/core:core"])
