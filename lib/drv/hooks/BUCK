@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hooks",
+    srcs = [
+        "src/hooks_answer.c",
+        "src/hooks_body.c",
+        "src/hooks_check.c",
+        "src/hooks_common.c",
+        "src/hooks_counters.c",
+        "src/hooks_grammar.c",
+        "src/hooks_handshake.c",
+    ],
+    headers = [
+        "hooks.h",
+        "src/hooks_internal.h",
+    ],
+    deps = ["//lib/fmt/hooksig:hooksig"],
+    visibility = ["PUBLIC"],
+)
+
+_DEPS = [":hooks"]
+
+c_test(name = "hooks_head_test", srcs = ["tests/hooks_head_test.c"], deps = _DEPS)
+
+c_test(name = "hooks_body_test", srcs = ["tests/hooks_body_test.c"], deps = _DEPS)
+
+c_test(name = "hooks_handshake_test", srcs = ["tests/hooks_handshake_test.c"], deps = _DEPS)
+
+c_test(name = "hooks_answer_test", srcs = ["tests/hooks_answer_test.c"], deps = _DEPS)
+
+c_test(name = "hooks_counters_test", srcs = ["tests/hooks_counters_test.c"], deps = _DEPS)
+
+c_fuzz(name = "hooks_head_fuzz", srcs = ["tests/hooks_head_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "hooks_request_fuzz", srcs = ["tests/hooks_request_fuzz.c"], deps = _DEPS)
