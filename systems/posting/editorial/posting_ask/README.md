@@ -106,6 +106,8 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 47 | `POSTING_REASON_INVALID_UTF8` | `Refused: post text is not valid UTF-8.` |
 | 48 | `POSTING_REASON_BLIND_APPROVAL` | `Refused: every post in the period must be listed with its current content hash.` |
 | 49 | `POSTING_REASON_OUT_OF_PERIOD` | `Refused: post event start is outside the requested period.` |
+| 50 | `POSTING_REASON_DESK_UNTYPEABLE` | `Refused: desk cannot type this post.` (with count and first field name) |
+| 51 | `POSTING_REASON_DESK_TOO_LONG` | `Refused: desk field object exceeds 8192 bytes.` |
 
 ## Limits
 
@@ -113,4 +115,9 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 - `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s.
 - `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
 - `reject` / `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes.
+- `approve` and `approve_period`: for a post routed to a desk-mode channel (`mode == 3`), check the field object via
+  `publications_check_desk_post` (`posting_desk_json_build`). Untypeable posts are refused with reason `50`, the count
+  in `revision` (clamped in `count`), and the static first field name in `tail`; oversized objects return reason `51`.
+  `approve_period` appends `<count> <field>` on refused lines for code `50`. API channels are unaffected. Audit entries
+  store the reason code only, never post text.
 - State size: `posting_ask_state` is 3,616 bytes.

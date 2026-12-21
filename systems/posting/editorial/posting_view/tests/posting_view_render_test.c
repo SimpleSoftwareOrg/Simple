@@ -188,8 +188,35 @@ static void t_posting_view_simple_refusal_and_broken(ctest_t *test) {
     CHECK_EQ_STR(test, view_ren_bench.rendered, "Failed: the posting tool is not available; nothing was changed.\n");
 }
 
+static void t_posting_view_desk_refusal_period_and_waiting(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 3, .outcome = 2, .reason = 50, .revision = 1, .count = 1,
+                                      .tail_bytes = 9};
+    const char *period_tail = "10000000000000000000000000000002 0 50 2 title\n";
+    static const char note[] = "desk cannot type post (1 character, first field body_text)";
+    posting_view_bench_pub_spec wait = {.num = 9, .channel = 7, .state = 6, .reason = 5,
+                                        .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    posting_view_ren_open(test);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, "body_text", 9u), EVTEST_OK);
+    CHECK_EQ_STR(test, view_ren_bench.rendered,
+                 "Refused: desk cannot type this post (1 character, first field body_text).\n");
+    ans.action = 4u; ans.refused_count = 1u; ans.tail_bytes = (uint16_t)strlen(period_tail);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, period_tail, ans.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(view_ren_bench.rendered,
+                       "refused: desk cannot type this post (2 characters, first field title).\n") != NULL);
+    posting_view_bench_seed_pub(&wait);
+    memcpy(posting_view_bench_pubs()->texts[0], note, sizeof note - 1u);
+    posting_view_bench_pubs()->records[0].text_bytes = (uint16_t)(sizeof note - 1u);
+    ans.action = 0u; ans.outcome = 1u; ans.revision = 0u; ans.count = 16u; ans.tail_bytes = 0u;
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=fix_desk_content") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "reason=desk_content (desk cannot type post") != NULL);
+}
+
 CTEST_SUITE("posting_view_render",
             {"waiting_order_and_actions", t_posting_view_waiting_order_and_actions},
+            {"desk_refusal_period_and_waiting", t_posting_view_desk_refusal_period_and_waiting},
             {"waiting_switches_to_blob", t_posting_view_waiting_switches_to_blob},
             {"show_uses_blob_not_inline_text", t_posting_view_show_uses_blob_not_inline_text},
             {"where_inline_and_blob", t_posting_view_where_inline_and_blob},

@@ -36,6 +36,17 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
 
 static void send_refusal(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
+        ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
+        const char *unit = ctx->answer->revision == 1u ? " character, first field " : " characters, first field ";
+        posting_view_buf_cstr(&buf, "Refused: desk cannot type this post (");
+        posting_view_buf_u64(&buf, ctx->answer->revision);
+        posting_view_buf_cstr(&buf, unit);
+        posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+        posting_view_buf_cstr(&buf, ").\n");
+        posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
+        return;
+    }
     posting_view_buf_cstr(&buf, posting_view_reason_text(ctx->answer->reason));
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);

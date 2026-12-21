@@ -16,6 +16,10 @@ c_library(
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],
     visibility = ["PUBLIC"],
 )
@@ -27,6 +31,9 @@ c_library(
     deps = [
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts:posts",
     ],
     exported_deps = [
         ":publications",

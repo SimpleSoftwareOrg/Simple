@@ -50,7 +50,7 @@ range field checks_done 0 16
 11 editorial.pub_waits_person a67785657d83cf5c45cbac9d3732cc5f657e0b62324e779815fd6eec7d39b4a9
 range field note_bytes 0 512
 range field channel 1 16
-range field reason 1 4
+range field reason 1 5
 12 editorial.channel_set 38d9419d65902e2dae6b8c6bad3d12a7485d7c70a5423f9d8704e21519a5ba7e
 range field channel 1 16
 range field mode 1 3

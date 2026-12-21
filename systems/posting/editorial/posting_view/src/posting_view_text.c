@@ -27,6 +27,8 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Refused: post text is not valid UTF-8.",
     "Refused: every post in the period must be listed with its current content hash.",
     "Refused: post event start is outside the requested period.",
+    "Refused: desk cannot type this post.",
+    "Refused: desk field object exceeds 8192 bytes.",
 };
 
 const char *posting_view_reason_text(uint8_t reason) {
@@ -43,7 +45,7 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_OUT_OF_PERIOD) {
+    if (reason <= POSTING_REASON_DESK_TOO_LONG) {
         return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     }
     return "Refused: unknown reason.";
@@ -67,6 +69,7 @@ const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {
     if (reason == EDITORIAL_WAIT_UNKNOWN) return "resolve_unknown";
     if (reason == EDITORIAL_WAIT_CHALLENGE) return "complete_challenge";
     if (reason == EDITORIAL_WAIT_AUTH_FAILED) return "refresh_auth";
+    if (reason == EDITORIAL_WAIT_DESK_CONTENT) return "fix_desk_content";
     return "review";
 }
 

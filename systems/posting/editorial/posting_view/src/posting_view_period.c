@@ -13,16 +13,53 @@ static uint8_t parse_decimal_u8(const unsigned char *bytes, size_t len) {
     return 0;
 }
 
+static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
+    uint64_t value = 0u;
+    uint32_t out = 0u;
+    for (size_t idx = 0u; idx < len; idx++) {
+        if (bytes[idx] < '0' || bytes[idx] > '9') return 0u;
+        value = value * 10u + (uint64_t)(bytes[idx] - '0');
+        if (value > UINT32_MAX) return 0u;
+    }
+    memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static size_t find_space(const unsigned char *bytes, size_t len) {
+    for (size_t idx = 0u; idx < len; idx++) {
+        if (bytes[idx] == ' ') return idx;
+    }
+    return len;
+}
+
+static void format_period_desk_refusal(posting_view_buf *buf, const unsigned char *rest, size_t len) {
+    size_t split = find_space(rest, len);
+    uint32_t count = parse_decimal_u32(rest, split);
+    if (count == 0u || split + 1u >= len) {
+        posting_view_buf_cstr(buf, posting_view_reason_text(POSTING_REASON_DESK_UNTYPEABLE));
+        posting_view_buf_raw(buf, "\n", 1u);
+        return;
+    }
+    posting_view_buf_cstr(buf, "desk cannot type this post (");
+    posting_view_buf_u64(buf, count);
+    posting_view_buf_cstr(buf, count == 1u ? " character, first field " : " characters, first field ");
+    posting_view_buf_plain(buf, (const char *)(rest + split + 1u), len - split - 1u);
+    posting_view_buf_cstr(buf, ").\n");
+}
+
 static void format_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
+    size_t reason_len;
     uint8_t reason;
     if (len < 36u || line[32] != ' ' || line[34] != ' ') return;
     posting_view_buf_plain(buf, (const char *)line, 32u);
-    if (line[33] == '1') {
-        posting_view_buf_cstr(buf, " approved\n");
+    if (line[33] == '1') { posting_view_buf_cstr(buf, " approved\n"); return; }
+    reason_len = find_space(line + 35u, len - 35u);
+    reason = parse_decimal_u8(line + 35u, reason_len);
+    posting_view_buf_cstr(buf, " refused: ");
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE && 35u + reason_len + 1u < len) {
+        format_period_desk_refusal(buf, line + 36u + reason_len, len - 36u - reason_len);
         return;
     }
-    reason = parse_decimal_u8(line + 35u, len - 35u);
-    posting_view_buf_cstr(buf, " refused: ");
     posting_view_buf_cstr(buf, posting_view_reason_text(reason));
     posting_view_buf_raw(buf, "\n", 1u);
 }

@@ -19,7 +19,9 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
   and publications (up to 16 inline).
 - `waiting`: oldest first across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
-  `complete_challenge`, `refresh_auth`). When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
+  `complete_challenge`, `refresh_auth`, `fix_desk_content`). Publications waiting with
+  `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the metadata-only note (counts and field name).
+  When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
   512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. More than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes).
@@ -32,5 +34,6 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
-- Reason codes: `0..49` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..49` own
-  plain sentences documented in `posting_ask/README.md`).
+- Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
+  plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
+  include the untypeable character count and first field name, never post text.

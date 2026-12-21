@@ -223,8 +223,45 @@ static void test_a_refused_request_is_emitted_once(ctest_t *test) {
     publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_WAITS_PERSON, 3u, 1u, 5u, {0}});
 }
 
+static void test_due_desk_content_wait_allowed_and_wrong_reason_ignored(ctest_t *test) {
+    static const char note[] = "desk cannot type post (1 character, first field body_text)";
+    editorial_pub_due desk_due = bench_make_due(21, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_due bad_due = bench_make_due(22, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_waits_person wait = {.note_bytes = sizeof note - 1u, .channel = 7, .reason = 5};
+    const publications_record *rec;
+    CHECK(test, bench_open() && bench_fold_due(&desk_due));
+    memcpy(wait.pub_id, desk_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, note));
+    rec = publications_by_id(bench_book(), desk_due.pub_id);
+    CHECK_EQ_U64(test, rec->state, 6u);
+    CHECK_EQ_U64(test, rec->reason, 5u);
+    CHECK(test, core_str_eq(publications_text(bench_book(), rec), core_str_from_cstr(note)));
+    CHECK_EQ_U64(test, bench_book()->pending_count, 0u);
+    CHECK(test, bench_fold_due(&bad_due));
+    wait.reason = 1u;
+    wait.note_bytes = 0u;
+    memcpy(wait.pub_id, bad_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, NULL));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), bad_due.pub_id)->state, 1u);
+}
+
+static void test_old_desk_log_folds_and_refolds_identically(ctest_t *test) {
+    editorial_pub_due old_due = bench_make_due(23, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_in_flight flight = {.call_seq = 3, .attempt = 1, .channel = 7, .actor = 2};
+    CHECK(test, bench_open() && bench_fold_due(&old_due));
+    memcpy(flight.pub_id, old_due.pub_id, 16u);
+    CHECK(test, bench_fold_in_flight(&flight));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), old_due.pub_id)->state, 2u);
+    memcpy(&refold_snapshot, bench_book(), sizeof refold_snapshot);
+    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK(test, memcmp(&refold_snapshot, bench_book(), sizeof refold_snapshot) == 0);
+}
+
 CTEST_SUITE("publications_fold",
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
+            {"due_desk_content_wait_allowed_and_wrong_reason_ignored",
+             test_due_desk_content_wait_allowed_and_wrong_reason_ignored},
+            {"old_desk_log_folds_and_refolds_identically", test_old_desk_log_folds_and_refolds_identically},
             {"system_confirm_keeps_existing_live_address", test_system_confirm_keeps_existing_live_address},
             {"failed_keeps_outcome_and_reason_text", test_failed_keeps_outcome_and_reason_text},
             {"worker_flight_actor_maps_to_pub_worker", test_worker_flight_actor_maps_to_pub_worker},

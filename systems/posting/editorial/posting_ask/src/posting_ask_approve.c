@@ -60,6 +60,22 @@ static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting
     return run->scratch->rejected.reason;
 }
 
+static uint8_t check_desk_for_post(const posting_ask_run *run, const posts_entry *entry) {
+    const publications_channel *channel = publications_channel_of(run->facts.pubs, entry->channel);
+    publications_desk_sources sources;
+    if (channel == NULL || channel->mode != EDITORIAL_MODE_DESK) return POSTING_REASON_OK;
+    sources = (publications_desk_sources){.posts = run->facts.posts, .drafting = run->facts.drafting,
+                                          .rules = run->facts.rules, .work = run->scratch->desk_work,
+                                          .work_cap = sizeof run->scratch->desk_work,
+                                          .tickets = run->scratch->desk_tickets};
+    if (!publications_check_desk_post(&sources, entry->post_id, &run->scratch->desk_result, NULL)) {
+        return POSTING_REASON_OK;
+    }
+    if (run->scratch->desk_result.status == POSTING_DESK_JSON_UNTYPEABLE) return POSTING_REASON_DESK_UNTYPEABLE;
+    if (run->scratch->desk_result.status == POSTING_DESK_JSON_TOO_LONG) return POSTING_REASON_DESK_TOO_LONG;
+    return POSTING_REASON_OK;
+}
+
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
@@ -69,7 +85,24 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     if (entry->state != EDITORIAL_POST_DRAFT) return POSTING_REASON_BAD_TRANSITION;
     reason = check_approve_via_posts(run, pair, entry, wanted);
     if (reason != POSTING_REASON_OK) return reason;
-    return check_rules_for_post(run, entry);
+    reason = check_rules_for_post(run, entry);
+    if (reason != POSTING_REASON_OK) return reason;
+    return check_desk_for_post(run, entry);
+}
+
+static void refuse_desk_untypeable(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_desk_json_result *res = &run->scratch->desk_result;
+    const char *field = res->first_field != NULL ? res->first_field : "unknown";
+    size_t flen = strlen(field);
+    size_t clamped = res->untypeable_count > UINT16_MAX ? UINT16_MAX : res->untypeable_count;
+    uint16_t count_u16 = 0u;
+    uint16_t tail_len = 0u;
+    posting_ask_answer_spec spec;
+    if (!posting_ask_narrow_u16(clamped, &count_u16) || !posting_ask_narrow_u16(flen, &tail_len)) return;
+    spec = (posting_ask_answer_spec){.post_id = post_id, .revision = res->untypeable_count, .count = count_u16,
+                                     .outcome = POSTING_OUTCOME_REFUSED, .audit_outcome = POSTING_AUDIT_REFUSED,
+                                     .reason = POSTING_REASON_DESK_UNTYPEABLE, .tail = field, .tail_bytes = tail_len};
+    posting_ask_emit_reply(run, &spec);
 }
 
 static void finish_single_approve(const posting_ask_run *run, const posting_ask_pair *pair) {
@@ -78,6 +111,7 @@ static void finish_single_approve(const posting_ask_run *run, const posting_ask_
     uint8_t reason = posting_ask_check_approve_one(run, pair, &wanted, &rev);
     uint8_t outcome = reason == POSTING_REASON_POST_NOT_FOUND ? POSTING_OUTCOME_NOT_FOUND : POSTING_OUTCOME_REFUSED;
     posting_ask_answer_spec spec;
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) { refuse_desk_untypeable(run, pair->post_id); return; }
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
     if (!posting_ask_emit_approve_wanted(run->out, &wanted)) return;
     spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = rev,
@@ -168,11 +202,34 @@ static void put_batch_digit(char *dst, uint16_t *used, uint32_t digit) {
     if (digit < 10u) put_batch_byte(dst, used, digits[digit]);
 }
 
-static void append_batch_line(char *dst, posting_ask_batch_counts *counts,
+static void put_batch_u32(char *dst, uint16_t *used, uint32_t value) {
+    char temp[10];
+    size_t count = 0u;
+    if (value == 0u) { put_batch_byte(dst, used, '0'); return; }
+    while (value > 0u && count < sizeof temp) {
+        temp[count] = "0123456789"[value % 10u];
+        count += 1u;
+        value /= 10u;
+    }
+    while (count > 0u) { count -= 1u; put_batch_byte(dst, used, temp[count]); }
+}
+
+static void append_batch_desk_info(char *dst, uint16_t *used, const posting_desk_json_result *res) {
+    const char *field = res->first_field != NULL ? res->first_field : "unknown";
+    size_t flen = strlen(field);
+    if ((size_t)*used + flen + 14u > EDITORIAL_POSTING_TAIL_MAX) return;
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, res->untypeable_count);
+    put_batch_byte(dst, used, ' ');
+    for (size_t idx = 0u; idx < flen; idx++) put_batch_byte(dst, used, field[idx]);
+}
+
+static void append_batch_line(const posting_ask_run *run, posting_ask_batch_counts *counts,
                               const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    char *dst = run->scratch->answer_tail;
     uint16_t used = counts->tail_used;
     size_t next_used = (size_t)used + 32u;
-    if ((size_t)used + 40u > EDITORIAL_POSTING_TAIL_MAX) return;
+    if ((size_t)used + 64u > EDITORIAL_POSTING_TAIL_MAX) return;
     posting_ask_format_hex(post_id, EDITORIAL_ID_BYTES, dst + used);
     if (!posting_ask_narrow_u16(next_used, &used)) return;
     put_batch_byte(dst, &used, ' ');
@@ -180,6 +237,7 @@ static void append_batch_line(char *dst, posting_ask_batch_counts *counts,
     put_batch_byte(dst, &used, ' ');
     if (reason >= 10u) put_batch_digit(dst, &used, reason / 10u);
     put_batch_digit(dst, &used, reason % 10u);
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) append_batch_desk_info(dst, &used, &run->scratch->desk_result);
     put_batch_byte(dst, &used, '\n');
     counts->tail_used = used;
 }
@@ -219,7 +277,7 @@ static void process_batch_item(const posting_ask_run *run, const posting_ask_pai
         if (counts->refused == 0) counts->first_reason = reason;
         bump_count(&counts->refused);
     }
-    append_batch_line(run->scratch->answer_tail, counts, pair->post_id, reason);
+    append_batch_line(run, counts, pair->post_id, reason);
 }
 
 static void emit_period_reply(const posting_ask_run *run, const posting_ask_period_spec *period,

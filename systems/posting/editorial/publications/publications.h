@@ -8,6 +8,10 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
 
 enum {
     PUBLICATIONS_CAP = 4096,
@@ -166,7 +170,8 @@ typedef struct publications_transition {
     uint8_t mode;
     uint8_t retryable;
     uint8_t confirmed;
-    uint8_t reserved[2];
+    uint8_t reason;
+    uint8_t reserved[1];
 } publications_transition;
 
 typedef struct publications_live_input {
@@ -211,6 +216,14 @@ typedef struct publications_emitted {
     uint32_t len;
     unsigned char payload[EDITORIAL_PUB_LIVE_BYTES + EDITORIAL_LIVE_TAIL_MAX];
 } publications_emitted;
+
+typedef struct publications_desk_scratch {
+    publications_emitted emitted;
+    posting_desk_json_result desk_result;
+    posting_desk_json_ticket tickets[POSTING_DESK_JSON_TICKETS_MAX];
+    char work[POSTING_DESK_JSON_TEXT_MAX];
+    char note[POSTING_DESK_JSON_NOTE_MAX];
+} publications_desk_scratch;
 
 _Static_assert(sizeof(publications_record) == PUBLICATIONS_RECORD_BYTES, "a publication record is 120 bytes");
 _Static_assert(sizeof(publications_channel) == PUBLICATIONS_CHANNEL_BYTES, "a channel slot is 8 bytes");
@@ -259,5 +272,17 @@ size_t publications_waiting_person(const publications_book *book, const publicat
 size_t publications_unknown_list(const publications_book *book, publications_unknown_view *out, size_t cap);
 const publications_channel *publications_channel_of(const publications_book *book, uint8_t channel);
 uint8_t publications_outcome_class(const publications_book *book, uint8_t channel);
+
+typedef struct publications_desk_sources {
+    const posts_state *posts;
+    const drafting_state *drafting;
+    const rules_state *rules;
+    char *work;
+    size_t work_cap;
+    posting_desk_json_ticket *tickets;
+} publications_desk_sources;
+
+bool publications_check_desk_post(const publications_desk_sources *sources, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                  posting_desk_json_result *out_result, uint8_t *out_images);
 
 #endif

@@ -101,7 +101,7 @@ static const ev_field editorial_pub_waits_person_fields[] = {
     {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_pub_waits_person, channel), .count = 1,
      .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_pub_waits_person, reason), .count = 1,
-     .bounded = true, .low = EDITORIAL_WAIT_MANUAL, .high = EDITORIAL_WAIT_AUTH_FAILED},
+     .bounded = true, .low = EDITORIAL_WAIT_MANUAL, .high = EDITORIAL_WAIT_DESK_CONTENT},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(editorial_pub_waits_person, reserved), .count = 4},
 };

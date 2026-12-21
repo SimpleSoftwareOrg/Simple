@@ -73,6 +73,7 @@ static void t_pub_and_rejected_reasons_hold_stated_values(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_WAIT_UNKNOWN, 2);
     CHECK_EQ_U64(test, EDITORIAL_WAIT_CHALLENGE, 3);
     CHECK_EQ_U64(test, EDITORIAL_WAIT_AUTH_FAILED, 4);
+    CHECK_EQ_U64(test, EDITORIAL_WAIT_DESK_CONTENT, 5);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_FULL, 1);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_BAD_CHANNEL, 2);
     CHECK_EQ_U64(test, EDITORIAL_REJECTED_TOO_LONG, 3);
@@ -301,6 +302,13 @@ static void t_handoff_entry_bounds_enforced(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_USER, 7);
 }
 
+static void t_wait_reason_bounds_enforced(ctest_t *test) {
+    editorial_pub_waits_person wait = {.channel = 16, .reason = 5};
+    CHECK(test, fixed_valid(&editorial_pub_waits_person_entry, &wait, sizeof wait));
+    wait.reason = 6;
+    CHECK(test, !fixed_valid(&editorial_pub_waits_person_entry, &wait, sizeof wait));
+}
+
 CTEST_SUITE("editorial_values",
             {"states_hold_stated_values", t_states_hold_stated_values},
             {"actors_modes_classes_and_image_rules", t_actors_modes_classes_and_image_rules},
@@ -311,6 +319,7 @@ CTEST_SUITE("editorial_values",
             {"limits_hold_stated_values", t_limits_hold_stated_values},
             {"post_drafted_bounds_enforced", t_post_drafted_bounds_enforced},
             {"pub_and_rejected_bounds_enforced", t_pub_and_rejected_bounds_enforced},
+            {"wait_reason_bounds_enforced", t_wait_reason_bounds_enforced},
             {"channel_and_route_bounds_enforced", t_channel_and_route_bounds_enforced},
             {"rule_bounds_enforced", t_rule_bounds_enforced},
             {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},

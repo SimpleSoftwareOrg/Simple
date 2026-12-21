@@ -74,7 +74,20 @@ static void format_wait_post(posting_view_buf *buf, const posts_entry *entry, in
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void format_wait_pub(posting_view_buf *buf, const publications_record *rec) {
+static void format_wait_pub_reason(posting_view_buf *buf, const publications_book *pubs,
+                                   const publications_record *rec) {
+    core_str_t note;
+    if (rec->state != EDITORIAL_PUB_WAITS_PERSON_STATE || rec->reason != EDITORIAL_WAIT_DESK_CONTENT) return;
+    note = publications_text(pubs, rec);
+    posting_view_buf_cstr(buf, " reason=desk_content");
+    if (note.len > 0u && note.ptr != NULL) {
+        posting_view_buf_cstr(buf, " (");
+        posting_view_buf_plain(buf, note.ptr, note.len);
+        posting_view_buf_raw(buf, ")", 1u);
+    }
+}
+
+static void format_wait_pub(posting_view_buf *buf, const publications_book *pubs, const publications_record *rec) {
     posting_view_buf_cstr(buf, "pub ");
     posting_view_buf_hex(buf, rec->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " post=");
@@ -87,6 +100,7 @@ static void format_wait_pub(posting_view_buf *buf, const publications_record *re
     posting_view_buf_cstr(buf, posting_view_pub_state_name(rec->state));
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+    format_wait_pub_reason(buf, pubs, rec);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -95,7 +109,7 @@ static void fill_wait_row(const posting_view_facts *facts, const posting_view_wa
         format_wait_post(buf, &facts->posts->entries[item->slot], item->stamp_us);
         return;
     }
-    format_wait_pub(buf, &facts->pubs->records[item->slot]);
+    format_wait_pub(buf, facts->pubs, &facts->pubs->records[item->slot]);
 }
 
 static bool collect_waiting_rows(const posting_view_facts *facts, size_t offset, size_t cap, posting_view_buf *buf) {

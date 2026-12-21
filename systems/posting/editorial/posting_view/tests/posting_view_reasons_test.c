@@ -87,7 +87,9 @@ static void t_posting_view_own_reasons_pinned_second(ctest_t *test) {
     CHECK_EQ_STR(test, posting_view_reason_text(48),
                  "Refused: every post in the period must be listed with its current content hash.");
     CHECK_EQ_STR(test, posting_view_reason_text(49), "Refused: post event start is outside the requested period.");
-    CHECK_EQ_STR(test, posting_view_reason_text(50), "Refused: unknown reason.");
+    CHECK_EQ_STR(test, posting_view_reason_text(50), "Refused: desk cannot type this post.");
+    CHECK_EQ_STR(test, posting_view_reason_text(51), "Refused: desk field object exceeds 8192 bytes.");
+    CHECK_EQ_STR(test, posting_view_reason_text(52), "Refused: unknown reason.");
 }
 
 CTEST_SUITE("posting_view_reasons",

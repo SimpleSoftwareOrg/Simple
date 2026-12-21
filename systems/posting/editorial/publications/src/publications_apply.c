@@ -215,17 +215,15 @@ publications_reason publications_apply_unknown(const publications_book *book, co
 
 publications_reason publications_apply_waits_person(const publications_book *book, const publications_move *move,
                                                     const publications_wait_input *input, publications_emitted *emitted) {
-    uint32_t slot = 0;
-    publications_reason reason;
-    if (book == NULL || move == NULL || input == NULL || input->event == NULL) {
-        return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
-    }
+    uint32_t slot = 0; publications_reason reason; publications_transition step;
+    if (book == NULL || move == NULL || input == NULL || input->event == NULL) return write_refusal(emitted, NULL, PUB_REASON_BAD_ARG);
     reason = bytes_present(input->note) ? publications_check_wait_fields(input->event, input->note.len) : PUB_REASON_BAD_ARG;
     if (reason == PUB_REASON_OK) reason = lookup_for_channel(book, input->event->pub_id, input->event->channel, &slot);
     if (reason == PUB_REASON_OK) {
-        reason = check_move_step(&book->records[slot], EDITORIAL_PUB_WAITS_PERSON_STATE, move->actor, 0);
+        step = (publications_transition){.from_state = book->records[slot].state, .to_state = EDITORIAL_PUB_WAITS_PERSON_STATE,
+                                         .actor = move->actor, .mode = book->records[slot].mode, .reason = input->event->reason};
+        reason = publications_check_transition(&step);
     }
     if (reason != PUB_REASON_OK) return write_refusal(emitted, input->event->pub_id, reason);
-    write_wait_event(emitted, input);
-    return PUB_REASON_OK;
+    write_wait_event(emitted, input); return PUB_REASON_OK;
 }

@@ -77,12 +77,15 @@ Approval checks run before building the object: `posting_content_lookup`, `desk_
 (`name`, `start_utc`, `end_utc`, `djs`, teasers, dress code, tickets) are bound by `drafting`'s `source_hash` so edits
 after approval mark the post `stale`. Note that `editorial.rule_zone_set` is not included in `source_hash`.
 
+The compact JSON builder itself lives in the shared pure helper `systems/posting/shared/posting_desk_json`
+(`posting_desk_json_build`); `desk_ask_build_content_json` adapts `posting_content_desk_facts` to it.
 If any emitted character is outside the 97 (including invalid UTF-8 bytes), `desk_claim` refuses the job on the same
 `desk_ask_content_refusal` -> `desk_ask_refuse_claim` path used for images with
 `"bad_content: text not typeable (<N> character[s])"`, counting untypeable items across all emitted fields even past
 byte `8192`. If all characters are typeable and the encoded object exceeds `8192` bytes, `desk_claim` refuses with
 `"bad_content: field object exceeds 8192 bytes"`. No `assist.job_claimed` is emitted, and post text is never placed in
-a refusal string or audit record.
+a refusal string or audit record. `desk_ask_first_unclaimed` also skips any job whose publication is already in
+`waits_person`, while keeping `desk_ask_content_refusal` as the last defence.
 
 ## Mismatches with `systems/desk/work/content_bind/README.md`
 
@@ -96,11 +99,11 @@ a refusal string or audit record.
    Images cannot be served here because `docs/posting/content.md` section 3 forbids image bytes in the club's
    event log, state, and blob store, `calendar.event_images_set` stores only `order`, `variant`, and public
    `https://` URLs with no hash or byte size, and `desk_claim` refuses jobs with `image_count > 0`.
-4. **Publication visibility on refusal:** `desk_ask_content_refusal` refuses `desk_claim` with `is_error = 1`,
-   `assist.desk_audited`, and no `assist.job_claimed`, matching image refusal today. It does not transition the
-   publication to `editorial.pub_waits_person`, because `editorial.publications` only transitions on
-   `assist.job_claimed` followed by `assist.job_reported` (dropping the note tail) and `posting_waiting` does not
-   display note text.
+4. **Publication visibility on refusal (resolved):** Approval refuses untypeable or oversized desk posts in
+   `editorial.posting_ask`, and `editorial.publications` moves a due desk publication that cannot be typed, exceeds
+   8,192 bytes, or carries images to `editorial.pub_waits_person` (`reason = EDITORIAL_WAIT_DESK_CONTENT = 5`).
+   `desk_ask_content_refusal` stays as the last defence for any job still in `due`, and `desk_ask_first_unclaimed`
+   skips jobs already in `waits_person`.
 
 ## Field notes and mismatches with `desk_jobs` and `club_calls`
 

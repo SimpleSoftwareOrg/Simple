@@ -195,9 +195,25 @@ static void test_apply_rejects_null_and_bad_actor(ctest_t *test) {
     CHECK_EQ_I64(test, publications_catalog_reason(PUB_REASON_UNKNOWN_LOCKED), EDITORIAL_REJECTED_BAD_TRANSITION);
 }
 
+static void test_from_due_desk_content_wait_reason_only(ctest_t *test) {
+    publications_transition step = {.from_state = 1, .to_state = 6, .actor = 1, .mode = 3, .reason = 5};
+    CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_OK);
+    step.reason = 1;
+    CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_NOT_MANUAL);
+    step.reason = 5;
+    step.mode = 1;
+    CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_NOT_MANUAL);
+    step.mode = 3;
+    step.actor = 2;
+    CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_BAD_ACTOR);
+    step.actor = 3;
+    CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_WORKER_FORBIDDEN);
+}
+
 CTEST_SUITE("publications_transition",
             {"every_reason_maps_to_one_plain_sentence", test_every_reason_maps_to_one_plain_sentence},
             {"from_due_allowed_and_refused_transitions", test_from_due_allowed_and_refused_transitions},
+            {"from_due_desk_content_wait_reason_only", test_from_due_desk_content_wait_reason_only},
             {"from_in_flight_allowed_and_refused_transitions", test_from_in_flight_allowed_and_refused_transitions},
             {"live_cannot_leave_live_for_any_other_state", test_live_cannot_leave_live_for_any_other_state},
             {"from_failed_allowed_and_refused_transitions", test_from_failed_allowed_and_refused_transitions},

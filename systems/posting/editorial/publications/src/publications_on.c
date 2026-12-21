@@ -6,9 +6,9 @@
 
 static publications_emitted *get_scratch(ev_out *out) {
     uint32_t bytes = 0;
-    void *room = ev_scratch(out, &bytes);
-    if (room == NULL || bytes < sizeof(publications_emitted)) return NULL;
-    return room;
+    publications_desk_scratch *room = ev_scratch(out, &bytes);
+    if (room == NULL || bytes < sizeof *room) return NULL;
+    return &room->emitted;
 }
 
 static ev_bytes read_tail(const ev_view *view) {

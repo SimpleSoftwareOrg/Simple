@@ -11,9 +11,9 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | module name | `editorial.publications`; descriptor `publications_module` |
 | selector | `editorial.publications` (`publications_book`, 5,250,080 bytes) |
 | folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc`, `clock.tick`, `clock.wake`, and 11 foreign slots |
-| handlers | `editorial.pub_due_checked`, 5 `pub_*_report` handlers, `clock.tick`, and 9 cross-subsystem wake handlers |
+| handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `clock.tick`, and 9 cross-subsystem wake handlers |
 | slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`, `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
-| reads | `editorial.publications` |
+| reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `editorial.rules` |
 | emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
 
@@ -35,7 +35,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 |---|---|---|---|
 | empty | `due` | `system` | valid key, non-zero `post_id`, `revision >= 1`, `channel` 1..16, `mode` 1..3, `attempt` 0..100, count < 4,096 |
 | `due` | `in_flight` | `system`, `worker` | `mode` is API or desk (never manual) |
-| `due` | `waits_person` | `system` | `mode` is manual |
+| `due` | `waits_person` | `system` | `mode` is manual, or `mode` is desk with `reason == EDITORIAL_WAIT_DESK_CONTENT` (5) |
 | `due` | `failed` | `system`, `person` | never sent |
 | `in_flight` | `live`, `failed`, `unknown` | `system`, `worker` | matching channel |
 | `in_flight` | `waits_person` | `system` | `mode` is desk (`stopped` after submit) |
@@ -98,6 +98,16 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 - `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
   `reserved` bytes and tail lengths that disagree with fixed-part length fields.
 
+## Desk content check design
+
+The after-approval desk check runs inside `editorial.publications` because it already lives in subsystem `editorial`
+and may read `editorial.posts`, `editorial.drafting`, and `editorial.rules` with no new cross-subsystem route.
+When `editorial.pub_due` enters `due` with `mode == 3`, the fold queues `PUBLICATIONS_OP_DESK_CHECK` once and the
+`editorial.pub_due` handler emits `editorial.clock.wake` (creating no emit cycle back to `editorial.pub_due`).
+On the next `clock.tick`, the handler runs `publications_check_desk_post` (`posting_desk_json_build`); if the post has
+images, untypeable characters, or exceeds 8,192 bytes, it emits `editorial.pub_waits_person` with reason `5` and a
+metadata-only note (counts and field name only, never text), and the `clock.tick` fold pops the pending check once.
+
 ## Files
 
 | File | Content |
@@ -108,6 +118,7 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 | `src/publications_rules.c` | transition table, actor checks, field bounds, reason text |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
+| `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
 | `src/publications_select.c` | bounded selectors |
 | `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |

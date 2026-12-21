@@ -11,8 +11,11 @@ enum { BENCH_FOREIGN_BASE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
 static _Alignas(8) unsigned char bench_payload[EDITORIAL_PUB_LIVE_BYTES + EDITORIAL_LIVE_TAIL_MAX];
-static _Alignas(8) unsigned char bench_scratch[sizeof(publications_emitted)];
+static _Alignas(8) unsigned char bench_scratch[sizeof(publications_desk_scratch)];
 static publications_state bench_state;
+static posts_state bench_posts_state;
+static drafting_state bench_drafting_state;
+static rules_state bench_rules_state;
 static evtest_kit kit_instance;
 static int64_t current_time_us = 1797000000000000;
 
@@ -34,16 +37,29 @@ static const ev_bind bench_binds[] = {
     {9, BENCH_FOREIGN_BASE + 9}, {10, BENCH_FOREIGN_BASE + 10},
 };
 
+static const ev_selector bench_stub_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_selector bench_stub_draft_sel[] = {{.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
+static const ev_selector bench_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_module bench_stub_posts = {
+    .name = "editorial.posts", .selectors = bench_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
+static const ev_module bench_stub_draft = {
+    .name = "editorial.drafting", .selectors = bench_stub_draft_sel, .selector_count = 1, .state_bytes = sizeof(drafting_state)};
+static const ev_module bench_stub_rules = {
+    .name = "editorial.rules", .selectors = bench_stub_rules_sel, .selector_count = 1, .state_bytes = sizeof(rules_state)};
+
 static const ev_instance bench_instances[] = {
     {.module = &publications_module, .state = &bench_state, .state_bytes = sizeof bench_state,
      .binds = bench_binds, .bind_count = 11},
+    {.module = &bench_stub_posts, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
+    {.module = &bench_stub_draft, .state = &bench_drafting_state, .state_bytes = sizeof bench_drafting_state},
+    {.module = &bench_stub_rules, .state = &bench_rules_state, .state_bytes = sizeof bench_rules_state},
 };
 
 static const ev_subsystem bench_subsystem = {
     .name = "editorial",
     .catalog = &editorial_catalog,
     .instances = bench_instances,
-    .instance_count = 1,
+    .instance_count = 4,
 };
 
 bool bench_open(void) {
@@ -55,6 +71,9 @@ bool bench_open(void) {
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES};
     memset(&bench_state, 0, sizeof bench_state);
+    memset(&bench_posts_state, 0, sizeof bench_posts_state);
+    memset(&bench_drafting_state, 0, sizeof bench_drafting_state);
+    memset(&bench_rules_state, 0, sizeof bench_rules_state);
     current_time_us = 1797000000000000;
     return evtest_kit_open(&kit_instance, &config, &extra, NULL) == EVTEST_OK;
 }
