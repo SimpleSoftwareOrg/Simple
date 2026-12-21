@@ -1,9 +1,10 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "ctl",
     srcs = [
         "desk_ctl.c",
+        "desk_ctl_net.c",
         "desk_ctl_request.c",
         "desk_ctl_settings_apply.c",
         "desk_ctl_spool.c",
@@ -31,4 +32,21 @@ c_library(
         "//systems/desk/work/site_rest:site_rest",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_ctl_net_test",
+    srcs = ["tests/desk_ctl_net_test.c"],
+    deps = [
+        ":ctl",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_fuzz(
+    name = "desk_ctl_net_fuzz",
+    srcs = ["tests/desk_ctl_net_fuzz.c"],
+    deps = [
+        ":ctl",
+    ],
 )

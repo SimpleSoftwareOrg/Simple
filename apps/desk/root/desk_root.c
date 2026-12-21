@@ -105,19 +105,19 @@ static desk_ctl_stat_rc desk_root_map_lstat(posix_fs_lstat_rc status) {
     return DESK_CTL_STAT_IO;
 }
 
-static desk_ctl_stat_rc desk_root_stat_dir(const char *path, desk_ctl_stat_info *out_info) {
+static desk_ctl_stat_rc desk_root_stat_entry(const char *path, desk_ctl_stat_info *out_info) {
     struct stat info;
     if (stat(path, &info) != 0) {
         if (errno == ENOENT) return DESK_CTL_STAT_MISSING;
         if (errno == EACCES || errno == EPERM) return DESK_CTL_STAT_PERM;
         return DESK_CTL_STAT_IO;
     }
-    if (!S_ISDIR(info.st_mode)) return DESK_CTL_STAT_NOT_REGULAR;
+    if (!S_ISDIR(info.st_mode) && !S_ISREG(info.st_mode)) return DESK_CTL_STAT_NOT_REGULAR;
     out_info->owner_uid = (uint32_t)info.st_uid;
     out_info->mode = (uint32_t)(info.st_mode & 07777u);
     out_info->mtime_sec = (int64_t)info.st_mtime;
     out_info->size = info.st_size >= 0 ? (uint64_t)info.st_size : 0u;
-    return DESK_CTL_STAT_DIR;
+    return S_ISDIR(info.st_mode) ? DESK_CTL_STAT_DIR : DESK_CTL_STAT_REGULAR;
 }
 
 static desk_ctl_stat_rc desk_root_stat_probe(void *context, const char *path,
@@ -128,13 +128,8 @@ static desk_ctl_stat_rc desk_root_stat_probe(void *context, const char *path,
     if (out_info == NULL || path == NULL || path[0] == '\0') return DESK_CTL_STAT_IO;
     memset(out_info, 0, sizeof *out_info);
     status = posix_fs_lstat(path, &linfo);
-    if (status == POSIX_FS_LSTAT_REGULAR) {
-        out_info->owner_uid = linfo.owner_uid;
-        out_info->mode = linfo.mode;
-        return DESK_CTL_STAT_REGULAR;
-    }
-    if (status == POSIX_FS_LSTAT_NOT_REGULAR) {
-        return desk_root_stat_dir(path, out_info);
+    if (status == POSIX_FS_LSTAT_REGULAR || status == POSIX_FS_LSTAT_NOT_REGULAR) {
+        return desk_root_stat_entry(path, out_info);
     }
     return desk_root_map_lstat(status);
 }

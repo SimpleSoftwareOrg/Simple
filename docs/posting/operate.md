@@ -295,13 +295,18 @@ screen_size 1280 800
 Only values differing from current state emit events. A bad settings file changes nothing and sets `settings_errors`,
 `settings_error_line`, and `settings_error_reason` in status. Playbooks using `Shift+Tab` are refused.
 
-### Reading status (`desk_worker status --status PATH [--max-age SEC]`)
+### Reading status (`desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]`)
 
 Prints `worker=running` or `worker=not_running` (with `reason=missing`, `bad_file`, or `stale` past `--max-age`,
 default `10` s). Status carries no post text, secret, or club host.
+`--net-counter` defaults to `/run/desk-net/refused` and is read with a bounded read of at most `64` bytes.
 Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
 
 - `updated_utc`: wall time when the status file was written (heartbeat every `2000` ms, min interval `1000` ms).
+- `refused_connections` / `refused_counter_age_s`: guest packets refused by the `inet desk_guest` counter and
+  seconds since the counter file changed. A missing, unreadable, or malformed file prints
+  `refused_connections=unknown`, `refused_counter_age_s=unknown`, and `refused_counter_reason=missing` or `bad`;
+  the status command still succeeds for a running worker.
 - `console_locked` / `console_lock_reason` / `console_lock_since_utc`: lockout state (`none`, `start`, `held`,
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
 - `monitor`: `up` or `down`.
@@ -314,6 +319,26 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
 - `spool_ignored`, `last_clear_site`, `last_clear_outcome` (`cleared`, `refused`), `last_clear_reason`.
 - Per-site lines `site.<name>.*`: `enabled`, `in_hours`, `resting_until_utc`, `stopped`, `stop_reason`,
   `stop_since_utc`, `evidence_hash`.
+
+### Installing the guest firewall and refused-connection counter
+
+Generate the three sections with `tools/deskimage.py --resolver ADDRESS PLAYBOOK...` and split the output on
+`# deskimage: nftables`, `# deskimage: dnsmasq`, and `# deskimage: counter`.
+
+1. Write the `# deskimage: nftables` section to a file, check it with `nft -c -f <file>`, and load it.
+2. Write the `# deskimage: dnsmasq` section to a file, check it with `dnsmasq --test --conf-file=<file>`, and reload dnsmasq.
+3. In the `# deskimage: counter` section, the `# desk-net-counter` line starts the shell script to install
+   as `/usr/local/libexec/desk-net-counter` with mode `0755`. The `# desk-net-counter.service` line starts the
+   service unit and the `# desk-net-counter.timer` line starts the timer unit. Install the script, install both
+   units under `/etc/systemd/system/`, then run `systemctl daemon-reload` and
+   `systemctl enable --now desk-net-counter.timer`.
+
+The service runs as root every `60` seconds and executes the installed script with no shell quoting.
+The script runs `nft list counter inet desk_guest refused_count`, takes the two numbers from its
+`packets <packets> bytes <bytes>` line, creates `/run/desk-net` with mode `0755`, and atomically replaces
+`/run/desk-net/refused` (mode `0644`) with one line `refused_count <packets> <bytes>`.
+If the line is missing the script writes nothing and exits non-zero.
+A rising `refused_connections` means a playbook or a site tries to reach a host it may not; look at the console.
 
 ### Stops, console, clear, hours, rest, and crashes
 

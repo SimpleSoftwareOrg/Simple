@@ -44,6 +44,9 @@ typedef struct desk_root_settings {
     core_str_t settings_full;
     core_str_t status_dir;
     core_str_t status_file;
+    core_str_t net_counter_dir;
+    core_str_t net_counter_file;
+    core_str_t net_counter_full;
     core_str_t spool_dir;
     core_str_t clear_site;
     uint32_t lock_uid;
@@ -61,6 +64,7 @@ typedef struct desk_root_settings {
     char creds_dir_buf[DESK_ROOT_PATH_MAX + 1u];
     char settings_dir_buf[DESK_ROOT_PATH_MAX + 1u];
     char status_dir_buf[DESK_ROOT_PATH_MAX + 1u];
+    char net_counter_dir_buf[DESK_ROOT_PATH_MAX + 1u];
 } desk_root_settings;
 
 typedef struct desk_root_world {

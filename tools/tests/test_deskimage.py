@@ -7,6 +7,7 @@ import ipaddress
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -73,11 +74,23 @@ def make_playbook(hosts, name="sample_pb", version="1", frame="1280 800"):
 
 
 def split_sections(output):
-    marker = "\n# deskimage: dnsmasq\n"
-    assert output.count(marker) == 1
-    nft_part, rest = output.split(marker, 1)
-    dns_part = "# deskimage: dnsmasq\n" + rest
-    return nft_part, dns_part
+    dns_marker = "\n# deskimage: dnsmasq\n"
+    counter_marker = "\n# deskimage: counter\n"
+    assert output.count(dns_marker) == 1
+    assert output.count(counter_marker) == 1
+    nft_part, rest = output.split(dns_marker, 1)
+    dns_part, counter_part = rest.split(counter_marker, 1)
+    return nft_part, "# deskimage: dnsmasq\n" + dns_part, "# deskimage: counter\n" + counter_part
+
+
+def split_counter_script(counter_text):
+    script_marker = "# desk-net-counter\n"
+    service_marker = "# desk-net-counter.service\n"
+    assert counter_text.count(script_marker) == 1
+    assert counter_text.count(service_marker) == 1
+    after_script_marker = counter_text.split(script_marker, 1)[1]
+    script_text, units_tail = after_script_marker.split(service_marker, 1)
+    return script_text, "# desk-net-counter.service\n" + units_tail
 
 
 class DeskImageTest(unittest.TestCase):
@@ -198,13 +211,179 @@ class DeskImageTest(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
         self.assertEqual(stderr, "")
         self.assertEqual(output, expected)
-        nft_part, dns_part = split_sections(output)
+        nft_part, dns_part, counter_part = split_sections(output)
         self.assert_valid_nftables(nft_part, RESOLVER)
         self.assert_valid_dnsmasq(
             dns_part,
             ["media.site-a.example", "site-a.example", "site-b.example"],
             UPSTREAM,
         )
+
+    def assert_valid_counter(self, counter_text):
+        lines = counter_text.splitlines()
+        self.assertEqual(lines[0], "# deskimage: counter")
+        self.assertIn("# desk-net-counter", lines)
+        self.assertIn("# desk-net-counter.service", lines)
+        self.assertIn("# desk-net-counter.timer", lines)
+        self.assertIn("User=root", lines)
+        self.assertIn("OnUnitActiveSec=60s", lines)
+        self.assertIn("Unit=desk-net-counter.service", lines)
+        self.assertIn("WantedBy=timers.target", lines)
+        self.assertIn("ExecStart=/usr/local/libexec/desk-net-counter", lines)
+        script_text, _ = split_counter_script(counter_text)
+        self.assertIn("#!/bin/sh\n", script_text)
+        self.assertIn("set -eu\n", script_text)
+        self.assertIn("install -d -m 0755", script_text)
+        self.assertIn("nft list counter inet desk_guest refused_count", script_text)
+        self.assertIn("sed -n", script_text)
+        self.assertIn("chmod 0644", script_text)
+        self.assertIn("mv -f", script_text)
+        self.assertNotIn("nft -j", counter_text)
+        self.assertNotIn("jq", counter_text)
+        self.assertNotIn("server=/", counter_text)
+        self.assertNotIn("nftset=/", counter_text)
+
+    def make_fake_nft(self, directory, answer):
+        directory.mkdir(parents=True, exist_ok=True)
+        tool = directory / "nft"
+        escaped = answer.replace("'", "'\\''")
+        tool.write_text("#!/bin/sh\nprintf '%s' '" + escaped + "'\n", encoding="utf-8")
+        tool.chmod(0o755)
+        return tool
+
+    def run_counter_script(self, answer, net_name="run-desk-net"):
+        code, output, stderr = run_cli("--resolver", RESOLVER)
+        self.assertEqual(code, 0, stderr)
+        _, _, counter_text = split_sections(output)
+        script_text, _ = split_counter_script(counter_text)
+        script_path = self.work / "desk-net-counter"
+        script_path.write_text(script_text, encoding="utf-8")
+        bin_dir = self.work / "bin"
+        self.make_fake_nft(bin_dir, answer)
+        net_dir = self.work / net_name
+        environment = dict(os.environ)
+        environment["PATH"] = str(bin_dir) + os.pathsep + environment.get("PATH", "")
+        environment["DESK_NET_DIR"] = str(net_dir)
+        result = subprocess.run(
+            ["/bin/sh", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            env=environment,
+        )
+        return result, net_dir
+
+    def test_counter_script_writes_refused_file_from_text_output(self):
+        answer = (
+            "table inet desk_guest {\n"
+            "\tcounter refused_count {\n"
+            "\t\tpackets 17 bytes 1020\n"
+            "\t}\n"
+            "}\n"
+        )
+        result, net_dir = self.run_counter_script(answer)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(net_dir.is_dir())
+        self.assertEqual(os.stat(net_dir).st_mode & 0o777, 0o755)
+        refused = net_dir / "refused"
+        self.assertEqual(refused.read_bytes(), b"refused_count 17 1020\n")
+        self.assertEqual(os.stat(refused).st_mode & 0o777, 0o644)
+        self.assertEqual(sorted(path.name for path in net_dir.iterdir()), ["refused"])
+
+    def test_counter_script_refuses_missing_or_nondigit_line(self):
+        answers = [
+            "table inet desk_guest {\n\tcounter refused_count {\n\t}\n}\n",
+            "table inet desk_guest {\n\tcounter refused_count {\n"
+            "\t\tpackets abc bytes 1020\n\t}\n}\n",
+        ]
+        for index, answer in enumerate(answers):
+            with self.subTest(index=index):
+                result, net_dir = self.run_counter_script(answer, f"net-bad-{index}")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((net_dir / "refused").exists())
+                self.assertEqual(list(net_dir.iterdir()), [])
+
+    def test_counter_exec_lines_have_no_quoting_and_no_old_pipeline(self):
+        code, output, stderr = run_cli("--resolver", RESOLVER)
+        self.assertEqual(code, 0, stderr)
+        _, _, counter_text = split_sections(output)
+        exec_lines = [line for line in counter_text.splitlines() if line.startswith("Exec")]
+        self.assertEqual(exec_lines, ["ExecStart=/usr/local/libexec/desk-net-counter"])
+        for line in exec_lines:
+            for forbidden in ("'", '"', "\\"):
+                self.assertNotIn(forbidden, line)
+        self.assertNotIn("/bin/sh -c", counter_text)
+        self.assertNotIn("nft -j", counter_text)
+        self.assertNotIn("jq", counter_text)
+
+    @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd-analyze is not installed")
+    def test_counter_units_pass_systemd_analyze_verify(self):
+        code, output, stderr = run_cli("--resolver", RESOLVER)
+        self.assertEqual(code, 0, stderr)
+        _, _, counter_text = split_sections(output)
+        _, units_text = split_counter_script(counter_text)
+        service_marker = "# desk-net-counter.service\n"
+        timer_marker = "# desk-net-counter.timer\n"
+        self.assertTrue(units_text.startswith(service_marker))
+        service_text, timer_text = units_text[len(service_marker):].split(timer_marker, 1)
+        unit_dir = self.work / "units"
+        unit_dir.mkdir()
+        service_file = unit_dir / "desk-net-counter.service"
+        timer_file = unit_dir / "desk-net-counter.timer"
+        service_file.write_text(service_text, encoding="utf-8")
+        timer_file.write_text(timer_text, encoding="utf-8")
+        environment = dict(os.environ)
+        environment["SYSTEMD_UNIT_PATH"] = str(unit_dir) + ":"
+        result = subprocess.run(
+            ["systemd-analyze", "verify", str(service_file), str(timer_file)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env=environment,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_counter_section_exists_for_zero_and_two_playbooks(self):
+        zero_code, zero_output, zero_stderr = run_cli("--resolver", RESOLVER)
+        self.assertEqual(zero_code, 0, zero_stderr)
+        _, _, zero_counter = split_sections(zero_output)
+        self.assert_valid_counter(zero_counter)
+
+        two_code, two_output, two_stderr = run_cli(
+            "--resolver",
+            RESOLVER,
+            str(FIXTURES / "site_a.playbook"),
+            str(FIXTURES / "site_b.playbook"),
+        )
+        self.assertEqual(two_code, 0, two_stderr)
+        _, _, two_counter = split_sections(two_output)
+        self.assert_valid_counter(two_counter)
+        self.assertEqual(zero_counter, two_counter)
+
+    def test_counter_section_is_byte_identical_for_same_input(self):
+        arguments = ("--resolver", RESOLVER, str(FIXTURES / "site_a.playbook"))
+        first_code, first_output, first_stderr = run_cli(*arguments)
+        second_code, second_output, second_stderr = run_cli(*arguments)
+        self.assertEqual(first_code, 0, first_stderr)
+        self.assertEqual(second_code, 0, second_stderr)
+        self.assertEqual(first_output, second_output)
+        _, _, first_counter = split_sections(first_output)
+        _, _, second_counter = split_sections(second_output)
+        self.assertEqual(first_counter.encode("utf-8"), second_counter.encode("utf-8"))
+
+    def test_counter_section_contains_no_host_name(self):
+        code, output, stderr = run_cli(
+            "--resolver",
+            RESOLVER,
+            str(FIXTURES / "site_a.playbook"),
+            str(FIXTURES / "site_b.playbook"),
+        )
+        self.assertEqual(code, 0, stderr)
+        _, _, counter_part = split_sections(output)
+        for hostname in ("site-a.example", "site-b.example", "media.site-a.example"):
+            self.assertNotIn(hostname, counter_part)
 
     def test_input_order_does_not_change_output(self):
         first = run_cli(
@@ -248,7 +427,7 @@ class DeskImageTest(unittest.TestCase):
         self.assertIn("counter name refused_count drop", output)
         self.assertIn("ip daddr @private_ipv4 counter name refused_count drop", output)
         self.assertIn('oifname "deskguest0" counter name refused_count drop', output)
-        nft_part, dns_part = split_sections(output)
+        nft_part, dns_part, counter_part = split_sections(output)
         self.assert_valid_nftables(nft_part, RESOLVER)
         self.assert_valid_dnsmasq(dns_part, [], UPSTREAM)
 
@@ -271,7 +450,7 @@ class DeskImageTest(unittest.TestCase):
         eight_file = self.write_file("eight_hosts.playbook", make_playbook(eight_hosts))
         code, output, stderr = run_cli("--resolver", RESOLVER, str(eight_file))
         self.assertEqual(code, 0, stderr)
-        _, dns_part = split_sections(output)
+        _, dns_part, _ = split_sections(output)
         self.assert_valid_dnsmasq(dns_part, sorted(eight_hosts), UPSTREAM)
 
         nine_hosts = [f"host-{index}.example" for index in range(9)]
@@ -520,7 +699,7 @@ class DeskImageTest(unittest.TestCase):
             str(FIXTURES / "site_a.playbook"),
         )
         self.assertEqual(code, 0, stderr)
-        nft_part, dns_part = split_sections(output)
+        nft_part, dns_part, counter_part = split_sections(output)
         self.assert_valid_nftables(nft_part, "2001:db8::1")
         self.assert_valid_dnsmasq(
             dns_part,
