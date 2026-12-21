@@ -2,6 +2,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/inbox/mail/inbox_view/tests/inbox_view_bench.h"
+#include "lib/view/rows/rows.h"
 
 static messages_state inbox_view_bench_msg_state;
 static replies_state inbox_view_bench_rep_state;
@@ -86,17 +87,29 @@ void inbox_view_bench_reset(inbox_view_bench *bench) {
     (void)inbox_view_bench_open(bench);
 }
 
+static bool inbox_view_bench_reply_bytes(const core_buf_t *render, uint32_t *bytes) {
+    size_t used = core_buf_len(render);
+    uint32_t used32 = 0;
+    if (used > UINT32_MAX) return false;
+    memcpy(&used32, &used, sizeof used32);
+    *bytes = used32;
+    return true;
+}
+
 static void inbox_view_bench_record_reply(const ev_head *head, const unsigned char *payload) {
+    core_buf_t render;
     call_reply fixed;
+    uint32_t bytes32 = 0;
     if (head->len < sizeof fixed) return;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.bytes >= sizeof inbox_view_bench_reply_text) return;
     if (head->len != sizeof fixed + fixed.bytes) return;
+    if (!core_buf_init(&render, inbox_view_bench_reply_text, sizeof inbox_view_bench_reply_text)) return;
+    if (rows_render(payload + sizeof fixed, fixed.bytes, &render) != ROWS_RENDERED) return;
+    if (!inbox_view_bench_reply_bytes(&render, &bytes32)) return;
+    fixed.bytes = bytes32;
     inbox_view_bench_reply_fixed = fixed;
-    if (fixed.bytes > 0U) memcpy(inbox_view_bench_reply_text, payload + sizeof fixed, fixed.bytes);
-    inbox_view_bench_reply_text[fixed.bytes] = '\0';
-    inbox_view_bench_has_reply = true;
     inbox_view_bench_replies_seen += 1U;
+    inbox_view_bench_has_reply = true;
 }
 
 static void inbox_view_bench_record_part(const ev_head *head, const unsigned char *payload) {

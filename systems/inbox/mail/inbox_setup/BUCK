@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["inbox_setup.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
@@ -24,6 +25,9 @@ c_library(
     name = "bench",
     srcs = ["tests/inbox_setup_bench.c"],
     headers = ["tests/inbox_setup_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":inbox_setup",
         "//lib/mod/call/catalog:catalog",

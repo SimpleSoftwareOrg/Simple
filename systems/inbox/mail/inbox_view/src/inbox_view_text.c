@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/view/rows/rows.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
 static const char inbox_view_hex_digits[] = "0123456789abcdef";
@@ -127,10 +128,24 @@ void inbox_view_put_hex(inbox_view_writer *writer, const uint8_t *bytes, size_t 
     }
 }
 
+static unsigned char *inbox_view_call_tail(const inbox_view_ctx *ctx, const call_reply *call, uint32_t len) {
+    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    call_reply fixed = *call;
+    unsigned char *tail;
+    uint16_t len16 = 0;
+    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    memcpy(&len16, &len, sizeof len16);
+    fixed.bytes = len + 6U;
+    tail = inbox_view_emit_call_reply(ctx->out, &fixed, len + 6U);
+    if (tail == NULL) return NULL;
+    memcpy(tail, head, sizeof head);
+    memcpy(tail + 4, &len16, sizeof len16);
+    return tail + 6U;
+}
+
 void inbox_view_reply_buf(const inbox_view_ctx *ctx, const unsigned char *bytes, uint32_t len, uint16_t rows) {
-    call_reply fixed = {.conn = ctx->answer->call.ticket.conn, .is_error = 0U, .overflow = 0U,
-                        .rows = rows, .bytes = len};
-    unsigned char *tail = inbox_view_emit_call_reply(ctx->out, &fixed, len);
+    call_reply fixed = {.conn = ctx->answer->call.ticket.conn, .is_error = 0U, .overflow = 0U, .rows = rows};
+    unsigned char *tail = inbox_view_call_tail(ctx, &fixed, len);
     if (tail == NULL) return;
     if (len > 0U && bytes != NULL) memcpy(tail, bytes, len);
     ev_commit(ctx->out);
@@ -138,12 +153,10 @@ void inbox_view_reply_buf(const inbox_view_ctx *ctx, const unsigned char *bytes,
 
 void inbox_view_reply_text(const inbox_view_ctx *ctx, const char *text, uint8_t is_error, uint16_t rows) {
     uint32_t len = 0;
-    call_reply fixed;
+    call_reply fixed = {.conn = ctx->answer->call.ticket.conn, .is_error = is_error, .overflow = 0U, .rows = rows};
     unsigned char *tail;
-    if (!inbox_view_narrow_u32(strlen(text), &len) || len > CALL_REPLY_MAX) return;
-    fixed = (call_reply){.conn = ctx->answer->call.ticket.conn, .is_error = is_error, .overflow = 0U,
-                         .rows = rows, .bytes = len};
-    tail = inbox_view_emit_call_reply(ctx->out, &fixed, len);
+    if (!inbox_view_narrow_u32(strlen(text), &len)) return;
+    tail = inbox_view_call_tail(ctx, &fixed, len);
     if (tail == NULL) return;
     if (len > 0U) memcpy(tail, text, len);
     ev_commit(ctx->out);

@@ -6,7 +6,7 @@ static const char *const inbox_ask_wait_keys[] = {"offset"};
 static const char *const inbox_ask_get_keys[] = {"thread_id", "offset"};
 static const char *const inbox_ask_mark_keys[] = {"thread_id", "message_id"};
 static const char *const inbox_ask_audit_keys[] = {
-    "show", "person", "thread_id", "action", "from_day", "to_day", "offset"};
+    "show", "person", "thread_id", "audit_action", "from_day", "to_day", "offset"};
 
 static uint16_t inbox_ask_count_waiting(const inbox_ask_run *run) {
     uint32_t total = 0;
@@ -179,7 +179,7 @@ static bool inbox_ask_read_audit_days(const inbox_ask_run *run, inbox_view_audit
 
 static bool inbox_ask_read_person_action(const inbox_ask_run *run, inbox_view_audit_filter *filter) {
     args_field person_f = {.name = "person", .missing = NULL, .wrong = "bad", .low = 1, .high = UINT32_MAX};
-    args_field action_f = {.name = "action", .missing = NULL, .wrong = "bad", .low = 1, .high = 11};
+    args_field action_f = {.name = "audit_action", .missing = NULL, .wrong = "bad", .low = 1, .high = 11};
     uint64_t val = 0;
     args_rc res = args_u64(run->reader, &person_f, &val);
     if (res == ARGS_FAILED) return false;

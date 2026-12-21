@@ -1,0 +1,338 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pngrows",
+    srcs = [
+        "src/pngrows_crc.c",
+        "src/pngrows_decode.c",
+        "src/pngrows_header.c",
+        "src/pngrows_parse.c",
+    ],
+    headers = [
+        "pngrows.h",
+        "src/pngrows_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/fmt/inflate:inflate",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "fixture_rgb_1x1",
+    src = "tests/fixtures/rgb_1x1.png",
+    symbol = "pngrows_fixture_rgb_1x1",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_rgba_1x1",
+    src = "tests/fixtures/rgba_1x1.png",
+    symbol = "pngrows_fixture_rgba_1x1",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_filters_3x5",
+    src = "tests/fixtures/filters_3x5.png",
+    symbol = "pngrows_fixture_filters_3x5",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_frame_1280x800",
+    src = "tests/fixtures/frame_1280x800.png",
+    symbol = "pngrows_fixture_frame_1280x800",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_crc",
+    src = "tests/fixtures/bad_crc.png",
+    symbol = "pngrows_fixture_bad_crc",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_ihdr_crc",
+    src = "tests/fixtures/bad_ihdr_crc.png",
+    symbol = "pngrows_fixture_bad_ihdr_crc",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_truncated",
+    src = "tests/fixtures/truncated.png",
+    symbol = "pngrows_fixture_truncated",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_split_idat",
+    src = "tests/fixtures/split_idat.png",
+    symbol = "pngrows_fixture_split_idat",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_ancillary",
+    src = "tests/fixtures/ancillary.png",
+    symbol = "pngrows_fixture_ancillary",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_width_zero",
+    src = "tests/fixtures/bad_width_zero.png",
+    symbol = "pngrows_fixture_bad_width_zero",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_width_large",
+    src = "tests/fixtures/bad_width_large.png",
+    symbol = "pngrows_fixture_bad_width_large",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_height_zero",
+    src = "tests/fixtures/bad_height_zero.png",
+    symbol = "pngrows_fixture_bad_height_zero",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_height_large",
+    src = "tests/fixtures/bad_height_large.png",
+    symbol = "pngrows_fixture_bad_height_large",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_bit_depth",
+    src = "tests/fixtures/bad_bit_depth.png",
+    symbol = "pngrows_fixture_bad_bit_depth",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_color_type",
+    src = "tests/fixtures/bad_color_type.png",
+    symbol = "pngrows_fixture_bad_color_type",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_compression",
+    src = "tests/fixtures/bad_compression.png",
+    symbol = "pngrows_fixture_bad_compression",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_filter_method",
+    src = "tests/fixtures/bad_filter_method.png",
+    symbol = "pngrows_fixture_bad_filter_method",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_interlace",
+    src = "tests/fixtures/bad_interlace.png",
+    symbol = "pngrows_fixture_bad_interlace",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_ihdr_length",
+    src = "tests/fixtures/bad_ihdr_length.png",
+    symbol = "pngrows_fixture_bad_ihdr_length",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_chunk_length",
+    src = "tests/fixtures/bad_chunk_length.png",
+    symbol = "pngrows_fixture_bad_chunk_length",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_ihdr_not_first",
+    src = "tests/fixtures/ihdr_not_first.png",
+    symbol = "pngrows_fixture_ihdr_not_first",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_signature",
+    src = "tests/fixtures/bad_signature.png",
+    symbol = "pngrows_fixture_bad_signature",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_plte",
+    src = "tests/fixtures/plte.png",
+    symbol = "pngrows_fixture_plte",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_unknown_critical",
+    src = "tests/fixtures/unknown_critical.png",
+    symbol = "pngrows_fixture_unknown_critical",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_trailing",
+    src = "tests/fixtures/trailing.png",
+    symbol = "pngrows_fixture_trailing",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_idat_nonconsecutive",
+    src = "tests/fixtures/idat_nonconsecutive.png",
+    symbol = "pngrows_fixture_idat_nonconsecutive",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_missing_idat",
+    src = "tests/fixtures/missing_idat.png",
+    symbol = "pngrows_fixture_missing_idat",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_missing_iend",
+    src = "tests/fixtures/missing_iend.png",
+    symbol = "pngrows_fixture_missing_iend",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_iend_length",
+    src = "tests/fixtures/bad_iend_length.png",
+    symbol = "pngrows_fixture_bad_iend_length",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_filter",
+    src = "tests/fixtures/bad_filter.png",
+    symbol = "pngrows_fixture_bad_filter",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_short_data",
+    src = "tests/fixtures/short_data.png",
+    symbol = "pngrows_fixture_short_data",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_long_data",
+    src = "tests/fixtures/long_data.png",
+    symbol = "pngrows_fixture_long_data",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_bad_inflate",
+    src = "tests/fixtures/bad_inflate.png",
+    symbol = "pngrows_fixture_bad_inflate",
+    max_bytes = 65536,
+)
+
+c_test(
+    name = "pngrows_info_test",
+    srcs = ["tests/pngrows_info_test.c"],
+    deps = [
+        ":fixture_bad_bit_depth",
+        ":fixture_bad_chunk_length",
+        ":fixture_bad_color_type",
+        ":fixture_bad_compression",
+        ":fixture_bad_filter_method",
+        ":fixture_bad_height_large",
+        ":fixture_bad_height_zero",
+        ":fixture_bad_ihdr_crc",
+        ":fixture_bad_ihdr_length",
+        ":fixture_bad_interlace",
+        ":fixture_bad_signature",
+        ":fixture_bad_width_large",
+        ":fixture_bad_width_zero",
+        ":fixture_frame_1280x800",
+        ":fixture_ihdr_not_first",
+        ":fixture_rgb_1x1",
+        ":fixture_rgba_1x1",
+        ":pngrows",
+    ],
+)
+
+c_test(
+    name = "pngrows_read_test",
+    srcs = ["tests/pngrows_read_test.c"],
+    deps = [
+        ":fixture_ancillary",
+        ":fixture_filters_3x5",
+        ":fixture_frame_1280x800",
+        ":fixture_rgb_1x1",
+        ":fixture_rgba_1x1",
+        ":fixture_split_idat",
+        ":pngrows",
+    ],
+)
+
+c_test(
+    name = "pngrows_error_test",
+    srcs = ["tests/pngrows_error_test.c"],
+    deps = [
+        ":fixture_bad_bit_depth",
+        ":fixture_bad_chunk_length",
+        ":fixture_bad_color_type",
+        ":fixture_bad_compression",
+        ":fixture_bad_crc",
+        ":fixture_bad_filter",
+        ":fixture_bad_filter_method",
+        ":fixture_bad_height_large",
+        ":fixture_bad_height_zero",
+        ":fixture_bad_ihdr_crc",
+        ":fixture_bad_ihdr_length",
+        ":fixture_bad_iend_length",
+        ":fixture_bad_inflate",
+        ":fixture_bad_interlace",
+        ":fixture_bad_signature",
+        ":fixture_bad_width_large",
+        ":fixture_bad_width_zero",
+        ":fixture_idat_nonconsecutive",
+        ":fixture_ihdr_not_first",
+        ":fixture_long_data",
+        ":fixture_missing_idat",
+        ":fixture_missing_iend",
+        ":fixture_plte",
+        ":fixture_short_data",
+        ":fixture_trailing",
+        ":fixture_truncated",
+        ":fixture_unknown_critical",
+        ":pngrows",
+    ],
+)
+
+c_fuzz(
+    name = "pngrows_fuzz",
+    srcs = ["tests/pngrows_fuzz.c"],
+    deps = [
+        ":fixture_ancillary",
+        ":fixture_filters_3x5",
+        ":fixture_rgb_1x1",
+        ":fixture_rgba_1x1",
+        ":fixture_split_idat",
+        ":pngrows",
+    ],
+)

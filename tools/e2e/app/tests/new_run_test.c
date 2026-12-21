@@ -8,7 +8,7 @@
 #include "tools/e2e/app/src/new_internal.h"
 #include "tools/e2e/app/tests/newkit.h"
 
-enum { RECORDS = 64, CASE_TIME = 1750000000, MICROS = 1000000, FILE_ROOM = 1048576 };
+enum { RECORDS = 64, CASE_TIME = 1750000000, MICROS = 1000000, FILE_ROOM = 2097152 };
 
 static const char simulated_case[] =
     "case simulated\n"

@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["mail_link.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
@@ -24,6 +25,9 @@ c_library(
     name = "bench",
     srcs = ["tests/mail_link_bench.c"],
     headers = ["tests/mail_link_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":mail_link",
         "//lib/mod/call/catalog:catalog",

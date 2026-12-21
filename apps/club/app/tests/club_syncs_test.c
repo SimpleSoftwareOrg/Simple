@@ -35,7 +35,7 @@ static void restart_groups(ctest_t *test, const root_config *config) {
 static void t_only_the_clock_slot_ticks(ctest_t *test) {
     CHECK(test, club_sim_fresh(club_sim_root(0)));
     CHECK(test, club_sim_host.memory.loop.drivers[ROOT_SLOT_CLOCK].self == &club_sim_host.memory.clock);
-    CHECK_EQ_U64(test, club_sim_host.memory.clock.config.binding_count, 23);
+    CHECK_EQ_U64(test, club_sim_host.memory.clock.config.binding_count, 25);
 }
 
 static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
@@ -43,7 +43,7 @@ static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
 }
 
 static void t_a_fresh_club_start_makes_158_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 168);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 192);
 }
 
 static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
@@ -52,7 +52,7 @@ static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
 }
 
 static void t_with_8_steps_a_group_the_starts_made_730_and_30_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 762);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 970);
     CHECK_EQ_U64(test, syncs_of_a_restart(), 30);
 }
 

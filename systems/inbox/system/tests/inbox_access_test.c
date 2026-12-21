@@ -91,7 +91,7 @@ static bool inbox_acc_open_people(ctest_t *test, inbox_bench *bench) {
     if (!inbox_bench_set_hook_settings(bench, &cfg)) return false;
     if (!inbox_acc_add_people(bench)) return false;
     CHECK(test, bench->plan.built);
-    return true;
+    return inbox_bench_enable_sources(bench);
 }
 
 static bool inbox_acc_deliver_dm(inbox_bench *bench, const char *mid, const char *sender, const char *text) {

@@ -2,6 +2,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_group.h"
+#include "apps/club/app/club_inbox.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/http/http.h"
 #include "lib/mod/mcpserve/mcpserve.h"
@@ -19,7 +20,7 @@ enum {
     CLUB_WINDOW_BYTES = 73728,
     CLUB_BLOCK_BYTES = 4096,
     CLUB_WINDOWS = CLUB_SYSTEMS + 1,
-    CLUB_INBOX_BYTES = VENUE_INBOX_BYTES + MONEY_INBOX_BYTES + OUTSIDE_INBOX_BYTES + 131072,
+    CLUB_INBOX_BYTES = VENUE_INBOX_BYTES + MONEY_INBOX_BYTES + OUTSIDE_INBOX_BYTES + INBOX_INBOX_BYTES,
     CLUB_HOST_BYTES = CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES + CLUB_WINDOWS * CLUB_WINDOW_BYTES + CLUB_INBOX_BYTES,
     CLUB_REPLAY_BYTES = 2 * (CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES) + CLUB_WINDOWS * CLUB_WINDOW_BYTES,
     CLUB_MEMORY_BYTES = CLUB_HOST_BYTES > CLUB_REPLAY_BYTES ? CLUB_HOST_BYTES : CLUB_REPLAY_BYTES,
@@ -37,6 +38,7 @@ typedef union club_scratch {
     unsigned char venue[VENUE_SCRATCH_BYTES];
     unsigned char money[MONEY_SCRATCH_BYTES];
     unsigned char outside[OUTSIDE_SCRATCH_BYTES];
+    unsigned char inbox[INBOX_SCRATCH_BYTES];
 } club_scratch;
 
 static _Alignas(8) unsigned char club_memory[CLUB_MEMORY_BYTES];

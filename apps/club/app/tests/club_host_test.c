@@ -4,6 +4,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
@@ -24,7 +25,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum { MEDIA_PLACES = 2 };
-enum { MARK_F = 23994792, MARK_S = 28197328, MARK_D = 107315200, MARK_P = 135512528 };
+enum { MARK_F = 28197328, MARK_S = 32399864, MARK_D = 140869632, MARK_P = 173269496 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -129,10 +130,11 @@ static void t_no_blob_notice_of_any_system_is_bound(ctest_t *test) {
         CHECK_EQ_U64(test, inputs_of(system, &io_blob_stored_entry, true), 0);
         notices = (uint16_t)(notices + inputs_of(system, &io_blob_stored_entry, false));
     }
-    CHECK_EQ_U64(test, notices, 8);
+    CHECK_EQ_U64(test, notices, 10);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &io_blob_stored_entry, false), 3);
     CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &io_blob_stored_entry, false), 1);
     CHECK_EQ_U64(test, inputs_of(CLUB_POSTING, &io_blob_stored_entry, false), 3);
+    CHECK_EQ_U64(test, inputs_of(CLUB_INBOX, &io_blob_stored_entry, false), 2);
 }
 
 static bool answered_through_https(uint16_t system, uint16_t reply) {
@@ -182,7 +184,7 @@ static void t_every_outcall_answer_comes_from_an_https_binding(ctest_t *test) {
             if (entry == &outcall_answered_entry) answers++;
         }
     }
-    CHECK_EQ_U64(test, answers, 5);
+    CHECK_EQ_U64(test, answers, 6);
     CHECK_EQ_U64(test, header_answers, 1);
     CHECK(test, answered_through_https(CLUB_OUTSIDE, ICASH_OUTCALL_ANSWERED));
 }
@@ -212,7 +214,7 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
     }
-    CHECK_EQ_U64(test, clocks, 23);
+    CHECK_EQ_U64(test, clocks, 25);
     CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
@@ -220,6 +222,7 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     CHECK_EQ_U64(test, inputs_of(CLUB_TRADE, &clock_tick_entry, true), 3);
     CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &clock_tick_entry, true), 2);
     CHECK_EQ_U64(test, inputs_of(CLUB_POSTING, &clock_tick_entry, true), 3);
+    CHECK_EQ_U64(test, inputs_of(CLUB_INBOX, &clock_tick_entry, true), 2);
 }
 
 static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
@@ -284,10 +287,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, 24199472u - MARK_F, 204680);
-    CHECK_EQ_U64(test, 32596312u - MARK_S, 4398984);
-    CHECK_EQ_U64(test, MARK_D - 62914560u, 44400640);
-    CHECK_EQ_U64(test, MARK_P - 95510872u, 40001656);
+    CHECK_EQ_I64(test, (int64_t)24199472 - (int64_t)MARK_F, -3997856);
+    CHECK_EQ_I64(test, (int64_t)32596312 - (int64_t)MARK_S, 196448);
+    CHECK_EQ_I64(test, (int64_t)MARK_D - (int64_t)62914560, 77955072);
+    CHECK_EQ_I64(test, (int64_t)MARK_P - (int64_t)95510872, 77758624);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -320,6 +323,7 @@ static void t_the_template_tables_and_scratch_hold_the_plan(ctest_t *test) {
     CHECK(test, club_host.scratch_bytes >= VENUE_SCRATCH_BYTES);
     CHECK(test, club_host.scratch_bytes >= MONEY_SCRATCH_BYTES);
     CHECK(test, club_host.scratch_bytes >= OUTSIDE_SCRATCH_BYTES);
+    CHECK(test, club_host.scratch_bytes >= INBOX_SCRATCH_BYTES);
 }
 
 static uint32_t catalogs_of(const ev_system *system) {
@@ -345,7 +349,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 8978512);
+    CHECK_EQ_U64(test, club_host.memory.size, 9052240);
 }
 
 static void t_only_fronts_close_may_wait(ctest_t *test) {

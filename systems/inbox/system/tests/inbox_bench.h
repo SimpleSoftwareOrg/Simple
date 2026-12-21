@@ -165,6 +165,8 @@ bool inbox_bench_start(inbox_bench *bench);
 evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len);
 evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event);
 bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
+bool inbox_bench_enable_source(inbox_bench *bench, uint8_t channel);
+bool inbox_bench_enable_sources(inbox_bench *bench);
 bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
 bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
 bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);

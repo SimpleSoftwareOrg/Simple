@@ -29,7 +29,8 @@ static bool inbox_link_sys_open(void) {
     if (!inbox_bench_seed_owner(&sys_link_bench, "owner-lnk@example.invalid")) return false;
     if (!inbox_bench_add_person(&sys_link_bench, 1, "Owner Link", "owner-lnk@example.invalid")) return false;
     if (!inbox_bench_add_person(&sys_link_bench, 2, "Jordan Example", "jordan-lnk@example.invalid")) return false;
-    return inbox_bench_add_person(&sys_link_bench, 3, "Resp Link", "resp-lnk@example.invalid");
+    if (!inbox_bench_add_person(&sys_link_bench, 3, "Resp Link", "resp-lnk@example.invalid")) return false;
+    return inbox_bench_enable_sources(&sys_link_bench);
 }
 
 static int64_t inbox_link_sys_now_s(void) {

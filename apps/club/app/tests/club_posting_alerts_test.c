@@ -12,7 +12,7 @@ enum {
     CLUB_ALERT_TEXT_BYTES = 2048,
     CLUB_ALERT_BODY_BYTES = 8192,
     CLUB_ALERT_DAY_MS = 86400000,
-    CLUB_ALERT_BLOBS_STORE = 167772160
+    CLUB_ALERT_BLOBS_STORE = 201326592
 };
 
 static const char club_alert_owner[] = "caller01@example.org";

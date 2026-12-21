@@ -1,4 +1,5 @@
 #include <string.h>
+#include "lib/view/rows/rows.h"
 
 #include "systems/inbox/mail/inbox_setup/src/inbox_setup_internal.h"
 
@@ -144,15 +145,30 @@ void inbox_setup_put_hex(inbox_setup_writer *writer, const uint8_t *bytes, size_
     }
 }
 
+static unsigned char *inbox_setup_call_tail(const inbox_setup_run *run, const call_reply *call, uint32_t len) {
+    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    call_reply fixed = *call;
+    unsigned char *tail;
+    uint16_t len16 = 0;
+    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    memcpy(&len16, &len, sizeof len16);
+    fixed.bytes = len + 6U;
+    tail = inbox_setup_emit_call_reply(run->out, &fixed, len + 6U);
+    if (tail == NULL) return NULL;
+    memcpy(tail, head, sizeof head);
+    memcpy(tail + 4, &len16, sizeof len16);
+    return tail + 6U;
+}
+
 void inbox_setup_reply(const inbox_setup_run *run, const char *text, uint8_t is_error, uint8_t audit_outcome) {
     uint32_t len = 0;
     call_reply fixed;
     unsigned char *tail;
     run->viewed->outcome = audit_outcome;
-    if (!inbox_setup_narrow_u32(strlen(text), &len) || len > CALL_REPLY_MAX) return;
-    fixed = (call_reply){.conn = run->call->ticket.conn, .is_error = is_error,
-                         .overflow = 0U, .rows = is_error == 0U ? 1U : 0U, .bytes = len};
-    tail = inbox_setup_emit_call_reply(run->out, &fixed, len);
+    if (!inbox_setup_narrow_u32(strlen(text), &len)) return;
+    fixed = (call_reply){.conn = run->call->ticket.conn, .is_error = is_error, .overflow = 0U,
+                         .rows = is_error == 0U ? 1U : 0U};
+    tail = inbox_setup_call_tail(run, &fixed, len);
     if (tail == NULL) return;
     if (len > 0U) memcpy(tail, text, len);
     ev_commit(run->out);

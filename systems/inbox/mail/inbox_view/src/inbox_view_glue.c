@@ -3,6 +3,7 @@
 
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
+
 static void inbox_view_thunk_answered(const ev_view *view, const ev_head *head,
                                       const unsigned char *payload, ev_out *out) {
     mail_inbox_answered event;

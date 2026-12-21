@@ -82,45 +82,6 @@ static void bench_record_request(inbox_bench *bench, const unsigned char *payloa
     bench->request_count += 1U;
 }
 
-static void bench_queue_forward(inbox_bench *bench, uint16_t kind, const unsigned char *payload, uint32_t len) {
-    inbox_bench_forward *slot;
-    uint16_t len_u16 = 0;
-    if (len == 0 || len > sizeof slot->bytes || bench->pending_count >= INBOX_BENCH_FORWARD_MAX) return;
-    memcpy(&len_u16, &len, sizeof len_u16);
-    slot = &bench->pending_mail[bench->pending_count];
-    slot->kind = kind;
-    slot->len = len_u16;
-    memset(slot->reserved, 0, sizeof slot->reserved);
-    memcpy(slot->bytes, payload, len);
-    bench->pending_count += 1U;
-}
-
-typedef struct bench_bridge_row {
-    uint16_t from_kind;
-    uint16_t to_kind;
-    uint32_t bytes;
-} bench_bridge_row;
-
-static void bench_forward_bridge(inbox_bench *bench, const rawfile_record *rec) {
-    static const bench_bridge_row rows[9] = {
-        {SOURCES_MESSAGE_READY, MAIL_RECEIVE_MESSAGE, sizeof(mail_receive_message)},
-        {SOURCES_MESSAGE_WINDOW, MAIL_RECEIVE_WINDOW, sizeof(mail_receive_window)},
-        {SOURCES_RECIPIENT_BLOB, MAIL_RECIPIENT_BLOB, sizeof(mail_recipient_blob)},
-        {SOURCES_RECIPIENT_BLOB_LONG, MAIL_RECIPIENT_BLOB_LONG, sizeof(mail_recipient_blob)},
-        {MAIL_SEND_WANTED, SOURCES_SEND_WANTED, sizeof(sources_send_wanted)},
-        {MAIL_SEND_WANTED_LONG, SOURCES_SEND_WANTED_LONG, sizeof(sources_send_wanted)},
-        {MAIL_SEND_WANTED_PAGE, SOURCES_SEND_WANTED_PAGE, sizeof(sources_send_wanted_page)},
-        {MAIL_SEND_CANCEL, SOURCES_SEND_CANCEL, sizeof(sources_send_cancel)},
-        {SOURCES_SEND_ENDED, MAIL_SEND_ENDED, sizeof(mail_send_ended)},
-    };
-    for (uint32_t index = 0U; index < 9U; index++) {
-        if (rec->head.kind == rows[index].from_kind && rec->head.len == rows[index].bytes) {
-            bench_queue_forward(bench, rows[index].to_kind, rec->payload, rec->head.len);
-            return;
-        }
-    }
-}
-
 static void bench_collect_outputs(inbox_bench *bench, uint32_t start, uint32_t total) {
     uint32_t offset = start;
     uint32_t end = start + total;
@@ -130,7 +91,6 @@ static void bench_collect_outputs(inbox_bench *bench, uint32_t start, uint32_t t
         if (offset > start && rec.head.kind == SOURCES_OUTCALL_REQUEST) {
             bench_record_request(bench, rec.payload, rec.head.len);
         }
-        if (offset > start) bench_forward_bridge(bench, &rec);
         offset += rec.size;
     }
 }
@@ -152,20 +112,6 @@ static evstep_rc bench_run_one(inbox_bench *bench, const inbox_bench_event *even
     return status;
 }
 
-static evstep_rc bench_flush_mail(inbox_bench *bench) {
-    while (bench->pending_count > 0) {
-        inbox_bench_forward item = bench->pending_mail[0];
-        inbox_bench_event event = {.kind = item.kind, .payload = item.bytes, .len = item.len};
-        if (bench->pending_count > 1)
-            memmove(&bench->pending_mail[0], &bench->pending_mail[1], (size_t)(bench->pending_count - 1U) * sizeof bench->pending_mail[0]);
-        bench->pending_count -= 1U;
-        if (item.kind == MAIL_RECEIVE_MESSAGE) bench->forwarded_count += 1U;
-        evstep_rc status = bench_run_one(bench, &event);
-        if (status != EVSTEP_DONE) return status;
-    }
-    return EVSTEP_DONE;
-}
-
 bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report) {
     evplan_args args;
     memset(bench, 0, sizeof *bench);
@@ -185,9 +131,7 @@ bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *repor
 }
 
 evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event) {
-    evstep_rc status = bench_run_one(bench, event);
-    if (status != EVSTEP_DONE) return status;
-    return bench_flush_mail(bench);
+    return bench_run_one(bench, event);
 }
 
 evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
@@ -201,6 +145,25 @@ bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s) {
     tick = (clock_tick){.at_s = bench_tick_sec(bench), .asked_s = bench_tick_sec(bench)};
     if (inbox_bench_step(bench, SOURCES_CLOCK_TICK, &tick, sizeof tick) != EVSTEP_DONE) return false;
     return inbox_bench_step(bench, MAIL_CLOCK_TICK, &tick, sizeof tick) == EVSTEP_DONE;
+}
+
+bool inbox_bench_enable_source(inbox_bench *bench, uint8_t channel) {
+    static const char *const names[] = {NULL, "telegram", "reviews", "hooks"};
+    static char arguments[64];
+    inbox_bench_mail_req req = {.caller = CALL_CALLER_PERSON, .person = 1u,
+                                .tool = SOURCES_SETUP_TOOL_SOURCE_SET};
+    if (channel < SOURCES_CHANNEL_TELEGRAM || channel > SOURCES_CHANNEL_PAGE_MESSAGE) return false;
+    strcpy(arguments, "{\"source\":\"");
+    strcat(arguments, names[channel]);
+    strcat(arguments, "\",\"enabled\":true}");
+    req.args_json = arguments;
+    return inbox_bench_sources_call(bench, &req);
+}
+
+bool inbox_bench_enable_sources(inbox_bench *bench) {
+    return inbox_bench_enable_source(bench, SOURCES_CHANNEL_TELEGRAM) &&
+           inbox_bench_enable_source(bench, SOURCES_CHANNEL_REVIEWS) &&
+           inbox_bench_enable_source(bench, SOURCES_CHANNEL_PAGE_MESSAGE);
 }
 
 bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id) {

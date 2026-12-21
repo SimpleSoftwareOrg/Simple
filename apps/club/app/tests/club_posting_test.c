@@ -28,12 +28,12 @@ enum {
     CLUB_POSTING_TEST_OWNER_NUM = 1, CLUB_POSTING_TEST_TEXT_BYTES = 2048,
     CLUB_POSTING_TEST_BODY_BYTES = 8192, CLUB_POSTING_TEST_EVENT_BYTES = 4096,
     CLUB_POSTING_TEST_RECS = 4096, CLUB_POSTING_TEST_KEEP_BYTES = 2097152,
-    CLUB_POSTING_TEST_SIX_SYSTEMS = 6, CLUB_POSTING_TEST_SIX_ROUTES = CLUB_ROUTES - 19,
-    CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 13,
+    CLUB_POSTING_TEST_SIX_SYSTEMS = 6, CLUB_POSTING_TEST_SIX_ROUTES = CLUB_ROUTES - 30,
+    CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 39,
     CLUB_POSTING_TEST_POSTING_NUMBER = CLUB_POSTING + 1, CLUB_POSTING_TEST_DAY_MS = 86400000,
     CLUB_POSTING_TEST_ONE_HOUR_S = 3600, CLUB_POSTING_TEST_TEN_MIN_MS = 600000,
     CLUB_POSTING_TEST_SYNC_MS = 30000, CLUB_POSTING_TEST_POSTING_ACTIONS = 39,
-    CLUB_POSTING_TEST_BLOBS_STORE = 167772160
+    CLUB_POSTING_TEST_BLOBS_STORE = 201326592
 };
 
 typedef struct club_posting_test_capture {
@@ -321,14 +321,14 @@ static void club_posting_test_build_six_front(club_posting_test_six *six) {
     memcpy(six->parts, front_system.subsystems, sizeof six->parts);
     memcpy(six->instances, six->parts[0].instances, sizeof six->instances);
     memcpy(six->binds, six->instances[1].binds, sizeof six->binds);
-    six->binds[6] = six->instances[1].binds[7];
-    six->binds[7] = six->instances[1].binds[8];
-    six->binds[8] = six->instances[1].binds[9];
+    six->binds[6] = six->instances[1].binds[8];
+    six->binds[7] = six->instances[1].binds[9];
+    six->binds[8] = six->instances[1].binds[10];
     six->instances[1].binds = six->binds;
     six->instances[1].bind_count = 9u;
     memcpy(&six->declared, six->instances[5].initial, sizeof six->declared);
-    six->declared.table.family_count = FRONT_FAMILIES - 1u;
-    six->declared.table.action_count = FRONT_ACTIONS - CLUB_POSTING_TEST_POSTING_ACTIONS;
+    six->declared.table.family_count = FRONT_FAMILIES - 2u;
+    six->declared.table.action_count = FRONT_ACTIONS - CLUB_POSTING_TEST_POSTING_ACTIONS - 25u;
     six->instances[5].initial = &six->declared;
     six->parts[0].instances = six->instances;
     six->front.subsystems = six->parts;

@@ -11,6 +11,7 @@
 #include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/mail_actor/mail_actor.h"
+#include "systems/inbox/mail/mail_bridge/mail_bridge.h"
 #include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
@@ -32,6 +33,7 @@ static declare_state inbox_mail_declare_state;
 static call_state inbox_mail_call_state;
 static mail_actor_state inbox_mail_actor_state;
 static mail_link_state inbox_mail_link_state;
+static mail_bridge_state inbox_mail_bridge_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
@@ -43,6 +45,11 @@ static call_state inbox_sources_call_state;
 static telegram_send_state inbox_telegram_send_state;
 static reviews_send_state inbox_reviews_send_state;
 static hooks_send_state inbox_hooks_send_state;
+
+static const telegram_in_state inbox_telegram_in_initial = {.poll = {.disabled = 1}};
+static const reviews_in_state inbox_reviews_in_initial = {.poll = {.tick_seen = 2}};
+static const hooks_in_state inbox_hooks_in_initial = {.book = {.disabled = 1}};
+static const sources_setup_state inbox_sources_setup_initial = {.config = {.disabled = {1, 1, 1, 1}}};
 
 static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
@@ -74,21 +81,23 @@ static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
      .state_bytes = sizeof inbox_mail_actor_state},
     {.module = &mail_link_module, .state = &inbox_mail_link_state,
      .state_bytes = sizeof inbox_mail_link_state},
+    {.module = &mail_bridge_module, .state = &inbox_mail_bridge_state,
+     .state_bytes = sizeof inbox_mail_bridge_state},
 };
 
 static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
-    {.module = &telegram_in_module, .state = &inbox_telegram_in_state,
+    {.module = &telegram_in_module, .state = &inbox_telegram_in_state, .initial = &inbox_telegram_in_initial,
      .state_bytes = sizeof inbox_telegram_in_state},
-    {.module = &reviews_in_module, .state = &inbox_reviews_in_state,
+    {.module = &reviews_in_module, .state = &inbox_reviews_in_state, .initial = &inbox_reviews_in_initial,
      .state_bytes = sizeof inbox_reviews_in_state},
-    {.module = &hooks_in_module, .state = &inbox_hooks_in_state,
+    {.module = &hooks_in_module, .state = &inbox_hooks_in_state, .initial = &inbox_hooks_in_initial,
      .state_bytes = sizeof inbox_hooks_in_state},
     {.module = &outcall_module, .state = &inbox_outcall_state, .initial = &inbox_outcall_initial,
      .state_bytes = sizeof inbox_outcall_state},
     {.module = &submit_ask_module, .state = &inbox_submit_ask_state,
      .state_bytes = sizeof inbox_submit_ask_state},
     {.module = &sources_setup_module, .state = &inbox_sources_setup_state,
-     .state_bytes = sizeof inbox_sources_setup_state},
+     .initial = &inbox_sources_setup_initial, .state_bytes = sizeof inbox_sources_setup_state},
     {.module = &declare_module, .state = &inbox_sources_declare_state,
      .initial = &inbox_sources_declare_initial, .state_bytes = sizeof inbox_sources_declare_state},
     {.module = &call_8_module, .state = &inbox_sources_call_state,
@@ -147,6 +156,7 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {MAIL_RECIPIENT_BLOB_LONG, &mail_recipient_blob_long_entry},
     {SOURCES_SEND_WANTED_LONG, &sources_send_wanted_long_entry},
     {SOURCES_SEND_WANTED_PAGE, &sources_send_wanted_page_entry},
+    {MAIL_IO_BLOB_STORED, &io_blob_stored_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {

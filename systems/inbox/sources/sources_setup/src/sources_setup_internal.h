@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/view/args/args.h"
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
@@ -89,6 +90,7 @@ unsigned char *sources_setup_emit_submit_settings(ev_out *out, const sources_sub
 bool sources_setup_emit_chat_added(ev_out *out, const sources_chat_change *event);
 bool sources_setup_emit_chat_removed(ev_out *out, const sources_chat_change *event);
 bool sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event);
+bool sources_setup_emit_wake(ev_out *out, const clock_wake *event);
 unsigned char *sources_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 bool sources_setup_all_zero(const uint8_t *bytes, size_t count);

@@ -1,6 +1,7 @@
 #include "apps/club/app/club_app.h"
 
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -39,6 +40,7 @@ static const ev_system *const club_systems[] = {
 #include "apps/club/app/club_trade_systems.h"
 #include "apps/club/app/club_house_systems.h"
     &posting_system,
+    &inbox_system,
 };
 
 static const ev_route club_routes[CLUB_ROUTES] = {
@@ -350,6 +352,7 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .into_kind = POSTING_FOREIGN_PEOPLE_REMOVED, .entry = &people_removed_entry, .backfill = true},
     {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_POSTING,
      .into_kind = POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry, .backfill = true},
+#include "apps/club/app/club_inbox_routes.h"
 };
 
 const ev_application club_application = {
@@ -430,4 +433,5 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
      .driver = ROOT_DRIVER_BLOBS},
     {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST_HEADERS,
      .reply = CHANNELS_OUTCALL_ANSWERED_HEADERS, .driver = ROOT_DRIVER_HTTPS},
+#include "apps/club/app/club_inbox_bindings.h"
 };

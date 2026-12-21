@@ -201,4 +201,8 @@ range field recipient_blob_bytes 1 128
 range field approved_by 1 4294967295
 range field channel 1 16
 range field disclosure 0 1
-head 59 d8fbc4248fce7ae9aafbfd18608679e32f8af084eedcb8ad35a2101f01f59b30
+59 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 60 4a24881fbc8991faa088301a28efcf1ea23a4fa0eb4783ce9356ebd996d570dc

@@ -16,17 +16,10 @@ enum {
     ACTOR_KINDS_CAP = 256,
     ACTOR_REFS_CAP = 512,
     ACTOR_INST_CAP = 24,
-    ACTOR_FWD_CAP = 64,
     ACTOR_REQ_Q_CAP = 8,
     ACTOR_REQ_ROOM = 2048,
     ACTOR_BLOB_READ_CAP = 16384
 };
-typedef struct actor_fwd_item {
-    uint16_t kind;
-    uint16_t len;
-    uint8_t reserved[4];
-    unsigned char bytes[MAIL_SEND_WANTED_PAGE_BYTES];
-} actor_fwd_item;
 typedef struct actor_req_item {
     ev_head head;
     uint16_t system;
@@ -42,6 +35,10 @@ typedef struct actor_host_room {
     _Alignas(8) unsigned char scratch[INBOX_SCRATCH_BYTES];
 } actor_host_room;
 static inbox_bench actor_wire;
+static ev_system actor_inbox_system;
+static ev_subsystem actor_inbox_parts[2];
+static ev_instance actor_mail_instances[INBOX_MAIL_INSTANCES];
+static ev_instance actor_sources_instances[INBOX_SOURCES_INSTANCES];
 static actor_host_room actor_room;
 static simfs_t actor_event_fs;
 static simfs_t actor_blob_fs;
@@ -60,9 +57,6 @@ static simclock_t actor_clock;
 static rawfile_guard actor_guard;
 static char actor_why[4096];
 static bool actor_lock_held_flag;
-static actor_fwd_item actor_fwd_queue[ACTOR_FWD_CAP];
-static uint32_t actor_fwd_head;
-static uint32_t actor_fwd_tail;
 static actor_req_item actor_req_queue[ACTOR_REQ_Q_CAP];
 static uint32_t actor_req_head;
 static uint32_t actor_req_tail;
@@ -100,12 +94,6 @@ static uint8_t actor_u8_of_size(size_t value) {
     uint8_t out = 0U;
     size_t byte_val = value & 0xFFU;
     memcpy(&out, &byte_val, sizeof out);
-    return out;
-}
-static uint16_t actor_u16_of_u32(uint32_t value) {
-    uint16_t out = 0U;
-    if (value > UINT16_MAX) return 0U;
-    memcpy(&out, &value, sizeof out);
     return out;
 }
 static uint32_t actor_u32_of_size(size_t value) {
@@ -148,17 +136,6 @@ static const unsigned char *actor_blob_lookup(void *context, const unsigned char
     *bytes = actor_u32_of_size(got);
     return actor_blob_read;
 }
-static void actor_fwd_push(uint16_t kind, const unsigned char *payload, uint32_t len) {
-    actor_fwd_item *slot;
-    uint32_t next = (actor_fwd_tail + 1U) % ACTOR_FWD_CAP;
-    if (len > sizeof slot->bytes || next == actor_fwd_head) return;
-    slot = &actor_fwd_queue[actor_fwd_tail];
-    slot->kind = kind;
-    slot->len = actor_u16_of_u32(len);
-    memset(slot->reserved, 0, sizeof slot->reserved);
-    memcpy(slot->bytes, payload, len);
-    actor_fwd_tail = next;
-}
 static bool actor_req_push(const evhost_delivery *delivery) {
     actor_req_item *slot;
     uint32_t next = (actor_req_tail + 1U) % ACTOR_REQ_Q_CAP;
@@ -184,37 +161,12 @@ static bool actor_pump_req_one(void) {
     delivery.head.seq = actor_delivery_seq;
     return port.take(port.self, &delivery);
 }
-typedef struct actor_fwd_row {
-    uint16_t from_kind;
-    uint16_t to_kind;
-} actor_fwd_row;
-
-static uint16_t actor_forward_kind(uint16_t kind) {
-    static const actor_fwd_row rows[] = {
-        {SOURCES_MESSAGE_READY, MAIL_RECEIVE_MESSAGE},
-        {SOURCES_MESSAGE_WINDOW, MAIL_RECEIVE_WINDOW},
-        {SOURCES_RECIPIENT_BLOB, MAIL_RECIPIENT_BLOB},
-        {SOURCES_RECIPIENT_BLOB_LONG, MAIL_RECIPIENT_BLOB_LONG},
-        {MAIL_SEND_WANTED, SOURCES_SEND_WANTED},
-        {MAIL_SEND_WANTED_LONG, SOURCES_SEND_WANTED_LONG},
-        {MAIL_SEND_WANTED_PAGE, SOURCES_SEND_WANTED_PAGE},
-        {MAIL_SEND_CANCEL, SOURCES_SEND_CANCEL},
-        {SOURCES_SEND_ENDED, MAIL_SEND_ENDED},
-    };
-    for (size_t index = 0U; index < sizeof rows / sizeof rows[0]; index++) {
-        if (kind == rows[index].from_kind) return rows[index].to_kind;
-    }
-    return 0U;
-}
-
 static bool actor_outlet_deliver(void *context, const evhost_delivery *delivery) {
     uint16_t kind = delivery->head.kind;
-    uint16_t target = actor_forward_kind(kind);
     (void)context;
     if (kind == SOURCES_OUTCALL_REQUEST || kind == SOURCES_OUTCALL_REQUEST_BLOBS) {
         return actor_req_push(delivery);
     }
-    if (target != 0U) actor_fwd_push(target, delivery->payload, delivery->head.len);
     return true;
 }
 static void actor_sink_say(void *context, bool error, core_str_t line) {
@@ -231,6 +183,29 @@ static bool actor_open_drivers(void) {
                              .kinds = actor_https_kinds, .kind_count = 1};
     return blobs_init(&actor_blobs, &blob_cfg) && https_init(&actor_https, &http_cfg);
 }
+static void actor_prepare_system(void) {
+    memset(&actor_wire, 0, sizeof actor_wire);
+    inbox_bench_wire_front(&actor_wire);
+    actor_inbox_system = inbox_system;
+    memcpy(actor_inbox_parts, inbox_system.subsystems, sizeof actor_inbox_parts);
+    memcpy(actor_mail_instances, inbox_system.subsystems[0].instances, sizeof actor_mail_instances);
+    memcpy(actor_sources_instances, inbox_system.subsystems[1].instances, sizeof actor_sources_instances);
+    actor_sources_instances[0].initial = NULL;
+    actor_sources_instances[1].initial = NULL;
+    actor_sources_instances[2].initial = NULL;
+    actor_inbox_parts[0].instances = actor_mail_instances;
+    actor_inbox_parts[1].instances = actor_sources_instances;
+    actor_inbox_system.subsystems = actor_inbox_parts;
+    actor_wire.systems[INBOX_BENCH_INBOX] = &actor_inbox_system;
+}
+
+static bool actor_finish_host(evhost_config *host_cfg) {
+    host_cfg->reserve_bytes = evhost_drain_bytes(host_cfg);
+    if (!actor_open_drivers()) return false;
+    evhost_set_blobs(&actor_host, actor_blob_lookup, NULL);
+    return evhost_open(&actor_host, host_cfg, NULL) == EVHOST_OK;
+}
+
 static bool actor_open_drivers_and_host(void) {
     evhost_config host_cfg = {.application = &actor_wire.application, .files = simfs_port(&actor_event_fs),
                               .file_name = core_str_from_cstr("events"), .lock = {.ops = &actor_lock_ops},
@@ -244,26 +219,12 @@ static bool actor_open_drivers_and_host(void) {
                               .group_bytes = INBOX_STEP_BYTES, .window_bytes = 4 * 1024 * 1024,
                               .block_bytes = 512, .group_steps = 8, .refusal_limit = 64,
                               .check_states = false};
-    memset(&actor_wire, 0, sizeof actor_wire);
-    inbox_bench_wire_front(&actor_wire);
-    host_cfg.reserve_bytes = evhost_drain_bytes(&host_cfg);
-    if (!actor_open_drivers()) return false;
-    evhost_set_blobs(&actor_host, actor_blob_lookup, NULL);
-    return evhost_open(&actor_host, &host_cfg, NULL) == EVHOST_OK;
-}
-static bool actor_pump_fwd_one(void) {
-    actor_fwd_item item;
-    evhost_input inp;
-    if (actor_fwd_head == actor_fwd_tail) return false;
-    item = actor_fwd_queue[actor_fwd_head];
-    if (actor_bench_twin()->pause_send_wanted && item.kind == SOURCES_SEND_WANTED) return false;
-    actor_fwd_head = (actor_fwd_head + 1U) % ACTOR_FWD_CAP;
-    inp = (evhost_input){.system = 0, .kind = item.kind, .len = item.len, .payload = item.bytes};
-    return evhost_push(&actor_host, &inp) == EVHOST_OK;
+    actor_prepare_system();
+    return actor_finish_host(&host_cfg);
 }
 static bool actor_pump_driver(drv *http_port, drv *blob_port) {
     drv_turn turn = {.starts = evhost_starts(&actor_host), .accept = true};
-    if (actor_pump_req_one() || actor_pump_fwd_one()) return true;
+    if (actor_pump_req_one()) return true;
     if (blob_port->busy(blob_port->self)) {
         blob_port->turn(blob_port->self, &turn);
         return true;
@@ -308,8 +269,6 @@ static bool actor_load_creds(void) {
                         core_str_from_cstr("FAKE_REVIEWS_ACCESS_TOKEN_001")) == SECRETS_OK;
 }
 static void actor_reset_queues(void) {
-    actor_fwd_head = 0U;
-    actor_fwd_tail = 0U;
     actor_req_head = 0U;
     actor_req_tail = 0U;
     actor_guard.poisoned = false;

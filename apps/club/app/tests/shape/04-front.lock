@@ -27,6 +27,8 @@ route front front.notify 1 notify.opened house house.foreign 2 notify.opened
 route front front.notify 2 notify.rejected house house.foreign 3 notify.rejected
 route front front.mcp 15 call.request_7 posting posting.foreign 7 call.request_7
 route front front.mcp 28 endpoints.verdict posting posting.foreign 8 endpoints.verdict
+route front front.mcp 16 call.request_8 inbox inbox.foreign 0 call.request_8
+route front front.mcp 28 endpoints.verdict inbox inbox.foreign 1 endpoints.verdict
 declare front 4 1 tool 0 list_notifications
 declare front 4 1 tool 1 mark_notification_done
 declare front 4 1 family 0 calendar
@@ -50,6 +52,7 @@ declare front 4 1 family 17 recipes
 declare front 4 1 family 18 supply
 declare front 4 1 family 19 cases
 declare front 4 1 family 20 posting
+declare front 4 1 family 21 inbox
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -250,5 +253,30 @@ declare front 4 1 action 196 posting alerts
 declare front 4 1 action 197 posting waiting_all
 declare front 4 1 action 198 posting status
 declare front 4 1 action 199 posting clear
+declare front 4 1 action 200 inbox waiting
+declare front 4 1 action 201 inbox get
+declare front 4 1 action 202 inbox seen
+declare front 4 1 action 203 inbox dismiss
+declare front 4 1 action 204 inbox reply_draft
+declare front 4 1 action 205 inbox reply_draft_model
+declare front 4 1 action 206 inbox reply_rewrite
+declare front 4 1 action 207 inbox reply_approve
+declare front 4 1 action 208 inbox reply_withdraw
+declare front 4 1 action 209 inbox reply_resolve
+declare front 4 1 action 210 inbox audit
+declare front 4 1 action 211 inbox settings
+declare front 4 1 action 212 inbox access_grant
+declare front 4 1 action 213 inbox access_revoke
+declare front 4 1 action 214 inbox window_set
+declare front 4 1 action 215 inbox retention_set
+declare front 4 1 action 216 inbox erase_thread
+declare front 4 1 action 217 inbox link_thread_person
+declare front 4 1 action 218 inbox unlink_thread_person
+declare front 4 1 action 219 inbox submit
+declare front 4 1 action 220 inbox known
+declare front 4 1 action 221 inbox source_settings
+declare front 4 1 action 222 inbox source_set
+declare front 4 1 action 223 inbox caller_add
+declare front 4 1 action 224 inbox caller_remove
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

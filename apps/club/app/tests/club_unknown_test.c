@@ -13,7 +13,7 @@
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 
-enum { ANSWER_BYTES = 1024, SERIES_ROW = 2, SUMS_MAX = 192, AT_ONCE_MS = 1000 };
+enum { ANSWER_BYTES = 1024, SERIES_ROW = 2, SUMS_MAX = 256, AT_ONCE_MS = 1000 };
 
 static char answer[ANSWER_BYTES];
 static uint64_t sums_before[SUMS_MAX];
@@ -130,6 +130,7 @@ static uint64_t module_sum(uint16_t system, const ev_module *module) {
         const char *name = module->selectors[index].name;
         const unsigned char *state = hostsim_state(&club_sim_host, system, name, &bytes);
         if (state == NULL) continue;
+        if (strcmp(name, "mail.inbox_audit") == 0 || strcmp(name, "sources.setup_audit") == 0) continue;
         if (strcmp(name, "editorial.posting_access") == 0) sum = posting_access_sum(state, bytes);
         else if (strcmp(name, "assist.desk_ask") == 0) sum = desk_ask_non_audit_sum(state, bytes);
         else if (strcmp(name, "channels.setup_owners") == 0) sum = club_unknown_chan_owners_sum(state, bytes);

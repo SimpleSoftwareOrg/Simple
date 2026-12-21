@@ -2,6 +2,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "lib/base/core/buf.h"
@@ -26,6 +27,8 @@ const declare_table *const club_tables[CLUB_TABLES] = {
     &posting_editorial_tools_table,
     &posting_channels_tools_table,
     &posting_assist_tools_table,
+    &mail_inbox_table,
+    &sources_submit_table,
 };
 
 static const club_list club_everything = {.tables = club_tables, .count = CLUB_TABLES};

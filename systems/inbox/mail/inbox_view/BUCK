@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["inbox_view.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/rows:rows",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -24,6 +25,9 @@ c_library(
     name = "bench",
     srcs = ["tests/inbox_view_bench.c"],
     headers = ["tests/inbox_view_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":inbox_view",
         "//lib/fmt/sha256:sha256",

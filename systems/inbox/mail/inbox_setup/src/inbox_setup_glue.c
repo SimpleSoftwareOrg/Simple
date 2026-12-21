@@ -3,6 +3,7 @@
 
 #include "systems/inbox/mail/inbox_setup/src/inbox_setup_internal.h"
 
+
 static void inbox_setup_thunk_call_asked(const ev_view *view, const ev_head *head,
                                          const unsigned char *payload, ev_out *out) {
     call_request event;

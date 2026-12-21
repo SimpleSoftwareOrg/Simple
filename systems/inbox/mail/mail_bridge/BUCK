@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mail_bridge",
+    srcs = ["src/mail_bridge.c", "src/mail_bridge_glue.c"],
+    headers = ["mail_bridge.h", "src/mail_bridge_internal.h"],
+    deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "mail_bridge_test",
+    srcs = ["tests/mail_bridge_test.c"],
+    deps = [
+        ":mail_bridge",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)

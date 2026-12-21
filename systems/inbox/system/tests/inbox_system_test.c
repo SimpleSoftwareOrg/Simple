@@ -12,6 +12,7 @@
 #include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/mail_actor/mail_actor.h"
+#include "systems/inbox/mail/mail_bridge/mail_bridge.h"
 #include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
@@ -76,12 +77,13 @@ static void check_mail_tail_instances(ctest_t *test) {
     CHECK(test, inbox_system.subsystems[0].instances[6].module == &call_8_module);
     CHECK(test, inbox_system.subsystems[0].instances[7].module == &mail_actor_module);
     CHECK(test, inbox_system.subsystems[0].instances[8].module == &mail_link_module);
+    CHECK(test, inbox_system.subsystems[0].instances[9].module == &mail_bridge_module);
 }
 
 static void check_mail_instances(ctest_t *test) {
     CHECK_EQ_STR(test, inbox_system.subsystems[0].name, "mail");
     CHECK(test, inbox_system.subsystems[0].catalog == &mail_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 9);
+    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 10);
     CHECK(test, inbox_system.subsystems[0].instances[0].module == &messages_module);
     CHECK(test, inbox_system.subsystems[0].instances[1].module == &replies_module);
     CHECK(test, inbox_system.subsystems[0].instances[2].module == &inbox_view_module);
@@ -99,11 +101,31 @@ static void check_subsystems_and_instances(ctest_t *test) {
     check_sources_instances(test);
 }
 
+static void check_sources_silent_flags(ctest_t *test) {
+    const telegram_in_state *telegram = inbox_system.subsystems[1].instances[0].initial;
+    const reviews_in_state *reviews = inbox_system.subsystems[1].instances[1].initial;
+    const hooks_in_state *hooks = inbox_system.subsystems[1].instances[2].initial;
+    CHECK(test, telegram != NULL && telegram->poll.disabled == 1);
+    CHECK(test, reviews != NULL && reviews->poll.tick_seen == 2);
+    CHECK(test, hooks != NULL && hooks->book.disabled == 1);
+}
+
+static void check_sources_silent_setup(ctest_t *test) {
+    const sources_setup_state *setup = inbox_system.subsystems[1].instances[5].initial;
+    CHECK(test, setup != NULL && setup->config.disabled[0] == 1 && setup->config.disabled[1] == 1);
+    CHECK(test, setup != NULL && setup->config.disabled[2] == 1 && setup->config.disabled[3] == 1);
+}
+
+static void t_sources_start_silent(ctest_t *test) {
+    check_sources_silent_flags(test);
+    check_sources_silent_setup(test);
+}
+
 static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     check_subsystems_and_instances(test);
     CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
-    CHECK_EQ_U64(test, inbox_system.input_count, 38);
+    CHECK_EQ_U64(test, inbox_system.input_count, 39);
     CHECK_EQ_U64(test, inbox_system.outlet_count, 23);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
@@ -198,6 +220,7 @@ static void t_inbox_blob_fate_tracks_unknown_hash(ctest_t *test) {
 }
 
 CTEST_SUITE("inbox_system",
+            {"sources_start_silent", t_sources_start_silent},
             {"inbox_system_declaration_and_budgets_pinned", t_inbox_system_declaration_and_budgets_pinned},
             {"message_ready_and_mail_receive_layout_match", t_message_ready_and_mail_receive_layout_match},
             {"message_window_and_mail_receive_window_layout_match",

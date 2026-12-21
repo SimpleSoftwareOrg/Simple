@@ -16,11 +16,14 @@ static bool inbox_win_open(ctest_t *test) {
         .dm_window_s = 3600, .comment_window_s = 604800,
         .accounts = hook_accounts, .count = 1};
     if (!inbox_bench_open(&win_bench, EVWIRE_STRICT, &win_report)) return false;
+    if (!inbox_bench_start(&win_bench)) return false;
     if (!inbox_bench_add_chat(&win_bench, 2001)) return false;
     if (!inbox_bench_set_tg_settings(&win_bench, 60, 0, 20)) return false;
     if (!inbox_bench_set_hook_settings(&win_bench, &hook_cfg)) return false;
+    if (!inbox_bench_seed_owner(&win_bench, "owner-win@example.invalid")) return false;
+    if (!inbox_bench_add_person(&win_bench, 1, "Owner Win", "owner-win@example.invalid")) return false;
     CHECK(test, win_bench.plan.built);
-    return true;
+    return inbox_bench_enable_sources(&win_bench);
 }
 
 static size_t inbox_win_append_i64(char *out, int64_t value) {

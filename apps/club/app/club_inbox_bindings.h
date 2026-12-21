@@ -1,0 +1,33 @@
+#ifndef APPS_CLUB_APP_CLUB_INBOX_BINDINGS_H
+#define APPS_CLUB_APP_CLUB_INBOX_BINDINGS_H
+
+    {.system = CLUB_INBOX, .kind = MAIL_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_INBOX, .kind = MAIL_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_INBOX, .kind = SOURCES_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_INBOX, .kind = SOURCES_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_INBOX, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_INBOX, .kind = SOURCES_OUTCALL_REQUEST, .reply = SOURCES_OUTCALL_ANSWERED,
+     .driver = ROOT_DRIVER_HTTPS},
+    {.system = CLUB_INBOX, .kind = SOURCES_OUTCALL_REQUEST_BLOBS, .reply = SOURCES_OUTCALL_ANSWERED_BLOBS,
+     .driver = ROOT_DRIVER_HTTPS},
+    {.system = CLUB_INBOX, .kind = MAIL_IO_BLOB_PART, .reply = MAIL_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_INBOX, .kind = MAIL_IO_BLOB_CLOSE, .reply = MAIL_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_INBOX, .kind = SOURCES_MESSAGE_READY, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_POLL_STARTED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_POLL_ENDED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_TEXT_SPAN, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_REVIEW_SEEN, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_REPLY_READY, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_SUBMIT_ANSWERED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_MESSAGE_WINDOW, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_SEND_WANTED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_SEND_CANCEL, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_SEND_REFUSED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_REPLY_UNSUPPORTED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_RECIPIENT_BLOB, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_SEND_ENDED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = SOURCES_RECIPIENT_BLOB_LONG, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_SEND_WANTED_LONG, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_SEND_WANTED_PAGE, .driver = ROOT_DRIVER_DROP},
+
+#endif
