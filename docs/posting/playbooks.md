@@ -265,6 +265,27 @@ Any other key, missing key, repeated key, malformed JSON, second value or object
 set, coordinate or step id outside its range, unknown question id, or reply over 256 bytes is a bad reply
 (`WORK_VERIFY_BAD_REPLY`). A bad reply stores no byte of the reply text and never reaches `input`.
 
+### Wire form of a question
+
+The verifier question is one provider-neutral JSON object built by `systems/desk/work/verify_question`.
+Keys appear in this order: `question`, `region`, `answers`, an optional target key, and `rule`.
+
+- `question`: the closed question name.
+- `region`: `[x,y,w,h]` inside `1280x800`, with `w > 0` and `h > 0`.
+- `answers`: the exact wire answer names the reply may use for that question.
+- `locate_control` target: `"label":"<label>"`, written as a JSON string with the writer's escaping.
+- `preview_matches` target: `"field":"<field name>"` and `"text":"<approved field text>"`.
+- `choose_next_step` target: `"steps":[id,...]` with `1..64` listed step ids.
+- `rule`: one fixed sentence per question id asking for one JSON object of that form and nothing else.
+
+The approved field text never passes through the question builder and is never stored in an event entry.
+For `preview_matches`, the builder returns a prefix ending right after the opening quote of the `text` value and a
+suffix starting at its closing quote. A later caller splices the field text from its blob, encoded as `json_string`
+by the outgoing call chain, between the two parts. Every other question returns only a prefix with an empty suffix.
+The builder refuses an unknown question id, an empty or out-of-frame region, a target the question does not take or
+a missing one it needs, a label over 64 bytes, an unknown field code, more than 64 step ids, and a buffer smaller
+than the needed bytes.
+
 ## 6. The run as a state machine
 
 `run` is a pure selector fold over `events.raw` (`docs/posting/desk.md` section 7).
