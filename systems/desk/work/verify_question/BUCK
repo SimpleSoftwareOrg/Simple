@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "verify_question",
+    srcs = [
+        "src/verify_question_build.c",
+        "src/verify_question_table.c",
+    ],
+    headers = [
+        "src/verify_question_internal.h",
+        "verify_question.h",
+    ],
+    deps = [
+        "//lib/fmt/jw:jw",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/playbook:playbook",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "verify_question_object_test",
+    srcs = ["tests/verify_question_object_test.c"],
+    deps = [":verify_question", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "verify_question_refuse_test",
+    srcs = ["tests/verify_question_refuse_test.c"],
+    deps = [":verify_question"],
+)
+
+c_fuzz(
+    name = "verify_question_fuzz",
+    srcs = ["tests/verify_question_fuzz.c"],
+    deps = [":verify_question"],
+)
