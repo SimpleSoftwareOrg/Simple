@@ -37,6 +37,29 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 29 | 4125 | `guest.driver_button` | 16 B | none | external |
 | 30 | 4126 | `guest.driver_key` | 16 B | none | external |
 | 31 | 4127 | `guest.input_move_wanted` | 16 B | none | external |
+| 32 | 4128 | `guest.input_done` | 8 B | none | internal |
+| 33 | 4129 | `guest.driver_screen_wanted` | 8 B | none | external |
+| 34 | 4130 | `guest.monitor_up` | 8 B | none | external |
+| 35 | 4131 | `guest.monitor_down` | 16 B | none | external |
+| 36 | 4132 | `guest.vm_event` | 16 B | none | external |
+| 37 | 4133 | `clock.tick` (library) | 8 B | none | external |
+| 38 | 4134 | `clock.wake` (library) | 8 B | none | external |
+| 39 | 4135 | `guest.input_blob_type_wanted` | 48 B | none | external |
+| 40 | 4136 | `guest.input_blob_key` | 56 B | none | internal |
+| 41 | 4137 | `guest.driver_blob_key` | 56 B | none | external |
+| 42 | 4138 | `guestmon.pointer_move` (library) | 16 B | none | external |
+| 43 | 4139 | `guestmon.button` (library) | 16 B | none | external |
+| 44 | 4140 | `guestmon.key` (library) | 16 B | none | external |
+| 45 | 4141 | `guestmon.screendump` (library) | 8 B | none | external |
+| 46 | 4142 | `guestmon.done` (library) | 16 B | none | external |
+| 47 | 4143 | `guestmon.shot_done` (library) | 56 B | none | external |
+| 48 | 4144 | `guestmon.failed` (library) | 24 B | none | external |
+| 49 | 4145 | `guestmon.up` (library) | 8 B | none | external |
+| 50 | 4146 | `guestmon.down` (library) | 16 B | none | external |
+| 51 | 4147 | `guestmon.vm_event` (library) | 16 B | none | external |
+| 52 | 4148 | `consolelock.probe` (library) | 8 B | none | external |
+| 53 | 4149 | `consolelock.locked` (library) | 16 B | none | external |
+| 54 | 4150 | `consolelock.unlocked` (library) | 8 B | none | external |
 
 ## Ranges and padding
 
@@ -50,7 +73,7 @@ Console probe inputs leave `status` and setting values unbounded so `console_loc
 
 ## Fuzz smoke
 
-`guest_values_fuzz` validates all 32 entries, including `guest.driver_*` (28..30) and `guest.input_move_wanted` (31).
+`guest_values_fuzz` validates all 55 entries, including the driver library entries (42..54).
 
 ## Lock file
 

@@ -5,8 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/consolelock/catalog/consolelock_catalog.h"
 #include "lib/mod/guestmon/catalog/guestmon_catalog.h"
-
-static desk_app_shim maps_shim;
+#include "lib/rt/evcat/evcat.h"
 
 static bool desk_maps_check_scale_ok(uint32_t pos, uint32_t dim, uint16_t expected) {
     uint16_t scaled = 0u;
@@ -67,32 +66,37 @@ static void t_desk_app_key_map_closed_and_divergent_codes(ctest_t *test) {
     CHECK(test, !desk_app_map_key(GUEST_KEY_TAB, NULL));
 }
 
-static void t_desk_app_shim_validates_and_drains_driver_events(ctest_t *test) {
-    evhost *host;
+static bool desk_maps_has_ref(const ev_kind_ref *refs, uint16_t count, uint16_t kind) {
+    for (uint16_t idx = 0u; idx < count; idx++) {
+        if (refs[idx].kind == kind) return true;
+    }
+    return false;
+}
+
+static void t_desk_app_driver_entries_are_bound_in_system(ctest_t *test) {
     guestmon_done done = {.request_num = 7u, .cmd_id = 3u};
     consolelock_locked locked = {.probe_num = 2u, .reason = CONSOLELOCK_REASON_HELD};
-    evhost_input input = {.system = 0u, .kind = DESK_APP_SHIM_DONE, .len = sizeof done, .payload = &done};
-    evhost_input bad = {.system = 0u, .kind = DESK_APP_SHIM_DONE, .len = 4u, .payload = &done};
-    evinbox_entry entry = {0};
-    CHECK(test, desk_app_shim_init(&maps_shim));
-    host = desk_app_shim_host(&maps_shim);
-    CHECK(test, host != NULL);
-    CHECK_EQ_I64(test, evhost_push(host, &bad), EVHOST_INVALID);
-    CHECK_EQ_I64(test, evhost_push(host, &input), EVHOST_OK);
-    input.kind = DESK_APP_SHIM_CL_LOCKED;
-    input.len = sizeof locked;
-    input.payload = &locked;
-    CHECK_EQ_I64(test, evhost_push(host, &input), EVHOST_OK);
-    CHECK(test, desk_app_shim_pop(&maps_shim, &entry));
-    CHECK_EQ_U64(test, entry.kind, DESK_APP_SHIM_DONE);
-    desk_app_shim_clear(&maps_shim);
-    CHECK(test, desk_app_shim_pop(&maps_shim, &entry));
-    CHECK_EQ_U64(test, entry.kind, DESK_APP_SHIM_CL_LOCKED);
-    desk_app_shim_clear(&maps_shim);
-    CHECK(test, !desk_app_shim_pop(&maps_shim, &entry));
+    unsigned char raw_done[16];
+    unsigned char raw_locked[16];
+    memcpy(raw_done, &done, sizeof done);
+    memcpy(raw_locked, &locked, sizeof locked);
+    CHECK_EQ_U64(test, GUEST_GUESTMON_DONE, 4142);
+    CHECK_EQ_U64(test, GUEST_CONSOLELOCK_LOCKED, 4149);
+    CHECK(test, desk_maps_has_ref(desk_system.inputs, desk_system.input_count, GUEST_GUESTMON_DONE));
+    CHECK(test, desk_maps_has_ref(desk_system.outlets, desk_system.outlet_count, GUEST_GUESTMON_DONE));
+    CHECK(test, desk_maps_has_ref(desk_system.inputs, desk_system.input_count, GUEST_CONSOLELOCK_LOCKED));
+    CHECK(test, desk_maps_has_ref(desk_system.outlets, desk_system.outlet_count, GUEST_CONSOLELOCK_LOCKED));
+    CHECK(test, guest_catalog.entries[42] == &guestmon_pointer_move_entry);
+    CHECK(test, guest_catalog.entries[54] == &consolelock_unlocked_entry);
+    CHECK_EQ_I64(test, evcat_layout(&guestmon_done_entry, raw_done, 4u), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_layout(&guestmon_done_entry, raw_done, 16u), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&consolelock_locked_entry, raw_locked, 16u), EVCAT_VALID);
+    locked.reason = 9u;
+    memcpy(raw_locked, &locked, sizeof locked);
+    CHECK_EQ_I64(test, evcat_values(&consolelock_locked_entry, raw_locked, 16u), EVCAT_OUT_OF_RANGE);
 }
 
 CTEST_SUITE("desk_maps",
             {"desk_app_scale_coord_endpoints_and_bounds", t_desk_app_scale_coord_endpoints_and_bounds},
             {"desk_app_key_map_closed_and_divergent_codes", t_desk_app_key_map_closed_and_divergent_codes},
-            {"desk_app_shim_validates_and_drains_driver_events", t_desk_app_shim_validates_and_drains_driver_events})
+            {"desk_app_driver_entries_are_bound_in_system", t_desk_app_driver_entries_are_bound_in_system})

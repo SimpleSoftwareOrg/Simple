@@ -202,12 +202,16 @@ static bool desk_app_flush_one(desk_app *app, desk_app_queued *queue, uint32_t *
     return true;
 }
 
-void desk_app_flush_queues(desk_app *app) {
+void desk_app_flush_host_queue(desk_app *app) {
     while (app->host_count > 0u) {
         if (!desk_app_flush_one(app, app->host_q, &app->host_head, &app->host_count)) {
             return;
         }
     }
+}
+
+void desk_app_flush_queues(desk_app *app) {
+    desk_app_flush_host_queue(app);
     while (app->bridge_count > 0u) {
         if (!desk_app_flush_one(app, app->bridge_q, &app->bridge_head, &app->bridge_count)) {
             return;
@@ -368,6 +372,10 @@ bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
     }
     if (!drvloop_deliver(&app->loop, delivery)) return false;
     if (delivery->again || delivery->system != DESK_APP_SYSTEM) return true;
+    if (desk_app_handle_driver(app, delivery)) {
+        desk_app_flush_host_queue(app);
+        return true;
+    }
     desk_app_after_deliver(app, delivery);
     return true;
 }

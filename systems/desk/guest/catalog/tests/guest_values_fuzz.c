@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
-enum { OWN_ENTRIES = 42, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, RANGE_ROWS = 17 };
+enum { OWN_ENTRIES = 55, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, RANGE_ROWS = 28 };
 
 _Static_assert(OWN_ENTRIES == GUEST_ENTRIES, "guest_values_fuzz covers every entry");
 
@@ -49,6 +49,19 @@ static const shape shapes[OWN_ENTRIES] = {
     {48, 0, {47, 1}, {0, 0}},
     {56, 0, {0, 0}, {0, 0}},
     {56, 0, {0, 0}, {0, 0}},
+    {16, 0, {12, 4}, {0, 0}},
+    {16, 0, {10, 6}, {0, 0}},
+    {16, 0, {11, 5}, {0, 0}},
+    {8, 0, {0, 0}, {0, 0}},
+    {16, 0, {0, 0}, {0, 0}},
+    {56, 0, {20, 4}, {0, 0}},
+    {24, 0, {17, 7}, {0, 0}},
+    {8, 0, {0, 0}, {0, 0}},
+    {16, 0, {9, 7}, {0, 0}},
+    {16, 0, {9, 7}, {0, 0}},
+    {8, 0, {0, 0}, {0, 0}},
+    {16, 0, {9, 7}, {0, 0}},
+    {8, 0, {0, 0}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -58,6 +71,10 @@ static const range_row ranges[RANGE_ROWS] = {
     {16, 56, 1, 0, 1},        {17, 0, 2, 1, 9},      {27, 0, 2, 1, 1},
     {29, 12, 1, 1, 3},        {29, 13, 1, 0, 1},     {30, 12, 2, 1, 73},
     {30, 14, 1, 0, 1},        {33, 4, 1, 0, 1},
+    {42, 8, 2, 0, 32767},     {42, 10, 2, 0, 32767},  {43, 8, 1, 1, 3},
+    {43, 9, 1, 0, 1},         {44, 8, 2, 1, 64},      {44, 10, 1, 0, 1},
+    {47, 16, 4, 1, 1048576},  {48, 16, 1, 1, 10},     {50, 8, 1, 1, 8},
+    {51, 8, 1, 1, 3},         {53, 8, 1, 1, 6},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];

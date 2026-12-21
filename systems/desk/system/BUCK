@@ -6,6 +6,8 @@ c_library(
     headers = ["desk_system.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/guest/console_lock:console_lock",
@@ -100,4 +102,15 @@ c_test(
     name = "desk_content_test",
     srcs = ["tests/desk_content_test.c"],
     deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "desk_driver_entries_test",
+    srcs = ["tests/desk_driver_entries_test.c"],
+    deps = [
+        ":desk_sys_kit",
+        ":system",
+        "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/guestmon/catalog:catalog",
+    ],
 )

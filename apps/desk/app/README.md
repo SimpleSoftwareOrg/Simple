@@ -1,7 +1,7 @@
 # desk app composition
 
 `apps/desk/app` composes `desk_system` with its driver loop, internal bridge table, coordinate and key
-maps, driver shim, and external input gate.
+maps, and external input gate.
 
 ## Limits
 
@@ -20,4 +20,6 @@ maps, driver shim, and external input gate.
 - Console lock cancels queued monitor requests before reaching `guestmon` and sends zero input while locked.
 - Pressed monitor keys (`mon_keys_down`) are released (non-modifiers before modifiers) before any queued request
   after a run stop, driver failure, monitor reconnect, or console unlock.
+- `guestmon` and `consolelock` push their result entries into the desk host inlet; the app translates them to
+  the existing `guest.*` inputs in arrival order.
 - `desk_app_replay` runs `evreplay` in `fold_only` mode with no drivers attached.

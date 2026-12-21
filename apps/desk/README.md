@@ -7,7 +7,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 ## Packages
 
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
-  driver shim for `guestmon` and `consolelock`, driver loop wiring, external input gate, replay).
+  driver loop wiring, external input gate, replay).
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/ctl`: settings applier, status file renderer/reader, spool clear processor, and observer.
 - `apps/desk/root`: CLI parser and validator, POSIX world, `desk_worker` binary, and end-to-end tests.
@@ -46,6 +46,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
+
+A blob-typed text leaves only its blob hash, slice offsets, key indices, request numbers and timing in `events.raw`, never its bytes or key codes.
 
 ## External ports and secret names
 
@@ -114,13 +116,11 @@ How text outside those 97 characters should reach the guest is an open owner dec
 
 ## Seams worked around inside `apps/desk`
 
-Two seams remain worked around inside `apps/desk`; seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are now closed in
-`systems/desk`.
+Seam 1 is closed: `lib/mod/guestmon/catalog` and `lib/mod/consolelock/catalog` entries are appended to the
+`guest` catalog and bound in `desk_system`; both drivers push directly into the desk log through the ordinary
+`evhost` inlet, with no in-process RAM inbox. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
+`systems/desk`. One seam remains worked around inside `apps/desk`:
 
-1. `guestmon` and `consolelock` push via `drv_inlet_push` to an `evhost`, using `lib/mod/guestmon/catalog`
-   and `lib/mod/consolelock/catalog` entries not present in `desk_system`. `desk_shim.c` provides an
-   in-process RAM-backed `evhost` inbox validated against those locked library entries with zero file growth.
-   System change: expose those driver entries or bind `guestmon` and `consolelock` directly in `desk_system`.
 8. `outcall.request` (`lib/mod/outcall/catalog`) has no custom header slot for `MCP-Protocol-Version`,
    `Mcp-Method`, or `Mcp-Name`. System change: add custom headers to `outcall.request` and `lib/drv/https`.
 

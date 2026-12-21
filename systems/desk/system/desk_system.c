@@ -1,6 +1,8 @@
 #include "systems/desk/system/desk_system.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/consolelock/catalog/consolelock_catalog.h"
+#include "lib/mod/guestmon/catalog/guestmon_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
@@ -209,6 +211,14 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_MEDIA_STAGED, &work_media_staged_entry},
     {WORK_MEDIA_DIR_SET, &work_media_dir_set_entry},
     {WORK_PLAYBOOK_MODS_SET, &work_playbook_mods_set_entry},
+    {GUEST_GUESTMON_DONE, &guestmon_done_entry},
+    {GUEST_GUESTMON_SHOT_DONE, &guestmon_shot_done_entry},
+    {GUEST_GUESTMON_FAILED, &guestmon_failed_entry},
+    {GUEST_GUESTMON_UP, &guestmon_up_entry},
+    {GUEST_GUESTMON_DOWN, &guestmon_down_entry},
+    {GUEST_GUESTMON_VM_EVENT, &guestmon_vm_event_entry},
+    {GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry},
+    {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
@@ -260,6 +270,19 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {WORK_CLUB_FAIL_DETAIL, &work_club_fail_detail_entry},
     {WORK_CONTENT_BOUND, &work_content_bound_entry},
     {WORK_MEDIA_STAGE_WANTED, &work_media_stage_wanted_entry},
+    {GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry},
+    {GUEST_GUESTMON_BUTTON, &guestmon_button_entry},
+    {GUEST_GUESTMON_KEY, &guestmon_key_entry},
+    {GUEST_GUESTMON_SCREENDUMP, &guestmon_screendump_entry},
+    {GUEST_GUESTMON_DONE, &guestmon_done_entry},
+    {GUEST_GUESTMON_SHOT_DONE, &guestmon_shot_done_entry},
+    {GUEST_GUESTMON_FAILED, &guestmon_failed_entry},
+    {GUEST_GUESTMON_UP, &guestmon_up_entry},
+    {GUEST_GUESTMON_DOWN, &guestmon_down_entry},
+    {GUEST_GUESTMON_VM_EVENT, &guestmon_vm_event_entry},
+    {GUEST_CONSOLELOCK_PROBE, &consolelock_probe_entry},
+    {GUEST_CONSOLELOCK_LOCKED, &consolelock_locked_entry},
+    {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
 };
 
 const ev_system desk_system = {
