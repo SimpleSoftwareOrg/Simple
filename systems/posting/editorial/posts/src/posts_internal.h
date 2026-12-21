@@ -27,28 +27,13 @@ typedef struct posts_cursor {
     bool active;
 } posts_cursor;
 
-bool posts_is_zero(const void *bytes, size_t len);
-bool posts_valid_state(uint8_t state);
-bool posts_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
-bool posts_valid_image_char(unsigned char byte);
-bool posts_valid_images(const char images[EDITORIAL_IMAGES_BYTES], uint8_t image_count);
-bool posts_valid_draft_fields(const editorial_post_drafted *draft, const char *text, uint8_t *reason);
-bool posts_reject_with(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason);
 bool posts_cut_blocks_entry(const posts_entry *entry, const posts_cut_check *check);
-bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]);
 bool posts_entry_hash_legacy(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]);
 void posts_resolve_image_urls(const posts_state *state, const posts_entry *entry,
                               core_str_t urls[EDITORIAL_IMAGES_MAX]);
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);
-
-bool posts_can_draft(uint8_t state, uint8_t actor);
-bool posts_can_stale(uint8_t state, uint8_t actor);
-bool posts_can_approve(uint8_t state, uint8_t actor);
-bool posts_can_reject(uint8_t state, uint8_t actor);
-bool posts_can_withdraw(uint8_t state, uint8_t actor);
-bool posts_can_schedule(uint8_t state, uint8_t actor);
 
 posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posts_slot posts_find_free(const posts_state *state);

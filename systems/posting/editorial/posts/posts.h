@@ -9,17 +9,12 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posts_checks/posts_checks.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
     POSTS_CAP = 2048,
     POSTS_EVENTS_CAP = 64,
-    POSTS_NO_REASON = 0,
-    POSTS_ACTOR_SYSTEM = 1,
-    POSTS_ACTOR_PERSON = 2,
-    POSTS_ACTOR_WORKER = 3,
-    POSTS_HASH_V1 = 1,
-    POSTS_HASH_V2 = 2,
     POSTS_USED_FIELDS_KNOWN_MASK = 0x01FF,
     POSTS_ENTRY_BYTES = 352,
     POSTS_EVENT_IMAGES_BYTES = 4768,
@@ -79,17 +74,6 @@ typedef struct posts_state {
     uint32_t count;
     uint32_t unapplied;
 } posts_state;
-
-typedef struct posts_content_ref {
-    const char *text;
-    uint16_t text_bytes;
-    uint8_t image_count;
-    uint8_t reserved;
-    const char *images;
-    const core_str_t *image_urls;
-    char lang[EDITORIAL_LANG_BYTES];
-    uint8_t pad[6];
-} posts_content_ref;
 
 typedef struct posts_cut_check {
     uint16_t cut_mask;
@@ -154,10 +138,8 @@ _Static_assert(POSTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posts_state fits EV_MAX
 extern const ev_module posts_module;
 
 void posts_init(posts_state *state);
-bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]);
 bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                              uint8_t out[EDITORIAL_HASH_BYTES]);
-const char *posts_reason_text(uint8_t reason);
 
 bool posts_create(const posts_state *state, const posts_draft_req *request, editorial_post_drafted *fact,
                   editorial_rejected *rejected);

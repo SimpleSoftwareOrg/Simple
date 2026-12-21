@@ -5,7 +5,6 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posts.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/foreign:foreign",
     ],
@@ -14,6 +13,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts_checks:posts_checks",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
