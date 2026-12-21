@@ -293,10 +293,30 @@ static bool desk_apply_guest_group(desk_app *app, desk_ctl_state *ctl, bool *emi
     return *emitted;
 }
 
+static bool desk_apply_media_dir(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
+    const run_state *run = desk_app_selector_state(app, app->sel_run, NULL);
+    const desk_ctl_parsed *cfg = &ctl->active_settings;
+    work_media_dir_set hdr = {.path_bytes = cfg->guest_media_dir_len};
+    uint32_t total = 0u;
+    size_t raw_total = sizeof hdr + cfg->guest_media_dir_len;
+    if (run == NULL || cfg->has_guest_media_dir == 0u || cfg->guest_media_dir_len == 0u) return true;
+    if (run->media_dir_len == cfg->guest_media_dir_len &&
+        memcmp(run->media_dir, cfg->guest_media_dir, cfg->guest_media_dir_len) == 0) {
+        return true;
+    }
+    if (raw_total > UINT32_MAX) return false;
+    memcpy(&total, &raw_total, sizeof total);
+    memcpy(ctl->pack_buf, &hdr, sizeof hdr);
+    memcpy(ctl->pack_buf + sizeof hdr, cfg->guest_media_dir, cfg->guest_media_dir_len);
+    *emitted = true;
+    return desk_apply_push(app, WORK_MEDIA_DIR_SET, ctl->pack_buf, total);
+}
+
 static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
     (void)desk_apply_site_rest_settings(app, &ctl->active_settings, emitted);
     if (!*emitted) (void)desk_apply_timers(app, &ctl->active_settings, emitted);
     if (!*emitted) (void)desk_apply_club_cfg(app, ctl, emitted);
+    if (!*emitted) (void)desk_apply_media_dir(app, ctl, emitted);
     if (!*emitted) (void)desk_apply_evidence_settings(app, ctl, emitted);
     if (!*emitted) (void)desk_apply_books(app, ctl, emitted);
     return *emitted;

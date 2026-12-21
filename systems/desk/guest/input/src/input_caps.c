@@ -136,6 +136,29 @@ input_problem input_type_problem(const input_state *state, const ev_head *head, 
     return input_make_problem(0, 0);
 }
 
+static bool input_blob_hash_nonzero(const uint8_t blob_hash[EV_BLOB_HASH_BYTES]) {
+    for (uint32_t idx = 0u; idx < EV_BLOB_HASH_BYTES; idx++) {
+        if (blob_hash[idx] != 0u) return true;
+    }
+    return false;
+}
+
+input_problem input_blob_type_problem(const input_state *state, const ev_head *head,
+                                      const guest_input_blob_type_wanted *event) {
+    input_problem cap;
+    if (state->active_kind != INPUT_ACTIVE_IDLE) return input_make_problem(GUEST_REFUSE_BUSY, state->active_kind);
+    cap = input_cap_problem(state, head->time_us, event->site_id, 0u);
+    if (cap.reason != 0) return cap;
+    if (!input_blob_hash_nonzero(event->blob_hash) || event->length < 2u || event->length > GUEST_BLOB_TEXT_MAX) {
+        return input_make_problem(GUEST_REFUSE_BAD_TEXT, input_detail_u16(event->length));
+    }
+    if (event->offset > GUEST_BLOB_TEXT_MAX - event->length || event->key_events < 2u ||
+        (event->key_events & 1u) != 0u || event->key_events > (event->length - 2u) * 4u) {
+        return input_make_problem(GUEST_REFUSE_BAD_TEXT, input_detail_u16(event->key_events));
+    }
+    return input_make_problem(0, 0);
+}
+
 input_problem input_key_problem(const input_state *state, const ev_head *head, const guest_input_key_wanted *event) {
     input_problem cap;
     if (state->active_kind != INPUT_ACTIVE_IDLE) return input_make_problem(GUEST_REFUSE_BUSY, state->active_kind);

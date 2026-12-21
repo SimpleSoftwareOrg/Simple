@@ -131,6 +131,19 @@ static void run_state_thunk_rb_wait_set(void *state, const ev_head *head, const 
 static void run_state_thunk_verify_timeout_set(void *state, const ev_head *head, const unsigned char *payload) {
     work_verify_timeout_set event; memcpy(&event, payload, sizeof event); run_state_on_verify_timeout_set(state, head, &event);
 }
+static void run_state_thunk_content_bound(void *state, const ev_head *head, const unsigned char *payload) {
+    work_content_bound event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_state_on_content_bound(state, head, &event, tail);
+}
+static void run_state_thunk_content_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    work_content_failed event; memcpy(&event, payload, sizeof event); run_state_on_content_failed(state, head, &event);
+}
+static void run_state_thunk_media_dir_set(void *state, const ev_head *head, const unsigned char *payload) {
+    work_media_dir_set event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_state_on_media_dir_set(state, head, &event, tail);
+}
 static void run_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
     ev_started event; memcpy(&event, payload, sizeof event); run_state_on_started(state, head, &event);
 }
@@ -152,6 +165,7 @@ static const ev_entry *const run_slots[] = {
     &guest_monitor_up_entry,
     &clock_tick_entry,
     &clock_wake_entry,
+    &work_guest_blob_type_wanted_entry,
 };
 
 static const ev_emit run_playbook_emits[] = {
@@ -166,6 +180,7 @@ static const ev_emit run_wanted_emits[] = {
     {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
     {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
     {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -199,6 +214,7 @@ static const ev_emit run_preview_ended_emits[] = {
     {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
     {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
     {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -214,6 +230,7 @@ static const ev_emit run_verify_emits[] = {
     {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
     {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
     {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -227,7 +244,7 @@ static const ev_handler run_handlers[] = {
     {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded), .entry = &work_playbook_loaded_entry,
      .handle = run_thunk_playbook, .emits = run_playbook_emits, .emit_count = 1},
     {.kind = WORK_SITE_START_ALLOWED, .least = sizeof(work_site_start_allowed), .entry = &work_site_start_allowed_entry,
-     .handle = run_thunk_start_allowed, .emits = run_wanted_emits, .emit_count = 11},
+     .handle = run_thunk_start_allowed, .emits = run_wanted_emits, .emit_count = 12},
     {.kind = WORK_TICK, .least = sizeof(work_tick), .entry = &work_tick_entry,
      .handle = run_thunk_tick, .emits = run_tick_emits, .emit_count = 2},
     {.kind = RUN_SLOT_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
@@ -235,11 +252,11 @@ static const ev_handler run_handlers[] = {
     {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame), .entry = &work_guest_screen_frame_entry,
      .handle = run_thunk_screen_frame, .emits = run_frame_emits, .emit_count = 5},
     {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered), .entry = &work_verify_answered_entry,
-     .handle = run_thunk_verify_answered, .emits = run_verify_emits, .emit_count = 10},
+     .handle = run_thunk_verify_answered, .emits = run_verify_emits, .emit_count = 11},
     {.kind = WORK_VERIFY_REPLIED, .least = sizeof(work_verify_replied), .entry = &work_verify_replied_entry,
-     .handle = run_thunk_verify_replied, .emits = run_verify_emits, .emit_count = 10},
+     .handle = run_thunk_verify_replied, .emits = run_verify_emits, .emit_count = 11},
     {.kind = WORK_PREVIEW_ENDED, .least = sizeof(work_preview_ended), .entry = &work_preview_ended_entry,
-     .handle = run_thunk_preview_ended, .emits = run_preview_ended_emits, .emit_count = 10},
+     .handle = run_thunk_preview_ended, .emits = run_preview_ended_emits, .emit_count = 11},
     {.kind = WORK_READBACK_ENDED, .least = sizeof(work_readback_ended), .entry = &work_readback_ended_entry,
      .handle = run_thunk_readback_ended, .emits = run_readback_ended_emits, .emit_count = 1},
     {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked), .entry = &work_guest_console_locked_entry,
@@ -290,6 +307,12 @@ static const ev_fold run_state_folds[] = {
     {.kind = WORK_READBACK_WAIT_SET, .least = sizeof(work_readback_wait_set), .entry = &work_readback_wait_set_entry, .fold = run_state_thunk_rb_wait_set},
     {.kind = WORK_VERIFY_TIMEOUT_SET, .least = sizeof(work_verify_timeout_set), .entry = &work_verify_timeout_set_entry,
      .fold = run_state_thunk_verify_timeout_set},
+    {.kind = WORK_CONTENT_BOUND, .least = sizeof(work_content_bound), .entry = &work_content_bound_entry,
+     .fold = run_state_thunk_content_bound},
+    {.kind = WORK_CONTENT_FAILED, .least = sizeof(work_content_failed), .entry = &work_content_failed_entry,
+     .fold = run_state_thunk_content_failed},
+    {.kind = WORK_MEDIA_DIR_SET, .least = sizeof(work_media_dir_set), .entry = &work_media_dir_set_entry,
+     .fold = run_state_thunk_media_dir_set},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = run_state_thunk_started},
 };
 
@@ -376,6 +399,11 @@ unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_t
     unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_TYPE, GUEST_TYPE_WANTED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
+}
+bool run_emit_guest_input_blob_type_wanted(ev_out *out, const work_guest_blob_type_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_BLOB_TYPE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
 bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_KEY, sizeof *event);

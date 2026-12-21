@@ -64,69 +64,45 @@ static uint8_t club_calls_outer_key(uint8_t ctx, core_str_t key) {
 static void club_calls_outer_item_scalar(club_outer_scan *scan, uint8_t key, const jpull_tok_t *tok) {
     if (key == CLUB_OKEY_TYPE) {
         if (scan->has_type != 0u) { scan->failed = 1u; return; }
-        scan->has_type = 1u;
-        scan->is_text_item = (tok->kind == JP_STRING && club_calls_str_lit(tok->text, "text")) ? 1u : 0u;
-        return;
-    }
-    if (scan->has_text != 0u || tok->kind != JP_STRING || tok->overlong || tok->text.len > scan->save_cap) {
-        scan->failed = 1u; return;
-    }
+        scan->has_type = 1u; scan->is_text_item = (tok->kind == JP_STRING && club_calls_str_lit(tok->text, "text")) ? 1u : 0u; return; }
+    if (scan->has_text != 0u || tok->kind != JP_STRING || tok->overlong || tok->text.len > scan->save_cap) { scan->failed = 1u; return; }
     if (tok->text.len > 0u) memcpy(scan->save_room, tok->text.ptr, tok->text.len);
-    scan->outer->text = (core_str_t){(const char *)scan->save_room, tok->text.len};
-    scan->has_text = 1u;
-}
-
+    scan->outer->text = (core_str_t){(const char *)scan->save_room, tok->text.len}; scan->has_text = 1u; }
 static void club_calls_outer_is_error(club_outer_scan *scan, const jpull_tok_t *tok) {
     bool is_bool = tok->kind == JP_TRUE || tok->kind == JP_FALSE;
     if (scan->has_is_error != 0u || !is_bool) scan->failed = 1u;
-    scan->has_is_error = 1u;
-    scan->outer->is_error = tok->kind == JP_TRUE ? 1u : 0u;
-}
-
+    scan->has_is_error = 1u; scan->outer->is_error = tok->kind == JP_TRUE ? 1u : 0u; }
 static void club_calls_outer_root_scalar(club_outer_scan *scan, uint8_t key, const jpull_tok_t *tok) {
     if (key == CLUB_OKEY_JSONRPC) {
         if (scan->has_rpc != 0u || tok->kind != JP_STRING || !club_calls_str_lit(tok->text, "2.0")) scan->failed = 1u;
         scan->has_rpc = 1u;
     } else if (key == CLUB_OKEY_IS_ERROR) club_calls_outer_is_error(scan, tok);
-    else if (key == CLUB_OKEY_MESSAGE && tok->kind == JP_STRING) scan->err_code = club_calls_classify_error(tok->text);
-}
-
+    else if (key == CLUB_OKEY_MESSAGE && tok->kind == JP_STRING) scan->err_code = club_calls_classify_error(tok->text); }
 static uint8_t club_calls_outer_res_err(club_outer_scan *scan, uint8_t key) {
     if (scan->has_result != 0u || scan->has_error != 0u) scan->failed = 1u;
     if (key == CLUB_OKEY_RESULT) { scan->has_result = 1u; return 2u; }
-    scan->has_error = 1u; scan->outer->rpc_error = 1u; return 5u;
-}
-
+    scan->has_error = 1u; scan->outer->rpc_error = 1u; return 5u; }
 static uint8_t club_calls_outer_next_obj(club_outer_scan *scan, uint8_t key) {
     uint8_t cur = scan->ctx[scan->depth];
     if (scan->depth == 0u) return 1u;
     if (cur == 1u && (key == CLUB_OKEY_RESULT || key == CLUB_OKEY_ERROR)) return club_calls_outer_res_err(scan, key);
     if (cur != 3u) return 9u;
     scan->item_count = club_calls_u8_of(scan->item_count < 255u ? (uint32_t)scan->item_count + 1u : 255u);
-    scan->in_first_item = scan->item_count == 1u ? 1u : 0u;
-    return 4u;
-}
-
+    scan->in_first_item = scan->item_count == 1u ? 1u : 0u; return 4u; }
 static void club_calls_outer_open(club_outer_scan *scan, bool is_array) {
-    uint8_t key = scan->pending; uint8_t next_ctx = 9u;
-    scan->pending = CLUB_OKEY_NONE;
+    uint8_t key = scan->pending; uint8_t next_ctx = 9u; scan->pending = CLUB_OKEY_NONE;
     if (scan->depth + 1u >= CLUB_JSON_DEPTH_MAX || (is_array && scan->depth == 0u)) { scan->failed = 1u; return; }
     if (is_array && scan->ctx[scan->depth] == 2u && key == CLUB_OKEY_CONTENT) next_ctx = 3u;
     else if (!is_array) next_ctx = club_calls_outer_next_obj(scan, key);
-    scan->depth += 1u; scan->ctx[scan->depth] = next_ctx;
-}
-
+    scan->depth += 1u; scan->ctx[scan->depth] = next_ctx; }
 static void club_calls_outer_close(club_outer_scan *scan) {
     if (scan->depth == 0u) { scan->failed = 1u; return; }
     if (scan->ctx[scan->depth] == 4u) scan->in_first_item = 0u;
-    scan->depth -= 1u; scan->pending = CLUB_OKEY_NONE;
-}
-
+    scan->depth -= 1u; scan->pending = CLUB_OKEY_NONE; }
 static bool club_calls_outer_bracket(club_outer_scan *scan, jpull_kind_t kind) {
     if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) { club_calls_outer_open(scan, kind == JP_BEGIN_ARR); return true; }
     if (kind == JP_END_OBJ || kind == JP_END_ARR) { club_calls_outer_close(scan); return true; }
-    return false;
-}
+    return false; }
 
 static void club_calls_outer_token(club_outer_scan *scan, const jpull_tok_t *tok) {
     uint8_t key;

@@ -307,11 +307,31 @@ static bool desk_cfg_on_site_or_retention(desk_ctl_span key, desk_ctl_span line,
     return desk_cfg_on_console_and_guest(key, line, ctx);
 }
 
+static bool desk_cfg_on_media_dir(desk_ctl_span rest, desk_cfg_ctx *ctx) {
+    desk_ctl_span path_tok;
+    core_str_t path;
+    if (ctx->out->has_guest_media_dir != 0u) {
+        desk_ctl_set_err(ctx->err, ctx->line_num, "dup_guest_media_dir"); return false;
+    }
+    if (!desk_ctl_take_token(&rest, &path_tok) || rest.len != 0u) {
+        desk_ctl_set_err(ctx->err, ctx->line_num, "bad_guest_media_dir"); return false;
+    }
+    path = (core_str_t){path_tok.ptr, path_tok.len};
+    if (!cbind_media_dir_ok(path)) {
+        desk_ctl_set_err(ctx->err, ctx->line_num, "bad_guest_media_dir"); return false;
+    }
+    memcpy(ctx->out->guest_media_dir, path.ptr, path.len);
+    ctx->out->guest_media_dir_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(path.len));
+    ctx->out->has_guest_media_dir = 1u;
+    return true;
+}
+
 static bool desk_cfg_dispatch_work(desk_ctl_span key, desk_ctl_span line, desk_cfg_ctx *ctx) {
     if (desk_cfg_key_eq(key, "playbook") || desk_cfg_key_eq(key, "readback")) {
         return desk_cfg_on_book_ref(key, line, ctx);
     }
     if (desk_cfg_key_eq(key, "club_config")) return desk_cfg_on_club(line, ctx);
+    if (desk_cfg_key_eq(key, "guest_media_dir")) return desk_cfg_on_media_dir(line, ctx);
     return desk_cfg_on_site_or_retention(key, line, ctx);
 }
 

@@ -4,11 +4,13 @@
 #include "systems/desk/guest/console_lock/console_lock.h"
 #include "systems/desk/guest/guest_gate/guest_gate.h"
 #include "systems/desk/guest/screen/screen.h"
+#include "systems/desk/work/club_calls/club_calls.h"
 
 const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT] = {
     {WORK_GUEST_MOVE_WANTED, GUEST_INPUT_MOVE_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_CLICK_WANTED, GUEST_INPUT_CLICK_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_TYPE_WANTED, GUEST_INPUT_TYPE_WANTED, DESK_BRIDGE_COPY, {0}},
+    {WORK_GUEST_BLOB_TYPE_WANTED, GUEST_INPUT_BLOB_TYPE_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_KEY_WANTED, GUEST_INPUT_KEY_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_SCREEN_WANTED, GUEST_SCREEN_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_RUN_STARTED, GUEST_INPUT_RUN_STARTED, DESK_BRIDGE_RUN_STARTED, {0}},
@@ -46,6 +48,7 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_CLUB_CONFIG_SET,
     WORK_READBACK_WAIT_SET,
     WORK_VERIFY_TIMEOUT_SET,
+    WORK_MEDIA_DIR_SET,
 };
 
 bool desk_app_is_external_input(uint16_t kind) {
@@ -270,29 +273,70 @@ static void desk_app_capture_mon_shot(desk_app *app, const unsigned char *payloa
     (void)desk_app_enqueue_mon(app, &req);
 }
 
+static void desk_app_capture_mon_blob_key(desk_app *app, const unsigned char *payload, uint32_t len) {
+    guest_input_blob_key bkey;
+    desk_app_mon_req req;
+    if (len != sizeof bkey || desk_app_host_locked(app)) {
+        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
+        return;
+    }
+    memcpy(&bkey, payload, sizeof bkey);
+    memset(&req, 0, sizeof req);
+    req.kind = DESK_MON_BLOB_KEY;
+    req.pos_x = bkey.offset;
+    req.pos_y = bkey.length;
+    req.key_index = bkey.key_index;
+    req.request_id = bkey.request_id;
+    memcpy(req.blob_hash, bkey.blob_hash, EV_BLOB_HASH_BYTES);
+    (void)desk_app_enqueue_mon(app, &req);
+}
+
 static bool desk_app_observe_mon(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
     if (kind == GUEST_DRIVER_POINTER_MOVE) desk_app_capture_mon_move(app, payload, len);
     else if (kind == GUEST_DRIVER_BUTTON) desk_app_capture_mon_button(app, payload, len);
     else if (kind == GUEST_DRIVER_KEY) desk_app_capture_mon_key(app, payload, len);
+    else if (kind == GUEST_DRIVER_BLOB_KEY) desk_app_capture_mon_blob_key(app, payload, len);
     else if (kind == GUEST_DRIVER_SCREEN_WANTED) desk_app_capture_mon_shot(app, payload, len);
     else return false;
     return true;
 }
 
+static bool desk_app_is_media_clear_kind(uint16_t kind) {
+    return kind == WORK_RUN_ENDED || kind == WORK_SITE_START_REFUSED ||
+           kind == WORK_REJECTED || kind == WORK_CLUB_REPORT_QUEUED;
+}
+
+static bool desk_app_is_verifier_note(uint16_t kind) {
+    return kind == WORK_VERIFY_ASKED || kind == WORK_PREVIEW_ASKED || kind == GUEST_CONSOLE_LANDMARK_WANTED;
+}
+
+static bool desk_app_is_verifier_clear(uint16_t kind) {
+    return kind == WORK_RUN_ENDED || kind == WORK_PREVIEW_ENDED || kind == WORK_READBACK_ENDED;
+}
+
 static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
     if (desk_app_observe_mon(app, kind, payload, len)) return;
-    if (kind == WORK_VERIFY_ASKED || kind == WORK_PREVIEW_ASKED || kind == GUEST_CONSOLE_LANDMARK_WANTED) {
-        desk_app_note_verifier(app, kind, payload, len);
-    } else if (kind == WORK_RUN_ENDED || kind == WORK_PREVIEW_ENDED || kind == WORK_READBACK_ENDED) {
-        desk_app_clear_verifier(app, kind, payload, len);
+    if (kind == WORK_MEDIA_STAGE_WANTED) {
+        desk_media_note_stage_wanted(app, payload, len);
+        return;
+    }
+    if (desk_app_is_media_clear_kind(kind)) (void)desk_media_clear(app);
+    if (desk_app_is_verifier_note(kind)) desk_app_note_verifier(app, kind, payload, len);
+    else if (desk_app_is_verifier_clear(kind)) desk_app_clear_verifier(app, kind, payload, len);
+}
+
+static void desk_app_clear_before_claim(desk_app *app) {
+    uint32_t club_bytes = 0u;
+    uint32_t cbind_bytes = 0u;
+    const club_calls_state *club = desk_app_selector_state(app, app->sel_club_calls, &club_bytes);
+    const content_bind_state *cbind = desk_app_selector_state(app, app->sel_content_bind, &cbind_bytes);
+    bool idle_bind = cbind == NULL || cbind_bytes != sizeof *cbind || cbind->phase == CBIND_PHASE_IDLE;
+    if (club != NULL && club_bytes == sizeof *club && club->active_op == CLUB_OP_CLAIM && idle_bind) {
+        (void)desk_media_clear(app);
     }
 }
 
-bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
-    desk_app *app = context;
-    if (app == NULL || delivery == NULL) return false;
-    if (!drvloop_deliver(&app->loop, delivery)) return false;
-    if (delivery->again || delivery->system != DESK_APP_SYSTEM) return true;
+static void desk_app_after_deliver(desk_app *app, const evhost_delivery *delivery) {
     if (delivery->head.kind == GUEST_CONSOLE_LOCKED) {
         desk_app_queue_cancel_monitor(app);
         app->landmark_wait.active = 0u;
@@ -300,5 +344,17 @@ bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
     if (app->observer != NULL) app->observer(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);
+}
+
+bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
+    desk_app *app = context;
+    if (app == NULL || delivery == NULL) return false;
+    if (!delivery->again && delivery->system == DESK_APP_SYSTEM &&
+        delivery->head.kind == WORK_OUTCALL_REQUEST) {
+        desk_app_clear_before_claim(app);
+    }
+    if (!drvloop_deliver(&app->loop, delivery)) return false;
+    if (delivery->again || delivery->system != DESK_APP_SYSTEM) return true;
+    desk_app_after_deliver(app, delivery);
     return true;
 }

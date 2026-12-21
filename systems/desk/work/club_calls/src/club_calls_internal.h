@@ -61,6 +61,7 @@ bool club_calls_emit_result(ev_out *out, const outcall_result *event);
 bool club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event);
 bool club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event);
 unsigned char *club_calls_emit_job_claimed(ev_out *out, const work_club_job_claimed *event, uint32_t tail_bytes);
+unsigned char *club_calls_emit_job_content(ev_out *out, const work_club_job_content *event, uint32_t tail_bytes);
 unsigned char *club_calls_emit_report_queued(ev_out *out, const work_club_report_queued *event, uint32_t tail_bytes);
 bool club_calls_emit_report_done(ev_out *out, const work_club_report_done *event);
 bool club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event);
@@ -92,6 +93,7 @@ void club_calls_on_go(const ev_view *view, const ev_head *head, const outcall_go
 void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void club_calls_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 void club_calls_on_run_ended(const ev_view *view, const ev_head *head, const work_run_ended *event, ev_out *out);
+void club_calls_on_content_failed(const ev_view *view, const ev_head *head, const work_content_failed *event, ev_out *out);
 void club_calls_on_site_refused(const ev_view *view, const ev_head *head, const work_site_start_refused *event, ev_out *out);
 void club_calls_on_rejected(const ev_view *view, const ev_head *head, const work_rejected *event, ev_out *out);
 void club_calls_on_unlocked(const ev_view *view, const ev_head *head, const guest_console_unlocked *event, ev_out *out);
@@ -108,6 +110,8 @@ void club_calls_state_on_go(club_calls_state *state, const ev_head *head, const 
 void club_calls_state_on_result(club_calls_state *state, const ev_head *head, const outcall_result *event);
 void club_calls_state_on_done(club_calls_state *state, const ev_head *head, const outcall_done *event);
 void club_calls_state_on_job_claimed(club_calls_state *state, const ev_head *head, const work_club_job_claimed *event, ev_bytes tail);
+void club_calls_state_on_job_content(club_calls_state *state, const ev_head *head, const work_club_job_content *event, ev_bytes tail);
+void club_calls_state_on_fail_detail(club_calls_state *state, const ev_head *head, const work_club_fail_detail *event);
 void club_calls_state_on_claim_done(club_calls_state *state, const ev_head *head, const work_club_claim_done *event);
 void club_calls_state_on_report_queued(club_calls_state *state, const ev_head *head, const work_club_report_queued *event, ev_bytes tail);
 void club_calls_state_on_report_done(club_calls_state *state, const ev_head *head, const work_club_report_done *event);

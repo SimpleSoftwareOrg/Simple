@@ -3,11 +3,13 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "catalog",
     srcs = [
+        "guest_blob_entries.c",
         "guest_catalog.c",
         "guest_driver_entries.c",
         "guest_entries.c",
     ],
     headers = [
+        "guest_blob.h",
         "guest_catalog.h",
         "guest_life.h",
     ],

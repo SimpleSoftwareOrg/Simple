@@ -336,9 +336,36 @@ static void desk_app_dispatch_move_or_key(desk_app *app, const desk_app_mon_req 
     }
 }
 
+static bool desk_app_build_mon_blob_key(desk_app *app, const desk_app_mon_req *req, guestmon_key *out_key) {
+    uint32_t blob_bytes = 0u;
+    const unsigned char *blob_ptr = blobs_window(&app->blobs_drv, req->blob_hash, &blob_bytes);
+    uint16_t desk_key = 0u, mapped = 0u;
+    uint8_t pressed = 0u;
+    bool found;
+    if (blob_ptr == NULL || req->pos_x > blob_bytes || req->pos_y > blob_bytes - req->pos_x) {
+        desk_app_send_fail_input(app, req->request_id, DESK_APP_ERR_BLOB_KEY); return false;
+    }
+    cbind_key_query query = {blob_ptr + req->pos_x, req->pos_y, req->key_index,
+                             app->memory->blob_key_scratch, CBIND_JPULL_SCRATCH};
+    found = cbind_blob_key_at(&query, &desk_key, &pressed);
+    memset(app->memory->blob_key_scratch, 0, CBIND_JPULL_SCRATCH);
+    if (!found || !desk_app_map_key(desk_key, &mapped)) {
+        desk_app_send_fail_input(app, req->request_id, found ? DESK_APP_ERR_UNMAPPED_KEY : DESK_APP_ERR_BLOB_KEY);
+        return false;
+    }
+    *out_key = (guestmon_key){.request_num = app->next_mon_req_num, .key_code = mapped, .pressed = pressed};
+    return true;
+}
+
 static void desk_app_dispatch_mon(desk_app *app, const desk_app_mon_req *req) {
     if (req->kind == DESK_MON_MOVE || req->kind == DESK_MON_KEY) {
         desk_app_dispatch_move_or_key(app, req);
+    } else if (req->kind == DESK_MON_BLOB_KEY) {
+        guestmon_key key_ev;
+        if (desk_app_build_mon_blob_key(app, req, &key_ev)) {
+            desk_app_mon_msg msg = {.shim_kind = DESK_APP_SHIM_KEY, .len = sizeof key_ev, .payload = &key_ev};
+            desk_app_dispatch_mon_payload(app, req, &msg);
+        }
     } else if (req->kind == DESK_MON_BUTTON) {
         desk_app_dispatch_button(app, req);
     } else if (req->kind == DESK_MON_SHOT) {
@@ -351,6 +378,7 @@ static void desk_app_dispatch_mon(desk_app *app, const desk_app_mon_req *req) {
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     drv_turn turn = {.wait_ms = 0u, .away_ms = away_ms, .starts = evhost_starts(&app->host),
                      .accept = true, .low_space = low_space};
+    desk_media_run_pending_stage(app);
     app->consolelock_port.turn(app->consolelock_port.self, &turn);
     desk_app_handle_shim(app);
     if (desk_app_host_locked(app)) {

@@ -69,6 +69,14 @@ static const ev_entry *const work_entries[] = {
     &work_guest_monitor_down_entry,
     &work_guest_vm_event_entry,
     &work_verify_timeout_set_entry,
+    &work_club_job_content_entry,
+    &work_club_fail_detail_entry,
+    &work_content_failed_entry,
+    &work_content_bound_entry,
+    &work_media_stage_wanted_entry,
+    &work_media_staged_entry,
+    &work_media_dir_set_entry,
+    &work_guest_blob_type_wanted_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

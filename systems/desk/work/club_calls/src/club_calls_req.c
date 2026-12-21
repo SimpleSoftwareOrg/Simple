@@ -35,19 +35,36 @@ static void club_calls_write_evidence(json_writer_t *writer, const club_calls_pe
     json_w_end_array(writer);
 }
 
-static void club_calls_write_report_args(json_writer_t *writer, const club_calls_pending_report *report) {
-    const char *reason = club_calls_report_reason_text(&report->head);
+static const char *club_calls_fail_reason(uint8_t code) {
+    static const char *const names[10] = {"", "blob missing", "blob hash mismatch", "blob length mismatch",
+        "blob too large", "blob fetch failed", "text not typeable", "bad content", "media stage failed", "lease lost"};
+    return code <= WORK_FAIL_MAX ? names[code] : "bad content";
+}
+
+static void club_calls_write_fail_reason(json_writer_t *writer, const club_calls_state *state, bool has_fd) {
+    const club_calls_pending_report *report = &state->report;
+    const char *reason = has_fd ? club_calls_fail_reason(state->fail_detail.fail_code) : club_calls_report_reason_text(&report->head);
+    if (reason[0] != '\0') club_calls_put_kv(writer, "reason", core_str_from_cstr(reason));
+    if (has_fd && state->fail_detail.fail_code == WORK_FAIL_TEXT_NOT_TYPEABLE) {
+        json_w_key(writer, core_str_from_cstr("untypeable_count"));
+        json_w_u64(writer, state->fail_detail.untypeable_count);
+    }
+}
+
+static void club_calls_write_report_args(json_writer_t *writer, const club_calls_state *state) {
+    const club_calls_pending_report *report = &state->report;
+    bool has_fd = state->has_fail_detail != 0u && state->fail_detail.lease_seq == report->head.lease_seq &&
+                  memcmp(state->fail_detail.job_id, report->head.job_id, WORK_CLUB_ID_BYTES) == 0;
     club_calls_put_kv(writer, "action", core_str_from_cstr("desk_report"));
     club_calls_put_hex(writer, "job_id", report->head.job_id, WORK_CLUB_ID_BYTES);
     club_calls_put_hex(writer, "pub_id", report->head.pub_id, WORK_CLUB_ID_BYTES);
     json_w_key(writer, core_str_from_cstr("lease_seq")); json_w_u64(writer, report->head.lease_seq);
     club_calls_put_kv(writer, "result", core_str_from_cstr(club_calls_result_name(report->head.result)));
-    if (reason[0] != '\0') club_calls_put_kv(writer, "reason", core_str_from_cstr(reason));
+    club_calls_write_fail_reason(writer, state, has_fd);
     json_w_key(writer, core_str_from_cstr("stop_reason")); json_w_u64(writer, report->head.stop_reason);
     json_w_key(writer, core_str_from_cstr("submitted")); json_w_bool(writer, report->head.submitted != 0u);
-    if (report->head.result == WORK_CLUB_RES_LIVE && report->head.url_bytes > 0u && report->head.url_bytes <= WORK_CLUB_URL_MAX) {
+    if (report->head.result == WORK_CLUB_RES_LIVE && report->head.url_bytes > 0u && report->head.url_bytes <= WORK_CLUB_URL_MAX)
         club_calls_put_kv(writer, "url", (core_str_t){report->url, report->head.url_bytes});
-    }
     club_calls_write_evidence(writer, report);
 }
 
@@ -55,7 +72,7 @@ static void club_calls_write_args(json_writer_t *writer, const club_calls_state 
     json_w_key(writer, core_str_from_cstr("arguments"));
     json_w_begin_object(writer);
     if (operation == CLUB_OP_CLAIM) club_calls_put_kv(writer, "action", core_str_from_cstr("desk_claim"));
-    else if (operation == CLUB_OP_REPORT) club_calls_write_report_args(writer, &state->report);
+    else if (operation == CLUB_OP_REPORT) club_calls_write_report_args(writer, state);
     else {
         club_calls_put_kv(writer, "action", core_str_from_cstr("desk_renew"));
         club_calls_put_hex(writer, "job_id", state->active_job.job_id, WORK_CLUB_ID_BYTES);

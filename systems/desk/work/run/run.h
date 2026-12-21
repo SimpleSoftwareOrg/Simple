@@ -73,6 +73,17 @@ typedef struct run_state {
     uint8_t active_playbook_hash[WORK_HASH_BYTES];
     uint8_t active_content_hash[WORK_HASH_BYTES];
     uint8_t last_frame_hash[WORK_HASH_BYTES];
+    uint8_t bound_valid;
+    uint8_t bound_has_text_blob;
+    uint8_t bound_image_count;
+    uint8_t media_dir_len;
+    uint16_t bound_field_count;
+    uint8_t bound_pad[2];
+    uint8_t bound_job_id[WORK_JOB_ID_BYTES];
+    uint8_t bound_text_blob_hash[WORK_HASH_BYTES];
+    uint8_t bound_image_hashes[WORK_CONTENT_IMAGE_HASHES_BYTES];
+    work_content_field bound_fields[WORK_CONTENT_TEXT_FIELDS_MAX];
+    char media_dir[WORK_MEDIA_DIR_MAX];
     run_step steps[RUN_MAX_STEPS];
 } run_state;
 

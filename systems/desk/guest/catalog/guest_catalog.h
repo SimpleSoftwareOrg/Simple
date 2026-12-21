@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/guest/catalog/guest_blob.h"
 #include "systems/desk/guest/catalog/guest_life.h"
 
 enum {
@@ -44,7 +45,7 @@ enum {
 };
 
 enum {
-    GUEST_ENTRIES = 39,
+    GUEST_ENTRIES = 42,
     GUEST_TEXT_MAX = 2048,
     GUEST_BTN_LEFT = 1,
     GUEST_BTN_MIDDLE = 2,

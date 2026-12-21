@@ -6,7 +6,7 @@
 #include "systems/desk/system/tests/desk_sys_kit.h"
 
 enum {
-    DESK_BOUND_STEP_POWER = 2097152
+    DESK_BOUND_STEP_POWER = 4194304
 };
 
 static desk_sys_kit bounds_kit;
@@ -33,7 +33,7 @@ static void t_desk_bounds_fit_step_and_inbox(ctest_t *test) {
     CHECK_EQ_U64(test, evplan_step_bytes(&bounds_kit.plan, 0u), desk_system.step_bytes);
     while (power < largest + EV_STEP_REFUSAL_BYTES) power *= 2u;
     CHECK_EQ_U64(test, power, DESK_BOUND_STEP_POWER);
-    CHECK_EQ_U64(test, desk_system.step_bytes, 2097152);
+    CHECK_EQ_U64(test, desk_system.step_bytes, 4194304);
     largest_input = evplan_largest_input(&bounds_kit.plan, 0u);
     CHECK(test, largest_input <= desk_system.inbox_bytes);
     CHECK_EQ_U64(test, desk_system.inbox_bytes, 131072);

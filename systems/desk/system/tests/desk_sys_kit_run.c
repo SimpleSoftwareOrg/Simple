@@ -5,10 +5,18 @@
 
 static const unsigned char *desk_kit_get_blob(void *context, const unsigned char *hash, uint32_t *bytes) {
     desk_sys_kit *kit = context;
-    if (kit == NULL || kit->blob.present == 0u || hash == NULL || bytes == NULL) return NULL;
-    if (memcmp(kit->blob.hash, hash, 32u) != 0) return NULL;
-    *bytes = kit->blob.bytes;
-    return kit->blob.data;
+    if (kit == NULL || hash == NULL || bytes == NULL) return NULL;
+    if (kit->blob.present != 0u && memcmp(kit->blob.hash, hash, 32u) == 0) {
+        *bytes = kit->blob.bytes;
+        return kit->blob.data;
+    }
+    for (uint32_t idx = 0u; idx < DESK_KIT_BLOB_SLOTS; idx++) {
+        if (kit->extra_blobs[idx].present != 0u && memcmp(kit->extra_blobs[idx].hash, hash, 32u) == 0) {
+            *bytes = kit->extra_blobs[idx].bytes;
+            return kit->extra_blobs[idx].data;
+        }
+    }
+    return NULL;
 }
 
 static uint8_t desk_kit_consume_area(desk_sys_kit *kit, uint32_t start, uint32_t used, uint64_t input_seq) {
@@ -293,14 +301,42 @@ bool desk_sys_kit_guest_clock_tick(desk_sys_kit *kit, uint32_t missed) {
     return desk_sys_kit_step(kit, GUEST_CLOCK_TICK, &event, sizeof event);
 }
 
-static bool desk_kit_answer_blob(desk_sys_kit *kit, outcall_answered *event, const char *body, uint32_t body_len) {
+static bool desk_kit_answer_blob(desk_sys_kit *kit, outcall_answered *event, const void *body, uint32_t body_len) {
+    uint32_t slot = kit->blob_slot_cursor % DESK_KIT_BLOB_SLOTS;
     if (!sha256_of(body, body_len, event->blob_hash)) return false;
     memcpy(kit->blob.hash, event->blob_hash, 32u);
     memcpy(kit->blob.data, body, body_len);
     kit->blob.bytes = body_len;
     kit->blob.present = 1u;
+    memcpy(kit->extra_blobs[slot].hash, event->blob_hash, 32u);
+    memcpy(kit->extra_blobs[slot].data, body, body_len);
+    kit->extra_blobs[slot].bytes = body_len;
+    kit->extra_blobs[slot].present = 1u;
+    kit->blob_slot_cursor = slot + 1u;
     event->in_blob = 1u;
     return desk_sys_kit_step(kit, WORK_OUTCALL_ANSWERED, event, sizeof *event);
+}
+
+bool desk_sys_kit_answer_blob_bytes(desk_sys_kit *kit, uint16_t status, const void *body, uint32_t body_len) {
+    outcall_answered event = {0};
+    if (kit->has_pending_req == 0u || body_len > DESK_KIT_BLOB_MAX) return false;
+    kit->has_pending_req = 0u;
+    event.go_seq = kit->pending_req.go_seq;
+    event.status = status;
+    event.outcome = OUTCALL_OUTCOME_OK;
+    event.exchanged = 1u;
+    if (status != 200u) return desk_sys_kit_step(kit, WORK_OUTCALL_ANSWERED, &event, sizeof event);
+    return desk_kit_answer_blob(kit, &event, body, body_len);
+}
+
+bool desk_sys_kit_answer_stage(desk_sys_kit *kit, uint8_t succeeded, uint8_t image_count, uint8_t reason) {
+    work_media_staged staged = {.lease_seq = kit->pending_stage.lease_seq, .succeeded = succeeded,
+                                .image_count = image_count, .reason = reason};
+    if (kit->has_pending_stage == 0u) return false;
+    kit->has_pending_stage = 0u;
+    memcpy(staged.job_id, kit->pending_stage.job_id, WORK_CONTENT_ID_BYTES);
+    memcpy(staged.pub_id, kit->pending_stage.pub_id, WORK_CONTENT_ID_BYTES);
+    return desk_sys_kit_step(kit, WORK_MEDIA_STAGED, &staged, sizeof staged);
 }
 
 bool desk_sys_kit_answer_club(desk_sys_kit *kit, uint16_t status, const char *body, bool as_blob) {

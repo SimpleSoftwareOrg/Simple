@@ -132,23 +132,33 @@ static void desk_kit_record_req(desk_root_kit *kit, const https_wire *wire) {
     if (rec->auth_len > 0u) memcpy(rec->auth, wire->authorization.ptr, rec->auth_len);
 }
 
+static desk_kit_club_reply desk_kit_pop_reply(desk_root_kit *kit, uint32_t *out_len) {
+    desk_kit_club_reply scripted = {HTTPS_UNREACHABLE, 0u, 0u, 0u, NULL};
+    *out_len = 0u;
+    if (kit->club_reply_count == 0u) return scripted;
+    scripted = kit->club_replies[kit->club_reply_head];
+    *out_len = kit->club_reply_lens[kit->club_reply_head];
+    kit->club_reply_head = (kit->club_reply_head + 1u) % DESK_KIT_CLUB_REQS_MAX;
+    kit->club_reply_count--;
+    return scripted;
+}
+
 https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply) {
     desk_root_kit *kit = context;
-    desk_kit_club_reply scripted = {HTTPS_UNREACHABLE, 0u, 0u, 0u, NULL};
+    uint32_t scripted_len = 0u;
+    desk_kit_club_reply scripted;
     memset(reply, 0, sizeof *reply);
     desk_kit_record_req(kit, call->wire);
     kit->club_req_count++;
-    if (kit->club_reply_count > 0u) {
-        scripted = kit->club_replies[kit->club_reply_head];
-        kit->club_reply_head = (kit->club_reply_head + 1u) % DESK_KIT_CLUB_REQS_MAX;
-        kit->club_reply_count--;
-    }
+    scripted = desk_kit_pop_reply(kit, &scripted_len);
     reply->status = scripted.status;
     reply->exchanged = scripted.exchanged;
-    if (scripted.body != NULL && strlen(scripted.body) <= call->capacity) {
-        size_t blen = strlen(scripted.body);
-        memcpy(call->answer, scripted.body, blen);
-        reply->body_len = blen;
+    if (scripted.body != NULL) {
+        size_t blen = scripted_len > 0u ? scripted_len : strlen(scripted.body);
+        if (blen <= call->capacity) {
+            memcpy(call->answer, scripted.body, blen);
+            reply->body_len = blen;
+        }
     }
     return scripted.outcome;
 }

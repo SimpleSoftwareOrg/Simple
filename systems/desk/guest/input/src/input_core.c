@@ -97,6 +97,39 @@ void input_on_type_wanted(const ev_view *view, const ev_head *head, const guest_
     input_emit_first_type_char(state, tail, tail_bytes, out);
 }
 
+typedef struct input_blob_slice {
+    const uint8_t *blob_hash;
+    uint32_t offset;
+    uint32_t length;
+    uint32_t key_index;
+} input_blob_slice;
+
+static void input_emit_blob_key_step(const input_state *state, const input_blob_slice *slice, ev_out *out) {
+    guest_input_blob_key event = {0};
+    event.request_id = input_effective_next_req(state);
+    memcpy(event.blob_hash, slice->blob_hash, EV_BLOB_HASH_BYTES);
+    event.offset = slice->offset;
+    event.length = slice->length;
+    event.key_index = slice->key_index;
+    event.delay_us = input_delay_in(input_effective_rng(state), INPUT_KEY_DELAY_MIN_US, INPUT_KEY_DELAY_MAX_US);
+    (void)input_emit_blob_key(out, &event);
+}
+
+void input_on_blob_type_wanted(const ev_view *view, const ev_head *head, const guest_input_blob_type_wanted *event,
+                               ev_out *out) {
+    const input_state *state = input_read_state(view);
+    input_problem problem;
+    input_blob_slice slice;
+    if (state == NULL) return;
+    problem = input_blob_type_problem(state, head, event);
+    if (problem.reason != 0) {
+        (void)input_emit_refused(out, problem.reason, problem.detail);
+        return;
+    }
+    slice = (input_blob_slice){event->blob_hash, event->offset, event->length, 0u};
+    input_emit_blob_key_step(state, &slice, out);
+}
+
 void input_on_key_wanted(const ev_view *view, const ev_head *head, const guest_input_key_wanted *event, ev_out *out) {
     const input_state *state = input_read_state(view);
     input_problem problem;
@@ -132,15 +165,17 @@ static void input_continue_click(const input_state *state, ev_out *out) {
     if (state->phase == INPUT_PHASE_RELEASE) input_emit_button_step(state, 0u, out);
 }
 
+static void input_continue_blob_type(const input_state *state, ev_out *out) {
+    if (state->phase == INPUT_PHASE_RUNNING && state->blob_key_index < state->blob_key_total) {
+        input_blob_slice slice = {state->blob_hash, state->blob_offset, state->blob_length, state->blob_key_index};
+        input_emit_blob_key_step(state, &slice, out);
+    }
+}
+
 static void input_continue_active(const input_state *state, ev_out *out) {
-    if (state->active_kind == INPUT_ACTIVE_MOVE) {
-        input_continue_move(state, out);
-        return;
-    }
-    if (state->active_kind == INPUT_ACTIVE_CLICK) {
-        input_continue_click(state, out);
-        return;
-    }
+    if (state->active_kind == INPUT_ACTIVE_MOVE) { input_continue_move(state, out); return; }
+    if (state->active_kind == INPUT_ACTIVE_CLICK) { input_continue_click(state, out); return; }
+    if (state->active_kind == INPUT_ACTIVE_BLOB_TYPE) { input_continue_blob_type(state, out); return; }
     if (state->phase == INPUT_PHASE_RUNNING && state->queue_pos < state->queue_len &&
         state->queue_len <= INPUT_QUEUE_MAX) {
         input_emit_key_step(state, &state->queue[state->queue_pos], out);
@@ -205,6 +240,11 @@ static void input_clear_active(input_state *state) {
     state->text_char_len = 0;
     state->text_bytes = 0;
     state->text_pos = 0;
+    state->blob_offset = 0;
+    state->blob_length = 0;
+    state->blob_key_total = 0;
+    state->blob_key_index = 0;
+    memset(state->blob_hash, 0, sizeof state->blob_hash);
 }
 
 void input_state_on_move_wanted(input_state *state, const ev_head *head, const guest_input_move_wanted *event) {
@@ -238,6 +278,20 @@ void input_state_on_type_wanted(input_state *state, const ev_head *head, const g
     state->active_kind = INPUT_ACTIVE_TYPE;
     state->phase = INPUT_PHASE_RUNNING;
     input_load_type_char(state);
+}
+
+void input_state_on_blob_type_wanted(input_state *state, const ev_head *head,
+                                     const guest_input_blob_type_wanted *event) {
+    if (input_blob_type_problem(state, head, event).reason != 0) return;
+    input_apply_day(state, head->time_us);
+    if (state->actions_in_run < UINT32_MAX) state->actions_in_run += 1u;
+    memcpy(state->blob_hash, event->blob_hash, EV_BLOB_HASH_BYTES);
+    state->blob_offset = event->offset;
+    state->blob_length = event->length;
+    state->blob_key_total = event->key_events;
+    state->blob_key_index = 0u;
+    state->active_kind = INPUT_ACTIVE_BLOB_TYPE;
+    state->phase = INPUT_PHASE_RUNNING;
 }
 
 void input_state_on_key_wanted(input_state *state, const ev_head *head, const guest_input_key_wanted *event) {
@@ -298,6 +352,14 @@ void input_state_on_key(input_state *state, const ev_head *head, const guest_inp
         return;
     }
     state->phase = INPUT_PHASE_WAIT_DONE;
+}
+
+void input_state_on_blob_key(input_state *state, const ev_head *head, const guest_input_blob_key *event) {
+    (void)head;
+    input_step_request(state, event->request_id);
+    if (state->active_kind != INPUT_ACTIVE_BLOB_TYPE || state->phase != INPUT_PHASE_RUNNING) return;
+    if (state->blob_key_index < state->blob_key_total) state->blob_key_index += 1u;
+    if (state->blob_key_index >= state->blob_key_total) state->phase = INPUT_PHASE_WAIT_DONE;
 }
 
 void input_state_on_sent(input_state *state, const ev_head *head, const guest_input_sent *event) {

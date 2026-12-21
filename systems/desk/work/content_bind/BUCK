@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "content_bind",
+    srcs = [
+        "src/cbind_fold.c",
+        "src/cbind_keys.c",
+        "src/cbind_on.c",
+        "src/cbind_parse.c",
+        "src/content_bind_glue.c",
+    ],
+    headers = [
+        "content_bind.h",
+        "src/cbind_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "content_bind_test",
+    srcs = ["tests/content_bind_test.c"],
+    deps = [
+        ":content_bind",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "content_bind_fuzz",
+    srcs = ["tests/content_bind_fuzz.c"],
+    deps = [
+        ":content_bind",
+    ],
+)

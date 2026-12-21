@@ -41,17 +41,11 @@ typedef struct club_calls_config {
 } club_calls_config;
 
 typedef struct club_calls_job {
-    uint8_t job_id[WORK_CLUB_ID_BYTES];
-    uint8_t pub_id[WORK_CLUB_ID_BYTES];
-    uint8_t playbook_hash[WORK_CLUB_HASH_BYTES];
-    uint8_t content_hash[WORK_CLUB_HASH_BYTES];
-    uint8_t text_hash[WORK_CLUB_HASH_BYTES];
-    uint64_t lease_seq;
-    int64_t lease_end_utc;
-    uint32_t text_bytes;
-    uint16_t site_id;
-    uint8_t flags;
-    uint8_t image_count;
+    uint8_t job_id[WORK_CLUB_ID_BYTES], pub_id[WORK_CLUB_ID_BYTES];
+    uint8_t playbook_hash[WORK_CLUB_HASH_BYTES], content_hash[WORK_CLUB_HASH_BYTES];
+    uint8_t text_hash[WORK_CLUB_HASH_BYTES], text_blob_hash[WORK_CLUB_HASH_BYTES];
+    uint64_t lease_seq; int64_t lease_end_utc; uint32_t text_bytes; uint16_t site_id;
+    uint8_t flags, image_count, has_text_blob;
     work_club_image_ref images[WORK_CLUB_IMAGES_MAX];
 } club_calls_job;
 
@@ -101,7 +95,8 @@ typedef struct club_calls_state {
     uint16_t work_start_min, work_end_min, active_op, url_len;
     uint8_t phase, console_locked, hours_enabled, run_active, staged_valid, call_in_flight;
     uint8_t submitted, readback_live, lease_lost, evidence_count, retry_fresh, claim_fresh;
-    uint8_t renew_fresh, has_report, has_active_job, monitor_down;
+    uint8_t renew_fresh, has_report, has_active_job, monitor_down, has_fail_detail;
+    work_club_fail_detail fail_detail;
     uint8_t evidence[WORK_CLUB_EVIDENCE_MAX][WORK_CLUB_HASH_BYTES];
     char readback_url[WORK_CLUB_URL_MAX];
 } club_calls_state;

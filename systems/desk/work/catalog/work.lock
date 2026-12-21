@@ -207,4 +207,38 @@ range field outcome 1 6
 61 work.guest_monitor_down 9e8ba9a78f105dc1e88828930af7d4c6df4423f082e075722a4620b53b70b881
 62 work.guest_vm_event d544d3ae6de41d96c86e3faafee708a19aeba6c21b5467a6af904e002c43607b
 63 work.verify_timeout_set 986af39417fd1778299b2de81e84c5df02dc1f645b07fa4bd81398df3d9f26e1
-head 64 669c1489c67813f7c72a4f4df80f98f90997b306246a68f27b4c97bf183684f3
+64 work.club_job_content 891d4b1a2e2275ec1f8396ad311848706a0f55ee4aaea5e22f35b073d6233f60
+range field lease_seq 1 9223372036854775807
+range field text_bytes 0 8192
+range field site_id 1 65535
+range field flags 0 3
+range field has_text_blob 0 1
+range field image_count 0 4
+range field committed 0 1
+range record byte_len 1 16777216
+65 work.club_fail_detail 6a8201cfc9b360230fbc3d2a845a7fbd22f31417269f05aa3dfbb160a8ae1411
+range field lease_seq 1 9223372036854775807
+range field fail_code 1 9
+range field blob_slot 0 4
+66 work.content_failed cc0f40f58d62a2a52a04677105cd559d0a6ba43244caeb73574c1ef02ae50511
+range field lease_seq 1 9223372036854775807
+range field fail_code 1 9
+range field blob_slot 0 4
+67 work.content_bound 84c4db26aab2a0c5d469bdaea0734cb5bd4dd4c52fab1a7e28e5d51214b1f7bf
+range field field_count 0 9
+range field has_text_blob 0 1
+range field image_count 0 4
+range record field_code 1 9
+68 work.media_stage_wanted 9746bf384ad26f5d9706d7db2632ad95b0b992417c68fcce0939f166f05087fd
+range field lease_seq 1 9223372036854775807
+range field image_count 1 4
+range record byte_len 1 16777216
+69 work.media_staged 631e754043decec2664a160c7c6902835401a93d9e68dd66946f84523efc8c93
+range field lease_seq 1 9223372036854775807
+range field succeeded 0 1
+range field image_count 0 4
+range field reason 0 5
+70 work.media_dir_set f4736b4e32e1a6660c2099f0d68dd5f8264b8f16c0a78f2c8bec3a49bee9c176
+range field path_bytes 1 128
+71 work.guest_blob_type_wanted 95e7160511c0c68491ca220a3fca1a0eeb3b1569059067b5dace8627b8c557db
+head 72 921c5274009f93c29383301099b8b255ec15b59c607ea7517ef9680377a38842

@@ -24,7 +24,8 @@ enum {
     INPUT_ACTIVE_CLICK = 1,
     INPUT_ACTIVE_TYPE = 2,
     INPUT_ACTIVE_KEY = 3,
-    INPUT_ACTIVE_MOVE = 4
+    INPUT_ACTIVE_MOVE = 4,
+    INPUT_ACTIVE_BLOB_TYPE = 5
 };
 
 enum {
@@ -81,6 +82,10 @@ typedef struct input_state {
     uint32_t text_char_len;
     uint32_t text_bytes;
     uint32_t text_pos;
+    uint32_t blob_offset;
+    uint32_t blob_length;
+    uint32_t blob_key_total;
+    uint32_t blob_key_index;
     uint16_t current_site_id;
     uint8_t caps_set;
     uint8_t has_day;
@@ -88,6 +93,7 @@ typedef struct input_state {
     uint8_t active_kind;
     uint8_t phase;
     uint8_t reserved;
+    uint8_t blob_hash[EV_BLOB_HASH_BYTES];
     input_click_plan click;
     input_key_step queue[INPUT_QUEUE_MAX];
     input_site_count sites[INPUT_SITES_MAX];

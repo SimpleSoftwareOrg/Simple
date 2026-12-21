@@ -24,6 +24,8 @@ enum {
     DESK_FLAG_SPOOL = 1u << 17,
     DESK_FLAG_OWNER_UID = 1u << 18,
     DESK_FLAG_MAX_AGE = 1u << 19,
+    DESK_FLAG_MEDIA = 1u << 20,
+    DESK_FLAG_GUEST_MEDIA = 1u << 21,
     DESK_FLAGS_REQUIRED = 0xFFu
 };
 
@@ -39,6 +41,7 @@ void desk_root_defaults(desk_root_settings *settings) {
     memset(settings, 0, sizeof *settings);
     settings->mode = DESK_CTL_MODE_SERVE;
     settings->club_path = core_str_from_cstr("/mcp");
+    settings->guest_media_dir = core_str_from_cstr("/media");
     settings->club_secret_name = core_str_from_cstr("DESK_CLUB_TOKEN");
     settings->verifier_secret_name = core_str_from_cstr("DESK_VERIFIER_KEY");
     settings->display_width = DESK_APP_DEFAULT_WIDTH;
@@ -89,24 +92,30 @@ static bool desk_root_parse_u32(core_str_t text, uint32_t *out_val) {
     return desk_ctl_parse_u32_span((desk_ctl_span){text.ptr, text.len}, out_val);
 }
 
+static bool desk_root_apply_dir_flag(desk_root_settings *settings, const char *flag,
+                                     core_str_t val, core_buf_t *why) {
+    static const char *const names[5] = {"--data", "--blobs", "--shots", "--media-dir", "--guest-media-dir"};
+    static const uint32_t bits[5] = {DESK_FLAG_DATA, DESK_FLAG_BLOBS, DESK_FLAG_SHOTS,
+                                     DESK_FLAG_MEDIA, DESK_FLAG_GUEST_MEDIA};
+    core_str_t *targets[5] = {&settings->data_dir, &settings->blobs_dir, &settings->shots_dir,
+                              &settings->media_dir, &settings->guest_media_dir};
+    for (size_t idx = 0u; idx < 5u; idx++) {
+        if (desk_root_flag_eq(flag, names[idx])) {
+            return desk_root_set_str(settings, bits[idx], targets[idx], val) ||
+                   desk_root_fail(why, "duplicate option");
+        }
+    }
+    return false;
+}
+
 static bool desk_root_apply_path(desk_root_settings *settings, const char *flag,
                                  core_str_t val, core_buf_t *why) {
-    if (desk_root_flag_eq(flag, "--data")) {
-        return desk_root_set_str(settings, DESK_FLAG_DATA, &settings->data_dir, val) ||
-               desk_root_fail(why, "duplicate option");
+    if (desk_root_flag_eq(flag, "--credentials")) {
+        return desk_root_set_once(settings, DESK_FLAG_CREDS, why) &&
+               (desk_root_split_file(val, settings->creds_dir_buf, &settings->creds_dir, &settings->creds_file) ||
+                desk_root_fail(why, "invalid credentials path"));
     }
-    if (desk_root_flag_eq(flag, "--blobs")) {
-        return desk_root_set_str(settings, DESK_FLAG_BLOBS, &settings->blobs_dir, val) ||
-               desk_root_fail(why, "duplicate option");
-    }
-    if (desk_root_flag_eq(flag, "--shots")) {
-        return desk_root_set_str(settings, DESK_FLAG_SHOTS, &settings->shots_dir, val) ||
-               desk_root_fail(why, "duplicate option");
-    }
-    return desk_root_flag_eq(flag, "--credentials") &&
-           desk_root_set_once(settings, DESK_FLAG_CREDS, why) &&
-           (desk_root_split_file(val, settings->creds_dir_buf, &settings->creds_dir, &settings->creds_file) ||
-            desk_root_fail(why, "invalid credentials path"));
+    return desk_root_apply_dir_flag(settings, flag, val, why);
 }
 
 static bool desk_root_apply_ctl_path(desk_root_settings *settings, const char *flag,
@@ -195,12 +204,13 @@ static bool desk_root_flag_in(const char *flag, const char *const *names, size_t
 
 static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag,
                                  const char *value, core_buf_t *why) {
-    static const char *const path_flags[4] = {"--data", "--blobs", "--shots", "--credentials"};
+    static const char *const path_flags[6] = {"--data", "--blobs", "--shots", "--media-dir",
+                                              "--guest-media-dir", "--credentials"};
     static const char *const ctl_flags[3] = {"--settings", "--status", "--spool"};
     static const char *const end_flags[4] = {"--socket", "--lock", "--club-host", "--club-path"};
     static const char *const name_flags[2] = {"--club-secret", "--verifier-secret"};
     core_str_t val = core_str_from_cstr(value);
-    if (desk_root_flag_in(flag, path_flags, 4u)) return desk_root_apply_path(settings, flag, val, why);
+    if (desk_root_flag_in(flag, path_flags, 6u)) return desk_root_apply_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, ctl_flags, 3u)) return desk_root_apply_ctl_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, end_flags, 4u)) return desk_root_apply_endpoint(settings, flag, val, why);
     if (desk_root_flag_in(flag, name_flags, 2u)) return desk_root_apply_names(settings, flag, val, why);
@@ -224,21 +234,25 @@ static bool desk_root_shots_ok(core_str_t path) {
     return true;
 }
 
+static bool desk_root_opt_file_ok(core_str_t dir, core_str_t file) {
+    return desk_root_path_clean(dir, DESK_ROOT_PATH_MAX) && desk_ctl_kfs_name_ok(file);
+}
+
+static bool desk_root_validate_dir_opt(core_str_t path, core_buf_t *why, const char *msg) {
+    return path.len == 0u || desk_root_path_clean(path, DESK_ROOT_PATH_MAX) || desk_root_fail(why, msg);
+}
+
 static bool desk_root_validate_ctl_paths(const desk_root_settings *settings, core_buf_t *why) {
-    if (settings->settings_full.len > 0u &&
-        (!desk_root_path_clean(settings->settings_dir, DESK_ROOT_PATH_MAX) ||
-         !desk_ctl_kfs_name_ok(settings->settings_file))) {
+    if (settings->settings_full.len > 0u && !desk_root_opt_file_ok(settings->settings_dir, settings->settings_file)) {
         return desk_root_fail(why, "bad settings path");
     }
-    if (settings->status_file.len > 0u &&
-        (!desk_root_path_clean(settings->status_dir, DESK_ROOT_PATH_MAX) ||
-         !desk_ctl_kfs_name_ok(settings->status_file))) {
+    if (settings->status_file.len > 0u && !desk_root_opt_file_ok(settings->status_dir, settings->status_file)) {
         return desk_root_fail(why, "bad status path");
     }
-    if (settings->spool_dir.len > 0u && !desk_root_path_clean(settings->spool_dir, DESK_ROOT_PATH_MAX)) {
-        return desk_root_fail(why, "bad spool dir");
-    }
-    return true;
+    if (!desk_root_validate_dir_opt(settings->spool_dir, why, "bad spool dir")) return false;
+    if (!desk_root_validate_dir_opt(settings->media_dir, why, "bad media dir")) return false;
+    return settings->guest_media_dir.len == 0u || cbind_media_dir_ok(settings->guest_media_dir) ||
+           desk_root_fail(why, "bad guest media dir");
 }
 
 static bool desk_root_validate_paths(const desk_root_settings *settings, core_buf_t *why) {

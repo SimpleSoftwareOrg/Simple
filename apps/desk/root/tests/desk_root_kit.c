@@ -18,6 +18,7 @@ static simfs_t *desk_kit_place_fs(desk_root_kit *kit, uint8_t place) {
     if (place == DESK_ROOT_PLACE_SETTINGS) return &kit->settings_fs;
     if (place == DESK_ROOT_PLACE_STATUS) return &kit->status_fs;
     if (place == DESK_ROOT_PLACE_SPOOL) return &kit->spool_fs;
+    if (place == DESK_ROOT_PLACE_MEDIA) return &kit->media_fs;
     return NULL;
 }
 
@@ -108,6 +109,7 @@ static void desk_kit_init_settings(desk_root_kit *kit) {
     kit->settings.data_dir = core_str_from_cstr("data");
     kit->settings.blobs_dir = core_str_from_cstr("blobs");
     kit->settings.shots_dir = core_str_from_cstr("/var/shots");
+    kit->settings.media_dir = core_str_from_cstr("media");
     kit->settings.creds_dir = core_str_from_cstr("creds");
     kit->settings.creds_file = core_str_from_cstr("desk.creds");
     kit->settings.socket_path = core_str_from_cstr("qmp.sock");
@@ -145,6 +147,7 @@ static void desk_kit_reset_fs(desk_root_kit *kit) {
     (void)simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES);
     (void)simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES);
     (void)simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES);
+    (void)simfs_init(&kit->media_fs, kit->media_mem, sizeof kit->media_mem, 16u, DESK_KIT_MEDIA_BYTES);
 }
 
 void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
@@ -195,12 +198,17 @@ void desk_kit_bring_qmp_up(desk_root_kit *kit) {
     (void)desk_app_turn(&kit->app);
 }
 
-void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply) {
+void desk_kit_queue_club_bytes(desk_root_kit *kit, const desk_kit_club_reply *reply, uint32_t body_len) {
     uint32_t slot;
     if (kit->club_reply_count >= DESK_KIT_CLUB_REQS_MAX) return;
     slot = (kit->club_reply_head + kit->club_reply_count) % DESK_KIT_CLUB_REQS_MAX;
     kit->club_replies[slot] = *reply;
+    kit->club_reply_lens[slot] = body_len;
     kit->club_reply_count++;
+}
+
+void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply) {
+    desk_kit_queue_club_bytes(kit, reply, 0u);
 }
 
 void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed) {
@@ -344,23 +352,30 @@ bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms) {
     return true;
 }
 
-bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle) {
+bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen) {
     const unsigned char *bytes = hay;
-    size_t nlen = strlen(needle);
-    if (nlen == 0u || hay_len < nlen) return false;
+    if (needle == NULL || nlen == 0u || hay_len < nlen) return false;
     for (size_t pos = 0u; pos + nlen <= hay_len; pos++) {
         if (memcmp(bytes + pos, needle, nlen) == 0) return true;
     }
     return false;
 }
 
-bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle) {
+bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle) {
+    return needle != NULL && desk_kit_has_raw(hay, hay_len, needle, strlen(needle));
+}
+
+bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen) {
     size_t got = 0u;
     simfs_read read = {kit->scan_buf, sizeof kit->scan_buf, &got};
     if (simfs_read_all(&kit->data_fs, core_str_from_cstr("events.raw"), &read) != PORTS_KFS_OK) {
         return true;
     }
-    return desk_kit_has_bytes(kit->scan_buf, got, needle);
+    return desk_kit_has_raw(kit->scan_buf, got, needle, nlen);
+}
+
+bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle) {
+    return needle != NULL && desk_kit_scan_events_raw(kit, needle, strlen(needle));
 }
 
 bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle) {
@@ -391,6 +406,26 @@ uint32_t desk_kit_count_blobs(desk_root_kit *kit) {
     return count;
 }
 
+uint32_t desk_kit_count_media(desk_root_kit *kit) {
+    ports_kfs_t media = simfs_port(&kit->media_fs);
+    uint32_t count = 0u;
+    bool more = false;
+    if (media.ops->list(media.ctx, core_str_from_cstr(""), desk_kit_blob_entries, 64u, &count, &more) != PORTS_KFS_OK) {
+        return 0u;
+    }
+    return count;
+}
+
+static unsigned char desk_kit_media_buf[1024];
+
+bool desk_kit_has_media_file(desk_root_kit *kit, const char *name, const void *expected, size_t len) {
+    size_t got = 0u;
+    simfs_read read = {desk_kit_media_buf, sizeof desk_kit_media_buf, &got};
+    if (len > sizeof desk_kit_media_buf) return false;
+    if (simfs_read_all(&kit->media_fs, core_str_from_cstr(name), &read) != PORTS_KFS_OK) return false;
+    return got == len && memcmp(desk_kit_media_buf, expected, len) == 0;
+}
+
 static bool desk_kit_sel_eq(desk_root_kit *kit, const char *name, uint16_t live_sel) {
     uint32_t live_bytes = 0u;
     uint32_t rep_bytes = 0u;
@@ -406,6 +441,7 @@ static bool desk_kit_sels_match(desk_root_kit *kit) {
            desk_kit_sel_eq(kit, "work.evidence", kit->app.sel_evidence) &&
            desk_kit_sel_eq(kit, "work.site_rest", kit->app.sel_site_rest) &&
            desk_kit_sel_eq(kit, "work.club_calls", kit->app.sel_club_calls) &&
+           desk_kit_sel_eq(kit, "work.content_bind", kit->app.sel_content_bind) &&
            desk_kit_sel_eq(kit, "guest.screen", kit->app.sel_screen) &&
            desk_kit_sel_eq(kit, "guest.guest_gate", kit->app.sel_gate) &&
            desk_kit_sel_eq(kit, "guest.console_lock", kit->app.sel_console);

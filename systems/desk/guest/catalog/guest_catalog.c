@@ -42,6 +42,9 @@ static const ev_entry *const guest_entries[] = {
     &guest_vm_event_entry,
     &clock_tick_entry,
     &clock_wake_entry,
+    &guest_input_blob_type_wanted_entry,
+    &guest_input_blob_key_entry,
+    &guest_driver_blob_key_entry,
 };
 
 static const ev_catalog *const guest_libraries[] = {

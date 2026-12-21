@@ -2,10 +2,8 @@
 
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
-void club_calls_state_on_config_set(club_calls_state *state, const ev_head *head, const work_club_config_set *event,
-                                    ev_bytes tail) {
-    club_calls_config_text parts;
-    club_calls_config *cfg = &state->config;
+void club_calls_state_on_config_set(club_calls_state *state, const ev_head *head, const work_club_config_set *event, ev_bytes tail) {
+    club_calls_config_text parts; club_calls_config *cfg = &state->config;
     (void)head;
     if (!club_calls_config_valid(event, tail, &parts)) return;
     memset(cfg, 0, sizeof *cfg);
@@ -17,12 +15,9 @@ void club_calls_state_on_config_set(club_calls_state *state, const ev_head *head
     if (parts.secret_name.len > 0u) memcpy(cfg->secret_name, parts.secret_name.ptr, parts.secret_name.len);
     cfg->configured = 1u;
 }
-
 void club_calls_state_on_hours_set(club_calls_state *state, const ev_head *head, const work_site_hours_set *event) {
-    (void)head;
-    if (event->enabled > 1u || event->start_min_utc > WORK_UTC_MIN_MAX || event->end_min_utc > WORK_UTC_MIN_MAX) return;
-    state->work_start_min = event->start_min_utc; state->work_end_min = event->end_min_utc; state->hours_enabled = event->enabled;
-}
+    (void)head; if (event->enabled > 1u || event->start_min_utc > WORK_UTC_MIN_MAX || event->end_min_utc > WORK_UTC_MIN_MAX) return;
+    state->work_start_min = event->start_min_utc; state->work_end_min = event->end_min_utc; state->hours_enabled = event->enabled; }
 void club_calls_state_on_locked(club_calls_state *state, const ev_head *head, const work_guest_console_locked *event) {
     (void)head; (void)event; state->console_locked = 1u; }
 void club_calls_state_on_unlocked(club_calls_state *state, const ev_head *head, const guest_console_unlocked *event) {
@@ -123,6 +118,40 @@ void club_calls_state_on_job_claimed(club_calls_state *state, const ev_head *hea
         memcpy(&job->images[idx], tail.bytes + idx * WORK_CLUB_IMAGE_REF_BYTES, WORK_CLUB_IMAGE_REF_BYTES);
     state->staged_valid = 1u;
 }
+static bool club_calls_job_content_valid(const work_club_job_content *event, ev_bytes tail) {
+    if (event->lease_seq == 0u || event->lease_seq > (uint64_t)INT64_MAX) return false;
+    if (event->has_text_blob > 1u || event->committed > 1u) return false;
+    return event->image_count <= WORK_CLUB_IMAGES_MAX &&
+           tail.len == (uint32_t)event->image_count * WORK_CLUB_IMAGE_REF_BYTES;
+}
+static void club_calls_promote_content(club_calls_state *state, const work_club_job_content *event) {
+    if (state->staged_valid != 0u && state->staged_job.lease_seq == event->lease_seq &&
+        memcmp(state->staged_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) state->active_job = state->staged_job;
+    else {
+        memset(&state->active_job, 0, sizeof state->active_job);
+        memcpy(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES);
+        memcpy(state->active_job.pub_id, event->pub_id, WORK_CLUB_ID_BYTES);
+        state->active_job.lease_seq = event->lease_seq; state->active_job.site_id = event->site_id;
+    }
+    state->active_lease_seq = event->lease_seq; state->has_active_job = 1u; state->staged_valid = 0u; state->lease_lost = 0u;
+    state->phase = CLUB_PHASE_STARTING; state->counters.claims_job = club_calls_inc_u32(state->counters.claims_job);
+}
+void club_calls_state_on_job_content(club_calls_state *state, const ev_head *head, const work_club_job_content *event, ev_bytes tail) {
+    (void)head;
+    if (!club_calls_job_content_valid(event, tail)) return;
+    if (event->committed != 0u) { club_calls_promote_content(state, event); return; }
+    if (state->staged_valid != 0u && state->staged_job.lease_seq == event->lease_seq &&
+        memcmp(state->staged_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) {
+        memcpy(state->staged_job.text_blob_hash, event->text_blob_hash, WORK_CLUB_HASH_BYTES);
+        state->staged_job.has_text_blob = event->has_text_blob;
+    }
+}
+void club_calls_state_on_fail_detail(club_calls_state *state, const ev_head *head, const work_club_fail_detail *event) {
+    (void)head;
+    if (event->lease_seq == 0u || event->lease_seq > (uint64_t)INT64_MAX || event->fail_code < 1u || event->fail_code > WORK_FAIL_MAX) return;
+    if (event->blob_slot > WORK_CONTENT_IMAGES_MAX) return;
+    state->fail_detail = *event; state->has_fail_detail = 1u;
+}
 static uint32_t *club_calls_claim_counter(club_calls_counters *counters, uint8_t outcome) {
     if (outcome == WORK_CLUB_CLAIM_EMPTY) return &counters->claims_empty;
     if (outcome == WORK_CLUB_CLAIM_BAD_JOB) return &counters->bad_jobs;
@@ -175,6 +204,7 @@ void club_calls_state_on_report_done(club_calls_state *state, const ev_head *hea
         state->counters.refused_count = club_calls_inc_u32(state->counters.refused_count);
     }
     memset(&state->report, 0, sizeof state->report); memset(&state->active_job, 0, sizeof state->active_job);
+    memset(&state->fail_detail, 0, sizeof state->fail_detail); state->has_fail_detail = 0u;
     state->has_report = 0u; state->has_active_job = 0u; state->active_lease_seq = 0u; state->report_attempts = 0u;
     state->retry_wait_s = 0u; state->lease_lost = 0u; state->claim_wait_s = 0u; state->claim_fresh = 1u;
     state->phase = state->run_active != 0u ? CLUB_PHASE_RUNNING : CLUB_PHASE_IDLE;
@@ -191,6 +221,7 @@ void club_calls_state_on_run_wanted(club_calls_state *state, const ev_head *head
 void club_calls_state_on_run_started(club_calls_state *state, const ev_head *head, const work_run_started *event) {
     (void)head;
     state->run_active = 1u; state->active_run_id = event->run_id; state->submitted = 0u;
+    memset(&state->fail_detail, 0, sizeof state->fail_detail); state->has_fail_detail = 0u;
     state->readback_live = 0u; state->evidence_count = 0u; state->url_len = 0u;
     for (uint32_t idx = 0u; idx < WORK_CLUB_EVIDENCE_MAX; idx++) memset(state->evidence[idx], 0, sizeof state->evidence[idx]);
     memset(state->readback_url, 0, sizeof state->readback_url);

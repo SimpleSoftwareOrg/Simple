@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 64);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 72);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -197,7 +197,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 64);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 72);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -400,6 +400,34 @@ static void t_work_life_and_timeout_entries_and_limits(ctest_t *test) {
     CHECK_EQ_I64(test, work_catalog.entries[63]->border, EV_EXTERNAL);
 }
 
+static void t_work_content_entries_pin_kinds_and_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_CLUB_JOB_CONTENT, 8256);
+    CHECK_EQ_U64(test, WORK_CLUB_FAIL_DETAIL, 8257);
+    CHECK_EQ_U64(test, WORK_CONTENT_FAILED, 8258);
+    CHECK_EQ_U64(test, WORK_CONTENT_BOUND, 8259);
+    CHECK_EQ_U64(test, WORK_MEDIA_STAGE_WANTED, 8260);
+    CHECK_EQ_U64(test, WORK_MEDIA_STAGED, 8261);
+    CHECK_EQ_U64(test, WORK_MEDIA_DIR_SET, 8262);
+    CHECK_EQ_U64(test, WORK_GUEST_BLOB_TYPE_WANTED, 8263);
+    CHECK_EQ_U64(test, sizeof(work_club_job_content), 152);
+    CHECK_EQ_U64(test, sizeof(work_club_fail_detail), 40);
+    CHECK_EQ_U64(test, sizeof(work_content_failed), 48);
+    CHECK_EQ_U64(test, sizeof(work_content_field), 56);
+    CHECK_EQ_U64(test, sizeof(work_content_bound), 240);
+    CHECK_EQ_U64(test, sizeof(work_media_stage_wanted), 48);
+    CHECK_EQ_U64(test, sizeof(work_media_staged), 48);
+    CHECK_EQ_U64(test, sizeof(work_media_dir_set), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_blob_type_wanted), 48);
+    CHECK_EQ_I64(test, work_catalog.entries[64]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[65]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[66]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[67]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[68]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[69]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[70]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[71]->border, EV_EXTERNAL);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -419,4 +447,5 @@ CTEST_SUITE("work_catalog",
             {"work_club_entries_pin_kinds_and_sizes", t_work_club_entries_pin_kinds_and_sizes},
             {"work_club_entries_pin_limits_and_borders", t_work_club_entries_pin_limits_and_borders},
             {"work_move_wanted_entry_and_layout", t_work_move_wanted_entry_and_layout},
-            {"work_life_and_timeout_entries_and_limits", t_work_life_and_timeout_entries_and_limits})
+            {"work_life_and_timeout_entries_and_limits", t_work_life_and_timeout_entries_and_limits},
+            {"work_content_entries_pin_kinds_and_sizes", t_work_content_entries_pin_kinds_and_sizes})
