@@ -280,9 +280,13 @@ static void club_inbox_test_check_routes(ctest_t *test) {
 }
 
 static void club_inbox_test_check_bindings(ctest_t *test) {
+    uint16_t hooks = 0;
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
-        if (club_bindings[index].system == CLUB_INBOX) CHECK(test, club_bindings[index].kind != SOURCES_HOOKS_RECEIVED);
+        if (club_bindings[index].system != CLUB_INBOX || club_bindings[index].kind != SOURCES_HOOKS_RECEIVED) continue;
+        CHECK_EQ_U64(test, club_bindings[index].driver, ROOT_DRIVER_HOOKS);
+        hooks++;
     }
+    CHECK_EQ_U64(test, hooks, 1u);
 }
 
 static void club_inbox_test_check_outlets(ctest_t *test) {
@@ -291,7 +295,7 @@ static void club_inbox_test_check_outlets(ctest_t *test) {
     }
 }
 
-static void club_inbox_test_hooks_unreachable(ctest_t *test) {
+static void club_inbox_test_hooks_bound(ctest_t *test) {
     club_inbox_test_check_routes(test);
     club_inbox_test_check_bindings(test);
     club_inbox_test_check_outlets(test);
@@ -316,7 +320,7 @@ static void club_inbox_test_t_flow(ctest_t *test) {
     club_inbox_test_approve_and_send(test);
     club_inbox_test_check_sent_state(test);
     club_inbox_test_audit(test);
-    club_inbox_test_hooks_unreachable(test);
+    club_inbox_test_hooks_bound(test);
     CHECK(test, club_sim_stopped());
     CHECK(test, club_inbox_test_log_lacks(club_inbox_test_inbound));
     CHECK(test, club_inbox_test_log_lacks(club_inbox_test_chat_digits));

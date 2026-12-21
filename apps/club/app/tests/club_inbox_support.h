@@ -36,7 +36,7 @@ enum {
     CLUB_INBOX_TEST_WAIT_MS = 5000,
     CLUB_INBOX_TEST_SETTLE_MS = 2000,
     CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 11,
-    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 27,
+    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 28,
     CLUB_INBOX_TEST_INBOX_ACTIONS = 25
 };
 
@@ -105,6 +105,10 @@ extern const char club_inbox_test_poll_answer[];
 extern const char club_inbox_test_send_answer[];
 extern const char club_inbox_test_missing_thread[];
 extern const char club_inbox_test_nonce[];
+extern const char club_inbox_test_page_secret[];
+extern const char club_inbox_test_page_token[];
+extern const char club_inbox_test_instagram_secret[];
+extern const char club_inbox_test_instagram_token[];
 
 extern club_inbox_test_capture club_inbox_test_net;
 extern club_inbox_test_snap club_inbox_test_snap_seven;
@@ -122,6 +126,8 @@ extern char club_inbox_test_chat_hash[65];
 bool club_inbox_test_hash_text(const char *text, char *dest);
 bool club_inbox_test_start_with(const root_config *root);
 bool club_inbox_test_start(void);
+bool club_inbox_test_start_hooks(void);
+bool club_inbox_test_restart_hooks(void);
 bool club_inbox_test_run_for(uint64_t millis);
 bool club_inbox_test_ok(const char *token_name, const char *tool, const char *arguments);
 bool club_inbox_test_refused(const char *token_name, const char *tool, const char *arguments);

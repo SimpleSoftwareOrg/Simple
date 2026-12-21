@@ -11,10 +11,14 @@ configuration), `status` (the commands `status` and `states` and the dispatch
 (the test kit).
 
 ```
-clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]
+clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O] [--hooks-port P]
 clubd status --dir D
 clubd states --dir D
 ```
+
+`--hooks-port P` binds the public webhook listener (`ROOT_DRIVER_HOOKS`) of the inbox on loopback, serving
+`/hooks/page` and `/hooks/instagram`. It reads `PAGE_SECRET`, `PAGE_TOKEN`, `INSTAGRAM_SECRET` and `INSTAGRAM_TOKEN`
+from the credentials file. Without the flag no listener opens and the start lines are unchanged.
 
 ## The `/media` page
 
