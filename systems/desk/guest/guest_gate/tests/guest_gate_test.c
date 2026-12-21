@@ -38,6 +38,8 @@ static const ev_kind_ref gate_test_inputs[] = {
     {GUEST_INPUT_KEY, &guest_input_key_entry},
     {GUEST_CONSOLE_LOCKED, &guest_console_locked_entry},
     {GUEST_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {GUEST_INPUT_FAILED, &guest_input_failed_entry},
+    {GUEST_INPUT_RUN_STARTED, &guest_input_run_started_entry},
 };
 
 static bool gate_test_open(void) {
@@ -106,6 +108,56 @@ static void t_guest_gate_forwards_after_unlock_and_relocks(ctest_t *test) {
     CHECK_EQ_U64(test, head.kind, GUEST_INPUT_FAILED);
 }
 
+static bool gate_test_key_out(uint16_t key_code, uint8_t pressed, uint16_t want_kind, uint32_t want_err) {
+    guest_input_key key_ev = {.request_id = 55, .delay_us = 25000, .key_code = key_code, .pressed = pressed};
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (gate_test_step(GUEST_INPUT_KEY, &key_ev, sizeof key_ev) != EVTEST_OK) return false;
+    if (!evtest_output(&gate_test_kit.bench, 0, &head, &payload) || head.kind != want_kind) return false;
+    if (want_kind == GUEST_INPUT_FAILED) {
+        guest_input_failed failed;
+        memcpy(&failed, payload, sizeof failed);
+        return failed.error_code == want_err;
+    }
+    return true;
+}
+
+static void t_guest_gate_allows_shift_tab_tracks_mods(ctest_t *test) {
+    guest_console_unlocked unlocked = {{0}};
+    CHECK(test, gate_test_open());
+    CHECK_EQ_I64(test, gate_test_step(GUEST_CONSOLE_UNLOCKED, &unlocked, sizeof unlocked), EVTEST_OK);
+    CHECK(test, gate_test_key_out(70u, 1u, GUEST_DRIVER_KEY, 0u));
+    CHECK_EQ_U64(test, guest_gate_held_mods(&gate_test_state), 1u);
+    CHECK(test, gate_test_key_out(50u, 1u, GUEST_DRIVER_KEY, 0u));
+    CHECK(test, gate_test_key_out(49u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK_EQ_U64(test, guest_gate_held_mods(&gate_test_state), 1u);
+    CHECK(test, gate_test_key_out(50u, 0u, GUEST_DRIVER_KEY, 0u));
+    CHECK(test, gate_test_key_out(70u, 0u, GUEST_DRIVER_KEY, 0u));
+    CHECK_EQ_U64(test, guest_gate_held_mods(&gate_test_state), 0u);
+    CHECK_EQ_U64(test, guest_gate_held_mods(NULL), 0u);
+}
+
+static void t_guest_gate_refuses_bad_chords_and_clears_mods(ctest_t *test) {
+    guest_console_unlocked unlocked = {{0}};
+    guest_input_failed drv_fail = {.request_id = 1, .error_code = 9};
+    guest_input_run_started start = {.run_id = 2, .site_id = 1};
+    CHECK(test, gate_test_open());
+    CHECK_EQ_I64(test, gate_test_step(GUEST_CONSOLE_UNLOCKED, &unlocked, sizeof unlocked), EVTEST_OK);
+    CHECK(test, gate_test_key_out(71u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK(test, gate_test_key_out(72u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK(test, gate_test_key_out(73u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK(test, gate_test_key_out(69u, 1u, GUEST_INPUT_FAILED, 2u));
+    CHECK(test, gate_test_key_out(70u, 1u, GUEST_DRIVER_KEY, 0u));
+    CHECK_EQ_I64(test, gate_test_step(GUEST_INPUT_FAILED, &drv_fail, sizeof drv_fail), EVTEST_OK);
+    CHECK_EQ_U64(test, guest_gate_held_mods(&gate_test_state), 0u);
+    CHECK(test, gate_test_key_out(70u, 1u, GUEST_DRIVER_KEY, 0u));
+    CHECK_EQ_I64(test, gate_test_step(GUEST_INPUT_RUN_STARTED, &start, sizeof start), EVTEST_OK);
+    CHECK_EQ_U64(test, guest_gate_held_mods(&gate_test_state), 0u);
+}
+
 CTEST_SUITE("guest_gate",
             {"guest_gate_starts_locked_and_blocks_all_three", t_guest_gate_starts_locked_and_blocks_all_three},
-            {"guest_gate_forwards_after_unlock_and_relocks", t_guest_gate_forwards_after_unlock_and_relocks})
+            {"guest_gate_forwards_after_unlock_and_relocks", t_guest_gate_forwards_after_unlock_and_relocks},
+            {"guest_gate_allows_shift_tab_tracks_mods", t_guest_gate_allows_shift_tab_tracks_mods},
+            {"guest_gate_refuses_bad_chords_and_clears_mods",
+             t_guest_gate_refuses_bad_chords_and_clears_mods})

@@ -97,6 +97,12 @@ c_test(
     deps = _TEST_DEPS,
 )
 
+c_test(
+    name = "desk_root_keys_test",
+    srcs = ["tests/desk_root_keys_test.c"],
+    deps = _TEST_DEPS,
+)
+
 c_fuzz(
     name = "desk_root_args_fuzz",
     srcs = ["tests/desk_root_args_fuzz.c"],

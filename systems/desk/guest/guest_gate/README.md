@@ -5,12 +5,16 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 
 ## Behaviour
 
-- Folds `guest.console_locked` (`locked = 1`) and `guest.console_unlocked` (`locked = 0`).
+- Folds `guest.console_locked` (`locked = 1`, clears `held_mods`), `guest.console_unlocked` (`locked = 0`),
+  `guest.driver_key` (tracks held modifier bitmask `held_mods`), `guest.input_failed` (clears `held_mods` on
+  non-chord errors), and `guest.input_run_started` (clears `held_mods`).
 - Handles `guest.input_pointer_move`, `guest.input_button`, and `guest.input_key`:
-  - While unlocked (`locked == 0`), forwards the event unchanged as `guest.driver_pointer_move`,
-    `guest.driver_button`, or `guest.driver_key`.
   - While locked (`locked != 0`), emits `guest.input_failed` with `error_code = 1`
     (`GUEST_GATE_ERR_LOCKED`) and forwards nothing.
+  - On `guest.input_key` press (`pressed != 0`), refuses `Ctrl`, `Alt`, `Super`, `F1..F12`, keys outside
+    `1..57`, any non-`Shift` held modifier, and `Shift` with any key other than `Tab` or printable ASCII
+    `1..47`, emitting `guest.input_failed` with `error_code = 2` (`GUEST_GATE_ERR_CHORD`).
+  - Releases (`pressed == 0`) are always forwarded when unlocked.
 - The composition root sets the initial state to `{.locked = 1}` so no driver input leaves before
   `console_lock` unlocks the console after a passed landmark check.
 

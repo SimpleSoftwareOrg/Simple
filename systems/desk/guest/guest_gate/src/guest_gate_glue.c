@@ -43,6 +43,24 @@ static void guest_gate_state_thunk_unlocked(void *state, const ev_head *head, co
     guest_gate_state_on_unlocked(state, head, &event);
 }
 
+static void guest_gate_state_thunk_driver_key(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_key event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_state_on_driver_key(state, head, &event);
+}
+
+static void guest_gate_state_thunk_input_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_failed event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_state_on_input_failed(state, head, &event);
+}
+
+static void guest_gate_state_thunk_run_started(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_run_started event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_state_on_run_started(state, head, &event);
+}
+
 static const ev_emit guest_gate_move_emits[] = {
     {.kind = GUEST_DRIVER_POINTER_MOVE, .most = 1, .entry = &guest_driver_pointer_move_entry},
     {.kind = GUEST_INPUT_FAILED, .most = 1, .entry = &guest_input_failed_entry},
@@ -85,6 +103,12 @@ static const ev_fold guest_gate_state_folds[] = {
      .entry = &guest_console_locked_entry, .fold = guest_gate_state_thunk_locked},
     {.kind = GUEST_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
      .entry = &guest_console_unlocked_entry, .fold = guest_gate_state_thunk_unlocked},
+    {.kind = GUEST_DRIVER_KEY, .least = sizeof(guest_input_key),
+     .entry = &guest_driver_key_entry, .fold = guest_gate_state_thunk_driver_key},
+    {.kind = GUEST_INPUT_FAILED, .least = sizeof(guest_input_failed),
+     .entry = &guest_input_failed_entry, .fold = guest_gate_state_thunk_input_failed},
+    {.kind = GUEST_INPUT_RUN_STARTED, .least = sizeof(guest_input_run_started),
+     .entry = &guest_input_run_started_entry, .fold = guest_gate_state_thunk_run_started},
 };
 
 static const ev_selector guest_gate_selectors[] = {

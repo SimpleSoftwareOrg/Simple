@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/desk/guest/input/tests/input_bench.h"
@@ -7,6 +8,8 @@ typedef struct chord_case {
     uint16_t key_code;
     uint8_t modifiers;
 } chord_case;
+
+static bench_trace chords_trace;
 
 static void check_all_refused(ctest_t *test, const chord_case *cases, uint32_t count) {
     CHECK(test, bench_open());
@@ -70,15 +73,58 @@ static void t_switching_and_super_chords_refused(ctest_t *test) {
     }
 }
 
+typedef struct input_chord_expect {
+    uint16_t key_code;
+    uint8_t pressed;
+    uint8_t reserved;
+} input_chord_expect;
+
+static void input_chords_check_step(ctest_t *test, const bench_trace *trace, uint32_t idx,
+                                    input_chord_expect want) {
+    guest_input_key item;
+    memcpy(&item, trace->items[idx].bytes, sizeof item);
+    CHECK_EQ_U64(test, item.key_code, want.key_code);
+    CHECK_EQ_U64(test, item.pressed, want.pressed);
+    CHECK(test, item.delay_us >= 20000u && item.delay_us <= 85000u);
+}
+
 static void t_allowed_single_keys_and_shift_tab_work(ctest_t *test) {
+    static const uint16_t single_keys[7] = {49u, 50u, 52u, 51u, 55u, 54u, 48u};
     CHECK(test, bench_open());
     CHECK_EQ_I64(test, bench_set_seed(19), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_key(GUEST_KEY_ENTER, 0, 0, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_KEY);
-    CHECK(test, bench_drain_sent(NULL));
+    CHECK_EQ_I64(test, bench_set_caps(8, 2, 2), EVTEST_OK);
+    for (uint32_t idx = 0u; idx < 7u; idx++) {
+        input_chord_expect down = {single_keys[idx], 1u, 0u};
+        input_chord_expect released = {single_keys[idx], 0u, 0u};
+        chords_trace.count = 0u;
+        CHECK_EQ_I64(test, bench_key(single_keys[idx], 0, 0, 0), EVTEST_OK);
+        CHECK(test, bench_drain_sent(&chords_trace));
+        CHECK_EQ_U64(test, chords_trace.count, 3u);
+        input_chords_check_step(test, &chords_trace, 0u, down);
+        input_chords_check_step(test, &chords_trace, 1u, released);
+    }
+    chords_trace.count = 0u;
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_TAB, GUEST_MOD_SHIFT, 0, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_KEY);
-    CHECK(test, bench_drain_sent(NULL));
+    CHECK(test, bench_drain_sent(&chords_trace));
+    CHECK_EQ_U64(test, chords_trace.count, 5u);
+    input_chords_check_step(test, &chords_trace, 0u, (input_chord_expect){70u, 1u, 0u});
+    input_chords_check_step(test, &chords_trace, 1u, (input_chord_expect){50u, 1u, 0u});
+    input_chords_check_step(test, &chords_trace, 2u, (input_chord_expect){50u, 0u, 0u});
+    input_chords_check_step(test, &chords_trace, 3u, (input_chord_expect){70u, 0u, 0u});
+    CHECK_EQ_U64(test, bench_state()->actions_in_run, 8u);
+    CHECK_EQ_I64(test, bench_key(GUEST_KEY_ENTER, 0, 0, 0), EVTEST_OK);
+    CHECK(test, bench_out_refused(9));
+}
+
+static void t_non_closed_chords_and_bad_modifiers_refused(ctest_t *test) {
+    const chord_case cases[] = {
+        {GUEST_KEY_A, GUEST_MOD_CTRL}, {GUEST_KEY_C, GUEST_MOD_CTRL}, {GUEST_KEY_V, GUEST_MOD_CTRL},
+        {GUEST_KEY_ENTER, GUEST_MOD_SHIFT}, {GUEST_KEY_A, GUEST_MOD_SHIFT},
+        {GUEST_KEY_F1, 0}, {GUEST_KEY_F4, 0}, {GUEST_KEY_F11, 0},
+    };
+    check_all_refused(test, cases, (uint32_t)(sizeof cases / sizeof cases[0]));
+    CHECK_EQ_I64(test, bench_key(GUEST_KEY_TAB, 0x10u, 0, 0), EVTEST_OK);
+    CHECK(test, bench_out_refused(3));
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_CTRL, 0, 0, 0), EVTEST_OK);
     CHECK(test, bench_out_refused(3));
     CHECK_EQ_I64(test, bench_key(0, 0, 0, 0), EVTEST_OK);
@@ -89,4 +135,5 @@ CTEST_SUITE("input_chords",
             {"devtools_and_address_bar_chords_refused", t_devtools_and_address_bar_chords_refused},
             {"tab_window_close_source_print_save_chords_refused", t_tab_window_close_source_print_save_chords_refused},
             {"switching_and_super_chords_refused", t_switching_and_super_chords_refused},
-            {"allowed_single_keys_and_shift_tab_work", t_allowed_single_keys_and_shift_tab_work})
+            {"allowed_single_keys_and_shift_tab_work", t_allowed_single_keys_and_shift_tab_work},
+            {"non_closed_chords_and_bad_modifiers_refused", t_non_closed_chords_and_bad_modifiers_refused})

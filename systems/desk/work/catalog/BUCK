@@ -9,6 +9,7 @@ c_library(
         "work_content_entries.c",
         "work_entries.c",
         "work_evidence_entries.c",
+        "work_keys_entries.c",
         "work_seams_entries.c",
         "work_verify_entries.c",
         "work_site_rest_entries.c",
@@ -18,6 +19,7 @@ c_library(
         "work_catalog.h",
         "work_club.h",
         "work_content.h",
+        "work_keys.h",
         "work_seams.h",
     ],
     deps = [

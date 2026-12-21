@@ -3,15 +3,37 @@
 #include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
 #include "lib/fmt/sha256/sha256.h"
 
-static uint16_t desk_pb_map_key(uint8_t pb_key) {
-    if (pb_key == PLAYBOOK_KEY_ENTER) return GUEST_KEY_ENTER;
-    if (pb_key == PLAYBOOK_KEY_TAB) return GUEST_KEY_TAB;
-    if (pb_key == PLAYBOOK_KEY_ESCAPE) return GUEST_KEY_ESCAPE;
-    if (pb_key == PLAYBOOK_KEY_BACKSPACE) return GUEST_KEY_BACKSPACE;
-    if (pb_key == PLAYBOOK_KEY_ARROW_DOWN) return GUEST_KEY_ARROW_DOWN;
-    if (pb_key == PLAYBOOK_KEY_ARROW_UP) return GUEST_KEY_ARROW_UP;
-    if (pb_key == PLAYBOOK_KEY_SPACE) return GUEST_KEY_SPACE;
-    return GUEST_KEY_NONE;
+typedef struct desk_pb_key_row {
+    uint8_t pb_key;
+    uint8_t mods;
+    uint16_t guest_key;
+} desk_pb_key_row;
+
+static bool desk_pb_map_key(uint8_t pb_key, uint16_t *out_key, uint8_t *out_mods) {
+    static const desk_pb_key_row rows[8] = {
+        {PLAYBOOK_KEY_ENTER, 0u, GUEST_KEY_ENTER}, {PLAYBOOK_KEY_TAB, 0u, GUEST_KEY_TAB},
+        {PLAYBOOK_KEY_SHIFT_TAB, GUEST_MOD_SHIFT, GUEST_KEY_TAB}, {PLAYBOOK_KEY_ESCAPE, 0u, GUEST_KEY_ESCAPE},
+        {PLAYBOOK_KEY_BACKSPACE, 0u, GUEST_KEY_BACKSPACE}, {PLAYBOOK_KEY_ARROW_DOWN, 0u, GUEST_KEY_ARROW_DOWN},
+        {PLAYBOOK_KEY_ARROW_UP, 0u, GUEST_KEY_ARROW_UP}, {PLAYBOOK_KEY_SPACE, 0u, GUEST_KEY_SPACE},
+    };
+    *out_mods = 0u;
+    *out_key = GUEST_KEY_NONE;
+    for (uint32_t idx = 0u; idx < 8u; idx++) {
+        if (rows[idx].pb_key == pb_key) {
+            *out_key = rows[idx].guest_key;
+            *out_mods = rows[idx].mods;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool desk_pb_chord_sendable(uint16_t key_code, uint8_t mods) {
+    uint16_t driver_key = 0u;
+    if (key_code < GUEST_KEY_A || key_code >= GUEST_KEY_SHIFT) return false;
+    if (!desk_app_map_key(key_code, &driver_key)) return false;
+    if ((mods & GUEST_MOD_SHIFT) != 0u && !desk_app_map_key(GUEST_KEY_SHIFT, &driver_key)) return false;
+    return mods == 0u || (mods == GUEST_MOD_SHIFT && key_code == GUEST_KEY_TAB);
 }
 
 static const char *desk_pb_field_text(uint8_t field_idx) {
@@ -78,28 +100,36 @@ static bool desk_pb_fill_ref_step(const playbook_step_t *src, work_step *dst,
     return true;
 }
 
-static bool desk_pb_fill_key(const playbook_step_t *src, work_step *dst, desk_ctl_parse_err *err) {
-    uint16_t mapped = desk_pb_map_key(src->arg_index);
-    if (mapped == GUEST_KEY_NONE) {
+typedef struct desk_pb_step_out {
+    work_step *step;
+    uint8_t *mod;
+} desk_pb_step_out;
+
+static bool desk_pb_fill_key(const playbook_step_t *src, desk_pb_step_out target,
+                             desk_ctl_parse_err *err) {
+    uint16_t mapped = GUEST_KEY_NONE;
+    uint8_t mods = 0u;
+    if (!desk_pb_map_key(src->arg_index, &mapped, &mods) || !desk_pb_chord_sendable(mapped, mods)) {
         desk_ctl_set_err(err, src->seq, "unsupported_playbook_key");
         return false;
     }
-    dst->kind = WORK_STEP_KEY;
-    dst->key_code = mapped;
+    target.step->kind = WORK_STEP_KEY;
+    target.step->key_code = mapped;
+    *target.mod = mods;
     return true;
 }
 
 static bool desk_pb_fill_key_or_wait(const playbook_t *book, const playbook_step_t *src,
-                                     work_step *dst, desk_ctl_parse_err *err) {
-    if (src->kind == PLAYBOOK_STEP_KEY) return desk_pb_fill_key(src, dst, err);
+                                     desk_pb_step_out target, desk_ctl_parse_err *err) {
+    if (src->kind == PLAYBOOK_STEP_KEY) return desk_pb_fill_key(src, target, err);
     if (src->arg_index >= book->screen_count) {
         desk_ctl_set_err(err, src->seq, "bad_playbook_screen");
         return false;
     }
-    dst->kind = WORK_STEP_WAIT;
-    desk_pb_copy_name(dst->landmark, book->screens[src->arg_index].name,
+    target.step->kind = WORK_STEP_WAIT;
+    desk_pb_copy_name(target.step->landmark, book->screens[src->arg_index].name,
                       book->screens[src->arg_index].name_len);
-    if (src->arg_index == book->landmark_screen) dst->flags |= WORK_STEP_FLAG_LANDMARK;
+    if (src->arg_index == book->landmark_screen) target.step->flags |= WORK_STEP_FLAG_LANDMARK;
     return true;
 }
 
@@ -115,20 +145,21 @@ static bool desk_pb_fill_pointer(const playbook_t *book, const playbook_step_t *
 }
 
 static bool desk_pb_convert_step(const playbook_t *book, const playbook_step_t *src,
-                                 work_step *dst, desk_ctl_parse_err *err) {
-    memset(dst, 0, sizeof *dst);
-    dst->cap_ticks = desk_pb_ticks_of(src->wait_ms);
+                                 desk_pb_step_out target, desk_ctl_parse_err *err) {
+    memset(target.step, 0, sizeof *target.step);
+    *target.mod = 0u;
+    target.step->cap_ticks = desk_pb_ticks_of(src->wait_ms);
     if (src->screen_index < book->screen_count) {
-        dst->question_code = desk_pb_screen_qid(&book->screens[src->screen_index]);
+        target.step->question_code = desk_pb_screen_qid(&book->screens[src->screen_index]);
     }
     if (src->kind == PLAYBOOK_STEP_MOVE || src->kind == PLAYBOOK_STEP_CLICK) {
-        return desk_pb_fill_pointer(book, src, dst, err);
+        return desk_pb_fill_pointer(book, src, target.step, err);
     }
     if (src->kind == PLAYBOOK_STEP_TYPE || src->kind == PLAYBOOK_STEP_UPLOAD) {
-        return desk_pb_fill_ref_step(src, dst, err);
+        return desk_pb_fill_ref_step(src, target.step, err);
     }
     if (src->kind == PLAYBOOK_STEP_KEY || src->kind == PLAYBOOK_STEP_WAIT) {
-        return desk_pb_fill_key_or_wait(book, src, dst, err);
+        return desk_pb_fill_key_or_wait(book, src, target, err);
     }
     desk_ctl_set_err(err, src->seq, "bad_playbook_step_kind");
     return false;
@@ -163,8 +194,10 @@ static void desk_pb_derive_readback(const playbook_t *book, const uint8_t digest
 
 static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *out,
                                    desk_ctl_parse_err *err) {
+    memset(out->playbook_mods, 0, sizeof out->playbook_mods);
     for (uint8_t idx = 0u; idx < scratch->step_count; idx++) {
-        if (!desk_pb_convert_step(scratch, &scratch->steps[idx], &out->playbook_steps[idx], err)) {
+        desk_pb_step_out target = {&out->playbook_steps[idx], &out->playbook_mods[idx]};
+        if (!desk_pb_convert_step(scratch, &scratch->steps[idx], target, err)) {
             return false;
         }
     }
@@ -271,6 +304,7 @@ static bool desk_pb_rb_step(desk_ctl_span rest, work_step *step) {
     step->key_code = desk_ctl_u16_from_u32(nums[3]);
     step->flags = desk_ctl_u8_from_u32(nums[4]);
     step->question_code = desk_ctl_u8_from_u32(nums[5]);
+    if (step->kind == WORK_STEP_KEY && !desk_pb_chord_sendable(step->key_code, 0u)) return false;
     return desk_pb_rb_opt_name(toks[7], step->text_ref) &&
            desk_pb_rb_opt_name(toks[8], step->target) &&
            desk_pb_rb_opt_name(toks[9], step->landmark);

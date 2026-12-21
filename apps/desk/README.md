@@ -68,7 +68,11 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 
 Divergent codes mapped by `desk_app_key_map`: `BACKSPACE` (`51->52`), `ESCAPE` (`52->51`),
 `SHIFT` (`70->62`), `CTRL` (`71->63`), `ALT` (`72->64`).
-`guestmon` keys `58..61` (`HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`) have no `GUEST_KEY_*` code.
+`guestmon` keys `58..61` (`HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`) have no `GUEST_KEY_*` code and are not in the
+closed key list of `docs/posting/playbooks.md`.
+The playbook and read-back loaders check `desk_app_map_key` at load time so unmapped keys fail load whole.
+The app tracks pressed monitor keys (`mon_keys_down`) and releases non-modifiers before modifiers on run stop,
+driver failure, monitor reconnect, and after console unlock (zero input is sent while locked).
 
 ## Text the keys cannot type
 
@@ -137,4 +141,3 @@ See [root/README.md](root/README.md) for step-by-step operation.
 - Verifier client (HTTP/local model) and automatic landmark checker.
 - Guest VM start/stop lifecycle management.
 - `desk_blob` action on the club side and image blob size above `1048576` bytes in `lib/drv/blobs`.
-- `Shift+Tab` in `work_step` (playbooks using `Shift+Tab` are refused by the loader).

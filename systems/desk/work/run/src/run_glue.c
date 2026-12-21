@@ -6,6 +6,9 @@
 static void run_thunk_playbook(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     work_playbook_loaded event; memcpy(&event, payload, sizeof event); run_on_playbook(view, head, &event, out);
 }
+static void run_thunk_playbook_mods(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_playbook_mods_set event; memcpy(&event, payload, sizeof event); run_on_playbook_mods(view, head, &event, out);
+}
 static void run_thunk_start_allowed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     work_site_start_allowed event; memcpy(&event, payload, sizeof event); run_on_start_allowed(view, head, &event, out);
 }
@@ -67,6 +70,10 @@ static void run_state_thunk_playbook(void *state, const ev_head *head, const uns
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     run_state_on_playbook(state, head, &event, tail);
+}
+static void run_state_thunk_playbook_mods(void *state, const ev_head *head, const unsigned char *payload) {
+    work_playbook_mods_set event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; run_state_on_playbook_mods(state, head, &event, tail);
 }
 static void run_state_thunk_run_started(void *state, const ev_head *head, const unsigned char *payload) {
     work_run_started event; memcpy(&event, payload, sizeof event); run_state_on_run_started(state, head, &event);
@@ -168,81 +175,63 @@ static const ev_entry *const run_slots[] = {
     &work_guest_blob_type_wanted_entry,
 };
 
-static const ev_emit run_playbook_emits[] = {
-    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
-};
+static const ev_emit run_playbook_emits[] = {{.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry}};
 static const ev_emit run_wanted_emits[] = {
-    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
-    {.kind = WORK_RUN_STARTED, .most = 1, .entry = &work_run_started_entry},
-    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-    {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
+    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry}, {.kind = WORK_RUN_STARTED, .most = 1, .entry = &work_run_started_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry}, {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry}, {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
-    {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry}, {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit run_tick_emits[] = {
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry}, {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
 };
 static const ev_emit run_clock_tick_emits[] = {
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry}, {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
     {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit run_input_done_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
-    {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry}, {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit run_frame_emits[] = {
-    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = WORK_TYPED_CONTENT, .most = 1, .entry = &work_typed_content_entry},
-    {.kind = WORK_TYPED_FIELDS, .most = 1, .entry = &work_typed_fields_entry},
-    {.kind = WORK_VERIFY_ASKED, .most = 1, .entry = &work_verify_asked_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry}, {.kind = WORK_TYPED_CONTENT, .most = 1, .entry = &work_typed_content_entry},
+    {.kind = WORK_TYPED_FIELDS, .most = 1, .entry = &work_typed_fields_entry}, {.kind = WORK_VERIFY_ASKED, .most = 1, .entry = &work_verify_asked_entry},
     {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit run_preview_ended_emits[] = {
     {.kind = WORK_RUN_STOP_DETAIL, .most = 1, .entry = &work_run_stop_detail_entry},
-    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-    {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry}, {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry}, {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
-    {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry}, {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
-static const ev_emit run_readback_ended_emits[] = {
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-};
+static const ev_emit run_readback_ended_emits[] = {{.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry}};
 static const ev_emit run_verify_emits[] = {
-    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
-    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry}, {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry}, {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
     {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_BLOB_TYPE, .most = 1, .entry = &work_guest_blob_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
-    {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry}, {.kind = RUN_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit run_stop_emits[] = {
-    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
-    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry}, {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
 };
 
 static const ev_handler run_handlers[] = {
     {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded), .entry = &work_playbook_loaded_entry,
      .handle = run_thunk_playbook, .emits = run_playbook_emits, .emit_count = 1},
+    {.kind = WORK_PLAYBOOK_MODS_SET, .least = sizeof(work_playbook_mods_set), .entry = &work_playbook_mods_set_entry,
+     .handle = run_thunk_playbook_mods, .emits = run_playbook_emits, .emit_count = 1},
     {.kind = WORK_SITE_START_ALLOWED, .least = sizeof(work_site_start_allowed), .entry = &work_site_start_allowed_entry,
      .handle = run_thunk_start_allowed, .emits = run_wanted_emits, .emit_count = 12},
     {.kind = WORK_TICK, .least = sizeof(work_tick), .entry = &work_tick_entry,
@@ -283,6 +272,7 @@ static const ev_handler run_handlers[] = {
 
 static const ev_fold run_state_folds[] = {
     {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded), .entry = &work_playbook_loaded_entry, .fold = run_state_thunk_playbook},
+    {.kind = WORK_PLAYBOOK_MODS_SET, .least = sizeof(work_playbook_mods_set), .entry = &work_playbook_mods_set_entry, .fold = run_state_thunk_playbook_mods},
     {.kind = WORK_RUN_STARTED, .least = sizeof(work_run_started), .entry = &work_run_started_entry, .fold = run_state_thunk_run_started},
     {.kind = WORK_STEP_STARTED, .least = sizeof(work_step_started), .entry = &work_step_started_entry, .fold = run_state_thunk_step_started},
     {.kind = WORK_STEP_ENDED, .least = sizeof(work_step_ended), .entry = &work_step_ended_entry, .fold = run_state_thunk_step_ended},

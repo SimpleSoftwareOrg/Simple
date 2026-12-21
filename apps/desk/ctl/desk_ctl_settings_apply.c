@@ -273,12 +273,33 @@ static bool desk_apply_push_readback(desk_app *app, desk_ctl_state *ctl, bool *e
     return desk_apply_push(app, WORK_READBACK_LOADED, ctl->pack_buf, packed);
 }
 
+static bool desk_apply_push_playbook_mods(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
+    const desk_ctl_parsed *cfg = &ctl->active_settings;
+    work_playbook_mods_set hdr = {.step_count = cfg->playbook_hdr.step_count};
+    uint32_t packed;
+    memcpy(hdr.playbook_hash, cfg->playbook_hdr.playbook_hash, WORK_HASH_BYTES);
+    packed = run_pack_playbook_mods(&hdr, cfg->playbook_mods, ctl->pack_buf, sizeof ctl->pack_buf);
+    if (packed == 0u) return false;
+    *emitted = true;
+    return desk_apply_push(app, WORK_PLAYBOOK_MODS_SET, ctl->pack_buf, packed);
+}
+
+static bool desk_apply_playbook_or_mods(desk_app *app, desk_ctl_state *ctl, const run_state *run, bool *emitted) {
+    const desk_ctl_parsed *cfg = &ctl->active_settings;
+    if (!desk_apply_playbook_same(run, cfg)) return !run_is_active(run) && desk_apply_push_playbook(app, ctl, emitted);
+    if (memcmp(run->step_mods, cfg->playbook_mods, cfg->playbook_hdr.step_count) != 0) {
+        return !run_is_active(run) && desk_apply_push_playbook_mods(app, ctl, emitted);
+    }
+    return true;
+}
+
 static bool desk_apply_books(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
     const run_state *run = desk_app_selector_state(app, app->sel_run, NULL);
     const verify_state *ver = desk_app_selector_state(app, app->sel_verify, NULL);
     const desk_ctl_parsed *cfg = &ctl->active_settings;
-    if (run != NULL && cfg->has_playbook != 0u && !desk_apply_playbook_same(run, cfg)) {
-        return !run_is_active(run) && desk_apply_push_playbook(app, ctl, emitted);
+    if (run != NULL && cfg->has_playbook != 0u &&
+        (!desk_apply_playbook_same(run, cfg) || memcmp(run->step_mods, cfg->playbook_mods, cfg->playbook_hdr.step_count) != 0)) {
+        return desk_apply_playbook_or_mods(app, ctl, run, emitted);
     }
     if (ver != NULL && cfg->has_readback != 0u && !desk_apply_readback_same(ver, cfg)) {
         return desk_apply_push_readback(app, ctl, emitted);
@@ -395,14 +416,9 @@ static bool desk_cfg_load_readback_ref(desk_ctl_state *ctl, desk_ctl_parse_err *
                                        &ctl->stage_settings, err);
 }
 
-static bool desk_cfg_load_refs(desk_ctl_state *ctl, desk_ctl_parse_err *err) {
-    if (ctl->stage_settings.has_playbook_ref != 0u && !desk_cfg_load_playbook_ref(ctl, err)) {
-        return false;
-    }
-    if (ctl->stage_settings.has_readback_ref != 0u && !desk_cfg_load_readback_ref(ctl, err)) {
-        return false;
-    }
-    return true;
+static bool desk_cfg_read_refs(desk_ctl_state *ctl, desk_ctl_parse_err *err) {
+    if (ctl->stage_settings.has_playbook_ref != 0u && !desk_cfg_load_playbook_ref(ctl, err)) return false;
+    return ctl->stage_settings.has_readback_ref == 0u || desk_cfg_load_readback_ref(ctl, err);
 }
 
 static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info *info,
@@ -456,7 +472,7 @@ static bool desk_cfg_read_and_parse(desk_ctl_state *ctl, bool force, bool *uncha
     return desk_ctl_parse_settings((core_str_t){(const char *)ctl->file_buf, got},
                                    (core_str_t){ctl->verifier_secret_name, ctl->verifier_secret_len},
                                    &ctl->stage_settings, err) &&
-           desk_cfg_load_refs(ctl, err);
+           desk_cfg_read_refs(ctl, err);
 }
 
 static void desk_cfg_commit_stage(desk_ctl_state *ctl) {
@@ -477,10 +493,7 @@ bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
     if (ctl == NULL || ctl->has_settings == 0u || ctl->stat_port.ops == NULL) return false;
     stat_rc = ctl->stat_port.ops->probe(ctl->stat_port.context, ctl->settings_full_path, &info);
     if (!desk_cfg_validate_stat(ctl, &info, stat_rc)) return false;
-    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) {
-        desk_cfg_record_error(ctl, &err);
-        return false;
-    }
+    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_cfg_record_error(ctl, &err); return false; }
     if (!unchanged) desk_cfg_commit_stage(ctl);
     return true;
 }

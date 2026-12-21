@@ -32,6 +32,7 @@ static const uint16_t desk_app_external_kinds[] = {
     GUEST_CONSOLE_LANDMARK_SET,
     GUEST_CONSOLE_LANDMARK_CHECKED,
     WORK_PLAYBOOK_LOADED,
+    WORK_PLAYBOOK_MODS_SET,
     WORK_READBACK_LOADED,
     WORK_STEP_CLASSES_SET,
     WORK_RETENTION_SET,
@@ -166,6 +167,7 @@ void desk_app_queue_cancel_monitor(desk_app *app) {
         app->mon_head = 0u;
         app->mon_count = 0u;
     }
+    if ((app->mon_keys_down & (UINT64_C(7) << 61)) != 0u) app->mon_release_pending = 1u;
 }
 
 bool desk_app_host_locked(const desk_app *app) {
@@ -340,6 +342,15 @@ static void desk_app_after_deliver(desk_app *app, const evhost_delivery *deliver
     if (delivery->head.kind == GUEST_CONSOLE_LOCKED) {
         desk_app_queue_cancel_monitor(app);
         app->landmark_wait.active = 0u;
+    } else if (delivery->head.kind == WORK_RUN_ENDED) {
+        work_run_ended ended;
+        desk_app_queue_cancel_monitor(app);
+        if (delivery->head.len == sizeof ended) {
+            memcpy(&ended, delivery->payload, sizeof ended);
+            if (ended.stop_reason != WORK_STOP_PERSON_AT_CONSOLE && app->mon_keys_down != 0u) {
+                app->mon_release_pending = 1u;
+            }
+        }
     }
     if (app->observer != NULL) app->observer(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);

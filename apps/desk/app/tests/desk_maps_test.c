@@ -29,31 +29,42 @@ static void t_desk_app_scale_coord_endpoints_and_bounds(ctest_t *test) {
     CHECK(test, !desk_app_scale_coord(0u, 1280u, NULL));
 }
 
-static bool desk_maps_key_matches(uint16_t desk_key, uint16_t driver_key) {
+static const char *const desk_maps_expected_qcodes[GUEST_KEY_MAX + 1u] = {
+    NULL,
+    "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+    "minus", "equal", "bracket_left", "bracket_right", "backslash", "semicolon",
+    "apostrophe", "grave_accent", "comma", "dot", "slash", "spc",
+    "ret", "tab", "backspace", "esc", "delete",
+    "up", "down", "left", "right",
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+    "shift", "ctrl", "alt", NULL,
+};
+
+static bool desk_maps_row_matches_qcode(uint16_t desk_key) {
     uint16_t mapped = 0u;
-    return desk_app_map_key(desk_key, &mapped) && mapped == driver_key;
+    const char *want = desk_maps_expected_qcodes[desk_key];
+    const char *got;
+    if (want == NULL) return !desk_app_map_key(desk_key, &mapped) && desk_app_key_map[desk_key] == 0u;
+    if (!desk_app_map_key(desk_key, &mapped)) return false;
+    got = guestmon_key_qcode(mapped);
+    return got != NULL && strcmp(got, want) == 0;
 }
 
 static void t_desk_app_key_map_closed_and_divergent_codes(ctest_t *test) {
-    static const uint16_t pairs[8][2] = {
-        {GUEST_KEY_BACKSPACE, 52u}, {GUEST_KEY_ESCAPE, 51u},
-        {GUEST_KEY_DELETE, 53u}, {GUEST_KEY_ARROW_UP, 54u},
-        {GUEST_KEY_ARROW_RIGHT, 57u}, {GUEST_KEY_SHIFT, 62u},
-        {GUEST_KEY_CTRL, 63u}, {GUEST_KEY_ALT, 64u},
-    };
     uint16_t mapped = 0u;
-    CHECK(test, !desk_app_map_key(0u, &mapped));
-    for (uint16_t code = 1u; code <= 50u; code++) {
-        CHECK(test, desk_maps_key_matches(code, code));
+    CHECK_EQ_U64(test, GUEST_KEY_MAX, 73u);
+    CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_BACKSPACE], 52u);
+    CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_ESCAPE], 51u);
+    CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_SHIFT], 62u);
+    CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_CTRL], 63u);
+    CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_ALT], 64u);
+    for (uint16_t code = 0u; code <= GUEST_KEY_MAX; code++) {
+        CHECK(test, desk_maps_row_matches_qcode(code));
     }
-    for (size_t idx = 0u; idx < 8u; idx++) {
-        CHECK(test, desk_maps_key_matches(pairs[idx][0], pairs[idx][1]));
-    }
-    for (uint16_t fkey = GUEST_KEY_F1; fkey <= GUEST_KEY_F12; fkey++) {
-        CHECK(test, !desk_app_map_key(fkey, &mapped));
-    }
-    CHECK(test, !desk_app_map_key(GUEST_KEY_SUPER, &mapped));
     CHECK(test, !desk_app_map_key(74u, &mapped));
+    CHECK(test, !desk_app_map_key(GUEST_KEY_TAB, NULL));
 }
 
 static void t_desk_app_shim_validates_and_drains_driver_events(ctest_t *test) {

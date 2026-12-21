@@ -102,8 +102,22 @@ static void fuzz_build_extra_event(uint8_t choice, const uint8_t *rec, uint32_t 
     }
 }
 
+static void fuzz_build_mods_event(const uint8_t *rec, uint32_t *out_pair) {
+    work_playbook_mods_set hdr = {.step_count = 2u};
+    run_bench_fill(hdr.playbook_hash, WORK_HASH_BYTES, rec[1]);
+    memcpy(fuzz_payload, &hdr, sizeof hdr);
+    fuzz_payload[sizeof hdr] = rec[2];
+    fuzz_payload[sizeof hdr + 1u] = rec[3];
+    out_pair[0] = WORK_PLAYBOOK_MODS_SET;
+    out_pair[1] = (uint32_t)(sizeof hdr + 2u);
+}
+
 static void fuzz_build_event(const uint8_t *rec, uint32_t *out_pair) {
-    uint8_t choice = rec[0] % 11u;
+    uint8_t choice = rec[0] % 12u;
+    if (choice == 11u) {
+        fuzz_build_mods_event(rec, out_pair);
+        return;
+    }
     if (choice < 4u) {
         fuzz_build_work_event(choice, rec, out_pair);
     } else if (choice >= 8u) {
@@ -129,6 +143,21 @@ static void fuzz_load_steps(uint8_t selector) {
     (void)run_bench_load(fuzz_steps, 2, 1, 20);
 }
 
+static void fuzz_check_step_invariants(void) {
+    const run_state *state = run_bench_state();
+    if (state->step_count > 0u && state->step_index < state->step_count &&
+        state->step_index < RUN_MAX_STEPS && state->steps[state->step_index].kind == WORK_STEP_MOVE) {
+        fuzz_require(!run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
+    }
+    (void)run_current_state(state);
+    (void)run_last_stop_reason(state);
+    for (uint16_t slot = 0u; slot < 2u; slot++) {
+        uint8_t mod = run_step_modifiers(state, slot);
+        fuzz_require(mod == 0u || (mod == GUEST_MOD_SHIFT &&
+                     state->steps[slot].kind == WORK_STEP_KEY && state->steps[slot].key_code == GUEST_KEY_TAB));
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = RUN_FUZZ_HDR;
     uint32_t steps = 0;
@@ -143,13 +172,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         fuzz_build_event(data + offset, out_pair);
         result = run_bench_step_raw((uint16_t)(out_pair[0] & 0xFFFFu), fuzz_payload, out_pair[1]);
         fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
-        if (run_bench_state()->step_count > 0u && run_bench_state()->step_index < run_bench_state()->step_count &&
-            run_bench_state()->step_index < RUN_MAX_STEPS &&
-            run_bench_state()->steps[run_bench_state()->step_index].kind == WORK_STEP_MOVE) {
-            fuzz_require(!run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
-        }
-        (void)run_current_state(run_bench_state());
-        (void)run_last_stop_reason(run_bench_state());
+        fuzz_check_step_invariants();
         offset += RUN_FUZZ_REC_BYTES;
         steps += 1u;
     }

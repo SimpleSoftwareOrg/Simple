@@ -22,8 +22,11 @@ Fixed rows and remaining seams:
 - `click`: sets `GUEST_INPUT_FLAG_SUBMIT` iff `WORK_STEP_FLAG_SUBMIT`. `work.run` does not re-check prior `move` (`lib/fmt/playbook` checks text).
 - `type`: emits `text_ref` only for the 9 closed field names (else 0 bytes so `input` refuses `BAD_TEXT`). Field-value store is not yet built.
 - `upload`: emits `text_ref` only for `image_1..image_4` (else 0 bytes). Shared-folder path resolution in `guest.input` is not yet built.
-- `key`: passes `key_code` only for the 7 unshifted keys (else 0, never `Enter`), `modifiers = 0`, `flags = 0`.
-  `guest.input` also refuses `Ctrl+Q`, `Ctrl+R`, and `F5`. `work_step` has no `modifiers` field, so `Shift+Tab` is not yet representable.
+- `key`: passes `key_code` and `modifiers` from `work.playbook_mods_set` (kind 8264) only for the 8 closed
+  entries from `docs/posting/playbooks.md` (`Enter`, `Tab`, `Shift+Tab`, `Escape`, `Backspace`, `ArrowDown`,
+  `ArrowUp`, `Space`); otherwise emits `key_code = 0`, `modifiers = 0`. Old logs without `work.playbook_mods_set`
+  fold with `modifiers = 0` for every step. `work.playbook_mods_set` rejects disallowed chords, mismatched
+  hashes/counts, or non-zero modifiers on non-key steps with `WORK_REJECT_BAD_PLAYBOOK`.
 - `wait`: skips `ACT` and sends no input. Local `hash`/`crop` checks before model fallback are not yet built.
 
 ## Behaviour

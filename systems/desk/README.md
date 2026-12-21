@@ -11,7 +11,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 72 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 73 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
     read-back deferred across restart while locked (bounded wait, never resubmits), `clock.tick`/`wake`.
@@ -134,7 +134,7 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
 - `work.site_rest` keys by `site_id` (little-endian in bytes 0..1 of `site_key`) because neither
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
 - Not built yet: custom HTTP headers in `outcall.request`, verifier outside call, landmark checker,
-  crop/`locate_control` lookup, `hash`/`crop` screen checks, `Shift+Tab` in `work_step`, automatic playbook
+  crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
   text conversion from `lib/fmt/playbook`, club-side `desk_blob` action, and images above `1048576` bytes.
 
 ## Design notes
