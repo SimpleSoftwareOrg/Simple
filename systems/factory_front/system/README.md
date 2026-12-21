@@ -1,0 +1,9 @@
+# factory_front.system
+
+The system declaration of `factory_front`, system 2 of the `factory` application. It declares the `mcp` subsystem
+with the nine standard Front instances (`http.route`, `mcpserve.serve`, `mcpserve.reply`, `caller.directory`,
+`endpoints.table`, `declare.rows`, `signin.check`, `signin.fetch`, `outcall.queue`), binding envelope slot
+`MCPSERVE_ENVELOPE_SLOT_FIRST` to `FACTORY_MCP_CALL_REQUEST_1` (system 1, `factory`).
+
+Its declare table registers server `factory` `0.1.0`, family `factory`, action `status` mapped to tool
+`factory_status`, and endpoint `/mcp` (POST).
