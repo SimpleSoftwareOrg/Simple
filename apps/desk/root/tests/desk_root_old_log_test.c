@@ -11,7 +11,8 @@ enum {
     DESK_OLD_LOG_GUEST_ENTRIES = 42,
     DESK_OLD_LOG_WORK_ENTRIES = 75,
     DESK_OLD_LOG_INPUTS = 57,
-    DESK_OLD_LOG_OUTLETS = 48
+    DESK_OLD_LOG_OLD_OUTLETS = 48,
+    DESK_OLD_LOG_OUTLETS = 49
 };
 
 static desk_root_kit old_log_kit;
@@ -47,7 +48,8 @@ static bool desk_old_log_build_old_system(void) {
     old_log_subsystems[0].catalog = &old_log_guest_catalog;
     old_log_subsystems[1] = desk_system.subsystems[1];
     memcpy(old_log_inputs, desk_system.inputs, sizeof old_log_inputs);
-    memcpy(old_log_outlets, desk_system.outlets, sizeof old_log_outlets);
+    memcpy(old_log_outlets, desk_system.outlets, DESK_OLD_LOG_OLD_OUTLETS * sizeof old_log_outlets[0]);
+    old_log_outlets[DESK_OLD_LOG_OLD_OUTLETS] = (ev_kind_ref){WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry};
     old_log_system = desk_system;
     old_log_system.subsystems = old_log_subsystems;
     old_log_system.inputs = old_log_inputs;

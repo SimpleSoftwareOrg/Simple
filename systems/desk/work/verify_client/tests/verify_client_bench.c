@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "systems/desk/work/verify_client/tests/verify_client_bench.h"
 
 static const ev_bind verify_client_bench_outcall_binds[] = {
@@ -19,6 +20,10 @@ static const ev_kind_ref verify_client_bench_inputs[] = {
     {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
     {WORK_CLOCK_TICK, &clock_tick_entry},
     {WORK_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
+    {WORK_SCREEN_CHECKS_LOADED, &work_screen_checks_loaded_entry},
+    {WORK_RUN_STARTED, &work_run_started_entry},
+    {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
+    {WORK_GUEST_SCREEN_FRAME, &work_guest_screen_frame_entry},
 };
 
 static const unsigned char *verify_client_bench_blob_lookup(void *context, const unsigned char *hash,
@@ -153,6 +158,52 @@ bool verify_client_bench_answered(verify_client_bench *bench, const verify_clien
 bool verify_client_bench_restart(verify_client_bench *bench, uint64_t starts) {
     if (evtest_kit_refold(&bench->kit) != EVTEST_OK) return false;
     return evtest_kit_start(&bench->kit, starts, bench->time_us) == EVTEST_OK;
+}
+
+bool verify_client_bench_refold(verify_client_bench *bench) {
+    return evtest_kit_refold(&bench->kit) == EVTEST_OK;
+}
+
+bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                       const work_screen_check *records, uint16_t count) {
+    work_screen_checks_loaded header = {0};
+    uint32_t bytes;
+    if (bench == NULL || playbook_hash == NULL || records == NULL) return false;
+    if (count == 0u || count > WORK_SCREEN_CHECKS_MAX) return false;
+    memcpy(header.playbook_hash, playbook_hash, WORK_HASH_BYTES);
+    header.record_count = count;
+    bytes = WORK_SCREEN_CHECKS_LOADED_BYTES + (uint32_t)count * WORK_SCREEN_CHECK_BYTES;
+    memcpy(bench->pack, &header, sizeof header);
+    memcpy(bench->pack + sizeof header, records, (size_t)count * WORK_SCREEN_CHECK_BYTES);
+    return verify_client_bench_step(bench, WORK_SCREEN_CHECKS_LOADED, bench->pack, bytes);
+}
+
+bool verify_client_bench_run_started(verify_client_bench *bench, uint32_t run_id,
+                                     const uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    work_run_started event = {0};
+    if (bench == NULL || playbook_hash == NULL) return false;
+    verify_client_bench_fill(event.job_id, WORK_JOB_ID_BYTES, 1u);
+    verify_client_bench_fill(event.pub_id, WORK_PUB_ID_BYTES, 2u);
+    memcpy(event.playbook_hash, playbook_hash, WORK_HASH_BYTES);
+    verify_client_bench_fill(event.content_hash, WORK_HASH_BYTES, 3u);
+    event.run_id = run_id;
+    event.step_count = WORK_STEPS_MAX;
+    event.site_id = 1u;
+    return verify_client_bench_step(bench, WORK_RUN_STARTED, &event, sizeof event);
+}
+
+bool verify_client_bench_framecheck_done(verify_client_bench *bench, uint64_t request_num, uint8_t outcome) {
+    framecheck_done event = {.request_num = request_num, .outcome = outcome};
+    if (bench == NULL) return false;
+    return verify_client_bench_step(bench, WORK_FRAMECHECK_DONE, &event, sizeof event);
+}
+
+bool verify_client_bench_screen_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES], uint32_t byte_len) {
+    work_guest_screen_frame event = {.frame_seq = 1u, .step_num = 0u, .byte_len = byte_len,
+                                     .width = WORK_SCREEN_FRAME_WIDTH, .height = WORK_SCREEN_FRAME_HEIGHT};
+    if (bench == NULL || hash == NULL) return false;
+    memcpy(event.hash, hash, WORK_HASH_BYTES);
+    return verify_client_bench_step(bench, WORK_GUEST_SCREEN_FRAME, &event, sizeof event);
 }
 
 const verify_client_state *verify_client_bench_state(const verify_client_bench *bench) {

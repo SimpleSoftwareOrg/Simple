@@ -88,13 +88,9 @@ static void verify_client_item_tick(verify_client_item *item, uint32_t limit, co
     if (item->wait_ticks >= limit) item->expired = 1u;
 }
 
-void verify_client_state_on_verify_asked(verify_client_state *state, const ev_head *head,
-                                         const work_verify_asked *event) {
-    uint16_t slot;
+static void verify_client_item_from_asked(verify_client_state *state, const work_verify_asked *event) {
+    uint16_t slot = verify_client_slot_free(state);
     verify_client_item *item;
-    (void)head;
-    if (state->codec == NULL || !verify_client_asked_ok(event)) return;
-    slot = verify_client_slot_free(state);
     if (slot >= VERIFY_CLIENT_QUEUE) return;
     item = &state->items[slot];
     memset(item, 0, sizeof *item);
@@ -106,6 +102,19 @@ void verify_client_state_on_verify_asked(verify_client_state *state, const ev_he
     item->field_code = WORK_FIELD_NONE;
     item->wait_fresh = 1u;
     item->used = 1u;
+}
+
+void verify_client_state_on_verify_asked(verify_client_state *state, const ev_head *head,
+                                         const work_verify_asked *event) {
+    uint16_t position;
+    (void)head;
+    if (state == NULL || event == NULL || !verify_client_asked_fields_ok(event)) return;
+    if (verify_client_local_match(state, event, &position)) {
+        if (state->pending.active == 0u) verify_client_local_fold_ask(state, event, position);
+        return;
+    }
+    if (state->codec == NULL || !verify_client_asked_ok(event)) return;
+    verify_client_item_from_asked(state, event);
 }
 
 void verify_client_state_on_preview_asked(verify_client_state *state, const ev_head *head,
@@ -195,5 +204,6 @@ void verify_client_state_on_started(verify_client_state *state, const ev_head *h
     (void)head;
     (void)event;
     memset(state->items, 0, sizeof state->items);
+    memset(&state->pending, 0, sizeof state->pending);
     state->next_call = 0u;
 }

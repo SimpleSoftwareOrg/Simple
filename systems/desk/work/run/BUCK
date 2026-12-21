@@ -84,6 +84,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "run_none_retry_test",
+    srcs = ["tests/run_none_retry_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "run_fuzz",
     srcs = ["tests/run_fuzz.c"],

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_client/verify_client.h"
@@ -36,6 +37,27 @@ unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_reque
                                                 uint32_t tail_bytes);
 bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
 bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
+bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event);
+
+bool verify_client_asked_fields_ok(const work_verify_asked *event);
+bool verify_client_done_ok(const framecheck_done *event);
+bool verify_client_run_started_ok(const work_run_started *event);
+bool verify_client_request_next(const verify_client_state *state, uint64_t *out_request);
+bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,
+                               uint16_t *out_position);
+bool verify_client_local_next(const verify_client_state *state, uint16_t *out_position);
+void verify_client_local_count_asked(verify_client_state *state);
+void verify_client_local_count_matched(verify_client_state *state);
+void verify_client_local_count_model(verify_client_state *state);
+void verify_client_local_count_no(verify_client_state *state);
+void verify_client_local_fold_ask(verify_client_state *state, const work_verify_asked *event,
+                                  uint16_t position);
+bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
+                                  uint16_t position, ev_out *out);
+void verify_client_local_emit_model(const verify_client_state *state, const ev_view *view,
+                                    const uint8_t *frame_hash, ev_out *out);
+void verify_client_local_emit_model_pending(const verify_client_state *state, ev_out *out);
+void verify_client_local_to_item(verify_client_state *state);
 
 void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_verify_asked *event, ev_out *out);
 void verify_client_on_preview_ask(const ev_view *view, const ev_head *head,
@@ -43,6 +65,8 @@ void verify_client_on_preview_ask(const ev_view *view, const ev_head *head,
 void verify_client_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 void verify_client_on_answered(const ev_view *view, const ev_head *head,
                                const outcall_answered_blobs *event, ev_out *out);
+void verify_client_on_framecheck_done(const ev_view *view, const ev_head *head,
+                                      const framecheck_done *event, ev_out *out);
 
 void verify_client_state_on_verify_asked(verify_client_state *state, const ev_head *head,
                                          const work_verify_asked *event);
@@ -57,5 +81,13 @@ void verify_client_state_on_answered(verify_client_state *state, const ev_head *
                                      const outcall_answered_blobs *event);
 void verify_client_state_on_done(verify_client_state *state, const ev_head *head, const outcall_done *event);
 void verify_client_state_on_started(verify_client_state *state, const ev_head *head, const ev_started *event);
+void verify_client_state_on_screen_checks(verify_client_state *state, const ev_head *head,
+                                          const work_screen_checks_loaded *event, ev_bytes tail);
+void verify_client_state_on_run_started(verify_client_state *state, const ev_head *head,
+                                        const work_run_started *event);
+void verify_client_state_on_framecheck_done(verify_client_state *state, const ev_head *head,
+                                            const framecheck_done *event);
+void verify_client_state_on_screen_frame(verify_client_state *state, const ev_head *head,
+                                         const work_guest_screen_frame *event);
 
 #endif

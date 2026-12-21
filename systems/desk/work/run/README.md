@@ -56,8 +56,8 @@ Fixed rows and remaining seams:
     unstarted step.
 - **Caps:** every wait counts ticks delivered as `work.tick` against both step `cap_ticks` and run
   `wait_budget_ticks`. Total steps started are checked against `step_cap` (default 64); a `move` counts as one
-  step, not a click or submit. Screen mismatch retries on `WORK_QID_SCREEN_MATCHES` are checked against
-  `max_repeats`. Hitting any cap stops with `WORK_STOP_CAP_REACHED` (4).
+  step, not a click or submit. Screen mismatch retries on `WORK_QID_SCREEN_MATCHES` or `WORK_QID_NONE` are
+  checked against `max_repeats`. Hitting any cap stops with `WORK_STOP_CAP_REACHED` (4).
   See `systems/desk/guest/input/README.md` for what guest input caps count.
 - **Console lock and verifier:** `work.guest_console_locked` stops immediately with
   `WORK_STOP_PERSON_AT_CONSOLE` (5). `WORK_VERIFY_UNAVAILABLE`, `WORK_VERIFY_BAD_REPLY`, or out-of-range

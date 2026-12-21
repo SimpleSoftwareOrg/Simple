@@ -115,6 +115,47 @@ typedef struct verify_client_item {
     uint8_t reserved[3];
 } verify_client_item;
 
+typedef struct verify_client_pending {
+    uint64_t request_num;
+    uint8_t frame_hash[WORK_HASH_BYTES];
+    uint32_t frame_bytes;
+    uint32_t run_id;
+    uint16_t step_index;
+    uint16_t record_pos;
+    uint8_t question_code;
+    uint8_t question_kind;
+    uint8_t active;
+    uint8_t reserved[1];
+} verify_client_pending;
+
+typedef struct verify_client_run {
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    uint32_t run_id;
+    uint32_t local_asked;
+    uint32_t local_matched;
+    uint32_t local_model;
+    uint32_t local_no;
+    uint8_t valid;
+    uint8_t reserved[3];
+} verify_client_run;
+
+typedef struct verify_client_checks {
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    work_screen_check records[WORK_SCREEN_CHECKS_MAX];
+    work_screen_check candidate[WORK_SCREEN_CHECKS_MAX];
+    uint32_t invalid_count;
+    uint16_t count;
+    uint8_t valid;
+    uint8_t reserved[1];
+} verify_client_checks;
+
+typedef struct verify_client_frame {
+    uint8_t hash[WORK_HASH_BYTES];
+    uint32_t bytes;
+    uint8_t valid;
+    uint8_t reserved[3];
+} verify_client_frame;
+
 typedef struct verify_client_state {
     const verify_client_codec *codec;
     verify_client_item items[VERIFY_CLIENT_QUEUE];
@@ -123,14 +164,28 @@ typedef struct verify_client_state {
     uint32_t reserved_tick;
     uint8_t timeout_set;
     uint8_t reserved[3];
+    uint64_t frame_request_num;
+    verify_client_pending pending;
+    verify_client_run run;
+    verify_client_checks checks;
+    verify_client_frame frame;
 } verify_client_state;
 
 _Static_assert(sizeof(verify_client_arg) == OUTCALL_ARG_BYTES, "verify_client_arg is 56 bytes");
 _Static_assert(sizeof(verify_client_item) == 104, "verify_client_item is 104 bytes");
-_Static_assert(sizeof(verify_client_state) == 856, "verify_client_state is 856 bytes");
+_Static_assert(sizeof(verify_client_pending) == 56, "verify_client_pending is 56 bytes");
+_Static_assert(sizeof(verify_client_run) == 56, "verify_client_run is 56 bytes");
+_Static_assert(sizeof(verify_client_checks) == 12328, "verify_client_checks is 12328 bytes");
+_Static_assert(sizeof(verify_client_frame) == 40, "verify_client_frame is 40 bytes");
+_Static_assert(sizeof(verify_client_state) == 13344, "verify_client_state is 13344 bytes");
 _Static_assert(sizeof(verify_client_state) <= EV_MAX_STATE_BYTES, "verify_client_state fits EV_MAX_STATE_BYTES");
 
 const verify_client_state *verify_client_read_state(const ev_view *view);
+uint32_t verify_client_local_asked(const verify_client_state *state);
+uint32_t verify_client_local_matched(const verify_client_state *state);
+uint32_t verify_client_local_model(const verify_client_state *state);
+uint32_t verify_client_local_no(const verify_client_state *state);
+uint32_t verify_client_local_run_id(const verify_client_state *state);
 extern const ev_module verify_client_module;
 
 #endif

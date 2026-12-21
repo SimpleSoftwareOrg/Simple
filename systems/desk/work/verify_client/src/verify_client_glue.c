@@ -30,6 +30,13 @@ static void verify_client_thunk_answered(const ev_view *view, const ev_head *hea
     verify_client_on_answered(view, head, &event, out);
 }
 
+static void verify_client_thunk_framecheck_done(const ev_view *view, const ev_head *head,
+                                                const unsigned char *payload, ev_out *out) {
+    framecheck_done event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_on_framecheck_done(view, head, &event, out);
+}
+
 static void verify_client_state_thunk_verify_asked(void *state, const ev_head *head, const unsigned char *payload) {
     work_verify_asked event;
     memcpy(&event, payload, sizeof event);
@@ -84,8 +91,45 @@ static void verify_client_state_thunk_started(void *state, const ev_head *head, 
     verify_client_state_on_started(state, head, &event);
 }
 
+static void verify_client_state_thunk_framecheck_done(void *state, const ev_head *head,
+                                                      const unsigned char *payload) {
+    framecheck_done event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_framecheck_done(state, head, &event);
+}
+
+static void verify_client_state_thunk_run_started(void *state, const ev_head *head,
+                                                  const unsigned char *payload) {
+    work_run_started event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_run_started(state, head, &event);
+}
+
+static void verify_client_state_thunk_screen_checks(void *state, const ev_head *head,
+                                                    const unsigned char *payload) {
+    work_screen_checks_loaded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    verify_client_state_on_screen_checks(state, head, &event, tail);
+}
+
+static void verify_client_state_thunk_screen_frame(void *state, const ev_head *head,
+                                                   const unsigned char *payload) {
+    work_guest_screen_frame event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_screen_frame(state, head, &event);
+}
+
 static const ev_emit verify_client_ask_emits[] = {
     {.kind = WORK_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
+    {.kind = WORK_FRAMECHECK_WANTED, .most = 1, .entry = &framecheck_wanted_entry},
+};
+
+static const ev_emit verify_client_frame_done_emits[] = {
+    {.kind = WORK_FRAMECHECK_WANTED, .most = 1, .entry = &framecheck_wanted_entry},
+    {.kind = WORK_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
+    {.kind = WORK_VERIFY_REPLIED, .most = 1, .entry = &work_verify_replied_entry},
 };
 
 static const ev_emit verify_client_go_emits[] = {
@@ -113,6 +157,9 @@ static const ev_handler verify_client_handlers[] = {
      .entry = &outcall_answered_blobs_entry, .handle = verify_client_thunk_answered,
      .emits = verify_client_answered_emits,
      .emit_count = sizeof verify_client_answered_emits / sizeof verify_client_answered_emits[0]},
+    {.kind = WORK_FRAMECHECK_DONE, .least = sizeof(framecheck_done), .entry = &framecheck_done_entry,
+     .handle = verify_client_thunk_framecheck_done, .emits = verify_client_frame_done_emits,
+     .emit_count = sizeof verify_client_frame_done_emits / sizeof verify_client_frame_done_emits[0]},
 };
 
 static const ev_fold verify_client_state_folds[] = {
@@ -134,6 +181,14 @@ static const ev_fold verify_client_state_folds[] = {
      .entry = &outcall_done_entry, .fold = verify_client_state_thunk_done},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
      .entry = &ev_rt_started_entry, .fold = verify_client_state_thunk_started},
+    {.kind = WORK_FRAMECHECK_DONE, .least = sizeof(framecheck_done),
+     .entry = &framecheck_done_entry, .fold = verify_client_state_thunk_framecheck_done},
+    {.kind = WORK_RUN_STARTED, .least = sizeof(work_run_started),
+     .entry = &work_run_started_entry, .fold = verify_client_state_thunk_run_started},
+    {.kind = WORK_SCREEN_CHECKS_LOADED, .least = sizeof(work_screen_checks_loaded),
+     .entry = &work_screen_checks_loaded_entry, .fold = verify_client_state_thunk_screen_checks},
+    {.kind = WORK_GUEST_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame),
+     .entry = &work_guest_screen_frame_entry, .fold = verify_client_state_thunk_screen_frame},
 };
 
 static const ev_selector verify_client_selectors[] = {
@@ -199,6 +254,14 @@ bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event) {
 
 bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_USAGE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event) {
+    unsigned char *payload = ev_reserve(out, WORK_FRAMECHECK_WANTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

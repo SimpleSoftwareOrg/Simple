@@ -216,8 +216,8 @@ static void run_handle_verify_negative(const run_state *state, uint8_t answer_co
     const run_step *step = &state->steps[state->step_index];
     uint8_t qid = run_step_question(step);
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
-    if (qid == WORK_QID_SCREEN_MATCHES && answer_code == WORK_VERIFY_NO && step->max_repeats > 1u &&
-        run_step_kind_ok(step->kind)) {
+    if ((qid == WORK_QID_SCREEN_MATCHES || qid == WORK_QID_NONE) && answer_code == WORK_VERIFY_NO &&
+        step->max_repeats > 1u && run_step_kind_ok(step->kind)) {
         if (state->step_attempts < step->max_repeats) {
             run_retry_step(state, state->step_attempts + 1u, out);
             return;
