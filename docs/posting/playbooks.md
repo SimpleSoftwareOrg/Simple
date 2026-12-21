@@ -240,6 +240,31 @@ Every request event carries only:
 - Text read from the screen never enters `input` either; keyboard input comes solely from approved post content
   or the staged media path.
 
+### Wire form of an answer
+
+The verifier reply is exactly one JSON object, optionally surrounded by JSON whitespace (`space`, `\t`, `\n`,
+`\r`). It is at most 256 bytes and has nothing else before or after the object.
+
+The `answer` key is always required and its value is a string from the closed set of the question id:
+
+| `qid` | Allowed answer values | Extra keys |
+|---|---|---|
+| `session_alive`, `no_blocker`, `screen_matches`, `preview_matches`, `submit_ready` | `yes`, `no` | none |
+| `locate_control` | `point` | `x`, `y` |
+| `readback_outcome` | `present`, `absent`, `ambiguous` | none |
+| `choose_next_step` | `step` | `id` |
+
+Every allowed key appears exactly once; keys may appear in any order.
+`x` is an unsigned integer in `0..1279`; `y` is an unsigned integer in `0..799`; `id` is an unsigned integer
+in the request's listed step ids (`1..64` at most).
+Numbers are decimal integers with no sign, fraction or exponent.
+Examples: `{"answer":"yes"}`, `{"answer":"no"}`, `{"answer":"point","x":12,"y":700}`,
+`{"answer":"present"}`, `{"answer":"absent"}`, `{"answer":"ambiguous"}`, `{"answer":"step","id":3}`.
+
+Any other key, missing key, repeated key, malformed JSON, second value or object, answer from another question's
+set, coordinate or step id outside its range, unknown question id, or reply over 256 bytes is a bad reply
+(`WORK_VERIFY_BAD_REPLY`). A bad reply stores no byte of the reply text and never reaches `input`.
+
 ## 6. The run as a state machine
 
 `run` is a pure selector fold over `events.raw` (`docs/posting/desk.md` section 7).
