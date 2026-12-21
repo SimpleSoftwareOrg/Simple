@@ -305,6 +305,46 @@ static void t_v2_approval_drops_when_image_url_changes(ctest_t *test) {
     CHECK_EQ_U64(test, view.approved, 0);
 }
 
+static void seed_desk_test_content(void) {
+    calendar_event_content_set body = {0};
+    unsigned char raw[sizeof body + 20u];
+    test_event_spec spec = {.title = "Desk", .variant = "portrait",
+                            .url = "https://media.club.example/events/d.jpg",
+                            .start_utc = 1800127800, .end_utc = 1800149400};
+    editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    push_event_and_image(&spec);
+    fold_ev(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone);
+    make_id(body.event_id, 0x20, 1);
+    body.djs_bytes = 5u;
+    body.short_description_en_bytes = 4u;
+    body.dress_code_bytes = 6u;
+    memcpy(raw, &body, sizeof body);
+    memcpy(raw + sizeof body, "DJ AxTeasCasual", 15u);
+    fold_ev(POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, raw, (uint32_t)sizeof body + 15u);
+}
+
+static void t_desk_facts_resolves_lang_zone_and_absent_event(ctest_t *test) {
+    uint8_t pub_id[16];
+    posting_content_desk_data facts;
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Desk post", "portrait", 1, false);
+    CHECK(test, posting_content_desk_facts(&state, pub_id, &facts));
+    CHECK_EQ_U64(test, facts.title.len, 0u);
+    CHECK_EQ_U64(test, facts.has_start_local, 0u);
+    CHECK_EQ_MEM(test, facts.post_text.ptr, facts.post_text.len, "Desk post", 9u);
+    seed_desk_test_content();
+    CHECK(test, posting_content_desk_facts(&state, pub_id, &facts));
+    CHECK_EQ_MEM(test, facts.title.ptr, facts.title.len, "Desk", 4u);
+    CHECK_EQ_MEM(test, facts.lineup.ptr, facts.lineup.len, "DJ Ax", 5u);
+    CHECK_EQ_MEM(test, facts.short_text.ptr, facts.short_text.len, "Teas", 4u);
+    CHECK_EQ_MEM(test, facts.dress_code.ptr, facts.dress_code.len, "Casual", 6u);
+    CHECK_EQ_U64(test, facts.has_start_local, 1u);
+    CHECK_EQ_U64(test, facts.start_local.hour, 21u);
+    CHECK_EQ_U64(test, facts.has_end_local, 1u);
+    CHECK_EQ_U64(test, facts.end_local.hour, 3u);
+}
+
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
@@ -312,4 +352,6 @@ CTEST_SUITE("posting_content",
              t_zone_offsets_follow_dst_and_route_slot_overrides_default},
             {"missing_image_base_prefix_boundary_and_clear",
              t_missing_image_base_prefix_boundary_and_clear},
-            {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes})
+            {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
+            {"desk_facts_resolves_lang_zone_and_absent_event",
+             t_desk_facts_resolves_lang_zone_and_absent_event})

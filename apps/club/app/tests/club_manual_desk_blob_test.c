@@ -280,21 +280,109 @@ static void club_mdb_format_hex(const uint8_t *bytes, size_t len, char *out) {
     }
 }
 
-static void club_mdb_check_desk_blob_flow(ctest_t *test) {
-    static char job_hex[33];
-    static char text_hash[65];
+static char club_mdb_unwrapped[CLUB_MDB_BODY_BYTES];
+
+typedef struct club_mdb_cursor { const char *src; size_t pos; size_t len; } club_mdb_cursor;
+typedef struct club_mdb_out { char *buf; size_t used; } club_mdb_out;
+
+static bool club_mdb_decode_escape(club_mdb_cursor *cur, club_mdb_out *dst) {
+    char esc;
+    if (cur->pos >= cur->len) return false;
+    esc = cur->src[cur->pos];
+    cur->pos += 1u;
+    if (esc == '"' || esc == '\\' || esc == '/') dst->buf[dst->used] = esc;
+    else if (esc == 'n') dst->buf[dst->used] = '\n';
+    else if (esc == 't') dst->buf[dst->used] = '\t';
+    else if (esc == 'r') dst->buf[dst->used] = '\r';
+    else if (esc == 'b') dst->buf[dst->used] = '\b';
+    else if (esc == 'f') dst->buf[dst->used] = '\f';
+    else return false;
+    dst->used += 1u;
+    return true;
+}
+
+static bool club_mdb_read_json_str(club_mdb_cursor *cur, char *out, size_t *out_len) {
+    club_mdb_out dst = {.buf = out, .used = 0u};
+    if (cur->pos >= cur->len || cur->src[cur->pos] != '"') return false;
+    cur->pos += 1u;
+    while (cur->pos < cur->len && cur->src[cur->pos] != '"') {
+        if (dst.used + 1u >= CLUB_MDB_BODY_BYTES) return false;
+        if (cur->src[cur->pos] == '\\') {
+            cur->pos += 1u;
+            if (!club_mdb_decode_escape(cur, &dst)) return false;
+            continue;
+        }
+        dst.buf[dst.used] = cur->src[cur->pos];
+        dst.used += 1u;
+        cur->pos += 1u;
+    }
+    if (cur->pos >= cur->len || cur->src[cur->pos] != '"') return false;
+    cur->pos += 1u;
+    dst.buf[dst.used] = '\0';
+    *out_len = dst.used;
+    return true;
+}
+
+static uint32_t club_mdb_field_bit(const char *name, size_t len) {
+    static const char *const names[9] = {
+        "title", "short_text", "body_text", "event_date", "event_time",
+        "lineup", "dress_code", "ticket_note", "event_url"};
+    for (uint32_t idx = 0u; idx < 9u; idx++) {
+        if (strlen(names[idx]) == len && memcmp(names[idx], name, len) == 0) return UINT32_C(1) << idx;
+    }
+    return 0u;
+}
+
+static bool club_mdb_all_typeable(const char *text, size_t len) {
+    for (size_t idx = 0u; idx < len; idx++) {
+        unsigned char byte = 0u;
+        memcpy(&byte, text + idx, 1u);
+        if (byte == '\n' || byte == '\t') continue;
+        if (byte < 0x20u || byte > 0x7Eu) return false;
+    }
+    return true;
+}
+
+static bool club_mdb_read_pair(club_mdb_cursor *cur, uint32_t *seen) {
+    static char key_buf[64];
+    static char val_buf[CLUB_MDB_BODY_BYTES];
+    size_t klen = 0u;
+    size_t vlen = 0u;
+    uint32_t bit;
+    if (*seen != 0u) {
+        if (cur->src[cur->pos] != ',') return false;
+        cur->pos += 1u;
+    }
+    if (!club_mdb_read_json_str(cur, key_buf, &klen)) return false;
+    bit = club_mdb_field_bit(key_buf, klen);
+    if (bit == 0u || (*seen & bit) != 0u || cur->pos >= cur->len || cur->src[cur->pos] != ':') return false;
+    cur->pos += 1u;
+    if (!club_mdb_read_json_str(cur, val_buf, &vlen) || !club_mdb_all_typeable(val_buf, vlen)) return false;
+    *seen |= bit;
+    return true;
+}
+
+static bool club_mdb_valid_desk_object(const char *doc, size_t len) {
+    club_mdb_cursor cur = {.src = doc, .pos = 1u, .len = len};
+    uint32_t seen = 0u;
+    if (len == 0u || len > 8192u || doc[0] != '{') return false;
+    while (cur.pos < cur.len && cur.src[cur.pos] != '}') {
+        if (!club_mdb_read_pair(&cur, &seen)) return false;
+    }
+    return cur.pos + 1u == cur.len && cur.src[cur.pos] == '}';
+}
+
+static bool club_mdb_unwrap_mcp_text(const char *envelope, char *out, size_t *out_len) {
+    const char *found = strstr(envelope, "\"text\":\"");
+    club_mdb_cursor cur;
+    if (found == NULL) return false;
+    cur = (club_mdb_cursor){.src = found + 7u, .pos = 0u, .len = strlen(found + 7u)};
+    return club_mdb_read_json_str(&cur, out, out_len);
+}
+
+static void club_mdb_check_wrong_hash_refused(ctest_t *test, const char *job_hex, uint64_t lease_seq) {
     static char other_hex[65];
     uint8_t other_digest[32];
-    uint64_t lease_seq = 0u;
-    CHECK(test, club_mdb_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
-    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"job_id\\\":\\\"", job_hex, 32u));
-    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"text_hash\\\":\\\"", text_hash, 64u));
-    CHECK(test, club_mdb_extract_u64("\\\"lease_seq\\\":", &lease_seq));
-    (void)snprintf(club_mdb_args, sizeof club_mdb_args,
-                   "\"action\":\"desk_blob\",\"job_id\":\"%s\",\"lease_seq\":%llu,\"hash\":\"%s\"",
-                   job_hex, (unsigned long long)lease_seq, text_hash);
-    CHECK(test, club_mdb_ok("service_reader", "posting", club_mdb_args));
-    CHECK(test, strstr(club_mdb_reply, "Manual and desk concert") != NULL);
     CHECK(test, sha256_of("not the job text", 16u, other_digest));
     club_mdb_format_hex(other_digest, 32u, other_hex);
     (void)snprintf(club_mdb_args, sizeof club_mdb_args,
@@ -302,6 +390,33 @@ static void club_mdb_check_desk_blob_flow(ctest_t *test) {
                    job_hex, (unsigned long long)lease_seq, other_hex);
     CHECK(test, club_mdb_refused("service_reader", "posting", club_mdb_args));
     CHECK(test, strstr(club_mdb_reply, "not_found") != NULL);
+}
+
+static void club_mdb_check_desk_blob_flow(ctest_t *test) {
+    static const char expected[] =
+        "{\"title\":\"Manual and desk concert\",\"body_text\":\"Manual and desk concert\","
+        "\"event_date\":\"2027-01-16\",\"event_time\":\"19:30-01:30\"}";
+    static char job_hex[33], text_hash[65], actual_hex[65];
+    uint8_t actual_digest[32];
+    uint64_t lease_seq = 0u, text_bytes = 0u;
+    size_t unwrapped_len = 0u;
+    CHECK(test, club_mdb_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"job_id\\\":\\\"", job_hex, 32u));
+    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"text_hash\\\":\\\"", text_hash, 64u));
+    CHECK(test, club_mdb_extract_u64("\\\"lease_seq\\\":", &lease_seq));
+    CHECK(test, club_mdb_extract_u64("\\\"text_bytes\\\":", &text_bytes));
+    (void)snprintf(club_mdb_args, sizeof club_mdb_args,
+                   "\"action\":\"desk_blob\",\"job_id\":\"%s\",\"lease_seq\":%llu,\"hash\":\"%s\"",
+                   job_hex, (unsigned long long)lease_seq, text_hash);
+    CHECK(test, club_mdb_ok("service_reader", "posting", club_mdb_args));
+    CHECK(test, club_mdb_unwrap_mcp_text(club_mdb_reply, club_mdb_unwrapped, &unwrapped_len));
+    CHECK_EQ_U64(test, unwrapped_len, text_bytes);
+    CHECK_EQ_MEM(test, club_mdb_unwrapped, unwrapped_len, expected, sizeof expected - 1u);
+    CHECK(test, club_mdb_valid_desk_object(club_mdb_unwrapped, unwrapped_len));
+    CHECK(test, sha256_of(club_mdb_unwrapped, unwrapped_len, actual_digest));
+    club_mdb_format_hex(actual_digest, 32u, actual_hex);
+    CHECK_EQ_STR(test, actual_hex, text_hash);
+    club_mdb_check_wrong_hash_refused(test, job_hex, lease_seq);
 }
 
 static void club_mdb_t_manual_and_desk_blob_through_endpoint(ctest_t *test) {
@@ -343,6 +458,37 @@ static void club_mdb_t_manual_skip_through_endpoint(ctest_t *test) {
     CHECK(test, club_sim_stopped());
 }
 
+static void club_mdb_setup_untypeable(ctest_t *test) {
+    CHECK(test, club_mdb_start());
+    club_mdb_setup_desk(test);
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"desk_caller_set\",\"person\":2,\"enabled\":true"));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":1,\"role\":2"));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"approvers_set\",\"person\":1,\"enabled\":true"));
+    (void)snprintf(club_mdb_net.d1_id, sizeof club_mdb_net.d1_id, "e2000000-0000-0000-0000-00000000000a");
+    club_mdb_net.d1_status = "published";
+    club_mdb_net.d1_name = "Cafe \\u00e9\\u00fc";
+    CHECK(test, club_mdb_ok("caller01", "sync", "\"action\":\"run\""));
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_MDB_SYNC_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&club_sim_host), HOSTSIM_RUNNING);
+}
+
+static void club_mdb_t_untypeable_desk_post_refused(ctest_t *test) {
+    static char post_hex[33];
+    int64_t due_utc;
+    club_mdb_setup_untypeable(test);
+    due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_MDB_HOUR_S;
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"waiting\""));
+    CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "post ", post_hex, 32u));
+    club_mdb_approve_one(test, post_hex, due_utc);
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host,
+                                       CLUB_MDB_HOUR_S * 1000u + CLUB_MDB_TEN_MIN_MS), HOSTSIM_RUNNING);
+    CHECK(test, club_mdb_refused("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, strstr(club_mdb_reply, "bad_content: text not typeable (4 characters)") != NULL);
+    CHECK(test, strstr(club_mdb_reply, "Cafe") == NULL);
+    CHECK(test, club_sim_stopped());
+}
+
 CTEST_SUITE("club_manual_desk_blob",
             {"manual_and_desk_blob_through_endpoint", club_mdb_t_manual_and_desk_blob_through_endpoint},
-            {"manual_skip_through_endpoint", club_mdb_t_manual_skip_through_endpoint})
+            {"manual_skip_through_endpoint", club_mdb_t_manual_skip_through_endpoint},
+            {"untypeable_desk_post_refused", club_mdb_t_untypeable_desk_post_refused})

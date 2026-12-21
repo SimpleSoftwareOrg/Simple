@@ -48,11 +48,12 @@ static void t_desk_ask_wire_job_matches_club_key_order_and_bytes(ctest_t *test) 
     char job_hex[33], pub_hex[33], pb_hex[65], ct_hex[65], tx_hex[65];
     const desk_open_job *open_job;
     static const char body_text[] = "Fixture approved event copy";
+    static const char body_json[] = "{\"body_text\":\"Fixture approved event copy\"}";
     desk_ask_wire_setup(test);
     CHECK(test, desk_ask_wire_seed(9u, body_text, job_id, pub_id));
     CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 2u, 1700000100, "{}"), EVTEST_OK);
     open_job = &desk_ask_bench_jobs()->open_jobs[0];
-    CHECK(test, sha256_of(body_text, strlen(body_text), text_hash));
+    CHECK(test, sha256_of(body_json, sizeof body_json - 1u, text_hash));
     desk_ask_bench_hex(job_id, 16, job_hex);
     desk_ask_bench_hex(pub_id, 16, pub_hex);
     desk_ask_bench_hex(open_job->playbook_hash, 32, pb_hex);
@@ -61,7 +62,7 @@ static void t_desk_ask_wire_job_matches_club_key_order_and_bytes(ctest_t *test) 
     (void)snprintf(wire_expected, sizeof wire_expected,
                    "{\"status\":\"job\",\"job_id\":\"%s\",\"pub_id\":\"%s\",\"playbook_hash\":\"%s\","
                    "\"content_hash\":\"%s\",\"lease_seq\":1,\"lease_end_utc\":1700001000,\"site_id\":3,"
-                   "\"flags\":1,\"text_hash\":\"%s\",\"text_bytes\":27,\"images\":[]}",
+                   "\"flags\":1,\"text_hash\":\"%s\",\"text_bytes\":43,\"images\":[]}",
                    job_hex, pub_hex, pb_hex, ct_hex, tx_hex);
     CHECK_EQ_U64(test, wire_bench.reply_error, 0);
     CHECK_EQ_STR(test, wire_bench.reply_text, wire_expected);

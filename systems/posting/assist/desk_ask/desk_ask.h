@@ -24,11 +24,20 @@ enum {
     DESK_ASK_LEASE_MAX = 120,
     DESK_ASK_SECONDS_PER_MIN = 60,
     DESK_ASK_TEXT_MAX = 8192,
+    DESK_ASK_REFUSAL_BYTES = 96,
     DESK_ASK_EVIDENCE_MAX = 8,
     DESK_ASK_URL_MAX = 512,
     DESK_ASK_REASON_TEXT_MAX = 64,
     DESK_ASK_REPORT_BUF_MAX = ASSIST_JOB_REPORTED_BYTES + ASSIST_REPORT_TAIL_MAX,
     DESK_ASK_STATE_BYTES = 135984
+};
+
+enum {
+    DESK_ASK_CONTENT_OK = 0,
+    DESK_ASK_CONTENT_NOT_FOUND = 1,
+    DESK_ASK_CONTENT_UNTYPEABLE = 2,
+    DESK_ASK_CONTENT_TOO_LONG = 3,
+    DESK_ASK_CONTENT_BAD_ARG = 4
 };
 
 enum {
@@ -104,11 +113,20 @@ typedef struct desk_ask_state {
     uint32_t wake_s;
 } desk_ask_state;
 
+typedef struct desk_ask_content_result {
+    uint32_t status;
+    uint32_t bytes;
+    uint32_t untypeable_count;
+    uint32_t field_count;
+} desk_ask_content_result;
+
 typedef struct desk_ask_scratch {
     _Alignas(16) unsigned char arena[DESK_ASK_ARENA_BYTES];
     char text[DESK_ASK_TEXT_BYTES];
     char json[DESK_ASK_JSON_BYTES];
     char reply[DESK_ASK_JSON_BYTES];
+    char blob[DESK_ASK_TEXT_MAX];
+    char refusal[DESK_ASK_REFUSAL_BYTES];
     desk_ask_hash hashes[DESK_ASK_EVIDENCE_MAX];
     char url[DESK_ASK_URL_MAX];
     unsigned char report_buf[DESK_ASK_REPORT_BUF_MAX];
@@ -135,5 +153,8 @@ uint32_t desk_ask_active_lease_count(const desk_ask_state *state);
 uint32_t desk_ask_audit_total(const desk_ask_state *state);
 const assist_desk_audited *desk_ask_audit_last(const desk_ask_state *state);
 uint32_t desk_ask_unapplied_count(const desk_ask_state *state);
+desk_ask_content_result desk_ask_build_content_json(const posting_content_state *content,
+                                                    const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                    char *out, size_t cap);
 
 #endif

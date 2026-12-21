@@ -6,6 +6,7 @@
 
 static posting_content_state state;
 static posting_content_view fuzz_view;
+static posting_content_desk_data fuzz_desk;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const ev_selector *sel = &posting_content_module.selectors[0];
@@ -31,6 +32,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(pub_id, 0, sizeof pub_id);
     if (size >= sizeof pub_id) memcpy(pub_id, data, sizeof pub_id);
     (void)posting_content_lookup(&state, pub_id, &fuzz_view);
+    (void)posting_content_desk_facts(&state, pub_id, &fuzz_desk);
     (void)posting_content_counts_of(&state);
     return 0;
 }

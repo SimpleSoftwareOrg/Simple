@@ -95,6 +95,7 @@ void desk_ask_do_claim(const desk_ask_run *run);
 void desk_ask_do_report(const desk_ask_run *run);
 void desk_ask_do_renew(const desk_ask_run *run);
 void desk_ask_do_blob(const desk_ask_run *run);
+void desk_ask_format_untypeable(uint32_t count, char *buf, size_t cap);
 const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
                                      desk_ask_job_json *spec);
 

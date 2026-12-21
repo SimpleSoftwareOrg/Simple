@@ -190,9 +190,38 @@ static void t_desk_ask_report_bad_args_and_fold_validation(ctest_t *test) {
     CHECK(test, desk_ask_bench_records_valid(&act_bench));
 }
 
+static char act_long_text[5001];
+
+static void t_desk_ask_claim_refuses_untypeable_and_too_long_without_text(ctest_t *test) {
+    static const char bad_text[] = "MarkerX \xD0\x90\xD0\x91\r";
+    uint8_t job_id[ASSIST_ID_BYTES], pub_id[ASSIST_ID_BYTES];
+    desk_ask_bench_job_spec bad_spec = {.num = 11u, .channel = 7u, .approved = 1u, .due_utc = 1800000100,
+                                        .text = bad_text, .playbook_byte = 0xAAu};
+    desk_ask_bench_job_spec long_spec = {.num = 12u, .channel = 7u, .approved = 1u, .due_utc = 1800000100,
+                                         .text = act_long_text, .playbook_byte = 0xAAu};
+    memset(act_long_text, '"', 5000u);
+    act_long_text[5000] = '\0';
+    desk_ask_setup_act(test);
+    CHECK(test, desk_ask_bench_seed_job(&bad_spec, job_id, pub_id));
+    CHECK_EQ_I64(test, desk_ask_act_claim(1u, 0, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, act_bench.reply_error, 1u);
+    CHECK_EQ_STR(test, act_bench.reply_text, "bad_content: text not typeable (3 characters)");
+    CHECK(test, strstr(act_bench.reply_text, "MarkerX") == NULL);
+    CHECK_EQ_U64(test, desk_ask_bench_count(&act_bench, ASSIST_JOB_CLAIMED), 0u);
+    desk_ask_bench_reset_facts(&act_bench);
+    CHECK_EQ_I64(test, desk_ask_bench_set_caller(&act_bench, DESK_ASK_BENCH_WORKER, 1u), EVTEST_OK);
+    CHECK(test, desk_ask_bench_seed_job(&long_spec, job_id, pub_id));
+    CHECK_EQ_I64(test, desk_ask_act_claim(2u, 0, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, act_bench.reply_error, 1u);
+    CHECK_EQ_STR(test, act_bench.reply_text, "bad_content: field object exceeds 8192 bytes");
+    CHECK_EQ_U64(test, desk_ask_bench_count(&act_bench, ASSIST_JOB_CLAIMED), 0u);
+}
+
 CTEST_SUITE("desk_ask_actions",
             {"claim_none_and_reoffer_same_job", t_desk_ask_claim_none_and_reoffer_same_job},
             {"claim_refuses_images_and_unapproved", t_desk_ask_claim_refuses_images_and_unapproved},
+            {"claim_refuses_untypeable_and_too_long_without_text",
+             t_desk_ask_claim_refuses_untypeable_and_too_long_without_text},
             {"report_live_and_repeat_idempotent", t_desk_ask_report_live_and_repeat_idempotent},
             {"report_refusals_and_zero_pub_id", t_desk_ask_report_refusals_and_zero_pub_id},
             {"renew_extends_and_delays_expiry", t_desk_ask_renew_extends_and_delays_expiry},
