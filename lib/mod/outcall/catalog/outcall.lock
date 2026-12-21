@@ -56,4 +56,33 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 8 96120f3416aa0ee95ecd863bbb1e3766613eeb85bbf991dc36a71ad08afa0224
+8 outcall.request_headers 7dd19ac3788921e615c51c1c1259220784532a5e599d752c71e21c1c011e0c6a
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+range field header_count 0 4
+range field header_secret 0 1
+range field header_name_bytes_1 0 40
+range field header_name_bytes_2 0 40
+range field header_name_bytes_3 0 40
+range field header_name_bytes_4 0 40
+range field header_value_bytes_1 0 256
+range field header_value_bytes_2 0 256
+range field header_value_bytes_3 0 256
+range field header_value_bytes_4 0 256
+9 outcall.answered_headers 27c442601bae71aad26ef6c886d6575c504936c863aab3d5d7b55ecee34d7301
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 11
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+head 10 39ac13d1a570323f85d65f78029b7ccecd0788782e371c131e2ec36ddb4d24e5

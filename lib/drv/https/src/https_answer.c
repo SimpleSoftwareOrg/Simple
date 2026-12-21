@@ -22,11 +22,19 @@ drv_push_rc https_push(https *driver, uint8_t row, const void *payload, uint32_t
     return drv_inlet_push(&driver->inlet, &input);
 }
 
+drv_push_rc https_push_mode(const https_push_address *address, const void *payload, uint32_t len) {
+    https *driver = address->driver;
+    const https_kinds *entry = &driver->config.kinds[address->row];
+    uint16_t kind = entry->answered_kind;
+    if (address->mode == HTTPS_REQUEST_BLOBS) kind = entry->blob_answered_kind;
+    if (address->mode == HTTPS_REQUEST_HEADERS) kind = entry->header_answered_kind;
+    evhost_input input = {.system = entry->system, .kind = kind, .len = len, .payload = payload};
+    return drv_inlet_push(&driver->inlet, &input);
+}
+
 drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len) {
-    const https_kinds *row = &call->driver->config.kinds[call->row];
-    uint16_t kind = call->request.blob_request != 0 ? row->blob_answered_kind : row->answered_kind;
-    evhost_input input = {.system = row->system, .kind = kind, .len = len, .payload = payload};
-    return drv_inlet_push(&call->driver->inlet, &input);
+    https_push_address address = {.driver = call->driver, .row = call->row, .mode = call->request.mode};
+    return https_push_mode(&address, payload, len);
 }
 
 drv_push_rc https_push_fixed(https_call *call, uint8_t outcome) {

@@ -23,3 +23,5 @@ maps, and external input gate.
 - `guestmon` and `consolelock` push their result entries into the desk host inlet; the app translates them to
   the existing `guest.*` inputs in arrival order.
 - `desk_app_replay` runs `evreplay` in `fold_only` mode with no drivers attached.
+- The HTTPS row carries the blob and header request/answer pairs only when the desk catalog declares both entries
+  of a pair; each new pair adds one loop binding to the HTTPS slot. Its blob store is `app->blobs_drv`.

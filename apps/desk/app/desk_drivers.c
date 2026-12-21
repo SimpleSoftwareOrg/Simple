@@ -20,10 +20,6 @@ static bool desk_app_init_blobs(desk_app *app) {
 }
 
 static bool desk_app_init_https(desk_app *app) {
-    static const https_kinds rows[1] = {
-        {.system = DESK_APP_SYSTEM, .answered_kind = WORK_OUTCALL_ANSWERED,
-         .stored_kind = WORK_IO_BLOB_STORED},
-    };
     https_config cfg = {
         .host = &app->host,
         .transport = app->config.transport,
@@ -32,9 +28,10 @@ static bool desk_app_init_https(desk_app *app) {
         .blobs = &app->blobs_drv,
         .mono = app->config.mono,
         .wall = app->config.wall,
-        .kinds = rows,
+        .kinds = &app->https_row,
         .kind_count = 1u,
     };
+    app->https_row = desk_app_https_row();
     return https_init(&app->https_drv, &cfg);
 }
 
@@ -88,25 +85,18 @@ static bool desk_app_init_consolelock(desk_app *app) {
     return consolelock_init(&app->consolelock_drv, &cfg);
 }
 
-static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
-    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = 2u},
-};
-
 static bool desk_app_init_loop(desk_app *app) {
     drv drivers[DESK_APP_LOOP_DRIVERS] = {
         drvclock_driver(&app->clock_drv),
         blobs_driver(&app->blobs_drv),
         https_driver(&app->https_drv),
     };
+    drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
+    uint16_t count = desk_app_fill_bindings(app, bindings);
     drvloop_config cfg = {
         .host = &app->host, .mono = app->config.mono,
-        .drivers = drivers, .bindings = desk_app_loop_bindings,
-        .driver_count = DESK_APP_LOOP_DRIVERS, .binding_count = DESK_APP_LOOP_BINDINGS,
+        .drivers = drivers, .bindings = bindings,
+        .driver_count = DESK_APP_LOOP_DRIVERS, .binding_count = count,
     };
     return drvloop_init(&app->loop, &cfg);
 }

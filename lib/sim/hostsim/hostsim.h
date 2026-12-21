@@ -123,9 +123,12 @@ typedef struct hostsim_wire_copy {
     size_t content_type_len;
     size_t authorization_len;
     size_t body_len;
+    size_t header_name_len[HTTPS_HEADERS];
+    size_t header_value_len[HTTPS_HEADERS];
     bool recorded;
     bool truncated;
-    uint8_t reserved[6];
+    uint8_t header_count;
+    uint8_t reserved[5];
 } hostsim_wire_copy;
 
 typedef struct hostsim_request {

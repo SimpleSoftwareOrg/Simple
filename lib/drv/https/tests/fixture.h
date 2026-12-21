@@ -21,11 +21,15 @@ enum {
     FIRST_STORED = EV_SCOPE_KINDS + 2,
     FIRST_BLOB_REQUEST = EV_SCOPE_KINDS + 3,
     FIRST_BLOB_ANSWERED = EV_SCOPE_KINDS + 4,
+    FIRST_HEADER_REQUEST = EV_SCOPE_KINDS + 5,
+    FIRST_HEADER_ANSWERED = EV_SCOPE_KINDS + 6,
     SECOND_REQUEST = 2 * EV_SCOPE_KINDS + 0,
     SECOND_ANSWERED = 2 * EV_SCOPE_KINDS + 1,
     SECOND_STORED = 2 * EV_SCOPE_KINDS + 2,
     SECOND_BLOB_REQUEST = 2 * EV_SCOPE_KINDS + 3,
     SECOND_BLOB_ANSWERED = 2 * EV_SCOPE_KINDS + 4,
+    SECOND_HEADER_REQUEST = 2 * EV_SCOPE_KINDS + 5,
+    SECOND_HEADER_ANSWERED = 2 * EV_SCOPE_KINDS + 6,
     STRAY_REQUEST = 3 * EV_SCOPE_KINDS + 0
 };
 
@@ -79,6 +83,10 @@ typedef struct fx_seen {
     core_str_t type;
     core_str_t authorization;
     core_str_t body;
+    core_str_t header_names[HTTPS_HEADERS];
+    core_str_t header_values[HTTPS_HEADERS];
+    uint8_t header_count;
+    uint8_t reserved[7];
 } fx_seen;
 
 typedef struct fx_call {

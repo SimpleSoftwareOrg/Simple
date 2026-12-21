@@ -2,9 +2,79 @@
 
 #include "apps/desk/app/desk_app.h"
 #include "lib/fmt/url/url.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/desk/system/desk_system.h"
 
 static const ev_system *const desk_app_systems[1] = {&desk_system};
+
+
+static uint16_t desk_app_catalog_kind(const ev_catalog *catalog, const ev_entry *entry) {
+    uint32_t value;
+    uint16_t kind = 0u;
+    if (catalog == NULL || catalog->entries == NULL) return 0u;
+    for (uint16_t index = 0u; index < catalog->entry_count && index < EV_SCOPE_KINDS; index++) {
+        if (catalog->entries[index] != entry) continue;
+        value = (uint32_t)catalog->scope * (uint32_t)EV_SCOPE_KINDS + (uint32_t)index;
+        if (value > UINT16_MAX) return 0u;
+        memcpy(&kind, &value, sizeof kind);
+        return kind;
+    }
+    return 0u;
+}
+
+uint16_t desk_app_kind_of(const ev_entry *entry) {
+    for (uint16_t part = 0u; part < desk_system.subsystem_count; part++) {
+        uint16_t found = desk_app_catalog_kind(desk_system.subsystems[part].catalog, entry);
+        if (found != 0u) return found;
+    }
+    return desk_app_catalog_kind(desk_system.foreign, entry);
+}
+
+https_kinds desk_app_https_row(void) {
+    https_kinds row = {.system = DESK_APP_SYSTEM, .answered_kind = WORK_OUTCALL_ANSWERED,
+                       .stored_kind = WORK_IO_BLOB_STORED};
+    uint16_t request = desk_app_kind_of(&outcall_request_blobs_entry);
+    uint16_t answer = desk_app_kind_of(&outcall_answered_blobs_entry);
+    if (request != 0u && answer != 0u) {
+        row.blob_request_kind = request;
+        row.blob_answered_kind = answer;
+    }
+    request = desk_app_kind_of(&outcall_request_headers_entry);
+    answer = desk_app_kind_of(&outcall_answered_headers_entry);
+    if (request != 0u && answer != 0u) {
+        row.header_request_kind = request;
+        row.header_answered_kind = answer;
+    }
+    return row;
+}
+
+static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
+    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = 0u},
+    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = 0u},
+    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = 0u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = 2u},
+};
+
+uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
+    uint16_t count = 0u;
+    for (uint16_t index = 0u; index < DESK_APP_LOOP_BINDINGS; index++) {
+        bindings[count] = desk_app_loop_bindings[index];
+        count++;
+    }
+    if (app->https_row.blob_request_kind != 0u) {
+        bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.blob_request_kind,
+                                        .driver = 2u};
+        count++;
+    }
+    if (app->https_row.header_request_kind != 0u) {
+        bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.header_request_kind,
+                                        .driver = 2u};
+        count++;
+    }
+    return count;
+}
 
 const ev_application desk_application = {
     .name = "desk",

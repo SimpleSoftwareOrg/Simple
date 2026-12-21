@@ -20,16 +20,37 @@ static https_outcome outcome_of(httpsx_rc_t result) {
     return HTTPS_BAD_ANSWER;
 }
 
+static void extra_of(const https_wire *wire, httpsx_extra_t *extra) {
+    memset(extra, 0, sizeof *extra);
+    extra->count = wire->header_count;
+    for (uint8_t index = 0; index < wire->header_count && index < HTTPS_HEADERS && index < HTTPSX_HEADERS; index++) {
+        extra->headers[index].name = wire->header_names[index];
+        extra->headers[index].value = wire->header_values[index];
+    }
+}
+
+static httpsx_rc_t send_request(root_httpsx *transport, const https_exchange *call, httpsx_response_t *response) {
+    const https_wire *wire = call->wire;
+    httpsx_request_t request = {wire->method, wire->host, wire->path, wire->content_type, wire->authorization,
+                                wire->body};
+    httpsx_extra_t extra;
+    httpsx_call_t whole;
+    if (wire->header_count == 0) {
+        return httpsx_exchange(&transport->client, &request, call->deadline_ms, (char *)call->answer, call->capacity,
+                               response);
+    }
+    extra_of(wire, &extra);
+    whole = (httpsx_call_t){.request = &request, .extra = &extra, .deadline_ms = call->deadline_ms,
+                            .body = (char *)call->answer, .cap = call->capacity, .response = response};
+    return httpsx_exchange_headers(&transport->client, &whole);
+}
+
 static https_outcome exchange(void *context, const root_asked *asked) {
     root_httpsx *transport = context;
     const https_exchange *call = asked->exchange;
     https_reply *reply = asked->reply;
-    const https_wire *wire = call->wire;
-    httpsx_request_t request = {wire->method, wire->host, wire->path, wire->content_type, wire->authorization, wire->body};
     httpsx_response_t response = {0, 0, 0};
-    httpsx_rc_t result;
-    result = httpsx_exchange(&transport->client, &request, call->deadline_ms, (char *)call->answer, call->capacity,
-                             &response);
+    httpsx_rc_t result = send_request(transport, call, &response);
     memset(reply, 0, sizeof *reply);
     reply->exchanged = httpsx_connect_began(&transport->client) ? 1u : 0u;
     reply->status = response.status;

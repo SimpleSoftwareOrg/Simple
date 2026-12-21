@@ -105,6 +105,30 @@ void https_line_blob(const https *driver, core_str_t host, https_blob_rc code) {
     line_end(driver, &line);
 }
 
+static const char *https_header_reason(https_header_rc code) {
+    switch (code) {
+    case HTTPS_HEADER_BAD_COUNT: return "bad count";
+    case HTTPS_HEADER_BAD_NAME: return "bad name";
+    case HTTPS_HEADER_DENIED: return "denied name";
+    case HTTPS_HEADER_DUPLICATE: return "duplicate name";
+    case HTTPS_HEADER_BAD_VALUE: return "bad value";
+    case HTTPS_HEADER_BAD_TEMPLATE: return "bad template";
+    case HTTPS_HEADER_SECRET_VALUE: return "secret is not a header value";
+    case HTTPS_HEADER_NO_SECRET: return "no secret";
+    default: return "ok";
+    }
+}
+
+void https_line_headers(const https *driver, core_str_t host, https_header_rc code) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "an extra header was refused (");
+    put_text(&line, https_header_reason(code));
+    put_text(&line, "); request refused");
+    line_end(driver, &line);
+}
+
 void https_line_capture(const https *driver, core_str_t host, cred_rc code) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;

@@ -163,6 +163,21 @@ its body template into `blob_count + 1` independent `cred` templates placed end 
 bodies or blob bytes; the HTTPS driver reads and encodes each blob at send time. `lib/fmt/cred` is unchanged because
 it only ever sees the template chunks, never blob bytes.
 
+## Extra request headers
+
+A codec that must send up to four other request headers (for example `X-Viber-Auth-Token` or the MCP headers) emits
+`outcall.request_headers` instead of `outcall.request`, and receives `outcall.answered_headers` (entries 8 and 9 of
+`lib/mod/outcall/catalog`). It fills the same seven parts (method, host, path, type, auth, capture, body), then up to
+four header slots: each slot has a name of 1 to 40 letters, digits and hyphens and either a literal value of 0 to 128
+visible ASCII bytes (0x20..0x7E) or a `cred` template expanded from a secret named in the usual way, one secret per
+header value and no second secret syntax. The codec never sees a secret byte; `outcall.queue` itself is unchanged and
+never sees request headers or values. The HTTPS driver validates every name (token grammar, closed deny list,
+no case-insensitive duplicate) and every literal value before any fill or exchange, expands secret templates with the
+host-bound lookup, and checks the expanded bytes before sending. A bad header is answered `HTTPS_BAD_HEADER` (11) with
+`exchanged` 0; a missing secret is `NO_SECRET` with `exchanged` 0. The tail order and limits are in
+`lib/mod/outcall/catalog/README.md`; the deny list, the echo check of a secret sent in a header, and the wire lines are in
+`lib/drv/https/README.md`.
+
 ## Files
 
 | File | Content |

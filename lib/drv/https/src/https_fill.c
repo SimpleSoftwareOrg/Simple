@@ -12,8 +12,15 @@ typedef struct https_lookup {
     https *driver;
 } https_lookup;
 
-static const uint32_t REGION_START[HTTPS_OUTPUTS] = {0, HTTPS_PATH_REGION, HTTPS_PATH_REGION + HTTPS_AUTH_REGION};
-static const uint32_t REGION_BYTES[HTTPS_OUTPUTS] = {HTTPS_PATH_REGION, HTTPS_AUTH_REGION, HTTPS_BODY_REGION};
+static const uint32_t REGION_START[HTTPS_FILL_OUTPUTS] = {
+    0, HTTPS_PATH_REGION, HTTPS_PATH_REGION + HTTPS_AUTH_REGION,
+    HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION,
+    HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION + HTTPS_HEADER_REGION,
+    HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION + 2u * HTTPS_HEADER_REGION,
+    HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION + 3u * HTTPS_HEADER_REGION};
+static const uint32_t REGION_BYTES[HTTPS_FILL_OUTPUTS] = {
+    HTTPS_PATH_REGION, HTTPS_AUTH_REGION, HTTPS_BODY_REGION,
+    HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION, HTTPS_HEADER_REGION};
 static const uint32_t OUTPUT_MOST[HTTPS_OUTPUTS] = {CRED_PATH_MAX, CRED_AUTHORIZATION_MAX, CRED_BODY_MAX};
 
 static core_str_t lookup_held(const void *context, core_str_t name, bool taken) {
@@ -47,10 +54,10 @@ static void add_forms(cred_index *index, const https_output *output) {
     }
 }
 
-static cred_rc fill_one(https_fill_job *job, core_str_t template_bytes) {
+cred_rc https_fill_one(https_fill_job *job, core_str_t template_bytes, size_t output) {
     https_output into;
-    uint8_t output = job->filled->failed;
     cred_rc filled_rc;
+    if (output >= HTTPS_FILL_OUTPUTS) return CRED_MALFORMED;
     memset(&into, 0, sizeof into);
     if (!core_buf_init(&into.buf, (char *)job->driver->work + REGION_START[output], REGION_BYTES[output])) {
         return CRED_MALFORMED;
@@ -65,7 +72,7 @@ static cred_rc fill_one(https_fill_job *job, core_str_t template_bytes) {
 }
 
 cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes) {
-    return fill_one(job, template_bytes);
+    return https_fill_one(job, template_bytes, job->filled->failed);
 }
 
 static bool is_identity(const https *driver, core_str_t value) {
@@ -96,8 +103,8 @@ static core_str_t template_of(const https_request *request, uint8_t output) {
 static cred_rc fill_output(https_fill_job *job, const https_request *request) {
     uint8_t output = job->filled->failed;
     job->most = OUTPUT_MOST[output];
-    if (output == HTTPS_OUT_BODY && request->blob_request != 0) return https_fill_body_blobs(job, request);
-    return fill_one(job, template_of(request, output));
+    if (output == HTTPS_OUT_BODY && request->mode == HTTPS_REQUEST_BLOBS) return https_fill_body_blobs(job, request);
+    return https_fill_one(job, template_of(request, output), output);
 }
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
@@ -109,6 +116,10 @@ cred_rc https_fill(https *driver, const https_request *request, https_filled *fi
     for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
         cred_rc filled_rc = fill_output(&job, request);
         if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK) return filled_rc;
+    }
+    {
+        cred_rc header_rc = https_headers_fill(&job, request, filled);
+        if (header_rc != CRED_OK || filled->header_rc != HTTPS_HEADER_OK) return header_rc;
     }
     add_held(driver, request->host);
     forget_identities(driver);

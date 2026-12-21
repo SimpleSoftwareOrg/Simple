@@ -2,7 +2,8 @@
 
 `apps/desk/root` parses and validates host settings, opens the production POSIX world (or a simulated world
 in tests), replays `events.raw` before running any driver, and runs `desk_app_turn`. The end-to-end scenario
-lives in `tools/e2e/desk`.
+lives in `tools/e2e/desk`. Its HTTPS transport (`desk_root_transport.c`) passes the wire's extra headers to
+`httpsx_exchange_headers`, and calls `httpsx_exchange` unchanged when there are none.
 
 ## Commands
 

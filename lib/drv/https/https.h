@@ -20,9 +20,10 @@ enum {
     HTTPS_BLOB_BODY_MAX = 1048576,
     HTTPS_INLINE_MAX = 65400,
     HTTPS_REQUEST_MAX = 65504,
-    HTTPS_WORK_BYTES = 53248,
+    HTTPS_WORK_BYTES = 54272,
     HTTPS_SYSTEMS = 5,
-    HTTPS_IDENTITIES = 4
+    HTTPS_IDENTITIES = 4,
+    HTTPS_HEADERS = 4
 };
 
 typedef enum {
@@ -36,7 +37,8 @@ typedef enum {
     HTTPS_BUSY,
     HTTPS_NO_ROOM,
     HTTPS_AGAIN,
-    HTTPS_BAD_BLOB
+    HTTPS_BAD_BLOB,
+    HTTPS_BAD_HEADER
 } https_outcome;
 
 typedef struct https_wire {
@@ -46,6 +48,10 @@ typedef struct https_wire {
     core_str_t content_type;
     core_str_t authorization;
     core_str_t body;
+    core_str_t header_names[HTTPS_HEADERS];
+    core_str_t header_values[HTTPS_HEADERS];
+    uint8_t header_count;
+    uint8_t reserved[7];
 } https_wire;
 
 typedef struct https_exchange {
@@ -79,6 +85,9 @@ typedef struct https_kinds {
     uint16_t blob_request_kind;
     uint16_t blob_answered_kind;
     uint32_t blob_reserved;
+    uint16_t header_request_kind;
+    uint16_t header_answered_kind;
+    uint32_t header_reserved;
 } https_kinds;
 
 typedef struct https_sink {

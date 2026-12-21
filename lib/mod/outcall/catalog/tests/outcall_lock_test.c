@@ -13,33 +13,44 @@ typedef struct range_expect {
 } range_expect;
 
 static const range_expect range_lines[] = {
-    {"range field budget_ms 0 15000\n", 4},
+    {"range field budget_ms 0 15000\n", 5},
     {"range field attempts_max 1 8\n", 1},
     {"range field attempt 1 8\n", 1},
     {"range field http_status 0 599\n", 2},
     {"range field outcome 0 10\n", 3},
-    {"range field exchanged 0 1\n", 3},
+    {"range field exchanged 0 1\n", 4},
     {"range field retry_after_s 0 3600\n", 1},
     {"range field attempts 0 8\n", 1},
-    {"range field answer_max 0 1048576\n", 2},
-    {"range field method_bytes 1 16\n", 2},
-    {"range field host_bytes 1 253\n", 2},
-    {"range field to_blob 0 1\n", 2},
+    {"range field answer_max 0 1048576\n", 3},
+    {"range field method_bytes 1 16\n", 3},
+    {"range field host_bytes 1 253\n", 3},
+    {"range field to_blob 0 1\n", 3},
     {"range field blob_count 0 4\n", 1},
     {"range field blob_encoding 0 3\n", 1},
     {"range field blob_bytes 0 1048576\n", 1},
     {"range field blob_place 0 65280\n", 1},
-    {"range field body_bytes 0 65400\n", 2},
-    {"range field captured 0 4\n", 2},
-    {"range field status 0 599\n", 2},
+    {"range field body_bytes 0 65400\n", 3},
+    {"range field captured 0 4\n", 3},
+    {"range field status 0 599\n", 3},
     {"range field outcome 0 9\n", 1},
-    {"range field in_blob 0 1\n", 2},
-    {"range field plain_count 0 4\n", 2},
-    {"range field plain_state 0 3\n", 2},
-    {"range field plain_bytes_1 0 256\n", 2},
-    {"range field plain_bytes_2 0 256\n", 2},
-    {"range field plain_bytes_3 0 256\n", 2},
-    {"range field plain_bytes_4 0 256\n", 2},
+    {"range field in_blob 0 1\n", 3},
+    {"range field plain_count 0 4\n", 3},
+    {"range field plain_state 0 3\n", 3},
+    {"range field plain_bytes_1 0 256\n", 3},
+    {"range field plain_bytes_2 0 256\n", 3},
+    {"range field plain_bytes_3 0 256\n", 3},
+    {"range field plain_bytes_4 0 256\n", 3},
+    {"range field outcome 0 11\n", 1},
+    {"range field header_count 0 4\n", 1},
+    {"range field header_secret 0 1\n", 1},
+    {"range field header_name_bytes_1 0 40\n", 1},
+    {"range field header_name_bytes_2 0 40\n", 1},
+    {"range field header_name_bytes_3 0 40\n", 1},
+    {"range field header_name_bytes_4 0 40\n", 1},
+    {"range field header_value_bytes_1 0 256\n", 1},
+    {"range field header_value_bytes_2 0 256\n", 1},
+    {"range field header_value_bytes_3 0 256\n", 1},
+    {"range field header_value_bytes_4 0 256\n", 1},
 };
 
 static size_t count_lines(const char *line) {
@@ -68,7 +79,7 @@ static void t_outcall_lock_matches_catalog(ctest_t *test) {
 static void t_outcall_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_STR(test, outcall_library.name, "outcall");
     CHECK_EQ_U64(test, outcall_library.scope, EV_SCOPE_LIBRARY);
-    CHECK_EQ_U64(test, outcall_library.entry_count, 8);
+    CHECK_EQ_U64(test, outcall_library.entry_count, 10);
     CHECK_EQ_U64(test, outcall_library.library_count, 0);
     CHECK_EQ_U64(test, count_lines("lock 1 outcall library\n"), 1);
     CHECK_EQ_U64(test, count_lines("0 outcall.want "), 1);
@@ -79,7 +90,9 @@ static void t_outcall_lock_names_the_library_and_each_entry_once(ctest_t *test) 
     CHECK_EQ_U64(test, count_lines("5 outcall.answered "), 1);
     CHECK_EQ_U64(test, count_lines("6 outcall.request_blobs "), 1);
     CHECK_EQ_U64(test, count_lines("7 outcall.answered_blobs "), 1);
-    CHECK_EQ_U64(test, count_lines("head 8 "), 1);
+    CHECK_EQ_U64(test, count_lines("8 outcall.request_headers "), 1);
+    CHECK_EQ_U64(test, count_lines("9 outcall.answered_headers "), 1);
+    CHECK_EQ_U64(test, count_lines("head 10 "), 1);
 }
 
 static void t_outcall_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *test) {
@@ -88,7 +101,7 @@ static void t_outcall_lock_holds_every_range_line_as_often_as_it_applies(ctest_t
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 49);
+    CHECK_EQ_U64(test, total, 76);
 }
 
 static void t_outcall_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
@@ -96,8 +109,8 @@ static void t_outcall_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
     uint8_t whole[EVCAT_HASH_BYTES];
     uint8_t beyond[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&outcall_library, 0, first));
-    CHECK(test, evcat_head(&outcall_library, 8, whole));
-    CHECK(test, !evcat_head(&outcall_library, 9, beyond));
+    CHECK(test, evcat_head(&outcall_library, 10, whole));
+    CHECK(test, !evcat_head(&outcall_library, 11, beyond));
     CHECK(test, memcmp(first, whole, sizeof first) != 0);
 }
 

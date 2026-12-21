@@ -14,10 +14,11 @@ static const char PATH[] = "/v1/items";
 static const char BODY[] = "{\"items\":[]}";
 
 static https_outcome call(const char *host, const char *path, https_reply *reply) {
-    https_wire wire = {.method = core_str_from_cstr("GET"), .host = core_str_from_cstr(host),
-                       .path = core_str_from_cstr(path)};
+    static https_wire wire;
     https_exchange exchange = {.wire = &wire, .deadline_ms = hostsim_now(&fix_sim) + BUDGET_MS, .answer = room,
                                .capacity = sizeof room};
+    wire = (https_wire){.method = core_str_from_cstr("GET"), .host = core_str_from_cstr(host),
+                        .path = core_str_from_cstr(path)};
     root_asked asked = {.exchange = &exchange, .reply = reply};
     return fix_sim.world.transport.exchange(fix_sim.world.transport.context, &asked);
 }
@@ -202,12 +203,12 @@ static unsigned char hostsim_sent_buf[ROOM];
 static void t_watch_sent_records_exact_bytes_even_when_body_aliases_answer(ctest_t *test) {
     static const char body_text[] = "{\"reply\":\"hello\\nworld\"}";
     hostsim_answer answer = plain();
-    hostsim_wire_copy copy = {.bytes = hostsim_sent_buf, .capacity = sizeof hostsim_sent_buf};
-    https_wire sent;
-    https_wire wire;
-    https_exchange exchange;
-    https_reply reply;
-    root_asked asked;
+    static hostsim_wire_copy copy = {.bytes = hostsim_sent_buf, .capacity = sizeof hostsim_sent_buf};
+    static https_wire sent;
+    static https_wire wire;
+    static https_exchange exchange;
+    static https_reply reply;
+    static root_asked asked;
     CHECK(test, fix_init());
     CHECK_EQ_U64(test, hostsim_rule_add(&fix_sim, &answer), 1);
     hostsim_watch_sent(&fix_sim, &copy);
@@ -231,10 +232,11 @@ static void t_watch_sent_records_exact_bytes_even_when_body_aliases_answer(ctest
 }
 
 static void t_watch_sent_flags_truncation_and_missing_buffer(ctest_t *test) {
-    unsigned char tiny[4];
-    hostsim_wire_copy copy = {.bytes = tiny, .capacity = sizeof tiny};
-    https_wire sent;
+    static unsigned char tiny[4];
+    static hostsim_wire_copy copy;
+    static https_wire sent;
     https_reply reply;
+    copy = (hostsim_wire_copy){.bytes = tiny, .capacity = sizeof tiny};
     CHECK(test, fix_init());
     CHECK(test, !hostsim_last_wire(&copy, &sent));
     hostsim_watch_sent(&fix_sim, &copy);

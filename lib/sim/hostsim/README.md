@@ -148,7 +148,8 @@ runs `evreplay` over it; both use the template's memory and tables, which only a
 On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
 `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
-the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_keys_test`,
+the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_wire_test` (the sent copy of
+up to four extra header pairs and truncation), `hostsim_keys_test`,
 `hostsim_life_test` (settles, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),

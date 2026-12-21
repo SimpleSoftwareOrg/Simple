@@ -23,12 +23,31 @@ static https_outcome settle(https_call *call, https_outcome outcome, const https
     return reply->body_len > capacity ? HTTPS_TOO_LARGE : HTTPS_ANSWERED;
 }
 
+static void put_wire_headers(https_wire *wire, const https_request *request, const https_filled *filled) {
+    if (request->mode != HTTPS_REQUEST_HEADERS) return;
+    wire->header_count = request->header_count;
+    for (uint8_t index = 0; index < request->header_count && index < HTTPS_HEADERS; index++) {
+        wire->header_names[index] = https_request_header_name(request, index);
+        wire->header_values[index] = filled->outputs[HTTPS_OUTPUTS + index];
+    }
+}
+
+static void wire_build(https_wire *wire, const https_request *request, const https_filled *filled) {
+    memset(wire, 0, sizeof *wire);
+    wire->method = request->method;
+    wire->host = request->host;
+    wire->path = filled->outputs[HTTPS_OUT_PATH];
+    wire->content_type = request->type;
+    wire->authorization = filled->outputs[HTTPS_OUT_AUTH];
+    wire->body = filled->outputs[HTTPS_OUT_BODY];
+    put_wire_headers(wire, request, filled);
+}
+
 void https_exchange_once(https_call *call, const https_filled *filled) {
     https *driver = call->driver;
     const https_request *request = &call->request;
-    https_wire wire = {.method = request->method, .host = request->host, .content_type = request->type,
-                       .path = filled->outputs[HTTPS_OUT_PATH], .authorization = filled->outputs[HTTPS_OUT_AUTH],
-                       .body = filled->outputs[HTTPS_OUT_BODY]};
+    https_wire wire;
+    wire_build(&wire, request, filled);
     size_t capacity = https_capacity(&request->fixed);
     size_t wipe_len = capacity > filled->body_len ? capacity : filled->body_len;
     https_exchange exchange = {.wire = &wire, .deadline_ms = now_ms(driver) + https_budget_ms(request->fixed.budget_ms),

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/rootslots/src/rootslots_internal.h"
@@ -98,15 +99,147 @@ bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_w
     return root_slot_add(wiring, wish, wish->slot);
 }
 
-bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
-    https_kinds row = {.system = wish->system, .answered_kind = wish->reply,
-                       .stored_kind = kind_in_scope(system, wish->kind, &io_blob_stored_entry), .settle = wish->settle};
-    if (root_entry_of(system, wish->kind) != &outcall_request_entry) return false;
-    if (!answered_by(system, wish, &outcall_answered_entry) || wiring->call_count >= HTTPS_SYSTEMS) return false;
-    if (!add_answer_store(wiring, system, wish)) return false;
-    wiring->calls[wiring->call_count] = row;
-    wiring->call_count++;
+static const ev_entry *call_answer_of(const ev_entry *entry) {
+    if (entry == &outcall_request_entry) return &outcall_answered_entry;
+    if (entry == &outcall_request_blobs_entry) return &outcall_answered_blobs_entry;
+    if (entry == &outcall_request_headers_entry) return &outcall_answered_headers_entry;
+    return NULL;
+}
+
+static uint16_t call_scope(const https_kinds *row) {
+    if (row->answered_kind != 0) return row->answered_kind / EV_SCOPE_KINDS;
+    if (row->blob_request_kind != 0) return row->blob_request_kind / EV_SCOPE_KINDS;
+    return row->header_request_kind / EV_SCOPE_KINDS;
+}
+
+static uint16_t *answer_slot(https_kinds *row, const ev_entry *answer) {
+    if (answer == &outcall_answered_entry) return &row->answered_kind;
+    if (answer == &outcall_answered_blobs_entry) return &row->blob_answered_kind;
+    return &row->header_answered_kind;
+}
+
+static https_kinds *find_empty_row(root_wiring *wiring, uint16_t system, uint16_t scope, const ev_entry *answer) {
+    for (uint16_t index = 0; index < wiring->call_count; index++) {
+        https_kinds *row = &wiring->calls[index];
+        if (row->system == system && call_scope(row) == scope && *answer_slot(row, answer) == 0) return row;
+    }
+    return NULL;
+}
+
+static https_kinds *allocate_call_row(root_wiring *wiring, uint16_t system) {
+    https_kinds *row;
+    if (wiring->call_count >= HTTPS_SYSTEMS) return NULL;
+    row = &wiring->calls[wiring->call_count];
+    memset(row, 0, sizeof *row);
+    row->system = system;
+    return row;
+}
+
+static bool call_binding_known(const root_wiring *wiring, const root_wish *known, uint16_t kind) {
+    for (uint16_t index = 0; index < wiring->binding_count; index++) {
+        const drv_binding *binding = &wiring->bindings[index];
+        if (binding->system == known->system && binding->kind == kind && binding->driver == known->slot) return true;
+    }
+    return false;
+}
+
+static bool ensure_call_binding(root_wiring *wiring, const root_wish *wish, uint16_t kind) {
+    root_wish added = {.system = wish->system, .kind = kind, .slot = wish->slot};
+    if (call_binding_known(wiring, &added, kind)) return true;
+    return root_slot_add(wiring, &added, wish->slot);
+}
+
+static bool matching_new_row(const root_wiring *wiring, uint16_t system, const root_wish *wish,
+                             const ev_entry *answer) {
+    uint16_t scope = wish->kind / EV_SCOPE_KINDS;
+    for (uint16_t index = 0; index < wiring->call_count; index++) {
+        const https_kinds *row = &wiring->calls[index];
+        if (row->system != system || call_scope(row) != scope) continue;
+        if (answer == &outcall_answered_blobs_entry && row->blob_request_kind == wish->kind &&
+            row->blob_answered_kind == wish->reply) return true;
+        if (answer == &outcall_answered_headers_entry && row->header_request_kind == wish->kind &&
+            row->header_answered_kind == wish->reply) return true;
+    }
+    return false;
+}
+
+static bool set_call_row(https_kinds *row, const ev_system *system, const root_wish *wish,
+                         const ev_entry *answer) {
+    if (answer == &outcall_answered_entry) {
+        row->answered_kind = wish->reply;
+        row->stored_kind = kind_in_scope(system, wish->kind, &io_blob_stored_entry);
+        row->settle = wish->settle;
+        return row->stored_kind != EVHOST_NONE;
+    }
+    if (answer == &outcall_answered_blobs_entry) {
+        row->blob_request_kind = wish->kind;
+        row->blob_answered_kind = wish->reply;
+        row->blob_reserved = 0;
+    } else {
+        row->header_request_kind = wish->kind;
+        row->header_answered_kind = wish->reply;
+        row->header_reserved = 0;
+    }
+    if (row->stored_kind == 0) row->stored_kind = kind_in_scope(system, wish->kind, &io_blob_stored_entry);
+    return row->stored_kind != EVHOST_NONE;
+}
+
+static bool wire_blob_pair(root_wiring *wiring, const ev_system *system, const root_wish *wish, https_kinds *row) {
+    uint16_t request;
+    uint16_t answer;
+    if (row->blob_request_kind != 0) return row->blob_answered_kind != 0;
+    request = kind_in_scope(system, wish->kind, &outcall_request_blobs_entry);
+    answer = kind_in_scope(system, wish->kind, &outcall_answered_blobs_entry);
+    if (request == EVHOST_NONE || answer == EVHOST_NONE) return true;
+    row->blob_request_kind = request;
+    row->blob_answered_kind = answer;
+    row->blob_reserved = 0;
+    return ensure_call_binding(wiring, wish, request);
+}
+
+static bool wire_header_pair(root_wiring *wiring, const ev_system *system, const root_wish *wish, https_kinds *row) {
+    uint16_t request;
+    uint16_t answer;
+    if (row->header_request_kind != 0) return row->header_answered_kind != 0;
+    request = kind_in_scope(system, wish->kind, &outcall_request_headers_entry);
+    answer = kind_in_scope(system, wish->kind, &outcall_answered_headers_entry);
+    if (request == EVHOST_NONE || answer == EVHOST_NONE) return true;
+    row->header_request_kind = request;
+    row->header_answered_kind = answer;
+    row->header_reserved = 0;
+    return ensure_call_binding(wiring, wish, request);
+}
+
+static bool wire_new_call(root_wiring *wiring, const ev_system *system, const root_wish *wish,
+                          const ev_entry *answer) {
+    https_kinds *row;
+    if (matching_new_row(wiring, wish->system, wish, answer)) {
+        return ensure_call_binding(wiring, wish, wish->kind);
+    }
+    row = find_empty_row(wiring, wish->system, wish->kind / EV_SCOPE_KINDS, answer);
+    if (row == NULL) row = allocate_call_row(wiring, wish->system);
+    if (row == NULL) return false;
+    if (!add_answer_store(wiring, system, wish) || !set_call_row(row, system, wish, answer)) return false;
+    if (row == &wiring->calls[wiring->call_count]) wiring->call_count++;
+    return ensure_call_binding(wiring, wish, wish->kind);
+}
+
+static bool wire_base_call(root_wiring *wiring, const ev_system *system, const root_wish *wish,
+                           const ev_entry *answer) {
+    https_kinds *row = find_empty_row(wiring, wish->system, wish->kind / EV_SCOPE_KINDS, answer);
+    if (row == NULL) row = allocate_call_row(wiring, wish->system);
+    if (row == NULL) return false;
+    if (!add_answer_store(wiring, system, wish) || !set_call_row(row, system, wish, answer)) return false;
+    if (row == &wiring->calls[wiring->call_count]) wiring->call_count++;
+    if (!wire_blob_pair(wiring, system, wish, row) || !wire_header_pair(wiring, system, wish, row)) return false;
     return root_slot_add(wiring, wish, wish->slot);
+}
+
+bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
+    const ev_entry *answer = call_answer_of(root_entry_of(system, wish->kind));
+    if (answer == NULL || !answered_by(system, wish, answer)) return false;
+    if (answer != &outcall_answered_entry) return wire_new_call(wiring, system, wish, answer);
+    return wire_base_call(wiring, system, wish, answer);
 }
 
 bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
