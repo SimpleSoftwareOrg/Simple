@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
+#include "systems/posting/channels/chan_sync_fold/chan_sync_fold.h"
 
 static bool valid_channel(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
@@ -216,7 +216,7 @@ static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, co
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
         chan->refresh_pending = 1;
     }
-    if (repeatable && chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
+    if (repeatable && chan->outcome_class == CHAN_SYNC_FOLD_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;
         return;
     }
@@ -266,7 +266,7 @@ static void record_ended_outcome(chan_sync_channel *chan, int64_t now_utc, const
     else if (event->result != CHANNELS_RESULT_QUEUE_BUSY) record_failure(chan, now_utc, event);
     if (ended_rearmed_token(event) && chan->refresh_used != 0 && chan->halted == 0) chan->refresh_used = 0;
     if (event->result == CHANNELS_RESULT_LIVE && !posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES)) {
-        posting_media_quota_record_live(&chan->quota, now_utc, (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0);
+        posting_media_quota_record_live(&chan->quota, now_utc, (chan->flags & CHAN_SYNC_FOLD_TWO_STEP_FLAG) != 0);
     }
 }
 

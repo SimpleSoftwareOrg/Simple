@@ -8,6 +8,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/channels/chan_sync_fold/chan_sync_fold.h"
 
 enum {
     CHAN_SYNC_SLOT_PUB_DUE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -37,6 +38,9 @@ typedef struct chan_sync_parsed_done {
     char remote_id[CHANNELS_DONE_REMOTE_ID_MAX];
 } chan_sync_parsed_done;
 
+_Static_assert(CHAN_SYNC_FOLD_CLASS_LISTING == EDITORIAL_CLASS_LISTING, "fold listing class matches editorial");
+_Static_assert(CHAN_SYNC_FOLD_TWO_STEP_FLAG == EDITORIAL_CHAN_TWO_STEP, "fold two-step flag matches editorial");
+
 _Static_assert(sizeof(chan_sync_after) <= CHAN_SYNC_SCRATCH_BYTES, "after scratch fits declared bytes");
 
 const chan_sync_book *chan_sync_read_book(const ev_view *view);
@@ -64,11 +68,6 @@ void chan_sync_on_channel_set(const ev_view *view, const ev_head *head, const ed
 void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const editorial_pub_follow_op *event,
                              ev_out *out);
 
-void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, const channels_switch_set *event);
-void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const channels_started *event);
-void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const channels_ended *event, ev_bytes tail);
-void chan_sync_book_on_carousel_item_ready(chan_sync_book *book, const ev_head *head,
-                                           const channels_carousel_item_ready *event, ev_bytes tail);
 void chan_sync_book_on_quota_read(chan_sync_book *book, const ev_head *head, const channels_quota_read *event);
 void chan_sync_book_on_quota_failed(chan_sync_book *book, const ev_head *head, const channels_quota_failed *event);
 void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, const channels_check_wanted *event);
@@ -94,6 +93,5 @@ void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item
                              chan_sync_parsed_done *out);
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out);
 bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
-void chan_sync_item_set_stage(chan_sync_item *item, uint8_t stage);
 
 #endif

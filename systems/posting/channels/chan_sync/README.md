@@ -17,6 +17,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
+Its event folds for started, ended, carousel ready and switch set moved to the helper `systems/posting/channels/chan_sync_fold`.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -152,7 +153,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
-| `src/chan_sync_fold.c`, `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
+| `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
