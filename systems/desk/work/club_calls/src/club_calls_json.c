@@ -195,15 +195,23 @@ static bool club_calls_bad_claim(const club_inner_scan *scan, club_calls_done_ar
         memcpy(done->job_id, scan->raw_job_id, WORK_CLUB_ID_BYTES); done->lease_seq = scan->raw_lease_seq; done->has_bad_ids = 1u; }
     return true; }
 
+static bool club_calls_claim_text_blob(const club_inner_scan *scan, club_calls_job *job) {
+    bool has_blob = (scan->seen_mask & CLUB_BIT_TEXT_BLOB) != 0u;
+    bool has_ref = (scan->seen_mask & (CLUB_BIT_TEXT_HASH | CLUB_BIT_TEXT_BYTES)) ==
+                   (CLUB_BIT_TEXT_HASH | CLUB_BIT_TEXT_BYTES);
+    if (!has_blob && !(has_ref && job->text_bytes > 0u)) return true;
+    if (job->text_bytes == 0u) return false;
+    job->has_text_blob = 1u;
+    memcpy(job->text_blob_hash, has_blob ? scan->text_blob_hash : job->text_hash, WORK_CLUB_HASH_BYTES);
+    return true; }
+
 static bool club_calls_finish_claim(const club_inner_scan *scan, club_calls_done_arg *done, club_calls_job *job) {
     if (scan->status_kind == CLUB_VERDICT_NO_JOB) {
         if (scan->seen_mask != CLUB_BIT_STATUS || scan->bad_detail != CLUB_BAD_NONE) return false;
         done->verdict = CLUB_VERDICT_NO_JOB; return true; }
     if (scan->status_kind != CLUB_VERDICT_JOB) return false;
     if (!club_calls_claim_fields_ok(scan)) return club_calls_bad_claim(scan, done);
-    if ((scan->seen_mask & CLUB_BIT_TEXT_BLOB) != 0u) {
-        if (job->text_bytes == 0u) return club_calls_bad_claim(scan, done);
-        job->has_text_blob = 1u; memcpy(job->text_blob_hash, scan->text_blob_hash, WORK_CLUB_HASH_BYTES); }
+    if (!club_calls_claim_text_blob(scan, job)) return club_calls_bad_claim(scan, done);
     job->image_count = scan->img_count; done->verdict = CLUB_VERDICT_JOB;
     done->lease_seq = job->lease_seq; done->lease_end_utc = job->lease_end_utc;
     memcpy(done->job_id, job->job_id, WORK_CLUB_ID_BYTES); return true; }

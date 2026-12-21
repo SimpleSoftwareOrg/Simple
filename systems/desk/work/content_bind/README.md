@@ -15,17 +15,63 @@ For each claimed blob (text blob at slot `0`, images at slots `1..4`), `content_
 
 The request sets `to_blob = 1`, so the HTTPS driver places the reply body in the blob store and reports its hash.
 
+## Reply envelope
+
+The reply body is a JSON-RPC 2.0 JSON object in the blob store:
+
+`{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"..."}],"isError":false}}`
+
+- `jsonrpc` must be `"2.0"` and `result` must be an object with a `content` array.
+- The first `content` item must be an object with `type` `"text"` and a string `text`.
+- `id` may be any scalar; `isError` is an optional boolean; unknown extra keys and later content items are ignored.
+- Duplicate recognized keys, malformed JSON or escapes, invalid UTF-16 surrogate pairs, `result` together with
+  `error`, a JSON-RPC `error` object, a non-object `result`, missing fields, or a non-`"text"` first item fail with
+  `"blob fetch failed"`.
+
+Refusal answers set `isError: true` and put one code in `text`:
+
+| `text` code | Fail code | Reason |
+|---|---|---|
+| `not_found` | `WORK_FAIL_BLOB_MISSING` (1) | `"blob missing"` |
+| `lease_lost` | `WORK_FAIL_LEASE_LOST` (9) | `"lease lost"` |
+| `bad_content` | `WORK_FAIL_BAD_CONTENT` (7) | `"bad content"` |
+| any other code | `WORK_FAIL_BLOB_FETCH` (5) | `"blob fetch failed"` |
+
+`not_allowed`, `job_unknown`, `invalid_argument`, `unavailable`, and unknown codes all map to `"blob fetch failed"`.
+
+The `text` value is decoded as a JSON string (escapes and UTF-16 surrogate pairs included). The decoded bytes must
+match the expected length and SHA-256 hash from the claim: length mismatch is `"blob length mismatch"`, hash mismatch is
+`"blob hash mismatch"`. Malformed envelope or decoded-string failures are `"blob fetch failed"`.
+
 ## Checks and failure reasons
 
 - Precheck rejects missing hash or length, `has_text_blob == 0 && image_count == 0`, text over `8192` bytes, and any
   image over `1048576` bytes (`BLOBS_BYTES_MAX`, reason `"blob too large"`).
-- Reply check rejects non-`OK` outcomes, HTTP errors (`404` -> `"blob missing"`, `413` -> `"blob too large"`),
-  missing blob store bytes, length mismatch (`"blob length mismatch"`), and SHA-256 mismatch (`"blob hash mismatch"`).
-- Text blob JSON must be an object mapping the closed field names (`title`, `short_text`, `body_text`, `event_date`,
-  `event_time`, `lineup`, `dress_code`, `ticket_note`, `event_url`) to strings.
+- Transport errors: non-`OK` outcomes fail `"blob fetch failed"` unless `OUTCALL_OUTCOME_TOO_LARGE`, and non-200 HTTP
+  responses fail `"blob fetch failed"` unless `413`; both too-large cases use `"blob too large"`. Missing response
+  bytes in the blob store fail `"blob missing"`.
+- Text reply bodies over `51200` bytes (`8192 * 6 + 2048`) fail `"blob too large"` before parsing. Image reply bodies
+  over `6293504` bytes (`1048576 * 6 + 2048`) fail the same way.
+- Decoded text blob must be a JSON object mapping the closed field names (`title`, `short_text`, `body_text`,
+  `event_date`, `event_time`, `lineup`, `dress_code`, `ticket_note`, `event_url`) to strings. Plain text, non-object
+  JSON, unknown fields, or wrong value types fail the job before any step with `"bad content"`.
 - Every decoded character must be in the 97-character US-layout key table (`0x20..0x7E`, `\n`, `\t`). Any other byte or
   code point fails the job before any step with `"text not typeable"` and the total count of untypeable characters.
+- The image answer uses the same envelope. Its decoded `text` bytes are the image bytes, checked against the claimed
+  image hash and byte size. The club has no image answer yet: `docs/posting/content.md` forbids image bytes in the
+  club's blob store and the club refuses jobs with images.
 - Failure emits `work.club_fail_detail` and `work.content_failed`; `club_calls` formats the report reason.
+- The real club `desk_blob` answer is produced by `systems/posting/assist/desk_ask` and pinned by
+  `apps/club/app/tests/club_manual_desk_blob_test.c` test `manual_and_desk_blob_through_endpoint`. It returns the raw
+  approved text in `result.content[0].text`; plain post text fails the closed object shape with `"bad content"`.
+
+## State mapping
+
+While `content_bind` holds a job, `outcall.answered` records each target content hash to the verified reply
+envelope's blob hash: one text pair (`stored_text_hash` -> `stored_text_envelope`) and one image pair per slot
+(`stored_image_hash` -> `stored_image_envelope`), exposed as `cbind_stored_text_envelope` and
+`cbind_stored_image_envelope`. The application decodes the envelope on demand from the blob store when staging media
+or answering guest blob-key events, so decoded content never enters the event log.
 
 ## Media staging
 
@@ -34,7 +80,8 @@ After all blobs pass verification, if `image_count > 0`, `content_bind` emits `w
 
 ## State limits
 
-- Max text blob: `8192` bytes.
-- Max image blob fetched through `lib/drv/blobs`: `1048576` bytes (catalog allows `16777216`).
+- Max text blob: `8192` bytes; max text reply body: `51200` bytes.
+- Max image blob fetched through `lib/drv/blobs`: `1048576` bytes (catalog allows `16777216`); max image reply body:
+  `6293504` bytes.
 - Max images per job: `4`.
 - Max text fields per blob: `9`.

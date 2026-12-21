@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -20,7 +21,7 @@ typedef struct cbind_bench {
     evtest_kit kit;
     cbind_blob_slot blobs[8];
     unsigned char area[131072];
-    unsigned char scratch[32768];
+    unsigned char scratch[CBIND_SCRATCH_BYTES];
     unsigned char journal[131072];
 } cbind_bench;
 
@@ -227,19 +228,121 @@ static void t_cbind_oversize_image_fails_before_fetch(ctest_t *test) {
     CHECK_EQ_U64(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_OUTCALL_WANT, NULL, NULL), 0u);
 }
 
-static void cbind_bench_complete_fetch(ctest_t *test, cbind_bench *bench, uint32_t call_id, outcall_answered *ans) {
+static bool cbind_bench_complete_fetch(ctest_t *test, cbind_bench *bench, uint32_t call_id, outcall_answered *ans) {
     static outcall_result res;
     static outcall_done done;
     const unsigned char *ptr = NULL;
     ev_head head;
+    bool saw_bound;
     cbind_bench_drive_fetch(test, bench, call_id, ans);
-    if (call_id == 1u) CHECK(test, cbind_bench_find_last_kind(&bench->kit.bench, WORK_CONTENT_BOUND, NULL, NULL) != 0u);
+    saw_bound = cbind_bench_find_last_kind(&bench->kit.bench, WORK_CONTENT_BOUND, NULL, NULL) != 0u;
     CHECK(test, cbind_bench_find_last_kind(&bench->kit.bench, WORK_OUTCALL_RESULT, &head, &ptr) != 0u);
-    if (ptr == NULL) return;
+    if (ptr == NULL) return saw_bound;
     memcpy(&res, ptr, sizeof res);
     done = (outcall_done){.service = 2u, .operation = 1u, .outcome = OUTCALL_OUTCOME_OK, .http_status = 200u, .call = call_id};
     memcpy(done.done_arg, res.done_arg, sizeof done.done_arg);
     CHECK_EQ_I64(test, evtest_kit_step(&bench->kit, &(evtest_event){WORK_OUTCALL_DONE, sizeof done, &done, 3000000, true}), EVTEST_OK);
+    return saw_bound;
+}
+
+static bool cbind_test_escape(unsigned char value) {
+    return value == '"' || value == '\\';
+}
+
+static uint32_t cbind_test_escape_len(unsigned char value) {
+    if (cbind_test_escape(value)) return 2u;
+    return value < 0x20u ? 6u : 1u;
+}
+
+static uint32_t cbind_test_put_escaped(char *out, uint32_t pos, unsigned char value) {
+    static const char digits[] = "0123456789abcdef";
+    if (cbind_test_escape(value)) {
+        out[pos] = '\\'; out[pos + 1u] = (char)value; return pos + 2u;
+    }
+    if (value < 0x20u) {
+        out[pos] = '\\'; out[pos + 1u] = 'u'; out[pos + 2u] = '0'; out[pos + 3u] = '0';
+        out[pos + 4u] = digits[(value >> 4u) & 0x0Fu]; out[pos + 5u] = digits[value & 0x0Fu]; return pos + 6u;
+    }
+    out[pos] = (char)value;
+    return pos + 1u;
+}
+
+static uint32_t cbind_test_wrap_reply(const char *text, uint32_t text_len, char *out, uint32_t cap) {
+    static const char prefix[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"";
+    static const char suffix[] = "\"}],\"isError\":false}}";
+    uint32_t pos = (uint32_t)(sizeof prefix - 1u);
+    if (cap <= pos || text_len > cap || pos + text_len >= cap) return 0u;
+    memcpy(out, prefix, pos);
+    for (uint32_t index = 0u; index < text_len; index++) {
+        unsigned char value = (unsigned char)text[index];
+        uint32_t need = cbind_test_escape_len(value);
+        if (pos + need + (uint32_t)(sizeof suffix - 1u) >= cap) return 0u;
+        pos = cbind_test_put_escaped(out, pos, value);
+    }
+    memcpy(out + pos, suffix, sizeof suffix - 1u);
+    return pos + (uint32_t)(sizeof suffix - 1u);
+}
+
+static uint32_t cbind_test_wrap_refusal(const char *code, char *out, uint32_t cap) {
+    int written = snprintf(out, cap, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],\"isError\":true}}", code);
+    return written > 0 && (uint32_t)written < cap ? (uint32_t)written : 0u;
+}
+
+typedef struct cbind_test_case {
+    const char *job_text;
+    uint32_t job_len;
+    const char *envelope;
+    uint32_t envelope_len;
+    uint8_t expected_code;
+} cbind_test_case;
+
+static bool cbind_test_seed_text_job(work_club_job_content *job, outcall_answered *ans,
+                                     const char *text, uint32_t text_len) {
+    memset(job, 0, sizeof *job); memset(ans, 0, sizeof *ans);
+    job->lease_seq = 9u; job->site_id = 3u; job->text_bytes = text_len;
+    job->has_text_blob = 1u; job->committed = 1u;
+    job->job_id[0] = 3u; job->pub_id[0] = 4u;
+    ans->status = 200u; ans->outcome = OUTCALL_OUTCOME_OK; ans->exchanged = 1u; ans->in_blob = 1u;
+    return sha256_of(text, text_len, job->text_blob_hash);
+}
+
+static void cbind_test_run(ctest_t *test, const cbind_test_case *spec) {
+    static cbind_bench bench;
+    static work_club_job_content job;
+    static outcall_answered ans;
+    cbind_blob_put put = {0u, spec->envelope, spec->envelope_len, NULL};
+    bool saw_bound;
+    CHECK(test, cbind_test_seed_text_job(&job, &ans, spec->job_text, spec->job_len));
+    cbind_bench_open(test, &bench); cbind_bench_prime(test, &bench);
+    cbind_bench_put_blob(&bench, &put);
+    memcpy(ans.blob_hash, bench.blobs[0].hash, 32u);
+    cbind_bench_step_job(test, &bench, &job, NULL);
+    saw_bound = cbind_bench_complete_fetch(test, &bench, 1u, &ans);
+    if (spec->expected_code == WORK_FAIL_NONE) {
+        CHECK(test, saw_bound);
+        return;
+    }
+    CHECK(test, !saw_bound);
+    const unsigned char *ptr = NULL;
+    work_club_fail_detail detail;
+    CHECK(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_CLUB_FAIL_DETAIL, NULL, &ptr) != 0u && ptr != NULL);
+    if (ptr != NULL) { memcpy(&detail, ptr, sizeof detail); CHECK_EQ_U64(test, detail.fail_code, spec->expected_code); }
+    CHECK(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_CONTENT_FAILED, NULL, NULL) != 0u);
+    CHECK_EQ_U64(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_CONTENT_BOUND, NULL, NULL), 0u);
+}
+
+static void cbind_test_run_wrapped(ctest_t *test, const char *job_text, const char *reply_text, uint8_t expected_code) {
+    static char wrapped[CBIND_REPLY_BODY_MAX + 1];
+    uint32_t reply_len = (uint32_t)strlen(reply_text);
+    uint32_t wrapped_len = cbind_test_wrap_reply(reply_text, reply_len, wrapped, sizeof wrapped);
+    cbind_test_case spec = {job_text, (uint32_t)strlen(job_text), wrapped, wrapped_len, expected_code};
+    CHECK(test, wrapped_len > 0u);
+    cbind_test_run(test, &spec);
+}
+
+static void cbind_test_run_raw(ctest_t *test, const char *job_text, const char *envelope, uint8_t expected_code) {
+    cbind_test_case spec = {job_text, (uint32_t)strlen(job_text), envelope, (uint32_t)strlen(envelope), expected_code};
+    cbind_test_run(test, &spec);
 }
 
 static void cbind_seed_fetch_job(work_club_job_content *job, outcall_answered *ans, work_media_staged *staged,
@@ -258,19 +361,27 @@ static void t_cbind_fetch_text_and_image_then_stage_and_run(ctest_t *test) {
     static work_club_job_content job;
     static outcall_answered ans;
     static work_media_staged staged;
+    static char text_env[256], img_env[128];
     const char json[] = "{\"title\":\"Ok\"}";
     const char img_bytes[] = "PNGFAKE";
     work_club_image_ref img = {.byte_len = sizeof img_bytes - 1u};
-    cbind_blob_put put_text = {0u, json, sizeof json - 1u, job.text_blob_hash};
-    cbind_blob_put put_img = {1u, img_bytes, sizeof img_bytes - 1u, img.blob_hash};
+    uint32_t text_env_len, img_env_len;
+    cbind_blob_put put_text, put_img;
+    text_env_len = cbind_test_wrap_reply(json, sizeof json - 1u, text_env, sizeof text_env);
+    img_env_len = cbind_test_wrap_reply(img_bytes, sizeof img_bytes - 1u, img_env, sizeof img_env);
+    CHECK(test, text_env_len > 0u && img_env_len > 0u);
+    put_text = (cbind_blob_put){0u, text_env, text_env_len, NULL};
+    put_img = (cbind_blob_put){1u, img_env, img_env_len, NULL};
     cbind_seed_fetch_job(&job, &ans, &staged, sizeof json - 1u);
+    CHECK(test, sha256_of(json, sizeof json - 1u, job.text_blob_hash));
+    CHECK(test, sha256_of(img_bytes, sizeof img_bytes - 1u, img.blob_hash));
     cbind_bench_open(test, &bench); cbind_bench_prime(test, &bench);
     cbind_bench_put_blob(&bench, &put_text); cbind_bench_put_blob(&bench, &put_img);
     cbind_bench_step_job(test, &bench, &job, &img);
-    memcpy(ans.blob_hash, job.text_blob_hash, 32u);
-    cbind_bench_complete_fetch(test, &bench, 1u, &ans);
-    memcpy(ans.blob_hash, img.blob_hash, 32u);
-    cbind_bench_complete_fetch(test, &bench, 2u, &ans);
+    memcpy(ans.blob_hash, bench.blobs[0].hash, 32u);
+    CHECK(test, cbind_bench_complete_fetch(test, &bench, 1u, &ans));
+    memcpy(ans.blob_hash, bench.blobs[1].hash, 32u);
+    CHECK(test, !cbind_bench_complete_fetch(test, &bench, 2u, &ans));
     CHECK(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_MEDIA_STAGE_WANTED, NULL, NULL) != 0u);
     CHECK_EQ_I64(test, evtest_kit_step(&bench.kit, &(evtest_event){WORK_MEDIA_STAGED, sizeof staged, &staged, 4000000, true}), EVTEST_OK);
     CHECK(test, cbind_bench_find_last_kind(&bench.kit.bench, WORK_RUN_WANTED, NULL, NULL) != 0u);
@@ -286,9 +397,88 @@ static void t_cbind_media_dir_and_reasons_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, cbind_fail_reason_text(8u), "media stage failed");
 }
 
+static void t_cbind_envelope_over_bound_fails_too_large(ctest_t *test) {
+    static char padded[CBIND_REPLY_BODY_MAX + 1];
+    static const char valid[] =
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"x\"}],\"isError\":false}}";
+    cbind_test_case spec;
+    memset(padded, ' ', sizeof padded);
+    memcpy(padded, valid, sizeof valid - 1u);
+    spec = (cbind_test_case){"{\"title\":\"Ok\"}", 14u, padded, CBIND_REPLY_BODY_MAX + 1u, WORK_FAIL_BLOB_TOO_LARGE};
+    cbind_test_run(test, &spec);
+}
+
+static const char cbind_club_manual_desk_blob_answer[] =
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Manual and desk concert\"}],\"isError\":false}}";
+
+static void t_cbind_club_manual_desk_blob_answer_bytes(ctest_t *test) {
+    static unsigned char work[CBIND_REPLY_WORK_BYTES];
+    cbind_reply_parsed parsed = {0};
+    CHECK(test, cbind_parse_reply(core_str_from_cstr(cbind_club_manual_desk_blob_answer), work, sizeof work, &parsed));
+    CHECK_EQ_U64(test, parsed.is_error, 0u);
+    CHECK_EQ_U64(test, parsed.text.len, 23u);
+    CHECK_EQ_MEM(test, parsed.text.ptr, 23u, "Manual and desk concert", 23u);
+    cbind_test_run_raw(test, "Manual and desk concert", cbind_club_manual_desk_blob_answer, WORK_FAIL_BAD_CONTENT);
+    CHECK_EQ_STR(test, cbind_fail_reason_text(WORK_FAIL_BAD_CONTENT), "bad content");
+}
+
+static void t_cbind_fetch_object_reply_and_escaped_text(ctest_t *test) {
+    static const char object_text[] =
+        "{\n\"title\":\"Q\\\"B\\\\C\",\t\"body_text\":\"A\\u0042\"\n}";
+    cbind_test_run_wrapped(test, object_text, object_text, WORK_FAIL_NONE);
+}
+
+static void t_cbind_length_and_hash_mismatch_over_decoded_text(ctest_t *test) {
+    cbind_test_run_wrapped(test, "{\"title\":\"Hello\"}", "{\"title\":\"Hell\"}", WORK_FAIL_BLOB_LEN_MISMATCH);
+    cbind_test_run_wrapped(test, "{\"title\":\"Tear\"}", "{\"title\":\"Bear\"}", WORK_FAIL_BLOB_HASH_MISMATCH);
+}
+
+static void t_cbind_plain_text_and_bad_answers_fail_early(ctest_t *test) {
+    static const char error_body[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32000,\"message\":\"no\"}}";
+    static const char malformed_body[] =
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"bad\\q\"}]}}";
+    cbind_test_run_wrapped(test, "plain text", "plain text", WORK_FAIL_BAD_CONTENT);
+    CHECK_EQ_STR(test, cbind_fail_reason_text(WORK_FAIL_BAD_CONTENT), "bad content");
+    cbind_test_run_raw(test, "{\"title\":\"Ok\"}", error_body, WORK_FAIL_BLOB_FETCH);
+    cbind_test_run_raw(test, "{\"title\":\"Ok\"}", malformed_body, WORK_FAIL_BLOB_FETCH);
+}
+
+typedef struct cbind_test_refusal_row {
+    const char *code;
+    uint8_t fail_code;
+    const char *reason;
+} cbind_test_refusal_row;
+
+static void t_cbind_refusals_map_each_code(ctest_t *test) {
+    static const cbind_test_refusal_row rows[] = {
+        {"not_found", WORK_FAIL_BLOB_MISSING, "blob missing"},
+        {"lease_lost", WORK_FAIL_LEASE_LOST, "lease lost"},
+        {"not_allowed", WORK_FAIL_BLOB_FETCH, "blob fetch failed"},
+        {"job_unknown", WORK_FAIL_BLOB_FETCH, "blob fetch failed"},
+        {"invalid_argument", WORK_FAIL_BLOB_FETCH, "blob fetch failed"},
+        {"bad_content", WORK_FAIL_BAD_CONTENT, "bad content"},
+        {"unavailable", WORK_FAIL_BLOB_FETCH, "blob fetch failed"}
+    };
+    char envelope[256];
+    for (size_t index = 0u; index < sizeof rows / sizeof rows[0]; index++) {
+        uint32_t envelope_len = cbind_test_wrap_refusal(rows[index].code, envelope, sizeof envelope);
+        cbind_test_case spec = {"{\"title\":\"Ok\"}", 14u, envelope, envelope_len, rows[index].fail_code};
+        CHECK(test, envelope_len > 0u);
+        CHECK_EQ_U64(test, cbind_refusal_fail_code(core_str_from_cstr(rows[index].code)), rows[index].fail_code);
+        CHECK_EQ_STR(test, cbind_fail_reason_text(rows[index].fail_code), rows[index].reason);
+        cbind_test_run(test, &spec);
+    }
+}
+
 CTEST_SUITE("content_bind",
             {"cbind_ascii_set_and_untypeable_count", t_cbind_ascii_set_and_untypeable_count},
             {"cbind_parse_text_blob_and_key_lookup", t_cbind_parse_text_blob_and_key_lookup},
             {"cbind_oversize_image_fails_before_fetch", t_cbind_oversize_image_fails_before_fetch},
             {"cbind_fetch_text_and_image_then_stage_and_run", t_cbind_fetch_text_and_image_then_stage_and_run},
-            {"cbind_media_dir_and_reasons_pinned", t_cbind_media_dir_and_reasons_pinned})
+            {"cbind_media_dir_and_reasons_pinned", t_cbind_media_dir_and_reasons_pinned},
+            {"cbind_envelope_over_bound_fails_too_large", t_cbind_envelope_over_bound_fails_too_large},
+            {"cbind_club_manual_desk_blob_answer_bytes", t_cbind_club_manual_desk_blob_answer_bytes},
+            {"cbind_fetch_object_reply_and_escaped_text", t_cbind_fetch_object_reply_and_escaped_text},
+            {"cbind_length_and_hash_mismatch_over_decoded_text", t_cbind_length_and_hash_mismatch_over_decoded_text},
+            {"cbind_plain_text_and_bad_answers_fail_early", t_cbind_plain_text_and_bad_answers_fail_early},
+            {"cbind_refusals_map_each_code", t_cbind_refusals_map_each_code})

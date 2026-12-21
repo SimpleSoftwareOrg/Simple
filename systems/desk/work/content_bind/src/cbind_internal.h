@@ -72,6 +72,7 @@ void content_bind_state_on_unlocked(content_bind_state *state, const ev_head *he
 void content_bind_state_on_monitor_up(content_bind_state *state, const ev_head *head, const guest_monitor_up *event);
 void content_bind_state_on_monitor_down(content_bind_state *state, const ev_head *head, const guest_monitor_down *event);
 void content_bind_state_on_job_content(content_bind_state *state, const ev_head *head, const work_club_job_content *event, ev_bytes tail);
+void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered *event);
 void content_bind_state_on_want(content_bind_state *state, const ev_head *head, const outcall_want *event);
 void content_bind_state_on_go(content_bind_state *state, const ev_head *head, const outcall_go *event);
 void content_bind_state_on_result(content_bind_state *state, const ev_head *head, const outcall_result *event);

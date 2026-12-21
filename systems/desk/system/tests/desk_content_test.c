@@ -11,6 +11,9 @@ static work_step dcnt_steps[4];
 static char dcnt_inner[1024];
 static char dcnt_claim_buf[2048];
 static char dcnt_long_buf[320];
+static char dcnt_wrap_buf[16384];
+static const char dcnt_not_found_json[] =
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"not_found\"}],\"isError\":true}}";
 
 static void dcnt_hex(const uint8_t src[32], char dst[65]) {
     static const char digits[] = "0123456789abcdef";
@@ -84,17 +87,17 @@ static void dcnt_make_claim(char out_buf[2048], const dcnt_claim_spec *spec) {
             "\\\"pub_id\\\":\\\"1112131415161718191a1b1c1d1e1f20\\\","
             "\\\"playbook_hash\\\":\\\"%s\\\",\\\"content_hash\\\":\\\"%s\\\","
             "\\\"lease_seq\\\":7,\\\"lease_end_utc\\\":1800000000,\\\"site_id\\\":1,\\\"flags\\\":0,"
-            "\\\"text_hash\\\":\\\"%s\\\",\\\"text_bytes\\\":%u,\\\"text_blob_hash\\\":\\\"%s\\\","
+            "\\\"text_hash\\\":\\\"%s\\\",\\\"text_bytes\\\":%u,"
             "\\\"images\\\":[{\\\"hash\\\":\\\"%s\\\",\\\"bytes\\\":%u}]}",
-            pb_hex, ct_hex, th_hex, spec->text_len, th_hex, ih_hex, spec->img_len);
+            pb_hex, ct_hex, th_hex, spec->text_len, ih_hex, spec->img_len);
     } else {
         ilen = snprintf(dcnt_inner, sizeof dcnt_inner,
             "{\\\"status\\\":\\\"job\\\",\\\"job_id\\\":\\\"0102030405060708090a0b0c0d0e0f10\\\","
             "\\\"pub_id\\\":\\\"1112131415161718191a1b1c1d1e1f20\\\","
             "\\\"playbook_hash\\\":\\\"%s\\\",\\\"content_hash\\\":\\\"%s\\\","
             "\\\"lease_seq\\\":7,\\\"lease_end_utc\\\":1800000000,\\\"site_id\\\":1,\\\"flags\\\":0,"
-            "\\\"text_hash\\\":\\\"%s\\\",\\\"text_bytes\\\":%u,\\\"text_blob_hash\\\":\\\"%s\\\",\\\"images\\\":[]}",
-            pb_hex, ct_hex, th_hex, spec->text_len, th_hex);
+            "\\\"text_hash\\\":\\\"%s\\\",\\\"text_bytes\\\":%u,\\\"images\\\":[]}",
+            pb_hex, ct_hex, th_hex, spec->text_len);
     }
     (void)ilen;
     (void)snprintf(out_buf, 2048u,
@@ -116,12 +119,38 @@ static void dcnt_step_verify(ctest_t *test, uint8_t seed) {
     CHECK(test, desk_sys_kit_answer_verify(&ctest_kit, WORK_VERIFY_YES));
 }
 
+static uint32_t dcnt_wrap_reply(const char *text, uint32_t text_len) {
+    static const char prefix[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"";
+    static const char suffix[] = "\"}],\"isError\":false}}";
+    static const char digits[] = "0123456789abcdef";
+    uint32_t pos = (uint32_t)(sizeof prefix - 1u);
+    if (text_len > sizeof dcnt_wrap_buf - pos - (sizeof suffix - 1u)) return 0u;
+    memcpy(dcnt_wrap_buf, prefix, pos);
+    for (uint32_t index = 0u; index < text_len; index++) {
+        unsigned char value = (unsigned char)text[index];
+        if (value == '"' || value == '\\') {
+            dcnt_wrap_buf[pos] = '\\'; dcnt_wrap_buf[pos + 1u] = (char)value; pos += 2u;
+        } else if (value < 0x20u) {
+            dcnt_wrap_buf[pos] = '\\'; dcnt_wrap_buf[pos + 1u] = 'u'; dcnt_wrap_buf[pos + 2u] = '0';
+            dcnt_wrap_buf[pos + 3u] = '0'; dcnt_wrap_buf[pos + 4u] = digits[(value >> 4u) & 0x0Fu];
+            dcnt_wrap_buf[pos + 5u] = digits[value & 0x0Fu]; pos += 6u;
+        } else { dcnt_wrap_buf[pos] = (char)value; pos += 1u; }
+    }
+    memcpy(dcnt_wrap_buf + pos, suffix, sizeof suffix - 1u);
+    return pos + (uint32_t)(sizeof suffix - 1u);
+}
+
+static bool dcnt_answer_blob(const void *body, uint32_t len) {
+    uint32_t wrapped = dcnt_wrap_reply(body, len);
+    return wrapped > 0u && desk_sys_kit_answer_blob_bytes(&ctest_kit, 200u, dcnt_wrap_buf, wrapped);
+}
+
 static void dcnt_claim_and_answer_text(ctest_t *test, uint32_t cap, const void *body, uint32_t len) {
     CHECK(test, dcnt_setup(cap));
     CHECK(test, dcnt_drive_req());
     CHECK(test, desk_sys_kit_answer_club(&ctest_kit, 200u, dcnt_claim_buf, true));
     CHECK(test, dcnt_drive_req());
-    CHECK(test, desk_sys_kit_answer_blob_bytes(&ctest_kit, 200u, body, len));
+    CHECK(test, dcnt_answer_blob(body, len));
 }
 
 static void dcnt_check_two_fields_journal(ctest_t *test) {
@@ -145,7 +174,7 @@ static void t_desk_content_two_fields_no_text_or_keys_in_journal(ctest_t *test) 
     dcnt_make_claim(dcnt_claim_buf, &spec);
     dcnt_claim_and_answer_text(test, 32u, text_json, sizeof text_json - 1u);
     CHECK(test, dcnt_drive_req());
-    CHECK(test, desk_sys_kit_answer_blob_bytes(&ctest_kit, 200u, img_bytes, sizeof img_bytes - 1u));
+    CHECK(test, dcnt_answer_blob(img_bytes, sizeof img_bytes - 1u));
     CHECK_EQ_U64(test, ctest_kit.has_pending_stage, 1u);
     CHECK(test, desk_sys_kit_answer_stage(&ctest_kit, 1u, 1u, 0u));
     CHECK(test, run_is_active(desk_sys_kit_run(&ctest_kit)));
@@ -211,7 +240,7 @@ static void t_desk_content_missing_and_oversize_blob_fail(ctest_t *test) {
     CHECK(test, dcnt_drive_req());
     CHECK(test, desk_sys_kit_answer_club(&ctest_kit, 200u, dcnt_claim_buf, true));
     CHECK(test, dcnt_drive_req());
-    CHECK(test, desk_sys_kit_answer_blob_bytes(&ctest_kit, 404u, "", 0u));
+    CHECK(test, desk_sys_kit_answer_blob_bytes(&ctest_kit, 200u, dcnt_not_found_json, sizeof dcnt_not_found_json - 1u));
     CHECK_EQ_U64(test, ctest_kit.last_fail_detail.fail_code, 1u);
     CHECK_EQ_U64(test, ctest_kit.counts.steps_started, 0u);
 }

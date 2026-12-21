@@ -149,12 +149,60 @@ void content_bind_state_on_job_content(content_bind_state *state, const ev_head 
         memset(&state->job, 0, sizeof state->job);
         return;
     }
+    state->stored_text_valid = 0u;
+    state->stored_image_mask = 0u;
     state->has_job = 1u;
     state->phase = CBIND_PHASE_FETCHING;
     state->fetch_slot = event->has_text_blob != 0u ? 0u : 1u;
     state->fetch_fresh = 1u;
     state->call_in_flight = 0u;
     state->active_go_seq = 0u;
+}
+
+static bool cbind_answered_ok(const content_bind_state *state, const outcall_answered *event) {
+    return state != NULL && state->has_job != 0u && state->call_in_flight != 0u &&
+           event->go_seq == state->active_go_seq && event->outcome == OUTCALL_OUTCOME_OK &&
+           event->status == 200u && event->in_blob != 0u;
+}
+
+static void cbind_store_text_envelope(content_bind_state *state, const outcall_answered *event) {
+    if (state->job.has_text_blob == 0u) return;
+    memcpy(state->stored_text_hash, state->job.text_blob_hash, WORK_CONTENT_HASH_BYTES);
+    memcpy(state->stored_text_envelope, event->blob_hash, WORK_CONTENT_HASH_BYTES);
+    state->stored_text_valid = 1u;
+}
+
+static void cbind_store_image_envelope(content_bind_state *state, const outcall_answered *event) {
+    uint8_t slot = cbind_u8_of((uint32_t)state->fetch_slot - 1u);
+    if (slot >= state->job.image_count || slot >= WORK_CONTENT_IMAGES_MAX) return;
+    memcpy(state->stored_image_hash[slot], state->job.images[slot].blob_hash, WORK_CONTENT_HASH_BYTES);
+    memcpy(state->stored_image_envelope[slot], event->blob_hash, WORK_CONTENT_HASH_BYTES);
+    state->stored_image_mask |= cbind_u8_of(1u << (uint32_t)slot);
+}
+
+void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered *event) {
+    (void)head;
+    if (!cbind_answered_ok(state, event)) return;
+    if (state->fetch_slot == 0u) cbind_store_text_envelope(state, event);
+    else cbind_store_image_envelope(state, event);
+}
+
+bool cbind_stored_text_envelope(const content_bind_state *state, const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
+                                uint8_t out_hash[WORK_CONTENT_HASH_BYTES]) {
+    if (state == NULL || target_hash == NULL || out_hash == NULL || state->stored_text_valid == 0u) return false;
+    if (memcmp(state->stored_text_hash, target_hash, WORK_CONTENT_HASH_BYTES) != 0) return false;
+    memcpy(out_hash, state->stored_text_envelope, WORK_CONTENT_HASH_BYTES);
+    return true;
+}
+
+bool cbind_stored_image_envelope(const content_bind_state *state, uint8_t slot,
+                                 const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
+                                 uint8_t out_hash[WORK_CONTENT_HASH_BYTES]) {
+    if (state == NULL || target_hash == NULL || out_hash == NULL || slot >= WORK_CONTENT_IMAGES_MAX) return false;
+    if ((state->stored_image_mask & cbind_u8_of(1u << (uint32_t)slot)) == 0u) return false;
+    if (memcmp(state->stored_image_hash[slot], target_hash, WORK_CONTENT_HASH_BYTES) != 0) return false;
+    memcpy(out_hash, state->stored_image_envelope[slot], WORK_CONTENT_HASH_BYTES);
+    return true;
 }
 
 void content_bind_state_on_want(content_bind_state *state, const ev_head *head, const outcall_want *event) {

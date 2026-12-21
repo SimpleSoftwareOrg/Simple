@@ -37,7 +37,7 @@ enum {
                                  2 * DESK_APP_WINDOW_BYTES + 131072,
     DESK_APP_REPLAY_MEMORY_BYTES = 2 * (DESK_APP_GROUP_BYTES + RAWFILE_COMMIT_BYTES) +
                                    2 * DESK_APP_WINDOW_BYTES,
-    DESK_APP_SCRATCH_BYTES = 65536,
+    DESK_APP_SCRATCH_BYTES = CBIND_SCRATCH_BYTES + 4096,
     DESK_APP_SECRET_NAMES = 2,
     DESK_APP_SECRET_NAME_MAX = 64,
     DESK_APP_BRIDGE_COUNT = 14,
@@ -209,10 +209,20 @@ typedef struct desk_app_config {
 
 typedef void (*desk_app_observe_fn)(void *context, const evhost_delivery *delivery);
 
+typedef struct desk_content_query {
+    const content_bind_state *state;
+    const uint8_t *target_hash;
+    uint8_t slot;
+    uint8_t is_text;
+    uint8_t reserved[2];
+} desk_content_query;
+
 typedef struct desk_app_memory {
     _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
     _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
     _Alignas(8) unsigned char blob_key_scratch[CBIND_JPULL_SCRATCH];
+    _Alignas(8) unsigned char content_work[CBIND_REPLY_WORK_BYTES];
+    _Alignas(8) unsigned char content_image_work[CBIND_REPLY_IMAGE_WORK_BYTES];
     _Alignas(8) evplan_kind kinds[DESK_APP_PLAN_KINDS];
     _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
@@ -354,5 +364,10 @@ bool desk_app_init_drivers(desk_app *app);
 bool desk_media_clear(desk_app *app);
 void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);
 void desk_media_run_pending_stage(desk_app *app);
+bool desk_content_decode(desk_app *app, const desk_content_query *query,
+                         const unsigned char **out_ptr, uint32_t *out_bytes);
+bool desk_content_decode_image(desk_app *app, uint8_t slot_idx, const work_club_image_ref *ref);
+bool desk_app_resolve_blob_source(desk_app *app, const desk_app_mon_req *req,
+                                  const unsigned char **out_ptr, uint32_t *out_bytes);
 
 #endif

@@ -369,16 +369,15 @@ static void desk_app_dispatch_move_or_key(desk_app *app, const desk_app_mon_req 
 }
 
 static bool desk_app_build_mon_blob_key(desk_app *app, const desk_app_mon_req *req, guestmon_key *out_key) {
-    uint32_t blob_bytes = 0u;
-    const unsigned char *blob_ptr = blobs_window(&app->blobs_drv, req->blob_hash, &blob_bytes);
+    uint32_t blob_bytes = 0u; const unsigned char *blob_ptr = NULL;
     uint16_t desk_key = 0u, mapped = 0u;
     uint8_t pressed = 0u;
     bool found;
-    if (blob_ptr == NULL || req->pos_x > blob_bytes || req->pos_y > blob_bytes - req->pos_x) {
+    if (!desk_app_resolve_blob_source(app, req, &blob_ptr, &blob_bytes) ||
+        req->pos_x > blob_bytes || req->pos_y > blob_bytes - req->pos_x) {
         desk_app_send_fail_input(app, req->request_id, DESK_APP_ERR_BLOB_KEY); return false;
     }
-    cbind_key_query query = {blob_ptr + req->pos_x, req->pos_y, req->key_index,
-                             app->memory->blob_key_scratch, CBIND_JPULL_SCRATCH};
+    cbind_key_query query = {blob_ptr + req->pos_x, req->pos_y, req->key_index, app->memory->blob_key_scratch, CBIND_JPULL_SCRATCH};
     found = cbind_blob_key_at(&query, &desk_key, &pressed);
     memset(app->memory->blob_key_scratch, 0, CBIND_JPULL_SCRATCH);
     if (!found || !desk_app_map_key(desk_key, &mapped)) {
