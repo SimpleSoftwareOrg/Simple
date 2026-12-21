@@ -1,0 +1,472 @@
+# Posting operator guide
+
+This guide covers three systems: `systems/posting`, `systems/desk` with `apps/desk`, and `systems/inbox`.
+It describes only what the code in this repository does today.
+Design background lives in [records.md](records.md), [content.md](content.md), [channels.md](channels.md),
+[desk.md](desk.md), [playbooks.md](playbooks.md), [reading.md](reading.md), [publish.md](publish.md), and
+[token-refresh.md](token-refresh.md).
+
+The `posting` and `inbox` tool actions are not reachable through the club endpoint yet because `apps/club/app/BUCK`
+does not link `systems/posting` or `systems/inbox`.
+They become reachable only when the application links those systems and routes their tool tables.
+
+## 1. What exists and what does not
+
+| Part | State today | Notes and exact limits |
+|---|---|---|
+| `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Not linked in `apps/club` |
+| `posting` people tools (`posting_waiting`..`posting_where`) | works in tests with twins | No `unschedule` action; use `withdraw` or `schedule` |
+| `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
+| API channel `telegram` (`service` 1) | works in tests with twins | Plain text only; no `parse_mode`; `CHECK`/refresh refused |
+| API channel `viber` (`service` 2) | refuses every send | `lib/io/httpsx` always writes `Authorization: `, not `X-Viber-Auth-Token` |
+| API channel `gbp` (`service` 3) | works in tests with twins | Local events, `CHECK`, `TOKEN_REFRESH`; `name` over 36 B yields `BAD_ANSWER` |
+| API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; max 1 image per send; no token refresh |
+| API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
+| Auto token refresh on HTTP 401 in `chan_sync` | not built | `chan_sync` classifies refresh answers but does not trigger refresh |
+| Live edit or delete of `pub_live` posts | not built | `drafting` flags live changes; no automatic edit/delete call leaves |
+| Alerts (`notify.raise`) | not built | Emits `channels.alert` and `assist.manual_alerted` only |
+| Manual channel module (`assist.manual`) | works in tests with twins | No MCP tool action wraps pack reading, link recording, or close |
+| Desk server actions (`desk_claim`, `desk_report`, `desk_renew`) | works in tests with twins | Jobs with `image_count > 0` refused with `bad_content` |
+| Desk application (`apps/desk`, `desk_worker`) | works in tests with twins | Separate app; not linked into `apps/club` |
+| Desk post-content binding for typing | not built | `work.run` emits `text_ref` field names (such as `title`), not post text |
+| Desk keys (`Shift+Tab`, `F1..F12`, `SUPER`, `HOME`/`END`, `PGUP`/`PGDN`) | not built / refused | `Shift+Tab` refused by loader; others unmapped |
+| Desk verifier client and automatic landmark checker | not built | Unanswered checks expire after `verify_timeout` (`verifier_unavailable`) |
+| Desk guest VM start/stop lifecycle | not built | Host manages VM outside `desk_worker` |
+| Desk per-site enable/disable and per-site rest CLI | not built | `site_hours` and `site_rest` are global |
+| `systems/inbox` (`mail`, `sources`) | works in tests with twins | Not linked in `apps/club` |
+| `inbox` people, owner setup, and `submit_ask` tools | works in tests with twins | `CALL_CALLER_PERSON` for people; `CALL_CALLER_READER` for submit worker |
+| `inbox` webhook parser (`sources.hooks_in`) | works in tests with twins | No public HTTP webhook endpoint built yet |
+| `inbox` sending an approved reply | not built | Approved reply emits `mail.reply_ready` and stays `ready` |
+| `inbox` `erase_sender` and explicit person linking | not built | Only `inbox_erase_thread` exists; no `link_thread_person` |
+| `inbox` per-text removable blob slicer | not built | `sources.text_span` points into the full answer blob |
+| `lib/drv/blobs` deletion | not built | Blobs stay on disk until a removable blob store exists |
+| `inbox` model reader and drafting model | not built | No automated model runs; `inbox_reply_draft_model` only records a hash |
+
+Checked against: `apps/club/app/BUCK`, `systems/posting/system/README.md`, `systems/posting/editorial/posting_ask/README.md`,
+`systems/posting/channels/viber/README.md`, `systems/posting/channels/chan_sync/README.md`,
+`systems/posting/assist/desk_ask/README.md`, `systems/posting/assist/manual/README.md`, `apps/desk/README.md`,
+`systems/desk/system/README.md`, `systems/inbox/system/README.md`, `systems/inbox/mail/inbox_setup/README.md`,
+`systems/inbox/sources/hooks_in/README.md`, `systems/inbox/sources/telegram_in/README.md`.
+
+## 2. Switching on an API channel
+
+All setup actions below belong to tool family `posting` and require an active owner signed in as a person
+(`caller == 1`, `person` in `1..128`, email matching `people.owners_seeded` ASCII case-insensitively).
+Every call writes a metadata-only audit row (`editorial.setup_audited` or `channels.setup_audited`).
+Do steps 1 through 10 in order.
+
+1. **Create the channel (`posting_channel_set`).**
+   Arguments: `channel` (`1..16`), `mode` (`1` API, `2` manual, `3` desk), `enabled` (`bool`), `lang_count` (`1..4`),
+   `name` (`[a-z0-9_-]`, `1..32` B).
+   Example: `{"channel":1,"mode":1,"enabled":true,"lang_count":2,"name":"bot_main"}`.
+   Missing or bad field refusal: `Refused: channel name must be 1 to 32 bytes of a-z, 0-9, _ or -.` (or field range text).
+
+2. **Set the channel descriptor (`posting_channel_desc_set`).**
+   Required: `channel` (`1..16`), `mode` (`1..3`), `outcome_class` (`0` manual, `1` listing, `2` record_only,
+   `3` neither, `4` desk), `service` (`1..8` for API, `0` for non-API), `enabled` (`bool`),
+   `langs` (1..4 two-letter lowercase ISO codes), `name` (`1..32` B).
+   Optional: `image_rule` (`0..3`), `image_min` / `image_max` (`0..16`), `flags` (`0..255`: 1 `CAN_EDIT`, 2 `CAN_DELETE`,
+   4 `CAN_SCHEDULE`, 8 `TWO_STEP`, 16 `NEEDS_TIMES`, 32 `HAS_ALBUM`, 64 `TEXT_UNLIMITED`, 128 `IMAGE_UNLIMITED`),
+   `media_formats` (`0..15`), `text_max_chars`, `caption_max_chars`, `image_max_bytes`, `sched_min_s`, `sched_max_s`,
+   `rate_per_day`, `rate_per_hour`, `min_gap_s`, `title_max_chars`, `hashtag_max`, `image_min_width`,
+   `image_min_height`, `aspect_min_x1000`, `aspect_max_x1000`, `aspect_pref_x1000`.
+   Example: `{"channel":1,"mode":1,"outcome_class":2,"service":1,"enabled":true,"langs":["en","bg"],"name":"bot_main",`
+   `"flags":35,"text_max_chars":4096,"caption_max_chars":1024,"image_rule":1,"image_max":4}`.
+   Refusals: `Refused: API channel descriptor requires service 1 to 8.`,
+   `Refused: non-API channel descriptor requires service 0.`,
+   `Refused: TEXT_UNLIMITED requires text and caption limits to be 0.`,
+   `Refused: IMAGE_UNLIMITED requires image_max to be 0.`,
+   `Refused: image_min must not exceed image_max.`,
+   `Refused: invalid channel descriptor field or range.`.
+
+3. **Add a draft route (`posting_route_set`).**
+   Required: `route_id` (`1..64`), `channel` (`1..16`), `brand` (`0..8`), `kind_mask` (`0..15`), `enabled` (`bool`),
+   `lang` (2 lowercase letters). Optional: `lead_s` (`u32`), `flags` (`0..7`).
+   Example: `{"route_id":1,"channel":1,"brand":1,"kind_mask":15,"enabled":true,"lang":"en","lead_s":86400,"flags":0}`.
+   Refusal: `Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.`.
+
+4. **Set far-side destination ids (`posting_route_ids_set`).**
+   Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
+   `items` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
+   Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
+   Example: `{"route_id":1,"channel":1,"items":[{"kind":1,"value":"@example_channel"}]}`.
+   Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+
+5. **Set the public HTTPS image base (`posting_image_base_set`).**
+   Arguments: `base_url` (`""` to clear, or printable `https://` URL of `9..256` B).
+   Example: `{"base_url":"https://media.example.test/events"}`.
+   Refusal: `Refused: base_url must be empty or a printable https:// URL (9 to 256 bytes).`.
+
+6. **Set editorial limits (`posting_limits_set`) and rules (`posting_rule_set`).**
+   `posting_limits_set` needs at least one of `missed_limit_s` (`60..604800`) or `planning_window_days` (`1..365`).
+   Example: `{"missed_limit_s":3600,"planning_window_days":30}`.
+   Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
+   `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
+   `term_remove`, `slot_set`, `slot_remove`.
+   Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
+   Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
+   `"dst_end_month":10,"dst_end_hour_utc":1}`.
+   Example cadence: `{"kind":"cadence","channel":1,"max_per_day":2,"pref_hour":10,"pref_minute":0,"lead_s":86400}`.
+   Refusals: `Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).`,
+   `Refused: set timezone rule before setting a rule slot.`, `Refused: rule slots table is full.`.
+
+7. **Grant editor and approver rights (`posting_editors_set`, `posting_approvers_set`).**
+   Empty lists deny everyone. `role`: `0` none, `1` reader, `2` editor (cap 128). Approver is a separate grant (cap 64).
+   Examples: `{"person":2,"role":2}` and `{"person":2,"enabled":true}`.
+   Refusals: `Refused: editors list is full (max 128).`, `Refused: approvers list is full (max 64).`.
+
+8. **Place credentials in the host secrets store (`lib/drv/secrets`).**
+   Never pass tokens or keys in any tool argument.
+   The codec READMEs do not list OAuth scope strings; each far-side credential must allow the endpoints its codec calls.
+
+| Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |
+|---|---|---|---|
+| `telegram` (1) | `TELEGRAM_BOT_TOKEN` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
+| `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; send currently blocked |
+| `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
+| `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
+| `instagram` (5) | `IG_ACCESS_TOKEN` | `IG_USER_ID` | Not named; must call media/media_publish |
+
+9. **Optional watch policy (`posting_watch_set`).**
+   Arguments: `first_delay_s` (`60..86400`, default `600`), `repeat_s` (`300..604800`, default `21600`),
+   `watch_days` (`1..90`, default `14`), or a single-publication override with `channel`, `pub_id` (32 hex), `until_utc`.
+   Example: `{"first_delay_s":600,"repeat_s":21600,"watch_days":14}`.
+
+10. **Stop the old publisher, confirm, then switch on (`posting_switch_set`).**
+    Disable the old publisher for this channel first and verify no new post leaves from it.
+    Example: `{"channel":1,"enabled":true,"old_publisher_stopped":true}`.
+    Refusals if a prerequisite is missing:
+    - No descriptor: `Refused: channel descriptor is not set.`
+    - Not API or service outside `1..8`: `Refused: publish switch requires an API channel with service 1..8.`
+    - Channel disabled: `Refused: channel must be enabled before turning the publish switch on.`
+    - No enabled route: `Refused: channel needs an enabled route before turning the publish switch on.`
+    - No far-side ids: `Refused: channel needs far-side ids before turning the publish switch on.`
+    - Old publisher not confirmed: `Refused: confirm old_publisher_stopped=true before turning the publish switch on.`
+    Inspect state with `posting_setup_show` (`{"section":"all"}`) and `posting_chan_setup_show` (`{"channel":1}`).
+
+**Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
+Active owners may always switch off.
+Sends stop on the next tick; due publications stay waiting with reason `switch_off`.
+A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
+On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
+Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
+
+Checked against: `systems/posting/editorial/posting_setup/README.md`, `posting_setup_chan.c`, `posting_setup_limits.c`,
+`posting_setup_rules.c`, `posting_setup_table.c`, `systems/posting/channels/chan_setup/README.md`,
+`chan_setup_actions.c`, `chan_setup_table.c`, `systems/posting/editorial/catalog/editorial_inputs.h`,
+`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}/README.md`, `systems/posting/channels/chan_sync/README.md`.
+
+## 3. Daily work
+
+All daily actions belong to family `posting` and require `CALL_CALLER_PERSON` (`1`) with `person != 0`.
+Service callers (`2`) and log mode (`3`) are refused. Every call writes one metadata-only `editorial.posting_audited`.
+Post text and event text are always treated as data and never parsed as commands.
+
+| Action (tool) | Right | Arguments | What it does |
+|---|---|---|---|
+| `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Oldest-first drafts, stale, failed, unknown, waiting pubs |
+| `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref (never inline), images, cuts, pubs |
+| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision; inline `text` refused |
+| `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves exact v2 hash; checks cuts and rules |
+| `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
+| `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
+| `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
+| `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
+| `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
+
+`reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
+No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
+Long answers from `waiting`, `where`, and `approve_period` (> 16 rows or > 4,096 B) return `list_blob: <sha256> bytes=<len>`.
+
+**What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
+when an image URL changes under the same variant name, or when its route or channel is disabled.
+The v2 `content_hash` covers `"POSTHASH\x02"`, the text digest, every image variant name and resolved URL digest,
+image count, text byte length, and language.
+Any change to text or resolved image URL produces a new hash and causes `approve` to refuse an old hash.
+Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
+`dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
+
+**Publication states and resolving actions:**
+
+| State | Meaning for a person | Resolving action in `waiting` |
+|---|---|---|
+| `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
+| `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
+| `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
+| `failed` | Did not publish (retryable only if nothing left the host) | `retry` |
+| `unknown` | May have published; never auto-repeated | `check_or_resolve` |
+| `waits_person` | Stopped for a person | `record_link` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
+
+Checked against: `systems/posting/editorial/posting_ask/README.md`, `systems/posting/editorial/posting_view/README.md`,
+`systems/posting/editorial/posting_view/src/posting_view_text.c`, `systems/posting/editorial/catalog/editorial_posting_table.c`,
+`systems/posting/editorial/posts/README.md`, `systems/posting/editorial/drafting/README.md`,
+`systems/posting/editorial/publications/README.md`.
+
+## 4. The manual channel
+
+Manual channels use `mode = 2` and `outcome_class = 0`.
+No credential leaves Simple and no wire call is made.
+When a manual publication becomes due, `assist.manual` emits `assist.manual_opened`, `assist.manual_alerted`,
+and `editorial.pub_waits_person` (`reason = 1`, `record_link`).
+Open packs never expire by time alone (cap `64` open packs; history cap `4,096`).
+
+A pack contains formatted text fields (title then body when `title_max_chars > 0`, else body), ordered public `https://`
+image addresses under the configured `image_base`, and closed checklist codes:
+1. `MANUAL_CHECK_TEXT_PASTED` — paste every field without changing meaning.
+2. `MANUAL_CHECK_IMAGES_IN_ORDER` — attach the listed images in order (when at least one image is picked).
+3. `MANUAL_CHECK_DATE_TIME_SET` — set event date and time to match.
+4. `MANUAL_CHECK_LINK_CHECKED` — open the published post and check the `https://` link before recording it.
+
+After posting by hand, the operator records either:
+- **Posted:** an `https://` URL (`1..512` B, printable non-space ASCII with host). A repeat returns the first recorded link.
+- **Not posted:** a close reason (`1` `manual_cancelled`, `2` `manual_skipped`, `3` `manual_wrong_channel`,
+  `4` `manual_duplicate`, `5` `manual_other`), emitting non-retryable `editorial.pub_failed`.
+
+Today `assist.manual` works as a module inside `posting_system`, but no MCP tool action wraps `manual_pack`,
+link recording, or closing unposted yet.
+
+Checked against: `systems/posting/assist/manual/README.md`, `systems/posting/system/README.md`.
+
+## 5. The desk
+
+The desk (`apps/desk`, binary `desk_worker`) is a separate application on the workstation that drives a guest browser
+over a QMP Unix socket.
+It opens no listening control port, runs no shell or agent inside the guest, and never holds any site credential.
+Its credentials file (mode `0400`) holds exactly two distinct secret names: `DESK_CLUB_TOKEN` and `DESK_VERIFIER_KEY`
+by default.
+
+### Club-side setup (`posting` owner actions)
+
+- `posting_desk_caller_set`: `{"person":10,"enabled":true}` (cap `16` active; only `CALL_CALLER_READER` may call desk actions).
+- `posting_desk_site_set`: `{"channel":6,"site_id":1,"flags":0}` (`site_id` `1..65535`, `flags` `0..3`; defaults to `channel` and `0`).
+- `posting_desk_lease_set`: `{"lease_minutes":15}` (`1..120`, default `15`).
+- `posting_playbook_set`: `{"channel":6,"name":"site_a","playbook_hash":"<64 lowercase hex>"}` (name `[a-z][a-z0-9_]*`, `1..32` B).
+- `posting_desk_setup_show`: optional `channel` (`1..16`).
+
+The desk itself calls only `posting_desk_claim` (`{}`), `posting_desk_renew` (`job_id`, `lease_seq`), and
+`posting_desk_report` (`job_id`, `pub_id`, `lease_seq`, `result`, `stop_reason`, `submitted`, `evidence_hashes`,
+optional `reason` <= 64 B and `url` <= 512 B).
+Lease expiry moves the publication to `unknown` (`reason = 5`) and refuses the old lease with `lease_lost`.
+
+### Settings file (`--settings PATH`)
+
+Run `desk_worker` as `desk-app` (groups `desk-qmp`, `desk-lock`).
+Settings and playbook files live in a `0700` directory, mode `0600`, owned by `--owner-uid`, not symlinks, LF only,
+max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readback` line then `1..16` `step` lines).
+
+| Key | Format | Bounds / notes |
+|---|---|---|
+| `site` | `site ID NAME` | `ID` `1..65535`, `NAME` `[a-z][a-z0-9_]{2,31}`, max `32` |
+| `playbook` | `playbook FILE SHA256HEX` | Reviewed canonical playbook; lowercase hash must match |
+| `readback` | `readback FILE SHA256HEX` | Optional read-back script; lowercase hash must match |
+| `site_hours` | `site_hours EN START END` | Global UTC minutes: `EN` `0|1`, `START`/`END` `0..1439` (`start == end`: 24 h) |
+| `site_rest` | `site_rest WARN OTHER GAP` | Global seconds: `WARN` `3600..2592000`, `OTHER` `0..2592000`, `GAP` `0..86400` |
+| `step_classes` | `step_classes SHA256HEX CSV` | `1..64` items of `keep` or `short`; max `16` entries |
+| `retention` | `retention SHORT_S KEEP_S` | `SHORT` `3600..2592000`, `KEEP` `604800..63072000`, `SHORT <= KEEP` |
+| `verify_timeout` | `verify_timeout TICKS` | `1..60` (default `5`) |
+| `readback_wait` | `readback_wait TICKS` | `1..86400` (default `600`) |
+| `club_config` | `club_config HOST PATH SECRET RENEW BASE MAX BUDGET` | `RENEW<=7200`, `BASE<=600`, `MAX<=3600`, `BUDGET<=15000` ms; distinct secret |
+| `console_settings` | `console_settings PROBE REST` | `PROBE` `2..600` (default `10`), `REST` `0..3600` (default `30`) |
+| `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; without landmarks console stays locked (`no_landmark`) |
+| `input_caps` | `input_caps ACTIONS RUNS SUBMITS` | Per run / per UTC day / per site per UTC day |
+| `input_frame` | `input_frame W H` | `1..16384` |
+| `input_seed` | `input_seed SEED` | Unsigned 64-bit pacing seed |
+| `screen_size` | `screen_size W H` | `1..16384` |
+
+Made-up example (use real reviewed SHA-256 digests from your canonical files):
+
+```text
+site 1 site_a
+playbook site_a.pb 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+site_hours 1 480 1200
+site_rest 86400 0 1800
+retention 86400 7776000
+verify_timeout 5
+readback_wait 600
+club_config club.example.test /mcp DESK_CLUB_TOKEN 300 5 300 10000
+console_settings 10 30
+console_landmark 1 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 1
+input_caps 64 10 5
+input_frame 1280 800
+input_seed 42
+screen_size 1280 800
+```
+
+Only values differing from current state emit events. A bad settings file changes nothing and sets `settings_errors`,
+`settings_error_line`, and `settings_error_reason` in status. Playbooks using `Shift+Tab` are refused.
+
+### Reading status (`desk_worker status --status PATH [--max-age SEC]`)
+
+Prints `worker=running` or `worker=not_running` (with `reason=missing`, `bad_file`, or `stale` past `--max-age`,
+default `10` s). Status carries no post text, secret, or club host.
+Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
+
+- `updated_utc`: wall time when the status file was written (heartbeat every `2000` ms, min interval `1000` ms).
+- `console_locked` / `console_lock_reason` / `console_lock_since_utc`: lockout state (`none`, `start`, `held`,
+  `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
+- `monitor`: `up` or `down`.
+- `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
+- `job`, `job_step`, `job_phase`: active job hex id or `none`, step index, and phase (`idle`, `act`, `capture`,
+  `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
+- `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
+  `last_report_utc` / `last_report_outcome` (`none`, `acked`, `lease_lost`, `job_unknown`, `not_allowed`).
+- `settings_errors`, `settings_error_line`, `settings_error_reason`: last settings error (or `none`).
+- `spool_ignored`, `last_clear_site`, `last_clear_outcome` (`cleared`, `refused`), `last_clear_reason`.
+- Per-site lines `site.<name>.*`: `enabled`, `in_hours`, `resting_until_utc`, `stopped`, `stop_reason`,
+  `stop_since_utc`, `evidence_hash`.
+
+### Stops, console, clear, hours, rest, and crashes
+
+A **stop** halts a site without touching the screen and opens a `work.person_needed` item:
+`landmark_failed` (1), `unexpected_screen` (2, applies `warning_rest_s`), `preview_differs` (3), `cap_reached` (4),
+`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9).
+1. Take the console via the `desk-console` SSH lock wrapper.
+2. Confirm `console_locked=true`, `input_events_since_lock=0`, and `capture_events_since_lock=0` in `status`.
+3. Inspect and fix the guest screen manually, then close the console.
+4. Confirm `console_locked=false`, wait for `resting_until_utc` to expire if set (clearing never shortens rest),
+   and run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
+   The spool dir must be `0700` and request files mode `0600` (`clear 1 SITE TIME_US NONCE_HEX`, max `160` B).
+   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`.
+
+**After a crash:** restart `desk_worker serve`.
+It replays `events.raw` in fold-only mode before starting any driver, resets `console_lock` to `start` (locked),
+sets `monitor` to `down`, marks any in-flight run `unknown` with `next_action = readback`, and defers unfinished
+read-backs until unlock and landmark checks pass. It never resubmits automatically.
+
+Checked against: `apps/desk/README.md`, `apps/desk/root/README.md`, `apps/desk/ctl/desk_ctl_status.c`,
+`apps/desk/ctl/desk_ctl_spool.c`, `apps/desk/ctl/desk_ctl_settings_apply.c`, `apps/desk/ctl_cfg/desk_ctl_settings_parse.c`,
+`apps/desk/ctl_cfg/desk_ctl_settings_guest.c`, `systems/desk/system/README.md`, `systems/desk/work/site_rest/README.md`,
+`systems/desk/work/run/README.md`, `systems/desk/guest/console_lock/README.md`, `systems/posting/assist/desk_setup/README.md`,
+`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog/work_club.h`,
+`systems/desk/guest/catalog/guest_catalog.h`.
+
+## 6. The inbox
+
+All `inbox` setup actions require an active owner (`CALL_CALLER_PERSON`, email matching `people.owners_seeded`).
+All text stays out of events; events store SHA-256 hashes, byte lengths, and metadata only.
+
+### Sources and caller lists
+
+Configure sources with `inbox_source_set`, `inbox_caller_add`, `inbox_caller_remove`, and inspect with `inbox_source_settings`.
+`source` values and bounds:
+- `telegram` (channel `1`): `enabled`, `period_s` (`10..86400`, default `60`), `timeout_s` (`0..60`, default `0`),
+  `limit` (`1..64`, default `20`). Allowed chats: up to `64` 64-hex `chat_hash` digests.
+  Host secret: `TELEGRAM_BOT_TOKEN`.
+- `reviews` (channel `2`): `enabled`, `period_s` (`60..86400`, default `3600`), `cold_start_days` (`0..90`, default `7`).
+  Host secrets/ids: `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`, `GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`.
+- `hooks` (channels `3` page DM, `4` page comment, `5` IG DM, `6` IG comment): `enabled`, `dm_window_s` (`1..31536000`,
+  default `86400`), `comment_window_s` (`1..31536000`, default `604800`).
+  Own accounts: up to `8` `(product: 1|2, account_hash: 64-hex)` pairs. No public webhook endpoint exists yet.
+- `submit` (channel `7`): `enabled`, `rate_per_hour` (`1..256`, default `120`), `max_text_bytes` (`1..1048576`, default `1048576`).
+  Up to `4` worker `person` ids (stored as `SHA-256("inbox:worker:" || u32_le(person))`) and `16` site marks (`[a-z0-9_-]`, `1..32` B).
+  Disabling `submit` clears the active worker list while keeping it in `sources.setup_config` to restore on re-enable.
+
+The ingest worker calls only `inbox_submit` (`site`, `message_id`, `time_utc`, `sender`, `thread`, `text_blob`) and
+`inbox_known` (`site`, up to `32` `message_ids`).
+Only `CALL_CALLER_READER` (`2`) with `person != 0` in the worker list is admitted.
+`message_id`, `sender`, and `thread` must be non-zero 64-char lowercase hex digests; inline `text` is refused.
+
+### Access, reading, drafting, and approving
+
+- **Who may read:** active owners see all non-erased active threads. Granted responders (off by default, cap `64` grants)
+  see only granted threads (`inbox_access_grant` with `person`, optional `thread_id`, optional `end_utc` `0` for no expiry
+  or at most `31536000` s ahead; revoke with `inbox_access_revoke`).
+- Staff without a grant receive `Not found: no such thread.` on every action (zero existence oracle).
+  Removed/unknown persons and service callers receive `Refused: caller not permitted.`.
+- **People actions:** `inbox_waiting`, `inbox_get` (blob ref + fate, never inline text; removed shows `fate=removed | blob=none`),
+  `inbox_seen`, `inbox_dismiss`, `inbox_reply_draft`, `inbox_reply_draft_model` (sets `disclosure = 1`, `author_kind = 2`).
+- **Owner-only reply actions:** `inbox_reply_rewrite` (changed hash clears `disclosure`), `inbox_reply_approve`
+  (`reply_id`, `expected_hash`, `revision`), `inbox_reply_withdraw`, `inbox_reply_resolve` (`sent` or `not_sent`).
+- **Sending is not built:** approving emits `mail.reply_approved` and `mail.reply_ready` and leaves the reply in `ready`.
+  Because no outbound reply sender exists, a `ready` reply stays in flight and blocks a second reply on that thread
+  until withdrawn or a sender result arrives.
+
+### Retention, windows, erasure, and audit
+
+- **Retention (`inbox_retention_set`):** per channel `1..16`, `open_days` `1..30` (default `30`), `closed_days` `1..7` (default `7`).
+  Sweeps emit at most `32` `mail.message_removed` per tick.
+- **Answer window (`inbox_window_set`):** per channel `1..16`, `window_s` `0..31536000` (`0` disables, default `0`).
+  Webhook items also carry per-record `window_closes_utc`; approval is refused if either limit has passed.
+- **Erasing a thread (`inbox_erase_thread`):**
+  1. Verify the target `thread_id` (32 lowercase hex).
+  2. Call `inbox_erase_thread` with `{"thread_id":"<32-hex>","confirm":"erase thread <32-hex>"}`.
+  3. Immediately emits `mail.thread_erased` (thread answers `Not found: no such thread.` to everyone) and up to `64`
+     `mail.message_removed` facts (`reason = 2`). If `remaining > 0`, call again until `0`.
+  4. **What remains:** the erased tombstone in `mail.inbox_access`, metadata-only event/audit rows, and the removed hash
+     in the `1,024`-entry removed ring (turning blob fate to `2`). `text_hash`, `sender_hash`, and `text_bytes` are zeroed.
+     Because `lib/drv/blobs` does not delete yet, underlying blob bytes are not removed from disk automatically.
+     `erase_sender` is not built.
+- **Audit (`inbox_audit`, owner only):** separate `2,048`-row allowed and refused rings; max `64` individual refused rows
+  per `(person, caller, utc_day)` before folding into one `rest = 1` overflow row.
+  Metadata only: never text, sender mark, or far-side id. Setup calls write `mail.setup_viewed` and `sources.setup_viewed`.
+
+Checked against: `systems/inbox/mail/inbox_ask/README.md`, `systems/inbox/mail/inbox_view/README.md`,
+`systems/inbox/mail/inbox_setup/README.md`, `systems/inbox/mail/messages/README.md`, `systems/inbox/mail/replies/README.md`,
+`systems/inbox/sources/sources_setup/README.md`, `systems/inbox/sources/submit_ask/README.md`,
+`systems/inbox/sources/telegram_in/README.md`, `systems/inbox/sources/reviews_in/README.md`,
+`systems/inbox/sources/hooks_in/README.md`.
+
+## 7. When something goes wrong
+
+| Message or stop reason | Meaning | What to do |
+|---|---|---|
+| `Refused: only an active owner signed in as a person may change channel settings.` | Non-owner/service on `chan_setup` | Sign in as seeded owner |
+| `Refused: channel descriptor is not set.` | Switch ON without descriptor | Call `posting_channel_desc_set` first |
+| `Refused: publish switch requires an API channel with service 1..8.` | Switch ON for manual/desk or bad service | Use API descriptor with `service` `1..8` |
+| `Refused: channel must be enabled before turning the publish switch on.` | Channel disabled | Enable via `posting_channel_set` / descriptor |
+| `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
+| `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
+| `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
+| `Refused: content hash does not match the current revision; review and try again.` | Draft changed or stale hash | Call `posting_show`, review, re-approve |
+| `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
+| `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
+| `Refused: upload the text and pass its blob reference.` | Inline `text` sent to `posting_edit` | Upload blob and pass `text_blob` |
+| `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
+| `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |
+| `lease_lost` (`desk_report` / `desk_renew`) | Lease expired or held by another worker | Do not resubmit; resolve `unknown` |
+| `worker=not_running` (`reason=stale` / `missing` / `bad_file`) | Desk status old, absent, or unreadable | Check `desk_worker` process and `--status` path |
+| `landmark_failed` / `signin` | Landmark check failed or session expired | Take console, sign in, close, `clear` |
+| `unexpected_screen` | Blocker, popup, or warning seen | Take console, resolve, wait rest, `clear` |
+| `preview_differs` | Preview check failed before submit | Inspect evidence hash, fix content/playbook |
+| `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |
+| `submit_gate_closed` | Submit step reached with gate closed | Inspect run/playbook; do not force submit |
+| `settings_symlink` / `settings_bad_owner` / `settings_writable_by_others` | Unsafe settings metadata | Fix owner, mode `0600`, no symlink |
+| `playbook_hash_mismatch` / `unsupported_playbook_key` | Hash mismatch or `Shift+Tab` in playbook | Recompute SHA-256; remove `Shift+Tab` |
+| `Not found: no such thread.` | Missing, expired, erased, or unpermitted thread | Check grant/audit as owner (no oracle) |
+| `Refused: owner access is required.` | Non-owner on `inbox_setup` / `sources_setup` | Use seeded active owner account |
+| `Refused: end_utc is already in the past.` | Grant expiry `< now_utc` | Pass `0` or future UTC within 365 d |
+| `Refused: confirm must match 'erase thread <thread_id>'.` | Wrong confirmation string | Match exact 45-char string |
+| `refused: send a 64-character lowercase hex digest.` | Raw id or bad digest in `inbox_submit` | Hash id/sender/thread to 64 lowercase hex |
+| `refused: slow down.` | Worker over `rate_per_hour` (sliding 3600 s) | Wait for window or raise setting (<= 256) |
+| `The channel answer window for this thread has already closed` | Past channel `window_s` (`reason = 12`) | Cannot approve; withdraw or handle outside |
+| `The far-side answer window for this record has already closed` | Past webhook close (`reason = 17`) | Cannot approve; withdraw or answer outside |
+
+Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_setup/src/posting_setup_chan.c`,
+`systems/posting/channels/chan_setup/src/chan_setup_actions.c`, `systems/posting/assist/desk_ask/src/desk_ask_claim.c`,
+`apps/desk/ctl/desk_ctl_status.c`, `apps/desk/ctl/desk_ctl_settings_apply.c`, `apps/desk/ctl_cfg/desk_ctl_playbook.c`,
+`systems/inbox/mail/inbox_ask/README.md`, `systems/inbox/mail/inbox_setup/src/inbox_setup_actions.c`,
+`systems/inbox/sources/submit_ask/README.md`.
+
+## 8. Disagreements between design notes and code
+
+| Note claim | What the code does |
+|---|---|
+| `docs/posting/README.md`: `posting_system` wires `editorial` only | Wires `editorial`, `channels`, and `assist` (`systems/posting/system/README.md`) |
+| `publish.md`: `channels` not wired; 4 subsystems incl. `watch` | Wired in `posting_system`; 3 subsystems (`chan_watch` in `channels`) |
+| `publish.md` §7: switch is "person-only" (`channel_publish_set`) | `posting_switch_set` (`channels.switch_set`), active seeded owner only |
+| `docs/posting/publish.md` §5, §2: emits `notify.raise` (`0x0B01`) on saturation/escalation | Emits `channels.alert` instead; no `notify.raise` is emitted |
+| `channels.md`: `gbp`/`facebook`/`instagram` refuse `SEND` | Those three send; `viber` refuses all sends (`Authorization:` header) |
+| `channels.md` §2: Viber cap 768; no mention cap | `viber` falls back to 7,000 without descriptor; `instagram` caps 20 mentions |
+| `publish.md` §1 vs `desk_jobs`: initial `pub_live` `confirmed = 0` | `desk_jobs` sets `confirmed = 1` on `live` and `UNKNOWN_LOST` (2) on `unknown` |
+| `docs/posting/desk.md`: status says "no `apps/desk` app yet" | `apps/desk` (`app`, `ctl`, `ctl_cfg`, `root`/`desk_worker`) exists and is tested |
+| `docs/posting/desk.md` §9: `site_rest` keys by `playbook_hash` | Keys by 16-bit `site_id` in little-endian bytes `0..1` of `site_key` |
+| `docs/posting/desk.md` §10: rest doubles on repeat warnings | Fixed `warning_rest_s` (`3600..2592000`, default `86400`), no doubling |
+| `reading.md`: "no MCP tool"; per-channel window only | Inbox tools and `hooks_in` exist; both channel and record windows enforced |
+| `reading.md` §7: keep disclosure flag across edits | `reply_edit` keeps it; owner `reply_rewrite` (new hash) clears it |
+| `reading.md` §1/§8: 7 d draft / 90 d reply sweeps; 1..365 d | No sweep in `mail.replies`; `inbox_retention_set` caps 1..30 / 1..7 d |
+| `desk_jobs/README.md` vs `desk_setup`: single `desk_identity` | `desk_setup` and `desk_ask` use an allow-list of up to 16 callers (`assist.desk_caller_set`) |
+
+Checked against: `docs/posting/README.md`, `docs/posting/channels.md`, `docs/posting/desk.md`, `docs/posting/publish.md`,
+`docs/posting/reading.md`, `systems/posting/system/README.md`, `systems/posting/assist/desk_jobs/README.md`,
+`systems/posting/assist/desk_setup/README.md`, `systems/desk/work/site_rest/README.md`, `systems/inbox/mail/replies/README.md`,
+`systems/inbox/mail/messages/README.md`, `systems/inbox/mail/inbox_setup/README.md`.

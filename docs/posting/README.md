@@ -17,6 +17,7 @@ Eight notes below cover the design; parts of `systems/posting`, `systems/desk`, 
 6. [reading.md](reading.md) — inbound message data classes, retention, reader/actor split, and system placement.
 7. [publish.md](publish.md) — publish effect, unknown outcomes, rate limits, edits/deletes, and cutover rule.
 8. [token-refresh.md](token-refresh.md) — token capture and passages in the HTTPS driver.
+9. [operate.md](operate.md) — operator guide for posting, the desk, and the inbox as built today.
 
 ## Glossary
 
