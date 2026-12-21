@@ -7,11 +7,16 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
 
-enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000 };
+enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000, DRVLOOP_WATCHES = 32 };
 
 enum { DRVLOOP_RUN_STEPS = 64 };
 
 typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
+
+typedef struct drvloop_wait_port {
+    void *context;
+    void (*wait)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms);
+} drvloop_wait_port;
 
 typedef struct drvloop_config {
     evhost *host;
@@ -21,12 +26,17 @@ typedef struct drvloop_config {
     uint8_t driver_count;
     uint8_t reserved;
     uint16_t binding_count;
+    drvloop_wait_port wait;
 } drvloop_config;
 
 typedef struct drvloop {
     drvloop_config config;
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
+    drv_watch watches[DRVLOOP_WATCHES];
+    uint32_t watch_offset[DRVLOOP_DRIVERS];
+    uint32_t watch_count[DRVLOOP_DRIVERS];
+    uint32_t watch_overflows;
     uint64_t last_seq[EV_MAX_SYSTEMS];
     uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
     evhost_rc host_rc;

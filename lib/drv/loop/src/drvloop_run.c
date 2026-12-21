@@ -20,6 +20,65 @@ static uint32_t time_away(const drvloop *loop, uint8_t index, int64_t now) {
     return away > UINT32_MAX ? UINT32_MAX : (uint32_t)away;
 }
 
+typedef struct watch_collect {
+    uint32_t reserved;
+    uint32_t dense;
+    bool overflow;
+} watch_collect;
+
+static uint32_t call_report(drvloop *loop, uint8_t index, watch_collect *collect) {
+    const drv *driver = &loop->drivers[index];
+    uint32_t room_count = driver->watch_max;
+    uint32_t reported = 0;
+    if (driver->report != NULL) {
+        drv_watch *room = room_count == 0 ? NULL : &loop->watches[collect->reserved];
+        reported = driver->report(driver->self, room, room_count);
+        if (reported > room_count) {
+            reported = room_count;
+            collect->overflow = true;
+            loop->watch_overflows++;
+        }
+    }
+    return reported;
+}
+
+static uint32_t report_one(drvloop *loop, uint8_t index, watch_collect *collect) {
+    const drv *driver = &loop->drivers[index];
+    uint32_t reserved = collect->reserved;
+    uint32_t dense = collect->dense;
+    uint32_t kept = call_report(loop, index, collect);
+    loop->watch_offset[index] = dense;
+    loop->watch_count[index] = kept;
+    for (uint32_t row = 0; row < kept; row++) loop->watches[dense + row] = loop->watches[reserved + row];
+    collect->reserved += driver->watch_max;
+    collect->dense += kept;
+    return kept;
+}
+
+static uint32_t collect_watches(drvloop *loop, bool *overflow) {
+    watch_collect collect = {0, 0, false};
+    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
+        (void)report_one(loop, index, &collect);
+    }
+    *overflow = collect.overflow;
+    return collect.dense;
+}
+
+static void clear_ready(drvloop *loop, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) loop->watches[index].ready = 0;
+}
+
+static uint32_t wait_for_watches(drvloop *loop) {
+    bool overflow = false;
+    uint32_t count = collect_watches(loop, &overflow);
+    uint32_t timeout;
+    if (count == 0) return overflow ? 0 : drvloop_wait_ms(loop);
+    clear_ready(loop, count);
+    timeout = overflow ? 0 : drvloop_wait_ms(loop);
+    loop->config.wait.wait(loop->config.wait.context, loop->watches, count, timeout);
+    return 0;
+}
+
 static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     const drv *driver = &loop->drivers[index];
     drv_turn turn = {.wait_ms = wait_ms, .away_ms = time_away(loop, index, drvloop_now(loop))};
@@ -27,6 +86,8 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     turn.starts = evhost_starts(loop->config.host);
     turn.accept = !any_busy(loop);
     turn.low_space = loop->low_space;
+    turn.watch_count = loop->watch_count[index];
+    turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];
     driver->turn(driver->self, &turn);
     ended = drvloop_now(loop);
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
@@ -35,8 +96,10 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
 static bool turn_drivers(drvloop *loop) {
     uint8_t count = loop->config.driver_count;
     for (uint8_t index = 0; index < count; index++) {
+        uint32_t wait_ms = 0;
         if (!evhost_is_open(loop->config.host)) return false;
-        turn_one(loop, index, index + 1u == count ? drvloop_wait_ms(loop) : 0);
+        if (index + 1u == count) wait_ms = wait_for_watches(loop);
+        turn_one(loop, index, wait_ms);
     }
     return evhost_is_open(loop->config.host);
 }

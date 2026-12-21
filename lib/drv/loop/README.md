@@ -5,15 +5,15 @@ its part "T546b", decisions D18, D22, D23, D34, D37). It binds each outlet of th
 host its one delivery function, turns the drivers and runs the host for a bounded number of steps. It owns no file
 and no socket and allocates nothing: the loop value (declared `static` by the root) and the tables it copies at init
 are all its memory. Clock ticks are the clock driver's (`lib/drv/clock`, slot 0 of the root); the loop's own tick part
-was removed with the dense clock (P724, P751; lead's waiver of 12-15). `drvport.h` is a
-byte-for-byte copy of the first block of section 4.1; `drvloop.h` is the second block as "T546b" revises it (the
+was removed with the dense clock (P724, P751; lead's waiver of 12-15). `drvport.h` is the first block of section 4.1
+with the wait-set types and `drv.report`/`drv.watch_max` added; `drvloop.h` is the second block as "T546b" revises it (the
 enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvloop` replaced by the revised blocks).
 
 | File | Concern |
 |---|---|
 | `src/drvport.c` | `drv_inlet_push`, `drv_inlet_retry`, `drv_inlet_holding`: a driver's push with hold on `FULL` |
-| `src/drvloop.c` | `drvloop_init` and its checks, `drvloop_deliver`, `drvloop_wait_ms` |
-| `src/drvloop_run.c` | `drvloop_turn`: the drivers' turns, the bounded run, the space reading |
+| `src/drvloop.c` | `drvloop_init` and its checks (the wait port's refusals included), `drvloop_deliver`, `drvloop_wait_ms` |
+| `src/drvloop_run.c` | `drvloop_turn`: the drivers' turns, the wait set, the bounded run, the space reading |
 
 ## The turn
 
@@ -25,7 +25,11 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    push that failed as a defect closes it; the loop then stops as in step 1). Each turn gets a `drv_turn`:
    - `wait_ms`: 0 for every driver but the last; the last (the socket driver, by the root's order) gets
      `drvloop_wait_ms`, read right before its turn, so 0 while the previous turn left work or an earlier driver of
-     this turn queued input;
+     this turn queued input. Right before the last driver's turn the loop collects the wait set (below): if at
+     least one entry was reported it calls the wait port once and the last driver gets `wait_ms` 0; if none was
+     reported nothing is called and the last driver gets `drvloop_wait_ms` exactly as without a wait port;
+   - `watches`, `watch_count`: the driver's own slice of the last wait set it reported, NULL and 0 when it
+     reported none; each entry's `ready` mask is what the wait port marked in the wait just done;
    - `away_ms`: monotonic milliseconds from the end of this driver's previous turn (`turn_ended_ms[i]`) to the
      start of this one, 0 at its first turn and when the clock reads earlier than that end, at most `UINT32_MAX`;
    - `starts`: `evhost_starts`;
@@ -66,17 +70,73 @@ offered before any `take`, by the two rules above. Its tests are `lib/drv/clock`
 acceptance: a driver that refills an inbox at every `take` cannot keep the clock slot's ticks out of it). The loop's
 own flood tests went with its tick part.
 
+### The wait set
+
+A driver reports the descriptors it wants to wait on through the optional last two members of `drv`:
+`drv_report_fn report = uint32_t (*)(const void *self, drv_watch *watches, uint32_t capacity)` and
+`uint32_t watch_max`, the most entries it can report. `report` NULL means it reports none and `watch_max` must be 0;
+every driver built with a designated initialiser that does not name them stays at NULL and 0, so every driver
+today reports none. `drvloop_init` refuses `watch_max` above 0 without `report`, and refuses the sum of all
+drivers' `watch_max` above `DRVLOOP_WATCHES` 32.
+
+Each `drv_watch` carries `int32_t descriptor` (a plain integer the loop never interprets), `uint8_t interest`
+(`DRV_WATCH_READ` 1, `DRV_WATCH_WRITE` 2 or `DRV_WATCH_BOTH` 3) and `uint8_t ready`, a bit mask the wait port
+sets from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` (4), 0 when not ready; `drv_watch` keeps its
+size. A driver sees only the readiness the port reported for each entry, so a `DRV_WATCH_BOTH` entry can come
+back read-only or write-only, and a pipe at end of file or an exited child can report `DRV_WATCH_HANGUP`. The port sets `DRV_WATCH_HANGUP` for a hangup or an error (a closed or invalid descriptor included) whatever the interest, with or without `DRV_WATCH_READ`; a driver that sees it must read to end of file or stop reporting the descriptor, because a hung-up descriptor makes every later wait return at once.
+
+The loop asks every reporting driver in array order at the wait point in a turn, right before the last driver's
+turn. Each driver's room in the shared table of `DRVLOOP_WATCHES` 32 entries is its declared `watch_max`, fixed at
+init; the loop packs the entries collected into the dense prefix the wait port receives and records the driver's
+slice in `watch_offset` and `watch_count`. `report` writes at most `capacity` (`watch_max`) entries and returns its
+count. A count above its `watch_max` fails safe for that driver: the loop keeps the entries that fit in its room,
+waits 0 ms in that turn, and increments the counter `drvloop.watch_overflows`. The loop clears `ready` on the
+collected entries and, if at least one was reported, calls the wait port once:
+
+| Field | Meaning |
+|---|---|
+| `drvloop_config.wait.context` | the port's context, passed back unchanged |
+| `drvloop_config.wait.wait` | `void (*)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms)`: waits once over the entries for at most `timeout_ms` and sets each ready mask from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` |
+
+The wait port is optional as a whole (`{NULL, NULL}`): `drvloop_init` refuses a driver with `report` when the
+config has no wait port and refuses a wait port with a context but no function. The loop never calls `poll`
+itself: the wait port does, so production supplies a real `poll` adapter and the simulation and the tests supply
+scripted stand-ins; the loop knows only the integer, the interest, the ready mask and the count. The timeout is
+`drvloop_wait_ms(loop)` read at that moment: the least driver `idle_ms`, capped at `DRVLOOP_WAIT_MAX_MS` 1,000, and
+0 while work is left or a host inbox holds input, so every driver's deadline still bounds the wait. When at least
+one entry was reported the last driver gets `wait_ms` 0 because the wait has already happened; when none was
+reported the wait port is not called and the turn is exactly the turn without a wait set. A driver learns which
+of its own entries are ready in its next turn through `drv_turn.watches` and `watch_count`, as `ready` masks; it
+never sees another driver's entries. The slices are overwritten at the next wait point, after every driver but
+the last has already turned; the last driver reads the slice just collected before its own turn.
+
+The simulation keeps the same seed and the same run: its wait port is scripted, marks entries ready at virtual
+times, and advances the fixture's monotonic clock to the earlier of the timeout and the next readiness of an entry
+it was given, so each wait returns at the same virtual instant every run. The proof that an idle wait does not
+spin is the timeout the loop passes (`drvloop_wait_ms(loop)`, the least `idle_ms`) and the elapsed virtual time of
+the turn; the test port counts waits returning before their timeout with no entry ready, which is 0 while idle,
+and its spurious-wake mode shows that count rises when a port returns early with nothing ready. The real `poll`
+adapter does the same against the operating system.
+
+Part two (not built here): the socket driver's waits (`plis_wait_some`, `plis_wait_conn` in
+`lib/io/posix_listen`) join the set through `report`; the root wires a real `poll` adapter as the wait port in its
+composition root; `hostsim` wires its simulated network as the wait port. Interim cost: in an app with a reporting
+driver, the socket driver is not yet in the set, so it is served only when the loop's wait returns (its turn
+follows the wait with `wait_ms` 0); no deployed app has such a driver, because every driver today reports none.
+
 ## Bindings
 
 | Table | Row | Meaning |
 |---|---|---|
-| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet}` | at most `DRVLOOP_DRIVERS` (16); every function present |
+| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet, report, watch_max}` | at most `DRVLOOP_DRIVERS` (16); every function present but `report` optional (NULL: no descriptors, `watch_max` 0); `watch_max` is the most entries the driver reports |
 | `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (128); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 
 `drvloop_init` copies the two tables and returns false (and leaves the loop zeroed, so every call answers as
 uninitialised) for: a NULL loop or config, a NULL host, a monotonic port without its function, a count above
 its capacity, a NULL table with a non-zero count, a driver missing a function, a binding to a driver index at or
-past `driver_count`, a system at or past `EV_MAX_SYSTEMS`, a binding row given twice. The loop is
+past `driver_count`, a system at or past `EV_MAX_SYSTEMS`, a binding row given twice, a driver with a `report`
+function when the config has no wait port, a wait port with a context and no function, a driver with `watch_max`
+above 0 and no `report`, a declared watch maximum total above `DRVLOOP_WATCHES`. The loop is
 initialised before `evhost_open`, because the open's redelivery already calls `drvloop_deliver`. The loop reads no
 clock but the monotonic port of `away_ms` (`drvloop_config` has no wall clock).
 
@@ -103,8 +163,14 @@ by the same loop drops what that loop already delivered.
   dead process: **it is never performed** (D23); the HTTPS driver pushes its unknown-outcome answer, the others
   drop it.
 - `idle_ms(self)`: how long it can wait before it needs a turn.
+- `report(self, watches, capacity)` (optional, NULL by default): write the descriptors for this wait, each with its
+  read/write/both interest and `ready` 0, at most `capacity` of them, and return the count (a count above
+  `capacity` keeps what fits, makes the loop wait 0 ms in that turn and increments `drvloop.watch_overflows`).
+  The driver declares `watch_max` with `report` as the most entries it can report. The loop ignores the descriptor's
+  meaning.
 - `turn(self, turn)`: call `drv_inlet_retry` first and do nothing new while `drv_inlet_holding` is true (D22); only
-  the last driver may block, and at most `turn->wait_ms`, which is 0 while the previous turn left work.
+  the last driver may block, and at most `turn->wait_ms`, which is 0 while the previous turn left work and when the
+  loop waited in the wait set. Read `turn->watches` and `turn->watch_count` for its own entries' `ready` masks.
 - `busy(self)`: true while it does work that must not overlap a new connection (J8).
 - Its inlet: `drv_inlet {host, bytes, capacity}` filled by the driver (`last_rc`, one byte, keeps the `evhost_rc` of the last push or retry, for the root's report of a stop, ruling AX7), `bytes` at least its largest input.
 
@@ -113,7 +179,9 @@ What a driver may assume about the turn:
 - Slot 0 turns before any other driver, and its held input is offered before any `take` of a delivery, so a
   driver can never keep the clock out of an inbox; the tick guarantee above holds whatever it pushes.
 - A turn ends after at most one bounded run (64 steps and the call that crosses them); a driver gets a turn at
-  least once per loop turn, and the last driver is told not to wait (`wait_ms` 0) while work is left.
+  least once per loop turn, and the last driver is told not to wait (`wait_ms` 0) while work is left and after a
+  wait set was waited. A reporting driver sees only its own slice of the last wait set in `watches` and
+  `watch_count`, with the `ready` masks the port set; a driver that reported none sees NULL and 0.
 - `low_space` true means its pushes are refused for space (`FULL`) until a turn reports it false: hold, start no new
   work, drop nothing. It is set in the turn in which the reading fell below `P`, also when nothing was queued.
 - An inbox of one input that takes `clock.tick` is taken by the clock slot's tick at every turn that has one due; a
@@ -154,7 +222,16 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 | drivers | 16 | accepted | `drvloop_init` false |
 | bindings | 128 | accepted | `drvloop_init` false |
 | systems | `EV_MAX_SYSTEMS` (16) | system 15 accepted | binding refused at init; delivery refused (false) |
+| wait entries | `DRVLOOP_WATCHES` (32), sum of drivers' declared `watch_max` | declared total 32 accepted; a driver reporting its declared maximum accepted | declared total 33: `drvloop_init` false; a driver reporting above its declared `watch_max`: loop keeps its room, waits 0, increments `drvloop.watch_overflows` |
 | steps of one turn | 64 (`DRVLOOP_RUN_STEPS`) | the run stops after the call that reaches it | at most `group_steps - 1` more |
+
+Static memory: `drv_watch` is 8 bytes and `drv_turn` lives on the stack, with no static cost. The wait-set table is
+32 * 8 = 256 bytes in `drvloop.watches`, the per-driver slice arrays are `watch_offset[16]` +
+`watch_count[16]` = 128 bytes, the overflow counter is 4 bytes plus padding, and the wait port in
+`drvloop_config` is 16 bytes. `drv` is 64 bytes, 16 bytes above the 48 of main: the `report` pointer (8 bytes)
+and `watch_max` (4 bytes plus 4 padding), so `drvloop.drivers[16]` and the root's
+`root_wiring.drivers[16]` each grow by 256 bytes. Structure growth is 920 bytes in `root_memory`: `drvloop` 664
+and `root_wiring.drivers` 256.
 
 Functions: `turn(self, turn)` and the other port functions have at most two parameters; no function of the module
 has more than four.
@@ -167,7 +244,13 @@ has more than four.
 starts, the run until idle, stops, a byte-identical file from the same inputs), `drvloop_space_test` (low space in
 one turn, held inputs in order),
 `drvloop_first_test` (slot 0 turns first, its held input offered before any `take`, another driver's not),
-`drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness), and the fuzz target
+`drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness),
+`drvloop_wait_test` (two reporting fake drivers and a scripted wait port: the least timeout and elapsed time
+while idle, a spurious wake raising the early-return count, each woken only by its own entry with read and write
+ready masks including write-only on a both entry, declarations at the capacity and one past, reporting past a
+declaration, the `drvloop_init`
+refusals, and no port call at all for today's drivers with the last driver's exact `wait_ms` unchanged), and the
+fuzz target
 `drvloop_fuzz` (a first driver with an inlet that holds an input is in its model: at no `take` does it hold while its inbox has room; random clock steps forward and back, scripted pushes, a flooding driver, a spinning outlet, low-space
 episodes, crashes and reopens, deliveries with extreme fields; after every turn: a declared result, at most
 `63 + group_steps` steps, `work_left` and `low_space` as the result says; at the end: every outlet reached exactly

@@ -62,4 +62,8 @@ c_test(name = "drvloop_space_test", srcs = ["tests/drvloop_space_test.c"], deps 
 
 c_test(name = "drvloop_bound_test", srcs = ["tests/drvloop_bound_test.c"], deps = _DEPS)
 
+c_test(name = "drvloop_wait_test", srcs = ["tests/drvloop_wait_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_ready_test", srcs = ["tests/drvloop_ready_test.c"], deps = _DEPS)
+
 c_fuzz(name = "drvloop_fuzz", srcs = ["tests/drvloop_fuzz.c"], deps = _DEPS)
