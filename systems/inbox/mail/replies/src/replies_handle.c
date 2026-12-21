@@ -11,19 +11,6 @@ static void reply_reject(ev_out *out, const uint8_t subject[MAIL_ID_BYTES], uint
     (void)replies_emit_mail_reply_rejected(out, &fact);
 }
 
-static uint8_t check_draft_input(const mail_reply_draft *event) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->text_bytes > MAIL_TEXT_BYTES_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (mail_reply_all_zero(event->thread_id, MAIL_ID_BYTES)) return MAIL_REPLY_REJECT_THREAD_UNKNOWN;
-    if (mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES)) return MAIL_REPLY_REJECT_BAD_HASH;
-    if (mail_reply_all_zero(event->nonce, MAIL_ID_BYTES)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->author_kind != MAIL_AUTHOR_PERSON && event->author_kind != MAIL_AUTHOR_MODEL) {
-        return MAIL_REPLY_REJECT_BAD_AUTHOR;
-    }
-    if (!mail_reply_valid_author(event->author_kind, event->person)) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
-    return 0;
-}
-
 static bool has_reply_room(const mail_replies_book *book) {
     if (mail_reply_find_free_slot(book) != MAIL_REPLY_NO_SLOT) return true;
     return mail_reply_find_evict_slot(book) != MAIL_REPLY_NO_SLOT;
@@ -46,7 +33,7 @@ static void fill_drafted_fact(mail_reply_drafted *fact, const mail_reply_draft *
 static uint8_t resolve_draft_target(const mail_replies_book *book, const mail_reply_draft *event,
                                     const mail_reply_thread_slot **out_thread,
                                     uint8_t out_reply_id[MAIL_ID_BYTES]) {
-    uint8_t problem = check_draft_input(event);
+    uint8_t problem = mail_reply_check_draft_fields(event);
     if (problem != 0) return problem;
     const mail_reply_thread_slot *thread = mail_replies_find_thread(book, event->thread_id);
     if (thread == NULL || thread->mark_set == 0) return MAIL_REPLY_REJECT_THREAD_UNKNOWN;
@@ -80,23 +67,16 @@ static uint8_t check_editable_slot(const mail_replies_book *book, const uint8_t 
                                    const mail_reply_slot **out_slot) {
     const mail_reply_slot *slot = mail_replies_find(book, reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
-    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
-    if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
-    if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_DRAFTED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
-    if (slot->revision == UINT32_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
+    uint8_t problem = mail_reply_check_editable_fields(slot->state, slot->swept, slot->revision);
+    if (problem != 0) return problem;
     *out_slot = slot;
     return 0;
 }
 
 static uint8_t check_edit_input(const mail_replies_book *book, const mail_reply_edit *event,
                                 const mail_reply_slot **out_slot) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->text_bytes > MAIL_TEXT_BYTES_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES)) return MAIL_REPLY_REJECT_BAD_HASH;
-    if (event->author_kind != MAIL_AUTHOR_PERSON && event->author_kind != MAIL_AUTHOR_MODEL) {
-        return MAIL_REPLY_REJECT_BAD_AUTHOR;
-    }
-    if (!mail_reply_valid_author(event->author_kind, event->person)) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
+    uint8_t problem = mail_reply_check_edit_fields(event);
+    if (problem != 0) return problem;
     return check_editable_slot(book, event->reply_id, out_slot);
 }
 
@@ -130,11 +110,9 @@ void replies_on_edit(const ev_view *view, const ev_head *head, const mail_reply_
 
 static uint8_t check_rewrite_input(const mail_replies_book *book, const mail_reply_rewrite *event,
                                    const mail_reply_slot **out_slot) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->text_bytes > MAIL_TEXT_BYTES_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->person == 0) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
-    if (mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES)) return MAIL_REPLY_REJECT_BAD_HASH;
-    uint8_t problem = check_editable_slot(book, event->reply_id, out_slot);
+    uint8_t problem = mail_reply_check_rewrite_fields(event);
+    if (problem != 0) return problem;
+    problem = check_editable_slot(book, event->reply_id, out_slot);
     if (problem != 0) return problem;
     if (memcmp(event->text_hash, (*out_slot)->text_hash, MAIL_HASH_BYTES) == 0) return MAIL_REPLY_REJECT_SAME_HASH;
     return 0;
@@ -162,12 +140,9 @@ static uint8_t check_approve_slot(const mail_replies_book *book, const mail_repl
                                   const mail_reply_slot **out_slot) {
     const mail_reply_slot *slot = mail_replies_find(book, event->reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
-    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
-    if (slot->disclosure != slot->model_drafted) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
-    if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_APPROVED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
-    if (event->revision != slot->revision) return MAIL_REPLY_REJECT_HASH_MISMATCH;
-    if (memcmp(event->expected_hash, slot->text_hash, MAIL_HASH_BYTES) != 0) return MAIL_REPLY_REJECT_HASH_MISMATCH;
+    uint8_t problem = mail_reply_check_approve_slot_fields(slot->state, slot->swept, slot->disclosure, slot->model_drafted);
+    if (problem != 0) return problem;
+    if (!mail_reply_approve_matches(event, slot->text_hash, slot->revision)) return MAIL_REPLY_REJECT_HASH_MISMATCH;
     if (mail_replies_in_flight(book, slot->thread_id) != NULL) return MAIL_REPLY_REJECT_IN_FLIGHT;
     *out_slot = slot;
     return 0;
@@ -175,9 +150,8 @@ static uint8_t check_approve_slot(const mail_replies_book *book, const mail_repl
 
 static uint8_t check_approve_state(const mail_replies_book *book, const mail_reply_approve *event,
                                    const mail_reply_slot **out_slot) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->person == 0) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
-    if (event->revision == 0) return MAIL_REPLY_REJECT_BAD_INPUT;
+    uint8_t problem = mail_reply_check_approve_fields(event);
+    if (problem != 0) return problem;
     return check_approve_slot(book, event, out_slot);
 }
 
@@ -238,8 +212,8 @@ void replies_on_approve(const ev_view *view, const ev_head *head, const mail_rep
 }
 
 static uint8_t check_withdraw_input(const mail_replies_book *book, const mail_reply_withdraw *event) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->person == 0) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
+    uint8_t problem = mail_reply_check_withdraw_fields(event);
+    if (problem != 0) return problem;
     const mail_reply_slot *slot = mail_replies_find(book, event->reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
     if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
@@ -283,11 +257,8 @@ static void emit_mark_answered_for_reply(const mail_replies_book *book, const ma
 
 static uint8_t check_resolve_input(const mail_replies_book *book, const mail_reply_resolve_unknown *event,
                                    const mail_reply_slot **out_slot) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (event->person == 0) return MAIL_REPLY_REJECT_PERSON_REQUIRED;
-    if (event->resolution != MAIL_RESOLVE_SENT && event->resolution != MAIL_RESOLVE_NOT_SENT) {
-        return MAIL_REPLY_REJECT_BAD_INPUT;
-    }
+    uint8_t problem = mail_reply_check_resolve_fields(event);
+    if (problem != 0) return problem;
     const mail_reply_slot *slot = mail_replies_find(book, event->reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
     if (slot->state != MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_BAD_TRANSITION;
@@ -323,16 +294,9 @@ void replies_on_set_window(const ev_view *view, const ev_head *head,
     (void)head;
     if (book == NULL || event == NULL || out == NULL) return;
     subject[0] = event->channel;
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) {
-        reply_reject(out, subject, MAIL_REPLY_REJECT_BAD_INPUT, 0);
-        return;
-    }
-    if (!mail_reply_valid_channel(event->channel)) {
-        reply_reject(out, subject, MAIL_REPLY_REJECT_BAD_CHANNEL, 0);
-        return;
-    }
-    if (event->window_s > MAIL_ANSWER_WINDOW_MAX_S) {
-        reply_reject(out, subject, MAIL_REPLY_REJECT_BAD_WINDOW, 0);
+    uint8_t problem = mail_reply_check_window_set_fields(event);
+    if (problem != 0) {
+        reply_reject(out, subject, problem, 0);
         return;
     }
     (void)replies_emit_mail_answer_window_set(out, event);
@@ -340,8 +304,8 @@ void replies_on_set_window(const ev_view *view, const ev_head *head,
 
 static uint8_t check_reply_sent_input(const mail_replies_book *book, const mail_reply_sent *event,
                                       const mail_reply_slot **out_slot) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return MAIL_REPLY_REJECT_BAD_INPUT;
-    if (mail_reply_all_zero(event->far_id_hash, MAIL_HASH_BYTES)) return MAIL_REPLY_REJECT_BAD_HASH;
+    uint8_t problem = mail_reply_check_sent_fields(event);
+    if (problem != 0) return problem;
     const mail_reply_slot *slot = mail_replies_find(book, event->reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
     if (slot->state != MAIL_REPLY_STATE_READY) return MAIL_REPLY_REJECT_BAD_TRANSITION;

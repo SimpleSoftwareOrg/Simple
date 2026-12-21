@@ -35,6 +35,7 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   sub-reason `WORK_GATE_SUB_DRY_RUN` (5).
 - **Read-back:** starts after a submit `work.step_ended` (`OK` or `UNKNOWN`) or after any
   `work.run_ended` with `WORK_RESULT_UNKNOWN` (3) or `WORK_NEXT_READBACK` (1).
+  Validation, preview field matching, packing and limit arithmetic live in the `verify_rules` helper.
   Walks the second step list loaded by `work.readback_loaded` (max 16 steps; any step with
   `WORK_STEP_FLAG_SUBMIT` is refused), captures a frame, and asks `WORK_QID_READBACK_OUTCOME` (7).
   `WORK_VERIFY_PRESENT` (4) ends `WORK_RB_RES_LIVE` (1) with the address from `work.readback_address`.

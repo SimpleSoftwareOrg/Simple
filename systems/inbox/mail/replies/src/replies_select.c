@@ -2,10 +2,6 @@
 
 #include "systems/inbox/mail/replies/src/replies_internal.h"
 
-void mail_reply_bump_counter(uint32_t *counter) {
-    if (*counter < UINT32_MAX) *counter += 1;
-}
-
 void mail_reply_recount(mail_replies_book *book) {
     uint32_t total = 0;
     uint32_t open = 0;
@@ -168,15 +164,6 @@ uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel) {
     return slot->window_s;
 }
 
-static bool pick_effective_close(int64_t record_close, int64_t channel_close, int64_t *out_closes_utc) {
-    int64_t closes = 0;
-    if (record_close <= 0 && channel_close <= 0) return false;
-    if (record_close > 0) closes = record_close;
-    if (channel_close > 0 && (closes == 0 || channel_close < closes)) closes = channel_close;
-    if (out_closes_utc != NULL) *out_closes_utc = closes;
-    return true;
-}
-
 bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
                                     int64_t *out_closes_utc) {
     uint32_t window_s;
@@ -188,7 +175,7 @@ bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_re
     }
     window_s = mail_replies_window_s(book, thread->channel);
     if (window_s > 0) channel_close = mail_reply_add_window_sat(thread->last_inbound_utc, window_s);
-    return pick_effective_close(record_close, channel_close, out_closes_utc);
+    return mail_reply_pick_effective_close(record_close, channel_close, out_closes_utc);
 }
 
 const mail_reply_slot *mail_replies_find(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]) {

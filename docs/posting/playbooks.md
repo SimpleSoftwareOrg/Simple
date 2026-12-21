@@ -1,6 +1,6 @@
 # Posting desk playbooks and the model's narrow role
 
-*Design note for issue 349 · status: `lib/fmt/playbook`, `tools/deskimage`, and `systems/desk` modules exist; no `apps/desk` app yet*
+*Design note for issue 349 · status: `lib/fmt/playbook`, `tools/deskimage`, `systems/desk`, `apps/desk`, and `work.verify_client` exist; see end for gaps*
 
 This note specifies the playbook format, controls, screen checks, model contract, run state machine,
 versioning, and loader refusals for `apps/desk` (`docs/posting/desk.md`).
@@ -398,11 +398,17 @@ The loader fails closed: any single violation rejects the entire playbook and em
 
 ## Built so far and open gaps
 
+
 - §1: `guest.input_type_wanted` caps `text_bytes` at 2,048 B (`GUEST_TEXT_MAX`), below `editorial.post_drafted`'s 8,192 B (`systems/desk/guest/catalog`).
 - §1: playbooks carry no `site_id`, while `desk.guest` and `desk.work` entries carry `uint16_t site_id` (`lib/fmt/playbook`, `systems/desk`).
 - §1: `guest.input_key_wanted` refuses `Ctrl+Shift+U` externally and uses it internally for non-ASCII typing (`systems/desk/guest/input`).
-- §3: local `hash` and `crop` pixel checks on captured frames are not built; `work.run` emits `work.verify_asked` directly (`systems/desk/work/run`).
-- §6: `desk.work` has 7 stop reasons (`WORK_STOP_*` 1..7), fewer than the 11 reasons in §6 and `assist_catalog.h` (`systems/desk/work/catalog`).
+- §3: local `hash` and `crop` screen checks and crop/`locate_control` lookup are not built; `work.run` emits
+  `work.verify_asked` for step questions, and `work.verify` handles preview and read-back asks
+  (`systems/desk/work/run`, `systems/desk/work/verify`, `systems/desk/work/verify_client`).
+- §6: `desk.work` has 10 stop reasons (`WORK_STOP_*` 1..10), fewer than the 11 reasons in §6 and the club/assist stop
+  codes (`WORK_CLUB_STOP_*` 1..11, `ASSIST_STOP_*` 1..11) (`systems/desk/work/catalog`).
 - §6: `work.verify` preview checks one field hash at a time; `readback` emits `LIVE` (1) or `UNKNOWN` (2) only, never `failed` (`systems/desk/work/verify`).
-- §7: `work.playbook_loaded` stores `work_step` records (max 7,680 B) and omits `name`, `format_ver`, `host_count`, and raw text (`systems/desk/work/catalog`).
-- §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` or `REFUSED_BLOB` yet (`lib/fmt/playbook`).
+- §7: `work.playbook_loaded` stores `work_step` records (max 7,680 B) and omits `name`, `format_ver`, `host_count`, and raw text;
+  `apps/desk/ctl_cfg` converts playbook text to `work_step` records (`systems/desk/work/catalog`, `apps/desk/ctl_cfg`).
+- §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` or `REFUSED_BLOB` yet; `apps/desk/root`
+  records load refusals in `settings_error_line` and `settings_error_reason` (`lib/fmt/playbook`, `apps/desk/root`).

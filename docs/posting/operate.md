@@ -15,30 +15,29 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | Part | State today | Notes and exact limits |
 |---|---|---|
 | `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
-| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`) | works in tests | No `unschedule`; use `withdraw` or `schedule` |
+| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`) | works in tests | No `unschedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
-| API channel `telegram` (`service` 1) | works in tests with twins | Plain text only; no `parse_mode`; `CHECK`/refresh refused |
+| API channel `telegram` (`service` 1) | works in tests with twins | Text or one photo; edit/delete; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
-| API channel `gbp` (`service` 3) | works in tests with twins | Local events, `CHECK`, `TOKEN_REFRESH`; `name` over 36 B yields `BAD_ANSWER` |
-| API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; max 1 image per send; no token refresh |
-| API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
-| Auto token refresh on HTTP 401 in `chan_sync` | not built | `chan_sync` classifies refresh answers but does not trigger refresh |
-| Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` edits via `CAN_EDIT`/`remote_id`,
-  or deletes via `CAN_DELETE`/`remote_id`; unknown outcomes are not repeated |
-| Alerts (`posting_alerts`) | works in tests with twins | One open `desk_stopped` alert per `(site, reason)`; `where` and `waiting_all` list it and approver `clear` closes it; `notify.raise` is not emitted |
-| Manual channel module (`assist.manual`) | works in tests with twins | No MCP tool action wraps pack reading, link recording, or close |
-| Desk server actions (`desk_claim`, `desk_report`, `desk_renew`) | works in tests with twins | Jobs with `image_count > 0` refused with `bad_content` |
+| API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
+| API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; send/edit/delete/check; max 1 image per send; no token refresh |
+| API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; carousel/story/quota; image required; 20-mention cap |
+| Auto token refresh on HTTP 401 in `chan_sync` | works in tests with twins | Refresh via `CHANNELS_DONE_FLAG_REFRESH`, 600 s floor; restart keeps halt |
+| Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` uses `CAN_EDIT`/`CAN_DELETE` with `remote_id`; `unknown` is not repeated |
+| Alerts (`posting_alerts`) | works in tests with twins | 512-entry list; desk stop per `(site, reason)`; `clear` closes; `notify.raise` not emitted |
+| Manual channel (`assist.manual`, `manual_ask`) | works in tests with twins | `posting_manual_list`, `_pack`, `_posted`, `_skip` tools |
+| Desk actions (`desk_claim`, `desk_report`, `desk_renew`, `desk_blob`) | works in tests with twins | Caller allow-list 16; image jobs refused `bad_content` |
 | Desk application (`apps/desk`, `desk_worker`) | works in tests with twins | Separate app; not linked into `apps/club` |
-| Desk post-content binding for typing | not built | `work.run` emits `text_ref` field names (such as `title`), not post text |
-| Desk keys (`Shift+Tab`, `F1..F12`, `SUPER`, `HOME`/`END`, `PGUP`/`PGDN`) | not built / refused | `Shift+Tab` refused by loader; others unmapped |
-| Desk verifier client and automatic landmark checker | not built | Unanswered checks expire after `verify_timeout` (`verifier_unavailable`) |
-| Desk guest VM start/stop lifecycle | not built | Host manages VM outside `desk_worker` |
-| Desk per-site enable/disable and per-site rest CLI | not built | `site_hours` and `site_rest` are global |
+| Desk post-content binding for typing | works in tests with twins | `content_bind` verifies fields; `work.run` uses blob typing; no image answer yet |
+| Desk keys (`F1..F12`, `SUPER`, `HOME`/`END`, `PGUP`/`PGDN`) | not built / refused | `Shift+Tab` works; others unmapped or refused |
+| Desk verifier client and landmark checker | works in tests with twins | `verify_client`, `landmark_check`; production codec empty, checks time out |
+| Desk guest VM start/stop lifecycle | not built | Host manages VM outside `desk_worker`; `guest-args` only prints the command line |
+| Desk per-site enable/disable and rest CLI | works in tests with twins | `desk_worker clear`, `rest`, `enable`, `disable`; hours/rest stay global |
 | `systems/inbox` (`mail`, `sources`) | works in tests with twins | Not linked in `apps/club` |
 | `inbox` people, owner setup, and `submit_ask` tools | works in tests with twins | `CALL_CALLER_PERSON` for people; `CALL_CALLER_READER` for submit worker |
-| `inbox` webhook parser (`sources.hooks_in`) | works in tests with twins | No public HTTP webhook endpoint built yet |
-| `inbox` sending an approved reply | not built | Approved reply emits `mail.reply_ready` and stays `ready` |
-| `inbox` `erase_sender` and explicit person linking | not built | Only `inbox_erase_thread` exists; no `link_thread_person` |
+| `inbox` webhook parser (`sources.hooks_in`) | works in tests with twins | `hookserve` and `hooks` drivers exist; endpoint not wired into `apps/club` yet |
+| `inbox` sending an approved reply | works in tests with twins | `mail_actor` routes `reply_ready` to `telegram_send`, `reviews_send`, or `hooks_send` |
+| `inbox` `erase_sender` and person linking | linking works; `erase_sender` not built | `inbox_link_thread_person` and `inbox_unlink_thread_person` exist |
 | `inbox` per-text removable blob slicer | not built | `sources.text_span` points into the full answer blob |
 | `lib/drv/blobs` deletion | not built | Blobs stay on disk until a removable blob store exists |
 | `inbox` model reader and drafting model | not built | No automated model runs; `inbox_reply_draft_model` only records a hash |
@@ -415,9 +414,9 @@ Only `CALL_CALLER_READER` (`2`) with `person != 0` in the worker list is admitte
   `inbox_seen`, `inbox_dismiss`, `inbox_reply_draft`, `inbox_reply_draft_model` (sets `disclosure = 1`, `author_kind = 2`).
 - **Owner-only reply actions:** `inbox_reply_rewrite` (changed hash clears `disclosure`), `inbox_reply_approve`
   (`reply_id`, `expected_hash`, `revision`), `inbox_reply_withdraw`, `inbox_reply_resolve` (`sent` or `not_sent`).
-- **Sending is not built:** approving emits `mail.reply_approved` and `mail.reply_ready` and leaves the reply in `ready`.
-  Because no outbound reply sender exists, a `ready` reply stays in flight and blocks a second reply on that thread
-  until withdrawn or a sender result arrives.
+- **Sending:** approving emits `mail.reply_approved` and `mail.reply_ready`; `mail_actor` gates the ready reply and
+  routes it to `sources.telegram_send`, `reviews_send`, or `hooks_send`. A second reply on the same thread waits
+  until the in-flight reply ends or is withdrawn.
 
 ### Retention, windows, erasure, and audit
 
@@ -469,7 +468,7 @@ Checked against: `systems/inbox/mail/inbox_ask/README.md`, `systems/inbox/mail/i
 | `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |
 | `submit_gate_closed` | Submit step reached with gate closed | Inspect run/playbook; do not force submit |
 | `settings_symlink` / `settings_bad_owner` / `settings_writable_by_others` | Unsafe settings metadata | Fix owner, mode `0600`, no symlink |
-| `playbook_hash_mismatch` / `unsupported_playbook_key` | Hash mismatch or `Shift+Tab` in playbook | Recompute SHA-256; remove `Shift+Tab` |
+| `playbook_hash_mismatch` / `unsupported_playbook_key` | Bad hash or unsupported key | Recompute SHA-256; use listed keys (`Shift+Tab` via mods) |
 | `Not found: no such thread.` | Missing, expired, erased, or unpermitted thread | Check grant/audit as owner (no oracle) |
 | `Refused: owner access is required.` | Non-owner on `inbox_setup` / `sources_setup` | Use seeded active owner account |
 | `Refused: end_utc is already in the past.` | Grant expiry `< now_utc` | Pass `0` or future UTC within 365 d |
@@ -489,22 +488,17 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 
 | Note claim | What the code does |
 |---|---|
-| `docs/posting/README.md`: `posting_system` wires `editorial` only | Wires `editorial`, `channels`, and `assist` (`systems/posting/system/README.md`) |
-| `publish.md`: `channels` not wired; 4 subsystems incl. `watch` | Wired in `posting_system`; 3 subsystems (`chan_watch` in `channels`) |
-| `publish.md` §7: switch is "person-only" (`channel_publish_set`) | `posting_switch_set` (`channels.switch_set`), active seeded owner only |
-| `docs/posting/publish.md` §5, §2: emits `notify.raise` (`0x0B01`) | Emits `channels.alert`; `posting_alerts` folds it; no `notify.raise` |
-| `channels.md`: `gbp`/`facebook`/`instagram` refuse `SEND` | Those three send; `viber` sends `X-Viber-Auth-Token` through `outcall.request_headers` |
-| `channels.md` §2: Viber cap 768; no mention cap | `viber` falls back to 7,000 without descriptor; `instagram` caps 20 mentions |
-| `publish.md` §1 vs `desk_jobs`: initial `pub_live` `confirmed = 0` | `desk_jobs` sets `confirmed = 1` on `live` and `UNKNOWN_LOST` (2) on `unknown` |
-| `docs/posting/desk.md`: status says "no `apps/desk` app yet" | `apps/desk` (`app`, `ctl`, `ctl_cfg`, `root`/`desk_worker`) exists and is tested |
-| `docs/posting/desk.md` §9: `site_rest` keys by `playbook_hash` | Keys by 16-bit `site_id` in little-endian bytes `0..1` of `site_key` |
-| `docs/posting/desk.md` §10: rest doubles on repeat warnings | Fixed `warning_rest_s` (`3600..2592000`, default `86400`), no doubling |
-| `reading.md`: "no MCP tool"; per-channel window only | Inbox tools and `hooks_in` exist; both channel and record windows enforced |
-| `reading.md` §7: keep disclosure flag across edits | `reply_edit` keeps it; owner `reply_rewrite` (new hash) clears it |
-| `reading.md` §1/§8: 7 d draft / 90 d reply sweeps; 1..365 d | No sweep in `mail.replies`; `inbox_retention_set` caps 1..30 / 1..7 d |
-| `desk_jobs/README.md` vs `desk_setup`: single `desk_identity` | `desk_setup` and `desk_ask` use an allow-list of up to 16 callers (`assist.desk_caller_set`) |
-| `desk.md` §5/§8: stops close through the desk clear spool only | Club MCP `posting_clear` (approver) also closes the open stop alert per `(site, reason)` and records the person |
-
+| `records.md` §6, `publish.md` §5: `posting.venue`; 4 subsystems with `watch` | `posting.content`; 3 subsystems with `chan_watch` in `channels` |
+| `records.md` §2/§6, `publish.md` §2/§5: emits `notify.raise` `0x0B01` | Emits `channels.alert` or `pub_waits_person`; no `notify.raise` |
+| `publish.md` §7: person-only `channels.switch_set` event | `posting_switch_set` needs an active seeded owner |
+| `channels.md` §2: Viber cap 768; no mention cap | Viber falls back to 7,000 without descriptor; Instagram caps 20 mentions |
+| `channels.md` §2: Viber JPEG 1 MB cap | Checks `.jpg`/`.jpeg` suffix and URL bytes only; no image byte size |
+| `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live and `UNKNOWN_LOST` (2) on unknown |
+| `playbooks.md` §6: 11 stop reasons | `desk.work` has 10 `WORK_STOP_*`; club/assist keep 11 stop codes |
+| `playbooks.md` §1: guest types post text up to 8,192 B | `guest.input_type_wanted` caps text at 2,048 B (`GUEST_TEXT_MAX`) |
+| `reading.md` §8: approved reply swept 90 d after send | Code sweeps 90 d after `approved_utc` (earlier safe anchor) |
+| `reading.md` §3: `thread.linked`; `link_thread_person` | `mail.thread_linked`; `inbox_link_thread_person`/`inbox_unlink_thread_person` |
+| `reading.md` §9a: `hooksig`, hooks, listener planned | `lib/fmt/hooksig`, `lib/drv/hooks`, `lib/drv/hookserve` exist; not wired |
 Checked against: `docs/posting/README.md`, `docs/posting/channels.md`, `docs/posting/desk.md`, `docs/posting/publish.md`,
 `docs/posting/reading.md`, `systems/posting/system/README.md`, `systems/posting/assist/desk_jobs/README.md`,
 `systems/posting/assist/desk_setup/README.md`, `systems/desk/work/site_rest/README.md`, `systems/inbox/mail/replies/README.md`,

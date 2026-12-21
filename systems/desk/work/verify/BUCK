@@ -19,6 +19,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/verify_rules:verify_rules",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

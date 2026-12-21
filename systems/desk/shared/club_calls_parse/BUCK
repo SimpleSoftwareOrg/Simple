@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "club_calls_parse",
@@ -19,4 +19,41 @@ c_library(
         "//lib/base/core:core",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "club_calls_parse_outer_test",
+    srcs = ["tests/club_calls_parse_outer_test.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "club_calls_parse_inner_test",
+    srcs = ["tests/club_calls_parse_inner_test.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_fuzz(
+    name = "club_calls_parse_outer_fuzz",
+    srcs = ["tests/club_calls_parse_outer_fuzz.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "club_calls_parse_inner_fuzz",
+    srcs = ["tests/club_calls_parse_inner_fuzz.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
+    ],
 )

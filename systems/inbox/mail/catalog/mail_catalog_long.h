@@ -10,6 +10,17 @@ enum {
 };
 
 enum {
+    MAIL_WAITING_SUMMARY = MAIL_SCOPE * EV_SCOPE_KINDS + 60
+};
+
+enum {
+    MAIL_WAITING_MESSAGES_MAX = 1024,
+    MAIL_WAITING_REPLIES_MAX = 256
+};
+
+enum { MAIL_WAITING_SUMMARY_BYTES = 16 };
+
+enum {
     MAIL_REPLY_FAIL_REFUSED = 1, MAIL_REPLY_FAIL_UNREACHABLE = 2, MAIL_REPLY_FAIL_BAD_CONFIG = 3,
     MAIL_REPLY_FAIL_NOT_SENT = 4, MAIL_REPLY_FAIL_TOO_LONG = 5, MAIL_REPLY_FAIL_WINDOW_CLOSED = 6
 };
@@ -37,7 +48,16 @@ typedef struct mail_send_wanted_page {
 
 _Static_assert(sizeof(mail_send_wanted_page) == MAIL_SEND_WANTED_PAGE_BYTES, "168");
 
+typedef struct mail_waiting_summary {
+    int64_t oldest_received_utc;
+    uint32_t waiting_count;
+    uint32_t replies_pending_count;
+} mail_waiting_summary;
+
+_Static_assert(sizeof(mail_waiting_summary) == MAIL_WAITING_SUMMARY_BYTES, "16");
+
 extern const ev_entry mail_reply_failed_too_long_entry, mail_recipient_blob_long_entry, mail_send_wanted_long_entry;
 extern const ev_entry mail_reply_failed_window_closed_entry, mail_send_wanted_page_entry;
+extern const ev_entry mail_waiting_summary_entry;
 
 #endif

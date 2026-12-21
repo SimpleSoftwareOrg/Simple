@@ -7,6 +7,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
+#include "systems/inbox/mail/reply_rules/reply_rules.h"
 
 enum {
     MAIL_REPLIES_CAP = 256,
@@ -142,10 +143,6 @@ _Static_assert(sizeof(mail_replies_book) == 254312, "mail_replies_book is 254312
 
 extern const ev_module replies_module;
 
-bool mail_replies_derive_id(const uint8_t thread_id[MAIL_ID_BYTES], const uint8_t nonce[MAIL_ID_BYTES],
-                            uint8_t out_id[MAIL_ID_BYTES]);
-bool mail_replies_can_move(uint8_t from_state, uint8_t to_state);
-const char *mail_replies_reason_text(uint8_t reason);
 uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel);
 bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
                                     int64_t *out_closes_utc);

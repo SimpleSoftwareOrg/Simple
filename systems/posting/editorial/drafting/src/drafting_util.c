@@ -5,67 +5,8 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
 
-uint8_t drafting_u8_of(uint32_t value) {
-    uint32_t masked = value & 0xFFu;
-    uint8_t result = 0;
-    memcpy(&result, &masked, sizeof result);
-    return result;
-}
-
-uint16_t drafting_u16_of(uint32_t value) {
-    uint32_t masked = value & 0xFFFFu;
-    uint16_t result = 0;
-    memcpy(&result, &masked, sizeof result);
-    return result;
-}
-
-uint32_t drafting_u32_from_size(size_t value) {
-    uint32_t result = 0;
-    if (value > UINT32_MAX) return UINT32_MAX;
-    memcpy(&result, &value, sizeof result);
-    return result;
-}
-
-int64_t drafting_time_us_to_utc(int64_t time_us) {
-    int64_t seconds = time_us / 1000000;
-    if (time_us < 0 && (time_us % 1000000) != 0) seconds -= 1;
-    return seconds;
-}
-
-bool drafting_is_zero(const void *bytes, size_t len) {
-    const uint8_t *data = bytes;
-    for (size_t index = 0; index < len; index++) {
-        if (data[index] != 0) return false;
-    }
-    return true;
-}
-
-bool drafting_valid_lang(const char lang[EDITORIAL_LANG_BYTES]) {
-    unsigned char first = (unsigned char)lang[0];
-    unsigned char second = (unsigned char)lang[1];
-    return first >= 'a' && first <= 'z' && second >= 'a' && second <= 'z';
-}
-
-bool drafting_is_bg(const char lang[EDITORIAL_LANG_BYTES]) {
-    return lang != NULL && lang[0] == 'b' && lang[1] == 'g';
-}
-
-bool drafting_valid_variant(const char *variant, size_t len) {
-    if (variant == NULL || len == 0 || len > CALENDAR_IMAGE_VARIANT_MAX) return false;
-    for (size_t index = 0; index < len; index++) {
-        unsigned char byte = (unsigned char)variant[index];
-        bool ok_char = (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '-';
-        if (!ok_char) return false;
-    }
-    return true;
-}
-
 void drafting_bump_unapplied(drafting_state *state) {
     if (state != NULL && state->unapplied < UINT32_MAX) state->unapplied += 1u;
-}
-
-bool drafting_valid_tail(uint32_t expected, ev_bytes tail) {
-    return tail.len == expected && (tail.len == 0 || tail.bytes != NULL);
 }
 
 bool drafting_post_id(const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t channel,

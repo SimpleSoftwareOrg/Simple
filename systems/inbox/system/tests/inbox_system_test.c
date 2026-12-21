@@ -16,6 +16,7 @@
 #include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
+#include "systems/inbox/mail/waiting_summary/waiting_summary.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/hooks_send/hooks_send.h"
@@ -78,12 +79,13 @@ static void check_mail_tail_instances(ctest_t *test) {
     CHECK(test, inbox_system.subsystems[0].instances[7].module == &mail_actor_module);
     CHECK(test, inbox_system.subsystems[0].instances[8].module == &mail_link_module);
     CHECK(test, inbox_system.subsystems[0].instances[9].module == &mail_bridge_module);
+    CHECK(test, inbox_system.subsystems[0].instances[10].module == &waiting_summary_module);
 }
 
 static void check_mail_instances(ctest_t *test) {
     CHECK_EQ_STR(test, inbox_system.subsystems[0].name, "mail");
     CHECK(test, inbox_system.subsystems[0].catalog == &mail_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 10);
+    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 11);
     CHECK(test, inbox_system.subsystems[0].instances[0].module == &messages_module);
     CHECK(test, inbox_system.subsystems[0].instances[1].module == &replies_module);
     CHECK(test, inbox_system.subsystems[0].instances[2].module == &inbox_view_module);
@@ -126,7 +128,9 @@ static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
     CHECK_EQ_U64(test, inbox_system.input_count, 39);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 23);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 24);
+    CHECK_EQ_U64(test, inbox_system.outlets[23].kind, MAIL_WAITING_SUMMARY);
+    CHECK(test, inbox_system.outlets[23].entry == &mail_waiting_summary_entry);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);

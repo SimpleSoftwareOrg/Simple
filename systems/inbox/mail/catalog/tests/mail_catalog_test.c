@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 60);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 61);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -285,6 +285,21 @@ static void t_mail_long_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(mail_send_wanted_page), 168);
 }
 
+
+static void t_mail_waiting_summary_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_WAITING_SUMMARY, 4156);
+    CHECK_EQ_U64(test, MAIL_WAITING_SUMMARY_BYTES, 16);
+    CHECK_EQ_U64(test, MAIL_WAITING_MESSAGES_MAX, 1024);
+    CHECK_EQ_U64(test, MAIL_WAITING_REPLIES_MAX, 256);
+    CHECK_EQ_STR(test, mail_catalog.entries[60]->name, "mail.waiting_summary");
+    CHECK_EQ_I64(test, mail_catalog.entries[60]->tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, mail_catalog.entries[60]->tail_max_bytes, 0);
+    CHECK_EQ_U64(test, sizeof(mail_waiting_summary), 16);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_summary, oldest_received_utc), 0);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_summary, waiting_count), 8);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_summary, replies_pending_count), 12);
+}
+
 CTEST_SUITE("mail_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -298,4 +313,5 @@ CTEST_SUITE("mail_catalog",
             {"inbox_tool_table_pinned", t_inbox_tool_table_pinned},
             {"mail_actor_entries_pinned", t_mail_actor_entries_pinned},
             {"mail_link_entries_pinned", t_mail_link_entries_pinned},
-            {"mail_long_entries_pinned", t_mail_long_entries_pinned})
+            {"mail_long_entries_pinned", t_mail_long_entries_pinned},
+            {"mail_waiting_summary_pinned", t_mail_waiting_summary_pinned})

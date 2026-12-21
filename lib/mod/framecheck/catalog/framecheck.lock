@@ -1,0 +1,7 @@
+lock 1 framecheck library
+0 framecheck.wanted c6766d1fec4ff927299dd09c9990cff66cc9236c9041f7b702dd7536dfc2ba9b
+range field kind 1 2
+range field tol_pct 0 100
+1 framecheck.done ea71648bb57ae88f65cecd2dc9d37abe0452dd4891dfbd2071a9b981308343d5
+range field outcome 1 7
+head 2 48451d7808b1d1e6a3315c511116fbfd0ac14a7ffb6067aeee8559ee99d4e907

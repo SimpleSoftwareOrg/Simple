@@ -1,6 +1,6 @@
 # Posting channels: descriptors, limits, and outcome classes
 
-*Design note for issue 324. Descriptor entry and API codecs exist; see end of note for open gaps.*
+*Design note for issue 324. Descriptor entry, API codecs, `chan_sync`, `chan_watch`, and `chan_setup` exist; see end for gaps.*
 
 This note describes a posting channel as data, so generic modules never name a channel in code.
 It follows [records.md](records.md) (vocabulary, states, routing), [content.md](content.md) (image addresses),
@@ -253,8 +253,10 @@ How each consumer uses the selectors:
 
 ## Built so far and open gaps
 
-- §2: `editorial.route_set` lacks per-route ids (`chat_id`, `member_id`), and `channels_call_arg` (56 B) lacks post text; `gbp`, `facebook`, and `instagram`
-  refuse `SEND` from `outcall.go` until wired (`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}`).
+
+- §2: per-route ids (`chat_id`, `member_id`) live in `editorial.route_ids_set` instead of `editorial.route_set`;
+  `channels_call_arg` (56 B) still lacks post text, and all five API codecs send (`systems/posting/editorial/catalog`,
+  `systems/posting/channels/catalog`).
 - §2: Viber sends `X-Viber-Auth-Token` through the appended `outcall.request_headers` pair and an empty auth part
   (`systems/posting/channels/viber`, `systems/posting/channels/catalog`).
 - §2: `channels_done_arg` (48 B) lacks fields for `PROCESSING`, error text, 128-byte GBP `name`,
@@ -271,10 +273,15 @@ How each consumer uses the selectors:
   window instead of repeating calls; readings and failed checks are appended as `channels.quota_read` (24 B fixed)
   and `channels.quota_failed` (16 B fixed), never in a `channels.ended` tail (`systems/posting/channels/catalog`).
 - §2: `viber` falls back to 7,000 text chars without a descriptor (descriptor sets 768) (`systems/posting/channels/viber`).
-- §4: `manual_pack` requires `image_base` and uses `lib/fmt/post`; no MCP tool `posting` records links yet (`systems/posting/assist/manual`).
-- §5: no startup handler emits `editorial.channel_desc` rows yet (`systems/posting/editorial`).
+- §4: `manual_pack` requires `image_base` when images are picked and uses `lib/fmt/post`; `assist.manual_ask` exposes
+  `manual_list`, `manual_pack`, `manual_posted`, and `manual_skip`, including link recording
+  (`systems/posting/assist/manual`, `systems/posting/assist/manual_ask`).
+- §5: no startup handler emits `editorial.channel_desc` rows yet; `posting_setup` and `chan_setup` set them on owner
+  calls (`systems/posting/editorial/posting_setup`, `systems/posting/channels/chan_setup`).
 - §6: `editorial_channel_of`, `editorial_channel_text_limit`, `editorial_channel_image_rule`, `editorial_channel_can`,
-  `editorial_channel_outcome_class`, and `editorial_channel_langs` do not exist under those names (`systems/posting/editorial`).
+  `editorial_channel_outcome_class`, and `editorial_channel_langs` do not exist under those names; descriptor lookup
+  lives in `posting_content` and rules live in `editorial_rules` (`systems/posting/shared/posting_content`,
+  `systems/posting/editorial/editorial_rules`).
 - §6: live edit and delete calls use `CAN_EDIT`/`CAN_DELETE` with the stored `remote_id` through `chan_sync` and
   `outcall.queue`; unsupported channels or missing remote ids alert a person, delete 404 is success, and unknown
   outcomes are not repeated (`systems/posting/channels/chan_sync`, `systems/posting/editorial/pub_follow`).

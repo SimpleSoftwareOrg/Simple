@@ -10,42 +10,65 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 - [channels.md](../../docs/posting/channels.md) — channel descriptors, limits, and outcome classes.
 - [desk.md](../../docs/posting/desk.md) — driven-browser workstation desk boundary.
 - [playbooks.md](../../docs/posting/playbooks.md) — playbook format and loader rules.
-- [reading.md](../../docs/posting/reading.md) — inbound messages (separate later system).
+- [reading.md](../../docs/posting/reading.md) — inbound messages (separate system).
+- [publish.md](../../docs/posting/publish.md) — publish effect, unknown outcomes, retries, and cutover.
+- [token-refresh.md](../../docs/posting/token-refresh.md) — token capture and passages in the HTTPS driver.
 
 ## Numbering
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
-Subsystems:
-- `editorial` (slot 1) — built: catalog (67 entries), `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`,
-  `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`,
-  `call.unwrap_7`.
-- `channels` (slot 2) — built: catalog (33 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
-  codecs, `declare.rows`, `call.unwrap_7`.
-- `watch` (slot 3) — planned: read-back checks for listing channels.
-- `assist` (slot 4) — built: catalog (21 entries), `desk_jobs`, `manual`, `desk_ask`, `desk_setup`,
-  `declare.rows`, `call.unwrap_7`.
+Subsystems and shared instances in `posting_system`:
+- shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
+- `editorial` (slot 1) — built: catalog (67 entries), 15 instances: `posts`, `publications`, `schedule`,
+  `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
+  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`; helpers `editorial_follow`,
+  `editorial_inputs`, `editorial_tables`, `posting_content_shape`.
+- `channels` (slot 2) — built: catalog (33 entries), 13 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
+  `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
+  `declare.rows`, `call.unwrap_7`; helper `chan_sync_base`.
+- `assist` (slot 4) — built: catalog (26 entries), 7 instances: `desk_jobs`, `manual`, `desk_ask`, `declare.rows`,
+  `call.unwrap_7`, `desk_setup`, `manual_ask`.
+- `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
+  4 Venue `people` facts.
+- shared packages — `posting_content`, `posting_desk_json`, `posting_media`, `posting_pub_derive`,
+  `posting_pub_rules`, `posting_utf8`.
 
 ## Built so far
 
-- `systems/posting/foreign` — 13-entry `posting.foreign` catalog (7 Venue `calendar` event facts,
-  `call.request_7`, `endpoints.verdict`, and 4 Venue `people` facts for owner checks), lock file, and tests.
+- `systems/posting/foreign` — 13-entry `posting.foreign` catalog, lock file, and tests.
 - `systems/posting/editorial/catalog` — 67-entry `posting.editorial` catalog (ends with
   `editorial.route_story_set`), lock file, and tests.
 - `systems/posting/channels/catalog` — 33-entry `posting.channels` catalog (ends with `channels.story_refused`),
   lock file, and tests.
-- `systems/posting/assist/catalog` — 21-entry `posting.assist` catalog (adds `assist.setup_audited`), lock
+- `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock
   file, and tests.
-- `editorial/posting_setup`, `channels/chan_setup`, `assist/desk_setup` — owner-only setup actions for every
-  settings entry, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
-- `systems/posting/system` — composition root declaring `posting_system` with subsystems `editorial`, `channels`,
-  and `assist`, `posting.foreign`, and the `posting` MCP tool family, plus system tests.
-
-- `systems/posting/editorial/pub_follow` — live-post follow state and reactions: approval of a later revision with a
-  live old publication edits via `CAN_EDIT` and `remote_id` or alerts, withdrawal/removal/cancellation deletes live
+- `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
+  `drafting`, `week_batch`, `week_rule_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
+  helpers `editorial_follow`, `editorial_inputs`, `editorial_tables`, `posting_content_shape`.
+- `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `outcall.queue`, and codecs
+  `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
+- `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, and `desk_setup`.
+- shared modules — `posting_content`, `posting_desk_json`, `posting_media`, `posting_pub_derive`,
+  `posting_pub_rules`, and `posting_utf8`.
+- `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings
+  entries, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
+- `editorial/pub_follow` — live-post follow state and reactions: approval of a later revision with a live old
+  publication edits via `CAN_EDIT` and `remote_id` or alerts, withdrawal/removal/cancellation deletes live
   publications via `CAN_DELETE` and `remote_id` or alerts, and channel results update the follow table.
-- `systems/posting/editorial/posting_alerts` — posting's own bounded open-alert list, severities, closing events,
-  `alerts` and `waiting_all` answers, and its arithmetic and table in the module README.
+- `editorial/posting_alerts` — posting's own 512-entry open-alert list, severities, closing events, `alerts` and
+  `waiting_all` answers.
+- `systems/posting/system` — composition root declaring `posting_system` with shared `posting.content`, subsystems
+  `editorial`, `channels`, and `assist`, `posting.foreign`, 3 tool tables (22 editorial, 4 channels, 13 assist = 39
+  tools), and system tests.
 - `apps/club` links `posting_system`, binds `channels.alert` and `assist.manual_alerted` to `posting_alerts`, and
-  serves `posting` actions `alerts` and `waiting_all`.
+  serves `posting` actions `alerts`, `waiting_all`, and `clear`.
 
-Not yet built: `watch` (slot 3) and one shared alert list across systems (posting keeps its own list).
+## Not yet built
+
+- The `posting.answered` MCP reply envelope; posting uses internal `editorial.posting_answered`.
+- One alert list shared across systems (posting keeps its own `posting_alerts`), and `notify.raise` `0x0B01` alerts
+  for posting are not emitted.
+- Startup seeding of `editorial.channel_desc` rows; `posting_setup` and `chan_setup` set them on owner calls.
+- The design's `editorial_channel_*` selector helpers are not present under those names; the data lives in
+  `posting.content` and `editorial.rules`.
+- A production verifier codec/service for the desk and a club-side image answer for `desk_blob`.

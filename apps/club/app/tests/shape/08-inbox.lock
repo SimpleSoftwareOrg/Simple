@@ -1,6 +1,6 @@
 system 8 inbox
 catalog inbox 0 rt 2
-catalog inbox 1 inbox.mail 60
+catalog inbox 1 inbox.mail 61
 catalog inbox 2 inbox.sources 49
 catalog inbox 15 inbox.foreign 7
 route inbox inbox.mail 35 call.reply front front.mcp 26 call.reply

@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "waiting_summary",
+    srcs = glob(["src/*.c"]),
+    headers = ["waiting_summary.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/waiting_summary_bench.c"],
+    headers = ["tests/waiting_summary_bench.h"],
+    exported_deps = [
+        ":waiting_summary",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+)
+
+c_test(
+    name = "waiting_summary_test",
+    srcs = ["tests/waiting_summary_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "waiting_summary_fuzz",
+    srcs = ["tests/waiting_summary_fuzz.c"],
+    deps = [":bench"],
+)

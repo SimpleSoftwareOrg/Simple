@@ -14,7 +14,7 @@ static void check_serves(ctest_t *test, char *const *options, uint32_t count, co
     CHECK_EQ_I64(test, kit_run_serve(options, count), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, kit_said(line), 1);
     CHECK_EQ_U64(test, kit_said(kit_usage), 0);
-    CHECK_EQ_U64(test, kit_said("dropped"), 0);
+    CHECK_EQ_U64(test, kit_said("dropped"), 1);
 }
 
 static void t_options_come_in_any_order(ctest_t *test) {

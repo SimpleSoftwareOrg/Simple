@@ -31,12 +31,12 @@ void verify_state_on_readback_loaded(verify_state *state, const ev_head *head, c
                                      ev_bytes tail) {
     uint16_t index;
     (void)head;
-    if (!verify_readback_header_ok(event, tail.len)) return;
-    if (!verify_readback_tail_ok(tail.bytes, tail.len, event->step_count)) return;
+    if (!verify_rules_readback_header_ok(event, tail.len)) return;
+    if (!verify_rules_readback_tail_ok(tail.bytes, tail.len, event->step_count)) return;
     state->readback_step_count = event->step_count;
     state->readback_address_step = event->address_step;
-    state->readback_max_tries = verify_effective_max_tries(event->max_tries);
-    state->readback_spacing_ticks = verify_effective_spacing(event->spacing_ticks);
+    state->readback_max_tries = verify_rules_effective_max_tries(event->max_tries);
+    state->readback_spacing_ticks = verify_rules_effective_spacing(event->spacing_ticks);
     for (index = 0; index < event->step_count; index++) {
         memcpy(&state->readback_steps[index], tail.bytes + (uint32_t)index * WORK_STEP_BYTES,
                sizeof state->readback_steps[index]);
@@ -82,7 +82,7 @@ void verify_state_on_typed_fields(verify_state *state, const ev_head *head, cons
                                   ev_bytes tail) {
     (void)head;
     if (state->active == 0u || event->run_id != state->run_id) return;
-    if (!verify_typed_fields_ok(event, tail)) return;
+    if (!verify_rules_typed_fields_ok(event, tail.bytes, tail.len)) return;
     for (uint16_t index = 0; index < event->field_count; index++) {
         memcpy(&state->typed_fields[index], tail.bytes + (uint32_t)index * WORK_TYPED_FIELD_BYTES,
                sizeof state->typed_fields[index]);
@@ -113,8 +113,8 @@ static void verify_store_preview_refs(verify_state *state, const work_preview_fi
 static bool verify_preview_accepts(const verify_state *state, const work_preview_fields *event, ev_bytes tail) {
     if (state->active == 0u || event->run_id != state->run_id) return false;
     if (state->preview_phase == VERIFY_PV_ASKING || state->gate_used != 0u) return false;
-    if (!verify_preview_header_ok(event, tail.len)) return false;
-    return verify_preview_tail_ok(tail.bytes, tail.len, event->field_count);
+    if (!verify_rules_preview_header_ok(event, tail.len)) return false;
+    return verify_rules_preview_tail_ok(tail.bytes, tail.len, event->field_count);
 }
 
 void verify_state_on_preview_fields(verify_state *state, const ev_head *head, const work_preview_fields *event,
@@ -122,8 +122,9 @@ void verify_state_on_preview_fields(verify_state *state, const ev_head *head, co
     uint16_t pair[2] = {0u, 0u};
     (void)head;
     if (!verify_preview_accepts(state, event, tail)) return;
+    verify_rules_typed_fields typed = {state->typed_fields, state->typed_field_count};
     if (state->has_playbook != 0u && event->step_index >= state->step_count) return;
-    if (state->has_typed_fields != 0u && verify_find_typed_diff(state, event, tail.bytes, pair)) return;
+    if (state->has_typed_fields != 0u && verify_rules_find_typed_diff(event, tail.bytes, &typed, pair)) return;
     verify_store_preview_refs(state, event, tail.bytes);
 }
 
@@ -179,7 +180,7 @@ void verify_state_on_gate_result(verify_state *state, const ev_head *head, const
 void verify_state_on_step_started(verify_state *state, const ev_head *head, const work_step_started *event) {
     (void)head;
     if (state->active == 0u || event->run_id != state->run_id) return;
-    if (event->phase == WORK_PHASE_ACT && verify_step_in_mask(state->submit_mask, event->step_index)) {
+    if (event->phase == WORK_PHASE_ACT && verify_rules_step_in_mask(state->submit_mask, event->step_index)) {
         state->gate_used = 1u;
     }
 }
@@ -212,7 +213,7 @@ void verify_state_on_verify_asked(verify_state *state, const ev_head *head, cons
 static void verify_fold_pv_answer(verify_state *state, const work_verify_answered *event) {
     uint8_t field_code = state->pending_field_code;
     bool valid = event->question_code == WORK_QID_PREVIEW_MATCHES &&
-                 verify_hash_equal(event->frame_hash, state->pending_frame_hash);
+                 verify_rules_hash_equal(event->frame_hash, state->pending_frame_hash);
     state->waiting_verify = 0u;
     if (field_code < WORK_FIELD_TITLE || field_code > WORK_FIELD_MAX) return;
     state->preview_results[field_code] = WORK_VERIFY_UNAVAILABLE;
@@ -231,9 +232,9 @@ static void verify_fold_rb_answer(verify_state *state, const work_verify_answere
     state->verify_wait_ticks = 0u;
     state->verify_wait_fresh = 0u;
     if (event->question_code != WORK_QID_READBACK_OUTCOME) return;
-    if (!verify_hash_equal(event->frame_hash, state->pending_frame_hash)) return;
+    if (!verify_rules_hash_equal(event->frame_hash, state->pending_frame_hash)) return;
     if (event->answer_code == WORK_VERIFY_ABSENT &&
-        state->readback_tries < verify_effective_max_tries(state->readback_max_tries)) {
+        state->readback_tries < verify_rules_effective_max_tries(state->readback_max_tries)) {
         state->readback_phase = VERIFY_RB_WAIT_RETRY;
         state->readback_wait_ticks = 0u;
         state->rb_wait_fresh = 1u;
@@ -255,7 +256,7 @@ void verify_state_on_verify_answered(verify_state *state, const ev_head *head, c
 
 void verify_state_on_verify_replied(verify_state *state, const ev_head *head, const work_verify_replied *event) {
     work_verify_answered answered = {0}; (void)head;
-    if (verify_question_ignored(event->question_kind)) return;
+    if (verify_rules_question_ignored(event->question_kind)) return;
     memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
     answered.run_id = event->run_id;
     answered.step_index = event->step_index;
@@ -279,7 +280,7 @@ void verify_state_on_readback_started(verify_state *state, const ev_head *head, 
     memcpy(state->readback_pub_id, event->pub_id, sizeof state->readback_pub_id);
     state->readback_run_id = event->run_id;
     state->readback_tries = event->try_index;
-    state->readback_max_tries = verify_effective_max_tries(event->max_tries);
+    state->readback_max_tries = verify_rules_effective_max_tries(event->max_tries);
     state->readback_trigger = event->trigger;
     state->readback_step_index = 0u;
     state->readback_wait_ticks = 0u;

@@ -11,9 +11,12 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
+  - `guest_launch` — helper building the validated QEMU guest argument list (`guest_launch_build`).
 - `work` (scope 2, slot 2, `systems/desk/work/catalog`, 81 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
-  - `landmark_check` — bridged console landmark check: captures the sentinel landmark frame while locked, asks `work.verify_asked` (`WORK_QKIND_LANDMARK`, `WORK_QID_SESSION_ALIVE`) with timeout, answers via `work.guest_landmark_checked`.
+  - `landmark_check` — bridged console landmark check: captures the sentinel landmark frame while locked, asks
+    `work.verify_asked` (`WORK_QKIND_LANDMARK`, `WORK_QID_SESSION_ALIVE`) with timeout, answers via
+    `work.guest_landmark_checked`.
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
     read-back deferred across restart while locked (bounded wait, never resubmits), `clock.tick`/`wake`.
   - `evidence` — per-run index of frames and verifier exchanges, retention sweep on `clock.tick`/`wake`.
@@ -28,6 +31,8 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one
     `outcall.request_blobs` call per question on service `3`, parses answers with `verify_answer` and emits
     `work.verify_replied` and `work.verify_usage`; stores no reply, frame or field text bytes.
+  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, and shared `club_calls_parse`
+    hold stateless rules, parsers, builders, and bridge layouts.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
 `desk_system.c`, and `club_calls` starts with `monitor_down` set to `1`, so no driver input, capture, or claim
@@ -83,7 +88,8 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | `work.club_calls` | `work.outcall_result` | `work.outcall.queue` | direct in `work` |
 | `work.club_calls`, `work.content_bind` | `work.outcall_request_headers` | HTTPS driver | outlet |
 | HTTPS driver | `work.outcall_answered_headers`, `work.io_blob_stored` | `work.club_calls`, `work.outcall.queue` | input |
-| clock driver | `work.clock_tick` | `work.run`, `work.verify`, `work.evidence`, `work.site_rest`, `work.club_calls`, `work.landmark_check`, `work.outcall.queue` | input |
+| clock driver | `work.clock_tick` | `work.run`, `work.verify`, `work.evidence`, `work.site_rest`, `work.club_calls`, `work.landmark_check` | input |
+| clock driver | `work.clock_tick` | `work.outcall.queue` | input |
 | `work` modules | `work.clock_wake` | clock driver | outlet |
 | clock driver | `guest.clock_tick` | `guest.console_lock` | input |
 | `guest.console_lock` | `guest.clock_wake` | clock driver | outlet |
@@ -143,8 +149,8 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
 
 ## Known seams and not built yet
 
-- No QMP driver package exists in `lib/drv/`; `systems/desk/system/tests/desk_sys_kit.c` is a scripted
-  test kit that answers external entries directly rather than driving `lib/sim/qmpsim`.
+- `lib/drv/guestmon` drives QMP over `lib/io/qmp`; `systems/desk/system/tests/desk_sys_kit.c` is the scripted
+  system test kit that answers external entries directly rather than driving `lib/sim/qmpsim`.
 - `guest.input` intentionally does not subscribe to `guest.console_locked` (pinned by
   `console_lock_integration_test`); `guest.guest_gate` enforces lockout at the driver border and
   `desk_property_lock_blocks_driver_until_unlock` checks no driver entry leaves until unlock and a
@@ -159,8 +165,8 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
 - Verifier codec: `work.verify_client` is registered with an empty codec slot; no production codec or app
   binding exists until a real verifier service is chosen.
-- Not built yet: crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
-  text conversion from `lib/fmt/playbook`, a club-side image answer for `desk_blob`, and images above `1048576`
+- Not built yet: crop/`locate_control` lookup, `hash`/`crop` screen checks, a production verifier codec/service,
+  the guest VM start/stop lifecycle, a club-side image answer for `desk_blob`, and images above `1048576`
   bytes in `lib/drv/blobs`.
 
 ## Design notes
