@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "jdom",
@@ -49,3 +49,21 @@ c_test(name = "survivor_input_test", srcs = ["tests/survivor_input_test.c"], dep
 c_test(name = "survivor_keys_test", srcs = ["tests/survivor_keys_test.c"], deps = [":jdom", "//lib/base/core:core"])
 
 c_test(name = "survivor_text_test", srcs = ["tests/survivor_text_test.c"], deps = [":jdom", "//lib/fmt/jw:jw", "//lib/base/core:core"])
+
+c_fuzz(
+    name = "jdom_parse_fuzz",
+    srcs = ["tests/jdom_parse_fuzz.c"],
+    deps = [
+        ":jdom",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "jdom_limits_fuzz",
+    srcs = ["tests/jdom_limits_fuzz.c"],
+    deps = [
+        ":jdom",
+        "//lib/base/core:core",
+    ],
+)
