@@ -53,6 +53,7 @@ void desk_root_defaults(desk_root_settings *settings) {
     settings->net_counter_full = core_str_from_cstr("/run/desk-net/refused");
     settings->net_counter_dir = core_str_from_cstr("/run/desk-net");
     settings->net_counter_file = core_str_from_cstr("refused");
+    settings->guest_program = core_str_from_cstr("qemu-system-x86_64");
 }
 
 static bool desk_root_split_file(core_str_t full, char dir_buf[DESK_ROOT_PATH_MAX + 1u],
@@ -339,6 +340,7 @@ static bool desk_root_is_site_mode(uint8_t mode) {
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why) {
     if (settings == NULL) return desk_root_fail(why, "missing settings");
     if (settings->mode == DESK_CTL_MODE_STATUS) return desk_root_validate_status_mode(settings, why);
+    if (settings->mode == DESK_CTL_MODE_GUEST_ARGS) return desk_root_validate_guest_args(settings, why);
     if (desk_root_is_site_mode(settings->mode)) return desk_root_validate_site_mode(settings, why);
     if (!desk_root_validate_paths(settings, why) || !desk_root_validate_club(settings, why)) return false;
     return desk_root_validate_limits(settings, why);
@@ -446,6 +448,7 @@ bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, 
     desk_root_defaults(out);
     if (strcmp(words[1], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
     if (strcmp(words[1], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
+    if (strcmp(words[1], "guest-args") == 0) return desk_root_parse_guest_args(count, words, out, why);
     if (!desk_root_site_mode_of(words[1], &site_mode)) {
         return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable ...");
     }
