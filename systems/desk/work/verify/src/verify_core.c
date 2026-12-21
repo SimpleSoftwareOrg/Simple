@@ -2,20 +2,6 @@
 
 #include "systems/desk/work/verify/src/verify_glue.h"
 
-bool verify_step_in_mask(uint64_t mask, uint16_t step_index) {
-    if (step_index > WORK_STEP_INDEX_MAX) return false;
-    return (mask & (UINT64_C(1) << step_index)) != 0u;
-}
-
-bool verify_hash_equal(const uint8_t first[WORK_HASH_BYTES], const uint8_t second[WORK_HASH_BYTES]) {
-    return memcmp(first, second, WORK_HASH_BYTES) == 0;
-}
-
-uint32_t verify_add_ticks_sat(uint32_t base, uint32_t delta) {
-    if (UINT32_MAX - base < delta) return UINT32_MAX;
-    return base + delta;
-}
-
 void verify_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail) {
     work_rejected event = {0};
     event.run_id = run_id;
@@ -93,7 +79,7 @@ static verify_gate_spec verify_choose_cond_spec(const verify_state *state, bool 
         spec.next_action = WORK_NEXT_PERSON;
         return spec;
     }
-    if (state->has_typed_hash == 0u || !verify_hash_equal(state->content_hash, state->typed_content_hash)) {
+    if (state->has_typed_hash == 0u || !verify_rules_hash_equal(state->content_hash, state->typed_content_hash)) {
         spec.refuse_code = WORK_GATE_REFUSE_APPROVAL;
         spec.sub_reason = WORK_GATE_SUB_APPROVAL;
         return spec;
@@ -120,8 +106,8 @@ void verify_on_readback_loaded(const ev_view *view, const ev_head *head, const w
     const unsigned char *tail;
     if (state == NULL) return;
     tail = ev_view_tail(view, &tail_bytes);
-    if (head->len < sizeof *event || !verify_readback_header_ok(event, tail_bytes) ||
-        !verify_readback_tail_ok(tail, tail_bytes, event->step_count)) {
+    if (head->len < sizeof *event || !verify_rules_readback_header_ok(event, tail_bytes) ||
+        !verify_rules_readback_tail_ok(tail, tail_bytes, event->step_count)) {
         verify_emit_reject(out, state->run_id, WORK_REJECT_BAD_PLAYBOOK, event->step_count);
     }
 }
@@ -129,8 +115,8 @@ void verify_on_readback_loaded(const ev_view *view, const ev_head *head, const w
 static bool verify_preview_args_ok(const verify_state *state, const ev_head *head,
                                    const work_preview_fields *event, ev_bytes tail) {
     if (head->len < sizeof *event || state->gate_used != 0u) return false;
-    if (!verify_preview_header_ok(event, tail.len)) return false;
-    if (!verify_preview_tail_ok(tail.bytes, tail.len, event->field_count)) return false;
+    if (!verify_rules_preview_header_ok(event, tail.len)) return false;
+    if (!verify_rules_preview_tail_ok(tail.bytes, tail.len, event->field_count)) return false;
     return state->has_playbook == 0u || event->step_index < state->step_count;
 }
 
@@ -169,7 +155,7 @@ static void verify_copy_replied(const work_verify_replied *event, work_verify_an
 void verify_on_verify_replied(const ev_view *view, const ev_head *head, const work_verify_replied *event,
                               ev_out *out) {
     const verify_state *state = verify_read_state(view); work_verify_answered answered; (void)head;
-    if (state == NULL || verify_question_ignored(event->question_kind)) return;
+    if (state == NULL || verify_rules_question_ignored(event->question_kind)) return;
     verify_copy_replied(event, &answered);
     if (event->question_kind == WORK_QKIND_PREVIEW && state->preview_phase == VERIFY_PV_ASKING &&
         state->active != 0u && event->run_id == state->run_id) {
@@ -203,13 +189,13 @@ void verify_on_step_started(const ev_view *view, const ev_head *head, const work
     const verify_state *state = verify_read_state(view);
     (void)head;
     if (state == NULL || state->active == 0u || event->run_id != state->run_id) return;
-    if (event->phase == WORK_PHASE_ACT && verify_step_in_mask(state->submit_mask, event->step_index)) {
+    if (event->phase == WORK_PHASE_ACT && verify_rules_step_in_mask(state->submit_mask, event->step_index)) {
         if (state->gate_open != 0u) verify_close_gate(state, out, WORK_GATE_REFUSE_NOT_READY);
     }
 }
 
 static bool verify_step_end_triggers_readback(const verify_state *state, const work_step_ended *event) {
-    if (!verify_step_in_mask(state->submit_mask, event->step_index)) return false;
+    if (!verify_rules_step_in_mask(state->submit_mask, event->step_index)) return false;
     return event->result == WORK_STEP_RES_OK || event->result == WORK_STEP_RES_UNKNOWN;
 }
 
@@ -281,7 +267,7 @@ void verify_on_console_locked(const ev_view *view, const ev_head *head, const wo
 
 static void verify_restart_readback(const verify_state *state, ev_out *out) {
     verify_rb_end_spec spec = {WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_NONE, state->readback_tries};
-    uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
+    uint16_t max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
     if (state->has_readback != 0u && state->readback_step_count > 0u && state->readback_tries < max_tries) {
         verify_wake_after_start(out);
         return;
@@ -358,11 +344,11 @@ uint16_t verify_readback_tries(const verify_state *state) {
 }
 
 uint16_t verify_readback_max_tries(const verify_state *state) {
-    return state == NULL ? 0u : verify_effective_max_tries(state->readback_max_tries);
+    return state == NULL ? 0u : verify_rules_effective_max_tries(state->readback_max_tries);
 }
 
 uint16_t verify_readback_spacing_ticks(const verify_state *state) {
-    return state == NULL ? 0u : verify_effective_spacing(state->readback_spacing_ticks);
+    return state == NULL ? 0u : verify_rules_effective_spacing(state->readback_spacing_ticks);
 }
 
 uint16_t verify_readback_step(const verify_state *state) {

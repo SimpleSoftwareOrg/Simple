@@ -2,10 +2,6 @@
 
 #include "systems/desk/work/verify/src/verify_glue.h"
 
-bool verify_question_ignored(uint8_t question_kind) {
-    return question_kind == WORK_QKIND_STEP || question_kind == WORK_QKIND_LANDMARK;
-}
-
 uint32_t verify_verify_timeout_limit(const verify_state *state) {
     if (state == NULL || state->verify_timeout_set == 0u) return WORK_VERIFY_TIMEOUT_DEFAULT_TICKS;
     if (state->verify_timeout_ticks < WORK_VERIFY_TIMEOUT_MIN_TICKS ||
@@ -26,11 +22,6 @@ uint32_t verify_readback_defer_limit(const verify_state *state) {
 
 uint32_t verify_verify_wait_ticks(const verify_state *state) {
     return state == NULL ? 0u : state->verify_wait_ticks;
-}
-
-static uint32_t verify_clock_delta(uint8_t fresh, uint32_t missed) {
-    if (fresh != 0u) return 1u;
-    return missed == UINT32_MAX ? UINT32_MAX : missed + 1u;
 }
 
 void verify_wake_after_step(const verify_state *state, ev_out *out) {
@@ -65,7 +56,7 @@ void verify_on_console_unlocked(const ev_view *view, const ev_head *head, const 
 
 static void verify_rb_defer_start(const verify_state *state, ev_out *out) {
     work_readback_started started = {0};
-    uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
+    uint16_t max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
     if (state->has_readback == 0u || state->readback_step_count == 0u || state->readback_tries >= max_tries) {
         verify_rb_end_spec spec = {WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_NONE, state->readback_tries};
         verify_readback_emit_end(state, out, spec, state->last_frame_hash);
@@ -87,7 +78,7 @@ static bool verify_handle_deferred_tick(const verify_state *state, uint32_t rb_d
         verify_rb_defer_start(state, out);
         return state->has_readback != 0u && state->readback_step_count > 0u;
     }
-    if (verify_add_ticks_sat(state->readback_wait_ticks, rb_delta) >= verify_readback_defer_limit(state)) {
+    if (verify_rules_add_ticks_sat(state->readback_wait_ticks, rb_delta) >= verify_readback_defer_limit(state)) {
         verify_rb_end_spec spec = {WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_PERSON_AT_CONSOLE,
                                    state->readback_tries};
         verify_readback_emit_end(state, out, spec, state->last_frame_hash);
@@ -97,7 +88,7 @@ static bool verify_handle_deferred_tick(const verify_state *state, uint32_t rb_d
 }
 
 static bool verify_handle_verify_timeout(const verify_state *state, uint32_t verify_delta, ev_out *out) {
-    if (verify_add_ticks_sat(state->verify_wait_ticks, verify_delta) < verify_verify_timeout_limit(state)) return true;
+    if (verify_rules_add_ticks_sat(state->verify_wait_ticks, verify_delta) < verify_verify_timeout_limit(state)) return true;
     if (state->preview_phase == VERIFY_PV_ASKING) {
         verify_preview_timeout(state, out);
     } else {
@@ -128,8 +119,8 @@ void verify_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     clockwake_need need = {.seconds = 1u, .data_time = false};
     (void)head;
     if (state == NULL) return;
-    rb_delta = verify_clock_delta(state->rb_wait_fresh, event->missed);
-    verify_delta = verify_clock_delta(state->verify_wait_fresh, event->missed);
+    rb_delta = verify_rules_clock_delta(state->rb_wait_fresh, event->missed);
+    verify_delta = verify_rules_clock_delta(state->verify_wait_fresh, event->missed);
     if (verify_handle_tick(state, rb_delta, verify_delta, out)) {
         (void)clockwake_after_tick(out, VERIFY_SLOT_CLOCK_WAKE, need, event);
     }
@@ -139,7 +130,7 @@ void verify_fold_tick(verify_state *state, uint32_t rb_delta, uint32_t verify_de
     if ((state->preview_phase == VERIFY_PV_ASKING || state->readback_phase == VERIFY_RB_WAIT_VERIFY) &&
         state->waiting_verify != 0u) {
         state->verify_wait_fresh = 0u;
-        state->verify_wait_ticks = verify_add_ticks_sat(state->verify_wait_ticks, verify_delta);
+        state->verify_wait_ticks = verify_rules_add_ticks_sat(state->verify_wait_ticks, verify_delta);
     }
     if (state->readback_phase == VERIFY_RB_WALKING) {
         state->readback_phase = VERIFY_RB_WAIT_FRAME;
@@ -148,7 +139,7 @@ void verify_fold_tick(verify_state *state, uint32_t rb_delta, uint32_t verify_de
     if (state->readback_phase == VERIFY_RB_WAIT_RETRY ||
         (state->readback_phase == VERIFY_RB_DEFERRED && state->console_locked != 0u)) {
         state->rb_wait_fresh = 0u;
-        state->readback_wait_ticks = verify_add_ticks_sat(state->readback_wait_ticks, rb_delta);
+        state->readback_wait_ticks = verify_rules_add_ticks_sat(state->readback_wait_ticks, rb_delta);
     }
 }
 
@@ -157,7 +148,7 @@ void verify_fold_defer_from_active(verify_state *state, uint8_t trigger) {
     memcpy(state->readback_pub_id, state->active_pub_id, sizeof state->readback_pub_id);
     state->readback_run_id = state->run_id;
     state->readback_tries = 0u;
-    state->readback_max_tries = verify_effective_max_tries(state->readback_max_tries);
+    state->readback_max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
     state->readback_trigger = trigger;
     state->readback_step_index = 0u;
     state->readback_wait_ticks = 0u;
@@ -175,8 +166,8 @@ void verify_state_on_clock_tick(verify_state *state, const ev_head *head, const 
     uint32_t verify_delta;
     (void)head;
     state->wake_s = 0u;
-    rb_delta = verify_clock_delta(state->rb_wait_fresh, event->missed);
-    verify_delta = verify_clock_delta(state->verify_wait_fresh, event->missed);
+    rb_delta = verify_rules_clock_delta(state->rb_wait_fresh, event->missed);
+    verify_delta = verify_rules_clock_delta(state->verify_wait_fresh, event->missed);
     verify_fold_tick(state, rb_delta, verify_delta);
 }
 
@@ -186,7 +177,7 @@ void verify_state_on_clock_wake(verify_state *state, const ev_head *head, const 
 }
 
 void verify_state_on_started(verify_state *state, const ev_head *head, const ev_started *event) {
-    uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
+    uint16_t max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
     (void)head;
     (void)event;
     state->console_locked = 1u;
@@ -205,7 +196,7 @@ void verify_state_on_step_ended(verify_state *state, const ev_head *head, const 
     (void)head;
     if (state->console_locked == 0u || state->readback_started_for_run != 0u) return;
     if (state->has_readback == 0u || state->readback_step_count == 0u || event->run_id != state->run_id) return;
-    if (!verify_step_in_mask(state->submit_mask, event->step_index)) return;
+    if (!verify_rules_step_in_mask(state->submit_mask, event->step_index)) return;
     if (event->result == WORK_STEP_RES_OK || event->result == WORK_STEP_RES_UNKNOWN) {
         verify_fold_defer_from_active(state, WORK_RB_TRIGGER_SUBMIT);
     }

@@ -8,6 +8,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/verify/verify.h"
+#include "systems/desk/work/verify_rules/verify_rules.h"
 
 enum {
     VERIFY_SLOT_INPUT_CLICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -44,7 +45,6 @@ typedef struct verify_rb_end_spec {
 } verify_rb_end_spec;
 
 const verify_state *verify_read_state(const ev_view *view);
-bool verify_question_ignored(uint8_t question_kind);
 
 bool verify_emit_preview_asked(ev_out *out, const work_preview_asked *event);
 bool verify_emit_preview_ended(ev_out *out, const work_preview_ended *event);
@@ -60,21 +60,6 @@ bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event);
 unsigned char *verify_emit_type(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes);
 bool verify_emit_key(ev_out *out, const guest_input_key_wanted *event);
 bool verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event);
-
-bool verify_preview_header_ok(const work_preview_fields *header, uint32_t tail_bytes);
-bool verify_preview_tail_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
-bool verify_preview_refs_ok(const work_field_ref *refs, uint16_t count);
-bool verify_typed_fields_ok(const work_typed_fields *header, ev_bytes tail);
-bool verify_find_typed_diff(const verify_state *state, const work_preview_fields *header,
-                            const unsigned char *tail, uint16_t *out_pair);
-bool verify_readback_header_ok(const work_readback_loaded *header, uint32_t tail_bytes);
-bool verify_readback_tail_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
-bool verify_readback_steps_ok(const work_step *steps, uint16_t count);
-uint32_t verify_add_ticks_sat(uint32_t base, uint32_t delta);
-uint16_t verify_effective_max_tries(uint16_t value);
-uint16_t verify_effective_spacing(uint16_t value);
-bool verify_step_in_mask(uint64_t mask, uint16_t step_index);
-bool verify_hash_equal(const uint8_t first[WORK_HASH_BYTES], const uint8_t second[WORK_HASH_BYTES]);
 
 void verify_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail);
 void verify_emit_gate_decision(const verify_state *state, ev_out *out, verify_gate_spec spec);

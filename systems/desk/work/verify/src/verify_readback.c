@@ -2,95 +2,9 @@
 
 #include "systems/desk/work/verify/src/verify_glue.h"
 
-uint16_t verify_effective_max_tries(uint16_t value) {
-    if (value == 0u) return WORK_READBACK_TRIES_DEFAULT;
-    if (value > WORK_READBACK_TRIES_MAX) return WORK_READBACK_TRIES_MAX;
-    return value;
-}
-
-uint16_t verify_effective_spacing(uint16_t value) {
-    if (value == 0u) return WORK_READBACK_SPACING_DEFAULT;
-    if (value > WORK_READBACK_SPACING_MAX) return WORK_READBACK_SPACING_MAX;
-    return value;
-}
-
-static bool verify_rb_step_valid(const work_step *step) {
-    if (step->kind < WORK_STEP_MOVE || step->kind > WORK_STEP_MAX) return false;
-    if ((step->flags & WORK_STEP_FLAG_SUBMIT) != 0u) return false;
-    if (step->question_code > WORK_QID_MAX) return false;
-    return step->reserved[0] == 0u && step->reserved[1] == 0u && step->reserved[2] == 0u;
-}
-
-bool verify_readback_header_ok(const work_readback_loaded *header, uint32_t tail_bytes) {
-    uint32_t expected;
-    if (header == NULL || header->step_count == 0u || header->step_count > WORK_READBACK_STEPS_MAX) return false;
-    if (header->address_step >= header->step_count) return false;
-    if (header->max_tries > WORK_READBACK_TRIES_MAX || header->spacing_ticks > WORK_READBACK_SPACING_MAX) {
-        return false;
-    }
-    expected = (uint32_t)header->step_count * WORK_STEP_BYTES;
-    return tail_bytes == expected;
-}
-
-bool verify_readback_steps_ok(const work_step *steps, uint16_t count) {
-    uint16_t index;
-    if (steps == NULL || count == 0u || count > WORK_READBACK_STEPS_MAX) return false;
-    for (index = 0; index < count; index++) {
-        if (!verify_rb_step_valid(&steps[index])) return false;
-    }
-    return true;
-}
-
-bool verify_readback_tail_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count) {
-    uint16_t index;
-    work_step step;
-    if (tail == NULL || count == 0u || count > WORK_READBACK_STEPS_MAX) return false;
-    if (tail_bytes != (uint32_t)count * WORK_STEP_BYTES) return false;
-    for (index = 0; index < count; index++) {
-        memcpy(&step, tail + (uint32_t)index * WORK_STEP_BYTES, sizeof step);
-        if (!verify_rb_step_valid(&step)) return false;
-    }
-    return true;
-}
-
 uint32_t verify_pack_readback(const work_readback_loaded *header, const work_step *steps,
                               unsigned char *buffer, uint32_t buffer_bytes) {
-    uint32_t tail_bytes;
-    uint32_t total;
-    if (header == NULL || buffer == NULL || !verify_readback_steps_ok(steps, header->step_count)) return 0u;
-    if (header->address_step >= header->step_count) return 0u;
-    if (header->max_tries > WORK_READBACK_TRIES_MAX || header->spacing_ticks > WORK_READBACK_SPACING_MAX) return 0u;
-    tail_bytes = (uint32_t)header->step_count * WORK_STEP_BYTES;
-    total = WORK_READBACK_LOADED_BYTES + tail_bytes;
-    if (total > buffer_bytes) return 0u;
-    memcpy(buffer, header, WORK_READBACK_LOADED_BYTES);
-    memcpy(buffer + WORK_READBACK_LOADED_BYTES, steps, tail_bytes);
-    return total;
-}
-
-static uint16_t verify_cstr_len(const char *text, uint16_t limit) {
-    uint16_t length = 0;
-    while (length < limit && text[length] != '\0') {
-        length += 1u;
-    }
-    return length;
-}
-
-static bool verify_rb_ref_in(const char *text_ref, uint16_t len, const char *const *names, uint32_t count) {
-    for (uint32_t index = 0u; index < count; index++) {
-        size_t name_len = strlen(names[index]);
-        if (name_len == len && memcmp(text_ref, names[index], name_len) == 0) return true;
-    }
-    return false;
-}
-
-static bool verify_rb_ref_allowed(uint8_t step_kind, const char *text_ref, uint16_t len) {
-    static const char *const fields[9] = {"title", "short_text", "body_text", "event_date", "event_time",
-                                          "lineup", "dress_code", "ticket_note", "event_url"};
-    static const char *const slots[4] = {"image_1", "image_2", "image_3", "image_4"};
-    if (step_kind == WORK_STEP_TYPE) return verify_rb_ref_in(text_ref, len, fields, 9u);
-    if (step_kind == WORK_STEP_UPLOAD) return verify_rb_ref_in(text_ref, len, slots, 4u);
-    return false;
+    return verify_rules_pack_readback(header, steps, buffer, buffer_bytes);
 }
 
 static bool verify_rb_key_allowed(uint16_t key_code) {
@@ -100,8 +14,8 @@ static bool verify_rb_key_allowed(uint16_t key_code) {
 }
 
 static bool verify_rb_emit_type(const work_step *step, ev_out *out) {
-    uint16_t raw_len = verify_cstr_len(step->text_ref, WORK_NAME_BYTES);
-    uint16_t text_len = verify_rb_ref_allowed(step->kind, step->text_ref, raw_len) ? raw_len : 0u;
+    uint16_t raw_len = verify_rules_cstr_len(step->text_ref, WORK_NAME_BYTES);
+    uint16_t text_len = verify_rules_ref_allowed(step->kind, step->text_ref, raw_len) ? raw_len : 0u;
     guest_input_type_wanted typed = {text_len, {0}};
     unsigned char *tail = verify_emit_type(out, &typed, text_len);
     if (tail == NULL) return false;
@@ -172,7 +86,7 @@ static void verify_readback_emit_missing(const verify_state *state, ev_out *out)
 
 void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t trigger, bool emit_missing) {
     work_readback_started started = {.run_id = state->run_id, .try_index = 1u, .trigger = trigger,
-                                     .max_tries = verify_effective_max_tries(state->readback_max_tries)};
+                                     .max_tries = verify_rules_effective_max_tries(state->readback_max_tries)};
     if (state->readback_started_for_run != 0u) return;
     if (state->has_readback == 0u || state->readback_step_count == 0u) {
         if (emit_missing) verify_readback_emit_missing(state, out);
@@ -191,9 +105,9 @@ void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigg
 }
 
 static void verify_rb_retry_tick(const verify_state *state, uint32_t delta, ev_out *out) {
-    uint16_t spacing = verify_effective_spacing(state->readback_spacing_ticks);
-    uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
-    uint32_t total = verify_add_ticks_sat(state->readback_wait_ticks, delta);
+    uint16_t spacing = verify_rules_effective_spacing(state->readback_spacing_ticks);
+    uint16_t max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
+    uint32_t total = verify_rules_add_ticks_sat(state->readback_wait_ticks, delta);
     work_readback_started started = {0};
     if (total < spacing || state->readback_tries >= max_tries) return;
     memcpy(started.job_id, state->readback_job_id, sizeof started.job_id);
@@ -237,13 +151,13 @@ void verify_readback_on_frame(const verify_state *state, const work_guest_screen
 
 static bool verify_rb_reply_valid(const verify_state *state, const work_verify_answered *event) {
     if (event->question_code != WORK_QID_READBACK_OUTCOME) return false;
-    return verify_hash_equal(event->frame_hash, state->pending_frame_hash);
+    return verify_rules_hash_equal(event->frame_hash, state->pending_frame_hash);
 }
 
 void verify_readback_answer(const verify_state *state, const work_verify_answered *event, ev_out *out) {
     verify_rb_end_spec spec = {WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_VERIFIER_UNAVAILABLE,
                                state->readback_tries};
-    uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
+    uint16_t max_tries = verify_rules_effective_max_tries(state->readback_max_tries);
     if (!verify_rb_reply_valid(state, event)) {
         verify_readback_emit_end(state, out, spec, state->readback_frame_hash);
         return;

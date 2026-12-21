@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "verify_rules",
+    srcs = [
+        "src/verify_rules_frame.c",
+        "src/verify_rules_readback.c",
+    ],
+    headers = ["verify_rules.h"],
+    exported_deps = [
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "verify_rules_preview_test",
+    srcs = ["tests/verify_rules_preview_test.c"],
+    deps = [":verify_rules"],
+)
+
+c_test(
+    name = "verify_rules_readback_test",
+    srcs = ["tests/verify_rules_readback_test.c"],
+    deps = [":verify_rules"],
+)
+
+c_fuzz(
+    name = "verify_rules_fuzz",
+    srcs = ["tests/verify_rules_fuzz.c"],
+    deps = [":verify_rules"],
+)
