@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "uistream",
+    srcs = [
+        "src/uistream_port.c",
+        "src/uistream_read.c",
+        "src/uistream_send.c",
+        "src/uistream_session.c",
+    ],
+    headers = [
+        "src/uistream_internal.h",
+        "uistream.h",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/mod/ui/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "uistream_init_test",
+    srcs = ["tests/uistream_init_test.c"],
+    deps = [
+        ":uistream",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "uistream_flow_test",
+    srcs = ["tests/uistream_flow_test.c"],
+    deps = [
+        ":uistream",
+        "//lib/sim/hostsim:hostsim_stream_kit",
+    ],
+)

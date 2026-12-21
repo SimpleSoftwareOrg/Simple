@@ -1,0 +1,16 @@
+#ifndef LIB_DRV_UISTREAM_SRC_UISTREAM_INTERNAL_H
+#define LIB_DRV_UISTREAM_SRC_UISTREAM_INTERNAL_H
+
+#include "lib/drv/uistream/uistream.h"
+
+void uistream_ask_screens(uistream *stream, uistream_ask *ask);
+drv_push_rc uistream_push(uistream *stream, uint16_t kind, uint32_t len);
+void uistream_read(uistream *stream, uint32_t slot);
+void uistream_fill(uistream *stream, uint32_t slot);
+void uistream_flush(uistream *stream, uint32_t slot);
+void uistream_check(uistream *stream, uint32_t slot);
+void uistream_close(uistream *stream, uint32_t slot, uint32_t reason);
+void uistream_notices(uistream *stream);
+void uistream_accept(uistream *stream);
+
+#endif
