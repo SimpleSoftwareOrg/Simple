@@ -174,10 +174,34 @@ static bool inbox_view_ren_mark_unknown(uint8_t tag, const uint8_t reply_id[MAIL
     return inbox_view_ren_fold(MAIL_REPLY_UNKNOWN, &unk, sizeof unk);
 }
 
+static bool inbox_view_ren_mark_window_closed(uint8_t tag, const uint8_t reply_id[MAIL_ID_BYTES],
+                                              const uint8_t thread_id[MAIL_ID_BYTES]) {
+    mail_reply_ready ready = {.ready_utc = 1769940006, .revision = 1, .text_bytes = 24, .approved_by = 1, .channel = 3};
+    mail_reply_failed failed = {.failed_utc = 1769940008, .reason = MAIL_REPLY_FAIL_WINDOW_CLOSED};
+    memcpy(ready.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(ready.thread_id, thread_id, MAIL_ID_BYTES);
+    memset(ready.recipient_mark_hash, (int)((uint32_t)tag ^ 0xA5U), MAIL_HASH_BYTES);
+    memset(ready.text_hash, (int)((uint32_t)tag ^ 0x5AU), MAIL_HASH_BYTES);
+    memcpy(failed.reply_id, reply_id, MAIL_ID_BYTES);
+    if (!inbox_view_ren_fold(MAIL_REPLY_READY, &ready, sizeof ready)) return false;
+    return inbox_view_ren_fold(MAIL_REPLY_FAILED_WINDOW_CLOSED, &failed, sizeof failed);
+}
+
 static bool inbox_view_ren_open_owner(void) {
     if (!inbox_view_bench_open(&inbox_view_ren_b)) return false;
     if (!inbox_view_bench_seed_owner(&inbox_view_ren_b, "owner-fake@example.invalid")) return false;
     return inbox_view_bench_add_person(&inbox_view_ren_b, 1, "Owner", "owner-fake@example.invalid");
+}
+
+static void t_inbox_view_window_closed_shows_in_waiting(ctest_t *test) {
+    uint8_t page_reply[MAIL_ID_BYTES];
+    uint8_t page_thread[MAIL_ID_BYTES];
+    call_reply fixed;
+    CHECK(test, inbox_view_ren_open_owner() && inbox_view_ren_seed_reply(3, 0x53U, page_reply, page_thread));
+    CHECK(test, inbox_view_ren_mark_window_closed(0x53U, page_reply, page_thread));
+    CHECK(test, inbox_view_ren_answer(MAIL_INBOX_ACTION_WAITING, MAIL_INBOX_OUTCOME_ALLOWED, 0, 0));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, " | status=window closed\n") != NULL);
 }
 
 static void t_inbox_view_unknown_shows_resolve_action(ctest_t *test) {
@@ -199,7 +223,7 @@ static void t_inbox_view_unsupported_approve_and_waiting(ctest_t *test) {
     uint8_t page_thread[MAIL_ID_BYTES];
     mail_inbox_answered ans = {.action = MAIL_INBOX_ACTION_REPLY_APPROVE, .outcome = MAIL_INBOX_OUTCOME_ALLOWED};
     call_reply fixed;
-    CHECK(test, inbox_view_ren_open_owner() && inbox_view_ren_seed_reply(3, 0x52U, page_reply, page_thread));
+    CHECK(test, inbox_view_ren_open_owner() && inbox_view_ren_seed_reply(5, 0x52U, page_reply, page_thread));
     CHECK(test, inbox_view_ren_answer(MAIL_INBOX_ACTION_WAITING, MAIL_INBOX_OUTCOME_ALLOWED, 0, 0));
     CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
     CHECK(test, strstr(inbox_view_ren_text, " | status=not supported\n") != NULL);
@@ -239,6 +263,7 @@ CTEST_SUITE("inbox_view_render",
             {"inbox_view_reply_reasons_all_17_pinned", t_inbox_view_reply_reasons_all_17_pinned},
             {"inbox_view_get_shows_ref_and_omits_removed_ref", t_inbox_view_get_shows_ref_and_omits_removed_ref},
             {"inbox_view_long_waiting_list_returns_blob_ref", t_inbox_view_long_waiting_list_returns_blob_ref},
+            {"inbox_view_window_closed_shows_in_waiting", t_inbox_view_window_closed_shows_in_waiting},
             {"inbox_view_unknown_shows_resolve_action", t_inbox_view_unknown_shows_resolve_action},
             {"inbox_view_unsupported_approve_and_waiting", t_inbox_view_unsupported_approve_and_waiting},
             {"inbox_view_get_and_waiting_show_person_link", t_inbox_view_get_and_waiting_show_person_link})

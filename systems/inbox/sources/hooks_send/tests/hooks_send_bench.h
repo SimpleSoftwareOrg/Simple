@@ -44,11 +44,15 @@ const hooks_send_book *hooks_send_bench_book(void);
 bool hooks_send_bench_refold(void);
 void hooks_send_bench_make_wanted(uint8_t tag, uint64_t send_seq, uint32_t text_bytes,
                                   sources_send_wanted *out_event);
+void hooks_send_bench_make_page_wanted(uint8_t tag, uint64_t send_seq, uint32_t text_bytes,
+                                       sources_send_wanted_page *out_event);
 bool hooks_send_bench_send_wanted(const sources_send_wanted *event);
 bool hooks_send_bench_send_wanted_long(const sources_send_wanted *event);
+bool hooks_send_bench_send_wanted_page(const sources_send_wanted_page *event);
 bool hooks_send_bench_send_cancel(const uint8_t reply_id[16], uint8_t reason);
 bool hooks_send_bench_tick(uint32_t at_s);
 bool hooks_send_bench_go_for(const hooks_send_item *item);
+bool hooks_send_bench_go_for_at(const hooks_send_item *item, int64_t when_us);
 bool hooks_send_bench_go_raw(const outcall_go *event);
 bool hooks_send_bench_answer(const hooks_send_answer_spec *spec, uint64_t go_seq);
 bool hooks_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq);

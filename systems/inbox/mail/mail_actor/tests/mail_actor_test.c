@@ -88,13 +88,13 @@ static void t_mail_actor_other_channel_answers_unsupported(ctest_t *test) {
     uint8_t reply_id[MAIL_ID_BYTES];
     mail_reply_unsupported notice;
     CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
-    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 3U, 2U, thread_id));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 5U, 2U, thread_id));
     CHECK(test, mail_actor_draft_approve(thread_id, MAIL_AUTHOR_PERSON, 2U, reply_id));
     CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED), 0);
     CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_REPLY_UNSUPPORTED), 1);
     CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_REPLY_UNSUPPORTED,
                                            &notice, sizeof notice));
-    CHECK_EQ_U64(test, notice.channel, 3);
+    CHECK_EQ_U64(test, notice.channel, 5);
     CHECK_EQ_U64(test, mail_replies_find(&mail_actor_test_bench.replies.book, reply_id)->state, 2);
     CHECK(test, mail_actor_flight_for_thread(&mail_actor_test_bench.actor.book, thread_id) == NULL);
     CHECK_EQ_STR(test, mail_actor_unsupported_text(), "Outbound replies are not supported on this channel.");

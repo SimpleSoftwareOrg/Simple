@@ -20,13 +20,18 @@ static uint32_t hooks_send_u32(size_t value) {
     return result;
 }
 
-static bool hooks_send_build_path(hooks_send_req_work *work, uint32_t *out_place) {
+static bool hooks_send_build_path(hooks_send_req_work *work, uint16_t operation, uint32_t *out_place) {
     memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->path, work->path_room, sizeof work->path_room)) return false;
     work->writer.out = &work->path;
-    cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/"));
-    *out_place = hooks_send_u32(core_buf_len(&work->path));
-    cred_put_literal(&work->writer, core_str_from_cstr("/comments"));
+    if (operation == SOURCES_OP_REPLY_MESSAGE) {
+        cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/me/messages"));
+        *out_place = 0U;
+    } else {
+        cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/"));
+        *out_place = hooks_send_u32(core_buf_len(&work->path));
+        cred_put_literal(&work->writer, core_str_from_cstr("/comments"));
+    }
     return !core_buf_overflow(&work->path) && work->writer.depth == 0U;
 }
 
@@ -41,13 +46,29 @@ static bool hooks_send_build_auth(hooks_send_req_work *work) {
     return !core_buf_overflow(&work->auth) && work->writer.depth == 0U;
 }
 
-static bool hooks_send_build_body(hooks_send_req_work *work, uint32_t *out_place) {
+static bool hooks_send_build_body_comment(hooks_send_req_work *work, uint32_t *out_place) {
     memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->body, work->body_room, sizeof work->body_room)) return false;
     work->writer.out = &work->body;
     cred_put_literal(&work->writer, core_str_from_cstr("message="));
     *out_place = hooks_send_u32(core_buf_len(&work->body));
     return !core_buf_overflow(&work->body) && work->writer.depth == 0U;
+}
+
+static bool hooks_send_build_body_message(hooks_send_req_work *work, uint32_t places[2]) {
+    memset(&work->writer, 0, sizeof work->writer);
+    if (!core_buf_init(&work->body, work->body_room, sizeof work->body_room)) return false;
+    work->writer.out = &work->body;
+    cred_put_literal(&work->writer, core_str_from_cstr("recipient=%7B%22id%22%3A%22"));
+    places[0] = hooks_send_u32(core_buf_len(&work->body));
+    cred_put_literal(&work->writer, core_str_from_cstr("%22%7D&messaging_type=RESPONSE&message="));
+    places[1] = hooks_send_u32(core_buf_len(&work->body));
+    return !core_buf_overflow(&work->body) && work->writer.depth == 0U;
+}
+
+static bool hooks_send_build_body(hooks_send_req_work *work, uint16_t operation, uint32_t places[2]) {
+    if (operation == SOURCES_OP_REPLY_MESSAGE) return hooks_send_build_body_message(work, places);
+    return hooks_send_build_body_comment(work, &places[0]);
 }
 
 static unsigned char *hooks_send_put_bytes(unsigned char *place, const void *bytes, size_t len) {
@@ -57,7 +78,11 @@ static unsigned char *hooks_send_put_bytes(unsigned char *place, const void *byt
 
 static void hooks_send_fill_blobs(const hooks_send_item *item, outcall_request_blobs *fixed) {
     fixed->blob_count = 2U;
-    fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_PATH_SEGMENT;
+    if (item->operation == SOURCES_OP_REPLY_MESSAGE) {
+        fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_URLENCODED;
+    } else {
+        fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_PATH_SEGMENT;
+    }
     fixed->blob_encoding[1] = OUTCALL_BLOB_ENC_URLENCODED;
     fixed->blob_bytes[0] = item->recipient_blob_bytes;
     fixed->blob_bytes[1] = item->text_bytes;
@@ -131,20 +156,33 @@ static void hooks_send_emit_built(hooks_send_req_work *work, const outcall_reque
 }
 
 static bool hooks_send_go_ready(const hooks_send_book *book, const ev_head *head,
-                                const outcall_go *event, const hooks_send_req_work *work) {
-    if (book == NULL || head == NULL || event == NULL || work == NULL) return false;
-    return event->service == SOURCES_SERVICE_PAGE_SEND && event->operation == SOURCES_OP_REPLY_COMMENT;
+                                const outcall_go *event) {
+    if (book == NULL || head == NULL || event == NULL) return false;
+    if (event->service != SOURCES_SERVICE_PAGE_SEND) return false;
+    return event->operation == SOURCES_OP_REPLY_COMMENT ||
+           event->operation == SOURCES_OP_REPLY_MESSAGE;
 }
 
-static bool hooks_send_build_parts(hooks_send_req_work *work, outcall_request_blobs *fixed) {
+static bool hooks_send_build_parts(hooks_send_req_work *work, uint16_t operation,
+                                   outcall_request_blobs *fixed) {
     uint32_t path_place = 0U;
-    uint32_t body_place = 0U;
-    if (!hooks_send_build_path(work, &path_place)) return false;
+    uint32_t body_places[2] = {0U, 0U};
+    if (!hooks_send_build_path(work, operation, &path_place)) return false;
     if (!hooks_send_build_auth(work)) return false;
-    if (!hooks_send_build_body(work, &body_place)) return false;
-    fixed->blob_place[0] = path_place;
-    fixed->blob_place[1] = body_place;
+    if (!hooks_send_build_body(work, operation, body_places)) return false;
+    if (operation == SOURCES_OP_REPLY_MESSAGE) {
+        fixed->blob_place[0] = body_places[0];
+        fixed->blob_place[1] = body_places[1];
+    } else {
+        fixed->blob_place[0] = path_place;
+        fixed->blob_place[1] = body_places[0];
+    }
     return true;
+}
+
+static bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head) {
+    if (item->window_closes_utc <= 0) return false;
+    return hooks_send_time_seconds(head->time_us) >= item->window_closes_utc;
 }
 
 void hooks_send_on_outcall_go(const ev_view *view, const ev_head *head,
@@ -154,9 +192,11 @@ void hooks_send_on_outcall_go(const ev_view *view, const ev_head *head,
     hooks_send_req_work *work = ev_scratch(out, &room_bytes);
     const hooks_send_item *item;
     outcall_request_blobs fixed = {0};
-    if (room_bytes < sizeof *work || !hooks_send_go_ready(book, head, event, work)) return;
+    if (room_bytes < sizeof *work || !hooks_send_go_ready(book, head, event)) return;
     item = hooks_send_match_go(book, event);
-    if (item == NULL || !hooks_send_build_parts(work, &fixed)) {
+    if (item == NULL || item->operation != event->operation ||
+        hooks_send_window_closed(item, head) ||
+        !hooks_send_build_parts(work, item->operation, &fixed)) {
         hooks_send_refuse_go(out, head->seq);
         return;
     }

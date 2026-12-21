@@ -216,12 +216,12 @@ static void t_actor_restart_in_flight_ends_unknown_without_resend(ctest_t *test)
 }
 
 static void t_actor_other_channel_not_supported_stays_approved(ctest_t *test) {
-    actor_seed_spec spec = {.channel = 3, .tag = 0x19U, .store_blob = false, .chat_text = NULL};
+    actor_seed_spec spec = {.channel = 5, .tag = 0x19U, .store_blob = false, .chat_text = NULL};
     uint8_t thread_id[16];
     uint8_t reply_id[16];
     CHECK(test, actor_bench_open_fresh());
     CHECK(test, actor_bench_seed_thread(&spec, thread_id));
-    CHECK(test, actor_test_draft_text(thread_id, 0x2aU, "Page message", reply_id));
+    CHECK(test, actor_test_draft_text(thread_id, 0x2aU, "Instagram message", reply_id));
     CHECK_EQ_U64(test, actor_bench_twin()->send_calls, 0);
     CHECK_EQ_U64(test, mail_replies_find(actor_bench_replies_state(), reply_id)->state, 2);
     CHECK(test, mail_replies_in_flight(actor_bench_replies_state(), thread_id) == NULL);

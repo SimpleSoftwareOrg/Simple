@@ -191,4 +191,14 @@ range field recipient_blob_bytes 1 128
 range field approved_by 1 4294967295
 range field channel 1 16
 range field disclosure 0 1
-head 57 98e86f92d1acb77ff7cd35fb02d4f01768045cd8a07af8e228f7f4eb23754980
+57 mail.reply_failed_window_closed c4a616ccb8a7375edc423a3bf23d3a872925004af6d0fdc510187c99d5cd0550
+range field reason 6 6
+58 mail.send_wanted_page 92ffd53d3c8dfa279c4c4c7c2790a273cfabd7193523f3f354fcc3af1726b75e
+range field window_closes_utc 0 9223372036854775807
+range field revision 1 4294967295
+range field text_bytes 1 1048576
+range field recipient_blob_bytes 1 128
+range field approved_by 1 4294967295
+range field channel 1 16
+range field disclosure 0 1
+head 59 d8fbc4248fce7ae9aafbfd18608679e32f8af084eedcb8ad35a2101f01f59b30

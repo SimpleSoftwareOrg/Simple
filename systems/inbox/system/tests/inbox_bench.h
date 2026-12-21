@@ -98,7 +98,7 @@ typedef struct inbox_bench_forward {
     uint16_t kind;
     uint16_t len;
     uint8_t reserved[4];
-    uint8_t bytes[MAIL_SEND_WANTED_BYTES];
+    uint8_t bytes[MAIL_SEND_WANTED_PAGE_BYTES];
 } inbox_bench_forward;
 
 typedef struct inbox_bench {

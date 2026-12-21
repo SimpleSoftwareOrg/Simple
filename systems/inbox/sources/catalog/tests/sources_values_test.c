@@ -241,6 +241,23 @@ static void t_message_window_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&sources_message_window_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_send_wanted_page_bounds(ctest_t *test) {
+    sources_send_wanted_page page = {.send_seq = 1, .window_closes_utc = 0, .revision = 1,
+                                     .text_bytes = 10, .recipient_blob_bytes = 10, .approved_by = 1,
+                                     .channel = 3};
+    unsigned char buffer[SOURCES_SEND_WANTED_PAGE_BYTES];
+    memset(&page.reply_id, 1, 16);
+    memset(&page.thread_id, 2, 16);
+    memset(page.recipient_blob_hash, 3, SOURCES_HASH_BYTES);
+    memset(page.text_hash, 4, SOURCES_HASH_BYTES);
+    memset(page.recipient_mark_hash, 5, SOURCES_HASH_BYTES);
+    memcpy(buffer, &page, sizeof page);
+    CHECK_EQ_I64(test, evcat_values(&sources_send_wanted_page_entry, buffer, sizeof page), EVCAT_VALID);
+    page.window_closes_utc = -1;
+    memcpy(buffer, &page, sizeof page);
+    CHECK_EQ_I64(test, evcat_values(&sources_send_wanted_page_entry, buffer, sizeof page), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("sources_values",
             {"poll_started_and_ended_bounds", t_poll_started_and_ended_bounds},
             {"settings_and_stopped_bounds", t_settings_and_stopped_bounds},
@@ -253,4 +270,5 @@ CTEST_SUITE("sources_values",
             {"hook_seen_and_ended_bounds", t_hook_seen_and_ended_bounds},
             {"submit_settings_and_seen_bounds", t_submit_settings_and_seen_bounds},
             {"submit_refused_and_answered_bounds", t_submit_refused_and_answered_bounds},
-            {"message_window_bounds", t_message_window_bounds})
+            {"message_window_bounds", t_message_window_bounds},
+            {"send_wanted_page_bounds", t_send_wanted_page_bounds})

@@ -63,6 +63,7 @@ typedef struct hooks_send_item {
     uint64_t send_seq;
     uint64_t go_seq;
     uint64_t go_starts;
+    int64_t window_closes_utc;
     uint8_t reply_id[16];
     uint8_t recipient_blob_hash[SOURCES_HASH_BYTES];
     uint8_t text_hash[SOURCES_HASH_BYTES];
@@ -70,11 +71,12 @@ typedef struct hooks_send_item {
     uint32_t recipient_blob_bytes;
     uint32_t call;
     uint32_t left_s;
+    uint16_t operation;
     uint8_t attempts;
     uint8_t state;
     uint8_t cancel_reason;
     uint8_t has_go;
-    uint8_t reserved[4];
+    uint8_t reserved[2];
 } hooks_send_item;
 
 typedef struct hooks_send_book {
@@ -98,9 +100,9 @@ typedef struct hooks_send_state {
 _Static_assert(sizeof(hooks_send_arg) == OUTCALL_ARG_BYTES, "hooks_send_arg is 56 bytes");
 _Static_assert(sizeof(hooks_send_done_arg) == OUTCALL_DONE_ARG_BYTES,
                "hooks_send_done_arg is 48 bytes");
-_Static_assert(sizeof(hooks_send_item) == 128, "hooks_send_item is 128 bytes");
-_Static_assert(sizeof(hooks_send_book) == 2088, "hooks_send_book is 2088 bytes");
-_Static_assert(sizeof(hooks_send_state) == 2088, "hooks_send_state is 2088 bytes");
+_Static_assert(sizeof(hooks_send_item) == 136, "hooks_send_item is 136 bytes");
+_Static_assert(sizeof(hooks_send_book) == 2216, "hooks_send_book is 2216 bytes");
+_Static_assert(sizeof(hooks_send_state) == 2216, "hooks_send_state is 2216 bytes");
 
 extern const ev_module hooks_send_module;
 

@@ -146,6 +146,7 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_REVIEWS_TARGET, &sources_reviews_target_entry},
     {MAIL_RECIPIENT_BLOB_LONG, &mail_recipient_blob_long_entry},
     {SOURCES_SEND_WANTED_LONG, &sources_send_wanted_long_entry},
+    {SOURCES_SEND_WANTED_PAGE, &sources_send_wanted_page_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -171,6 +172,7 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {SOURCES_OUTCALL_REQUEST_BLOBS, &outcall_request_blobs_entry},
     {SOURCES_RECIPIENT_BLOB_LONG, &sources_recipient_blob_long_entry},
     {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
+    {MAIL_SEND_WANTED_PAGE, &mail_send_wanted_page_entry},
 };
 
 const ev_system inbox_system = {

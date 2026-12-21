@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 57 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 59 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -68,6 +68,8 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 54 | 4150 | `mail.reply_failed_too_long` | 32 | Fact: `reply_id`, `failed_utc`, `reason` (`5` too long) |
 | 55 | 4151 | `mail.recipient_blob_long` | 104 | Request: matches `sources.recipient_blob_long`; `blob_bytes` `1..128` |
 | 56 | 4152 | `mail.send_wanted_long` | 160 | Outlet: matches `sources.send_wanted_long`; `recipient_blob_bytes` `1..128` |
+| 57 | 4153 | `mail.reply_failed_window_closed` | 32 | Fact: `reply_id`, `failed_utc`, `reason` (`6` window closed) |
+| 58 | 4154 | `mail.send_wanted_page` | 168 | Outlet: matches `sources.send_wanted_page`; adds `window_closes_utc` |
 
 ## Limits and codes
 
@@ -77,7 +79,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 - Reply author kinds: `1` person, `2` model.
 - Reply states: `0` empty, `1` drafted, `2` approved, `3` ready, `4` sent, `5` failed, `6` unknown, `7` withdrawn.
 - Unknown resolutions: `1` sent, `2` not sent.
-- Reply fail reasons: `1` refused, `2` unreachable, `3` bad config, `4` not sent, `5` too long.
+- Reply fail reasons: `1` refused, `2` unreachable, `3` bad config, `4` not sent, `5` too long, `6` window closed.
 - Reply unknown reasons: `1` restart, `2` lost, `3` timeout, `4` bad answer, `5` lease expired.
 - Removal reasons: `1` open retention, `2` closed retention.
 - Reject reasons: `1` `FULL`, `2` `BAD_CHANNEL`, `3` `BAD_HASH`, `4` `BAD_RETENTION`, `5` `BAD_TRANSITION`, `6` `NOT_FOUND`, `7` `BAD_INPUT`.

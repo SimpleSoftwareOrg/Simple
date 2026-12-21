@@ -35,7 +35,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/inbox_bench.c", "tests/inbox_bench_people.c", "tests/inbox_bench_submit.c"],
+    srcs = ["tests/inbox_bench.c", "tests/inbox_bench_read.c", "tests/inbox_bench_people.c",
+            "tests/inbox_bench_submit.c"],
     headers = ["tests/inbox_bench.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
@@ -236,5 +237,11 @@ c_test(
 c_test(
     name = "inbox_hooks_actor_test",
     srcs = ["tests/inbox_hooks_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_dm_actor_test",
+    srcs = ["tests/inbox_dm_actor_test.c"],
     deps = [":actor_bench"],
 )

@@ -12,7 +12,7 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 57-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 19 tool rows, tests |
+| `mail` | 1 | `mail/catalog` | 59-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 19 tool rows, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
 | `mail` | 1 | `mail/mail_actor` | Pure outbound gatekeeper: re-checks approved replies, emits `send_wanted`/`send_cancel`/`reply_unsupported`, fuzz target |
@@ -21,13 +21,13 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 | `mail` | 1 | `mail/inbox_setup` | Pure owner-only MCP tool handler (`inbox_settings`, grants, windows, retention, `erase_thread`), audit, fuzz |
 | `mail` | 1 | `mail/mail_link` | Pure owner-only explicit thread-to-person link/unlink (`inbox_link_thread_person`, `inbox_unlink_thread_person`), audit, fuzz |
 | `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 19 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
-| `sources` | 2 | `sources/catalog` | 48-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, 6 tool rows, tests |
+| `sources` | 2 | `sources/catalog` | 49-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, 6 tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/telegram_send` | Pure Telegram Bot API reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/reviews_send` | Pure review reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
-| `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, recipient blob for page comments, fuzz target |
-| `sources` | 2 | `sources/hooks_send` | Pure Page comment reply sender using `outcall.request_blobs`, answer parser, fuzz target |
+| `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, recipient blobs for page comments and page messages, fuzz target |
+| `sources` | 2 | `sources/hooks_send` | Pure Page comment and Page message reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/submit_ask` | Pure MCP tool handler (`inbox_submit`, `inbox_known`) accepting 64-hex digests only, dedup ring, rate limit, fuzz target |
 | `sources` | 2 | `sources/sources_setup` | Pure owner-only MCP tool handler (`inbox_source_settings`, `inbox_source_set`, caller add/remove), audit, fuzz |
 | `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
@@ -39,10 +39,11 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 No `ev_route` crosses into or out of another system yet; no application links `systems/inbox`.
 Inside `inbox`, `evwire` and `evreach` forbid self-routes and cross-subsystem handler binds that emit non-wake events,
-so the host loop forwards eight pairs in FIFO order: `sources.message_ready` -> `mail.receive_message` (136 B),
+so the host loop forwards nine pairs in FIFO order: `sources.message_ready` -> `mail.receive_message` (136 B),
 `sources.message_window` -> `mail.receive_window` (48 B), `sources.recipient_blob` -> `mail.recipient_blob` (104 B),
 `sources.recipient_blob_long` -> `mail.recipient_blob_long` (104 B), `mail.send_wanted` -> `sources.send_wanted` (160 B),
-`mail.send_wanted_long` -> `sources.send_wanted_long` (160 B), `mail.send_cancel` -> `sources.send_cancel` (24 B), and
+`mail.send_wanted_long` -> `sources.send_wanted_long` (160 B), `mail.send_wanted_page` ->
+`sources.send_wanted_page` (168 B), `mail.send_cancel` -> `sources.send_cancel` (24 B), and
 `sources.send_ended` -> `mail.send_ended` (64 B).
 
 | From | Entry | To | Kind / Role |
@@ -71,14 +72,14 @@ so the host loop forwards eight pairs in FIFO order: `sources.message_ready` -> 
 
 ## What is external
 
-- All 57 `inbox.mail` entries and all 48 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (37): the 22 `mail` inputs (including `mail.access_set`, `mail.thread_erased`, `mail.recipient_blob`,
+- All 59 `inbox.mail` entries and all 49 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (38): the 23 `mail` inputs (including `mail.access_set`, `mail.thread_erased`, `mail.recipient_blob`,
   `mail.recipient_blob_long`, and `mail.send_ended`), and the 15 `sources` inputs (`clock.tick`, `outcall.answered`,
   `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `reviews_target`,
-  `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_wanted_long`, `send_cancel`,
+  `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`,
   `outcall.answered_blobs`).
-- Declared outlets (22): `mail.reply_ready`, `mail.io_blob_part`, `mail.io_blob_close`, `mail.clock_wake`,
-  `mail.send_wanted`, `mail.send_wanted_long`, `mail.send_cancel`, `mail.send_refused`, `mail.reply_unsupported`,
+- Declared outlets (23): `mail.reply_ready`, `mail.io_blob_part`, `mail.io_blob_close`, `mail.clock_wake`,
+  `mail.send_wanted`, `mail.send_wanted_long`, `mail.send_wanted_page`, `mail.send_cancel`, `mail.send_refused`, `mail.reply_unsupported`,
   `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`,
   `review_seen`, `sources.submit_answered`, `sources.recipient_blob`, `sources.recipient_blob_long`,
   `sources.send_ended`, and `outcall.request_blobs`.
@@ -115,16 +116,16 @@ An application that links `systems/inbox` must provide:
   into `inbox.foreign` entries 2..6.
 - Routes from `front` (`mcp.call_request_8`, `mcp.endpoints_verdict`) into `inbox.foreign` entries 0..1, and routes
   back for `mail.call_reply`, `mail.declare_row`, `sources.call_reply`, and `sources.declare_row`.
-- Host forwarding of all eight cross-subsystem pairs in FIFO order (messages, windows, recipient blob refs, long
-  recipient refs, send requests, long send requests, send cancels, and send outcomes).
+- Host forwarding of all nine cross-subsystem pairs in FIFO order (messages, windows, recipient blob refs, long
+  recipient refs, send requests, long send requests, Page message send requests, send cancels, and send outcomes).
 - An HTTPS driver row binding both `outcall.request`/`outcall.answered` and
   `outcall.request_blobs`/`outcall.answered_blobs` with `lib/drv/blobs`, secret `TELEGRAM_BOT_TOKEN` bound to
   `api.telegram.org`, secret `FACEBOOK_PAGE_TOKEN` bound to `graph.facebook.com`, and the review credentials
   (`GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`, `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`) bound to
   `mybusiness.googleapis.com`/`oauth2.googleapis.com` with a `GMB_TAKEN_HOSTS` passage from `oauth2.googleapis.com`
   to `mybusiness.googleapis.com`.
-- An ingest edge that stores each canonical decimal `chat_id` blob, each decoded review id blob, and each decoded Page
-  comment id blob in `lib/drv/blobs` under the hash emitted in `sources.recipient_blob` or
+- An ingest edge that stores each canonical decimal `chat_id` blob, each decoded review id blob, each decoded Page
+  comment id blob, and each decoded Page message sender id blob in `lib/drv/blobs` under the hash emitted in `sources.recipient_blob` or
   `sources.recipient_blob_long` (and note `blobs_put` emits `io.blob_stored.system = system + 1`, so `outcall.blobs`
   requires matching system numbering when the application wires `ev_application`).
 - A blob upload path for callers to upload reply text blobs before calling `inbox_reply_draft` /
@@ -136,5 +137,5 @@ An application that links `systems/inbox` must provide:
 ## Not yet built
 
 Linking into the club application, a dedicated ingest caller class in `lib/mod/mcpserve`, sending replies on channels
-other than Telegram, reviews, and Page comments, Page messages and Instagram sending, drafting text with a model,
+other than Telegram, reviews, Page comments, and Page messages, Instagram sending, drafting text with a model,
 other sources, and the per-text removable blob driver.

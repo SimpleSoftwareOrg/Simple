@@ -146,6 +146,23 @@ static bool dm_text_hash(const hooks_in_dm_fields *item, uint8_t text_hash[SOURC
     return hooks_in_text_hash(NULL, 0, text_hash);
 }
 
+static bool stage_dm_recipient(hooks_in_parse_work *work, uint16_t slot,
+                               const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
+    uint8_t sender_room[HOOKS_IN_ID_MAX_BYTES];
+    sources_recipient_blob *recipient = &work->recipient[slot];
+    if (work->product != SOURCES_HOOK_PRODUCT_PAGE) return true;
+    if (!hooks_in_segment_ok(work->dm_item.sender_id, work->dm_item.sender_len)) return true;
+    memset(recipient, 0, sizeof *recipient);
+    memcpy(recipient->thread_key_hash, work->ready[slot].thread_key_hash, SOURCES_HASH_BYTES);
+    memcpy(recipient->recipient_mark_hash, sender_hash, SOURCES_HASH_BYTES);
+    memcpy(sender_room, work->dm_item.sender_id, work->dm_item.sender_len);
+    if (!hooks_in_text_hash(sender_room, work->dm_item.sender_len, recipient->blob_hash)) return false;
+    recipient->blob_bytes = work->dm_item.sender_len;
+    recipient->channel = hooks_in_channel_for(work->product, false);
+    work->has_recipient[slot] = 1U;
+    return true;
+}
+
 static bool stage_dm_accepted(const hooks_in_book *book, hooks_in_parse_work *work,
                               const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
     uint16_t slot = work->ended.accepted;
@@ -159,6 +176,7 @@ static bool stage_dm_accepted(const hooks_in_book *book, hooks_in_parse_work *wo
     fill_dm_ready(&work->ready[slot], work->tmp_ext_hash, sender_hash, work->tmp_text_hash);
     work->ready[slot].text_bytes = work->dm_item.has_text != 0 ? work->dm_item.text_len : 0U;
     work->ready[slot].channel = hooks_in_channel_for(work->product, false);
+    if (!stage_dm_recipient(work, slot, sender_hash)) return false;
     fill_dm_span(work, slot, work->tmp_ext_hash, work->tmp_text_hash);
     fill_dm_seen(work, slot, work->tmp_ext_hash, sender_hash);
     if (work->dm_item.has_text == 0) work->ended.no_text = hooks_in_sat_inc16(work->ended.no_text);

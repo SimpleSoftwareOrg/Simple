@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 57);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 59);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -263,16 +263,24 @@ static void t_mail_link_entries_pinned(ctest_t *test) {
 
 static void t_mail_long_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_REPLY_FAIL_TOO_LONG, 5);
+    CHECK_EQ_U64(test, MAIL_REPLY_FAIL_WINDOW_CLOSED, 6);
     CHECK_EQ_U64(test, MAIL_RECIPIENT_BLOB_LONG_MAX_BYTES, 128);
     CHECK_EQ_U64(test, MAIL_REPLY_FAILED_TOO_LONG, 4150);
     CHECK_EQ_U64(test, MAIL_RECIPIENT_BLOB_LONG, 4151);
     CHECK_EQ_U64(test, MAIL_SEND_WANTED_LONG, 4152);
+    CHECK_EQ_U64(test, MAIL_REPLY_FAILED_WINDOW_CLOSED, 4153);
+    CHECK_EQ_U64(test, MAIL_SEND_WANTED_PAGE, 4154);
     CHECK_EQ_STR(test, mail_catalog.entries[54]->name, "mail.reply_failed_too_long");
     CHECK_EQ_STR(test, mail_catalog.entries[55]->name, "mail.recipient_blob_long");
     CHECK_EQ_STR(test, mail_catalog.entries[56]->name, "mail.send_wanted_long");
+    CHECK_EQ_STR(test, mail_catalog.entries[57]->name, "mail.reply_failed_window_closed");
+    CHECK_EQ_STR(test, mail_catalog.entries[58]->name, "mail.send_wanted_page");
     CHECK_EQ_I64(test, mail_catalog.entries[54]->tail, EV_TAIL_NONE);
     CHECK_EQ_I64(test, mail_catalog.entries[55]->tail, EV_TAIL_NONE);
     CHECK_EQ_I64(test, mail_catalog.entries[56]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, mail_catalog.entries[57]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, mail_catalog.entries[58]->tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, sizeof(mail_send_wanted_page), 168);
 }
 
 CTEST_SUITE("mail_catalog",

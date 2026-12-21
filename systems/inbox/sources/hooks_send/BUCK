@@ -42,6 +42,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "hooks_send_page_test",
+    srcs = ["tests/hooks_send_page_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "hooks_send_parse_fuzz",
     srcs = ["tests/hooks_send_parse_fuzz.c"],

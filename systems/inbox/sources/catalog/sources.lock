@@ -221,4 +221,12 @@ range field recipient_blob_bytes 1 128
 range field approved_by 1 4294967295
 range field channel 1 16
 range field disclosure 0 1
-head 48 b717f3249441a029ce8865507faf47cc36696d42e41b3b0225755b0dd4f102fc
+48 sources.send_wanted_page 74a71019baa0dc349226c5bff1a8e80ac9295e55e24624b00d236a279785cf60
+range field window_closes_utc 0 9223372036854775807
+range field revision 1 4294967295
+range field text_bytes 1 1048576
+range field recipient_blob_bytes 1 128
+range field approved_by 1 4294967295
+range field channel 1 16
+range field disclosure 0 1
+head 49 671ed770202dfc6df3bd59cdb5a421a6c730cef726b952857a69ef2b9eb6bae0

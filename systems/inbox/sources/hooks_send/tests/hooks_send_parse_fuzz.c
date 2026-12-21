@@ -47,19 +47,39 @@ static void hooks_send_fuzz_fill_spec(const uint8_t *data, size_t size, hooks_se
     hooks_send_fuzz_fill_body(body, body_len, spec);
 }
 
+static const hooks_send_item *hooks_send_fuzz_arm(bool use_page) {
+    sources_send_wanted wanted = {0};
+    sources_send_wanted_page page_wanted = {0};
+    const hooks_send_item *item;
+    if (use_page) {
+        hooks_send_bench_make_page_wanted(0x15U, 1U, 16U, &page_wanted);
+        hooks_send_fuzz_require(hooks_send_bench_send_wanted_page(&page_wanted));
+        item = hooks_send_find_reply(hooks_send_bench_book(), page_wanted.reply_id);
+    } else {
+        hooks_send_bench_make_wanted(0x15U, 1U, 16U, &wanted);
+        hooks_send_fuzz_require(hooks_send_bench_send_wanted_long(&wanted));
+        item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
+    }
+    hooks_send_fuzz_require(item != NULL && hooks_send_bench_go_for(item));
+    item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
+    hooks_send_fuzz_require(item != NULL);
+    return item;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    sources_send_wanted wanted;
+    bool use_page = size > 0U && (data[0] & 1U) != 0U;
+    bool valid_page = use_page && size > 1U && (data[1] & 2U) != 0U;
     const hooks_send_item *item;
     hooks_send_answer_spec spec;
     hooks_send_fuzz_require(hooks_send_bench_open());
-    hooks_send_bench_make_wanted(0x15U, 1U, 16U, &wanted);
-    hooks_send_fuzz_require(hooks_send_bench_send_wanted_long(&wanted));
-    item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
-    hooks_send_fuzz_require(item != NULL && hooks_send_bench_go_for(item));
-    item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
-    hooks_send_fuzz_require(item != NULL);
-    hooks_send_fuzz_fill_spec(data, size, &spec);
-    hooks_send_fuzz_require(hooks_send_bench_answer(&spec, item->go_seq));
+    item = hooks_send_fuzz_arm(use_page);
+    if (valid_page) {
+        hooks_send_fuzz_require(hooks_send_bench_answer_inline(
+            200U, "{\"recipient_id\":\"r_fuzz_1\",\"message_id\":\"m_fuzz_7001\"}", 0U, item->go_seq));
+    } else {
+        hooks_send_fuzz_fill_spec(data, size, &spec);
+        hooks_send_fuzz_require(hooks_send_bench_answer(&spec, item->go_seq));
+    }
     (void)hooks_send_busy(hooks_send_bench_book());
     (void)hooks_send_pending_count(hooks_send_bench_book());
     memcpy(&hooks_send_fuzz_snapshot, hooks_send_bench_book(), sizeof hooks_send_fuzz_snapshot);

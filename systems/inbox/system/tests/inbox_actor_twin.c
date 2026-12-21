@@ -63,7 +63,9 @@ static https_outcome actor_twin_exchange_reviews(const https_exchange *exchange,
 static https_outcome actor_twin_exchange_page(const https_exchange *exchange, https_reply *reply) {
     uint32_t idx;
     actor_twin_script fallback = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1,
-                                  .body = "{\"id\":\"page_reply_7001\"}"};
+                                  .body = "{\"id\":\"page_reply_7001\","
+                                          "\"recipient_id\":\"r_fake_7001\","
+                                          "\"message_id\":\"m_page_reply_7001\"}"};
     actor_twin_record_reply(exchange->wire);
     idx = actor_twin.reply_calls;
     actor_twin.reply_calls += 1U;

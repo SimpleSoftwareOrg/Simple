@@ -309,7 +309,7 @@ void replies_book_on_reply_failed(void *state, const ev_head *head, const mail_r
     if (slot == MAIL_REPLY_NO_SLOT) return;
     mail_reply_slot *item = &book->replies[slot];
     if (item->state != MAIL_REPLY_STATE_READY) return;
-    if (event->reason < MAIL_REPLY_FAIL_REFUSED || event->reason > MAIL_REPLY_FAIL_TOO_LONG) return;
+    if (event->reason < MAIL_REPLY_FAIL_REFUSED || event->reason > MAIL_REPLY_FAIL_WINDOW_CLOSED) return;
     if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
     item->fail_reason = event->reason;
     item->changed_utc = event->failed_utc;

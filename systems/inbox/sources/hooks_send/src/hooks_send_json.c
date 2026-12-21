@@ -9,7 +9,8 @@ enum {
     HOOKS_SEND_KEY_NONE = 0,
     HOOKS_SEND_KEY_ID = 1,
     HOOKS_SEND_KEY_ERROR = 2,
-    HOOKS_SEND_KEY_CODE = 3
+    HOOKS_SEND_KEY_CODE = 3,
+    HOOKS_SEND_KEY_MESSAGE_ID = 4
 };
 
 typedef struct hooks_send_scan {
@@ -43,6 +44,7 @@ static bool hooks_send_parse_u32(core_str_t text, uint32_t *value) {
 static uint8_t hooks_send_key_of(uint8_t context, core_str_t key) {
     if (context == HOOKS_SEND_CTX_ROOT) {
         if (hooks_send_key_eq(key, "id")) return HOOKS_SEND_KEY_ID;
+        if (hooks_send_key_eq(key, "message_id")) return HOOKS_SEND_KEY_MESSAGE_ID;
         if (hooks_send_key_eq(key, "error")) return HOOKS_SEND_KEY_ERROR;
         return HOOKS_SEND_KEY_NONE;
     }
@@ -72,6 +74,22 @@ static void hooks_send_store_id(hooks_send_json_doc *doc, const jpull_tok_t *tok
     memcpy(doc->reply_id_text, tok->text.ptr, text_len);
 }
 
+static void hooks_send_store_message_id(hooks_send_json_doc *doc, const jpull_tok_t *tok) {
+    uint32_t text_len = 0U;
+    if (tok->kind != JP_STRING || tok->overlong || doc->message_id_state != 0U || tok->text.ptr == NULL) {
+        doc->malformed = 1U;
+        return;
+    }
+    if (!hooks_send_size_to_u32(tok->text.len, HOOKS_SEND_ID_MAX_BYTES, &text_len) ||
+        !hooks_send_segment_ok(tok->text.ptr, text_len)) {
+        doc->malformed = 1U;
+        return;
+    }
+    doc->message_id_state = 1U;
+    doc->message_id_len = text_len;
+    memcpy(doc->message_id_text, tok->text.ptr, text_len);
+}
+
 static void hooks_send_store_code(hooks_send_json_doc *doc, const jpull_tok_t *tok) {
     uint32_t value = 0U;
     if (tok->kind != JP_NUMBER || tok->overlong || doc->has_error_code != 0U ||
@@ -91,6 +109,7 @@ static void hooks_send_scalar(hooks_send_scan *scan, const jpull_tok_t *tok) {
         return;
     }
     if (key == HOOKS_SEND_KEY_ID) hooks_send_store_id(scan->doc, tok);
+    else if (key == HOOKS_SEND_KEY_MESSAGE_ID) hooks_send_store_message_id(scan->doc, tok);
     else if (key == HOOKS_SEND_KEY_CODE) hooks_send_store_code(scan->doc, tok);
     else if (key == HOOKS_SEND_KEY_ERROR) scan->doc->malformed = 1U;
 }
@@ -106,7 +125,8 @@ static uint8_t hooks_send_obj_ctx(hooks_send_scan *scan, uint8_t key) {
         scan->doc->has_error = 1U;
         return HOOKS_SEND_CTX_ERROR;
     }
-    if (key == HOOKS_SEND_KEY_ID || key == HOOKS_SEND_KEY_CODE) scan->doc->malformed = 1U;
+    if (key == HOOKS_SEND_KEY_ID || key == HOOKS_SEND_KEY_MESSAGE_ID ||
+        key == HOOKS_SEND_KEY_CODE) scan->doc->malformed = 1U;
     return HOOKS_SEND_CTX_SKIP;
 }
 
@@ -130,7 +150,8 @@ static void hooks_send_begin_arr(hooks_send_scan *scan) {
         scan->doc->malformed = 1U;
         return;
     }
-    if (key == HOOKS_SEND_KEY_ID || key == HOOKS_SEND_KEY_ERROR || key == HOOKS_SEND_KEY_CODE) {
+    if (key == HOOKS_SEND_KEY_ID || key == HOOKS_SEND_KEY_MESSAGE_ID ||
+        key == HOOKS_SEND_KEY_ERROR || key == HOOKS_SEND_KEY_CODE) {
         scan->doc->malformed = 1U;
         return;
     }

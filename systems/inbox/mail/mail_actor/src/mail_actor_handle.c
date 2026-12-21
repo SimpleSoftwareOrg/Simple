@@ -64,7 +64,8 @@ static uint8_t mail_actor_check_approval(const mail_reply_slot *slot, const mail
 }
 
 static uint32_t mail_actor_recipient_max(uint8_t channel) {
-    if (channel == MAIL_ACTOR_CHANNEL_REVIEWS || channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
+    if (channel == MAIL_ACTOR_CHANNEL_REVIEWS || channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT ||
+        channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) {
         return MAIL_ACTOR_REVIEW_NAME_MAX;
     }
     return MAIL_ACTOR_TELEGRAM_CHAT_MAX;
@@ -127,15 +128,59 @@ static void mail_actor_fill_wanted(mail_send_wanted *wanted, const mail_actor_ct
     wanted->disclosure = ready->disclosure;
 }
 
+static bool mail_actor_window_closes(const mail_actor_ctx *ctx, const uint8_t thread_id[MAIL_ID_BYTES],
+                                     int64_t *out_closes) {
+    const mail_reply_thread_slot *thread = mail_replies_find_thread(ctx->replies, thread_id);
+    if (!mail_replies_window_closes_utc(ctx->replies, thread, out_closes)) {
+        *out_closes = 0;
+        return false;
+    }
+    return true;
+}
+
+static bool mail_actor_window_closed_at(const mail_actor_ctx *ctx, const uint8_t thread_id[MAIL_ID_BYTES],
+                                        int64_t now_utc) {
+    int64_t closes = 0;
+    if (!mail_actor_window_closes(ctx, thread_id, &closes)) return false;
+    return closes > 0 && now_utc >= closes;
+}
+
+static void mail_actor_fill_wanted_page(mail_send_wanted_page *page, const mail_send_wanted *wanted,
+                                        int64_t closes) {
+    memset(page, 0, sizeof *page);
+    memcpy(page, wanted, offsetof(mail_send_wanted_page, window_closes_utc));
+    page->window_closes_utc = closes;
+    memcpy(&page->revision, &wanted->revision,
+           sizeof(mail_send_wanted) - offsetof(mail_send_wanted, revision));
+}
+
 static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_ready *ready,
                                    const mail_actor_recipient *rec) {
     mail_send_wanted wanted;
     mail_actor_fill_wanted(&wanted, ctx, ready, rec);
     if (ready->channel == MAIL_ACTOR_CHANNEL_REVIEWS || ready->channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
         (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
-    } else {
-        (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+        return;
     }
+    if (ready->channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) {
+        mail_send_wanted_page page;
+        int64_t closes = 0;
+        (void)mail_actor_window_closes(ctx, ready->thread_id, &closes);
+        mail_actor_fill_wanted_page(&page, &wanted, closes);
+        (void)mail_actor_emit_send_wanted_page(ctx->out, &page);
+        return;
+    }
+    (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+}
+
+static void mail_actor_emit_failed_window_closed(const mail_actor_ctx *ctx,
+                                                 const uint8_t reply_id[MAIL_ID_BYTES], int64_t when_utc) {
+    mail_reply_failed failed;
+    memset(&failed, 0, sizeof failed);
+    memcpy(failed.reply_id, reply_id, MAIL_ID_BYTES);
+    failed.failed_utc = when_utc;
+    failed.reason = MAIL_REPLY_FAIL_WINDOW_CLOSED;
+    (void)mail_actor_emit_reply_failed_window_closed(ctx->out, &failed);
 }
 
 static void mail_actor_emit_unsupported(const mail_actor_ctx *ctx, const mail_reply_ready *ready) {
@@ -158,6 +203,11 @@ static bool mail_actor_handle_precheck(const mail_actor_ctx *ctx, const mail_rep
     return false;
 }
 
+static bool mail_actor_channel_supported(uint8_t channel) {
+    return channel == MAIL_ACTOR_CHANNEL_TELEGRAM || channel == MAIL_ACTOR_CHANNEL_REVIEWS ||
+           channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT || channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE;
+}
+
 void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
                                const mail_reply_ready *event, ev_out *out) {
     mail_actor_ctx ctx;
@@ -166,9 +216,13 @@ void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
     uint8_t problem;
     if (event == NULL || !mail_actor_load_ctx(view, head, out, &ctx)) return;
     if (!mail_actor_handle_precheck(&ctx, event)) return;
-    if (event->channel != MAIL_ACTOR_CHANNEL_TELEGRAM && event->channel != MAIL_ACTOR_CHANNEL_REVIEWS &&
-        event->channel != MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
+    if (!mail_actor_channel_supported(event->channel)) {
         mail_actor_emit_unsupported(&ctx, event);
+        return;
+    }
+    if (event->channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE &&
+        mail_actor_window_closed_at(&ctx, event->thread_id, ctx.now_utc)) {
+        mail_actor_emit_failed_window_closed(&ctx, event->reply_id, ctx.now_utc);
         return;
     }
     problem = mail_actor_check_send(&ctx, event, &rec, &fail_reply);
@@ -205,22 +259,45 @@ static void mail_actor_emit_failed_event(const mail_actor_ctx *ctx, const mail_s
     else (void)mail_actor_emit_reply_failed(ctx->out, &failed);
 }
 
-static void mail_actor_finish_outcome(const mail_actor_ctx *ctx, const mail_send_ended *event) {
-    int64_t when_utc = event->ended_utc > 0 ? event->ended_utc : ctx->now_utc;
+static bool mail_actor_failed_by_window(const mail_actor_ctx *ctx, const mail_send_ended *event,
+                                        const mail_reply_slot *slot) {
+    if (slot == NULL || slot->channel != MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) return false;
+    if (event->outcome != MAIL_SEND_OUTCOME_FAILED || event->reason != MAIL_REPLY_FAIL_NOT_SENT) return false;
+    if (event->http_status != 0U) return false;
+    return mail_actor_window_closed_at(ctx, slot->thread_id, ctx->now_utc);
+}
+
+static void mail_actor_finish_failed(const mail_actor_ctx *ctx, const mail_send_ended *event,
+                                     const mail_reply_slot *slot, int64_t when_utc) {
+    if (mail_actor_failed_by_window(ctx, event, slot)) {
+        mail_actor_emit_failed_window_closed(ctx, event->reply_id, when_utc);
+        return;
+    }
+    mail_actor_emit_failed_event(ctx, event, when_utc);
+}
+
+static void mail_actor_finish_unknown(const mail_actor_ctx *ctx, const mail_send_ended *event,
+                                      int64_t when_utc) {
     bool valid_unk = event->outcome == MAIL_SEND_OUTCOME_UNKNOWN &&
                      event->reason >= MAIL_REPLY_UNK_RESTART && event->reason <= MAIL_REPLY_UNK_LEASE;
+    uint8_t unk_reason = MAIL_REPLY_UNK_BAD_ANSWER;
+    if (valid_unk) unk_reason = event->reason;
+    mail_actor_emit_unknown(ctx, event->reply_id, when_utc, unk_reason);
+}
+
+static void mail_actor_finish_outcome(const mail_actor_ctx *ctx, const mail_send_ended *event,
+                                      const mail_reply_slot *slot) {
+    int64_t when_utc = event->ended_utc > 0 ? event->ended_utc : ctx->now_utc;
     if (event->outcome == MAIL_SEND_OUTCOME_SENT && !mail_actor_all_zero(event->far_id_hash, MAIL_HASH_BYTES)) {
         mail_actor_emit_sent_event(ctx, event, when_utc);
         return;
     }
     if (event->outcome == MAIL_SEND_OUTCOME_FAILED && event->reason >= MAIL_REPLY_FAIL_REFUSED &&
         event->reason <= MAIL_REPLY_FAIL_TOO_LONG) {
-        mail_actor_emit_failed_event(ctx, event, when_utc);
+        mail_actor_finish_failed(ctx, event, slot, when_utc);
         return;
     }
-    uint8_t unk_reason = MAIL_REPLY_UNK_BAD_ANSWER;
-    if (valid_unk) unk_reason = event->reason;
-    mail_actor_emit_unknown(ctx, event->reply_id, when_utc, unk_reason);
+    mail_actor_finish_unknown(ctx, event, when_utc);
 }
 
 void mail_actor_on_send_ended(const ev_view *view, const ev_head *head,
@@ -232,7 +309,7 @@ void mail_actor_on_send_ended(const ev_view *view, const ev_head *head,
     if (mail_actor_find_flight(ctx.book, event->reply_id) == NULL) return;
     slot = mail_replies_find(ctx.replies, event->reply_id);
     if (slot == NULL || slot->state != MAIL_REPLY_STATE_READY) return;
-    mail_actor_finish_outcome(&ctx, event);
+    mail_actor_finish_outcome(&ctx, event, slot);
 }
 
 static void mail_actor_cancel_reply(const ev_view *view, const uint8_t reply_id[MAIL_ID_BYTES],
