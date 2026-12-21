@@ -20,6 +20,14 @@ after a restart when the loaded set is missing or names another playbook hash. A
 pushes nothing, and a playbook with no local record pushes no such event. The packed event fits `pack_buf` (at most
 `40 + 128 * 48` bytes).
 
+## Local screen check status
+
+After a run has started, `desk_ctl_render_status` reads the active or last run counters through `verify_client`'s
+selectors. It writes `local_checks_asked`, `local_checks_matched`, `local_checks_model` (fell back to the model),
+and `local_checks_no`. All four lines are absent before any run. The `8192`-byte status bound reserves room for
+their largest `uint32_t` values and the other fact lines; site blocks are omitted first and marked
+`sites_truncated=true`. A crop blob refusal keeps its existing `settings_error_reason` line.
+
 ## Other responsibilities
 
 `desk_ctl_apply_next_setting` pushes one differing setting event per call. `desk_ctl_render_status` and
@@ -35,6 +43,7 @@ nothing and is counted or refused in status.
 
 ## Tests
 
-`tests/desk_ctl_status_test.c` covers status facts, refusal windows, site truncation, and old status lines.
+`tests/desk_ctl_status_test.c` covers status facts, refusal windows, local screen check counts, the size bound
+with largest values, site truncation, and old status lines.
 `apps/desk/root/tests/desk_root_playbook_checks_test.c` covers crop blob loading and refusal, event order, restart,
 old logs, and a playbook without local checks.

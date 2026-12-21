@@ -6,11 +6,12 @@
 #include "systems/desk/work/club_calls/club_calls.h"
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/run/run.h"
+#include "systems/desk/work/verify_client/verify_client.h"
 
 enum {
     DESK_ST_BODY_MAX = DESK_CTL_STATUS_BUF_MAX - 41,
     DESK_ST_TRUNCATED_RESERVE = 24,
-    DESK_ST_FACTS_RESERVE = 128
+    DESK_ST_FACTS_RESERVE = 256
 };
 
 static const char *desk_st_find_evidence_hex(const desk_app *app, desk_ctl_state *ctl,
@@ -248,6 +249,26 @@ static const evidence_state *desk_st_evidence(const desk_app *app) {
     return evi;
 }
 
+static void desk_st_put_local_checks(const verify_client_state *client, core_buf_t *out) {
+    if (client == NULL || out == NULL) return;
+    if (verify_client_local_run_id(client) == 0u) return;
+    desk_ctl_status_put_u64(out, "local_checks_asked", verify_client_local_asked(client));
+    desk_ctl_status_put_u64(out, "local_checks_matched", verify_client_local_matched(client));
+    desk_ctl_status_put_u64(out, "local_checks_model", verify_client_local_model(client));
+    desk_ctl_status_put_u64(out, "local_checks_no", verify_client_local_no(client));
+}
+
+static const verify_client_state *desk_st_verify_client(const desk_app *app) {
+    uint32_t bytes = 0u;
+    uint16_t selector;
+    const verify_client_state *state;
+    if (app == NULL) return NULL;
+    selector = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.verify_client");
+    state = desk_app_selector_state(app, selector, &bytes);
+    if (state == NULL || bytes != sizeof *state) return NULL;
+    return state;
+}
+
 static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
                              int64_t now_utc_s, core_buf_t *out) {
     int64_t now_us = now_utc_s > 0 && now_utc_s < INT64_MAX / INT64_C(1000000)
@@ -256,6 +277,7 @@ static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
     desk_st_put_header(app, ctl, out);
     desk_st_put_outcomes(ctl, out);
     desk_st_put_sites(app, ctl, now_us, out);
+    desk_st_put_local_checks(desk_st_verify_client(app), out);
     desk_ctl_status_put_facts(desk_st_evidence(app), ctl, now_utc_s, out);
 }
 

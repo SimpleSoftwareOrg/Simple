@@ -17,7 +17,9 @@
 ## Status text layout
 
 Each line is `key=value` followed by a newline. Site lines use `site.<name>.<field>=<value>`. The status reader finds
-the first line starting with `updated_utc=` and parses a non-negative decimal second count after it.
+the first line starting with `updated_utc=` and parses a non-negative decimal second count after it. A running text,
+including `local_checks_asked`, `local_checks_matched`, `local_checks_model`, and `local_checks_no` when present, is
+copied unchanged; an older status file without those lines still reads.
 
 ## Failure cases
 
@@ -38,5 +40,6 @@ between the supplied time and the file modification time in seconds, or `0` when
 ## Tests
 
 `tests/desk_ctl_status_text_test.c` covers the text helpers, name tables, and job lines.
-`tests/desk_ctl_status_read_test.c` covers the status reader, and `tests/desk_ctl_net_test.c` covers net status.
+`tests/desk_ctl_status_read_test.c` covers the status reader, local check lines, old files, and net status is in
+`tests/desk_ctl_net_test.c`.
 `tests/desk_ctl_net_fuzz.c` and `tests/desk_ctl_status_read_fuzz.c` are the fuzz targets.
