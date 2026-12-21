@@ -104,6 +104,12 @@ static void dcnt_make_claim(char out_buf[2048], const dcnt_claim_spec *spec) {
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"%s\"}]}}", dcnt_inner);
 }
 
+static bool dcnt_headers_ok(void) {
+    return desk_sys_kit_req_header_is(&ctest_kit, 0u, "MCP-Protocol-Version", "2026-07-28") &&
+           desk_sys_kit_req_header_is(&ctest_kit, 1u, "Mcp-Method", "tools/call") &&
+           desk_sys_kit_req_header_is(&ctest_kit, 2u, "Mcp-Name", "posting");
+}
+
 static bool dcnt_body_has(const char *needle) {
     size_t nlen = strlen(needle);
     if (nlen == 0u || ctest_kit.pending_req_body_len < nlen) return false;
@@ -111,6 +117,10 @@ static bool dcnt_body_has(const char *needle) {
         if (memcmp(ctest_kit.pending_req_body + pos, needle, nlen) == 0) return true;
     }
     return false;
+}
+
+static void dcnt_assert_headers(ctest_t *test, const char *action) {
+    CHECK(test, dcnt_headers_ok() && dcnt_body_has(action));
 }
 
 static void dcnt_step_verify(ctest_t *test, uint8_t seed) {
@@ -148,8 +158,10 @@ static bool dcnt_answer_blob(const void *body, uint32_t len) {
 static void dcnt_claim_and_answer_text(ctest_t *test, uint32_t cap, const void *body, uint32_t len) {
     CHECK(test, dcnt_setup(cap));
     CHECK(test, dcnt_drive_req());
+    dcnt_assert_headers(test, "\"action\":\"desk_claim\"");
     CHECK(test, desk_sys_kit_answer_club(&ctest_kit, 200u, dcnt_claim_buf, true));
     CHECK(test, dcnt_drive_req());
+    dcnt_assert_headers(test, "\"action\":\"desk_blob\"");
     CHECK(test, dcnt_answer_blob(body, len));
 }
 

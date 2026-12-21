@@ -47,6 +47,12 @@ c_test(
     deps = [":catalog", ":work_lock", "//lib/rt/evcat:evcat"],
 )
 
+c_test(
+    name = "work_headers_catalog_test",
+    srcs = ["tests/work_headers_catalog_test.c"],
+    deps = [":catalog", ":work_lock", "//lib/rt/evcat:evcat"],
+)
+
 c_fuzz(
     name = "work_values_fuzz",
     srcs = ["tests/work_values_fuzz.c"],

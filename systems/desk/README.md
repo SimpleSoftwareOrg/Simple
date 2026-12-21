@@ -11,7 +11,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 73 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 77 entries):
   - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
     read-back deferred across restart while locked (bounded wait, never resubmits), `clock.tick`/`wake`.
@@ -75,8 +75,8 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | `work.club_calls` | `work.outcall_want` | `work.outcall.queue` | direct in `work` |
 | `work.outcall.queue` | `work.outcall_go`, `work.outcall_done` | `work.club_calls` | direct in `work` |
 | `work.club_calls` | `work.outcall_result` | `work.outcall.queue` | direct in `work` |
-| `work.club_calls` | `work.outcall_request` | HTTPS driver | outlet |
-| HTTPS driver | `work.outcall_answered`, `work.io_blob_stored` | `work.club_calls`, `work.outcall.queue` | input |
+| `work.club_calls`, `work.content_bind` | `work.outcall_request_headers` | HTTPS driver | outlet |
+| HTTPS driver | `work.outcall_answered_headers`, `work.io_blob_stored` | `work.club_calls`, `work.outcall.queue` | input |
 | clock driver | `work.clock_tick` | `work.run`, `work.verify`, `work.evidence`, `work.site_rest`, `work.club_calls`, `work.outcall.queue` | input |
 | `work` modules | `work.clock_wake` | clock driver | outlet |
 | clock driver | `guest.clock_tick` | `guest.console_lock` | input |
@@ -114,11 +114,11 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   `work.site_cleared`, `work.site_enabled_set`, `work.site_rested`, `work.readback_wait_set`,
   `work.verify_timeout_set`, `work.club_config_set`.
 - Club HTTPS driver and clocks (in): `work.clock_tick`, `guest.clock_tick`, `work.io_blob_stored`,
-  `work.outcall_answered`.
+  `work.outcall_answered_headers`.
 - Club job boundary and operator (out): `guest.console_unlocked`, `guest.console_stop_requested`,
   `work.preview_ended`, `work.gate_opened`, `work.gate_refused`, `work.gate_result`, `work.run_ended`,
   `work.readback_started`, `work.readback_ended`, `work.person_needed`, `work.site_start_refused`,
-  `work.site_clear_refused`, `work.run_stop_detail`, `work.rejected`, `work.outcall_request`,
+  `work.site_clear_refused`, `work.run_stop_detail`, `work.rejected`, `work.outcall_request_headers`,
   `work.clock_wake`, `guest.clock_wake`, `work.club_job_claimed`, `work.club_report_queued`,
   `work.club_report_done`, `work.club_claim_done`.
 - Internal only (not exposed at system border): `work.site_start_allowed`, `work.typed_fields`,
@@ -143,7 +143,7 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
 - A disabled site's `work.run_wanted` is refused with `WORK_START_DISABLED` before a run starts; the club claim
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
-- Not built yet: custom HTTP headers in `outcall.request`, verifier outside call, landmark checker,
+- Not built yet: verifier outside call, landmark checker,
   crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
   text conversion from `lib/fmt/playbook`, a club-side image answer for `desk_blob`, and images above `1048576`
   bytes in `lib/drv/blobs`.

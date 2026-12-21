@@ -35,6 +35,8 @@ enum {
     DESK_SCENE_CLUB_REQS_MAX = 16,
     DESK_SCENE_CLUB_BODY_MAX = 2048,
     DESK_SCENE_CLUB_AUTH_MAX = 256,
+    DESK_SCENE_HEADER_NAME_MAX = 40,
+    DESK_SCENE_HEADER_VALUE_MAX = 128,
     DESK_SCENE_CLUB_OUT_MAX = 2048,
     DESK_SCENE_QMP_CAP = 65536,
     DESK_SCENE_IMAGE_BYTES = 128,
@@ -83,8 +85,12 @@ enum {
 typedef struct desk_scene_club_req {
     uint32_t body_len;
     uint32_t auth_len;
+    uint8_t header_count;
+    uint8_t header_pad[3];
     char body[DESK_SCENE_CLUB_BODY_MAX];
     char auth[DESK_SCENE_CLUB_AUTH_MAX];
+    char header_names[4][DESK_SCENE_HEADER_NAME_MAX + 1];
+    char header_values[4][DESK_SCENE_HEADER_VALUE_MAX + 1];
 } desk_scene_club_req;
 
 typedef struct desk_scene_stat_entry {
@@ -197,6 +203,7 @@ core_str_t desk_scene_qmp_text(const desk_scene *scene);
 uint32_t desk_scene_club_request_count(const desk_scene *scene);
 uint32_t desk_scene_club_contains_count(const desk_scene *scene, const char *needle);
 bool desk_scene_club_request_has(const desk_scene *scene, uint32_t index, const char *needle);
+bool desk_scene_club_request_has_mcp_headers(const desk_scene *scene, uint32_t index);
 bool desk_scene_events_has(desk_scene *scene, const char *needle);
 uint32_t desk_scene_report_count(const desk_scene *scene);
 const char *desk_scene_report_result(const desk_scene *scene);

@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 75, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
+enum { OWN_ENTRIES = 77, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -89,6 +89,8 @@ static const shape shapes[OWN_ENTRIES] = {
     {40, 64, 1, {34, 6}, {32, 2}, {0, 0}, {0, 0}},
     {48, 0, 0, {45, 3}, {0, 0}, {0, 0}, {0, 0}},
     {56, 0, 0, {52, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {80, 65424, 0, {74, 6}, {0, 0}, {40, 2}, {0, 0}},
+    {104, 65400, 0, {38, 2}, {0, 0}, {30, 2}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -159,6 +161,15 @@ static const range_row extra_ranges[] = {
     {69, 32, 8, 1, 9223372036854775807LL}, {69, 40, 1, 0, 1}, {69, 41, 1, 0, 4}, {69, 42, 1, 0, 5},
     {70, 0, 2, 1, 128},
     {72, 32, 2, 1, 64},
+    {75, 32, 4, 0, 15000}, {75, 36, 4, 0, 1048576}, {75, 40, 2, 1, 16}, {75, 42, 2, 1, 253},
+    {75, 56, 1, 0, 1}, {75, 57, 1, 0, 4},
+    {75, 58, 1, 0, 1}, {75, 59, 1, 0, 1}, {75, 60, 1, 0, 1}, {75, 61, 1, 0, 1},
+    {75, 62, 1, 0, 40}, {75, 63, 1, 0, 40}, {75, 64, 1, 0, 40}, {75, 65, 1, 0, 40},
+    {75, 66, 2, 0, 256}, {75, 68, 2, 0, 256}, {75, 70, 2, 0, 256}, {75, 72, 2, 0, 256},
+    {76, 12, 4, 0, 65400}, {76, 16, 4, 0, 4}, {76, 20, 2, 0, 599}, {76, 22, 1, 0, 11},
+    {76, 23, 1, 0, 1}, {76, 24, 1, 0, 1}, {76, 25, 1, 0, 4},
+    {76, 26, 1, 0, 3}, {76, 27, 1, 0, 3}, {76, 28, 1, 0, 3}, {76, 29, 1, 0, 3},
+    {76, 30, 2, 0, 256}, {76, 32, 2, 0, 256}, {76, 34, 2, 0, 256}, {76, 36, 2, 0, 256},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -272,10 +283,14 @@ static void shape_payload(const shape *model, uint32_t *length) {
 
 static bool multi_part_tail_ok(uint8_t entry, uint32_t remaining) {
     uint64_t sum = 0;
-    if (entry == 50) {
+    if (entry == 50 || entry == 75) {
         sum = load_le(buffer, 40, 2) + load_le(buffer, 42, 2) + load_le(buffer, 44, 2) +
               load_le(buffer, 46, 2) + load_le(buffer, 48, 2) + load_le(buffer, 50, 2) + load_le(buffer, 52, 4);
-    } else if (entry == 51) {
+        if (entry == 75) {
+            sum += load_le(buffer, 62, 1) + load_le(buffer, 63, 1) + load_le(buffer, 64, 1) + load_le(buffer, 65, 1);
+            sum += load_le(buffer, 66, 2) + load_le(buffer, 68, 2) + load_le(buffer, 70, 2) + load_le(buffer, 72, 2);
+        }
+    } else if (entry == 51 || entry == 76) {
         sum = load_le(buffer, 12, 4) + load_le(buffer, 30, 2) + load_le(buffer, 32, 2) +
               load_le(buffer, 34, 2) + load_le(buffer, 36, 2);
     } else if (entry == 54) {
@@ -304,6 +319,10 @@ static void check_multi_part_entry(uint8_t entry, uint32_t length) {
     }
 }
 
+static bool multi_part_entry(uint8_t entry) {
+    return entry == 50 || entry == 51 || entry == 54 || entry == 56 || entry == 75 || entry == 76;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
@@ -314,7 +333,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);
     if ((data[1] & 1u) != 0u) shape_payload(&shapes[entry], &length);
-    if (entry == 50 || entry == 51 || entry == 54 || entry == 56) {
+    if (multi_part_entry(entry)) {
         check_multi_part_entry(entry, length);
         return 0;
     }

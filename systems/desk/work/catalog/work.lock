@@ -248,4 +248,33 @@ range field person_id 1 4294967295
 range field enabled 0 1
 74 work.site_rested 3359a4b777ee1ffe3276691ee892018c29697ddab266ae5f0cd6fc2280131d0a
 range field person_id 1 4294967295
-head 75 e84b0c1ff305563d7fb521af4d454d4f8d68a1aa4b4541fd3cdca64ca65cbb8a
+75 outcall.request_headers 7dd19ac3788921e615c51c1c1259220784532a5e599d752c71e21c1c011e0c6a
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+range field header_count 0 4
+range field header_secret 0 1
+range field header_name_bytes_1 0 40
+range field header_name_bytes_2 0 40
+range field header_name_bytes_3 0 40
+range field header_name_bytes_4 0 40
+range field header_value_bytes_1 0 256
+range field header_value_bytes_2 0 256
+range field header_value_bytes_3 0 256
+range field header_value_bytes_4 0 256
+76 outcall.answered_headers 27c442601bae71aad26ef6c886d6575c504936c863aab3d5d7b55ecee34d7301
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 11
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+head 77 7bb62aa8e733cf456f79f790ac54c517abca74f69df4e057c0782e2fb0ba54b6

@@ -80,6 +80,8 @@ static const ev_entry *const work_entries[] = {
     &work_playbook_mods_set_entry,
     &work_site_enabled_set_entry,
     &work_site_rested_entry,
+    &outcall_request_headers_entry,
+    &outcall_answered_headers_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

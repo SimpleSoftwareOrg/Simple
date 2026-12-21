@@ -16,7 +16,7 @@ static void content_bind_thunk_go(const ev_view *view, const ev_head *head, cons
     outcall_go event; memcpy(&event, payload, sizeof event); content_bind_on_go(view, head, &event, out);
 }
 static void content_bind_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_answered event; memcpy(&event, payload, sizeof event); content_bind_on_answered(view, head, &event, out);
+    outcall_answered_headers event; memcpy(&event, payload, sizeof event); content_bind_on_answered(view, head, &event, out);
 }
 static void content_bind_thunk_done(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     outcall_done event; memcpy(&event, payload, sizeof event); content_bind_on_done(view, head, &event, out);
@@ -54,7 +54,11 @@ static void content_bind_state_thunk_job_content(void *state, const ev_head *hea
     content_bind_state_on_job_content(state, head, &event, tail);
 }
 static void content_bind_state_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_answered event; memcpy(&event, payload, sizeof event); content_bind_state_on_answered(state, head, &event);
+    outcall_answered_headers event; memcpy(&event, payload, sizeof event); content_bind_state_on_answered(state, head, &event);
+}
+static void content_bind_state_thunk_answered_old(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_answered event; memcpy(&event, payload, sizeof event);
+    content_bind_state_on_answered_old(state, head, &event);
 }
 static void content_bind_state_thunk_want(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_want event; memcpy(&event, payload, sizeof event); content_bind_state_on_want(state, head, &event);
@@ -89,8 +93,8 @@ static void content_bind_state_thunk_started(void *state, const ev_head *head, c
 
 static const ev_entry *const content_bind_slots[] = {
     &clock_tick_entry, &clock_wake_entry, &outcall_want_entry, &outcall_go_entry,
-    &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &guest_console_unlocked_entry, &guest_monitor_up_entry, &guest_monitor_down_entry,
+    &outcall_result_entry, &outcall_done_entry, &outcall_request_headers_entry,
+    &outcall_answered_headers_entry, &guest_console_unlocked_entry, &guest_monitor_up_entry, &guest_monitor_down_entry,
 };
 static const ev_emit content_bind_tick_emits[] = {
     {.kind = CBIND_SLOT_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
@@ -103,7 +107,7 @@ static const ev_emit content_bind_job_emits[] = {
     {.kind = CBIND_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit content_bind_go_emits[] = {
-    {.kind = CBIND_SLOT_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = CBIND_SLOT_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_headers_entry},
     {.kind = CBIND_SLOT_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 static const ev_emit content_bind_answered_emits[] = {
@@ -132,7 +136,7 @@ static const ev_handler content_bind_handlers[] = {
      .handle = content_bind_thunk_job_content, .emits = content_bind_job_emits, .emit_count = 3},
     {.kind = CBIND_SLOT_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .handle = content_bind_thunk_go, .emits = content_bind_go_emits, .emit_count = 2},
-    {.kind = CBIND_SLOT_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
+    {.kind = CBIND_SLOT_OUTCALL_ANSWERED, .least = sizeof(outcall_answered_headers), .entry = &outcall_answered_headers_entry,
      .handle = content_bind_thunk_answered, .emits = content_bind_answered_emits, .emit_count = 2},
     {.kind = CBIND_SLOT_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = content_bind_thunk_done, .emits = content_bind_done_emits, .emit_count = 5},
@@ -157,8 +161,10 @@ static const ev_fold content_bind_state_folds[] = {
      .fold = content_bind_state_thunk_monitor_down},
     {.kind = WORK_CLUB_JOB_CONTENT, .least = sizeof(work_club_job_content), .entry = &work_club_job_content_entry,
      .fold = content_bind_state_thunk_job_content},
-    {.kind = CBIND_SLOT_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
+    {.kind = CBIND_SLOT_OUTCALL_ANSWERED, .least = sizeof(outcall_answered_headers), .entry = &outcall_answered_headers_entry,
      .fold = content_bind_state_thunk_answered},
+    {.kind = WORK_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
+     .fold = content_bind_state_thunk_answered_old},
     {.kind = CBIND_SLOT_OUTCALL_WANT, .least = sizeof(outcall_want), .entry = &outcall_want_entry,
      .fold = content_bind_state_thunk_want},
     {.kind = CBIND_SLOT_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
@@ -201,8 +207,8 @@ bool content_bind_emit_want(ev_out *out, const outcall_want *event) {
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-unsigned char *content_bind_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, CBIND_SLOT_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes);
+unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CBIND_SLOT_OUTCALL_REQUEST, OUTCALL_REQUEST_HEADERS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }

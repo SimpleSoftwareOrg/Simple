@@ -44,7 +44,8 @@ immediately before the gate as `WORK_STEP_FLAG_PREVIEW` with the preview questio
 
 ## Scripted club forms
 
-The scripted club answers only the HTTP call shape the desk makes. It records each request body and returns a real
+The scripted club answers only the HTTP call shape the desk makes. It records each request body, its bearer
+authorization and the three literal MCP headers, and returns a real
 JSON-RPC envelope whose text content is:
 
 - claim: `{"status":"job", ...}` with the playbook hash, lease sequence, lease end, field hash and field bytes;

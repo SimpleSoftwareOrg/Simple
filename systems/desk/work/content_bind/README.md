@@ -6,14 +6,15 @@ before a playbook run begins. It runs on `outcall.queue` as service `2`, operati
 ## Wire request
 
 For each claimed blob (text blob at slot `0`, images at slots `1..4`), `content_bind` sends `POST <path>` (default
-`/mcp`) with JSON-RPC 2.0 `tools/call`, tool `"posting"`, `arguments`:
+`/mcp`) with JSON-RPC 2.0 `tools/call`, tool `"posting"`, the three literal headers `MCP-Protocol-Version:
+2026-07-28`, `Mcp-Method: tools/call`, and `Mcp-Name: posting`, the bearer authorization template, and `arguments`:
 
 - `action`: `"desk_blob"`
 - `job_id`: 32 lowercase hex characters
 - `lease_seq`: unsigned integer
 - `hash`: 64 lowercase hex characters
 
-The request sets `to_blob = 1`, so the HTTPS driver places the reply body in the blob store and reports its hash.
+The request uses `outcall.request_headers` with `to_blob = 1`, so the HTTPS driver places the reply body in the blob store and reports its hash.
 
 ## Reply envelope
 
@@ -67,7 +68,8 @@ match the expected length and SHA-256 hash from the claim: length mismatch is `"
 
 ## State mapping
 
-While `content_bind` holds a job, `outcall.answered` records each target content hash to the verified reply
+While `content_bind` holds a job, `outcall.answered_headers` (and the legacy `outcall.answered` on replay) records
+each target content hash to the verified reply
 envelope's blob hash: one text pair (`stored_text_hash` -> `stored_text_envelope`) and one image pair per slot
 (`stored_image_hash` -> `stored_image_envelope`), exposed as `cbind_stored_text_envelope` and
 `cbind_stored_image_envelope`. The application decodes the envelope on demand from the blob store when staging media

@@ -92,6 +92,9 @@ static void desk_stage_check_success_club(ctest_t *test) {
     CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, desk_stage_live_url));
     CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"submitted\":true"));
     CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"evidence_hashes\":[\""));
+    CHECK(test, desk_scene_club_request_has_mcp_headers(&stage_scene, 0u));
+    CHECK(test, desk_scene_club_request_has_mcp_headers(&stage_scene, 1u));
+    CHECK(test, desk_scene_club_request_has_mcp_headers(&stage_scene, 2u));
 }
 
 static void desk_stage_check_success_report(ctest_t *test) {

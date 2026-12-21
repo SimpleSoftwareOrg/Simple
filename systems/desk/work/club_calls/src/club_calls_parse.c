@@ -15,7 +15,7 @@ static uint8_t club_calls_map_http_status(uint16_t status) {
     return status == 200u ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
-static void club_calls_set_result(const outcall_answered *event, uint8_t outcome, uint8_t exchanged,
+static void club_calls_set_result(const outcall_answered_headers *event, uint8_t outcome, uint8_t exchanged,
                                   outcall_result *result) {
     memset(result, 0, sizeof *result);
     result->go_seq = event->go_seq;
@@ -25,7 +25,7 @@ static void club_calls_set_result(const outcall_answered *event, uint8_t outcome
     result->exchanged = exchanged != 0u ? 1u : 0u;
 }
 
-static void club_calls_finish_inner(const outcall_answered *event, const club_calls_done_arg *done,
+static void club_calls_finish_inner(const outcall_answered_headers *event, const club_calls_done_arg *done,
                                     club_calls_parse_out *parsed) {
     if (done->verdict == CLUB_VERDICT_BAD_JOB) {
         club_calls_set_result(event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result);
@@ -38,7 +38,7 @@ static void club_calls_finish_inner(const outcall_answered *event, const club_ca
     memcpy(parsed->result.done_arg, done, sizeof *done);
 }
 
-static void club_calls_finish_outer_error(const outcall_answered *event, const club_calls_outer_out *outer,
+static void club_calls_finish_outer_error(const outcall_answered_headers *event, const club_calls_outer_out *outer,
                                           club_calls_parse_out *parsed) {
     club_calls_done_arg done = {0};
     done.verdict = outer->rpc_error != 0u ? outer->err_code : club_calls_classify_error(outer->text);

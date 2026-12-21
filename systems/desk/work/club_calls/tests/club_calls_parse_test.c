@@ -17,7 +17,7 @@ typedef struct club_calls_parse_case {
 } club_calls_parse_case;
 
 static bool club_calls_run_parse(const club_calls_parse_case *spec, club_calls_parse_out *parsed) {
-    outcall_answered event = {.go_seq = 5u, .status = spec->status, .outcome = spec->outcome,
+    outcall_answered_headers event = {.go_seq = 5u, .status = spec->status, .outcome = spec->outcome,
                               .body_bytes = (uint32_t)strlen(spec->body), .exchanged = spec->outcome == 0u ? 1u : 0u};
     club_calls_parse_in input = {.event = &event, .body = core_str_from_cstr(spec->body),
                                  .scratch = parse_scratch, .scratch_cap = sizeof parse_scratch,

@@ -91,6 +91,19 @@ bool desk_scene_club_request_has(const desk_scene *scene, uint32_t index, const 
     return desk_scene_has_text(scene->club_reqs[index].body, scene->club_reqs[index].body_len, needle);
 }
 
+bool desk_scene_club_request_has_mcp_headers(const desk_scene *scene, uint32_t index) {
+    const desk_scene_club_req *req;
+    if (scene == NULL || index >= scene->club_req_count || index >= DESK_SCENE_CLUB_REQS_MAX) return false;
+    req = &scene->club_reqs[index];
+    if (req->header_count != 3u) return false;
+    return strcmp(req->header_names[0], "MCP-Protocol-Version") == 0 &&
+           strcmp(req->header_values[0], "2026-07-28") == 0 &&
+           strcmp(req->header_names[1], "Mcp-Method") == 0 &&
+           strcmp(req->header_values[1], "tools/call") == 0 &&
+           strcmp(req->header_names[2], "Mcp-Name") == 0 &&
+           strcmp(req->header_values[2], "posting") == 0;
+}
+
 bool desk_scene_events_has(desk_scene *scene, const char *needle) {
     size_t got = 0u;
     simfs_read read = {scene->scan_buf, sizeof scene->scan_buf, &got};

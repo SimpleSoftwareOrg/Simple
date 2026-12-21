@@ -98,6 +98,22 @@ void desk_scene_note_report(desk_scene *scene, core_str_t body) {
     if (desk_scene_extract_json_bool(body, "submitted", &flag)) scene->report_submitted = flag ? 1u : 0u;
 }
 
+static void desk_scene_store_header_part(core_str_t part, char *dst, size_t cap) {
+    size_t len = part.ptr == NULL ? 0u : (part.len < cap ? part.len : cap - 1u);
+    if (len > 0u) memcpy(dst, part.ptr, len);
+    dst[len] = '\0';
+}
+
+static void desk_scene_store_headers(desk_scene_club_req *recorded, const https_wire *wire) {
+    recorded->header_count = wire->header_count <= 4u ? wire->header_count : 4u;
+    for (uint8_t index = 0u; index < recorded->header_count; index++) {
+        desk_scene_store_header_part(wire->header_names[index], recorded->header_names[index],
+                                     DESK_SCENE_HEADER_NAME_MAX + 1u);
+        desk_scene_store_header_part(wire->header_values[index], recorded->header_values[index],
+                                     DESK_SCENE_HEADER_VALUE_MAX + 1u);
+    }
+}
+
 static void desk_scene_record_request(desk_scene *scene, const https_wire *wire) {
     desk_scene_club_req *recorded;
     if (scene->club_req_count >= DESK_SCENE_CLUB_REQS_MAX) return;
@@ -109,6 +125,7 @@ static void desk_scene_record_request(desk_scene *scene, const https_wire *wire)
                                            wire->authorization.len : DESK_SCENE_CLUB_AUTH_MAX);
     if (recorded->body_len > 0u) memcpy(recorded->body, wire->body.ptr, recorded->body_len);
     if (recorded->auth_len > 0u) memcpy(recorded->auth, wire->authorization.ptr, recorded->auth_len);
+    desk_scene_store_headers(recorded, wire);
 }
 
 static bool desk_scene_club_inner(const desk_scene *scene, uint32_t action, core_buf_t *inner) {

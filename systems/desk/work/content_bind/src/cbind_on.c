@@ -173,7 +173,7 @@ typedef struct cbind_answer_spec {
 typedef struct cbind_reply_ctx {
     const ev_view *view;
     const content_bind_state *state;
-    const outcall_answered *event;
+    const outcall_answered_headers *event;
     ev_out *out;
     void *room;
     core_str_t body;
@@ -181,7 +181,7 @@ typedef struct cbind_reply_ctx {
 
 static void cbind_finish_answer(const cbind_reply_ctx *ctx, const cbind_answer_spec *spec) {
     const content_bind_state *state = ctx->state;
-    const outcall_answered *event = ctx->event;
+    const outcall_answered_headers *event = ctx->event;
     cbind_done_arg arg = {.lease_seq = state->job.lease_seq, .untypeable_count = spec->untypeable,
                           .verdict = spec->verdict, .fail_code = spec->fail_code, .blob_slot = state->fetch_slot};
     outcall_result result = {.go_seq = event->go_seq, .http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u,
@@ -215,7 +215,7 @@ static void cbind_handle_text_blob(const cbind_reply_ctx *ctx) {
     cbind_finish_answer(ctx, &spec);
 }
 
-static uint8_t cbind_answer_body(const ev_view *view, const outcall_answered *event, core_str_t *out_body) {
+static uint8_t cbind_answer_body(const ev_view *view, const outcall_answered_headers *event, core_str_t *out_body) {
     uint32_t blob_len = 0u;
     uint32_t tail_bytes = 0u;
     const unsigned char *blob_ptr;
@@ -232,7 +232,7 @@ static uint8_t cbind_answer_body(const ev_view *view, const outcall_answered *ev
     return WORK_FAIL_NONE;
 }
 
-static uint8_t cbind_answer_outcome_fail(const outcall_answered *event) {
+static uint8_t cbind_answer_outcome_fail(const outcall_answered_headers *event) {
     if (event->outcome != OUTCALL_OUTCOME_OK) {
         return event->outcome == OUTCALL_OUTCOME_TOO_LARGE ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
     }
@@ -299,7 +299,7 @@ static void cbind_answer_text_or_img(const cbind_reply_ctx *ctx) {
     cbind_answer_emit(ctx, CBIND_VERDICT_OK, WORK_FAIL_NONE, 0u);
 }
 
-void content_bind_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+void content_bind_on_answered(const ev_view *view, const ev_head *head, const outcall_answered_headers *event, ev_out *out) {
     const content_bind_state *state = content_bind_read_state(view);
     cbind_reply_ctx ctx = {.view = view, .state = state, .event = event, .out = out};
     uint8_t err_code;

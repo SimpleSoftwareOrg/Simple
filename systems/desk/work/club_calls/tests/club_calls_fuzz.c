@@ -34,7 +34,7 @@ static void club_calls_fuzz_check_out(const club_calls_parse_out *parsed) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    outcall_answered event = {0};
+    outcall_answered_headers event = {0};
     club_calls_parse_in input = {0};
     uint16_t operation;
     size_t body_len;
@@ -43,7 +43,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     event.go_seq = 1u;
     event.status = (uint16_t)(data[1] == 0u ? 200u : (uint16_t)(data[1] * 3u));
     if (event.status > 599u) event.status = 500u;
-    event.outcome = (uint8_t)(data[2] % 11u);
+    event.outcome = (uint8_t)(data[2] % 12u);
     body_len = size - 3u;
     if (body_len > 65536u) body_len = 65536u;
     event.body_bytes = (uint32_t)body_len;

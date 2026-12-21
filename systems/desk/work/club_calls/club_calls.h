@@ -79,14 +79,14 @@ typedef struct club_calls_req_in {
 } club_calls_req_in;
 
 typedef struct club_calls_req_out {
-    outcall_request fixed;
+    outcall_request_headers fixed;
     unsigned char *tail;
     uint32_t tail_cap;
     uint32_t tail_bytes;
 } club_calls_req_out;
 
 typedef struct club_calls_parse_in {
-    const outcall_answered *event;
+    const outcall_answered_headers *event;
     core_str_t body;
     unsigned char *scratch;
     size_t scratch_cap;

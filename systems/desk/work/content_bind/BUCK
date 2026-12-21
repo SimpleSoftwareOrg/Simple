@@ -55,6 +55,20 @@ c_test(
     deps = [":content_bind"],
 )
 
+c_test(
+    name = "content_bind_headers_test",
+    srcs = ["tests/content_bind_headers_test.c"],
+    deps = [
+        ":content_bind",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
 c_fuzz(
     name = "content_bind_fuzz",
     srcs = ["tests/content_bind_fuzz.c"],

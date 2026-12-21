@@ -112,6 +112,16 @@ static bool desk_club_trigger_and_answer(const char *body, bool as_blob) {
     return desk_sys_kit_answer_club(&club_kit, 200u, body, as_blob);
 }
 
+static bool desk_club_headers_ok(void) {
+    return desk_sys_kit_req_header_is(&club_kit, 0u, "MCP-Protocol-Version", "2026-07-28") &&
+           desk_sys_kit_req_header_is(&club_kit, 1u, "Mcp-Method", "tools/call") &&
+           desk_sys_kit_req_header_is(&club_kit, 2u, "Mcp-Name", "posting");
+}
+
+static void desk_club_assert_headers(ctest_t *test) {
+    CHECK(test, desk_club_headers_ok());
+}
+
 static bool desk_club_body_has(const char *needle) {
     size_t nlen = strlen(needle);
     if (nlen == 0u || club_kit.pending_req_body_len < nlen) return false;
@@ -192,6 +202,7 @@ static bool desk_club_finish_live_readback(const char *live_url) {
 static void t_desk_club_job_to_live_reported_once(ctest_t *test) {
     static const char live_url[] = "https://site.test.example/live/99";
     CHECK(test, desk_club_setup(0u) && desk_club_trigger_and_answer(desk_club_job_json, true));
+    desk_club_assert_headers(test);
     CHECK(test, !desk_sys_kit_journal_has(&club_kit, "fake approved venue copy"));
     CHECK(test, desk_club_drive_to_readback() && desk_club_finish_live_readback(live_url));
     CHECK_EQ_U64(test, club_kit.counts.club_report_queued_count, 1);
@@ -199,6 +210,7 @@ static void t_desk_club_job_to_live_reported_once(ctest_t *test) {
     CHECK_EQ_U64(test, club_kit.reports[0].lease_seq, 21);
     CHECK(test, desk_club_drive_next_req(0u) && desk_club_body_has("\"result\":\"live\""));
     CHECK(test, desk_club_body_has(live_url));
+    desk_club_assert_headers(test);
     CHECK(test, desk_sys_kit_answer_club(&club_kit, 200u, desk_club_ok_json, false));
     CHECK_EQ_U64(test, club_kit.counts.club_report_done_count, 1);
     CHECK_EQ_U64(test, club_kit.last_report_done.outcome, 1);
@@ -284,6 +296,7 @@ static void t_desk_club_lost_lease_stops_run_before_next_step(ctest_t *test) {
     CHECK(test, desk_sys_kit_clock_tick(&club_kit, 0u));
     CHECK(test, desk_club_drive_next_req(5u));
     CHECK(test, desk_club_body_has("\"action\":\"desk_renew\""));
+    desk_club_assert_headers(test);
     CHECK(test, desk_sys_kit_answer_club(&club_kit, 200u, desk_club_lost_json, false));
     CHECK_EQ_U64(test, club_kit.counts.club_stop_wanted_count, 1);
     CHECK_EQ_U64(test, club_kit.counts.run_ended_count, 1);
