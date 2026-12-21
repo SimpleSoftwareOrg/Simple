@@ -6,8 +6,8 @@ and the stores come in through the configuration and the frame, no I/O, no alloc
 writable static data. It never writes an answer: the step `http.route` answers from the event.
 
 Contract: `plan/wave5/host.md` section 4.5 (whole), the `lib/edge/access` row of section 2, D11, D25, D28, D37, 3.1,
-3.4, 3.7, 1.1 and 8; rulings U1 to U4, T1 and Z1 of `plan/wave5/rulings.md`. `access.h` is the section's block byte for
-byte.
+3.4, 3.7, 1.1 and 8; rulings U1 to U4, T1 and Z1 of `plan/wave5/rulings.md`. `access.h` grew from the section's block
+by the local credential table and `edge_access_config.local` (below).
 
 Dependencies: `lib/fmt/httpsrv` (framing), `lib/fmt/httproute` (origin, endpoint match, verb), `lib/edge/tokencheck`
 (the token), `lib/fmt/claims` (the unchecked claim of log mode), `lib/view/caller` (`caller_admit`, which decides what
@@ -30,6 +30,7 @@ The first row that holds decides. "Written" is the event left in `out->event[0 .
 | 2c | more bytes needed and `peer_done` | `EDGE_REFUSED` | 1 frame | 400 | `http.refused`, block zero |
 | 2d | whole request, `MCP-Protocol-Version` + `Mcp-Method` + `Mcp-Name` values above 3,328 bytes | `EDGE_REFUSED` | 1 frame | 431 | `http.refused`, block zero |
 | 3 | `frame->now_known` false | `EDGE_REFUSED` | 2 unsynced | 503 | `http.refused`, block with `present` and `mode`, not checked |
+| 3a | local mode (`config->local` not NULL) and `Cf-Access-Jwt-Assertion` absent | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block (`present` 0, `mode` 1), not checked |
 | 4 | enforce mode, a token checked, `caller_admit` says forged (classes forged and stale) | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block, the path, the kid |
 | 5 | `Origin` present and not byte-equal to one of `origins[0 .. origin_count)` (a count above 8 refuses every origin) | `EDGE_REFUSED` | 4 origin | 403 | `http.refused` with the block, the kid |
 | 6 | the `endpoints` reader is NULL or returns NULL, a row is damaged, no accepted row holds the path, or the row lacks the verb | `EDGE_REFUSED` | 5 endpoint | 0 (`http.route` answers 404, or 405 with `Allow`) | `http.refused` with the block, the path (256 bytes at most), the kid, the verb |
@@ -39,12 +40,17 @@ The token (`Cf-Access-Jwt-Assertion`) is checked from row 3 on whenever the head
 `edgetoken_run(input, scratch, EDGETOKEN_SCRATCH_BYTES, result)`: the keys come from `config->keys`, the issuer and
 audience from the configuration, the clock from `frame->now_utc`. A NULL keys reader or NULL records is verdict 1
 (today: 9); both are uncheckable and answer the same. Without the header nothing is checked and the block says
-`present` 0.
+`present` 0, except in local mode (row 3a): there the header is the local credential and a missing one is refused at
+the edge before any check. In local mode a present credential is compared with `config->local` instead of
+`edgetoken_run` (below): a match is `verdict` 0 (`EDGETOKEN_OK`), class pass, identity 1 (email), the configured email,
+an empty kid and `times` 0, while a mismatch is `verdict` 8 (`EDGETOKEN_E_SIGNATURE`), class forged, identity 0 and is
+refused by row 4. The local check runs in enforce mode whatever `config->mode` says and reports `mode` 1.
 
 The block (`caller_check`, 24 bytes): `present`, `checked` (1 when the check ran), `verdict`, `verdict_class`, `mode`
-(2 when `config->mode` is 2, else 1: any other value is enforce), `identity` (on verdict 0 only: 1 email, 2 the reader
-when the token's client id is byte-equal to `config->reader_client_id`, 3 any other service), `times` and `exp_utc`,
-`nbf_utc` (each only when its bit is set). A framing refusal (rows 2a to 2d) has a zero block.
+(2 when `config->mode` is 2 and `config->local` is NULL, else 1: any other value is enforce), `identity` (on verdict 0
+only: 1 email, 2 the reader when the token's client id is byte-equal to `config->reader_client_id`, 3 any other
+service), `times` and `exp_utc`, `nbf_utc` (each only when its bit is set). A framing refusal (rows 2a to 2d) has a
+zero block; rows 3 and 3a write the block with `present` and `mode` and `checked` 0.
 
 Parts: `kid` when the check read a well-formed kid (128 bytes at most); `email` on verdict 0 with identity 1 (254 at
 most); `claim` only in log mode on a verdict other than 0: the unchecked `email` member of the payload, as today's log
@@ -118,6 +124,89 @@ alone, as the edge wrote before T545b, differs on 276, every one with an empty l
 - `frame->capacity` is the read buffer's size (today 81,920): `len == capacity` with an incomplete request is 413.
 - The keys and endpoints readers return the current fold of `signin.keys` and the endpoint rows, or NULL.
 
+## Local access without an outside issuer (design)
+
+A local app such as the factory (#277) serves MCP tools on a single machine without an outside HTTPS sign-in issuer.
+Turning authentication off (`ACCESS_MODE=log`) is not acceptable because any local process can reach the loopback
+TCP listener (`127.0.0.1`). Every option below obeys `docs/architecture.md` §9.6: no credential or token is ever
+written to an event, log line, answer, or error text.
+
+### Options considered
+
+| Option | How it authenticates | Needs outside issuer | Changes to events (§9.6) | Code scope | Fit for factory (#277) |
+|---|---|---|---|---|---|
+| (a) Local credential table from the credentials file, checked at the edge | Constant-time match of `Cf-Access-Jwt-Assertion` against the single entry loaded from the credentials file (32 to 128 printable ASCII bytes); result stored as today's `caller_check` | No | None: stores `mode=enforce`, `verdict=0`, `identity=email` (or refuses 403); raw credential wiped | `lib/edge/access`, `lib/drv/rootsetup`, `lib/drv/root`, `lib/sim/hostsim` | Good: works immediately over the existing listener and event model |
+| (b) MCP over a Unix-domain socket whose file mode is the sign-in | OS filesystem permissions (and optionally peer credentials) on an `AF_UNIX` socket path; shares work with #275 | No | None (caller identity would come from socket metadata rather than a token) | `lib/io/posix_listen`, socket driver, CLI flags, root setup, hostsim | Deferred: needs transport changes outside the edge/root packages |
+| (c) No MCP listener for an app that declares none | Not applicable: no listener is bound | No | None | Root wiring and listener setup | Does not fit: the factory needs an MCP surface |
+
+### Chosen option
+
+Option (a) is chosen for the factory. It keeps authentication enforced without an outside HTTPS issuer, requires no
+`lib/io/` or socket-driver changes, preserves the existing `http.received` / `http.refused` event layouts and catalog,
+and stores only the check verdict and configured email—never the credential. Option (b) remains a good future option
+if Unix-domain MCP transport (#275) lands; option (c) suits headless apps that do not expose MCP at all.
+
+### Opt-in and safety rules
+
+- An app gets local mode only when **both** its own code sets `root_config.local_access = true` **and** its
+  credentials file sets `ACCESS_MODE=local` and a valid `ACCESS_LOCAL_TOKEN` (optionally `ACCESS_LOCAL_EMAIL`,
+  defaulting to `local@localhost`).
+- No credentials-file key, command-line argument, environment variable, build flag, macro, or buckconfig value alone
+  can turn local mode on.
+- An app that does not opt in (`local_access == false`, today every app: club, demo, desk) behaves identically to
+  before with any credentials file: `ACCESS_ISSUER` and `ACCESS_AUDIENCE` are still required with today's error texts,
+  `ACCESS_MODE=local` is refused with `ACCESS_MODE must be log or enforce`, and `ACCESS_LOCAL_TOKEN` /
+  `ACCESS_LOCAL_EMAIL` are ignored.
+- An app that opts in but has `ACCESS_ISSUER` and `ACCESS_AUDIENCE` in `ACCESS_MODE=enforce` or `log` behaves
+  exactly as an app that did not opt in; local mode is not in effect.
+- In local mode, `ACCESS_ISSUER` and `ACCESS_AUDIENCE` must not be set alongside `ACCESS_MODE=local`, alone or
+  together; startup refuses them with `ACCESS_MODE=local cannot be combined with ACCESS_ISSUER or ACCESS_AUDIENCE`.
+  The issuer host pushed at startup is empty (no HTTPS key fetch).
+- `ACCESS_LOCAL_TOKEN` must be 32 to 128 printable ASCII bytes; a shorter or invalid value refuses the start with
+  `ACCESS_LOCAL_TOKEN must be 32 to 128 printable ASCII characters` (the value is never printed). `ACCESS_LOCAL_EMAIL`
+  must be 1 to 254 printable ASCII bytes. The table holds one entry (`EDGE_LOCAL_MAX` = 1), loaded from these keys.
+- Presented credentials are compared in constant time over the full zero-padded `EDGE_LOCAL_TOKEN_MAX` (128) bytes of
+  the configured entry, with the presented length folded into the result; there is no branch that depends on the
+  configured credential's bytes or on its length; the length (32 to 128) is checked once, at start.
+- A missing credential in local mode is refused at the edge (`http.refused`, reason `forged`, status `403`) before the
+  origin check (row 3a). A non-matching credential is refused with `verdict=8` (`EDGETOKEN_E_SIGNATURE`),
+  `verdict_class=1` (forged), reason `forged`, status `403`. A matching credential writes `http.received` with
+  `present=1`, `checked=1`, `verdict=0`, `verdict_class=0`, `mode=1` (enforce), `identity=1` (email), an empty kid,
+  `times=0`, and the entry's configured email.
+- An empty or oversized local table (`count == 0` or `count > EDGE_LOCAL_MAX`) fails closed and refuses every request
+  with status `403`. The frame bytes holding the credential are wiped on every return other than `EDGE_NEED_MORE`,
+  and `root_access` (holding the local table) is wiped on exit.
+
+### Generating and rotating the credential
+
+Generate at least 32 random bytes, encoded as printable ASCII, for example 32 bytes as hex (`head` gives 64 hex
+characters, `openssl` gives 64):
+
+    head -c 32 /dev/urandom | xxd -p -c 64
+    openssl rand -hex 32
+
+It lives in `ACCESS_LOCAL_TOKEN` in the credentials file (never in a committed file or the repository). To rotate it,
+change `ACCESS_LOCAL_TOKEN` in the credentials file and restart the app: there is no stored state, so the old value
+stops working at once.
+
+### Exposure and replay
+
+The local credential is a bearer secret sent in clear text in the `Cf-Access-Jwt-Assertion` header over plain HTTP.
+Only the loopback listener (`127.0.0.1`) limits who can try it; any local user or process may try it. Any tunnel, port
+forward or proxy that forwards the port exposes the credential to whoever can reach that tunnel or proxy. There is no
+rate limit and no expiry: a captured credential works until it is rotated. Use this mode for an app on the owner's
+own machine, never for a deployed binary.
+
+### Caller identity and rights
+
+A local caller is recorded exactly like an issuer-verified sign-in of `ACCESS_LOCAL_EMAIL` (default `local@localhost`):
+`mode=enforce`, `verdict=0`, `verdict_class=0`, `identity=1` (email), and the configured email. Only the empty key id
+(`kid`) and the zero times (`times`, `exp_utc`, `nbf_utc`) differ. Nothing marks a call as local, so downstream code
+and an audit cannot tell them apart. The credential's holder has every right of that email, whatever the directory
+grants it, and that email is written into every received event. Choose an email that is not a real person's hosted
+identity. An email equal to Front's service email (ASCII case-insensitively) refuses every call, because
+`caller_admit` reserves the service email.
+
 ## Tests
 
 `access_table_test` (pinned outcomes of 1,724 requests, answers byte for byte, and for every received one the
@@ -125,7 +214,9 @@ alone, as the edge wrote before T545b, differs on 276, every one with an empty l
 (memory bounds, bad arguments, no unearned pass), `access_store_test` (damaged rows, keys, origins, modes,
 configuration), `access_layout_test` (offsets of every field and part), `access_headers_test` (the eight combinations
 of the three MCP lines, each with an empty and a non-empty value; blanks, name case, repeated lines, look-alike
-names). Fuzz: `access_request_fuzz` (request bytes against fixed stores, with empty MCP lines put before the fuzzed
+names). `access_local_test` (local mode: one matching entry is received with its configured email and no credential
+in the event, a wrong, missing or one-byte-longer credential is refused 403, an empty or oversized table fails closed,
+unsynced, origin and enforce are retained). Fuzz: `access_request_fuzz` (request bytes against fixed stores, with empty MCP lines put before the fuzzed
 bytes on request) and `access_store_fuzz` (arbitrary bytes and extreme counts in the key records and endpoint rows
 against fixed requests). Both check the event against the catalog (`evcat`), the frame wipe, no secret in the event,
 and that no pass is unearned; the request fuzz also checks that no part is written without its bit and that every

@@ -69,6 +69,8 @@ _DEPS = [
 
 c_test(name = "hostsim_serve_test", srcs = ["tests/hostsim_serve_test.c"], deps = _DEPS)
 
+c_test(name = "hostsim_local_test", srcs = ["tests/hostsim_local_test.c"], deps = _DEPS)
+
 c_test(name = "hostsim_listener_test", srcs = ["tests/hostsim_listener_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_https_test", srcs = ["tests/hostsim_https_test.c"], deps = _DEPS)

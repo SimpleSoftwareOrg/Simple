@@ -46,6 +46,7 @@ typedef struct root_config {
     mserve_text media_script;
     mserve_fate media_fate;
     exports_source exports;
+    bool local_access;
 } root_config;
 
 int32_t root_main(const root_config *config, int32_t count, char **words);

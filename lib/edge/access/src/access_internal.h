@@ -44,6 +44,7 @@ _Static_assert(HTTP_RECEIVED_BYTES + HTTP_PATH_MAX + HTTP_KID_MAX + HTTP_EMAIL_M
                "the parts written before the work area is wiped lie below it");
 _Static_assert(HTTP_REFUSED_BYTES + HTTP_PATH_MAX + HTTP_KID_MAX <= EDGE_TAIL_ROOM, "a refusal lies below the work area");
 _Static_assert(HTTP_EMAIL_MAX == HTTP_CLAIM_MAX, "an email and a claim have one cap");
+_Static_assert(EDGE_LOCAL_EMAIL_MAX == HTTP_EMAIL_MAX, "a local caller email fits its part");
 _Static_assert(EDGETOKEN_EMAIL_BYTES == HTTP_EMAIL_MAX + 1, "the checked email fits its part");
 _Static_assert(KEYSET_KID_BYTES == HTTP_KID_MAX, "the kid fits its part");
 _Static_assert(EDGE_HEADERS_MAX == HTTP_HEAD_PARTS_MAX, "the three MCP header values share one cap");
