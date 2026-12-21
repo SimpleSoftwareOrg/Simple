@@ -10,6 +10,7 @@ enum { NET_AGAIN = 11, NET_BAD = 9, NET_PIPE = 32, BOUND_PORT = 18091, LISTENER_
 static fixture_client_t fixture_clients[FIXTURE_CLIENTS];
 static int32_t fixture_client_count;
 static int32_t fixture_next_client;
+static bool fixture_overlong;
 
 static fixture_client_t *fixture_client_of(int32_t handle) {
     int32_t index = handle - FIRST_FD;
@@ -81,6 +82,7 @@ static int64_t net_send(void *context, int32_t handle, const void *buffer, size_
     if (client == NULL || client->closed) return -NET_BAD;
     if (client->gone) return -NET_PIPE;
     room = client->window - client->out_len;
+    if (length > room) fixture_overlong = true;
     if (room == 0) return -NET_AGAIN;
     length = length < room ? length : room;
     memcpy(client->output + client->out_len, buffer, length);
@@ -120,6 +122,19 @@ void hookserve_test_net_reset(void) {
     memset(fixture_clients, 0, sizeof fixture_clients);
     fixture_client_count = 0;
     fixture_next_client = 0;
+    fixture_overlong = false;
+}
+
+bool hookserve_test_net_overlong(void) {
+    return fixture_overlong;
+}
+
+bool hookserve_test_net_feed(fixture_client_t *client, const uint8_t *bytes, size_t length) {
+    if (client == NULL || client->closed || client->more_len != 0) return false;
+    if (bytes == NULL && length > 0) return false;
+    client->more = bytes;
+    client->more_len = length;
+    return true;
 }
 
 fixture_client_t *hookserve_test_connect(const uint8_t *bytes, size_t length) {
