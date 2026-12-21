@@ -26,6 +26,12 @@ enum {
     REVIEWS_ANSWER_ITEM_BAD = 3
 };
 
+enum {
+    REVIEWS_ANSWER_STEP_ERROR = 0,
+    REVIEWS_ANSWER_STEP_ITEM = 1,
+    REVIEWS_ANSWER_STEP_DONE = 2
+};
+
 typedef struct reviews_answer_stamp {
     int64_t utc;
     uint32_t nanos;
@@ -103,6 +109,7 @@ typedef struct reviews_answer_work {
     uint8_t target_account_bytes;
     uint8_t target_location_bytes;
     uint8_t has_target;
+    uint8_t phase;
 } reviews_answer_work;
 
 uint16_t reviews_answer_sat_add(uint16_t left, uint16_t right);
@@ -134,5 +141,7 @@ bool reviews_answer_parse_root_scalar(reviews_answer_work *work, const jpull_tok
 bool reviews_answer_parse_handle_root_key(reviews_answer_work *work, const jpull_tok_t *key, core_str_t body);
 bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, reviews_answer_sink sink,
                                    void *context);
+bool reviews_answer_parse_begin(reviews_answer_work *work, core_str_t body);
+uint8_t reviews_answer_parse_step(reviews_answer_work *work, core_str_t body);
 
 #endif

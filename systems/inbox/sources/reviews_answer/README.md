@@ -28,8 +28,9 @@ only hashed or measured; they are never copied into output events by this helper
 - Malformed JSON, trailing data, wrong shapes, unknown star ratings, invalid timestamps, out-of-range numbers
   or overflow make the parse fail and leave the caller to report a bad answer. No partial event is produced by
   this helper.
-- The parser never allocates, recurses, or keeps mutable static state; callers provide a `reviews_answer_work`,
-  a `reviews_answer_sink`, and its context.
+- The parser never allocates, recurses, or keeps mutable static state; callers provide a `reviews_answer_work`.
+  `reviews_answer_parse_begin` and `reviews_answer_parse_step` stream accepted items one at a time to the caller;
+  `reviews_answer_parse_envelope` is the sink wrapper over that stream.
 
 ## Files
 
@@ -38,8 +39,8 @@ only hashed or measured; they are never copied into output events by this helper
 - `src/reviews_answer_time.c` — RFC 3339 parsing, rating parsing, and timestamp ordering.
 - `src/reviews_answer_hash.c` — domain-separated hashes for review threads, senders, edits, and text.
 - `src/reviews_answer_item.c` — one review item parser and recipient finalization.
-- `src/reviews_answer_parse.c` — reviews array, error object, scalar fields, cutoff, and staging.
-- `src/reviews_answer_root.c` — root object keys and envelope parse.
+- `src/reviews_answer_parse.c` — reviews array, error object, scalar fields, cutoff, staging, and parse steps.
+- `src/reviews_answer_root.c` — root object keys and the envelope sink wrapper.
 - `tests/reviews_answer_test.c` — pinned hash, time, rating, JSON helper, and limit tests.
 - `tests/reviews_answer_parse_test.c` — item, array, error, scalar, root, envelope, and capacity tests.
 - `tests/reviews_answer_fuzz.c` — fuzz target for arbitrary answer bodies.

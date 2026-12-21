@@ -46,9 +46,9 @@ static void fill_seen(const reviews_answer_item *item, sources_review_seen *seen
     seen->channel = SOURCES_CHANNEL_REVIEWS;
 }
 
-static void stage_item(void *context, const reviews_answer_item *item) {
-    reviews_in_parse_work *work = context;
-    uint16_t slot = work->answer.sum.accepted;
+static void stage_answer_item(reviews_in_parse_work *work) {
+    const reviews_answer_item *item = &work->answer.item;
+    uint16_t slot = work->answer.sum.accepted - 1U;
     fill_ready(item, &work->ready[slot]);
     fill_span(work, item, &work->span[slot]);
     fill_seen(item, &work->seen[slot]);
@@ -111,12 +111,19 @@ static bool matches_active_go(const reviews_in_poll *poll, const outcall_answere
     return poll->in_flight != 0 && poll->go_active != 0 && event->go_seq == poll->go_seq;
 }
 
+static bool parse_answer_items(reviews_in_parse_work *work, core_str_t body) {
+    if (body.ptr == NULL || !reviews_answer_parse_begin(&work->answer, body)) return false;
+    for (;;) {
+        uint8_t step = reviews_answer_parse_step(&work->answer, body);
+        if (step == REVIEWS_ANSWER_STEP_DONE) return true;
+        if (step != REVIEWS_ANSWER_STEP_ITEM) return false;
+        stage_answer_item(work);
+    }
+}
+
 static void handle_list_answer(const reviews_in_poll *poll, core_str_t body,
                                reviews_in_parse_work *work, ev_out *out) {
-    if (body.ptr == NULL ||
-        !reviews_answer_parse_envelope(&work->answer, body, stage_item, work)) {
-        work->answer.sum.has_error = 1;
-    }
+    if (!parse_answer_items(work, body)) work->answer.sum.has_error = 1;
     memset(work->answer.reader.text, 0, sizeof work->answer.reader.text);
     reviews_in_finish_list(poll, work, out);
 }

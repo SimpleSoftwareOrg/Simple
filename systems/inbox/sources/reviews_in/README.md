@@ -10,6 +10,7 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md),
 [inbox.sources catalog](../catalog/README.md).
 
 The list answer parser (JSON reader, item/summary parse, hashing, RFC 3339 and rating conversion) moved to `../reviews_answer`.
+This module drives `reviews_answer_parse_begin` and `reviews_answer_parse_step` itself and stages each returned item.
 
 ## Package targets
 

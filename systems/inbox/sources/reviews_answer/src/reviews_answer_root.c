@@ -23,15 +23,11 @@ bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, r
                                    void *context) {
     work->sink = sink;
     work->sink_context = context;
-    if (!reviews_answer_reader_open(&work->reader, body)) return false;
-    if (reviews_answer_next_tok(&work->reader) != JP_BEGIN_OBJ) return false;
+    if (!reviews_answer_parse_begin(work, body)) return false;
     for (;;) {
-        jpull_kind_t kind = reviews_answer_next_tok(&work->reader);
-        if (kind == JP_END_OBJ) break;
-        if (kind != JP_KEY || !reviews_answer_save_key(&work->reader, work->key_room, &work->key_tok)) {
-            return false;
-        }
-        if (!reviews_answer_parse_handle_root_key(work, &work->key_tok, body)) return false;
+        uint8_t step = reviews_answer_parse_step(work, body);
+        if (step == REVIEWS_ANSWER_STEP_DONE) return true;
+        if (step != REVIEWS_ANSWER_STEP_ITEM) return false;
+        if (work->sink != NULL) work->sink(work->sink_context, &work->item);
     }
-    return reviews_answer_next_tok(&work->reader) == JP_END;
 }

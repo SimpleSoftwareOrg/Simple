@@ -245,6 +245,62 @@ static void reviews_answer_test_parse_envelope_error_and_empty(ctest_t *test) {
     CHECK(test, !reviews_answer_parse_envelope(&reviews_answer_test_work, (core_str_t){NULL, 1}, NULL, NULL));
 }
 
+static void reviews_answer_test_parse_begin(ctest_t *test) {
+    static const char body[] = "{\"reviews\":[]}";
+    static const char array[] = "[]";
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    CHECK(test, reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(body)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 2);
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 2);
+    CHECK(test, !reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(array)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 0);
+    CHECK(test, !reviews_answer_parse_begin(&reviews_answer_test_work, (core_str_t){NULL, 3}));
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 0);
+}
+
+static void reviews_answer_test_parse_step_items(ctest_t *test) {
+    static const char body[] =
+        "{\"reviews\":[{\"reviewId\":\"rev-100\","
+        "\"name\":\"accounts/100001/locations/200002/reviews/rev-100\","
+        "\"starRating\":\"FIVE\",\"comment\":\"ok\","
+        "\"updateTime\":\"2026-02-01T08:00:00Z\"},"
+        "{\"reviewId\":\"rev-101\","
+        "\"name\":\"accounts/100001/locations/200002/reviews/rev-101\","
+        "\"starRating\":\"FOUR\",\"comment\":\"fine\","
+        "\"updateTime\":\"2026-02-01T07:00:00Z\"}],"
+        "\"totalReviewCount\":2}";
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    reviews_answer_test_work.cutoff.utc = 1769929200;
+    CHECK(test, reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(body)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 1);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.accepted, 1);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.reviews, 1);
+    CHECK_EQ_MEM(test, reviews_answer_test_work.item.review_id, 7, "rev-100", 7);
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(body)), 2);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.reviews, 2);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.accepted, 1);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.dropped, 1);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.hit_cutoff, 1);
+    CHECK_EQ_U64(test, reviews_answer_test_work.sum.total_count, 2);
+}
+
+static void reviews_answer_test_parse_step_error(ctest_t *test) {
+    static const char bad_item[] = "{\"reviews\":[{\"reviewId\":\"rev-bad\"}]}";
+    static const char trailing[] = "{\"reviews\":[]} trailing";
+    static const char bad_error[] = "{\"error\":5}";
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    CHECK(test, reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(bad_item)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(bad_item)), 0);
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(bad_item)), 0);
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    CHECK(test, reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(trailing)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(trailing)), 0);
+    memset(&reviews_answer_test_work, 0, sizeof reviews_answer_test_work);
+    CHECK(test, reviews_answer_parse_begin(&reviews_answer_test_work, core_str_from_cstr(bad_error)));
+    CHECK_EQ_U64(test, reviews_answer_parse_step(&reviews_answer_test_work, core_str_from_cstr(bad_error)), 0);
+}
+
 CTEST_SUITE("reviews_answer_parse",
             {"parse_item_valid", reviews_answer_test_parse_item_valid},
             {"parse_item_no_text_and_bad", reviews_answer_test_parse_item_no_text_and_bad},
@@ -254,4 +310,7 @@ CTEST_SUITE("reviews_answer_parse",
             {"parse_root_scalar", reviews_answer_test_parse_root_scalar},
             {"parse_handle_root_key", reviews_answer_test_parse_handle_root_key},
             {"parse_envelope", reviews_answer_test_parse_envelope},
-            {"parse_envelope_error_and_empty", reviews_answer_test_parse_envelope_error_and_empty})
+            {"parse_envelope_error_and_empty", reviews_answer_test_parse_envelope_error_and_empty},
+            {"parse_begin", reviews_answer_test_parse_begin},
+            {"parse_step_items", reviews_answer_test_parse_step_items},
+            {"parse_step_error", reviews_answer_test_parse_step_error})
