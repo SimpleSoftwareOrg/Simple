@@ -203,6 +203,21 @@ static void desk_stage_t_prepare_only(ctest_t *test) {
     CHECK_EQ_U64(test, site.stop_reason, WORK_STOP_NONE);
 }
 
+static void desk_stage_t_no_default_question(ctest_t *test) {
+    desk_scene_site_snapshot site = {0};
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST,
+                               DESK_SCENE_CASE_NO_DEFAULT_QUESTION));
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 1u);
+    CHECK_EQ_STR(test, desk_scene_report_result(&stage_scene), "live");
+    CHECK_EQ_STR(test, desk_scene_report_reason(&stage_scene), "");
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_DONE);
+    CHECK_EQ_U64(test, desk_scene_run_stop_reason(&stage_scene), WORK_STOP_NONE);
+    CHECK(test, desk_scene_preview_matched(&stage_scene));
+    CHECK(test, desk_scene_gate_opened(&stage_scene));
+    CHECK(test, desk_scene_site_state(&stage_scene, &site));
+    CHECK_EQ_U64(test, site.stopped, 0u);
+}
+
 static void desk_stage_t_scripted_club_forms(ctest_t *test) {
     static const char request[] =
         "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"posting\","
@@ -234,6 +249,7 @@ CTEST_SUITE("desk_e2e",
             {"desk_e2e_landmark_failed_stops_before_typing_signin", desk_stage_t_landmark_failed},
             {"desk_e2e_kill_after_submit_reports_unknown_once", desk_stage_t_kill_after_submit},
             {"desk_e2e_prepare_only_waits_at_gate_no_submit", desk_stage_t_prepare_only},
+            {"desk_e2e_screen_own_question_reaches_verifier", desk_stage_t_no_default_question},
             {"desk_e2e_scripted_club_forms_are_real_bytes", desk_stage_t_scripted_club_forms},
             {"desk_e2e_same_bytes_each_case", desk_stage_t_same_bytes_each_case},
             {"desk_e2e_second_seed_same_outcome_and_pacing", desk_stage_t_second_seed_pacing})

@@ -12,8 +12,17 @@ static bool desk_scene_preview_hash_matches(const desk_scene *scene, const desk_
     return false;
 }
 
+static bool desk_scene_strict_question_only(const desk_scene *scene,
+                                             const desk_app_verifier_wait *wait) {
+    if (scene->strict_step_question == 0u) return false;
+    if (wait->step_index >= scene->step_count) return false;
+    if (scene->step_screens[wait->step_index] != DESK_SCENE_SCREEN_TITLE_FOCUSED) return false;
+    return wait->question_code != WORK_QID_NO_BLOCKER;
+}
+
 static uint8_t desk_scene_choose_step(const desk_scene *scene, const desk_app_verifier_wait *wait,
                                       uint8_t screen) {
+    if (desk_scene_strict_question_only(scene, wait)) return WORK_VERIFY_UNAVAILABLE;
     if (wait->question_code == WORK_QID_SESSION_ALIVE) {
         return screen == DESK_SCENE_SCREEN_SIGNED_IN_HOME ? WORK_VERIFY_YES : WORK_VERIFY_NO;
     }

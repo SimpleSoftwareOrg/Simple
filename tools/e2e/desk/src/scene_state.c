@@ -6,7 +6,7 @@
 #include "tools/e2e/desk/src/scene_internal.h"
 
 static const char desk_scene_reviewed_hash[] =
-    "723c704451013e835be8f2d513384e4db23b2304f73fba61111098ec8599b533";
+    "14981046a67859eb67af3731a6e8ed3b93f5738fd2fd8c573e59825afccb2b45";
 
 static const char desk_scene_field_object[] =
     "{\"title\":\"Show 1\",\"body_text\":\"Doors 20:00\",\"event_date\":\"2027-03-14\"}";
@@ -185,6 +185,7 @@ static bool desk_scene_parse_steps(desk_scene *scene) {
 
 static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
     scene->job_flags = 0u;
+    scene->strict_step_question = 0u;
     scene->override_step = DESK_SCENE_NO_STEP;
     scene->override_screen = DESK_SCENE_SCREEN_NONE;
     scene->readback_screen = DESK_SCENE_SCREEN_POST_PUBLISHED;
@@ -198,6 +199,8 @@ static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
         scene->readback_screen = DESK_SCENE_SCREEN_UNEXPECTED_POPUP;
     } else if (case_id == DESK_SCENE_CASE_PREPARE_ONLY) {
         scene->job_flags = WORK_RUN_FLAG_PREPARE_ONLY;
+    } else if (case_id == DESK_SCENE_CASE_NO_DEFAULT_QUESTION) {
+        scene->strict_step_question = 1u;
     }
 }
 

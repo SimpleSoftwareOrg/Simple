@@ -11,6 +11,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/ctl`: settings applier, status file renderer/reader, spool clear processor, and observer.
 - `apps/desk/root`: CLI parser and validator, POSIX world, `desk_worker` binary, and end-to-end tests.
+- `tools/e2e/desk`: the end-to-end scenario from a due job to its report with scripted monitor, club, and verifier.
 
 ## Bound components
 
@@ -98,12 +99,13 @@ How text outside those 97 characters should reach the guest is an open owner dec
 
 ## Open decisions and upstream gaps
 
-- **Club blob endpoint:** `apps/club` exposes `POST /mcp` (served by `mcpserve`) and
-  `systems/posting/assist/desk_ask` implements `desk_blob` for approved text bytes, returning a JSON-RPC 2.0
-  envelope with the raw text in `result.content[0].text`. The desk calls `POST <path>` JSON-RPC 2.0 `tools/call`
-  `name: "posting"` with `action: "desk_blob"`, `job_id`, `lease_seq`, and `hash` (`to_blob = 1`) and decodes that
-  envelope. `desk_blob` has no image answer: `docs/posting/content.md` forbids image bytes in the club's blob store
-  and the club refuses jobs carrying images.
+- **Club blob endpoint:** `apps/club` exposes `POST /mcp` (served by `mcpserve`). The desk calls `POST <path>`
+  JSON-RPC 2.0 `tools/call` `name: "posting"` with `action: "desk_blob"`, `job_id`, `lease_seq`, and `hash`
+  (`to_blob = 1`). It reads the JSON-RPC 2.0 envelope and requires `result.content[0].text` to be a JSON object
+  of named approved post fields (`title`, `short_text`, `body_text`, `event_date`, `event_time`, `lineup`,
+  `dress_code`, `ticket_note`, `event_url`); plain text fails with `"bad content"`. `desk_blob` has no image
+  answer: `docs/posting/content.md` forbids image bytes in the club's blob store and the club refuses jobs
+  carrying images.
 - **Blob size cap:** `lib/drv/blobs` caps stored blobs at `1048576` bytes (1 MiB), while the catalog allows
   images up to `16777216` bytes (16 MiB). Claimed images over 1 MiB fail before fetch with `"blob too large"`.
 - **Media staging:** `docs/posting/desk.md` leaves open the guest mount path (desk defaults to `/media`,

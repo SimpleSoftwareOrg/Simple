@@ -10,7 +10,7 @@ control submit_btn 920,660,160,44 none none Publish
 screen signed_in_home
 check signed_in_home model 0,0,1280,800 session_alive
 screen title_focused
-check title_focused model 220,160,680,80 screen_matches
+check title_focused model 220,160,680,80 no_blocker
 screen title_filled
 check title_filled model 220,160,680,80 screen_matches
 screen date_focused
