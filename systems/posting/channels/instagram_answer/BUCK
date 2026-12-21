@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "instagram_answer",
+    srcs = [
+        "src/instagram_answer_support.c",
+        "src/instagram_parse.c",
+        "src/instagram_parse_err.c",
+        "src/instagram_parse_list.c",
+    ],
+    headers = ["instagram_answer.h"],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_media:posting_media",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "instagram_parse_test",
+    srcs = ["tests/instagram_parse_test.c"],
+    deps = ["//systems/posting/channels/instagram:bench"],
+)
+
+c_test(
+    name = "instagram_list_test",
+    srcs = ["tests/instagram_list_test.c"],
+    deps = ["//systems/posting/channels/instagram:bench"],
+)
+
+c_test(
+    name = "instagram_quota_test",
+    srcs = ["tests/instagram_quota_test.c"],
+    deps = ["//systems/posting/channels/instagram:bench"],
+)
+
+c_test(
+    name = "instagram_answer_parts_test",
+    srcs = ["tests/instagram_answer_parts_test.c"],
+    deps = [":instagram_answer"],
+)
+
+c_fuzz(
+    name = "instagram_answer_fuzz",
+    srcs = ["tests/instagram_answer_fuzz.c"],
+    deps = [":instagram_answer"],
+)

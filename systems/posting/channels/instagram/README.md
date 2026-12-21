@@ -6,11 +6,11 @@ service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
 
 ## Layout note
 
-`tools/evborders.py` recognizes system packages at depth 4 (`systems/<system>/<subsystem>/<module>/BUCK`), so both
-`instagram_request` and `instagram_parse` live as separate `c_library` targets inside one `BUCK` file at
-`systems/posting/channels/instagram/BUCK`, sharing `instagram_common` and using a numbered glue family
-(`src/instagram_glue.c` for `instagram_module` / `instagram.request` and `src/instagram_glue_2.c` for
-`instagram_2_module` / `instagram.parse`).
+The answer parsers moved to helper `systems/posting/channels/instagram_answer` (`instagram_parse.c`,
+`instagram_parse_err.c`, `instagram_parse_list.c` and their shared types and support functions). `instagram_request`
+stays as a separate `c_library` target in `systems/posting/channels/instagram/BUCK`, sharing `instagram_common` and using
+a numbered glue family (`src/instagram_glue.c` for `instagram_module` / `instagram.request` and `src/instagram_glue_2.c`
+for `instagram_2_module` / `instagram.parse`).
 
 ## Operations
 
