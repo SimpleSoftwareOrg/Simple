@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "root",
@@ -109,6 +109,16 @@ c_test(
     deps = _TEST_DEPS,
 )
 
+c_test(
+    name = "desk_root_playbook_test",
+    srcs = ["tests/desk_root_playbook_test.c"],
+    deps = [
+        ":root",
+        "//lib/fmt/playbook:playbook",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
 c_fuzz(
     name = "desk_root_args_fuzz",
     srcs = ["tests/desk_root_args_fuzz.c"],
@@ -125,4 +135,13 @@ c_fuzz(
     name = "desk_root_request_fuzz",
     srcs = ["tests/desk_root_request_fuzz.c"],
     deps = [":root"],
+)
+
+c_embed(
+    name = "desk_test_site",
+    src = "tests/desk_test_site.pb",
+    symbol = "desk_root_test_site_playbook",
+    max_bytes = 8192,
+    nul = True,
+    visibility = ["PUBLIC"],
 )

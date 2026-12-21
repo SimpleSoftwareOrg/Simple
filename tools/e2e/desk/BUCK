@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "scene",
+    srcs = [
+        "src/scene_club.c",
+        "src/scene_monitor.c",
+        "src/scene_run.c",
+        "src/scene_state.c",
+        "src/scene_util.c",
+        "src/scene_verifier.c",
+    ],
+    headers = [
+        "desk_scene.h",
+        "src/scene_internal.h",
+    ],
+    deps = [
+        "//apps/desk/root:desk_test_site",
+        "//lib/fmt/sha256:sha256",
+        "//systems/desk/guest/console_lock:console_lock",
+    ],
+    exported_deps = [
+        "//apps/desk/root:root",
+        "//lib/base/core:core",
+        "//lib/fmt/playbook:playbook",
+        "//lib/sim/qmpsim:qmpsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/desk/guest/screen:screen",
+        "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/run:run",
+        "//systems/desk/work/site_rest:site_rest",
+        "//systems/desk/work/verify:verify",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_e2e_test",
+    srcs = ["tests/desk_e2e_test.c"],
+    deps = [":scene"],
+)
+
+c_fuzz(
+    name = "desk_scene_parse_fuzz",
+    srcs = ["tests/desk_scene_parse_fuzz.c"],
+    deps = [":scene"],
+)
