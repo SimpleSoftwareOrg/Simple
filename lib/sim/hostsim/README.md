@@ -33,6 +33,12 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_wall_set` | the wall clock jumps; the monotonic clock does not |
 | `hostsim_wall_ms` | the wall clock in milliseconds since 1970 |
 
+## Local access
+
+The credentials text may select the opt-in local mode of `lib/edge/access/README.md` (`ACCESS_MODE=local`,
+`ACCESS_LOCAL_TOKEN` of 32 to 128 bytes and optional `ACCESS_LOCAL_EMAIL`), which starts without `ACCESS_ISSUER` only
+when the application's `root_config.local_access` is true; `hostsim_local_test` covers it.
+
 ## Time
 
 The clock moves only inside the listener's waits (and a scripted exchange's delay): a wait with nothing ready moves it
@@ -151,6 +157,10 @@ clock drives the asked clock; a settle runs three owed seconds in two seconds af
 first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a calm settle leaves a wake one
 second away (CU2); no gap while every need is asked, a gap when the module forgets its wake; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
+`hostsim_local_test` (the opt-in local mode: starts without an issuer and without any exchange, answers the configured
+credential with its configured email, refuses a missing or wrong credential, refuses a 31-byte credential and accepts
+a 32-byte one, refuses issuer alone and audience alone in local mode, a non-opted app with any credentials file, and an
+opted-in app with an issuer in enforce or log mode behaves as one that did not opt in).
 The fixture binds Front's `clock.wake` to the clock too, so `signin.fetch` and `outcall` ask for their own ticks;
 `tests/storm.c` reads seconds from the wall clock and the starts from `start_s`, because counted seconds lag between
 asked ticks. `hostsim_cadence_test` (the dense cadence of every binding) went with the dense clock (P751, 12-15).

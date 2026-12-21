@@ -4,7 +4,8 @@
 checks the access values, runs the application's start check, wires the drivers (socket, HTTPS, blobs, console,
 clock, drop) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
 driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` grew from
-the block of section 4.12 of `plan/wave5/host.md`. The application supplies the `root_config`: the
+the block of section 4.12 of `plan/wave5/host.md`. `root_config` adds `bool local_access`, the app's own opt-in for
+the local mode of `lib/edge/access/README.md`. The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
 issuer kind, the two selector names, the optional start check, the optional settings (T679a), and the optional driver
 table (`drivers` / `driver_count`, at most `DRVLOOP_DRIVERS`, 16; `root_driver_spec` in
@@ -54,7 +55,10 @@ LOCK_NB)`; the root calls no `open` of its own.
 1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
 `root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
-before any data directory, lock or file is touched. Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
+before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
+`root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
+and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
+ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
 6, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`; `settle`, handed on to the HTTPS driver's row, fits no other driver); the front system's `http.received`, `http.refused` and
@@ -126,7 +130,7 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 ## Tests
 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
-`a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
+`a_null_check_is_none`), `root_args_test`, `root_access_test` (the issuer path, unchanged), `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
 misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_settings_test` (a posted setting folded after the issuer, a setting equal to its state posts nothing, a
 restart makes against the replayed state, a refusal before any place opens, a refusal or an oversized payload against
@@ -154,4 +158,6 @@ binding in a scope without `io.blob_stored`; `call_after_a_store_drops_its_write
 of the same scope; the others found by the fuzz against their mutant), each of which crashes that mutant on its own. Without them the
 200,000 runs found some mutants or not depending on the process's memory layout ("call needs no blob_stored", "call
 after a store drops its writes", "store needs no part", "store needs no close"), so a kill depended on the length of the
-command line and the environment. The unmutated fuzz targets run every seed without a finding.
+command line and the environment. The unmutated fuzz targets run every seed without a finding. The opt-in local mode
+through `root_config.local_access` and `ACCESS_LOCAL_*` is tested by `hostsim_local_test` in `lib/sim/hostsim` and the
+edge step by `access_local_test` in `lib/edge/access`.

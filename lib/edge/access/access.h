@@ -8,7 +8,29 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
-enum { EDGE_ORIGINS = 8, EDGE_HEADERS_MAX = 3328, EDGE_PATH_MAX = 256, EDGE_BODY_MAX = 61440 };
+enum {
+    EDGE_ORIGINS = 8,
+    EDGE_HEADERS_MAX = 3328,
+    EDGE_PATH_MAX = 256,
+    EDGE_BODY_MAX = 61440,
+    EDGE_LOCAL_MAX = 1,
+    EDGE_LOCAL_TOKEN_MIN = 32,
+    EDGE_LOCAL_TOKEN_MAX = 128,
+    EDGE_LOCAL_EMAIL_MAX = 254
+};
+
+typedef struct edge_local_entry {
+    char token[EDGE_LOCAL_TOKEN_MAX];
+    char email[EDGE_LOCAL_EMAIL_MAX];
+    uint16_t token_len;
+    uint16_t email_len;
+} edge_local_entry;
+
+typedef struct edge_local_table {
+    edge_local_entry entries[EDGE_LOCAL_MAX];
+    uint8_t count;
+    uint8_t reserved[7];
+} edge_local_table;
 
 typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 
@@ -27,6 +49,7 @@ typedef struct edge_access_config {
     uint8_t origin_count;
     uint8_t mode;
     uint8_t reserved[6];
+    const edge_local_table *local;
 } edge_access_config;
 
 typedef struct edge_frame {

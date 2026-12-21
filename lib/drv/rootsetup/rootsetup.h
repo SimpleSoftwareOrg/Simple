@@ -90,6 +90,7 @@ typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
+    edge_local_table local;
     core_str_t host;
     const char *keys_selector;
     const char *endpoints_selector;
@@ -97,7 +98,8 @@ typedef struct root_access {
     root_kept kept;
     uint16_t front;
     uint8_t mode;
-    uint8_t reserved[5];
+    bool local_allowed;
+    uint8_t reserved[4];
     edge_access_config edge;
 } root_access;
 

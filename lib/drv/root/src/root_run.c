@@ -59,6 +59,7 @@ int32_t root_load(root_job *job) {
 
 int32_t root_access_check(root_job *job) {
     root_crew crew = root_crew_of(job);
+    job->memory->access.local_allowed = job->config->local_access;
     return root_access_take(&crew);
 }
 

@@ -112,11 +112,66 @@ static void refuse(edge_decision *decision, uint8_t reason, uint16_t status) {
     decision->status = status;
 }
 
+static bool constant_time_equal(core_str_t presented, const edge_local_entry *entry) {
+    size_t diff = presented.len ^ entry->token_len;
+    if (presented.ptr == NULL || entry->token_len == 0 || entry->token_len > EDGE_LOCAL_TOKEN_MAX) {
+        return false;
+    }
+    for (size_t byte_index = 0; byte_index < EDGE_LOCAL_TOKEN_MAX; byte_index++) {
+        unsigned char left = byte_index < presented.len ? (unsigned char)presented.ptr[byte_index] : 0u;
+        unsigned char right = (unsigned char)entry->token[byte_index];
+        diff |= (size_t)(left ^ right);
+    }
+    return diff == 0;
+}
+
+static uint32_t match_local(const edge_local_table *table, core_str_t token) {
+    uint32_t matched = EDGE_LOCAL_MAX;
+    uint8_t count = table->count <= EDGE_LOCAL_MAX ? table->count : 0u;
+    for (uint32_t index = 0; index < count; index++) {
+        const edge_local_entry *entry = &table->entries[index];
+        bool same = constant_time_equal(token, entry);
+        if (same && matched == EDGE_LOCAL_MAX) {
+            matched = index;
+        }
+    }
+    return matched;
+}
+
+static void apply_local_entry(edge_job *job, const edge_local_entry *entry) {
+    caller_check *check = &job->decision.check;
+    check->verdict = EDGETOKEN_OK;
+    check->verdict_class = EDGETOKEN_PASS;
+    check->identity = EDGE_IDENTITY_EMAIL;
+    if (entry->email_len <= HTTP_EMAIL_MAX) {
+        job->decision.email = (core_str_t){entry->email, entry->email_len};
+    }
+}
+
+static void check_local_token(edge_job *job) {
+    const edge_local_table *table = job->config->local;
+    caller_check *check = &job->decision.check;
+    uint32_t matched = match_local(table, job->request.token);
+    check->checked = 1;
+    check->mode = EDGE_MODE_ENFORCE;
+    check->times = 0;
+    check->exp_utc = 0;
+    check->nbf_utc = 0;
+    if (matched < EDGE_LOCAL_MAX) {
+        apply_local_entry(job, &table->entries[matched]);
+    } else {
+        check->verdict = EDGETOKEN_E_SIGNATURE;
+        check->verdict_class = EDGETOKEN_FORGED;
+        check->identity = 0u;
+    }
+}
+
 static void open_decision(edge_job *job) {
     edge_decision *decision = &job->decision;
     decision->kid = decision->email = decision->claim = empty_text();
     decision->check.present = job->request.token.ptr != NULL ? 1u : 0u;
-    decision->check.mode = job->config->mode == EDGE_MODE_LOG ? (uint8_t)EDGE_MODE_LOG : (uint8_t)EDGE_MODE_ENFORCE;
+    decision->check.mode =
+        job->config->local == NULL && job->config->mode == EDGE_MODE_LOG ? EDGE_MODE_LOG : EDGE_MODE_ENFORCE;
 }
 
 static void judge(edge_job *job) {
@@ -139,7 +194,13 @@ void edge_decide(edge_job *job) {
         refuse(&job->decision, HTTP_REFUSED_UNSYNCED, EDGE_STATUS_UNSYNCED);
         return;
     }
-    if (job->decision.check.present == 1u) {
+    if (job->config->local != NULL) {
+        if (job->decision.check.present == 0u) {
+            refuse(&job->decision, HTTP_REFUSED_FORGED, EDGE_STATUS_FORBIDDEN);
+            return;
+        }
+        check_local_token(job);
+    } else if (job->decision.check.present == 1u) {
         edge_check_token(job);
     }
     judge(job);
