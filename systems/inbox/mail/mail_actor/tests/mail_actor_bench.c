@@ -132,7 +132,7 @@ bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint
 bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
                                     const char *chat_text) {
     mail_recipient_blob rec;
-    uint16_t kind = (channel == 2U || channel == 3U || channel == 4U)
+    uint16_t kind = (channel == 2U || channel == 3U || channel == 4U || channel == 5U || channel == 6U)
                         ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     memset(&rec, 0, sizeof rec);
     memset(rec.thread_key_hash, (int)(0x40U + tag), MAIL_HASH_BYTES);

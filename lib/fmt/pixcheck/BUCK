@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pixcheck",
+    srcs = ["src/pixcheck.c"],
+    headers = ["pixcheck.h"],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pixcheck_hash_test",
+    srcs = ["tests/pixcheck_hash_test.c"],
+    deps = [":pixcheck", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(name = "pixcheck_crop_test", srcs = ["tests/pixcheck_crop_test.c"], deps = [":pixcheck"])
+
+c_test(name = "pixcheck_refusal_test", srcs = ["tests/pixcheck_refusal_test.c"], deps = [":pixcheck"])
+
+c_fuzz(name = "pixcheck_fuzz", srcs = ["tests/pixcheck_fuzz.c"], deps = [":pixcheck"])

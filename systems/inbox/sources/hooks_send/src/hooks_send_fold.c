@@ -3,7 +3,7 @@
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
 
 bool hooks_send_valid_wanted(const sources_send_wanted *event) {
-    if (event->channel != SOURCES_CHANNEL_PAGE_COMMENT || event->send_seq == 0U) return false;
+    if (!hooks_send_comment_channel(event->channel) || event->send_seq == 0U) return false;
     if (!hooks_send_all_zero(event->reserved, sizeof event->reserved)) return false;
     if (event->text_bytes == 0U || event->text_bytes > HOOKS_SEND_TEXT_MAX_BYTES) return false;
     if (event->recipient_blob_bytes == 0U || event->recipient_blob_bytes > HOOKS_SEND_RECIPIENT_MAX_BYTES) {
@@ -28,7 +28,7 @@ static bool hooks_send_hashes_present(const uint8_t reply_id[16], const uint8_t 
 }
 
 bool hooks_send_valid_wanted_page(const sources_send_wanted_page *event) {
-    if (event == NULL || event->channel != SOURCES_CHANNEL_PAGE_MESSAGE || event->send_seq == 0U) return false;
+    if (event == NULL || !hooks_send_message_channel(event->channel) || event->send_seq == 0U) return false;
     if (!hooks_send_all_zero(event->reserved, sizeof event->reserved)) return false;
     if (event->window_closes_utc < 0) return false;
     if (!hooks_send_lengths_valid(event->text_bytes, event->recipient_blob_bytes)) return false;
@@ -52,7 +52,7 @@ static void hooks_send_fill_queued(hooks_send_item *item, const sources_send_wan
     memcpy(item->text_hash, event->text_hash, SOURCES_HASH_BYTES);
     item->text_bytes = event->text_bytes;
     item->recipient_blob_bytes = event->recipient_blob_bytes;
-    item->operation = SOURCES_OP_REPLY_COMMENT;
+    item->operation = hooks_send_comment_operation(event->channel);
     item->state = HOOKS_SEND_SLOT_QUEUED;
 }
 
@@ -65,7 +65,7 @@ static void hooks_send_fill_queued_page(hooks_send_item *item, const sources_sen
     item->window_closes_utc = event->window_closes_utc;
     item->text_bytes = event->text_bytes;
     item->recipient_blob_bytes = event->recipient_blob_bytes;
-    item->operation = SOURCES_OP_REPLY_MESSAGE;
+    item->operation = hooks_send_message_operation(event->channel);
     item->state = HOOKS_SEND_SLOT_QUEUED;
 }
 
@@ -125,10 +125,10 @@ void hooks_send_book_on_outcall_want(void *state, const ev_head *head,
     hooks_send_arg arg;
     uint32_t slot;
     (void)head;
-    if (event == NULL || event->service != SOURCES_SERVICE_PAGE_SEND) return;
+    if (event == NULL || !hooks_send_route_valid(event->service, event->operation)) return;
     memcpy(&arg, event->arg, sizeof arg);
     slot = hooks_send_find_slot_reply(book, arg.reply_id);
-    if (slot == HOOKS_SEND_NO_SLOT) return;
+    if (slot == HOOKS_SEND_NO_SLOT || book->items[slot].operation != event->operation) return;
     book->last_call = event->call;
     book->items[slot].call = event->call;
     book->items[slot].state = HOOKS_SEND_SLOT_WANTED;
@@ -143,9 +143,10 @@ void hooks_send_book_on_outcall_go(void *state, const ev_head *head,
     hooks_send_state *holder = state;
     hooks_send_book *book = &holder->book;
     uint32_t slot;
-    if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_PAGE_SEND) return;
+    if (head == NULL || event == NULL || !hooks_send_route_valid(event->service, event->operation)) return;
     slot = hooks_send_find_slot_call(book, event->call);
     if (slot == HOOKS_SEND_NO_SLOT || book->items[slot].state != HOOKS_SEND_SLOT_WANTED) return;
+    if (book->items[slot].operation != event->operation) return;
     book->items[slot].state = HOOKS_SEND_SLOT_IN_FLIGHT;
     book->items[slot].go_seq = head->seq;
     book->items[slot].go_starts = event->starts;
@@ -158,9 +159,10 @@ void hooks_send_book_on_outcall_done(void *state, const ev_head *head,
     hooks_send_book *book = &holder->book;
     uint32_t slot;
     (void)head;
-    if (event == NULL || event->service != SOURCES_SERVICE_PAGE_SEND) return;
+    if (event == NULL) return;
     slot = hooks_send_find_slot_call(book, event->call);
     if (slot == HOOKS_SEND_NO_SLOT) return;
+    if (hooks_send_service_for(book->items[slot].operation) != event->service) return;
     if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->retry_after_s > 0U &&
         book->items[slot].attempts < HOOKS_SEND_MAX_ATTEMPTS) {
         book->items[slot].state = HOOKS_SEND_SLOT_RETRY_WAIT;

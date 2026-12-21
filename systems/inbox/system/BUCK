@@ -245,3 +245,9 @@ c_test(
     srcs = ["tests/inbox_dm_actor_test.c"],
     deps = [":actor_bench"],
 )
+
+c_test(
+    name = "inbox_instagram_actor_test",
+    srcs = ["tests/inbox_instagram_actor_test.c"],
+    deps = [":actor_bench"],
+)

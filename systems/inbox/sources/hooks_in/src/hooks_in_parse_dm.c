@@ -150,7 +150,6 @@ static bool stage_dm_recipient(hooks_in_parse_work *work, uint16_t slot,
                                const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
     uint8_t sender_room[HOOKS_IN_ID_MAX_BYTES];
     sources_recipient_blob *recipient = &work->recipient[slot];
-    if (work->product != SOURCES_HOOK_PRODUCT_PAGE) return true;
     if (!hooks_in_segment_ok(work->dm_item.sender_id, work->dm_item.sender_len)) return true;
     memset(recipient, 0, sizeof *recipient);
     memcpy(recipient->thread_key_hash, work->ready[slot].thread_key_hash, SOURCES_HASH_BYTES);

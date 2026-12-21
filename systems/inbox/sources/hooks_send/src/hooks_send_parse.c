@@ -149,7 +149,7 @@ static uint8_t hooks_send_http_class(uint32_t code, bool from_error, hooks_send_
 }
 
 static bool hooks_send_has_reply_id(const hooks_send_parse_work *work) {
-    if (work->operation == SOURCES_OP_REPLY_MESSAGE) return work->doc.message_id_state != 0U;
+    if (hooks_send_operation_is_message(work->operation)) return work->doc.message_id_state != 0U;
     return work->doc.id_state != 0U;
 }
 
@@ -160,7 +160,7 @@ static bool hooks_send_confirmed_ok(const outcall_answered_blobs *event,
 }
 
 static core_str_t hooks_send_pick_reply_id(const hooks_send_parse_work *work) {
-    if (work->operation == SOURCES_OP_REPLY_MESSAGE) {
+    if (hooks_send_operation_is_message(work->operation)) {
         return (core_str_t){work->doc.message_id_text, work->doc.message_id_len};
     }
     return (core_str_t){work->doc.reply_id_text, work->doc.id_len};

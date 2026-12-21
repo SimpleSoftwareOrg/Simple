@@ -156,7 +156,9 @@ void mail_actor_book_on_thread_erased(void *state, const ev_head *head, const ma
 }
 
 static bool mail_actor_valid_send_wanted_page(const mail_send_wanted_page *event) {
-    if (event == NULL || event->channel != MAIL_ACTOR_CHANNEL_PAGE_MESSAGE || event->send_seq == 0U) return false;
+    if (event == NULL || event->send_seq == 0U) return false;
+    if (event->channel != MAIL_ACTOR_CHANNEL_PAGE_MESSAGE &&
+        event->channel != MAIL_ACTOR_CHANNEL_INSTAGRAM_MESSAGE) return false;
     if (!mail_actor_all_zero(event->reserved, sizeof event->reserved)) return false;
     if (event->window_closes_utc < 0) return false;
     if (mail_actor_all_zero(event->reply_id, MAIL_ID_BYTES)) return false;

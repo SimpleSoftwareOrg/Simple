@@ -51,13 +51,14 @@ Each accepted item emits four events in order, plus a fifth for a lawful Page co
 2. `sources.message_window` (48 B, matching `mail.receive_window` byte for byte, carrying `window_closes_utc`)
 3. `sources.text_span` (120 B, `in_blob = 1`, raw escaped byte range in `blob_hash`)
 4. `sources.hook_seen` (88 B, carrying `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited`)
-5. `sources.recipient_blob_long` (104 B) for a Page comment with a lawful comment id, or a Page direct message
-   with a lawful sender id: `thread_key_hash`, `recipient_mark_hash = sender_hash`, `blob_hash = SHA-256(id)`,
-   `blob_bytes` `1..128`, `channel = 4` for a Page comment or `channel = 3` for a Page direct message.
+5. `sources.recipient_blob_long` (104 B) for a Page or Instagram comment with a lawful comment id, or a Page or
+   Instagram direct message with a lawful sender id: `thread_key_hash`, `recipient_mark_hash = sender_hash`,
+   `blob_hash = SHA-256(id)`, `blob_bytes` `1..128`, channel `4` for a Page comment, `3` for a Page direct message,
+   `6` for an Instagram comment, or `5` for an Instagram direct message.
 
 The id is never in an event. The application ingest edge stores the decoded id bytes (comment id or far-side sender
 id) in `lib/drv/blobs` under that hash. An unlawful id (not a path segment of `1..128` bytes of letters, digits,
-`-`, `.`, `_`, `~`, or `.` or `..`) gets no recipient blob. Instagram messages and Instagram comments get none.
+`-`, `.`, `_`, `~`, or `.` or `..`) gets no recipient blob.
 
 Every `sources.hook_received` ends with one `sources.hook_ended` carrying per-body counts for `accepted`,
 `no_text`, `malformed`, `wrong_account`, `echo`, `own_sender`, `removed`, `duplicate`, and `cut`.

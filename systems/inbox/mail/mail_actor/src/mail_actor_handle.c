@@ -63,9 +63,15 @@ static uint8_t mail_actor_check_approval(const mail_reply_slot *slot, const mail
     return 0U;
 }
 
+static bool mail_actor_channel_is_message(uint8_t channel) {
+    return channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE ||
+           channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_MESSAGE;
+}
+
 static uint32_t mail_actor_recipient_max(uint8_t channel) {
     if (channel == MAIL_ACTOR_CHANNEL_REVIEWS || channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT ||
-        channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) {
+        channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE || channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_COMMENT ||
+        channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_MESSAGE) {
         return MAIL_ACTOR_REVIEW_NAME_MAX;
     }
     return MAIL_ACTOR_TELEGRAM_CHAT_MAX;
@@ -154,15 +160,20 @@ static void mail_actor_fill_wanted_page(mail_send_wanted_page *page, const mail_
            sizeof(mail_send_wanted) - offsetof(mail_send_wanted, revision));
 }
 
+static bool mail_actor_channel_uses_long(uint8_t channel) {
+    return channel == MAIL_ACTOR_CHANNEL_REVIEWS || channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT ||
+           channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_COMMENT;
+}
+
 static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_ready *ready,
                                    const mail_actor_recipient *rec) {
     mail_send_wanted wanted;
     mail_actor_fill_wanted(&wanted, ctx, ready, rec);
-    if (ready->channel == MAIL_ACTOR_CHANNEL_REVIEWS || ready->channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
+    if (mail_actor_channel_uses_long(ready->channel)) {
         (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
         return;
     }
-    if (ready->channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) {
+    if (mail_actor_channel_is_message(ready->channel)) {
         mail_send_wanted_page page;
         int64_t closes = 0;
         (void)mail_actor_window_closes(ctx, ready->thread_id, &closes);
@@ -205,7 +216,8 @@ static bool mail_actor_handle_precheck(const mail_actor_ctx *ctx, const mail_rep
 
 static bool mail_actor_channel_supported(uint8_t channel) {
     return channel == MAIL_ACTOR_CHANNEL_TELEGRAM || channel == MAIL_ACTOR_CHANNEL_REVIEWS ||
-           channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT || channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE;
+           channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT || channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE ||
+           channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_COMMENT || channel == MAIL_ACTOR_CHANNEL_INSTAGRAM_MESSAGE;
 }
 
 void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
@@ -220,7 +232,7 @@ void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
         mail_actor_emit_unsupported(&ctx, event);
         return;
     }
-    if (event->channel == MAIL_ACTOR_CHANNEL_PAGE_MESSAGE &&
+    if (mail_actor_channel_is_message(event->channel) &&
         mail_actor_window_closed_at(&ctx, event->thread_id, ctx.now_utc)) {
         mail_actor_emit_failed_window_closed(&ctx, event->reply_id, ctx.now_utc);
         return;
@@ -261,7 +273,7 @@ static void mail_actor_emit_failed_event(const mail_actor_ctx *ctx, const mail_s
 
 static bool mail_actor_failed_by_window(const mail_actor_ctx *ctx, const mail_send_ended *event,
                                         const mail_reply_slot *slot) {
-    if (slot == NULL || slot->channel != MAIL_ACTOR_CHANNEL_PAGE_MESSAGE) return false;
+    if (slot == NULL || !mail_actor_channel_is_message(slot->channel)) return false;
     if (event->outcome != MAIL_SEND_OUTCOME_FAILED || event->reason != MAIL_REPLY_FAIL_NOT_SENT) return false;
     if (event->http_status != 0U) return false;
     return mail_actor_window_closed_at(ctx, slot->thread_id, ctx->now_utc);

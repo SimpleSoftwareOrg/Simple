@@ -157,9 +157,18 @@ bool hooks_send_bench_go_raw(const outcall_go *event) {
     return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
 }
 
+static uint16_t hooks_send_bench_service(uint16_t operation) {
+    if (operation == SOURCES_OP_REPLY_INSTAGRAM_COMMENT ||
+        operation == SOURCES_OP_REPLY_INSTAGRAM_MESSAGE) {
+        return SOURCES_SERVICE_INSTAGRAM_SEND;
+    }
+    return SOURCES_SERVICE_PAGE_SEND;
+}
+
 bool hooks_send_bench_go_for_at(const hooks_send_item *item, int64_t when_us) {
     hooks_send_arg arg = {.send_seq = item->send_seq};
-    outcall_go event = {.starts = 1U, .call = item->call, .service = SOURCES_SERVICE_PAGE_SEND,
+    outcall_go event = {.starts = 1U, .call = item->call,
+                        .service = hooks_send_bench_service(item->operation),
                         .operation = item->operation, .budget_ms = HOOKS_SEND_BUDGET_MS,
                         .attempt = item->attempts};
     evtest_event wrapped;
@@ -216,7 +225,8 @@ bool hooks_send_bench_answer_inline(uint16_t status, const char *json, uint32_t 
 }
 
 bool hooks_send_bench_done(const hooks_send_done_spec *spec) {
-    outcall_done event = {.call = spec->call, .service = SOURCES_SERVICE_PAGE_SEND,
+    uint16_t service = spec->service != 0U ? spec->service : SOURCES_SERVICE_PAGE_SEND;
+    outcall_done event = {.call = spec->call, .service = service,
                           .operation = SOURCES_OP_REPLY_COMMENT, .retry_after_s = spec->retry_s,
                           .http_status = spec->status, .outcome = spec->outcome, .attempts = 1U};
     evtest_event wrapped = {.kind = SOURCES_OUTCALL_DONE, .len = sizeof event, .payload = &event,

@@ -19,7 +19,7 @@ static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
     memcpy(arg.reply_id, item->reply_id, 16U);
     memset(&want, 0, sizeof want);
     want.call = hooks_send_next_call(last_call);
-    want.service = SOURCES_SERVICE_PAGE_SEND;
+    want.service = hooks_send_service_for(item->operation);
     want.operation = item->operation;
     want.budget_ms = HOOKS_SEND_BUDGET_MS;
     want.attempts_max = 1U;
@@ -49,14 +49,14 @@ void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
     uint8_t refusal;
     (void)head;
     if (book == NULL || event == NULL || out == NULL) return;
-    if (event->channel != SOURCES_CHANNEL_PAGE_COMMENT) return;
+    if (!hooks_send_comment_channel(event->channel)) return;
     if (hooks_send_find_slot_reply(book, event->reply_id) != HOOKS_SEND_NO_SLOT) return;
     refusal = hooks_send_wanted_refusal(book, event);
     if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
     if (hooks_send_has_active(book)) return;
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, 16U);
-    staged.operation = SOURCES_OP_REPLY_COMMENT;
+    staged.operation = hooks_send_comment_operation(event->channel);
     (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
@@ -75,14 +75,14 @@ void hooks_send_on_send_wanted_page(const ev_view *view, const ev_head *head,
     uint8_t refusal;
     (void)head;
     if (book == NULL || event == NULL || out == NULL) return;
-    if (event->channel != SOURCES_CHANNEL_PAGE_MESSAGE) return;
+    if (!hooks_send_message_channel(event->channel)) return;
     if (hooks_send_find_slot_reply(book, event->reply_id) != HOOKS_SEND_NO_SLOT) return;
     refusal = hooks_send_page_refusal(book, event);
     if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
     if (hooks_send_has_active(book)) return;
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, 16U);
-    staged.operation = SOURCES_OP_REPLY_MESSAGE;
+    staged.operation = hooks_send_message_operation(event->channel);
     (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
@@ -206,9 +206,9 @@ void hooks_send_on_outcall_done(const ev_view *view, const ev_head *head,
     uint32_t slot;
     clock_wake wake = {.after_s = 1U};
     if (book == NULL || head == NULL || event == NULL || out == NULL) return;
-    if (event->service != SOURCES_SERVICE_PAGE_SEND) return;
     slot = hooks_send_find_slot_call(book, event->call);
     if (slot == HOOKS_SEND_NO_SLOT) return;
+    if (hooks_send_service_for(book->items[slot].operation) != event->service) return;
     wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
     if (hooks_send_should_retry(event, &book->items[slot])) {
         wake.after_s = hooks_send_clamp_retry(event->retry_after_s, 0U);

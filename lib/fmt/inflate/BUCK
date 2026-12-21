@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "inflate",
+    srcs = [
+        "src/inflate.c",
+        "src/inflate_bits.c",
+        "src/inflate_blocks.c",
+        "src/inflate_huffman.c",
+        "src/inflate_output.c",
+    ],
+    headers = [
+        "inflate.h",
+        "src/inflate_internal.h",
+    ],
+    deps = [],
+    exported_deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "inflate_fixtures",
+    srcs = [],
+    headers = ["tests/inflate_fixtures.h"],
+    deps = [],
+    exported_deps = [":inflate"],
+)
+
+c_test(
+    name = "inflate_stream_test",
+    srcs = ["tests/inflate_stream_test.c"],
+    deps = [":inflate_fixtures"],
+)
+
+c_test(
+    name = "inflate_error_test",
+    srcs = ["tests/inflate_error_test.c"],
+    deps = [":inflate_fixtures"],
+)
+
+c_fuzz(
+    name = "inflate_fuzz",
+    srcs = ["tests/inflate_fuzz.c"],
+    deps = [":inflate", ":inflate_fixtures"],
+)

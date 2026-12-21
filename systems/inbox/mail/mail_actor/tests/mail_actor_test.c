@@ -83,18 +83,58 @@ static void t_mail_actor_approved_page_comment_emits_send_wanted_long(ctest_t *t
     CHECK(test, mail_actor_bench_refold(&mail_actor_test_bench));
 }
 
+static void t_mail_actor_approved_instagram_comment_emits_send_wanted_long(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_actor_bench_draft spec = {.thread_id = thread_id, .text_bytes = 53U,
+                                   .author_kind = MAIL_AUTHOR_PERSON, .tag = 0x0cU};
+    mail_send_wanted wanted;
+    CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 6U, 0x0cU, thread_id));
+    CHECK(test, mail_actor_bench_add_recipient(&mail_actor_test_bench, 6U, 0x0cU, "ig_cmt_actor_01"));
+    CHECK(test, mail_actor_bench_draft_and_approve(&mail_actor_test_bench, &spec, reply_id));
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG), 1);
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_PAGE), 0);
+    CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG,
+                                           &wanted, sizeof wanted));
+    CHECK_EQ_U64(test, wanted.channel, 6);
+    CHECK_EQ_U64(test, wanted.recipient_blob_bytes, 15);
+    CHECK_EQ_U64(test, wanted.text_bytes, 53);
+    CHECK(test, mail_actor_bench_refold(&mail_actor_test_bench));
+}
+
+static void t_mail_actor_approved_instagram_message_emits_send_wanted_page(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_actor_bench_draft spec = {.thread_id = thread_id, .text_bytes = 54U,
+                                   .author_kind = MAIL_AUTHOR_PERSON, .tag = 0x0dU};
+    mail_send_wanted_page page;
+    CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 5U, 0x0dU, thread_id));
+    CHECK(test, mail_actor_bench_add_recipient(&mail_actor_test_bench, 5U, 0x0dU, "ig_guest_actor_01"));
+    CHECK(test, mail_actor_bench_draft_and_approve(&mail_actor_test_bench, &spec, reply_id));
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_PAGE), 1);
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG), 0);
+    CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_PAGE,
+                                           &page, sizeof page));
+    CHECK_EQ_U64(test, page.channel, 5);
+    CHECK_EQ_U64(test, page.recipient_blob_bytes, 17);
+    CHECK_EQ_U64(test, page.text_bytes, 54);
+    CHECK(test, mail_actor_bench_refold(&mail_actor_test_bench));
+}
+
 static void t_mail_actor_other_channel_answers_unsupported(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t reply_id[MAIL_ID_BYTES];
     mail_reply_unsupported notice;
     CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
-    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 5U, 2U, thread_id));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 7U, 2U, thread_id));
     CHECK(test, mail_actor_draft_approve(thread_id, MAIL_AUTHOR_PERSON, 2U, reply_id));
     CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED), 0);
     CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_REPLY_UNSUPPORTED), 1);
     CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_REPLY_UNSUPPORTED,
                                            &notice, sizeof notice));
-    CHECK_EQ_U64(test, notice.channel, 5);
+    CHECK_EQ_U64(test, notice.channel, 7);
     CHECK_EQ_U64(test, mail_replies_find(&mail_actor_test_bench.replies.book, reply_id)->state, 2);
     CHECK(test, mail_actor_flight_for_thread(&mail_actor_test_bench.actor.book, thread_id) == NULL);
     CHECK_EQ_STR(test, mail_actor_unsupported_text(), "Outbound replies are not supported on this channel.");
@@ -229,6 +269,10 @@ CTEST_SUITE("mail_actor",
             {"approved_reviews_emits_send_wanted", t_mail_actor_approved_reviews_emits_send_wanted},
             {"approved_page_comment_emits_send_wanted_long",
              t_mail_actor_approved_page_comment_emits_send_wanted_long},
+            {"approved_instagram_comment_emits_send_wanted_long",
+             t_mail_actor_approved_instagram_comment_emits_send_wanted_long},
+            {"approved_instagram_message_emits_send_wanted_page",
+             t_mail_actor_approved_instagram_message_emits_send_wanted_page},
             {"other_channel_answers_unsupported", t_mail_actor_other_channel_answers_unsupported},
             {"missing_recipient_blob_refuses_without_send",
              t_mail_actor_missing_recipient_blob_refuses_without_send},
