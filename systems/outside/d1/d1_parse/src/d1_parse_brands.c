@@ -15,3 +15,12 @@ void d1_parse_brands_on_brands_set(d1_parse_brands *state, const ev_head *head, 
     (void)head;
     d1_parse_brands_from(event, tail, state);
 }
+
+void d1_parse_image_base_from(const d1_image_base_set *event, ev_bytes tail, d1_content_base *base) {
+    d1_content_base_from(event, tail, base);
+}
+
+void d1_parse_image_base_on_set(d1_content_base *state, const ev_head *head, const d1_image_base_set *event, ev_bytes tail) {
+    (void)head;
+    d1_parse_image_base_from(event, tail, state);
+}

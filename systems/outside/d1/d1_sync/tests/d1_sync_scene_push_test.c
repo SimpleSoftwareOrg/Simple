@@ -10,7 +10,7 @@ enum { WARM = BENCH_NOW + 10, ASKED = WARM + 5, HEAD_TAG = 7, NEW_PARTY = 6, SPA
 static bool waiting_change(void) {
     if (!d1_sync_scene_open() || !d1_sync_bench_event(BENCH_EVENT_TAG)) return false;
     scene_run(BENCH_NOW, WARM, NULL);
-    if (scene_count() != 5) return false;
+    if (scene_count() != 6) return false;
     scene_run(WARM, ASKED, NULL);
     return bench_request_party(HEAD_TAG, 1, NEW_PARTY);
 }

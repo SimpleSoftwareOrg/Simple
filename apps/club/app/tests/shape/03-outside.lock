@@ -1,10 +1,10 @@
 system 3 outside
 catalog outside 0 rt 2
 catalog outside 1 outside.icash 19
-catalog outside 2 outside.d1 16
+catalog outside 2 outside.d1 17
 catalog outside 3 outside.viva 18
 catalog outside 4 outside.sync 9
-catalog outside 15 outside.foreign 77
+catalog outside 15 outside.foreign 80
 route outside outside.foreign 48 pos.put_item money money.pos 0 pos.put_item
 route outside outside.foreign 49 pos.put_item_name money money.pos 1 pos.put_item_name
 route outside outside.foreign 50 pos.put_group money money.pos 2 pos.put_group
@@ -50,5 +50,8 @@ route outside outside.foreign 51 pos.pull_complete trade trade.foreign 8 pos.pul
 route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
 route outside outside.foreign 75 pos.change_held money money.pos 40 pos.change_held
 route outside outside.foreign 76 pos.category_held money money.pos 41 pos.category_held
+route outside outside.foreign 77 calendar.put_content venue venue.calendar 25 calendar.put_content
+route outside outside.foreign 78 calendar.put_tickets venue venue.calendar 27 calendar.put_tickets
+route outside outside.foreign 79 calendar.put_images venue venue.calendar 29 calendar.put_images
 declare outside 3 4 tool 0 get_sync_status
 declare outside 3 4 tool 1 sync_now

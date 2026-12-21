@@ -100,6 +100,9 @@ static const ev_emit d1_parse_answered_emits[] = {
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT, .most = D1_PARSE_KIND_MOST, .entry = &reservations_put_entry},
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, .most = D1_PARSE_KIND_MOST, .entry = &reservations_put_cancelled_entry},
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_DROP, .most = D1_PARSE_MISSING_DROP_MAX, .entry = &reservations_drop_entry},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, .most = D1_PARSE_CONTENT_PAGE, .entry = &calendar_put_content_entry},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS, .most = D1_PARSE_CONTENT_PAGE, .entry = &calendar_put_tickets_entry},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, .most = D1_PARSE_CONTENT_PAGE, .entry = &calendar_put_images_entry},
     {.kind = D1_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = D1_PARSE_NEXT, .most = 1, .entry = &d1_parse_next_entry},
     {.kind = D1_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
@@ -121,6 +124,14 @@ static void d1_parse_brands_thunk_brands_set(void *state, const ev_head *head, c
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     d1_parse_brands_on_brands_set(state, head, &event, tail);
+}
+
+static void d1_parse_image_base_thunk_set(void *state, const ev_head *head, const unsigned char *payload) {
+    d1_image_base_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_parse_image_base_on_set(state, head, &event, tail);
 }
 
 static const ev_handler d1_parse_handlers[] = {
@@ -159,11 +170,19 @@ static const ev_fold d1_parse_brands_folds[] = {
      .fold = d1_parse_brands_thunk_brands_set},
 };
 
+static const ev_fold d1_parse_image_base_folds[] = {
+    {.kind = D1_IMAGE_BASE_SET, .least = sizeof(d1_image_base_set), .entry = &d1_image_base_set_entry,
+     .fold = d1_parse_image_base_thunk_set},
+};
+
 static const ev_selector d1_parse_selectors[] = {
     {.name = "d1.walk", .offset = offsetof(d1_parse_state, walk), .bytes = sizeof(d1_parse_walk), .folds = d1_parse_walk_folds,
      .fold_count = sizeof d1_parse_walk_folds / sizeof d1_parse_walk_folds[0]},
     {.name = "d1.brands", .offset = offsetof(d1_parse_state, brands), .bytes = sizeof(d1_parse_brands),
      .folds = d1_parse_brands_folds, .fold_count = sizeof d1_parse_brands_folds / sizeof d1_parse_brands_folds[0]},
+    {.name = "d1.image_base", .offset = offsetof(d1_parse_state, image_base), .bytes = sizeof(d1_content_base),
+     .folds = d1_parse_image_base_folds,
+     .fold_count = sizeof d1_parse_image_base_folds / sizeof d1_parse_image_base_folds[0]},
 };
 
 static const ev_read d1_parse_reads[] = {
@@ -171,6 +190,7 @@ static const ev_read d1_parse_reads[] = {
     {.selector = "d1.brands", .bytes = sizeof(d1_parse_brands)},
     {.selector = "d1.seen", .bytes = sizeof(d1_seen_rows)},
     {.selector = "outside.venue", .bytes = sizeof(outside_venue_venue)},
+    {.selector = "d1.image_base", .bytes = sizeof(d1_content_base)},
 };
 
 const ev_module d1_parse_module = {
@@ -199,6 +219,10 @@ const d1_seen_rows *d1_parse_read_seen(const ev_view *view) {
 
 const outside_venue_venue *d1_parse_read_venue(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(outside_venue_venue));
+}
+
+const d1_content_base *d1_parse_read_image_base(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(d1_content_base));
 }
 
 bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event) {
@@ -282,6 +306,27 @@ bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *ev
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *d1_parse_emit_calendar_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, CALENDAR_CONTENT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *d1_parse_emit_calendar_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS, CALENDAR_TICKETS_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *d1_parse_emit_calendar_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, CALENDAR_IMAGES_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool d1_parse_emit_result(ev_out *out, const outcall_result *event) {

@@ -9,7 +9,7 @@ builds no request and parses no answer: `d1_request` builds, `d1_parse` reads th
 | Part | Content |
 |---|---|
 | module | `d1.sync`; descriptor `d1_sync_module`; C prefix `d1_sync` |
-| selector | `d1.sync` (`d1_sync_sync`, 600 bytes, `wake_s` last), the one member of `d1_sync_state`; a scratch of 640 bytes (`d1_sync_after`: the state after the step's own records, for the wake) |
+| selector | `d1.sync` (`d1_sync_sync`, 664 bytes, `wake_s` last), the one member of `d1_sync_state`; a scratch of 704 bytes (`d1_sync_after`: the state after the step's own records, for the wake) |
 | handlers | `clock.tick` → `d1.started` + `outcall.want`, or `d1.ended` (give-up); `outcall.done` → `resv.apply` or `resv.fail` (at most one) + `d1.ended`; `rt.step_refused` → `d1.unsure`; each of them, `rt.started`, `d1.pull_again`, the slot `sync.run_wanted` and Outside's `reservations.requested`, `applied`, `failed`, `change_forgotten`, `set` → `d1.clock_wake` (see "The wake") |
 | folds | `d1.started`, `d1.ended`, `d1.unsure`, `d1.pull_again`, `clock.tick`, `rt.started`, the slot `sync.run_wanted`, and Outside's `reservations.apply`, `reservations.fail` (the book, D40); own `d1.clock_wake` for `wake_s` |
 | reads | `d1.sync`, `outside.venue` |
@@ -22,9 +22,10 @@ A tick of known time (at least one second), with no open call, the retry count o
 the call-cost hold at most 114 s after this tick, picks one call (`d1_sync_pick`). The waiting change comes first
 once a pull has answered (`configured`): a change other than the one in hand starts with `CHECK` and round 0; the
 change in hand goes when its `PUSH` count is over, as `PUSH` in the push phase, else `CHECK`. Then the pulls: a
-stream in progress, in the order `RESV_CHANGED`, `EVENTS`, `SERIES`, `RESV_ALL`, `RESV_MISSING`; then a due stream in
+stream in progress, in the order `RESV_CHANGED`, `EVENTS`, `SERIES`, `RESV_ALL`, `RESV_MISSING`, `EVENT_CONTENT`; then a due stream in
 the same order. `RESV_CHANGED` reads from two minutes before the cursor; `RESV_MISSING` names up to 128 mirror ids
-of `outside.venue`; an empty calendar lets an empty listing sweep (`D1_PAGE_EMPTY_OK`).
+of `outside.venue`; `EVENT_CONTENT` re-reads upcoming events every 600 s with page size 5 and no sweep gap;
+an empty calendar lets an empty listing sweep (`D1_PAGE_EMPTY_OK`).
 
 The tick emits `d1.started` and `outcall.want` (service 1, one attempt, 10 s; a `PUSH` 15 s). The fold of
 `d1.started` opens the call, sets the give-up count (120) and adds 6 s to the hold. `outcall.done` of the open call
@@ -65,7 +66,7 @@ starts at the next tick, so the scenes' gaps are the old ones plus one second.
 | `RETRY` | `backoff_utc` | `d1.ended` failure | 60 doubling to 900; unauthorized 900; limited 360; `Retry-After` up to 3,600 |
 | `HOLD` | `tat_utc` | `d1.started` | 6 a call; a call needs at most 114 left (20 at once, then one each 6 s) |
 | `PUSH` | `push.next_utc` | `d1.ended` of a `CHECK` | 0 for round 0, else the back-off of its rounds |
-| `DUE` + stream | `stream.due_utc` | completion of a pull; `sync.run_wanted` and `d1.pull_again` set 0 | 60, 600, 600, 3,600, 3,600 |
+| `DUE` + stream | `stream.due_utc` | completion of a pull; `sync.run_wanted` and `d1.pull_again` set 0 | 60, 600, 600, 3,600, 3,600, 600 |
 
 | Old field | Now |
 |---|---|

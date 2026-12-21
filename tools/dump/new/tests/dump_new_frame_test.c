@@ -3,7 +3,12 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { NAMES_BYTES = 256, TORN_BYTES = 7, EMPTY_LINES = 7, STARTING_IN_CLUB = 92 };
+enum {
+    NAMES_BYTES = 256,
+    TORN_BYTES = 7,
+    EMPTY_LINES = 7,
+    STARTING_IN_CLUB = 93
+};
 
 static size_t refusals;
 static dump_new_report report;

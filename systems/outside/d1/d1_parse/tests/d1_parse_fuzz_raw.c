@@ -72,7 +72,9 @@ static void refuse_extremes(uint8_t selector) {
     if (bytes != NULL) {
         d1_pull_again again;
         memcpy(&again, bytes, sizeof again);
-        require(again.operation >= D1_OP_RESV_CHANGED && again.operation <= D1_OP_SERIES);
+        bool listed = again.operation >= D1_OP_RESV_CHANGED &&
+                      (again.operation <= D1_OP_SERIES || again.operation == D1_OP_EVENT_CONTENT);
+        require(listed);
     }
     direct_forget();
 }
@@ -151,7 +153,7 @@ void fuzz_raw_case(const uint8_t *data, size_t size) {
     go_seq = d1_parse_direct_go(operation, arg);
     if (walking) open_walk(go_seq, arg, data[2]);
     answer_raw(status, blob, text);
-    check_result(operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_PUSH);
+    check_result(operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_EVENT_CONTENT);
     if (!walking && !blob) kit_agrees(operation, arg, status, text);
 }
 

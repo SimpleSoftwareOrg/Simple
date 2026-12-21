@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/outside/d1/d1_request/tests/d1_request_bench.h"
 
 const char fx_sql_resv_changed[] =
@@ -62,3 +64,77 @@ const char fx_sql_events[] =
     "bstr(json_extract(CASE WHEN json_valid(s.data) THEN s.data END, '$.event_type[0]'), 1, 16) AS kind F"
     "ROM p LEFT JOIN event_series AS s ON s.id = json_extract(p.d, '$.series_id') WHERE p.id > ? ORDER BY"
     " p.id LIMIT 50";
+
+const char fx_sql_event_content_head[] =
+    "WITH p AS(SELECT substr(id,1,40)id,start_datetime,end_datetime,"
+    "CASE WHEN json_valid(data)THEN data END d FROM event),"
+    "s AS(SELECT id,CASE WHEN json_valid(data)THEN data END d FROM event_series),"
+    "r AS(SELECT p.id,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.djs'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.djs'),1,1025)WHEN'null'THEN NULL ELSE 0 END,'')e0,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_djs'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_djs'),1,1025)WHEN'null'THEN NULL ELSE 0 END,'')f0,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.description_en'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.description_en'),1,4097)WHEN'null'THEN NULL ELSE 0 END,'')e1,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_description_en'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_description_en'),1,4097)WHEN'null'THEN NULL ELSE 0 END,'')f1,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.description_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.description_bg'),1,8193)WHEN'null'THEN NULL ELSE 0 END,'')e2,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_description_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_description_bg'),1,8193)WHEN'null'THEN NULL ELSE 0 END,'')f2,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.short_description_en'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.short_description_en'),1,513)WHEN'null'THEN NULL ELSE 0 END,'')e3,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_short_description_en'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_short_description_en'),1,513)WHEN'null'THEN NULL ELSE 0 END,'')f3,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.short_description_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.short_description_bg'),1,1025)WHEN'null'THEN NULL ELSE 0 END,'')e4,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_short_description_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_short_description_bg'),1,1025)WHEN'null'THEN NULL ELSE 0 END,'')f4,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.dress_code'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.dress_code'),1,257)WHEN'null'THEN NULL ELSE 0 END,'')e5,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_dress_code'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_dress_code'),1,257)WHEN'null'THEN NULL ELSE 0 END,'')f5,"
+    "NULLIF(CASE COALESCE(json_type(p.d,'$.dress_code_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(p.d,'$.dress_code_bg'),1,513)WHEN'null'THEN NULL ELSE 0 END,'')e6,"
+    "NULLIF(CASE COALESCE(json_type(s.d,'$.default_dress_code_bg'),'null')WHEN'text'"
+    "THEN substr(json_extract(s.d,'$.default_dress_code_bg'),1,513)WHEN'null'THEN NULL ELSE 0 END,'')f6,";
+
+const char fx_sql_event_content_tail[] =
+    "CASE COALESCE(json_type(p.d,'$.ticket_type'),'null')WHEN'array'"
+    "THEN CASE WHEN json_array_length(p.d,'$.ticket_type')>0 THEN json_extract(p.d,'$.ticket_type')END"
+    " WHEN'null'THEN NULL ELSE 0 END ta,"
+    "CASE COALESCE(json_type(s.d,'$.series_ticket_type'),'null')WHEN'array'"
+    "THEN CASE WHEN json_array_length(s.d,'$.series_ticket_type')>0 THEN json_extract(s.d,'$.series_ticket_type')END"
+    " WHEN'null'THEN NULL ELSE 0 END tb,"
+    "CASE COALESCE(json_type(p.d,'$.event_image'),'null')WHEN'array'"
+    "THEN CASE WHEN json_array_length(p.d,'$.event_image')>0 THEN json_extract(p.d,'$.event_image')END"
+    " WHEN'null'THEN NULL ELSE 0 END ia,"
+    "CASE COALESCE(json_type(s.d,'$.event_series_image'),'null')WHEN'array'"
+    "THEN CASE WHEN json_array_length(s.d,'$.event_series_image')>0 THEN json_extract(s.d,'$.event_series_image')END"
+    " WHEN'null'THEN NULL ELSE 0 END ib "
+    "FROM p LEFT JOIN s ON s.id=json_extract(p.d,'$.series_id') "
+    "WHERE p.id>? AND datetime(COALESCE(NULLIF(p.end_datetime,''),p.start_datetime))>=datetime('now')"
+    " ORDER BY p.id LIMIT 5),"
+    "q AS(SELECT id,COALESCE(e0,f0)djs,COALESCE(e1,f1)description_en,COALESCE(e2,f2)description_bg,"
+    "COALESCE(e3,f3)short_description_en,COALESCE(e4,f4)short_description_bg,"
+    "COALESCE(e5,f5)dress_code,COALESCE(e6,f6)dress_code_bg,COALESCE(ta,tb)tx,COALESCE(ia,ib)ix FROM r)"
+    "SELECT id,djs,description_en,description_bg,short_description_en,short_description_bg,dress_code,dress_code_bg,"
+    "CASE WHEN tx=0 THEN 0 WHEN tx IS NOT NULL THEN(SELECT json_group_array(CASE WHEN json_type(v.value)='object'"
+    "THEN json_object('name',substr(json_extract(v.value,'$.name'),1,129),"
+    "'name_en',substr(json_extract(v.value,'$.name_en'),1,65),"
+    "'name_bg',substr(json_extract(v.value,'$.name_bg'),1,129),'price',json_extract(v.value,'$.price'),"
+    "'sort_order',json_extract(v.value,'$.sort_order'),'per_person',json_extract(v.value,'$.per_person'))"
+    "ELSE json_object('bad',1)END)FROM(SELECT value FROM json_each(tx)LIMIT 17)v)END tickets,"
+    "CASE WHEN ix=0 THEN 0 WHEN ix IS NOT NULL THEN(SELECT json_group_array(CASE WHEN json_type(v.value)='object'"
+    "THEN json_object('storage_path',substr(json_extract(v.value,'$.storage_path'),1,257),"
+    "'variant',substr(json_extract(v.value,'$.variant'),1,33),'sort_order',json_extract(v.value,'$.sort_order'))"
+    "ELSE json_object('bad',1)END)FROM(SELECT value FROM json_each(ix)LIMIT 17)v)END images FROM q";
+
+core_str_t fx_sql_event_content_join(char room[5008]) {
+    size_t head_len = strlen(fx_sql_event_content_head);
+    size_t tail_len = strlen(fx_sql_event_content_tail);
+    if (head_len + tail_len + 1u > 5008u) return (core_str_t){NULL, 0};
+    memcpy(room, fx_sql_event_content_head, head_len);
+    memcpy(room + head_len, fx_sql_event_content_tail, tail_len + 1u);
+    return (core_str_t){room, head_len + tail_len};
+}

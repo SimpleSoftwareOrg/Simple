@@ -57,6 +57,7 @@ const dump_new_row dump_new_rows[] = {
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.seen", DUMP_NEW_DERIVED, "d1_seen.counts", NULL, NULL, NULL},
     {"d1.brands", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"d1.image_base", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"viva.sync", DUMP_NEW_DERIVED, "viva_sync.counts", NULL, NULL, NULL},
     {"viva.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"viva.config", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},

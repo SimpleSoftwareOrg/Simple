@@ -46,8 +46,12 @@ static void after_param(json_writer_t *writer, const d1_arg_page *page) {
 
 static bool page_body(d1_request_work *work, const outcall_go *event) {
     d1_arg_page page;
+    core_str_t sql;
     memcpy(&page, event->arg, sizeof page);
-    d1_request_body_open(work, d1_request_statement(event->operation, 0));
+    sql = event->operation == D1_OP_EVENT_CONTENT ? d1_request_content_statement(&work->list)
+                                                  : d1_request_statement(event->operation, 0);
+    if (sql.ptr == NULL) return false;
+    d1_request_body_open(work, sql);
     after_param(&work->writer, &page);
     return d1_request_body_close(work);
 }

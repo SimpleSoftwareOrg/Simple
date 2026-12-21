@@ -77,6 +77,9 @@ static void stream_rows(d1_sync_turn *turn, const uint8_t done[D1_DONE_BYTES]) {
     if (turn->stream_at == D1_SYNC_STREAM_SERIES) page_rows(turn, &page, D1_SYNC_SERIES_PAGE, D1_SYNC_SERIES_PAGES_MAX);
     if (turn->stream_at == D1_SYNC_STREAM_RESV_ALL) page_rows(turn, &page, D1_SYNC_RESV_PAGE, D1_SYNC_RESV_PAGES_MAX);
     if (turn->stream_at == D1_SYNC_STREAM_RESV_MISSING) missing_rows(turn);
+    if (turn->stream_at == D1_SYNC_STREAM_EVENT_CONTENT) {
+        page_rows(turn, &page, D1_SYNC_CONTENT_PAGE, D1_SYNC_CONTENT_PAGES_MAX);
+    }
 }
 
 static void settle(d1_sync_sync *sync) {

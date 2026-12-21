@@ -11,13 +11,13 @@ typedef struct model_turn {
 } model_turn;
 
 static const uint16_t page_limits[D1_SYNC_STREAMS] = {D1_SYNC_RESV_PAGE, D1_SYNC_EVENTS_PAGE, D1_SYNC_SERIES_PAGE,
-                                                      D1_SYNC_RESV_PAGE, D1_SYNC_MISSING_PAGE};
+                                                      D1_SYNC_RESV_PAGE, D1_SYNC_MISSING_PAGE, D1_SYNC_CONTENT_PAGE};
 static const uint16_t pages_most[D1_SYNC_STREAMS] = {D1_SYNC_RESV_PAGES_MAX, D1_SYNC_EVENTS_PAGES_MAX,
                                                      D1_SYNC_SERIES_PAGES_MAX, D1_SYNC_RESV_PAGES_MAX,
-                                                     D1_SYNC_MISSING_PAGES_MAX};
+                                                     D1_SYNC_MISSING_PAGES_MAX, D1_SYNC_CONTENT_PAGES_MAX};
 static const uint32_t periods[D1_SYNC_STREAMS] = {D1_SYNC_RESV_PERIOD_S, D1_SYNC_CALENDAR_PERIOD_S,
                                                   D1_SYNC_CALENDAR_PERIOD_S, D1_SYNC_RECONCILE_PERIOD_S,
-                                                  D1_SYNC_RECONCILE_PERIOD_S};
+                                                  D1_SYNC_RECONCILE_PERIOD_S, D1_SYNC_CALENDAR_PERIOD_S};
 
 static uint16_t plus(uint16_t count, uint16_t more) {
     uint32_t sum = (uint32_t)count + more;

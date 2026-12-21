@@ -7,7 +7,7 @@
 static const ev_field d1_started_fields[] = {
     {.name = "call", .scalar = EV_U32, .offset = offsetof(d1_started, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(d1_started, operation), .count = 1,
-     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_PUSH},
+     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_EVENT_CONTENT},
     {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(d1_started, reserved), .count = 1},
     {.name = "arg", .scalar = EV_U8, .offset = offsetof(d1_started, arg), .count = D1_ARG_BYTES},
 };
@@ -15,7 +15,7 @@ static const ev_field d1_started_fields[] = {
 static const ev_field d1_ended_fields[] = {
     {.name = "call", .scalar = EV_U32, .offset = offsetof(d1_ended, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(d1_ended, operation), .count = 1,
-     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_PUSH},
+     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_EVENT_CONTENT},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_ended, reserved), .count = 1},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(d1_ended, outcome), .count = 1,
      .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_MAX},
@@ -31,7 +31,7 @@ static const ev_field d1_parse_next_fields[] = {
     {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(d1_parse_next, go_seq), .count = 1},
     {.name = "call", .scalar = EV_U32, .offset = offsetof(d1_parse_next, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(d1_parse_next, operation), .count = 1,
-     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_SERIES},
+     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_EVENT_CONTENT},
     {.name = "phase", .scalar = EV_U8, .offset = offsetof(d1_parse_next, phase), .count = 1,
      .bounded = true, .low = 0, .high = D1_WALK_PHASE_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_parse_next, reserved), .count = 1},
@@ -46,7 +46,7 @@ static const ev_field d1_parse_next_fields[] = {
 
 static const ev_field d1_pull_again_fields[] = {
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(d1_pull_again, operation), .count = 1,
-     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_SERIES},
+     .bounded = true, .low = D1_OP_RESV_CHANGED, .high = D1_OP_EVENT_CONTENT},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_pull_again, reserved),
      .count = D1_PULL_AGAIN_RESERVED_BYTES},
     {.name = "arg", .scalar = EV_U8, .offset = offsetof(d1_pull_again, arg), .count = D1_ARG_BYTES},
@@ -117,17 +117,31 @@ const ev_entry d1_parse_slice_entry = {
     .name = "d1.parse_slice", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_parse_slice),
     .fields = d1_parse_slice_fields, .field_count = sizeof d1_parse_slice_fields / sizeof d1_parse_slice_fields[0]};
 
+static const ev_field d1_image_base_set_fields[] = {
+    {.name = "url_len", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(d1_image_base_set, url_len),
+     .count = 1, .bounded = true, .low = 0, .high = D1_IMAGE_BASE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_image_base_set, reserved),
+     .count = D1_IMAGE_BASE_RESERVED_BYTES},
+};
+
 const ev_entry d1_brands_set_entry = {
     .name = "d1.brands_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_brands_set),
     .fields = d1_brands_set_fields, .field_count = sizeof d1_brands_set_fields / sizeof d1_brands_set_fields[0],
     .tail = EV_TAIL_RECORDS, .tail_max_bytes = D1_BRANDS_TAIL_MAX, .tail_record_bytes = sizeof(d1_brand_row),
     .tail_fields = d1_brand_row_fields, .tail_field_count = sizeof d1_brand_row_fields / sizeof d1_brand_row_fields[0]};
 
+const ev_entry d1_image_base_set_entry = {
+    .name = "d1.image_base_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_image_base_set),
+    .fields = d1_image_base_set_fields,
+    .field_count = sizeof d1_image_base_set_fields / sizeof d1_image_base_set_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = D1_IMAGE_BASE_MAX};
+
 static const ev_entry *const d1_entries[] = {
     &d1_started_entry, &d1_ended_entry, &d1_parse_next_entry, &d1_pull_again_entry,
     &d1_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &d1_parse_slice_entry, &clock_wake_entry, &d1_brands_set_entry};
+    &outcall_answered_entry, &d1_parse_slice_entry, &clock_wake_entry, &d1_brands_set_entry,
+    &d1_image_base_set_entry};
 
 static const ev_catalog *const d1_libraries[] = {&clock_library, &io_library, &outcall_library};
 

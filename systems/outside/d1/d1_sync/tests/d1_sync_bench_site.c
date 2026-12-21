@@ -104,7 +104,9 @@ void scene_site_answer(const scene_call *call, d1_ended *ended) {
     ended->done[0] = D1_DONE_ROWS;
     if (call->operation == D1_OP_RESV_CHANGED) changed_page(call, ended);
     if (call->operation == D1_OP_RESV_ALL) all_page(call, ended);
-    if (call->operation == D1_OP_EVENTS || call->operation == D1_OP_SERIES) listing(ended);
+    if (call->operation == D1_OP_EVENTS || call->operation == D1_OP_SERIES || call->operation == D1_OP_EVENT_CONTENT) {
+        listing(ended);
+    }
     if (call->operation == D1_OP_CHECK || call->operation == D1_OP_PUSH) change_call(call, ended);
 }
 

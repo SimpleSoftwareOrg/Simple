@@ -52,6 +52,7 @@ bool d1_request_is_change(uint16_t operation);
 bool d1_request_change_of(const outside_venue_venue *venue, const uint8_t *arg, outside_venue_outbound *change);
 
 core_str_t d1_request_statement(uint16_t operation, uint8_t kind);
+core_str_t d1_request_content_statement(core_buf_t *room);
 
 bool d1_request_body_write(d1_request_work *work, const outside_venue_venue *venue, const outcall_go *event);
 void d1_request_body_open(d1_request_work *work, core_str_t sql);

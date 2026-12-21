@@ -46,7 +46,8 @@ bool d1_request_go_valid(const outcall_go *event) {
     case D1_OP_RESV_MISSING: return missing_arg_ok(event->arg);
     case D1_OP_RESV_ALL:
     case D1_OP_EVENTS:
-    case D1_OP_SERIES: return page_arg_ok(event->arg);
+    case D1_OP_SERIES:
+    case D1_OP_EVENT_CONTENT: return page_arg_ok(event->arg);
     case D1_OP_CHECK:
     case D1_OP_PUSH: return change_arg_ok(event->arg);
     default: return false;

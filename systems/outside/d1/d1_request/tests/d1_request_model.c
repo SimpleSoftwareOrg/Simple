@@ -200,9 +200,11 @@ static bool outbound_for(const outside_venue_venue *venue, const outcall_go *out
 }
 
 static const char *statement_of(uint16_t operation, uint8_t kind) {
+    static char content_room[5008];
     const char *pulls[6] = {NULL, fx_sql_resv_changed, fx_sql_resv_all, fx_sql_missing, fx_sql_events, fx_sql_series};
     const char *pushes[5] = {NULL, fx_sql_update, fx_sql_cancel, fx_sql_reinstate, fx_sql_book};
     if (operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_SERIES) return pulls[operation];
+    if (operation == D1_OP_EVENT_CONTENT) return fx_sql_event_content_join(content_room).ptr;
     if (operation == D1_OP_CHECK) return fx_sql_check;
     if (operation == D1_OP_PUSH && kind >= RESERVATIONS_KIND_UPDATE && kind <= RESERVATIONS_KIND_BOOK) return pushes[kind];
     return NULL;
@@ -232,13 +234,17 @@ static bool params_of(model_request *out, const outside_venue_venue *venue, cons
     case D1_OP_RESV_MISSING: return missing_params(out, venue, outgoing);
     case D1_OP_RESV_ALL:
     case D1_OP_EVENTS:
-    case D1_OP_SERIES: return page_params(out, outgoing);
+    case D1_OP_SERIES:
+    case D1_OP_EVENT_CONTENT: return page_params(out, outgoing);
     default: return change_params(out, venue, outgoing);
     }
 }
 
 bool d1_request_model_build(const outside_venue_venue *venue, const outcall_go *outgoing, model_request *out) {
-    if (outgoing->service != SERVICE_D1 || outgoing->operation < D1_OP_RESV_CHANGED || outgoing->operation > D1_OP_PUSH) return false;
+    if (outgoing->service != SERVICE_D1 || outgoing->operation < D1_OP_RESV_CHANGED ||
+        outgoing->operation > D1_OP_EVENT_CONTENT) {
+        return false;
+    }
     if (outgoing->operation != D1_OP_CHECK && outgoing->operation != D1_OP_PUSH) open_body(out, statement_of(outgoing->operation, 0));
     if (!params_of(out, venue, outgoing)) return false;
     put_raw(out, "]}", 2);

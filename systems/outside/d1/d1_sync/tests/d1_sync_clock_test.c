@@ -113,7 +113,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
         CHECK_EQ_I64(test, d1_sync_bench_answer(OUTCALL_OUTCOME_OK, &done), EVTEST_OK);
     }
     folded = *state();
-    CHECK_EQ_U64(test, folded.call, 4);
+    CHECK_EQ_U64(test, folded.call, 5);
     CHECK_EQ_I64(test, evtest_kit_refold(d1_sync_bench_kit()), EVTEST_OK);
     CHECK(test, memcmp(state(), &folded, sizeof folded) == 0);
 }
