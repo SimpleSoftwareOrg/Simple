@@ -13,8 +13,10 @@ c_library(
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",
+        "//systems/posting/assist/desk_setup:desk_setup",
         "//systems/posting/assist/manual:manual",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",
         "//systems/posting/channels/facebook:facebook",
@@ -27,6 +29,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -63,14 +66,17 @@ c_library(
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",
+        "//systems/posting/assist/desk_setup:desk_setup",
         "//systems/posting/assist/manual:manual",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
     ],
 )
 
@@ -144,6 +150,7 @@ c_test(
     deps = _TEST_DEPS + [
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
@@ -152,7 +159,9 @@ c_test(
         "//lib/view/declare:declare",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/venue/people/catalog:catalog",
     ],
 )
 
@@ -162,6 +171,7 @@ c_test(
     deps = _TEST_DEPS + [
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evstep:evstep",
@@ -170,5 +180,28 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_setup_system_test",
+    srcs = ["tests/posting_setup_system_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/declare:declare",
+        "//lib/view/rows:rows",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/assist/desk_setup:desk_setup",
+        "//systems/posting/channels/chan_setup:chan_setup",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/venue/people/catalog:catalog",
     ],
 )

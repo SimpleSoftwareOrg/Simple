@@ -202,4 +202,17 @@ range field call.args_bytes 0 65472
 range field text_bytes 0 8192
 range field image_count 0 4
 range field has_images 0 1
-head 57 b7d668d5c3625428d599d2a5baf3a88ee622f364a31557d74e47fb2d3666cad4
+57 editorial.setup_audited ff275560c9655d95371388c5b5959ff2292f2812eaefcb2da856c84ce5a99612
+range field action 0 159
+range field caller 0 3
+range field setting_kind 0 31
+range field outcome 1 4
+range field reason 0 63
+58 editorial.setup_show_wanted 292ed0e490bc3776b3fce0304ae3c4efd542776a986038e5d3f53e9590820965
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field section 0 5
+head 59 6b0bb22850592132b74821f1986efb653e358055edea3385bd68df774956d2d7

@@ -18,7 +18,19 @@ enum {
     EDITORIAL_POSTING_EDITOR_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 53,
     EDITORIAL_POSTING_AUDITED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 54,
     EDITORIAL_POSTING_ANSWERED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 55,
-    EDITORIAL_POSTING_EDIT_BLOB = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 56
+    EDITORIAL_POSTING_EDIT_BLOB = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 56,
+    EDITORIAL_SETUP_AUDITED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 57,
+    EDITORIAL_SETUP_SHOW_WANTED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 58
+};
+
+enum {
+    EDITORIAL_SETUP_TOOL_FIRST = 10, EDITORIAL_SETUP_TOOLS = 12, EDITORIAL_SETUP_TOOL_LAST = 21,
+    EDITORIAL_SETUP_AUDITED_BYTES = 56, EDITORIAL_SETUP_SHOW_WANTED_BYTES = 40, EDITORIAL_SETUP_SETTING_MAX = 31,
+    EDITORIAL_SETUP_OUTCOME_ALLOWED = 1, EDITORIAL_SETUP_OUTCOME_REFUSED = 2,
+    EDITORIAL_SETUP_OUTCOME_NOT_FOUND = 3, EDITORIAL_SETUP_OUTCOME_INVALID = 4,
+    EDITORIAL_SETUP_SECTION_ALL = 0, EDITORIAL_SETUP_SECTION_CHANNELS = 1, EDITORIAL_SETUP_SECTION_ROUTES = 2,
+    EDITORIAL_SETUP_SECTION_RULES = 3, EDITORIAL_SETUP_SECTION_LIMITS = 4,
+    EDITORIAL_SETUP_SECTION_ACCESS = 5, EDITORIAL_SETUP_SECTION_MAX = 5
 };
 
 enum {
@@ -94,17 +106,27 @@ typedef struct editorial_posting_edit_blob {
     char images[EDITORIAL_IMAGES_BYTES];
 } editorial_posting_edit_blob;
 
+typedef struct editorial_setup_audited {
+    uint8_t value_hash[EDITORIAL_HASH_BYTES]; uint64_t call_conn; uint32_t person; uint16_t action;
+    uint8_t caller; uint8_t setting_kind; uint8_t outcome; uint8_t reason; uint8_t reserved[6];
+} editorial_setup_audited;
+typedef struct editorial_setup_show_wanted { call_request call; uint8_t section; uint8_t reserved[7]; } editorial_setup_show_wanted;
+
 _Static_assert(sizeof(editorial_posting_approver_set) == EDITORIAL_POSTING_APPROVER_BYTES, "approver_set is 8 B");
 _Static_assert(sizeof(editorial_posting_editor_set) == EDITORIAL_POSTING_EDITOR_BYTES, "editor_set is 8 B");
 _Static_assert(sizeof(editorial_posting_audited) == EDITORIAL_POSTING_AUDITED_BYTES, "audited is 32 B");
 _Static_assert(sizeof(editorial_posting_answered) == EDITORIAL_POSTING_ANSWERED_BYTES, "answered is 96 B");
 _Static_assert(sizeof(editorial_posting_edit_blob) == EDITORIAL_POSTING_EDIT_BLOB_BYTES, "edit_blob is 216 B");
+_Static_assert(sizeof(editorial_setup_audited) == EDITORIAL_SETUP_AUDITED_BYTES, "setup_audited is 56 B");
+_Static_assert(sizeof(editorial_setup_show_wanted) == EDITORIAL_SETUP_SHOW_WANTED_BYTES, "setup_show_wanted is 40 B");
 
 extern const ev_entry editorial_posting_approver_set_entry;
 extern const ev_entry editorial_posting_editor_set_entry;
 extern const ev_entry editorial_posting_audited_entry;
 extern const ev_entry editorial_posting_answered_entry;
 extern const ev_entry editorial_posting_edit_blob_entry;
+extern const ev_entry editorial_setup_audited_entry;
+extern const ev_entry editorial_setup_show_wanted_entry;
 
 extern const declare_tool posting_tool_rows[];
 extern const declare_family posting_family_rows[];

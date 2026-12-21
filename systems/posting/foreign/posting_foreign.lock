@@ -42,4 +42,19 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
 range field row 0 191
-head 9 3545b597be3d5c0be441955cbf9ec2155fd4c4d0aafdff27abdefd287ffd1bee
+9 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
+range field person 1 4294967295
+range field name_bytes 0 64
+range field email_bytes 0 64
+10 people.email_set 7848a653a38d998781af3d1d916baa55951d239a7391360c629b04448578e445
+range field person 1 4294967295
+range field email_bytes 0 64
+11 people.removed cd8d947372c5cbd301ddc0aa270bed815e6ef27d67108f75911766ddb875c7de
+range field person 1 4294967295
+12 people.owners_seeded e934b2a1991e7c0f9ad25ae87386596137f15855c9eadaef16e0a72beccc78b1
+range field count 0 4
+range field email_1_bytes 0 64
+range field email_2_bytes 0 64
+range field email_3_bytes 0 64
+range field email_4_bytes 0 64
+head 13 dc704a229df4d12a24de810dd2ef3c31099dc7e1d723aca20b8227eda66b1004

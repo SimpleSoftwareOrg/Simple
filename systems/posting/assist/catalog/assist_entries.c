@@ -309,3 +309,28 @@ const ev_entry assist_desk_audited_entry = {
     .fixed_bytes = sizeof(assist_desk_audited),
     .fields = assist_desk_audited_fields,
     .field_count = sizeof assist_desk_audited_fields / sizeof assist_desk_audited_fields[0]};
+
+static const ev_field assist_setup_audited_fields[] = {
+    {.name = "value_hash", .scalar = EV_U8, .offset = offsetof(assist_setup_audited, value_hash),
+     .count = ASSIST_HASH_BYTES},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(assist_setup_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_setup_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U16, .offset = offsetof(assist_setup_audited, action), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(assist_setup_audited, caller), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(assist_setup_audited, setting_kind), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_SETUP_SETTING_MAX},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(assist_setup_audited, outcome), .count = 1,
+     .bounded = true, .low = ASSIST_SETUP_OUTCOME_ALLOWED, .high = ASSIST_SETUP_OUTCOME_INVALID},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_setup_audited, reason), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_SETUP_REASON_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_setup_audited, reserved), .count = 6},
+};
+
+const ev_entry assist_setup_audited_entry = {
+    .name = "assist.setup_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_setup_audited),
+    .fields = assist_setup_audited_fields,
+    .field_count = sizeof assist_setup_audited_fields / sizeof assist_setup_audited_fields[0]};

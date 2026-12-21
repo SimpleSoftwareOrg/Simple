@@ -3,15 +3,18 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 #include "tools/postshadow/src/postshadow_internal.h"
 
 enum { POSTSHADOW_VENUE_STEP_BYTES = 65536, POSTSHADOW_VENUE_INBOX_BYTES = 32768, POSTSHADOW_VENUE_INBOX_INPUTS = 8 };
 
 static const ev_subsystem postshadow_venue_subsystems[] = {
     {.name = "calendar", .catalog = &calendar_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "people", .catalog = &people_catalog, .instances = NULL, .instance_count = 0},
 };
 
 static const ev_kind_ref postshadow_venue_inputs[] = {
@@ -22,12 +25,16 @@ static const ev_kind_ref postshadow_venue_inputs[] = {
     {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
     {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
     {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+    {PEOPLE_ADDED, &people_added_entry},
+    {PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {PEOPLE_REMOVED, &people_removed_entry},
+    {PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const ev_system postshadow_venue_stub = {
     .name = "venue",
     .subsystems = postshadow_venue_subsystems,
-    .subsystem_count = 1,
+    .subsystem_count = 2,
     .inputs = postshadow_venue_inputs,
     .input_count = sizeof postshadow_venue_inputs / sizeof postshadow_venue_inputs[0],
     .step_bytes = POSTSHADOW_VENUE_STEP_BYTES,
@@ -78,6 +85,12 @@ static const ev_route postshadow_routes[] = {
     {2, 4097, 0, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry, false},
     {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
+    {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
+    {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
+    {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
 };
 
 static const ev_system *const postshadow_systems[POSTSHADOW_SYSTEM_COUNT] = {

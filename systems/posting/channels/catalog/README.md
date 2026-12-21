@@ -1,7 +1,7 @@
 # posting.channels catalog
 
 The catalog of the `channels` subsystem of `systems/posting` (scope 2, kinds from 8192).
-It defines the channel reactor's own events, lists the `clock` and `outcall` library catalogs,
+It defines the channel reactor's own events, lists the `clock`, `outcall`, `io`, `call`, and `declare` library catalogs,
 and fixes the codec contract shared by every API channel codec (`<chan>_request` and `<chan>_parse`).
 
 Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
@@ -34,6 +34,10 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 19 | 8211 | `channels.watch_until_set` | 32 | none | 64 |
 | 20 | 8212 | `channels.refusal_text` | 32 | text 128 | 192 |
 | 21 | 8213 | `io.blob_stored` | library | - | - |
+| 22 | 8214 | `call.asked` | library | - | - |
+| 23 | 8215 | `call.reply` | library | - | - |
+| 24 | 8216 | `declare.row` | library | - | - |
+| 25 | 8217 | `channels.setup_audited` | 56 | none | 88 |
 
 All six original own entries and all six appended watch entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).

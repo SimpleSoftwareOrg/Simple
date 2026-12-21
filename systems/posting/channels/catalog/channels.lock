@@ -107,4 +107,26 @@ range field text_bytes 0 128
 range field system 1 16
 range field source 1 2
 range field outcome 0 4
-head 22 3c4fd6ca4b7eb843a374ecc023937e3964b9030b67a0be3184fb70d8ff49c741
+22 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+23 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+24 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+25 channels.setup_audited 7e0ce118917d470a76801cc2701bcab42694bf67117bcda32210a20ff24cd540
+range field action 0 159
+range field caller 0 3
+range field setting_kind 0 15
+range field outcome 1 4
+range field reason 0 63
+head 26 4a9530f8989501c69d1cea2a1aa6f95773e7e9fac99d210edd9de49c1b0776b5

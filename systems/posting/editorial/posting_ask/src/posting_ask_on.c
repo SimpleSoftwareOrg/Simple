@@ -103,6 +103,7 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!ticket_valid(event) || !address_own(view, event)) return;
+    if (event->ticket.tool >= EDITORIAL_SETUP_TOOL_FIRST && event->ticket.tool <= EDITORIAL_SETUP_TOOL_LAST) return;
     if (event->ticket.tool < POSTING_TOOLS) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
     run = (posting_ask_run){.call = event, .out = out, .action = action};
     dispatch_call(view, &run, &work);

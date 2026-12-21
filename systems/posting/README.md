@@ -16,24 +16,27 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (57 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
-  `drafting`, `posting_ask`, `posting_view`, `declare.rows`, `call.unwrap_7`.
-- `channels` (slot 2) — planned: API channel codecs, sync reactors, and `outcall.queue`.
+- `editorial` (slot 1) — built: catalog (59 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
+  `drafting`, `posting_ask`, `posting_view`, `posting_setup`, `declare.rows`, `call.unwrap_7`.
+- `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
+  codecs, `declare.rows`, `call.unwrap_7`.
 - `watch` (slot 3) — planned: read-back checks for listing channels.
-- `assist` (slot 4) — planned: manual operator packs and desk jobs.
+- `assist` (slot 4) — built: catalog (21 entries), `desk_jobs`, `manual`, `desk_ask`, `desk_setup`,
+  `declare.rows`, `call.unwrap_7`.
 
 ## Built so far
 
-- `systems/posting/foreign` — 9-entry `posting.foreign` catalog (7 Venue `calendar` event facts plus
-  `call.request_7` and `endpoints.verdict`), lock file, and tests.
-- `systems/posting/editorial/catalog` — 57-entry `posting.editorial` catalog (16 original facts, 23 external
-  request/report/rule/missed entries, 2 internal handoff entries, `clock.tick`, `clock.wake`,
-  `editorial.planning_window_set`, `editorial.pub_attention_needed`, `route_ids_set`, `image_base_set`, and
-  10 entries for the `posting` tool family), lock file, and tests.
-- `systems/posting/editorial/posts`, `publications`, `schedule`, `editorial_rules`, `drafting`,
-  `posting_ask`, `posting_view` — event-driven modules with selectors, handlers, folds, tests, and fuzz targets.
+- `systems/posting/foreign` — 13-entry `posting.foreign` catalog (7 Venue `calendar` event facts,
+  `call.request_7`, `endpoints.verdict`, and 4 Venue `people` facts for owner checks), lock file, and tests.
+- `systems/posting/editorial/catalog` — 59-entry `posting.editorial` catalog (adds `editorial.setup_audited`
+  and `editorial.setup_show_wanted`), lock file, and tests.
+- `systems/posting/channels/catalog` — 26-entry `posting.channels` catalog (adds `call.asked`, `call.reply`,
+  `declare.row`, and `channels.setup_audited`), lock file, and tests.
+- `systems/posting/assist/catalog` — 21-entry `posting.assist` catalog (adds `assist.setup_audited`), lock
+  file, and tests.
+- `editorial/posting_setup`, `channels/chan_setup`, `assist/desk_setup` — owner-only setup actions for every
+  settings entry, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
 - `systems/posting/system` — composition root declaring `posting_system` with subsystems `editorial`, `channels`,
-  and `assist`, `posting.foreign`, and the `posting` MCP tool family (`waiting`, `show`, `edit`, `approve`,
-  `approve_period`, `reject`, `withdraw`, `schedule`, `where`), plus system tests.
+  and `assist`, `posting.foreign`, and the `posting` MCP tool family, plus system tests.
 
 Not yet built: `watch` (slot 3), wiring into `apps/club`, and alerts/one-list across systems.

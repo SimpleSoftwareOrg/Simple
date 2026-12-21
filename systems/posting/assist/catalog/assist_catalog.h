@@ -29,11 +29,12 @@ enum {
     ASSIST_DESK_SITE_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 16,
     ASSIST_DESK_LEASE_MINUTES_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 17,
     ASSIST_LEASE_RENEWED = ASSIST_SCOPE * EV_SCOPE_KINDS + 18,
-    ASSIST_DESK_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 19
+    ASSIST_DESK_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 19,
+    ASSIST_SETUP_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 20
 };
 
 enum {
-    ASSIST_ENTRIES = 20,
+    ASSIST_ENTRIES = 21,
     ASSIST_LIBRARIES = 3,
     ASSIST_ID_BYTES = 16,
     ASSIST_HASH_BYTES = 32,
@@ -63,7 +64,20 @@ enum {
     ASSIST_DESK_SITE_SET_BYTES = 8,
     ASSIST_DESK_LEASE_MINUTES_BYTES = 8,
     ASSIST_LEASE_RENEWED_BYTES = 40,
-    ASSIST_DESK_AUDITED_BYTES = 32
+    ASSIST_DESK_AUDITED_BYTES = 32,
+    ASSIST_SETUP_AUDITED_BYTES = 56
+};
+
+enum {
+    ASSIST_SETUP_TOOL_FIRST = 4,
+    ASSIST_SETUP_TOOLS = 5,
+    ASSIST_SETUP_TOOL_LAST = 8,
+    ASSIST_SETUP_SETTING_MAX = 15,
+    ASSIST_SETUP_OUTCOME_ALLOWED = 1,
+    ASSIST_SETUP_OUTCOME_REFUSED = 2,
+    ASSIST_SETUP_OUTCOME_NOT_FOUND = 3,
+    ASSIST_SETUP_OUTCOME_INVALID = 4,
+    ASSIST_SETUP_REASON_MAX = 63
 };
 
 enum {
@@ -263,6 +277,18 @@ typedef struct assist_desk_audited {
     uint8_t reason;
 } assist_desk_audited;
 
+typedef struct assist_setup_audited {
+    uint8_t value_hash[ASSIST_HASH_BYTES];
+    uint64_t call_conn;
+    uint32_t person;
+    uint16_t action;
+    uint8_t caller;
+    uint8_t setting_kind;
+    uint8_t outcome;
+    uint8_t reason;
+    uint8_t reserved[6];
+} assist_setup_audited;
+
 _Static_assert(sizeof(assist_job_opened) == ASSIST_JOB_OPENED_BYTES, "assist.job_opened is 160 bytes");
 _Static_assert(sizeof(assist_job_claimed) == ASSIST_JOB_CLAIMED_BYTES, "assist.job_claimed is 40 bytes");
 _Static_assert(sizeof(assist_lease_expired) == ASSIST_LEASE_EXPIRED_BYTES, "assist.lease_expired is 56 bytes");
@@ -281,6 +307,7 @@ _Static_assert(sizeof(assist_desk_lease_minutes_set) == ASSIST_DESK_LEASE_MINUTE
                "assist.desk_lease_minutes_set is 8 bytes");
 _Static_assert(sizeof(assist_lease_renewed) == ASSIST_LEASE_RENEWED_BYTES, "assist.lease_renewed is 40 bytes");
 _Static_assert(sizeof(assist_desk_audited) == ASSIST_DESK_AUDITED_BYTES, "assist.desk_audited is 32 bytes");
+_Static_assert(sizeof(assist_setup_audited) == ASSIST_SETUP_AUDITED_BYTES, "assist.setup_audited is 56 bytes");
 
 extern const ev_entry assist_job_opened_entry;
 extern const ev_entry assist_job_claimed_entry;
@@ -297,6 +324,7 @@ extern const ev_entry assist_desk_site_set_entry;
 extern const ev_entry assist_desk_lease_minutes_set_entry;
 extern const ev_entry assist_lease_renewed_entry;
 extern const ev_entry assist_desk_audited_entry;
+extern const ev_entry assist_setup_audited_entry;
 extern const declare_tool assist_desk_tool_rows[];
 extern const declare_action assist_desk_action_rows[];
 extern const declare_table assist_desk_tool_table;

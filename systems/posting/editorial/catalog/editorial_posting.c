@@ -102,3 +102,41 @@ const ev_entry editorial_posting_edit_blob_entry = {
     .name = "editorial.posting_edit_blob", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(editorial_posting_edit_blob), .fields = editorial_posting_edit_blob_fields,
     .field_count = sizeof editorial_posting_edit_blob_fields / sizeof editorial_posting_edit_blob_fields[0]};
+
+static const ev_field editorial_setup_audited_fields[] = {
+    {.name = "value_hash", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, value_hash), .count = EDITORIAL_HASH_BYTES},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(editorial_setup_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(editorial_setup_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U16, .offset = offsetof(editorial_setup_audited, action), .count = 1, .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, caller), .count = 1, .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, setting_kind), .count = 1, .bounded = true, .low = 0, .high = 31},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, outcome), .count = 1, .bounded = true, .low = 1, .high = 4},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, reason), .count = 1, .bounded = true, .low = 0, .high = 63},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(editorial_setup_audited, reserved), .count = 6},
+};
+static const ev_field editorial_setup_show_wanted_fields[] = {
+    {.name = "call.ticket.conn", .scalar = EV_U64, .offset = offsetof(editorial_setup_show_wanted, call.ticket.conn), .count = 1},
+    {.name = "call.ticket.person", .scalar = EV_U32, .offset = offsetof(editorial_setup_show_wanted, call.ticket.person), .count = 1},
+    {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(editorial_setup_show_wanted, call.ticket.tool),
+     .count = 1, .bounded = true, .low = 0, .high = 159},
+    {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(editorial_setup_show_wanted, call.ticket.caller),
+     .count = 1, .bounded = true, .low = 1, .high = 3},
+    {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(editorial_setup_show_wanted, call.ticket.reserved), .count = 1},
+    {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(editorial_setup_show_wanted, call.starts), .count = 1},
+    {.name = "call.address.system", .scalar = EV_U16, .offset = offsetof(editorial_setup_show_wanted, call.address.system),
+     .count = 1, .bounded = true, .low = 1, .high = 16},
+    {.name = "call.address.slot", .scalar = EV_U16, .offset = offsetof(editorial_setup_show_wanted, call.address.slot),
+     .count = 1, .bounded = true, .low = 1, .high = 5},
+    {.name = "call.args_bytes", .scalar = EV_U32, .offset = offsetof(editorial_setup_show_wanted, call.args_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = 65472},
+    {.name = "section", .scalar = EV_U8, .offset = offsetof(editorial_setup_show_wanted, section), .count = 1, .bounded = true, .low = 0, .high = 5},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(editorial_setup_show_wanted, reserved), .count = 7},
+};
+const ev_entry editorial_setup_audited_entry = {
+    .name = "editorial.setup_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_setup_audited), .fields = editorial_setup_audited_fields,
+    .field_count = sizeof editorial_setup_audited_fields / sizeof editorial_setup_audited_fields[0]};
+const ev_entry editorial_setup_show_wanted_entry = {
+    .name = "editorial.setup_show_wanted", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_setup_show_wanted), .fields = editorial_setup_show_wanted_fields,
+    .field_count = sizeof editorial_setup_show_wanted_fields / sizeof editorial_setup_show_wanted_fields[0]};

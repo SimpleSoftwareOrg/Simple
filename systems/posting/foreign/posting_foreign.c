@@ -10,6 +10,10 @@ static const ev_entry *const posting_foreign_entries[] = {
     &calendar_event_images_set_entry,
     &call_request_7_entry,
     &endpoints_verdict_entry,
+    &people_added_entry,
+    &people_email_set_entry,
+    &people_removed_entry,
+    &people_owners_seeded_entry,
 };
 
 const ev_catalog posting_foreign = {

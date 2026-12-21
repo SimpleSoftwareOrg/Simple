@@ -2,7 +2,7 @@
 
 The catalog of the `assist` subsystem of `systems/posting` (proposed system 7, scope 4, kinds from 16384).
 It lists the `clock`, `call`, and `declare` library catalogs.
-All 15 own entries are external and consumed. No credential, token, or secret field exists in any entry.
+All 16 own entries are external and consumed. No credential, token, or secret field exists in any entry.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 [docs/posting/channels.md](../../../../docs/posting/channels.md),
@@ -33,6 +33,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 | 17 | 16401 | `assist.desk_lease_minutes_set` | 8 | none | 40 |
 | 18 | 16402 | `assist.lease_renewed` | 40 | none | 72 |
 | 19 | 16403 | `assist.desk_audited` | 32 | none | 64 |
+| 20 | 16404 | `assist.setup_audited` | 56 | none | 88 |
 
 ## Layouts and tails
 
@@ -60,6 +61,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 - `assist.lease_renewed` carries `job_id`, `lease_seq` (`1..INT64_MAX`), `lease_end_utc`, and `worker_id` (`1..UINT32_MAX`).
 - `assist.desk_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0..3`), `caller` (`0..3`),
   `outcome` (`1..4`), and `reason` (`0..15`), with no content.
+- `assist.setup_audited` carries `value_hash[32]`, `call_conn`, `person`, `action`, `caller`, `setting_kind`,
+  `outcome` (`1..4`), and `reason` (`0..63`), with no secret or raw credential.
 - `assist_desk_table.c` declares `posting_desk_claim`, `posting_desk_report`, and `posting_desk_renew` under family
   `posting` (`desk_claim`, `desk_report`, `desk_renew`).
 

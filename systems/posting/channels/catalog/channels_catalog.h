@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -30,14 +31,18 @@ enum {
     CHANNELS_REJECTED_AFTER = CHANNELS_SCOPE * EV_SCOPE_KINDS + 18,
     CHANNELS_WATCH_UNTIL_SET = CHANNELS_SCOPE * EV_SCOPE_KINDS + 19,
     CHANNELS_REFUSAL_TEXT = CHANNELS_SCOPE * EV_SCOPE_KINDS + 20,
-    CHANNELS_IO_BLOB_STORED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 21
+    CHANNELS_IO_BLOB_STORED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 21,
+    CHANNELS_CALL_ASKED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 22,
+    CHANNELS_CALL_REPLY = CHANNELS_SCOPE * EV_SCOPE_KINDS + 23,
+    CHANNELS_DECLARE_ROW = CHANNELS_SCOPE * EV_SCOPE_KINDS + 24,
+    CHANNELS_SETUP_AUDITED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 25
 };
 
 enum {
-    CHANNELS_ENTRIES = 22,
+    CHANNELS_ENTRIES = 26,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
-    CHANNELS_LIBRARY_COUNT = 3,
+    CHANNELS_LIBRARY_COUNT = 5,
     CHANNELS_ID_BYTES = 16,
     CHANNELS_CHANNELS_MAX = 16,
     CHANNELS_SERVICES_MAX = 8,
@@ -71,8 +76,22 @@ enum {
     CHANNELS_REJECTED_AFTER_BYTES = 32,
     CHANNELS_WATCH_UNTIL_SET_BYTES = 32,
     CHANNELS_REFUSAL_TEXT_BYTES = 32,
+    CHANNELS_SETUP_AUDITED_BYTES = 56,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
     CHANNELS_DONE_ARG_BYTES = OUTCALL_DONE_ARG_BYTES
+};
+
+enum {
+    CHANNELS_SETUP_TOOL_SHOW = 0,
+    CHANNELS_SETUP_TOOL_SWITCH = 1,
+    CHANNELS_SETUP_TOOL_WATCH = 2,
+    CHANNELS_SETUP_TOOLS = 3,
+    CHANNELS_SETUP_SETTING_MAX = 15,
+    CHANNELS_SETUP_OUTCOME_ALLOWED = 1,
+    CHANNELS_SETUP_OUTCOME_REFUSED = 2,
+    CHANNELS_SETUP_OUTCOME_NOT_FOUND = 3,
+    CHANNELS_SETUP_OUTCOME_INVALID = 4,
+    CHANNELS_SETUP_REASON_MAX = 63
 };
 
 enum {
@@ -295,6 +314,18 @@ typedef struct channels_refusal_text {
     uint8_t text_bytes;
 } channels_refusal_text;
 
+typedef struct channels_setup_audited {
+    uint8_t value_hash[32];
+    uint64_t call_conn;
+    uint32_t person;
+    uint16_t action;
+    uint8_t caller;
+    uint8_t setting_kind;
+    uint8_t outcome;
+    uint8_t reason;
+    uint8_t reserved[6];
+} channels_setup_audited;
+
 typedef struct channels_call_arg {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t revision;
@@ -331,6 +362,8 @@ _Static_assert(sizeof(channels_watch_until_set) == CHANNELS_WATCH_UNTIL_SET_BYTE
                "channels.watch_until_set is 32 bytes");
 _Static_assert(sizeof(channels_refusal_text) == CHANNELS_REFUSAL_TEXT_BYTES,
                "channels.refusal_text is 32 bytes");
+_Static_assert(sizeof(channels_setup_audited) == CHANNELS_SETUP_AUDITED_BYTES,
+               "channels.setup_audited is 56 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
 
@@ -347,6 +380,7 @@ extern const ev_entry channels_gone_entry;
 extern const ev_entry channels_rejected_after_entry;
 extern const ev_entry channels_watch_until_set_entry;
 extern const ev_entry channels_refusal_text_entry;
+extern const ev_entry channels_setup_audited_entry;
 extern const ev_catalog channels_catalog;
 
 uint8_t channels_service_of_slot(uint8_t channel_slot);
