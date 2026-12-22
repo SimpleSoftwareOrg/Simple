@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_embed", "c_test")
+
+c_embed(name = "recorded", src = "tests/data/recorded.jsonl", symbol = "agent_replay_recorded", max_bytes = 65536)
+
+c_embed(name = "failed", src = "tests/data/failed.jsonl", symbol = "agent_replay_failed", max_bytes = 4096)
+
+c_embed(name = "quota", src = "tests/data/quota.jsonl", symbol = "agent_replay_quota", max_bytes = 4096)
+
+c_embed(name = "auth", src = "tests/data/auth.jsonl", symbol = "agent_replay_auth", max_bytes = 4096)
+
+c_embed(name = "timeout", src = "tests/data/timeout.jsonl", symbol = "agent_replay_timeout", max_bytes = 4096)
+
+c_embed(name = "crashed", src = "tests/data/crashed.jsonl", symbol = "agent_replay_crashed", max_bytes = 4096)
+
+c_test(
+    name = "agent_replay_test",
+    srcs = ["tests/agent_replay_test.c"],
+    deps = [
+        ":auth",
+        ":crashed",
+        ":failed",
+        ":quota",
+        ":recorded",
+        ":timeout",
+        "//systems/factory_work/run/run_agent:bench",
+    ],
+)
