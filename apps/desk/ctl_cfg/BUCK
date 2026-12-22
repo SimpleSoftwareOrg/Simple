@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "ctl_cfg",
     srcs = [
+        "desk_ctl_control.c",
         "desk_ctl_playbook.c",
         "desk_ctl_screen.c",
         "desk_ctl_settings_guest.c",
@@ -28,6 +29,15 @@ c_library(
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_cfg_ctl_test",
+    srcs = ["tests/desk_cfg_ctl_test.c"],
+    deps = [
+        ":ctl_cfg",
+        "//lib/fmt/sha256:sha256",
+    ],
 )
 
 c_test(
