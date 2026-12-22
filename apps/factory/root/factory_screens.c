@@ -57,12 +57,12 @@ static a2ui_view_rc_t factory_screens_render(const uiscreens_draw *draw) {
     if (draw->surface == FACTORY_SURFACE_COUNT) {
         part.state = state->has_count != 0u ? &state->count : NULL;
         part.bytes = state->has_count != 0u ? sizeof state->count : 0u;
-        return screen_press_look.render(&part);
+        return screen_press_render(&part);
     }
     if (draw->surface != FACTORY_SURFACE_RUN) return A2UI_VIEW_OK;
     part.state = &state->run;
     part.bytes = sizeof state->run;
-    return run_screen_look.render(&part);
+    return run_screen_render(&part);
 }
 
 static const uiscreens_look factory_screens_look = {.render = factory_screens_render};

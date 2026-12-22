@@ -63,7 +63,7 @@ const evhost_config factory_host = {
                .instances = factory_instances,
                .instance_cap = FACTORY_PLAN_INSTANCES},
     .memory = {.bytes = factory_memory, .size = sizeof factory_memory},
-    .scratch = &factory_room,
+    .scratch = factory_room,
     .scratch_bytes = sizeof factory_room,
     .group_bytes = FACTORY_GROUP_BYTES,
     .window_bytes = FACTORY_WINDOW_BYTES,
