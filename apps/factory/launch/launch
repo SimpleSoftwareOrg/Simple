@@ -132,7 +132,7 @@ mirror() {
     [ ! -d "$path" ] || mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
     mv "$path.partial" "$path"
   else
-    timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune 9>&- &
+    timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune --no-auto-maintenance 9>&- &
     fetch_pid=$!
     wait "$fetch_pid" || code=$?
     if [ "$stop" != 0 ]; then

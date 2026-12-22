@@ -36,7 +36,8 @@ are fetched at the start and every `--refresh` seconds.
 Each mirror holds `refs/heads/main` alone, with no tags: a run's clone takes every object its mirror holds, so a mirror with other
 branches or pull request heads would hand the agent commits that anyone may have written. A mirror with another fetch line (an older
 launcher made a full one) is set aside as `<name>.aside-<time>` and cloned again. A run does not fetch: it can start up to one
-refresh behind `main`. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
+refresh behind `main`. The mirror is never packed by itself, so that nothing is removed under a run that is cloning; removing it
+makes a new one. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
 (default 120, with a 10 s grace before `SIGKILL`); on timeout it warns and goes on. It then prints the socket, the MCP address and a command for agents, and
 starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there).
 
