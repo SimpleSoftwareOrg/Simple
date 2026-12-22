@@ -10,6 +10,7 @@
 static const uint32_t PC_NO_SLOT = 0xFFFFFFFFu;
 
 enum {
+    PC_MICROS_PER_SECOND = 1000000,
     PC_OFFSET_LIMIT_S = 64800,
     PC_SECONDS_PER_DAY = 86400,
     PC_SECONDS_PER_HOUR = 3600,
@@ -35,6 +36,7 @@ uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[ED
 uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
 uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint32_t pc_alloc_pub(posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-uint32_t pc_alloc_event(posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
+uint32_t pc_alloc_event(posting_content_state *state, const ev_head *head,
+                        const uint8_t event_id[CALENDAR_ID_BYTES], const int64_t *end_utc);
 
 #endif

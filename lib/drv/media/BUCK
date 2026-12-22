@@ -6,7 +6,6 @@ c_library(
         "src/media_answer.c",
         "src/media_check.c",
         "src/media_done.c",
-        "src/media_head.c",
         "src/media_names.c",
         "src/media_path.c",
         "src/media_range.c",
@@ -22,6 +21,7 @@ c_library(
         "src/media_internal.h",
     ],
     deps = [
+        "//lib/drv/webhead:webhead",
         "gate//third_party/mbedtls:mbedtls",
     ],
     exported_deps = [
@@ -48,7 +48,7 @@ c_library(
         ":media",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/..."],
+    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/...", "//lib/drv/webhead/..."],
 )
 
 _DEPS = [

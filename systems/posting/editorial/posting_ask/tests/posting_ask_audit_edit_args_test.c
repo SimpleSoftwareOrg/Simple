@@ -40,7 +40,7 @@ static void t_posting_ask_audit_edit_missing_post_id_refused(ctest_t *test) {
     posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_BAD_ARGS);
 }
 
-static void t_posting_ask_audit_edit_missing_text_blob_refused(ctest_t *test) {
+static void t_posting_ask_audit_edit_neither_text_nor_blob_refused(ctest_t *test) {
     static const char *const cases[] = {
         "{\"post_id\":\"10000000000000000000000000000001\"}",
         "{\"post_id\":\"10000000000000000000000000000001\",\"images\":[\"a\"]}"
@@ -49,16 +49,22 @@ static void t_posting_ask_audit_edit_missing_text_blob_refused(ctest_t *test) {
     posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_INLINE_TEXT);
 }
 
-static void t_posting_ask_audit_edit_inline_text_refused(ctest_t *test) {
+static void t_posting_ask_audit_edit_text_without_post_or_not_string_refused(ctest_t *test) {
     static const char *const cases[] = {
         "{\"text\":\"inline\"}",
-        "{\"post_id\":\"10000000000000000000000000000001\",\"text\":\"inline\"}",
         "{\"post_id\":\"10000000000000000000000000000001\",\"text\":null}",
         "{\"post_id\":\"10000000000000000000000000000001\",\"text\":7}",
         "{\"post_id\":\"10000000000000000000000000000001\",\"text\":[]}"
     };
     posting_ask_audit_edit_setup(test);
-    posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_INLINE_TEXT);
+    posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_BAD_ARGS);
+}
+
+static void t_posting_ask_audit_edit_inline_text_missing_post_not_found(ctest_t *test) {
+    posting_ask_audit_call call = {.tool = POSTING_TOOL_EDIT, .caller = CALL_CALLER_PERSON, .person = 5u,
+                                   .args = "{\"post_id\":\"10000000000000000000000000000001\",\"text\":\"inline\"}"};
+    posting_ask_audit_edit_setup(test);
+    posting_ask_audit_refused(test, &call, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
 }
 
 static void t_posting_ask_audit_edit_post_id_wrong_type(ctest_t *test) {
@@ -311,8 +317,9 @@ static void t_posting_ask_audit_edit_blob_bounds_accepted(ctest_t *test) {
 
 CTEST_SUITE("posting_ask_audit_edit_args",
             {"edit_missing_post_id_refused", t_posting_ask_audit_edit_missing_post_id_refused},
-            {"edit_missing_text_blob_refused", t_posting_ask_audit_edit_missing_text_blob_refused},
-            {"edit_inline_text_refused", t_posting_ask_audit_edit_inline_text_refused},
+            {"edit_neither_text_nor_blob_refused", t_posting_ask_audit_edit_neither_text_nor_blob_refused},
+            {"edit_text_without_post_or_not_string_refused", t_posting_ask_audit_edit_text_without_post_or_not_string_refused},
+            {"edit_inline_text_missing_post_not_found", t_posting_ask_audit_edit_inline_text_missing_post_not_found},
             {"edit_post_id_wrong_type", t_posting_ask_audit_edit_post_id_wrong_type},
             {"edit_post_id_hex_refused", t_posting_ask_audit_edit_post_id_hex_refused},
             {"edit_text_blob_wrong_type", t_posting_ask_audit_edit_text_blob_wrong_type},

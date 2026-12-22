@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
-static const char FACEBOOK_GRAPH_VERSION[] = "v21.0";
+static const char FACEBOOK_GRAPH_VERSION[] = "v26.0";
 static const char FACEBOOK_GRAPH_HOST[] = "graph.facebook.com";
 static const char FACEBOOK_SECRET_PAGE_TOKEN[] = "FACEBOOK_PAGE_TOKEN";
 static const char FACEBOOK_IDENTITY_PAGE_ID[] = "FACEBOOK_PAGE_ID";

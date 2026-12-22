@@ -86,7 +86,7 @@ static void ask_fuzz_check_emits(void) {
     ask_fuzz_require(posting_ask_bench_records_valid(&ask_fuzz_bench));
     ask_fuzz_require(answers <= 1u);
     ask_fuzz_require(audits <= 1u);
-    ask_fuzz_require(handoffs <= 1u);
+    ask_fuzz_require(handoffs + posting_ask_bench_count(&ask_fuzz_bench, EDITORIAL_EDIT_WANTED) <= 1u);
     ask_fuzz_require(posting_ask_approver_count(posting_ask_bench_access()) <= POSTING_ASK_APPROVERS_CAP);
     ask_fuzz_require(posting_ask_editor_count(posting_ask_bench_access()) <= POSTING_ASK_EDITORS_CAP);
 }

@@ -115,7 +115,7 @@ static void hooks_send_instagram_check_path(ctest_t *test, const hooks_send_req_
     CHECK(test, place > 0U && place < parts->path.len);
     CHECK(test, hooks_send_instagram_fill((core_str_t){parts->path.ptr, place}, room,
                                           sizeof room, &prefix));
-    CHECK(test, core_str_eq(prefix, core_str_from_cstr("/v21.0/")));
+    CHECK(test, core_str_eq(prefix, core_str_from_cstr("/v26.0/")));
     CHECK(test, hooks_send_instagram_fill((core_str_t){parts->path.ptr + place, parts->path.len - place},
                                           room, sizeof room, &suffix));
     CHECK(test, core_str_eq(suffix, core_str_from_cstr(suffix_text)));
@@ -190,7 +190,7 @@ static void t_hooks_send_instagram_message_request_shape_pinned(ctest_t *test) {
     CHECK_EQ_MEM(test, parts.content_type.ptr, parts.content_type.len,
                  "application/x-www-form-urlencoded", 33);
     CHECK(test, hooks_send_instagram_fill(parts.path, room, sizeof room, &filled));
-    CHECK(test, core_str_eq(filled, core_str_from_cstr("/v21.0/me/messages")));
+    CHECK(test, core_str_eq(filled, core_str_from_cstr("/v26.0/me/messages")));
     hooks_send_instagram_check_auth(test, &parts);
     hooks_send_instagram_check_message_body(test, &parts);
 }

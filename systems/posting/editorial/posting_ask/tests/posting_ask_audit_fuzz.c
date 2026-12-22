@@ -24,6 +24,7 @@ typedef struct posting_ask_audit_fuzz_ctx {
 static posting_ask_audit_fuzz_ctx posting_ask_audit_fuzz;
 static char posting_ask_audit_fuzz_json[POSTING_ASK_AUDIT_FUZZ_JSON_BYTES];
 static char posting_ask_audit_fuzz_long_text[8180];
+static char posting_ask_audit_fuzz_inline_long[8194];
 static char posting_ask_audit_fuzz_note[POSTING_ASK_AUDIT_FUZZ_NOTE_MAX];
 static bool posting_ask_audit_fuzz_long_ready;
 static bool posting_ask_audit_fuzz_note_ready;
@@ -177,7 +178,28 @@ static void posting_ask_audit_fuzz_build_show_where(void) {
                    "{\"event_id\":\"%s\"}", identifier);
 }
 
-static void posting_ask_audit_fuzz_build_edit(void) {
+static const char *posting_ask_audit_fuzz_inline_value(void) {
+    static const char *const values[] = {"\"\"", "\"x\"", "\"line\\nline \xD0\xB6\"", "\"bad \xFF byte\"",
+                                         "\"\\ud800\"", "7", "null", "\"price 25 EUR\""};
+    return values[posting_ask_audit_fuzz_byte(34u) % 8u];
+}
+
+static void posting_ask_audit_fuzz_build_inline(uint8_t mode) {
+    const char *blob = (mode & 0x02u) != 0u ? ",\"text_blob\":{}" : "";
+    if ((mode & 0x04u) != 0u) {
+        memset(posting_ask_audit_fuzz_inline_long, 'a', sizeof posting_ask_audit_fuzz_inline_long - 1u);
+        posting_ask_audit_fuzz_inline_long[8192u + posting_ask_audit_fuzz_byte(34u) % 2u] = '\0';
+        (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,
+                       "{\"post_id\":\"%s\",\"text\":\"%s\"%s}", posting_ask_audit_fuzz.post_hex,
+                       posting_ask_audit_fuzz_inline_long, blob);
+        return;
+    }
+    (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,
+                   "{\"post_id\":\"%s\",\"text\":%s%s}", posting_ask_audit_fuzz.post_hex,
+                   posting_ask_audit_fuzz_inline_value(), blob);
+}
+
+static void posting_ask_audit_fuzz_build_blob_edit(void) {
     uint8_t mode = posting_ask_audit_fuzz_byte(21u);
     const char *hash = posting_ask_audit_fuzz.blob_hex;
     const char *images = "";
@@ -192,6 +214,12 @@ static void posting_ask_audit_fuzz_build_edit(void) {
     (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,
                    "{\"post_id\":\"%s\",\"text_blob\":{\"hash\":\"%s\",\"bytes\":%u}%s}",
                    posting_ask_audit_fuzz.post_hex, hash, bytes, images);
+}
+
+static void posting_ask_audit_fuzz_build_edit(void) {
+    uint8_t mode = posting_ask_audit_fuzz_byte(33u);
+    if ((mode & 0x01u) != 0u) posting_ask_audit_fuzz_build_inline(mode);
+    else posting_ask_audit_fuzz_build_blob_edit();
 }
 
 static void posting_ask_audit_fuzz_build_approve(void) {

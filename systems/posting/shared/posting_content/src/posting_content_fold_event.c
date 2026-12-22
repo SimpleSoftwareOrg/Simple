@@ -14,14 +14,6 @@ static uint64_t take_order_ev(posting_content_state *state) {
     return state->next_order;
 }
 
-static bool event_is_pinned(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        const posting_content_post *post = &state->posts[idx];
-        if (post->used != 0 && memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) == 0) return true;
-    }
-    return false;
-}
-
 uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
     for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
         if (state->events[idx].used != 0 && memcmp(state->events[idx].event_id, event_id, CALENDAR_ID_BYTES) == 0) {
@@ -31,30 +23,9 @@ uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_i
     return PC_NO_SLOT;
 }
 
-uint32_t pc_alloc_event(posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
-    uint32_t slot = pc_find_event(state, event_id);
-    uint32_t best = PC_NO_SLOT;
-    uint64_t best_order = UINT64_MAX;
-    if (slot != PC_NO_SLOT) return slot;
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
-        if (state->events[idx].used == 0) return idx;
-    }
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
-        const posting_content_event *item = &state->events[idx];
-        if (event_is_pinned(state, item->event_id)) continue;
-        if (item->order < best_order) {
-            best_order = item->order;
-            best = idx;
-        }
-    }
-    if (best != PC_NO_SLOT) return best;
-    if (state->events_dropped < UINT32_MAX) state->events_dropped++;
-    return PC_NO_SLOT;
-}
-
-static posting_content_event *reset_or_get_event(posting_content_state *state,
-                                                 const uint8_t event_id[CALENDAR_ID_BYTES]) {
-    uint32_t slot = pc_alloc_event(state, event_id);
+static posting_content_event *reset_or_get_event(posting_content_state *state, const ev_head *head,
+                                                 const uint8_t event_id[CALENDAR_ID_BYTES], const int64_t *end_utc) {
+    uint32_t slot = pc_alloc_event(state, head, event_id, end_utc);
     posting_content_event *dest;
     if (slot == PC_NO_SLOT) return NULL;
     dest = &state->events[slot];
@@ -70,13 +41,12 @@ static posting_content_event *reset_or_get_event(posting_content_state *state,
 void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
     posting_content_state *state = raw;
     posting_content_event *dest;
-    (void)head;
     if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->end_utc <= event->start_utc ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
         bump_unapplied_ev(state);
         return;
     }
-    dest = reset_or_get_event(state, event->event_id);
+    dest = reset_or_get_event(state, head, event->event_id, &event->end_utc);
     if (dest == NULL) return;
     dest->start_utc = event->start_utc;
     dest->end_utc = event->end_utc;
@@ -88,13 +58,12 @@ void posting_content_book_on_ename(void *raw, const ev_head *head, const calenda
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_event *dest;
-    (void)head;
     if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->text_bytes > CALENDAR_TEXT_MAX ||
         event->text_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
         bump_unapplied_ev(state);
         return;
     }
-    dest = reset_or_get_event(state, event->event_id);
+    dest = reset_or_get_event(state, head, event->event_id, NULL);
     if (dest == NULL) return;
     memset(dest->name, 0, sizeof dest->name);
     if (event->text_bytes > 0 && tail.bytes != NULL) memcpy(dest->name, tail.bytes, event->text_bytes);
@@ -171,12 +140,11 @@ void posting_content_book_on_ebody(void *raw, const ev_head *head, const calenda
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_event *dest;
-    (void)head;
     if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || !content_sum_ok(event, tail.len)) {
         bump_unapplied_ev(state);
         return;
     }
-    dest = reset_or_get_event(state, event->event_id);
+    dest = reset_or_get_event(state, head, event->event_id, NULL);
     if (dest == NULL) return;
     copy_content_parts(dest, event, tail.bytes);
 }
@@ -193,9 +161,8 @@ void posting_content_book_on_etix(void *raw, const ev_head *head, const calendar
     posting_content_state *state = raw;
     uint32_t need = (uint32_t)event->count * CALENDAR_TICKET_ROW_BYTES;
     posting_content_event *dest;
-    (void)head;
     if (!tickets_valid(event, tail)) { bump_unapplied_ev(state); return; }
-    dest = reset_or_get_event(state, event->event_id);
+    dest = reset_or_get_event(state, head, event->event_id, NULL);
     if (dest == NULL) return;
     memset(dest->tickets, 0, sizeof dest->tickets);
     if (need > 0 && tail.bytes != NULL) memcpy(dest->tickets, tail.bytes, need);
@@ -228,9 +195,8 @@ void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar
     posting_content_state *state = raw;
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
     posting_content_event *dest;
-    (void)head;
     if (!images_valid(event, tail)) { bump_unapplied_ev(state); return; }
-    dest = reset_or_get_event(state, event->event_id);
+    dest = reset_or_get_event(state, head, event->event_id, NULL);
     if (dest == NULL) return;
     memset(dest->images, 0, sizeof dest->images);
     if (need > 0) memcpy(dest->images, tail.bytes, need);

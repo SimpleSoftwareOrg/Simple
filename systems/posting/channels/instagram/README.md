@@ -1,8 +1,16 @@
 # Instagram channel codec
 
 Pure request builder and answer parser for the Instagram Graph API publishing flow in `systems/posting/channels`.
-Host is `graph.facebook.com`, Graph API version lives in one constant (`/v21.0` in `src/instagram_common.c`), and
+Host is `graph.instagram.com`, Graph API version lives in one constant (`/v26.0` in `src/instagram_common.c`), and
 service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
+
+## Host, login type and version
+
+- The account token comes from Instagram Login. That login type uses `graph.instagram.com`; `graph.facebook.com` takes a Page token.
+- The host line of the token names that host: `IG_ACCESS_TOKEN_HOSTS=graph.instagram.com`. `IG_USER_ID_HOSTS` names it too.
+- `sources.hooks_send` sends Instagram replies with the same secret name to `graph.facebook.com`. A host line may list both hosts,
+  but an Instagram Login token is not expected to be accepted there.
+- Version `v26.0` was chosen on 2026-12-22. Check it against the version table of the Graph API again each year.
 
 ## Layout note
 
@@ -16,11 +24,11 @@ for `instagram_2_module` / `instagram.parse`).
 
 | `operation` | `step` | Method and path template | Body template |
 |---|---|---|---|
-| `CHANNELS_OP_SEND` (1) | 0 or 1 | `POST /v21.0/<IDENTITY IG_USER_ID>/media` | `image_url` + caption/`is_carousel_item`, `media_type=STORIES` + `image_url` (no caption), or `media_type=CAROUSEL` ids |
-| `CHANNELS_OP_CHECK` (4) | 1 | `GET /v21.0/<container-id>?fields=status_code` | empty |
-| `CHANNELS_OP_CHECK` (4) | 0, ref `"quota"` | `GET /v21.0/<IDENTITY IG_USER_ID>/content_publishing_limit?fields=quota_usage,config` | empty |
-| `CHANNELS_OP_PUBLISH_STEP` (6) | 2 | `POST /v21.0/<IDENTITY IG_USER_ID>/media_publish` | `creation_id=<pct>` |
-| `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v21.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
+| `CHANNELS_OP_SEND` (1) | 0 or 1 | `POST /v26.0/<IDENTITY IG_USER_ID>/media` | `image_url` + caption/`is_carousel_item`, `media_type=STORIES` + `image_url` (no caption), or `media_type=CAROUSEL` ids |
+| `CHANNELS_OP_CHECK` (4) | 1 | `GET /v26.0/<container-id>?fields=status_code` | empty |
+| `CHANNELS_OP_CHECK` (4) | 0, ref `"quota"` | `GET /v26.0/<IDENTITY IG_USER_ID>/content_publishing_limit?fields=quota_usage,config` | empty |
+| `CHANNELS_OP_PUBLISH_STEP` (6) | 2 | `POST /v26.0/<IDENTITY IG_USER_ID>/media_publish` | `creation_id=<pct>` |
+| `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v26.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
 | `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` |
 
 Every request uses `Authorization: Bearer <SECRET IG_ACCESS_TOKEN>` via `lib/fmt/cred` templates. The token never
@@ -86,7 +94,7 @@ carry only an id and no address. A missing, non-`https://`, credential-bearing, 
 
 - Access token template uses `CRED_SECRET` `IG_ACCESS_TOKEN` (no refresh flow is specified for this task); switch to
   `CRED_TAKEN` if a token-refresh call is added later.
-- Graph API path version `/v21.0` and `application/x-www-form-urlencoded` encoding with `%20` spaces.
+- Graph API path version `/v26.0` and `application/x-www-form-urlencoded` encoding with `%20` spaces.
 - `channels_done_arg` (48 B) has no URL field, so `outcall.result` carries `remote_id` only; `instagram_parse_answer`
   also returns `permalink` in `instagram_parse_outcome`.
 - Alt text is not sent: the calendar holds none. Stories are single-image containers sent as `media_type=STORIES`.

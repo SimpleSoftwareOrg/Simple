@@ -11,14 +11,15 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 
 The repository states no Page comment reply call and no Page direct message call; both forms are **assumed** from the
 Graph API shape.
+The Graph API version `v26.0` was chosen on 2026-12-22. Check it against the version table of the Graph API again each year.
 
 Page comment reply (existing form):
 
 - Service `SOURCES_SERVICE_PAGE_SEND` (5), operation `SOURCES_OP_REPLY_COMMENT` (6).
-- Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
+- Method `POST`, host `graph.facebook.com`, version `v26.0`, content type
   `application/x-www-form-urlencoded`, `to_blob = 1`.
-- Path template: `/v21.0/<comment id>/comments`. The comment id is blob `0` as one
-  `OUTCALL_BLOB_ENC_PATH_SEGMENT` between the `/v21.0/` prefix and the `/comments` suffix (`1..128` bytes of
+- Path template: `/v26.0/<comment id>/comments`. The comment id is blob `0` as one
+  `OUTCALL_BLOB_ENC_PATH_SEGMENT` between the `/v26.0/` prefix and the `/comments` suffix (`1..128` bytes of
   letters, digits, `-`, `.`, `_`, `~`, not `.` or `..`).
 - Authorization template (same name as the posting Facebook codec):
   `GROUP(LITERAL "Bearer ", SECRET "FACEBOOK_PAGE_TOKEN")`. No token byte is stored in any event or state.
@@ -28,9 +29,9 @@ Page comment reply (existing form):
 Page direct message reply (assumed Graph Send API form):
 
 - Service `SOURCES_SERVICE_PAGE_SEND` (5), operation `SOURCES_OP_REPLY_MESSAGE` (7).
-- Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
+- Method `POST`, host `graph.facebook.com`, version `v26.0`, content type
   `application/x-www-form-urlencoded`, `to_blob = 1`.
-- Path template: `/v21.0/me/messages` (Page token identifies the Page; no Page id is stored raw).
+- Path template: `/v26.0/me/messages` (Page token identifies the Page; no Page id is stored raw).
 - Authorization template: the same `Bearer FACEBOOK_PAGE_TOKEN` template.
 - Body form fields: `recipient=%7B%22id%22%3A%22<blob 0>%22%7D&messaging_type=RESPONSE&message=<blob 1>`.
   Blob `0` is the far-side sender id from `hooks_in` as `OUTCALL_BLOB_ENC_URLENCODED` (`1..128` letter, digit,
@@ -40,10 +41,10 @@ Page direct message reply (assumed Graph Send API form):
 Instagram comment reply (ASSUMED from the Instagram Graph API shape):
 
 - Service `SOURCES_SERVICE_INSTAGRAM_SEND` (6), operation `SOURCES_OP_REPLY_INSTAGRAM_COMMENT` (8).
-- Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
+- Method `POST`, host `graph.facebook.com`, version `v26.0`, content type
   `application/x-www-form-urlencoded`, `to_blob = 1`.
-- Path template: `/v21.0/<comment id>/replies`. The comment id is blob `0` as one
-  `OUTCALL_BLOB_ENC_PATH_SEGMENT` between the `/v21.0/` prefix and the `/replies` suffix (`1..128` bytes of
+- Path template: `/v26.0/<comment id>/replies`. The comment id is blob `0` as one
+  `OUTCALL_BLOB_ENC_PATH_SEGMENT` between the `/v26.0/` prefix and the `/replies` suffix (`1..128` bytes of
   letters, digits, `-`, `.`, `_`, `~`, not `.` or `..`).
 - Authorization template (same secret name as the posting Instagram codec):
   `GROUP(LITERAL "Bearer ", SECRET "IG_ACCESS_TOKEN")`. No token byte is stored in any event or state.
@@ -53,9 +54,9 @@ Instagram comment reply (ASSUMED from the Instagram Graph API shape):
 Instagram direct message reply (ASSUMED from the Graph Send API shape, with the Instagram credential):
 
 - Service `SOURCES_SERVICE_INSTAGRAM_SEND` (6), operation `SOURCES_OP_REPLY_INSTAGRAM_MESSAGE` (9).
-- Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
+- Method `POST`, host `graph.facebook.com`, version `v26.0`, content type
   `application/x-www-form-urlencoded`, `to_blob = 1`.
-- Path template: `/v21.0/me/messages` (the Instagram token identifies the account; no account id is stored raw).
+- Path template: `/v26.0/me/messages` (the Instagram token identifies the account; no account id is stored raw).
 - Authorization template: the same `Bearer IG_ACCESS_TOKEN` template.
 - Body form fields: `recipient=%7B%22id%22%3A%22<blob 0>%22%7D&messaging_type=RESPONSE&message=<blob 1>`.
   Blob `0` is the far-side sender id from `hooks_in` as `OUTCALL_BLOB_ENC_URLENCODED` (`1..128` letter, digit,

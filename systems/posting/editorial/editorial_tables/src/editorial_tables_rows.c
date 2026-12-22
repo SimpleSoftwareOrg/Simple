@@ -37,14 +37,15 @@ const declare_tool posting_tool_rows[POSTING_TOOLS] = {
      .description = "Shows one post's metadata, content hash, text by blob reference, images, cuts and publications.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
-    {.name = "posting_edit", .title = "Edit a post revision from a blob", .annotations = 0,
-     .description = "Creates the next post revision from an uploaded text blob reference (at most 8192 bytes). Inline text is refused.",
+    {.name = "posting_edit", .title = "Edit a post revision, text inline or as a blob", .annotations = 0,
+     .description = "Creates the next post revision from text given inline or as an uploaded blob reference (at most 8192 bytes).",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"text_blob\":{\"type\":\"object\",\"properties\":{\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192}},\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
-               "\"required\":[\"post_id\",\"text_blob\"],\"additionalProperties\":false}"},
+               "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
      .description = "Approves one draft post if the caller holds the approver right and the content hash matches.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"

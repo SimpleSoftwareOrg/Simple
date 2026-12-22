@@ -41,7 +41,13 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
 | Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
 | Roles | 128 | extra people ignored; `unapplied` increments |
-| Events | 64 | Removed immediately by `calendar.event_removed`; else oldest event not referenced by a post |
+| Events | 64 | Removed immediately by `calendar.event_removed`; else see below |
+
+A full event table makes room for an unknown event in this order. An event that any post refers to is never evicted.
+1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the
+   oldest. "Now" is the time of the record being folded, in whole seconds; an event ending at that time has not ended.
+2. Only for a `calendar.event_set` of an event that has not ended: the event with the oldest arrival.
+3. Otherwise the arriving event is dropped and `events_dropped` increments.
 
 `editorial.route_story_set` (8 B: `route_id` 0..64, `channel` 1..16, `story` 0..1, zero `reserved[4]`) sets a route
 override (`route_id` 1..64) or channel default (`0`). `posting_content_route_story_of` returns 1 for a story setting

@@ -27,12 +27,12 @@ static void t_step_one_builds_container_post(ctest_t *test) {
     bench_init_view(&view, bench_fake_image_url, "Hello venue");
     CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
-    CHECK(test, core_str_eq(req.parts.host, core_str_from_cstr("graph.facebook.com")));
+    CHECK(test, core_str_eq(req.parts.host, core_str_from_cstr("graph.instagram.com")));
     CHECK(test, core_str_eq(req.parts.type, core_str_from_cstr("application/x-www-form-urlencoded")));
     CHECK_EQ_U64(test, req.fixed.go_seq, 42);
     CHECK_EQ_U64(test, req.fixed.capture_bytes, 0);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
-    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v21.0/17840000000000001/media")));
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/17840000000000001/media")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
         "image_url=https%3A%2F%2Fcdn.example.invalid%2Fevents%2Fposter-01.jpg&caption=Hello%20venue")));
@@ -56,11 +56,11 @@ static void t_container_state_builds_get(ctest_t *test) {
     bench_fill_dest dest = make_dest();
     CHECK_EQ_I64(test, bench_build(NULL, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("GET")));
-    CHECK(test, core_str_eq(req.parts.host, core_str_from_cstr("graph.facebook.com")));
+    CHECK(test, core_str_eq(req.parts.host, core_str_from_cstr("graph.instagram.com")));
     CHECK_EQ_U64(test, req.fixed.type_bytes, 0);
     CHECK_EQ_U64(test, req.fixed.body_bytes, 0);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
-    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v21.0/ctr_123456?fields=status_code")));
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/ctr_123456?fields=status_code")));
 }
 
 static void t_step_two_builds_publish_post(ctest_t *test) {
@@ -71,7 +71,7 @@ static void t_step_two_builds_publish_post(ctest_t *test) {
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
     CHECK(test, core_str_eq(req.parts.type, core_str_from_cstr("application/x-www-form-urlencoded")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
-    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v21.0/17840000000000001/media_publish")));
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/17840000000000001/media_publish")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr("creation_id=ctr_998877")));
 }
@@ -85,7 +85,7 @@ static void t_check_by_listing_builds_get(ctest_t *test) {
     CHECK_EQ_U64(test, req.fixed.body_bytes, 0);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
-        "/v21.0/17840000000000001/media?fields=id,caption,timestamp,permalink&limit=10")));
+        "/v26.0/17840000000000001/media?fields=id,caption,timestamp,permalink&limit=10")));
 }
 
 static void t_unsupported_and_bad_ops_are_refused(ctest_t *test) {
@@ -116,7 +116,7 @@ static void t_api_version_and_budget_cap(ctest_t *test) {
     event.budget_ms = 99999;
     CHECK_EQ_I64(test, bench_build(NULL, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK_EQ_U64(test, req.fixed.budget_ms, 15000);
-    CHECK(test, core_str_eq(instagram_api_version(), core_str_from_cstr("/v21.0")));
+    CHECK(test, core_str_eq(instagram_api_version(), core_str_from_cstr("/v26.0")));
     CHECK_EQ_U64(test, INSTAGRAM_SERVICE, 5);
     CHECK_EQ_U64(test, INSTAGRAM_LIST_LIMIT, 10);
     CHECK_EQ_U64(test, INSTAGRAM_CHECK_PREFIX_BYTES, 64);

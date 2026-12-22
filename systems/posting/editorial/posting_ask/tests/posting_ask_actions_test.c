@@ -80,6 +80,17 @@ static void t_posting_ask_where_action(ctest_t *test) {
     CHECK_EQ_U64(test, ans.reason, 37);
 }
 
+static void posting_ask_act_edit_sources(ctest_t *test, const char *hex_post) {
+    editorial_posting_answered ans;
+    (void)snprintf(ask_act_json, sizeof ask_act_json, "{\"post_id\":\"%s\",\"text\":\"inline\",\"text_blob\":{}}",
+                   hex_post);
+    posting_ask_act_ask(test, 2, ask_act_json, &ans);
+    CHECK_EQ_U64(test, ans.reason, 35);
+    (void)snprintf(ask_act_json, sizeof ask_act_json, "{\"post_id\":\"%s\"}", hex_post);
+    posting_ask_act_ask(test, 2, ask_act_json, &ans);
+    CHECK_EQ_U64(test, ans.reason, 39);
+}
+
 static void t_posting_ask_edit_blob_checks(ctest_t *test) {
     editorial_posting_answered ans;
     uint8_t blob_hash[32];
@@ -89,9 +100,7 @@ static void t_posting_ask_edit_blob_checks(ctest_t *test) {
     posting_ask_act_setup(test);
     posting_ask_act_seed(1, 100, "Original", NULL);
     posting_ask_act_post_hex(0x10u, 1u, hex_post);
-    (void)snprintf(ask_act_json, sizeof ask_act_json, "{\"post_id\":\"%s\",\"text\":\"inline\"}", hex_post);
-    posting_ask_act_ask(test, 2, ask_act_json, &ans);
-    CHECK_EQ_U64(test, ans.reason, 39);
+    posting_ask_act_edit_sources(test, hex_post);
     posting_ask_bench_put_blob(&ask_act_bench, body, 17u, blob_hash);
     posting_ask_bench_hex(blob_hash, 32, hex_blob);
     (void)snprintf(ask_act_json, sizeof ask_act_json,

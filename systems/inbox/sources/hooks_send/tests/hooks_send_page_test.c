@@ -76,7 +76,7 @@ static void hooks_send_page_check_path_auth(ctest_t *test, const hooks_send_req_
     core_str_t filled;
     bool found = false;
     CHECK(test, hooks_send_page_fill(parts->path, room, sizeof room, &filled));
-    CHECK(test, core_str_eq(filled, core_str_from_cstr("/v21.0/me/messages")));
+    CHECK(test, core_str_eq(filled, core_str_from_cstr("/v26.0/me/messages")));
     CHECK_EQ_MEM(test, parts->method.ptr, parts->method.len, "POST", 4);
     CHECK_EQ_MEM(test, parts->host.ptr, parts->host.len, "graph.facebook.com", 18);
     CHECK_EQ_MEM(test, parts->content_type.ptr, parts->content_type.len,

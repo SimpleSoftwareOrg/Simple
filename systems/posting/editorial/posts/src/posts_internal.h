@@ -31,6 +31,8 @@ bool posts_cut_blocks_entry(const posts_entry *entry, const posts_cut_check *che
 bool posts_entry_hash_legacy(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]);
 void posts_resolve_image_urls(const posts_state *state, const posts_entry *entry,
                               core_str_t urls[EDITORIAL_IMAGES_MAX]);
+int64_t posts_fold_time_utc(const ev_head *head);
+size_t posts_find_evictable_row(const posts_state *state, int64_t now_utc);
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);

@@ -177,6 +177,11 @@ its rounds.
   With the new mail waiting-for-posting entry (`inbox.mail` 61 to 62 entries) it was written again: 930,992 bytes and
   4,902 records (4,901 folded), and the prefix holds 543. `small-prev.raw` is the byte copy of `small.raw` at HEAD
   (930,824 bytes, 4,900 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the inline text of `posting_edit` it was written again: 931,072 bytes and the same 4,902 records (4,901 folded),
+  and the prefix holds 543. Only Posting's `declare.row` of `posting_edit` (title, description, schema: 707 to 746 bytes),
+  Front's copy of it, the row's hash in its `endpoints.verdict` and that verdict's copies, and the places in the file that follow
+  from the 40 bytes more changed. `small-prev.raw` is now the file before it (930,992 bytes, 4,902 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

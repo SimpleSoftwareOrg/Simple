@@ -54,28 +54,14 @@ static size_t posts_find_event_images(const posts_state *state, const uint8_t ev
     return POSTS_EVENTS_CAP;
 }
 
-static bool posts_event_is_pinned(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    for (size_t idx = 0; idx < POSTS_CAP; idx++) {
-        if (state->entries[idx].state == 0) continue;
-        if (memcmp(state->entries[idx].event_id, event_id, EDITORIAL_ID_BYTES) == 0) return true;
-    }
-    return false;
-}
-
-static size_t posts_alloc_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    size_t best = POSTS_EVENTS_CAP;
-    uint64_t best_order = UINT64_MAX;
+static size_t posts_alloc_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                       int64_t now_utc) {
     size_t existing = posts_find_event_images(state, event_id);
     if (existing < POSTS_EVENTS_CAP) return existing;
     for (size_t idx = 0; idx < POSTS_EVENTS_CAP; idx++) {
         if (state->events[idx].used == 0) return idx;
-        if (posts_event_is_pinned(state, state->events[idx].event_id)) continue;
-        if (state->events[idx].order < best_order) {
-            best_order = state->events[idx].order;
-            best = idx;
-        }
     }
-    return best;
+    return posts_find_evictable_row(state, now_utc);
 }
 
 static void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
@@ -86,20 +72,30 @@ static void posts_refresh_event_hashes(posts_state *state, const uint8_t event_i
     }
 }
 
-static bool posts_apply_event_images(posts_state *state, const calendar_event_images_set *event, ev_bytes tail) {
+static posts_event_images *posts_claim_row(posts_state *state, size_t slot, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
+    posts_event_images *row = &state->events[slot];
+    uint8_t evicted[EDITORIAL_ID_BYTES];
+    bool replaces = row->used != 0 && memcmp(row->event_id, event_id, EDITORIAL_ID_BYTES) != 0;
+    memcpy(evicted, row->event_id, EDITORIAL_ID_BYTES);
+    memset(row, 0, sizeof *row);
+    if (replaces) posts_refresh_event_hashes(state, evicted);
+    memcpy(row->event_id, event_id, EDITORIAL_ID_BYTES);
+    row->used = 1u;
+    return row;
+}
+
+static bool posts_apply_event_images(posts_state *state, const ev_head *head, const calendar_event_images_set *event,
+                                     ev_bytes tail) {
     size_t slot;
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
     posts_event_images *dest;
     if (!posts_images_tail_ok(event, tail)) return false;
-    slot = posts_alloc_event_images(state, event->event_id);
+    slot = posts_alloc_event_images(state, event->event_id, posts_fold_time_utc(head));
     if (slot >= POSTS_EVENTS_CAP) return false;
-    dest = &state->events[slot];
-    memset(dest, 0, sizeof *dest);
+    dest = posts_claim_row(state, slot, event->event_id);
     if (state->next_image_order < UINT64_MAX) state->next_image_order += 1u;
     dest->order = state->next_image_order;
-    memcpy(dest->event_id, event->event_id, EDITORIAL_ID_BYTES);
     dest->count = event->count;
-    dest->used = 1u;
     if (need > 0) memcpy(dest->images, tail.bytes, need);
     posts_refresh_event_hashes(state, event->event_id);
     return true;
@@ -107,9 +103,8 @@ static bool posts_apply_event_images(posts_state *state, const calendar_event_im
 
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail) {
-    (void)head;
-    if (state == NULL || event == NULL) return;
-    if (!posts_apply_event_images(state, event, tail) && state->unapplied < UINT32_MAX) state->unapplied += 1u;
+    if (state == NULL || head == NULL || event == NULL) return;
+    if (!posts_apply_event_images(state, head, event, tail) && state->unapplied < UINT32_MAX) state->unapplied += 1u;
 }
 
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload) {
@@ -119,7 +114,7 @@ bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsi
     if (head->len < fixed) return false;
     memcpy(&event, payload, sizeof event);
     tail = (ev_bytes){.bytes = payload + fixed, .len = head->len - fixed};
-    return posts_apply_event_images(state, &event, tail);
+    return posts_apply_event_images(state, head, &event, tail);
 }
 
 static size_t posts_slot_variant_len(const char slot[EDITORIAL_IMAGE_NAME_BYTES]) {

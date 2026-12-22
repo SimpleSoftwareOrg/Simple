@@ -28,7 +28,7 @@ static void t_send_text_without_link_builds_feed_post(ctest_t *test) {
     CHECK(test, bench_fill_result(&req_built, &req_filled));
     CHECK(test, bench_str_is(req_filled.method, "POST"));
     CHECK(test, bench_str_is(req_filled.host, "graph.facebook.com"));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001/feed"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001/feed"));
     CHECK(test, bench_str_is(req_filled.content_type, "application/x-www-form-urlencoded"));
     CHECK(test, bench_str_is(req_filled.auth, FX_EXPECTED_AUTH));
     CHECK(test, bench_str_is(req_filled.body, "message=Hello%20world"));
@@ -42,7 +42,7 @@ static void t_send_text_with_link_includes_encoded_link(ctest_t *test) {
     input.link = core_str_from_cstr(FX_LINK);
     CHECK(test, facebook_request_build(&input, &desc, &req_work, &req_built));
     CHECK(test, bench_fill_result(&req_built, &req_filled));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001/feed"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001/feed"));
     CHECK(test, bench_str_is(req_filled.body, "message=Show%20tonight&link=https%3A%2F%2Fvenue.example.test%2Fevent"));
 }
 
@@ -55,7 +55,7 @@ static void t_send_photo_builds_photos_post(ctest_t *test) {
     CHECK(test, facebook_request_build(&input, &desc, &req_work, &req_built));
     CHECK(test, bench_fill_result(&req_built, &req_filled));
     CHECK(test, bench_str_is(req_filled.method, "POST"));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001/photos"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001/photos"));
     CHECK(test, bench_str_is(req_filled.body, "url=https%3A%2F%2Fimg.example.test%2Fposter.jpg&message=Poster%20caption"));
 }
 
@@ -74,7 +74,7 @@ static void t_edit_builds_post_with_message(ctest_t *test) {
     CHECK(test, facebook_request_build(&input, NULL, &req_work, &req_built));
     CHECK(test, bench_fill_result(&req_built, &req_filled));
     CHECK(test, bench_str_is(req_filled.method, "POST"));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001_200000000002"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001_200000000002"));
     CHECK(test, bench_str_is(req_filled.body, "message=Edited"));
 }
 
@@ -83,13 +83,13 @@ static void t_delete_and_check_build_expected_requests(ctest_t *test) {
     CHECK(test, facebook_request_build(&input, NULL, &req_work, &req_built));
     CHECK(test, bench_fill_result(&req_built, &req_filled));
     CHECK(test, bench_str_is(req_filled.method, "DELETE"));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001_200000000002"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001_200000000002"));
     CHECK_EQ_U64(test, req_filled.body.len, 0);
     input = base_input(4);
     CHECK(test, facebook_request_build(&input, NULL, &req_work, &req_built));
     CHECK(test, bench_fill_result(&req_built, &req_filled));
     CHECK(test, bench_str_is(req_filled.method, "GET"));
-    CHECK(test, bench_str_is(req_filled.path, "/v21.0/100000000001/feed?fields=id,message,created_time&limit=10"));
+    CHECK(test, bench_str_is(req_filled.path, "/v26.0/100000000001/feed?fields=id,message,created_time&limit=10"));
     CHECK_EQ_U64(test, req_filled.content_type.len, 0);
 }
 

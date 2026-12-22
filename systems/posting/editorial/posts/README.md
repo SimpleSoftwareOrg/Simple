@@ -77,7 +77,7 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `content_hash = SHA-256("POSTHASH\x02" || text_digest || images_acc || image_count_u8 || text_bytes_le16 || lang[0..2))`
 
 `posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (64-event window,
-oldest unpinned evicted) and calls `posts_content_hash`. Both `posts_approve` and `posting_view`'s `show` use this
+see "Image table eviction") and calls `posts_content_hash`. Both `posts_approve` and `posting_view`'s `show` use this
 function. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
 `drafting` marks the post `stale` on the same event.
 
@@ -85,6 +85,17 @@ Legacy v1 logs (recorded before v2 without `"POSTHASH\x02"` or image URLs):
 `v1_hash = SHA-256(SHA-256(text[0..text_bytes)) || SHA-256(images[0..image_count * 32)) || image_count_u8 || text_bytes_le16 || lang[0..2))`.
 `posts_fold` accepts v1 on stored `editorial.post_approved` events and records `hash_version = 1` so old logs fold to
 the same state until the next draft resets `hash_version = 2`. New approvals via `posts_approve` accept v2 only.
+
+## Image table eviction
+
+A full image table makes room for the images of an unknown event in this order:
+1. The row, oldest arrival first, that has posts and whose posts are all `withdrawn`, `rejected`, or for an event that
+   started before the time of the record being folded (whole seconds; a start at that time is not before it).
+2. The row, oldest arrival first, that no post refers to. Its event time is not known here.
+3. Otherwise the arriving images are ignored and `unapplied` increments.
+
+The content hashes of the evicted event's posts are computed again without image URLs. An approval that covered an
+image address then no longer matches, so that post cannot be scheduled again.
 
 ## Cut-field approval rule
 

@@ -98,7 +98,7 @@ static void hooks_send_check_path(ctest_t *test, const hooks_send_req_parts *par
     CHECK(test, place > 0U && place < parts->path.len);
     CHECK(test, hooks_send_test_fill((core_str_t){parts->path.ptr, place}, path_room,
                                      sizeof path_room, &prefix));
-    CHECK(test, core_str_eq(prefix, core_str_from_cstr("/v21.0/")));
+    CHECK(test, core_str_eq(prefix, core_str_from_cstr("/v26.0/")));
     CHECK(test, hooks_send_test_fill((core_str_t){parts->path.ptr + place, parts->path.len - place},
                                      path_room, sizeof path_room, &suffix));
     CHECK(test, core_str_eq(suffix, core_str_from_cstr("/comments")));
