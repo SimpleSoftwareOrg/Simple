@@ -4,6 +4,7 @@
 #ifndef LIB_FMT_JUTF8_JUTF8_H
 #define LIB_FMT_JUTF8_JUTF8_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 enum {
@@ -38,5 +39,10 @@ enum {
 /* Length (1..4) of the valid UTF-8 sequence starting at p[0], looking at no more than n bytes; 0 when the
  * sequence is malformed, truncated, overlong, a surrogate, or above U+10FFFF. p is non-NULL and n >= 1. */
 size_t json_utf8_seq_len(const unsigned char *p, size_t n);
+
+/* Whether the valid sequence of len bytes at p is a character that shows as nothing or turns the reading direction:
+ * U+0080-009F, U+00AD, U+061C, U+180E, U+200B-200F, U+2028-202E, U+2060-206F, U+FEFF, U+FFF9-FFFB, U+E0000-E007F.
+ * False when len is 0. */
+bool json_utf8_hidden(const unsigned char *p, size_t len);
 
 #endif

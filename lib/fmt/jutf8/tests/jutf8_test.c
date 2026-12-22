@@ -2,6 +2,7 @@
  * and 0 for a malformed, truncated, overlong, surrogate (U+D800..DFFF) or above-U+10FFFF sequence. Checked by named
  * cases for every class and against a test-local reference decoder (exhaustive for 1- and 2-byte inputs, a large
  * deterministic sample for 3- and 4-byte inputs). Public header only. */
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -357,6 +358,39 @@ static void t_sample_4(ctest_t *t) {
     CHECK_EQ_U64(t, bad_cnt, 0);
 }
 
+static const uint32_t hidden_ranges[][2] = {{0x80, 0x9F},     {0xAD, 0xAD},     {0x61C, 0x61C},   {0x180E, 0x180E},
+                                            {0x200B, 0x200F}, {0x2028, 0x202E}, {0x2060, 0x206F}, {0xFEFF, 0xFEFF},
+                                            {0xFFF9, 0xFFFB}, {0xE0000, 0xE007F}};
+
+static size_t encode(uint32_t point, unsigned char *bytes) {
+    size_t len = point < 0x80u ? 1u : point < 0x800u ? 2u : point < 0x10000u ? 3u : 4u;
+    for (size_t k = len; k > 1u; k--) {
+        bytes[k - 1u] = (unsigned char)(0x80u | (point & 0x3Fu));
+        point >>= 6;
+    }
+    bytes[0] = (unsigned char)(len == 1u ? point : (0xF00u >> len) | point);
+    return len;
+}
+
+static bool listed(uint32_t point) {
+    for (size_t i = 0; i < sizeof hidden_ranges / sizeof hidden_ranges[0]; i++) {
+        if (point >= hidden_ranges[i][0] && point <= hidden_ranges[i][1]) return true;
+    }
+    return false;
+}
+
+static void t_hidden_characters(ctest_t *t) {
+    unsigned char bytes[4];
+    uint32_t wrong = 0;
+    for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
+        if (point >= 0xD800u && point <= 0xDFFFu) continue;
+        size_t len = encode(point, bytes);
+        if (json_utf8_hidden(bytes, len) != listed(point)) wrong++;
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+    CHECK(t, !json_utf8_hidden(bytes, 0));
+}
+
 CTEST_SUITE("jutf8",
             {"ascii", t_ascii},
             {"lead_bytes_alone", t_lead_bytes_alone},
@@ -372,4 +406,5 @@ CTEST_SUITE("jutf8",
             {"every_codepoint", t_every_codepoint},
             {"exhaustive_1_2", t_exhaustive_1_2},
             {"sample_3", t_sample_3},
-            {"sample_4", t_sample_4})
+            {"sample_4", t_sample_4},
+            {"hidden_characters", t_hidden_characters})
