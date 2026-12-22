@@ -19,7 +19,7 @@ static factory_programs_spec small_spec(void) {
         .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
                   .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"},
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
-                  .gh_home = "/data/factory/work/gh", .blobs = "/data/factory/blobs"}};
+                  .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"}};
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_a_bad_spec_gives_no_rows(ctest_t *test) {
     spec.clone.hooks = "hooks";
     CHECK(test, !factory_programs_build(&programs, &spec));
     spec = small_spec();
-    spec.brief.gh_home = NULL;
+    spec.brief.config = NULL;
     CHECK(test, !factory_programs_build(&programs, &spec));
     spec = small_spec();
     CHECK(test, !factory_programs_build(NULL, &spec));

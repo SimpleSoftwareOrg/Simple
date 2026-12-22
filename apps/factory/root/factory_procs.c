@@ -159,13 +159,13 @@ static bool factory_procs_agent(const root_crew *crew) {
 
 static bool factory_procs_rows(void) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
-    const char *gh_home = factory_procs.gh_setting[0] == 0 ? places[FACTORY_PLACE_GH] : factory_procs.gh_setting;
+    const char *config = factory_procs.gh_setting[0] == 0 ? places[FACTORY_PLACE_GH] : factory_procs.gh_setting;
     factory_programs_spec spec = {
         .container = factory_agent_spec(&factory_procs.agent),
         .clone = {.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                   .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
-        .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .gh_home = gh_home,
-                  .blobs = places[FACTORY_PLACE_BLOBS]}};
+        .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = places[FACTORY_PLACE_GH],
+                  .config = config, .blobs = places[FACTORY_PLACE_BLOBS]}};
     return factory_programs_build(&factory_procs.programs, &spec);
 }
 

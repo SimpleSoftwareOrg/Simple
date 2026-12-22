@@ -70,15 +70,15 @@ static void put_row(const brief_rows_spec *spec, brief_rows *rows) {
 bool brief_rows_spec_ok(const brief_rows_spec *spec) {
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->github) || !clone_rows_path_ok(spec->git)) return false;
-    if (!clone_rows_path_ok(spec->install) || !clone_rows_path_ok(spec->gh_home)) return false;
-    return clone_rows_path_ok(spec->blobs);
+    if (!clone_rows_path_ok(spec->install) || !clone_rows_path_ok(spec->blobs)) return false;
+    return clone_rows_path_ok(spec->home) && clone_rows_path_ok(spec->config);
 }
 
 bool brief_rows_build(const brief_rows_spec *spec, brief_rows *rows) {
     if (rows == NULL || !brief_rows_spec_ok(spec)) return false;
     memset(rows, 0, sizeof *rows);
-    if (!join(rows->home, brief_rows_home, spec->gh_home, brief_rows_none)) return false;
-    if (!join(rows->config, brief_rows_config, spec->gh_home, brief_rows_none)) return false;
+    if (!join(rows->home, brief_rows_home, spec->home, brief_rows_none)) return false;
+    if (!join(rows->config, brief_rows_config, spec->config, brief_rows_none)) return false;
     if (!join(rows->blob_prefix, brief_rows_none, spec->blobs, brief_rows_slash)) return false;
     gh_row(spec, rows);
     git_rows(spec, rows);

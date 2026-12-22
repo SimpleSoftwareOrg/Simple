@@ -26,7 +26,8 @@ typedef struct brief_rows_spec {
     const char *github;
     const char *git;
     const char *install;
-    const char *gh_home;
+    const char *home;
+    const char *config;
     const char *blobs;
 } brief_rows_spec;
 
