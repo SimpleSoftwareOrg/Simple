@@ -40,7 +40,7 @@ Five local settings of the credentials file name what a run needs. Nothing is co
 | `FACTORY_MODEL_KEY_FILE` | the model key file, mode `0600` or narrower; mounted read-only | refused at start when an image is set |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain tree; mounted read-only | the run has no toolchains |
 | `FACTORY_SCAN_FILE` | the built `factory-scan` program (`apps/factory/scan`); it looks for the model key in a patch before the patch can be published | refused at start when an image is set |
-| `FACTORY_GH_CONFIG_DIR` | an existing `gh` configuration directory, given to `gh` as `GH_CONFIG_DIR`; its `HOME` is always `<--dir>/work/gh` | `<--dir>/work/gh` |
+| `FACTORY_GH_CONFIG_DIR` | an existing `gh` configuration directory, given to `gh` as `GH_CONFIG_DIR`; never mounted into a container; a start is refused while its login file `hosts.yml` is open to the group or others; its `HOME` is always `<--dir>/work/gh` | `<--dir>/work/gh` |
 
 A bad value stops the start of the binary with a line that names the setting. The key file and the toolchains are
 checked again at the first step of every run (`factory_dirs_open` of `gh`), because docker would make a missing mount
