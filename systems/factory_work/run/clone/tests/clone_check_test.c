@@ -41,17 +41,17 @@ static void t_the_size_is_the_first_number(ctest_t *test) {
 
 static void t_a_step_id_carries_the_run_and_the_step(ctest_t *test) {
     uint64_t first = clone_step_id(1000u, CLONE_STEP_COPY);
-    uint64_t last = clone_step_id(1000u, CLONE_STEP_SIZE);
+    uint64_t last = clone_step_id(1000u, CLONE_STEP_GATE);
     CHECK_EQ_U64(test, first, 4683743612465316840u);
-    CHECK_EQ_U64(test, last, 5044031582654956520u);
+    CHECK_EQ_U64(test, last, 5116089176692884456u);
     CHECK(test, clone_is_step(first));
     CHECK_EQ_U64(test, clone_step_of(first), CLONE_STEP_COPY);
-    CHECK_EQ_U64(test, clone_step_of(last), CLONE_STEP_SIZE);
+    CHECK_EQ_U64(test, clone_step_of(last), CLONE_STEP_GATE);
     CHECK_EQ_U64(test, clone_target_of(last), 1000u);
     CHECK(test, !clone_is_step(1000u));
     CHECK(test, !clone_is_step(1000u | ((uint64_t)1 << 63)));
     CHECK(test, !clone_is_step((uint64_t)1 << 62));
-    CHECK(test, !clone_is_step(((uint64_t)1 << 62) | ((uint64_t)7 << 56) | 1000u));
+    CHECK(test, !clone_is_step(((uint64_t)1 << 62) | ((uint64_t)8 << 56) | 1000u));
     CHECK_EQ_U64(test, clone_step_of(1000u), CLONE_STEPS);
     CHECK_EQ_U64(test, clone_target_of(1000u), 0u);
     CHECK_EQ_U64(test, clone_step_id(0u, CLONE_STEP_COPY), 0u);
@@ -68,6 +68,7 @@ static void t_the_programs_and_the_head(ctest_t *test) {
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_UNREMOTE], "git-unremote");
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_BASE], "git-base");
     CHECK_EQ_STR(test, clone_programs[CLONE_STEP_SIZE], "du-size");
+    CHECK_EQ_STR(test, clone_programs[CLONE_STEP_GATE], "git-gate");
     CHECK_EQ_STR(test, clone_head, "HEAD");
 }
 

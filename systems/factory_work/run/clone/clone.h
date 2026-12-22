@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 enum {
-    CLONE_STEPS = 6,
+    CLONE_STEPS = 7,
     CLONE_HEX_BYTES = 40,
     CLONE_SIZE_DIGITS = 19,
     CLONE_DECIMAL = 10,
@@ -21,7 +21,8 @@ typedef enum clone_step {
     CLONE_STEP_SWITCH = 2,
     CLONE_STEP_UNREMOTE = 3,
     CLONE_STEP_BASE = 4,
-    CLONE_STEP_SIZE = 5
+    CLONE_STEP_SIZE = 5,
+    CLONE_STEP_GATE = 6
 } clone_step;
 
 extern const char *const clone_programs[CLONE_STEPS];

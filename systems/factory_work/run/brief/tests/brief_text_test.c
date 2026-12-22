@@ -62,6 +62,20 @@ static void t_a_missing_list_is_no_done(ctest_t *test) {
     CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
 }
 
+static void t_a_plain_done_line_starts_a_list(ctest_t *test) {
+    size_t len = 0;
+    card_of("t", "", "Why\n\nDone when: \n\n- First.\n- [ ] Second.\n- [x] Old.\n\n- Not an item.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "holds:\n\n- [ ] First.\n- [ ] Second.\n\n## The repository's rules"));
+    card_of("t", "", "## Done when\n\n- One.\n\n- Two.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "holds:\n\n- [ ] One.\n- [ ] Two.\n\n## The repository's rules"));
+    card_of("t", "", "Done when: it works.\n- One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    card_of("t", "", "Done when:\n# Next\n- One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+}
+
 static void t_long_lists_and_rules_are_refused(ctest_t *test) {
     size_t len = 0;
     card_of("t", "", "## Done when\n");
@@ -95,5 +109,6 @@ static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
 CTEST_SUITE("brief_text",
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
+            {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
             {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},
             {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark})

@@ -40,6 +40,7 @@ void run_brief_table_on_based(run_brief_table *briefs, const ev_head *head, cons
 void run_brief_table_on_failed(run_brief_table *briefs, const ev_head *head, const run_brief_failed *event);
 void run_brief_table_on_stored(run_brief_table *briefs, const ev_head *head, const proc_output_stored *event);
 void run_brief_table_on_exited(run_brief_table *briefs, const ev_head *head, const proc_exited *event);
+void run_brief_table_on_ready(run_brief_table *briefs, const ev_head *head, const run_brief_ready *event);
 void run_brief_table_on_blob(run_brief_table *briefs, const ev_head *head, const io_blob_stored *event);
 
 #endif

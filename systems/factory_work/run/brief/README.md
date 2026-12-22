@@ -31,7 +31,8 @@ is a whole brief.
 
 - A quote line is `> ` and the line without its trailing blanks; an empty line is `>`. Control bytes but tab become
   spaces.
-- The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`. Its items
-  are the lines `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
+- The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`, or the
+  list under the line `Done when:`, up to a blank line after it or a line starting with `#`. Its items are the lines
+  `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
 - Rules over 16,384 bytes: `BRIEF_BAD_RULES`.
 - A brief over 49,152 bytes cuts the issue body (never inside a UTF-8 sequence) and says how many bytes were cut.

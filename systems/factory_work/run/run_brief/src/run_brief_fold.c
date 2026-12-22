@@ -62,11 +62,14 @@ void run_brief_table_on_exited(run_brief_table *briefs, const ev_head *head, con
     if (index >= RUN_BRIEF_SLOTS) return;
     slot = &briefs->slots[index];
     if (run_brief_verdict(slot, event) != 0u) return;
-    if (slot->step == BRIEF_STEP_PUT) {
-        slot->state = RUN_BRIEF_SLOT_DONE;
-        return;
-    }
+    if (slot->step == BRIEF_STEP_PUT) return;
     slot->step = (slot->step + 1u) & UINT8_MAX;
+}
+
+void run_brief_table_on_ready(run_brief_table *briefs, const ev_head *head, const run_brief_ready *event) {
+    run_brief_slot *slot = working(briefs, event->run_id);
+    (void)head;
+    if (slot != NULL) slot->state = RUN_BRIEF_SLOT_DONE;
 }
 
 void run_brief_table_on_blob(run_brief_table *briefs, const ev_head *head, const io_blob_stored *event) {

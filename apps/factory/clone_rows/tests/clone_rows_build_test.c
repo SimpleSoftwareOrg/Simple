@@ -7,7 +7,7 @@
 #include "ctest/ctest.h"
 
 static const clone_rows_spec spec = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
-                                     .hooks = "/data/factory/work/hooks"};
+                                     .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"};
 static const char copy_text[] = "/usr/bin/git\0clone\0--quiet\0--no-checkout\0--no-hardlinks\0--template=\0"
                                 "--config=core.hooksPath=/data/factory/work/hooks\0--\0/data/factory/work/mirror\0.";
 static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0*\0!AGENTS.md\0!CLAUDE.md\0"
@@ -16,6 +16,8 @@ static const char switch_text[] = "/usr/bin/git\0switch\0--quiet\0--detach\0?";
 static const char unremote_text[] = "/usr/bin/git\0remote\0remove\0origin";
 static const char base_text[] = "/usr/bin/git\0rev-parse\0--verify\0HEAD";
 static const char size_text[] = "/usr/bin/du\0-s\0--block-size=1\0.";
+static const char gate_text[] = "/usr/bin/git\0-c\0protocol.file.allow=always\0-c\0"
+                                "submodule.gate.url=/data/factory/work/gate-mirror\0submodule\0update\0--quiet\0--init\0gate";
 static clone_rows_list list;
 static char joined[CLONE_ROWS_TEXT_BYTES + CLONE_ROWS_PIECES_MAX * 2];
 static char wide_path[CLONE_ROWS_PATH_MAX + 1];
@@ -52,6 +54,7 @@ static void t_each_step_has_its_words(ctest_t *test) {
     CHECK(test, built_as(CLONE_ROWS_UNREMOTE, unremote_text, sizeof unremote_text, 4u));
     CHECK(test, built_as(CLONE_ROWS_BASE, base_text, sizeof base_text, 4u));
     CHECK(test, built_as(CLONE_ROWS_SIZE, size_text, sizeof size_text, 4u));
+    CHECK(test, built_as(CLONE_ROWS_GATE, gate_text, sizeof gate_text, 10u));
 }
 
 static void t_a_bad_spec_or_step_builds_nothing(ctest_t *test) {
@@ -72,7 +75,8 @@ static void t_the_longest_paths_fit(ctest_t *test) {
     memset(wide_path, 'a', CLONE_ROWS_PATH_MAX);
     wide_path[0] = '/';
     wide_path[CLONE_ROWS_PATH_MAX] = '\0';
-    wide = (clone_rows_spec){.git = wide_path, .usage = wide_path, .mirror = wide_path, .hooks = wide_path};
+    wide = (clone_rows_spec){.git = wide_path, .usage = wide_path, .mirror = wide_path, .hooks = wide_path,
+                             .gate = wide_path};
     CHECK(test, clone_rows_build(&wide, CLONE_ROWS_COPY, &list));
     CHECK_EQ_U64(test, list.used, 855u);
     for (uint8_t step = 0; step < CLONE_ROWS_STEPS; step++) CHECK(test, clone_rows_build(&wide, step, &list));

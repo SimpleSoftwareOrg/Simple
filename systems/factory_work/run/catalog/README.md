@@ -41,7 +41,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 32 | `run.brief.wanted` | 24 bytes | none | an asker (#302 will) | `run.brief` handles and folds it |
 | 33 | `run.brief.based` | 48 bytes | none | `run.brief` | `run.brief` folds it |
 | 34 | `run.brief.compose` | 120 bytes | none | `run.brief` (internal) | `run.brief` handles it |
-| 35 | `run.brief.ready` | 96 bytes | none | `run.brief` | nobody yet (#302) |
+| 35 | `run.brief.ready` | 96 bytes | none | `run.brief` | `run.brief` (its slot is done) |
 | 36 | `run.brief.failed` | 24 bytes | none | `run.brief` | `run.brief` folds it |
 | 37 | `io.blob_part` | 24 bytes | the bytes, at most 65,480 | `run.brief` | the blob driver |
 | 38 | `io.blob_close` | 32 bytes | none | `run.brief` | the blob driver |

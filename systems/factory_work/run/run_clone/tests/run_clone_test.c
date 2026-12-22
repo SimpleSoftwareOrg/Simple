@@ -24,6 +24,7 @@ static const step_tail tails[CLONE_STEPS] = {
     {"git-unremoteruns/1000", 21u},
     {"git-baseruns/1000", 17u},
     {"du-sizeruns/1000", 16u},
+    {"git-gateruns/1000", 17u},
 };
 
 static bool step_asked(uint8_t step) {
@@ -85,6 +86,8 @@ static void t_each_step_follows_the_last(ctest_t *test) {
     CHECK_EQ_I64(test, clone_bench_output(clone_step_id(RUN, CLONE_STEP_SIZE), size_line), EVTEST_OK);
     CHECK(test, clone_bench_has(RUN_CLONE_SIZED, &sized, sizeof sized));
     CHECK_EQ_I64(test, clone_bench_exit(clone_step_id(RUN, CLONE_STEP_SIZE), 0), EVTEST_OK);
+    CHECK(test, step_asked(CLONE_STEP_GATE));
+    CHECK_EQ_I64(test, clone_bench_exit(clone_step_id(RUN, CLONE_STEP_GATE), 0), EVTEST_OK);
     CHECK(test, clone_bench_has(RUN_CONTAINER_WANTED, &want, sizeof want));
     CHECK(test, clone_bench_wanted("dockerruns/1000", 15u, &fixed));
     slot = clone_bench_slot(RUN);

@@ -80,9 +80,19 @@ static void t_the_oldest_chunk_is_dropped_past_48_chunks(ctest_t *test) {
     CHECK_EQ_U64(test, run_output_total(stream), 49u);
 }
 
+static void t_steps_and_helpers_are_not_indexed(ctest_t *test) {
+    CHECK(test, output_bench_open());
+    CHECK_EQ_U64(test, output_bench_put("a\nb\n", 4u), 0u);
+    CHECK_EQ_I64(test, output_bench_stored(((uint64_t)1 << 62) | 5u, PROC_STREAM_STDOUT, 0u, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, output_bench_count(), 0u);
+    CHECK_EQ_I64(test, output_bench_stored(((uint64_t)1 << 63) | 5u, PROC_STREAM_STDOUT, 0u, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, output_bench_count(), 0u);
+}
+
 CTEST_SUITE("run_output_index",
             {"a_chunk_is_counted_once_when_stored", t_a_chunk_is_counted_once_when_stored},
             {"streams_are_kept_apart", t_streams_are_kept_apart},
             {"a_lost_blob_is_marked_missing", t_a_lost_blob_is_marked_missing},
             {"the_oldest_run_is_dropped_past_eight_runs", t_the_oldest_run_is_dropped_past_eight_runs},
-            {"the_oldest_chunk_is_dropped_past_48_chunks", t_the_oldest_chunk_is_dropped_past_48_chunks})
+            {"the_oldest_chunk_is_dropped_past_48_chunks", t_the_oldest_chunk_is_dropped_past_48_chunks},
+            {"steps_and_helpers_are_not_indexed", t_steps_and_helpers_are_not_indexed})

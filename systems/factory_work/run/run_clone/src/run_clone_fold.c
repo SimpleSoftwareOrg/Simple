@@ -54,7 +54,7 @@ void run_clone_table_on_exited(run_clone_table *clones, const ev_head *head, con
     if (index >= RUN_CLONE_SLOTS) return;
     slot = &clones->slots[index];
     if (run_clone_verdict(slot, event) != 0u) return;
-    if (slot->step < CLONE_STEP_SIZE) {
+    if (slot->step < CLONE_STEP_GATE) {
         slot->step++;
         return;
     }

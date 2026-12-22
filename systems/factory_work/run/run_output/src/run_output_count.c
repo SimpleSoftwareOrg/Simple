@@ -44,6 +44,10 @@ static bool drop_chunk(const run_output_log *log, uint8_t stream, run_output_dro
     return true;
 }
 
+static bool agent_run(uint64_t run_id) {
+    return run_id >> RUN_OUTPUT_STEP_SHIFT == 0u;
+}
+
 void run_output_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {
     const run_output_index *outputs = run_output_read_index(view);
     run_output_dropped dropped;
@@ -51,7 +55,7 @@ void run_output_on_stored(const ev_view *view, const ev_head *head, const proc_o
     const run_output_log *log;
     bool drop;
     (void)head;
-    if (outputs == NULL || !run_output_stream_ok(event->stream)) return;
+    if (outputs == NULL || !agent_run(event->run_id) || !run_output_stream_ok(event->stream)) return;
     indexed = indexed_of(view, event);
     log = run_output_find(outputs, event->run_id);
     drop = log == NULL ? drop_run(outputs, &dropped) : drop_chunk(log, event->stream, &dropped);

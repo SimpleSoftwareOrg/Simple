@@ -102,6 +102,12 @@ static void run_brief_table_thunk_exited(void *state, const ev_head *head, const
     run_brief_table_on_exited(state, head, &event);
 }
 
+static void run_brief_table_thunk_ready(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_ready event;
+    memcpy(&event, payload, sizeof event);
+    run_brief_table_on_ready(state, head, &event);
+}
+
 static void run_brief_table_thunk_blob(void *state, const ev_head *head, const unsigned char *payload) {
     io_blob_stored event;
     memcpy(&event, payload, sizeof event);
@@ -189,6 +195,8 @@ static const ev_fold run_brief_table_folds[] = {
      .fold = run_brief_table_thunk_exited},
     {.kind = RUN_IO_BLOB_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry,
      .fold = run_brief_table_thunk_blob},
+    {.kind = RUN_BRIEF_READY, .least = sizeof(run_brief_ready), .entry = &run_brief_ready_entry,
+     .fold = run_brief_table_thunk_ready},
 };
 
 static const ev_selector run_brief_selectors[] = {

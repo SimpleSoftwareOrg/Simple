@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 enum {
-    CLONE_ROWS_STEPS = 6,
+    CLONE_ROWS_STEPS = 7,
     CLONE_ROWS_PIECES_MAX = 12,
     CLONE_ROWS_TEXT_BYTES = 1024,
     CLONE_ROWS_PATH_MAX = 256,
@@ -20,7 +20,8 @@ typedef enum clone_rows_step {
     CLONE_ROWS_SWITCH = 2,
     CLONE_ROWS_UNREMOTE = 3,
     CLONE_ROWS_BASE = 4,
-    CLONE_ROWS_SIZE = 5
+    CLONE_ROWS_SIZE = 5,
+    CLONE_ROWS_GATE = 6
 } clone_rows_step;
 
 typedef enum clone_rows_slot { CLONE_ROWS_FIXED = 0, CLONE_ROWS_REVISION = 1 } clone_rows_slot;
@@ -30,6 +31,7 @@ typedef struct clone_rows_spec {
     const char *usage;
     const char *mirror;
     const char *hooks;
+    const char *gate;
 } clone_rows_spec;
 
 typedef struct clone_rows_piece {

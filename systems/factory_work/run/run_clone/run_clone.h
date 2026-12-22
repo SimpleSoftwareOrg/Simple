@@ -44,7 +44,7 @@ typedef struct run_clone_table {
 } run_clone_table;
 
 _Static_assert(RUN_CLONE_HEX == CLONE_HEX_BYTES, "a base is one sha1 in hex");
-_Static_assert(RUN_CLONE_LAST_STEP == CLONE_STEP_SIZE, "the last step is the size step");
+_Static_assert(RUN_CLONE_LAST_STEP == CLONE_STEP_GATE, "the last step is the gate step");
 _Static_assert(sizeof(run_clone_slot) == RUN_CLONE_SLOT_BYTES, "a clone slot is 120 bytes");
 _Static_assert(sizeof(run_clone_table) == RUN_CLONE_TABLE_BYTES, "the clone table is 976 bytes");
 

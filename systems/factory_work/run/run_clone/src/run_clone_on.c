@@ -131,7 +131,7 @@ void run_clone_on_exited(const ev_view *view, const ev_head *head, const proc_ex
     why = run_clone_verdict(slot, event);
     if (why != 0u) {
         send_failed(out, slot, slot->step, why);
-    } else if (slot->step < CLONE_STEP_SIZE) {
+    } else if (slot->step < CLONE_STEP_GATE) {
         send_step(out, slot, (slot->step + 1u) & UINT8_MAX);
     } else {
         send_container(out, slot);

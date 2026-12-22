@@ -58,6 +58,9 @@ events"): the screen asked for these lines, and every read is a stored event.
 | runs indexed | 8 | the run indexed longest ago is dropped: `run.output.dropped {run, its lines, its chunks, stream 0, reason 1}` |
 | chunks per run and stream | 48 (12 MiB at 256 KiB a chunk) | the stream's oldest chunk is dropped: `run.output.dropped {run, its lines, 1, stream, reason 2}`; `kept_from` rises, line numbers stay |
 
+Only a run's own output is indexed: a run id with bit 62 (a clone or brief step) or bit 63 (a stop helper) set is
+ignored, so steps never push a run out of the index.
+
 Blobs are never deleted. The selector `run.output` is 31,120 bytes.
 
 ## Files

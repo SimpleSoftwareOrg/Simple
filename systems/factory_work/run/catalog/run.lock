@@ -78,7 +78,7 @@ range field wall_limit_ms 1 86400000
 24 run.clone.based 612d21348dff00c1d24401154b4d16d416cca3a291916870340a9422fa3be5e7
 25 run.clone.sized 43164fd11b9e3b3119d15e480d270c08b165f26c258974b70aae40a5648014cf
 26 run.clone.failed 9cdd0d7feafb555e6fbc52e6069c229b9161b5322d1a7a351838a2bb1cd89781
-range field step 0 5
+range field step 0 6
 range field reason 1 9
 27 run.agent.read 4fb2eb9219c0081263f7fc00abd06fa5ff183585e0dd71ce34134418923316ba
 range field records 1 28

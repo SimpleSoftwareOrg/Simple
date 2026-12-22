@@ -9,7 +9,7 @@
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_output/run_output.h"
 
-enum { RUN_OUTPUT_NEWLINE = 0x0a };
+enum { RUN_OUTPUT_NEWLINE = 0x0a, RUN_OUTPUT_STEP_SHIFT = 62 };
 
 bool run_output_stream_ok(uint8_t stream);
 void run_output_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out);

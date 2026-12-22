@@ -5,7 +5,7 @@
 #include "systems/factory_work/run/clone/clone.h"
 
 const char *const clone_programs[CLONE_STEPS] = {"git-clone", "git-sparse", "git-switch", "git-unremote", "git-base",
-                                                 "du-size"};
+                                                 "du-size", "git-gate"};
 const char clone_head[] = "HEAD";
 
 static bool hex_char(unsigned char letter) {

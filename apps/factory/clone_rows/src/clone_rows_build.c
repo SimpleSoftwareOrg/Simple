@@ -6,6 +6,8 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 
 static const char clone_rows_hooks_option[] = "--config=core.hooksPath=";
+static const char clone_rows_setting[] = "-c";
+static const char clone_rows_gate_url[] = "submodule.gate.url=";
 static const char clone_rows_dashes[] = "--";
 static const char clone_rows_here[] = ".";
 
@@ -15,6 +17,8 @@ static const char *const sparse_words[] = {"sparse-checkout", "set", "--no-cone"
 static const char *const switch_words[] = {"switch", "--quiet", "--detach"};
 static const char *const unremote_words[] = {"remote", "remove", "origin"};
 static const char *const base_words[] = {"rev-parse", "--verify", "HEAD"};
+static const char *const gate_words[] = {"submodule", "update", "--quiet", "--init", "gate"};
+static const char *const file_words[] = {"-c", "protocol.file.allow=always"};
 static const char *const size_words[] = {"-s", "--block-size=1", "."};
 
 static bool put_piece(clone_rows_list *list, const char *head, const char *tail) {
@@ -57,6 +61,12 @@ static bool build_git(const clone_rows_spec *spec, clone_rows_list *list, const 
     return put_piece(list, spec->git, NULL) && put_words(list, words, count);
 }
 
+static bool build_gate(const clone_rows_spec *spec, clone_rows_list *list) {
+    if (!build_git(spec, list, file_words, sizeof file_words / sizeof file_words[0])) return false;
+    if (!put_piece(list, clone_rows_setting, NULL) || !put_piece(list, clone_rows_gate_url, spec->gate)) return false;
+    return put_words(list, gate_words, sizeof gate_words / sizeof gate_words[0]);
+}
+
 static bool build_step(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list) {
     if (step == CLONE_ROWS_COPY) return build_copy(spec, list);
     if (step == CLONE_ROWS_SPARSE) return build_git(spec, list, sparse_words, sizeof sparse_words / sizeof sparse_words[0]);
@@ -67,6 +77,7 @@ static bool build_step(const clone_rows_spec *spec, uint8_t step, clone_rows_lis
         return build_git(spec, list, unremote_words, sizeof unremote_words / sizeof unremote_words[0]);
     }
     if (step == CLONE_ROWS_BASE) return build_git(spec, list, base_words, sizeof base_words / sizeof base_words[0]);
+    if (step == CLONE_ROWS_GATE) return build_gate(spec, list);
     return put_piece(list, spec->usage, NULL) && put_words(list, size_words, sizeof size_words / sizeof size_words[0]);
 }
 

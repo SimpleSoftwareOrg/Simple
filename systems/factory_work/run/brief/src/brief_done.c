@@ -6,7 +6,9 @@
 #include "systems/factory_work/run/brief/src/brief_text.h"
 
 static const char done_heading[] = "## Done when";
+static const char done_line[] = "Done when:";
 static const char done_item[] = "- [ ] ";
+static const char done_plain[] = "- ";
 static const char done_newline[] = "\n";
 
 static bool same_line(const char *line, size_t len, const char *word) {
@@ -24,15 +26,30 @@ static size_t section_end(const char *body, size_t from, size_t len) {
     return len;
 }
 
+static size_t list_end(const char *body, size_t from, size_t len) {
+    size_t limit = section_end(body, from, len);
+    size_t spot = from;
+    bool listed = false;
+    while (spot < limit) {
+        size_t stop = brief_line_stop(body + spot, limit - spot);
+        bool blank = brief_trimmed(body + spot, stop) == 0u;
+        if (blank && listed) return spot;
+        listed = listed || !blank;
+        spot += stop + 1u;
+    }
+    return limit;
+}
+
 bool brief_done_find(const char *body, size_t len, brief_done *done) {
     size_t spot = 0;
     if (body == NULL || done == NULL) return false;
     while (spot < len) {
         size_t stop = brief_line_stop(body + spot, len - spot);
         size_t next = spot + stop + 1u;
-        if (same_line(body + spot, stop, done_heading)) {
+        bool heading = same_line(body + spot, stop, done_heading);
+        if (heading || same_line(body + spot, stop, done_line)) {
             done->first = next < len ? next : len;
-            done->end = section_end(body, done->first, len);
+            done->end = heading ? section_end(body, done->first, len) : list_end(body, done->first, len);
             return true;
         }
         spot = next;
@@ -40,10 +57,20 @@ bool brief_done_find(const char *body, size_t len, brief_done *done) {
     return false;
 }
 
+static bool starts_with(const char *line, size_t len, const char *word) {
+    return len > strlen(word) && memcmp(line, word, strlen(word)) == 0;
+}
+
+static size_t item_mark(const char *line, size_t len) {
+    if (starts_with(line, len, done_item)) return sizeof done_item - 1u;
+    if (!starts_with(line, len, done_plain) || line[sizeof done_plain - 1u] == '[') return 0;
+    return sizeof done_plain - 1u;
+}
+
 static bool put_item(brief_writer *writer, const char *line, size_t len) {
-    size_t mark = sizeof done_item - 1u;
     size_t kept = brief_trimmed(line, len);
-    if (kept <= mark || memcmp(line, done_item, mark) != 0) return false;
+    size_t mark = item_mark(line, kept);
+    if (mark == 0u) return false;
     brief_put_text(writer, done_item);
     brief_put_clean(writer, line + mark, kept - mark);
     brief_put_text(writer, done_newline);
