@@ -12,13 +12,16 @@ static _Alignas(8) unsigned char mail_actor_scratch_room[INBOX_VIEW_SCRATCH_BYTE
 
 static const ev_kind_ref mail_actor_bench_inputs[] = {
     {MAIL_RECEIVE_MESSAGE, &mail_receive_message_entry},
+    {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},
     {MAIL_MARK_DROPPED, &mail_mark_dropped_entry},
     {MAIL_REPLY_DRAFT, &mail_reply_draft_entry},
     {MAIL_REPLY_EDIT, &mail_reply_edit_entry},
     {MAIL_REPLY_APPROVE, &mail_reply_approve_entry},
+    {MAIL_REPLY_APPROVED, &mail_reply_approved_entry},
     {MAIL_REPLY_READY, &mail_reply_ready_entry},
     {MAIL_REPLY_WITHDRAW, &mail_reply_withdraw_entry},
     {MAIL_THREAD_ERASED, &mail_thread_erased_entry},
+    {MAIL_MESSAGE_REMOVED, &mail_message_removed_entry},
     {MAIL_RECIPIENT_BLOB, &mail_recipient_blob_entry},
     {MAIL_RECIPIENT_BLOB_LONG, &mail_recipient_blob_long_entry},
     {MAIL_SEND_ENDED, &mail_send_ended_entry},
@@ -153,8 +156,9 @@ static bool mail_actor_bench_approve_one(mail_actor_bench *bench, const uint8_t 
     return mail_actor_bench_step(bench, MAIL_REPLY_APPROVE, &approve, sizeof approve);
 }
 
-bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
-                                        uint8_t out_reply_id[MAIL_ID_BYTES]) {
+bool mail_actor_bench_draft_only(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
+                                 uint8_t out_reply_id[MAIL_ID_BYTES],
+                                 uint8_t out_text_hash[MAIL_HASH_BYTES]) {
     mail_reply_draft draft;
     memset(&draft, 0, sizeof draft);
     memcpy(draft.thread_id, spec->thread_id, MAIL_ID_BYTES);
@@ -164,8 +168,15 @@ bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_acto
     draft.author_kind = spec->author_kind;
     draft.person = spec->author_kind == MAIL_AUTHOR_PERSON ? 7U : 0U;
     if (!mail_replies_derive_id(spec->thread_id, draft.nonce, out_reply_id)) return false;
-    if (!mail_actor_bench_step(bench, MAIL_REPLY_DRAFT, &draft, sizeof draft)) return false;
-    return mail_actor_bench_approve_one(bench, out_reply_id, draft.text_hash);
+    memcpy(out_text_hash, draft.text_hash, MAIL_HASH_BYTES);
+    return mail_actor_bench_step(bench, MAIL_REPLY_DRAFT, &draft, sizeof draft);
+}
+
+bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
+                                        uint8_t out_reply_id[MAIL_ID_BYTES]) {
+    uint8_t text_hash[MAIL_HASH_BYTES];
+    if (!mail_actor_bench_draft_only(bench, spec, out_reply_id, text_hash)) return false;
+    return mail_actor_bench_approve_one(bench, out_reply_id, text_hash);
 }
 
 bool mail_actor_bench_find_kind(mail_actor_bench *bench, uint16_t kind, void *out_payload, uint32_t len) {

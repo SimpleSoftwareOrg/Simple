@@ -50,6 +50,9 @@ bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint
                                   uint8_t out_thread_id[MAIL_ID_BYTES]);
 bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
                                     const char *chat_text);
+bool mail_actor_bench_draft_only(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
+                                 uint8_t out_reply_id[MAIL_ID_BYTES],
+                                 uint8_t out_text_hash[MAIL_HASH_BYTES]);
 bool mail_actor_bench_draft_and_approve(mail_actor_bench *bench, const mail_actor_bench_draft *spec,
                                         uint8_t out_reply_id[MAIL_ID_BYTES]);
 bool mail_actor_bench_find_kind(mail_actor_bench *bench, uint16_t kind, void *out_payload, uint32_t len);
