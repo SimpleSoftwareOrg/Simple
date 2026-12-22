@@ -325,4 +325,5 @@ every encoder kind: which spans are forms; an answer echoing each form, whole an
 `cred_fill` on 3,000 generated templates; a NULL mask); fuzz targets `cred_index_fuzz` (generated values and texts, most
 built from slices of a value copied raw, escaped byte by byte or by code point, case-changed and split into pieces,
 with malformed escapes between them, against an independent quadratic search over both streams written in the target)
-and `cred_fill_forms_fuzz` (the input format of `cred_fill_fuzz`: output, spans and result equal to `cred_fill`).
+and `cred_fill_forms_fuzz` (the input format and the valid starts of `cred_fill_fuzz`: output, spans and result equal
+to `cred_fill`; a start that no byte changed gives exactly the marks listed with it).
