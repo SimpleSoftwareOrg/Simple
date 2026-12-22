@@ -248,6 +248,18 @@ static void t_posting_ask_audit_direct_setup_tool_silent(ctest_t *test) {
     posting_ask_audit_state_unchanged(test);
 }
 
+static void t_posting_ask_audit_direct_compose_tool_silent(ctest_t *test) {
+    call_request request = posting_ask_audit_direct_req(22u, 5u);
+    posting_ask_audit_open(test);
+    posting_ask_audit_grant_editor(test, 5u, 2u);
+    posting_ask_audit_snapshot();
+    CHECK_EQ_U64(test, posting_ask_audit_direct_call(&request, NULL, 0u), 0u);
+    request.ticket.caller = CALL_CALLER_LOGGED;
+    CHECK_EQ_U64(test, posting_ask_audit_direct_call(&request, NULL, 0u), 0u);
+    request.ticket.tool = 23u;
+    CHECK(test, posting_ask_audit_direct_call(&request, NULL, 0u) > 0u);
+}
+
 static void t_posting_ask_audit_direct_null_view_silent(ctest_t *test) {
     call_request request = posting_ask_audit_direct_req(POSTING_TOOL_WAITING, 5u);
     ev_out out = posting_ask_audit_mock_out();
@@ -268,4 +280,5 @@ CTEST_SUITE("posting_ask_audit_direct",
             {"direct_invalid_ticket_silent", t_posting_ask_audit_direct_invalid_ticket_silent},
             {"direct_invalid_address_silent", t_posting_ask_audit_direct_invalid_address_silent},
             {"direct_setup_tool_silent", t_posting_ask_audit_direct_setup_tool_silent},
+            {"direct_compose_tool_silent", t_posting_ask_audit_direct_compose_tool_silent},
             {"direct_null_view_silent", t_posting_ask_audit_direct_null_view_silent})

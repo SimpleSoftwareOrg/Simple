@@ -31,6 +31,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_compose:posting_compose",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts:posts",
@@ -147,6 +148,15 @@ c_test(
     srcs = ["tests/posting_edit_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_compose_system_test",
+    srcs = ["tests/posting_compose_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
     ],
 )
 

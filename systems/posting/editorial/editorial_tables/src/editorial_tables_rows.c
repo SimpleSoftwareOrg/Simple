@@ -13,7 +13,7 @@ const declare_action posting_action_rows[POSTING_ACTIONS] = {
     {.family = "posting", .name = "show", .tool = "posting_show",
      .summary = "Show one post's metadata, text blob reference, hash, cuts and publications."},
     {.family = "posting", .name = "edit", .tool = "posting_edit",
-     .summary = "Create a new post revision from an uploaded text blob reference."},
+     .summary = "Create a new post revision from inline text or an uploaded text blob."},
     {.family = "posting", .name = "approve", .tool = "posting_approve",
      .summary = "Approve one draft post matching the content hash the caller saw."},
     {.family = "posting", .name = "approve_period", .tool = "posting_approve_period",
