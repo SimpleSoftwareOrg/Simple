@@ -7,7 +7,7 @@ writes them) and then takes these steps, each a run of its own:
 | Step | Row | cwd | What |
 |---|---|---|---|
 | 9, 10 | none | | the message and the request as blobs, before anything else |
-| 15 | `factory-scan` | `mirror` | the message and the request, exactly as they will be sent, hold no part of the model key; then 0 |
+| 15 | `factory-scan-publish` | `mirror` | the message, the request and the patch, exactly as they will be sent, hold no part of the model key; then 0 |
 | 0 | `git-remote-ref` | `mirror` | is the branch there? One line: keep its commit. Always go to 1 |
 | 1 | `git-clone` | the attempt's | 300 s; with a branch that is there go to 12, else to 2 |
 | 2 | `git-switch` | the attempt's | the run's base |
@@ -32,7 +32,8 @@ the same report hash. It does not matter who asked: bytes that were not scanned 
 
 The texts are made from the patch, the report and the title of the issue, so step 15 looks at them once more before anything
 leaves the machine: the scan of the run saw what they are made from, this one sees them. The request is JSON, so `factory-scan`
-reads it as it reads a report: decoded. It also covers a run that an older build scanned. A log of a build without step 15
+reads it as it reads a report: decoded. The third file is the stored patch, the same blob that step 3 applies: a run may have been
+harvested under an older scanner, and today's decides what leaves. A log of a build without step 15
 folds to the same end: a slot goes to the step that `run.wanted` asked for.
 
 What a person reads is the stored patch, and `git apply` may put a hunk elsewhere than its line numbers say. So before the
@@ -53,8 +54,8 @@ The message and the author of a commit that is there are not compared.
 refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given
 length), 9 store (a blob is gone or was not stored), 10 different (the commit does not change what the patch shows), 11
 pieces (the diff came in more than one piece, because git paused for over 2 s; asking again helps), 12 branch (what was
-fetched is not the commit of step 0, or has another parent than the base, or more than one), 13 secret (a text holds the
-model key), 14 unchecked (the texts could not be checked). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were being stored (step 9, reason 6). Nothing is retried here. Asking again
+fetched is not the commit of step 0, or has another parent than the base, or more than one), 13 secret (a text or the patch holds the
+model key), 14 unchecked (they could not be checked). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were being stored (step 9, reason 6). Nothing is retried here. Asking again
 is safe at any point: the name of the branch is the same, so step 0 finds a branch that was pushed and step 7 a pull request
 that was made.
 

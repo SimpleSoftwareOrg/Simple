@@ -49,8 +49,8 @@ static const char *const publish_words[] = {
     "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown",
     "the comparison with the patch was cut short, publish again",
     "the branch on the server was moved or does not stand on the base of the run",
-    "the text of the pull request contains the model key",
-    "the text of the pull request could not be checked for the model key, publish again"};
+    "the patch or the text of the pull request contains the model key",
+    "the patch or the text of the pull request could not be checked for the model key, publish again"};
 
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",

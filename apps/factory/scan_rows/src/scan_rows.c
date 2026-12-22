@@ -6,8 +6,16 @@
 #include "apps/factory/scan_rows/scan_rows.h"
 
 const char scan_rows_program[] = "factory-scan";
+const char scan_rows_publish_program[] = "factory-scan-publish";
 
 static const char *const scan_environment[SCAN_ROWS_ENV] = {"LC_ALL=C"};
+
+static void publish_row(scan_rows *rows) {
+    rows->templates[SCAN_ROWS_TEMPLATES] = rows->templates[1];
+    rows->publish = rows->row;
+    rows->publish.name = scan_rows_publish_program;
+    rows->publish.template_count = SCAN_ROWS_PUBLISH_TEMPLATES;
+}
 
 bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows) {
     size_t len;
@@ -24,5 +32,6 @@ bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows) {
     rows->row = (procd_program){.name = scan_rows_program, .path = spec->scan, .templates = rows->templates,
                                 .environment = scan_environment, .template_count = SCAN_ROWS_TEMPLATES,
                                 .env_count = SCAN_ROWS_ENV};
+    publish_row(rows);
     return true;
 }

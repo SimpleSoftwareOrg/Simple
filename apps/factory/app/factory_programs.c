@@ -81,6 +81,7 @@ static bool result_rows_of(factory_programs *programs, const factory_programs_sp
     if (!scan_rows_build(&spec->scan, &programs->scan)) return false;
     programs->rows[FACTORY_PROGRAM_HARVEST] = programs->harvest.row;
     programs->rows[FACTORY_PROGRAM_SCAN] = programs->scan.row;
+    programs->rows[FACTORY_PROGRAM_SCAN_PUBLISH] = programs->scan.publish;
     return true;
 }
 

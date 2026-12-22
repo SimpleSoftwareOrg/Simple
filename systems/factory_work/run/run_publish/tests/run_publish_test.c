@@ -38,6 +38,7 @@ static uint64_t id_of(uint8_t step) {
 typedef struct asked_words {
     const char *first;
     const char *second;
+    const char *third;
 } asked_words;
 
 static size_t put_word(char *tail, size_t len, const char *word) {
@@ -46,15 +47,19 @@ static size_t put_word(char *tail, size_t len, const char *word) {
     return len + strlen(word) + 1u;
 }
 
+static uint32_t words_of(asked_words words) {
+    return (words.first != NULL ? 1u : 0u) + (words.second != NULL ? 1u : 0u) + (words.third != NULL ? 1u : 0u);
+}
+
 static bool asked_with(uint8_t step, const char *cwd, asked_words words) {
     char tail[TAIL_ROOM] = {0};
-    uint32_t count = (words.first != NULL ? 1u : 0u) + (words.second != NULL ? 1u : 0u);
+    uint32_t count = words_of(words);
     run_wanted fixed = {0};
     size_t program = strlen(publish_programs[step]);
     size_t len = program + strlen(cwd);
     memcpy(tail, publish_programs[step], program);
     memcpy(tail + program, cwd, strlen(cwd));
-    len = put_word(tail, put_word(tail, len, words.first), words.second);
+    len = put_word(tail, put_word(tail, put_word(tail, len, words.first), words.second), words.third);
     if (publish_bench_kinds(RUN_WANTED) != 1u || !publish_bench_wanted(tail, len & UINT32_MAX, &fixed)) return false;
     last_wall = fixed.wall_limit_ms;
     if (fixed.run_id != id_of(step) || fixed.task_id != RUN || fixed.stream_mask != RUN_PUBLISH_STREAMS) return false;
@@ -155,7 +160,7 @@ static void t_the_texts_are_stored_first(ctest_t *test) {
     CHECK(test, publish_bench_part(message, sizeof message - 1u));
     CHECK(test, publish_bench_part(request, sizeof request - 1u));
     CHECK(test, kept());
-    CHECK(test, asked_with(PUBLISH_STEP_SCAN, "mirror", (asked_words){.first = message_hex, .second = request_hex}));
+    CHECK(test, asked_with(PUBLISH_STEP_SCAN, "mirror", (asked_words){.first = message_hex, .second = request_hex, .third = patch_hex}));
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_SCAN), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_REF, "mirror", name));
 }

@@ -111,12 +111,12 @@ static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
 static void t_the_scan_before_the_push_in_words(ctest_t *test) {
     run_ledger_row *row;
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_UNCHECKED,
-                          "Publishing failed: the text of the pull request could not be checked for the model key, publish again."));
+                          "Publishing failed: the patch or the text of the pull request could not be checked for the model key, publish again."));
     row = look_kit_open(RUN_PHASE_READY);
     row->refused = RUN_WHY_SECRET;
     row->stage = RUN_STAGE_DISCARD;
     row->reason = RUN_WHY_STORE;
-    CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the text of the pull request contains the model key."
+    CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains the model key."
                                          " Retry starts the issue again, Discard removes the files of this run."));
 }
 

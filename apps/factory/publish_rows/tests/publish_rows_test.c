@@ -108,7 +108,7 @@ static void t_the_names_are_those_of_the_module(ctest_t *test) {
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_THERE], publish_programs[PUBLISH_STEP_DIFF]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_COPY], clone_rows_programs[CLONE_ROWS_COPY]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SWITCH], clone_rows_programs[CLONE_ROWS_SWITCH]);
-    CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SCAN], scan_rows_program);
+    CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SCAN], scan_rows_publish_program);
 }
 
 static const char *harvest_part(void) {

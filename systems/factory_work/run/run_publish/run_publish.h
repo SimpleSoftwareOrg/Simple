@@ -17,7 +17,7 @@ enum {
     RUN_PUBLISH_STEP_WALL_MS = 120000,
     RUN_PUBLISH_LONG_WALL_MS = 300000,
     RUN_PUBLISH_STREAMS = 3,
-    RUN_PUBLISH_TAIL_MAX = 160,
+    RUN_PUBLISH_TAIL_MAX = 224,
     RUN_PUBLISH_ENDED = 16,
     RUN_PUBLISH_SCAN_FOUND = 1,
     RUN_PUBLISH_SLOT_RESERVED = 4,
@@ -76,7 +76,7 @@ enum { RUN_PUBLISH_SCRATCH_BYTES = sizeof(run_publish_room) };
 _Static_assert(RUN_RESULT_HEX == PUBLISH_HEAD_HEX, "a commit is one sha1 in hex");
 _Static_assert(RUN_RESULT_HASH_BYTES == PUBLISH_HASH_BYTES, "a patch hash is one sha256");
 _Static_assert(RUN_RESULT_HASH_BYTES == IO_HASH_BYTES, "a blob hash is one sha256");
-_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_SCAN, "the last step number looks for the key in the texts");
+_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_SCAN, "the last step number looks for the key in what is sent");
 _Static_assert(STEPS_PUBLISH_FIRST + PUBLISH_STEP_SCAN == STEPS_PUBLISH_LAST, "every step has a field");
 _Static_assert(PUBLISH_REQUEST_MAX <= IO_BLOB_PART_MAX, "a request fits one blob part");
 _Static_assert(sizeof(run_publish_slot) == RUN_PUBLISH_SLOT_BYTES, "a publish slot is 216 bytes");

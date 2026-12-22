@@ -19,6 +19,16 @@ static void t_the_row_scans_two_blobs_with_the_key_file(ctest_t *test) {
     }
 }
 
+static void t_the_publish_row_scans_three_blobs(ctest_t *test) {
+    CHECK(test, scan_rows_build(&good, &rows));
+    CHECK_EQ_MEM(test, rows.publish.name, strlen(rows.publish.name), "factory-scan-publish", 20u);
+    CHECK_EQ_MEM(test, rows.publish.path, strlen(rows.publish.path), "/srv/bin/factory-scan", 21u);
+    CHECK_EQ_U64(test, rows.publish.template_count, SCAN_ROWS_TEMPLATES + 1u);
+    CHECK(test, rows.publish.templates == rows.templates);
+    CHECK_EQ_U64(test, rows.templates[SCAN_ROWS_TEMPLATES].slot, PROCD_SLOT_IDENT);
+    CHECK(test, rows.templates[SCAN_ROWS_TEMPLATES].prefix == rows.blob_prefix);
+}
+
 static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
     scan_rows_spec spec = good;
     spec.key_file = "key";
@@ -35,4 +45,5 @@ static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("scan_rows", {"the_row_scans_two_blobs_with_the_key_file", t_the_row_scans_two_blobs_with_the_key_file},
+            {"the_publish_row_scans_three_blobs", t_the_publish_row_scans_three_blobs},
             {"a_path_that_is_not_absolute_is_refused", t_a_path_that_is_not_absolute_is_refused})

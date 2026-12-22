@@ -21,12 +21,28 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_binary(
-    name = "factory-scan",
-    srcs = ["src/main.c"],
+c_library(
+    name = "scan_files",
+    srcs = ["src/scan_files.c"],
+    headers = ["scan_files.h"],
     deps = [
         ":scan_report",
         "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "factory-scan",
+    srcs = ["src/main.c"],
+    deps = [":scan_files"],
+)
+
+c_test(
+    name = "scan_files_real_test",
+    srcs = ["tests/scan_files_real_test.c"],
+    deps = [
+        ":scan_files",
+        ":scan_key",
     ],
 )
 
