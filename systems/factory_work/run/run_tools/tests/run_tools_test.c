@@ -101,7 +101,7 @@ static void t_a_fresh_list_is_answered_without_an_order(ctest_t *test) {
     CHECK(test, run_tools_bench_issues(&list));
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
-    CHECK(test, run_tools_bench_says(1, 0, "1 open issue, read 12 s ago\nissue 576: README claims"));
+    CHECK(test, run_tools_bench_says(1, 0, "1 open issue with the label factory, read 12 s ago\nissue 576: README claims"));
 }
 
 static void t_an_empty_list_is_asked_for_once(ctest_t *test) {
@@ -189,6 +189,23 @@ static void t_the_longest_log_is_cut_and_hidden(ctest_t *test) {
     CHECK(test, core_str_find(said, core_str_from_cstr("srv")) == CORE_NPOS);
 }
 
+static void t_only_the_newest_log_can_be_read(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    memset(&book, 0, sizeof book);
+    book.used = 2;
+    book.rows[0] = (run_ledger_row){.run_id = 10, .issue = 1, .phase = RUN_PHASE_DISCARDED};
+    book.rows[1] = (run_ledger_row){.run_id = 20, .issue = 2, .phase = RUN_PHASE_RUNNING};
+    memset(&screen, 0, sizeof screen);
+    screen.run_id = 20;
+    CHECK(test, run_tools_bench_rows(&book) && run_tools_bench_screen(&screen));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_LOG, 1, "{\"run\":20}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "run 20: running\nno lines yet"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_LOG, 2, "{\"run\":10}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(2, 1, "only the log of the newest run is kept: run 20"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_LOG, 3, "{\"run\":15}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(3, 1, "no such run"));
+}
+
 static bool leaks(uint16_t tool, const char *part) {
     core_str_t said = {.ptr = NULL, .len = 0};
     if (run_tools_bench_call(tool, 1, "{}") != EVTEST_OK || !run_tools_bench_said(1, 0, &said)) return true;
@@ -242,5 +259,6 @@ CTEST_SUITE("run_tools",
             {"runs_are_read_from_the_ledger", t_runs_are_read_from_the_ledger},
             {"a_run_shows_its_files", t_a_run_shows_its_files},
             {"the_longest_log_is_cut_and_hidden", t_the_longest_log_is_cut_and_hidden},
+            {"only_the_newest_log_can_be_read", t_only_the_newest_log_can_be_read},
             {"the_raw_output_is_in_no_reply", t_the_raw_output_is_in_no_reply},
             {"the_module_cannot_reach_the_raw_output", t_the_module_cannot_reach_the_raw_output})

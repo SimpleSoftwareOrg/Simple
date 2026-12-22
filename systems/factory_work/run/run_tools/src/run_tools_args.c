@@ -66,9 +66,9 @@ bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order) 
     order->verb = tool_verbs[tool];
     if (tool == RUN_TOOLS_START) {
         read_start(reader, order);
-    } else if (run_tools_is_order(tool) || tool == RUN_TOOLS_RUN) {
+    } else if (run_tools_is_order(tool) || tool == RUN_TOOLS_RUN || tool == RUN_TOOLS_LOG) {
         (void)args_known(reader, &run_keys);
-        (void)args_u64(reader, &run_field, &order->run_id);
+        (void)args_u64(reader, tool == RUN_TOOLS_PUBLISH ? &named_field : &run_field, &order->run_id);
     } else {
         (void)args_known(reader, &no_keys);
     }

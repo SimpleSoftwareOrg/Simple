@@ -72,7 +72,7 @@ static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_u
     say_state(text, row);
     if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
         run_tools_put(text, ", ");
-        run_tools_put(text, run_tools_outcome_word(row->outcome));
+        run_tools_put(text, run_tools_outcome_word(row));
     }
     if (has_patch(row)) {
         run_tools_put(text, ", ");
@@ -101,7 +101,7 @@ static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us
     if (row->wall_limit_ms > 0u) run_tools_put_number(text, " of at most ", row->wall_limit_ms / ROWS_SECOND_MS, " s");
     if (row->outcome == 0u) return;
     run_tools_put(text, "\noutcome: ");
-    run_tools_put(text, run_tools_outcome_word(row->outcome));
+    run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, "\ncause: ");
     run_tools_put(text, run_tools_cause_word(row->cause));
     run_tools_put(text, "\nexit code: ");
@@ -150,6 +150,11 @@ static void say_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put_number(text, "", row->failed, " failed");
 }
 
+bool run_tools_working(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_HARVESTING ||
+           row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
+}
+
 static void say_possible(core_buf_t *text, const run_ledger_row *row) {
     bool some = false;
     run_tools_put(text, "\npossible now: ");
@@ -159,7 +164,8 @@ static void say_possible(core_buf_t *text, const run_ledger_row *row) {
         run_tools_put(text, verb_words[index].word);
         some = true;
     }
-    if (!some) run_tools_put(text, "nothing, wait");
+    if (!some) run_tools_put(text, "nothing");
+    if (run_tools_working(row)) run_tools_put(text, "\nstill working: ask again in about 30 s");
 }
 
 static uint32_t say_file_rows(core_buf_t *text, core_str_t rows) {

@@ -38,6 +38,7 @@ enum {
     CHECKS_PASSED = 28,
     PULL_NUMBER = 812,
     CALL_BYTES = 512,
+    ORDER_BYTES = 64,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
@@ -50,7 +51,7 @@ static const char ASK_RUNS[] = "\"runs\"";
 static const char ASK_ISSUES[] = "\"issues\"";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_ANOTHER[] = "\"start\",\"issue\":648";
-static const char ASK_PUBLISH[] = "\"publish\"";
+static const char ASK_PUBLISH[] = "\"publish\",\"run\":";
 static const char ASK_DISCARD[] = "\"discard\"";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
@@ -114,6 +115,7 @@ static hostsim_unix twin;
 static simproc procs_world;
 static char call_room[CALL_BYTES];
 static char removed_words[PLACES][WORD_BYTES];
+static char order_room[ORDER_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 static void parent_died(void *context) {
@@ -211,6 +213,15 @@ static uint32_t removed_places(void) {
     return removed;
 }
 
+static const char *publish_newest(void) {
+    core_buf_t order;
+    memset(order_room, 0, sizeof order_room);
+    (void)core_buf_init(&order, order_room, sizeof order_room - 1u);
+    core_buf_put_str(&order, core_str_from_cstr(ASK_PUBLISH));
+    core_buf_put_u64(&order, newest_row().run_id);
+    return order_room;
+}
+
 static uint32_t starts_of(const char *path) {
     return simproc_starts(&procs_world, path);
 }
@@ -235,7 +246,7 @@ static void t_a_found_key_makes_publishing_impossible(ctest_t *test) {
     CHECK_EQ_U64(test, newest_row().reason, RUN_PATCH_WHY_SECRET);
     git = starts_of("/usr/bin/git");
     hub = starts_of("/usr/bin/gh");
-    CHECK(test, says(ASK_PUBLISH, "this is not possible now", true));
+    CHECK(test, says(publish_newest(), "this is not possible now", true));
     CHECK(test, waited());
     CHECK_EQ_U64(test, starts_of("/usr/bin/git"), git);
     CHECK_EQ_U64(test, starts_of("/usr/bin/gh"), hub);
@@ -248,7 +259,7 @@ static void t_a_scan_that_cannot_check_fails_the_run(ctest_t *test) {
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_FAILED);
     CHECK_EQ_U64(test, newest_row().reason, RUN_PATCH_WHY_UNCHECKED);
-    CHECK(test, says(ASK_PUBLISH, "this is not possible now", true));
+    CHECK(test, says(publish_newest(), "this is not possible now", true));
     CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "ls-remote"), 0u);
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
@@ -261,7 +272,7 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
     CHECK_EQ_U64(test, newest_row().verdict, RUN_PATCH_GOOD);
-    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK(test, says(publish_newest(), "publishing", false));
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_PUBLISHED);
     CHECK_EQ_U64(test, newest_row().pull, PULL_NUMBER);
@@ -279,7 +290,7 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
 static void t_a_commit_that_is_not_the_shown_patch_stays_here(ctest_t *test) {
     CHECK(test, start_with(0, &moved_chunk));
     CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
-    CHECK(test, says(ASK_PUBLISH, "publishing", false) && waited());
+    CHECK(test, says(publish_newest(), "publishing", false) && waited());
     CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "diff-tree"), 1u);
     CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "push"), 0u);
     CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/gh", "POST"), 0u);
@@ -292,7 +303,7 @@ static void t_a_commit_that_is_not_the_shown_patch_stays_here(ctest_t *test) {
 static void t_the_checks_of_the_pull_request_are_followed(ctest_t *test) {
     CHECK(test, start_factory(0));
     CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
-    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK(test, says(publish_newest(), "publishing", false));
     CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, newest_row().pull_state, RUN_PULL_OPEN);
     CHECK_EQ_U64(test, newest_row().passed, CHECKS_PASSED);
@@ -305,7 +316,7 @@ static void t_a_merge_after_the_discard_is_still_told(ctest_t *test) {
     evreplay_report report;
     CHECK(test, start_factory(0));
     CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
-    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK(test, says(publish_newest(), "publishing", false));
     CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
     CHECK(test, says(ASK_DISCARD, "discarding", false) && waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_DISCARDED);
@@ -325,7 +336,7 @@ static void t_a_merge_frees_its_own_run_while_another_works(ctest_t *test) {
     static run_ledger_row before;
     CHECK(test, start_factory(0));
     CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
-    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK(test, says(publish_newest(), "publishing", false));
     CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
     before = *row_at(0);
     procs_world.programs[TOOL_AGENT].end_ms = LONG_MS;
