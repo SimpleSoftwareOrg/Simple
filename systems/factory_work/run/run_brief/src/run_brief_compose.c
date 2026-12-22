@@ -11,6 +11,7 @@ typedef struct run_brief_store {
     uint64_t stream;
     const char *text;
     size_t len;
+    uint32_t wall_limit_ms;
 } run_brief_store;
 
 static run_brief_room *room_open(ev_out *out) {
@@ -26,7 +27,8 @@ static uint8_t why_of(uint8_t result) {
 }
 
 static uint8_t compose_text(const ev_view *view, const run_brief_compose *event, run_brief_room *room, run_brief_store *store) {
-    brief_input input = {.card = &room->card, .base = event->base, .issue = event->issue};
+    brief_input input = {.card = &room->card, .base = event->base, .issue = event->issue,
+                         .wall_limit_ms = store->wall_limit_ms};
     uint32_t bytes = 0;
     const unsigned char *found = ev_view_blob(view, event->card, &bytes);
     if (found == NULL || !brief_card_read(&room->reader, found, bytes, &room->card)) return BRIEF_BAD_ISSUE;
@@ -61,12 +63,16 @@ static void send_store(ev_out *out, const run_brief_store *store, uint64_t start
     (void)run_brief_emit_close(out, &ending);
 }
 
+static uint32_t wall_of(const run_brief_table *briefs, uint32_t index) {
+    return index < RUN_BRIEF_SLOTS ? briefs->slots[index].wall_limit_ms : 0u;
+}
+
 void run_brief_on_compose(const ev_view *view, const ev_head *head, const run_brief_compose *event, ev_out *out) {
     const run_brief_table *briefs = run_brief_read_briefs(view);
     const run_table *runs = run_brief_read_runs(view);
     uint32_t index = run_brief_index(briefs, event->run_id);
     run_brief_room *room = room_open(out);
-    run_brief_store store = {.stream = brief_step_id(event->run_id, BRIEF_STEP_STORE)};
+    run_brief_store store = {.stream = brief_step_id(event->run_id, BRIEF_STEP_STORE), .wall_limit_ms = wall_of(briefs, index)};
     (void)head;
     if (index >= RUN_BRIEF_SLOTS || briefs->slots[index].state != RUN_BRIEF_SLOT_WORKING) return;
     if (room == NULL || runs == NULL) {

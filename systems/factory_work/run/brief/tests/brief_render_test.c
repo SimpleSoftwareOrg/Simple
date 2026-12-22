@@ -16,7 +16,7 @@ static char text[BRIEF_TEXT_MAX];
 
 static void t_the_brief_matches_the_golden_file(ctest_t *test) {
     brief_input input = {.card = &card, .rules = (const char *)brief_agents, .rules_len = brief_agents_len,
-                         .base = base, .issue = 42u};
+                         .base = base, .issue = 42u, .wall_limit_ms = 3600000u};
     size_t len = 0;
     CHECK(test, brief_card_read(&reader, brief_issue_42, brief_issue_42_len, &card));
     CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_OK);

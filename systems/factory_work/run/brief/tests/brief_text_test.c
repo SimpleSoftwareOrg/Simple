@@ -39,6 +39,31 @@ static bool holds(size_t len, const char *needle) {
     return false;
 }
 
+static bool timed(uint32_t wall_limit_ms, const char *needle) {
+    brief_input input = {.card = &card, .rules = rules, .base = base, .issue = 7u, .wall_limit_ms = wall_limit_ms};
+    size_t len = 0;
+    if (brief_render(&input, text, sizeof text, &len) != BRIEF_OK) return false;
+    return holds(len, needle);
+}
+
+static void t_the_wall_limit_is_told_in_minutes(ctest_t *test) {
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK(test, timed(3600000u, "\n- You have 60 minutes in all; the run is stopped when they are over. Run `date` first, "
+                                "and leave the last 10 minutes for the checks and the result.\n"));
+    CHECK(test, timed(1319999u, "- You have 21 minutes in all;") && timed(1319999u, "Run `date` first"));
+    CHECK(test, timed(1200000u, "\n- You have 20 minutes in all; the run is stopped when they are over.\n"));
+    CHECK(test, !timed(1200000u, "Run `date`"));
+    CHECK(test, !timed(59999u, "You have"));
+}
+
+static void t_the_result_is_written_early_and_no_stress_runs(ctest_t *test) {
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK(test, timed(3600000u, "\n- Do not run stress or endurance runs; the factory's people run those.\n"));
+    CHECK(test, timed(3600000u, "\nWrite your result to /work/repo/.git/factory/result.json, with this shape:\n"));
+    CHECK(test, timed(3600000u, "\n- Write it first as soon as the first check has passed, and update it after each later "
+                                "step. List only checks that you ran.\n- files_changed:"));
+}
+
 static void t_lines_are_trimmed_and_controls_blanked(ctest_t *test) {
     size_t len = 0;
     card_of("A\tB\001C  ", "", "Intro \x7f\n## Done when \n- [ ] One\n- [ ]   \n- [x] Two\n# Next\n- [ ] Three\n");
@@ -115,6 +140,8 @@ static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
 }
 
 CTEST_SUITE("brief_text",
+            {"the_wall_limit_is_told_in_minutes", t_the_wall_limit_is_told_in_minutes},
+            {"the_result_is_written_early_and_no_stress_runs", t_the_result_is_written_early_and_no_stress_runs},
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
             {"hidden_characters_reach_no_brief", t_hidden_characters_reach_no_brief},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},

@@ -29,6 +29,11 @@ bytes, body 65,536, depth 4.
 body), the Done-when items, `AGENTS.md` quoted, how to work, the checks and the result file. `tests/data/brief_42.txt`
 is a whole brief.
 
+"How to work" ends with the run's own wall limit in whole minutes (no line under one minute; over 20 minutes the agent
+is also asked to run `date` and to keep the last 10 for the checks and the result) and forbids stress and endurance
+runs. The result file is asked for early, after the first check that passed, so that a run stopped at its limit still
+has a report.
+
 The result file has the keys that `../report` reads (`checks`, `open_questions`) and `done_when`, the agent's own answer to each
 Done-when item: `met`, `not met` or `not checked`. `../report` skips `done_when`; it is only in the stored report. The brief asks
 for every test that covers the change by name, because a run once ran its test and proved the fault, but its report named only the

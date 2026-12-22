@@ -21,6 +21,7 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
+    LIMIT_MS = 90000,
     PREPARING_TURNS = 400,
     STOP_STRIDE = 4,
     TOOLS = 15,
@@ -39,6 +40,12 @@ static const char TITLED[] = "\"title\":\"Say it\",\"head\":\"agent/";
 static const char ASK_PUBLISH[] = "\"publish\"";
 static const char ASK_DISCARD[] = "\"discard\"";
 static const char ASK_STOP[] = "\"stop\"";
+static const char ASK_SHORT[] = "\"start\",\"issue\":576,\"minutes\":1";
+static const char ASK_RUN[] = "\"run\"";
+static const char REPORT[] = "{\"files_changed\":[\"README.md\"],"
+                             "\"checks\":[{\"command\":\"make test\",\"result\":\"passed\"}],\"open_questions\":[]}\n";
+static const char CLAIMS[] = "Reported by the agent, not verified:";
+static const char REPORTED[] = "agent reports 1 check";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
@@ -71,6 +78,15 @@ static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .l
                                            .stream = SIM_STDOUT};
 static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u,
                                          .stream = SIM_STDOUT};
+
+static const simproc_chunk report_chunks[] = {
+    {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT},
+    {.at_ms = TOOL_MS, .bytes = REPORT, .len = sizeof REPORT - 1u, .stream = SIM_STDERR}};
+static const simproc_program overrun[] = {
+    {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = report_chunks, .chunk_count = 2,
+     .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_HANGS}};
 
 static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1,
@@ -121,11 +137,19 @@ static void parent_died(void *context) {
     simproc_parent_died(context);
 }
 
-static bool add_tools(void) {
-    for (uint32_t index = 0; index < TOOLS; index++) {
-        if (!simproc_program_add(&procs_world, &tools[index])) return false;
+static bool agent_overruns;
+
+static bool add_from(const simproc_program *list, uint32_t first, uint32_t count) {
+    for (uint32_t index = first; index < count; index++) {
+        if (!simproc_program_add(&procs_world, &list[index])) return false;
     }
     return true;
+}
+
+static bool add_tools(void) {
+    uint32_t overruns = sizeof overrun / sizeof overrun[0];
+    if (!agent_overruns) return add_from(tools, 0, TOOLS);
+    return add_from(overrun, 0, overruns) && add_from(tools, overruns, TOOLS);
 }
 
 static bool waited(void) {
@@ -375,6 +399,51 @@ static void t_a_restart_during_a_discard_leaves_nothing_behind(ctest_t *test) {
     check_seen(test, sizeof turns / sizeof turns[0]);
 }
 
+static bool said(const char *arguments, const char *text) {
+    hostsim_request request = {.body = call_of(arguments), .token = hostsim_token("caller01")};
+    uint32_t client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
+    if (client == 0 || hostsim_settle(&sim_host) != HOSTSIM_RUNNING) return false;
+    return core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr(text)) != CORE_NPOS;
+}
+
+static const run_ledger_row *newest_row(void) {
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    return book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+}
+
+static bool ran_out(void) {
+    const run_ledger_row *row = newest_row();
+    return row != NULL && row->outcome == RUN_AGENT_TIMEOUT && row->has_report == 1u;
+}
+
+static void shown_as_timed_out(ctest_t *test) {
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+    CHECK(test, ran_out());
+    CHECK(test, said(ASK_RUN, "timed out"));
+    CHECK(test, said(ASK_RUN, "report: yes"));
+    CHECK(test, !said(ASK_RUN, "success"));
+}
+
+static void published_with_the_claim(ctest_t *test) {
+    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
+    CHECK(test, stored(REPORTED) && stored(CLAIMS));
+    CHECK(test, stored("passed make test"));
+    CHECK(test, ran_out());
+}
+
+static void t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim(ctest_t *test) {
+    memset(blob_room, 0, sizeof blob_room);
+    agent_overruns = true;
+    CHECK(test, start_factory() && taken(ASK_SHORT));
+    agent_overruns = false;
+    CHECK(test, hostsim_run_for(&sim_host, LIMIT_MS) == HOSTSIM_RUNNING);
+    shown_as_timed_out(test);
+    published_with_the_claim(test);
+    CHECK(test, replays());
+}
+
 CTEST_SUITE("factory_restart",
             {"a_stop_works_all_through_the_preparing_a", t_a_stop_works_all_through_the_preparing_a},
             {"a_stop_works_all_through_the_preparing_b", t_a_stop_works_all_through_the_preparing_b},
@@ -385,4 +454,6 @@ CTEST_SUITE("factory_restart",
             {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
             {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind},
             {"a_restart_during_the_collection_tries_once_more", t_a_restart_during_the_collection_tries_once_more},
+            {"a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim",
+             t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim},
             {"two_restarts_during_the_collection_end_the_run", t_two_restarts_during_the_collection_end_the_run})

@@ -43,6 +43,8 @@ AGENTS.md at that commit, quoted. Follow these rules:
 - Run the checks below. If one fails, fix your change and run it again.
 - Run every test that covers your change, also when the checks below do not include it. If you change a test, run that test.
 - If something in the task is unclear, make the smallest sound choice and say so in your result.
+- Do not run stress or endurance runs; the factory's people run those.
+- You have 60 minutes in all; the run is stopped when they are over. Run `date` first, and leave the last 10 minutes for the checks and the result.
 
 ## Checks to run
 
@@ -53,13 +55,14 @@ Run these from /work/repo, in this order:
 
 ## Your result
 
-When you finish, write /work/repo/.git/factory/result.json with this shape:
+Write your result to /work/repo/.git/factory/result.json, with this shape:
 
 ```json
 {"files_changed": ["path"], "checks": [{"command": "...", "result": "passed"}],
  "done_when": [{"item": "...", "answer": "met", "note": "..."}], "open_questions": []}
 ```
 
+- Write it first as soon as the first check has passed, and update it after each later step. List only checks that you ran.
 - files_changed: every file you changed, relative to /work/repo.
 - checks: first each check above, then each test that covers your change: the command you ran, with "passed" or "failed".
 - A check or test that you could not run does not go into checks. Name it in open_questions and say why.
