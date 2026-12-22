@@ -7,8 +7,8 @@ events; `posting_ask` chooses the time (`posting_ask/README.md`, "When a post go
 - `posting_when_say`: one text for each `POSTING_WHEN_*` outcome. An accepted time gives the channel, week day, date, venue
   time and UTC second, and how to change or stop it. A refusal names the cause and the nearest time that works, or that
   there is none.
-- `posting_when_say_state`, `posting_when_say_closed`: why a post that is not approved, was sent or missed its time cannot be
-  planned, and what to do.
+- `posting_when_say_state`, `posting_when_say_closed`: why a post that is not approved or was already sent cannot be planned,
+  and what to do.
 - `posting_when_put_time`, `posting_when_put_channel`: the same wording for other sentences.
 
 A moment whose local time is not known is printed as `due_utc <seconds>`.

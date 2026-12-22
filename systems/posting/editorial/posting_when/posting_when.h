@@ -33,8 +33,7 @@ enum {
 
 enum {
     POSTING_WHEN_CLOSED_UNKNOWN = 0,
-    POSTING_WHEN_CLOSED_SENT = 1,
-    POSTING_WHEN_CLOSED_MISSED = 2
+    POSTING_WHEN_CLOSED_SENT = 1
 };
 
 typedef struct posting_when_moment {

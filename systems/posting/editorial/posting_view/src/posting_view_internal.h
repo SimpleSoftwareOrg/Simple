@@ -100,6 +100,8 @@ bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc);
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                const char *channel_label);
+bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
+                               const char *label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error);
 bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t len,
@@ -123,6 +125,9 @@ void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *bu
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts);
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
+const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
+void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
+void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);

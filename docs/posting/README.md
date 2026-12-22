@@ -50,6 +50,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/drafting` | calendar-event driven post drafting, refresh, stale, withdraw, and attention facts |
 | `systems/posting/editorial/posting_ask` | `posting` MCP tool handler (waiting, show, edit, approve, reject, withdraw, schedule, where, alerts, clear) |
 | `systems/posting/editorial/posting_alerts` | bounded `posting_alerts` open-alert list, severities, closing events, and alert views |
+| `systems/posting/editorial/posting_groups` | counts and lines of the groups in the `waiting_all` answer |
 | `systems/posting/editorial/posting_view` | renders `editorial.posting_answered` into `call.reply` or blob references |
 | `systems/posting/editorial/posting_setup` | owner-only editorial setup actions (`posting_setup`), validation, audit, and show |
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |

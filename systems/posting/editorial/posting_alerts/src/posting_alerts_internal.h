@@ -29,6 +29,8 @@ typedef struct posting_alert_raise_req {
     const uint8_t *subject;
     const uint8_t *post_id;
     int64_t time_us;
+    int64_t due_utc;
+    uint32_t limit_s;
     int32_t week_day;
     uint16_t left_out;
     uint16_t total;
@@ -91,6 +93,14 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
                                           const editorial_pub_follow_closed *event);
 void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, const ev_head *head,
                                                const editorial_week_batch_released *event);
+void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev_head *head,
+                                           const editorial_post_scheduled *event);
+void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_head *head,
+                                        const editorial_post_missed *event);
+void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_missed_limit_set *event);
+void posting_alerts_list_on_rt_started(posting_alerts_state *state, const ev_head *head, const ev_started *event);
+void posting_alerts_note_switch(posting_alerts_state *state, const channels_switch_set *event);
 void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
                                                   const editorial_channel_set *event);
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,

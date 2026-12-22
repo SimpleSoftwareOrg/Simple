@@ -77,7 +77,7 @@ typedef struct posting_content_post {
     uint8_t button_known;
     uint8_t is_live;
     uint8_t older_live;
-    uint8_t reserved;
+    uint8_t missed;
 } posting_content_post;
 
 typedef struct posting_content_pub {

@@ -9,6 +9,7 @@ void posting_content_book_on_draft(void *state, const ev_head *head, const edito
 void posting_content_book_on_stale(void *state, const ev_head *head, const editorial_post_stale *event);
 void posting_content_book_on_appr(void *state, const ev_head *head, const editorial_post_approved *event);
 void posting_content_book_on_sched(void *state, const ev_head *head, const editorial_post_scheduled *event);
+void posting_content_book_on_missed(void *state, const ev_head *head, const editorial_post_missed *event);
 void posting_content_book_on_rej(void *state, const ev_head *head, const editorial_post_rejected *event,
                                  ev_bytes tail);
 void posting_content_book_on_wdr(void *state, const ev_head *head, const editorial_post_withdrawn *event,

@@ -113,7 +113,7 @@ static void t_ask_sched_closed_posts_say_why(ctest_t *test) {
     ask_sched_expect_refused(test, "", POSTING_REASON_BAD_TRANSITION, "Not planned: this post was withdrawn. To use");
 }
 
-static void t_ask_sched_sent_and_missed_posts_stay(ctest_t *test) {
+static void t_ask_sched_sent_post_stays_and_a_missed_one_goes_again(ctest_t *test) {
     schedule_entry *plan = &posting_ask_bench_schedule()->entries[0];
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
     CHECK(test, posting_ask_bench_mark_approved(0u));
@@ -126,8 +126,9 @@ static void t_ask_sched_sent_and_missed_posts_stay(ctest_t *test) {
                              " 08:00.");
     plan->fired = 0u;
     plan->missed = 1u;
-    ask_sched_expect_refused(test, ",\"at\":\"now\"", POSTING_REASON_BAD_TRANSITION,
-                             "Not planned: this post was due on Friday, 15 January 2027 at 08:00 and was not sent");
+    ask_sched_expect_due(test, ",\"at\":\"now\"", 0);
+    plan->fired = 1u;
+    ask_sched_expect_due(test, ",\"at\":\"now\"", 0);
 }
 
 static void t_ask_sched_late_approval_waits_for_a_person(ctest_t *test) {
@@ -185,6 +186,6 @@ CTEST_SUITE("posting_ask_schedule",
             {"two_times_are_refused", t_ask_sched_two_times_are_refused},
             {"unapproved_post_is_never_planned", t_ask_sched_unapproved_post_is_never_planned},
             {"closed_posts_say_why", t_ask_sched_closed_posts_say_why},
-            {"sent_and_missed_posts_stay", t_ask_sched_sent_and_missed_posts_stay},
+            {"sent_post_stays_and_a_missed_one_goes_again", t_ask_sched_sent_post_stays_and_a_missed_one_goes_again},
             {"late_approval_waits_for_a_person", t_ask_sched_late_approval_waits_for_a_person},
             {"approving_plans_nothing", t_ask_sched_approving_plans_nothing})

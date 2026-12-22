@@ -4,7 +4,7 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
-static const char late_text[] = "not sent: its time passed too long ago; to send it, edit it, approve it and schedule it again";
+static const char late_text[] = "not sent: its time passed too long ago; to send it, schedule it again";
 
 _Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the refusal fits its text");
 

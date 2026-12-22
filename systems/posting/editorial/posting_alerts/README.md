@@ -44,6 +44,7 @@ exists.
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert`, `C.story_refused` |
   `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
+| `post_missed` | 13 | person | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
@@ -51,6 +52,11 @@ reasons 7 ("story has no image") and 8 ("story has many images") with the public
 Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table.
 `E.pub_attention_needed` reason 5 (the button's address changed) is kept as reason 9, because 1 to 8 are taken; its row ends with
 the old and the new address.
+
+A `post_missed` record keeps the planned time (`due_utc`) and the limit at that moment (`E.missed_limit_set`, 21,600 s when
+unset). Its reason is 1 when Simple started (`started`) later than the limit after the planned time, so it was not running then;
+else 2. `posting_alerts_put_reason` writes both in words. `posting_alerts_switched_off` answers from the last `C.switch_set` of a
+channel; a channel that was never switched on is off.
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.
@@ -72,12 +78,12 @@ the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row
 reason in plain words, first and last UTC seconds, count, and the resolving action with its argument by name:
 `approve post_id=...`, `edit post_id=...`, `manual_posted pub_id=...`, `resolve_unknown pub_id=...`,
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
-`switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
+`schedule post_id=...`, `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
-`waiting_all` is one small answer with six groups: drafts to approve, publications waiting for a person, unknown
-outcomes, manual packs, desk runs that need a person, and channels halted. Each group gives its count, the age in
+`waiting_all` is one small answer with eight groups: drafts to approve, publications waiting for a person, unknown
+outcomes, manual packs, desk runs that need a person, channels halted, held batches and posts that missed their time. Each group gives its count, the age in
 seconds of the oldest item, and the resolving action with its argument. Up to 16 open desk stops are then listed per
 site as `needs_person site=... reason=... since_utc=... event=... action=clear site_id=... reason=... do=<sentence>`,
 followed by `needs_person_more=N` when more are open. It always stays inline and never emits a blob.
@@ -86,8 +92,9 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 72 bytes; link size: 56 bytes; state size: 94,272 bytes, ending with the 16-entry channel-to-site map.
-  A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68 and `total` at 70.
+- Record size: 88 bytes; link size: 56 bytes; state size: 102,464 bytes, ending with the 16-entry channel-to-site map.
+  A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
+  `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
   site id zero or outside 1..65535, non-zero reserved byte) are ignored and increment `unapplied`.
 - Unknown event kinds are ignored and increment `unapplied`.
@@ -104,10 +111,12 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_needs.c` | the desk stops that wait for a person, oldest first |
 | `src/posting_alerts_on.c` | event dispatch and public fold |
 | `src/posting_alerts_fold_editorial.c` | editorial event folds |
+| `src/posting_alerts_missed.c` | posts that missed their time, the start of Simple, the limit, the switches |
 | `src/posting_alerts_fold_channels.c` | channel event folds |
 | `src/posting_alerts_fold_assist.c` | manual and desk job folds |
 | `src/posting_alerts_site.c` | desk site map, desk-stop subject, and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
+| `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
 | `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
 | `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |

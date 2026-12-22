@@ -42,11 +42,11 @@ static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, co
 
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,
                                                  const channels_switch_set *event) {
-    (void)head;
     if (head->len != CHANNELS_SWITCH_SET_BYTES || !switch_set_valid(event)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    posting_alerts_note_switch(state, event);
     if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
 

@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 22 editorial entries (posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
+| folds | 23 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 ## What `posting_content_lookup` returns

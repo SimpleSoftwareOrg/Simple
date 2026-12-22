@@ -37,12 +37,5 @@ void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_w
         posting_view_buf_cstr(buf, ". Call show to see how it went.");
         return;
     }
-    if (way == POSTING_WHEN_CLOSED_MISSED) {
-        posting_view_buf_cstr(buf, "Not planned: this post was due on ");
-        posting_when_put_time(buf, due);
-        posting_view_buf_cstr(buf, " and was not sent, because the server came to it too late. To send it after all, call"
-                                   " withdraw, then edit (the same text is fine), then approve, then schedule.");
-        return;
-    }
     posting_view_buf_cstr(buf, "Not planned: the schedule does not take this post. Nothing was changed.");
 }

@@ -10,6 +10,7 @@ c_library(
         "src/posting_content_fold_route.c",
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_missed.c",
         "src/posting_content_pictures.c",
         "src/posting_content_role.c",
         "src/posting_content_route.c",

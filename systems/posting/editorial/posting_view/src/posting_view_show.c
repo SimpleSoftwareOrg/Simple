@@ -100,7 +100,8 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
-static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
+static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const posting_alert_record *missed = posting_view_missed(facts, entry);
     posting_view_buf_cstr(buf, "post: ");
     posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, "\nevent: ");
@@ -112,7 +113,8 @@ static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "\nrevision: ");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, "\nstate: ");
-    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    if (missed == NULL) posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -149,7 +151,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
-    append_show_head(reply, entry);
+    append_show_head(reply, &ctx->facts, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);

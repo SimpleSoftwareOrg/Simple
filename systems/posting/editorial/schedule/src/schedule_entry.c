@@ -142,12 +142,16 @@ void schedule_fold_tick(schedule_state *state, const ev_head *head, const clock_
     schedule_recompute_wake(state, state->last_tick_utc, true, tick->at_s);
 }
 
+static bool may_be_missed(const schedule_entry *entry) {
+    return entry->state == EDITORIAL_POST_SCHEDULED_STATE && entry->missed == 0;
+}
+
 bool schedule_mark_missed(schedule_state *state, const schedule_missed_item *item) {
     uint32_t slot;
     if (state == NULL || item == NULL) return false;
     slot = schedule_find_post_slot(state, item->post_id);
     if (slot == SCHEDULE_NO_SLOT || state->entries[slot].revision != item->revision ||
-        state->entries[slot].channel != item->channel || !schedule_entry_waiting(&state->entries[slot])) {
+        state->entries[slot].channel != item->channel || !may_be_missed(&state->entries[slot])) {
         return false;
     }
     state->entries[slot].missed = 1u;
@@ -188,7 +192,7 @@ static bool request_allowed_for_entry(const schedule_entry *entry, const schedul
     if (entry->state == EDITORIAL_POST_APPROVED_STATE) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     return request->actor == EDITORIAL_ORIGIN_PERSON && entry->channel == request->fact.channel &&
-           entry->fired == 0 && entry->missed == 0;
+           (entry->fired != SCHEDULE_FIRED || entry->missed != 0);
 }
 
 static void add_preview_time(schedule_slot_scan *scan, int64_t due_utc, int64_t now_utc, bool has_now) {
@@ -262,7 +266,7 @@ static bool is_due_candidate(const schedule_state *state, uint32_t slot, int64_t
     if (!schedule_entry_waiting(entry) || entry->due_utc > now_utc) return false;
     if (entry->channel == 0 || entry->channel > EDITORIAL_CHANNELS_MAX || entry->revision == 0) return false;
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return false;
-    return schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
+    return entry->fired == SCHEDULE_FIRED_AGAIN || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
 }
 
 static void emit_due_item(const schedule_state *state, const schedule_entry *entry, schedule_tick_result *result) {
@@ -280,13 +284,7 @@ static void emit_due_item(const schedule_state *state, const schedule_entry *ent
 }
 
 static void emit_missed_item(const schedule_entry *entry, schedule_tick_result *result) {
-    schedule_missed_item item;
-    memset(&item, 0, sizeof item);
-    memcpy(item.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    item.due_utc = entry->due_utc;
-    item.revision = entry->revision;
-    item.channel = entry->channel;
-    result->missed[result->missed_count] = item;
+    schedule_fill_missed(entry, &result->missed[result->missed_count]);
     result->missed_count += 1u;
 }
 

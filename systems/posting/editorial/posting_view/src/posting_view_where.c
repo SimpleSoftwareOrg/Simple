@@ -30,7 +30,7 @@ static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDI
     return best->active != 0;
 }
 
-static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry) {
+static void format_where_prefix(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "ch=");
     posting_view_buf_u64(buf, entry->channel);
     posting_view_buf_cstr(buf, " lang=");
@@ -39,7 +39,7 @@ static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry)
     posting_view_buf_cstr(buf, " rev=");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, " post_state=");
-    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    posting_view_put_post_state(buf, facts, entry);
 }
 
 static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
@@ -182,7 +182,7 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
                              const publications_channel_view *item) {
     size_t mark = buf->used;
     if (buf->overflow) return;
-    format_where_prefix(buf, entry);
+    format_where_prefix(buf, &ctx->facts, entry);
     if (item != NULL) {
         format_where_published(ctx, buf, entry, item);
     } else if (!format_where_held(ctx, buf, entry)) {

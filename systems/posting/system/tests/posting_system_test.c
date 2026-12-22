@@ -284,6 +284,9 @@ static void t_old_log_replays_to_same_state(ctest_t *test) {
     memcpy(&view_before, posting_bench_view_messages(&bench), sizeof view_before);
     CHECK_EQ_U64(test, view_before.summary.waiting_count, 0u);
     CHECK(test, posting_bench_restart(&bench));
+    CHECK(test, posting_bench_alerts(&bench)->has_started != 0);
+    alerts_before.has_started = 1u;
+    alerts_before.started_us = posting_bench_alerts(&bench)->started_us;
     CHECK_EQ_MEM(test, &posts_before, sizeof posts_before, posting_bench_posts(&bench), sizeof posts_before);
     CHECK_EQ_MEM(test, &pubs_before, sizeof pubs_before, posting_bench_pubs(&bench), sizeof pubs_before);
     CHECK_EQ_MEM(test, &alerts_before, sizeof alerts_before, posting_bench_alerts(&bench), sizeof alerts_before);

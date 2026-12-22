@@ -371,7 +371,8 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
   wait reasons; the `posting` action `status` prints each channel's mode, switch, halt reason, last success time and
   far-side id, and last failure time, class and reason (`posting_view`, `chan_setup`, `chan_sync`).
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
-  (`systems/posting/editorial/schedule`).
+  (`systems/posting/editorial/schedule`). `post_missed` is also told for a post that was handed over and then refused as too
+  late at sending; `posting_alerts` and `posting_content` fold it, and a person may schedule the post again.
 - §4: `drafting` and shared selector `posting.content` are built; `editorial.route_set` is folded by
   `posting_content` (`systems/posting/editorial/drafting`, `systems/posting/shared/posting_content`).
 - §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,

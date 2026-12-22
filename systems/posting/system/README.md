@@ -107,6 +107,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
 - `tests/posting_ends_system_test.c` — every answer of the far side to a send, check, container, publish, edit and
   delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
+- `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`
+  and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
 - `tests/posting_unhalt_system_test.c` — a stopped channel started by a person: the waiting post, the words, the alert,
   withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after

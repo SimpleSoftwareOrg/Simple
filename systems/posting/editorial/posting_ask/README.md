@@ -167,7 +167,8 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
   - `at` `"now"`: the call's own time;
   - `due_utc`: that UTC second, unchecked against the past, the event's start, quiet days and the daily limit.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
-  are also refused with reason `6` when the schedule already handed the post over or missed its time. `at` together with
+  are also refused with reason `6` when the schedule already handed the post over; a post that missed its
+  time is planned again. `at` together with
   `due_utc` is refused with reason `35`. An accepted answer carries the planned time in words in the tail.
 - State size: `posting_ask_state` is 3,616 bytes.
 

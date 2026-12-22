@@ -104,13 +104,7 @@ static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
 }
 
 static uint8_t closed_way(const schedule_entry *plan) {
-    if (plan == NULL) {
-        return POSTING_WHEN_CLOSED_UNKNOWN;
-    }
-    if (plan->fired != 0) {
-        return POSTING_WHEN_CLOSED_SENT;
-    }
-    return plan->missed != 0 ? POSTING_WHEN_CLOSED_MISSED : POSTING_WHEN_CLOSED_UNKNOWN;
+    return plan != NULL && plan->fired != 0 ? POSTING_WHEN_CLOSED_SENT : POSTING_WHEN_CLOSED_UNKNOWN;
 }
 
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {

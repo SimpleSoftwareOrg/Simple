@@ -187,7 +187,8 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
-Sends stop on the next tick; due publications stay waiting with reason `switch_off`.
+Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
+counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
 A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
@@ -201,7 +202,7 @@ posts wait.
    channel was stopped and that it runs again.
 Posts that waited go out then, one at a time and with the channel's `min_gap_s` between two new posts. A new post whose time
 passed longer ago than `missed_limit_s` (6 hours when unset) is not sent: `posting_show` gives `state=failed, not sent: its
-time passed too long ago; to send it, edit it, approve it and schedule it again`. Edits and deletes always go out, however late.
+time passed too long ago; to send it, schedule it again`. Edits and deletes always go out, however late.
 If one post stops the channel each time (the alert names it with `post_id=...`), withdraw it, or change it. A post the full
 queue could not take stays `due` and goes out when there is room. If the cause is still there, the channel stops
 again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
@@ -300,8 +301,19 @@ goes out only when a person then calls `schedule` with `at`.
 - A post that has a planned time keeps it when the rule is switched on or off. A waiting post stays approved when the rule
   is switched off: call `schedule` for it.
 
-A post that was already handed over for sending cannot be planned again. For a post that missed its time, call `withdraw`,
-`edit`, `approve` and `schedule`.
+A post that was already handed over for sending cannot be planned again, except one that missed its time.
+
+**A post that missed its time:** a post is not sent later than `missed_limit_s` after its time: neither when the server was
+down or its clock was wrong at that time, nor when it waited too long in a stopped or switched off channel. Nothing of it left,
+so it can go out later, once. Until a person acts:
+
+- `alerts` has one `post_missed` row: the post, `planned=<date and time>`, the channel, and the reason, `it was more than 6 h
+  late`, with `the server was not running; ` before it when Simple was started later than the limit after that time.
+- `show` says `state: missed, planned for ..., not sent: <reason>`, `where` says `post_state=missed`, `waiting` lists it with
+  `action=schedule`, `waiting_all` counts it under `posts_missed`, and `posting_status` shows `missed=N` for its channel.
+
+What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
+change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a

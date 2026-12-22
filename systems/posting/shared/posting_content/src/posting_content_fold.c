@@ -182,6 +182,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     slot = pc_find_post(state, event->post_id);
     if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
     state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
+    state->posts[slot].missed = 0;
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,

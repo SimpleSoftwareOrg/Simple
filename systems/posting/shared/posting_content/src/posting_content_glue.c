@@ -31,6 +31,12 @@ static void posting_content_book_thunk_sched(void *state, const ev_head *head, c
     posting_content_book_on_sched(state, head, &event);
 }
 
+static void posting_content_book_thunk_missed(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_missed event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_missed(state, head, &event);
+}
+
 static void posting_content_book_thunk_rej(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_rejected event;
     memcpy(&event, payload, sizeof event);
@@ -226,6 +232,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_post_approved_entry, .fold = posting_content_book_thunk_appr},
     {.kind = EDITORIAL_POST_SCHEDULED, .least = sizeof(editorial_post_scheduled),
      .entry = &editorial_post_scheduled_entry, .fold = posting_content_book_thunk_sched},
+    {.kind = EDITORIAL_POST_MISSED, .least = sizeof(editorial_post_missed),
+     .entry = &editorial_post_missed_entry, .fold = posting_content_book_thunk_missed},
     {.kind = EDITORIAL_POST_REJECTED, .least = sizeof(editorial_post_rejected),
      .entry = &editorial_post_rejected_entry, .fold = posting_content_book_thunk_rej},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),

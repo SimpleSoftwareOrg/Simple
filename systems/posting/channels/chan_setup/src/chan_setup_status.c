@@ -92,6 +92,33 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
     chan_setup_buf_cstr(buf, ", then switch the channel on again");
 }
 
+static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    uint32_t held;
+    if (sync == NULL || sync->halted != 0u || sync->switch_on != 0u) return;
+    held = chan_sync_waiting(facts->sync, channel).total;
+    if (held == 0u) return;
+    chan_setup_buf_kv(buf, " held=", held);
+    if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
+    chan_setup_buf_cstr(buf, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
+}
+
+static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    uint32_t missed = 0u;
+    for (uint32_t slot = 0u; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
+        const posting_content_post *post = &facts->content->posts[slot];
+        if (post->used == 0u || post->missed == 0u || post->channel != channel) continue;
+        if (post->state == EDITORIAL_POST_SCHEDULED_STATE) missed += 1u;
+    }
+    if (missed > 0u) chan_setup_buf_kv(buf, " missed=", missed);
+}
+
+static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    chan_setup_status_append_missed(buf, facts, channel);
+    chan_setup_status_append_stop(buf, facts, channel);
+    chan_setup_status_append_off(buf, facts, channel);
+}
+
 static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *facts,
                                   uint8_t channel, bool forced) {
     const chan_sync_channel *sync;
@@ -110,7 +137,7 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
                                                      sync != NULL ? sync->halt_reason : 0u));
     chan_setup_status_append_ok(buf, facts->sync, channel);
     chan_setup_status_append_fail(buf, facts->sync, channel);
-    chan_setup_status_append_stop(buf, facts, channel);
+    chan_setup_status_append_waiting(buf, facts, channel);
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 

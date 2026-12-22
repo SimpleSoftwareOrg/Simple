@@ -97,6 +97,13 @@ static void schedule_thunk_clock_tick(const ev_view *view, const ev_head *head, 
     schedule_on_clock_tick(view, head, &event, out);
 }
 
+static void schedule_thunk_pub_failed(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                      ev_out *out) {
+    editorial_pub_failed event;
+    memcpy(&event, payload, sizeof event);
+    schedule_on_pub_failed(view, head, &event, out);
+}
+
 static const ev_emit schedule_checked_emits[] = {
     {.kind = EDITORIAL_POST_SCHEDULED, .most = 1, .entry = &editorial_post_scheduled_entry},
     {.kind = EDITORIAL_REJECTED, .most = 1, .entry = &editorial_rejected_entry},
@@ -109,6 +116,10 @@ static const ev_emit schedule_tick_emits[] = {
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
+static const ev_emit schedule_failed_emits[] = {
+    {.kind = EDITORIAL_POST_MISSED, .most = 1, .entry = &editorial_post_missed_entry},
+};
+
 static const ev_handler schedule_handlers[] = {
     {.kind = EDITORIAL_SCHEDULE_CHECKED, .least = sizeof(editorial_schedule_wanted),
      .entry = &editorial_schedule_checked_entry, .handle = schedule_thunk_schedule_checked,
@@ -116,6 +127,9 @@ static const ev_handler schedule_handlers[] = {
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick),
      .entry = &clock_tick_entry, .handle = schedule_thunk_clock_tick,
      .emits = schedule_tick_emits, .emit_count = sizeof schedule_tick_emits / sizeof schedule_tick_emits[0]},
+    {.kind = EDITORIAL_PUB_FAILED, .least = sizeof(editorial_pub_failed),
+     .entry = &editorial_pub_failed_entry, .handle = schedule_thunk_pub_failed,
+     .emits = schedule_failed_emits, .emit_count = sizeof schedule_failed_emits / sizeof schedule_failed_emits[0]},
 };
 
 static const ev_read schedule_reads[] = {
