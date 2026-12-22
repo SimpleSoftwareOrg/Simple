@@ -38,6 +38,11 @@ const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
     return NULL;
 }
 
+uint32_t run_ledger_limit(const run_ledger_book *book) {
+    if (book == NULL || book->limit != RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
+    return RUN_RUNS_MAX;
+}
+
 static bool stoppable(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_PREPARING;
 }

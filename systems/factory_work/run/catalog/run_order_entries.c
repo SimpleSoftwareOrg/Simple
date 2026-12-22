@@ -3,6 +3,13 @@
 
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
+static const ev_field run_limit_fields[] = {
+    {.name = "runs", .scalar = EV_U8, .offset = offsetof(run_limit, runs), .count = 1, .bounded = true,
+     .low = RUN_RUNS_DEFAULT, .high = RUN_RUNS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_limit, reserved),
+     .count = RUN_LIMIT_RESERVED},
+};
+
 static const ev_field run_asked_fields[] = {
     {.name = "call_seq", .scalar = EV_U64, .offset = offsetof(run_asked, call_seq), .count = 1},
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_asked, run_id), .count = 1},
@@ -95,3 +102,7 @@ const ev_entry run_issues_failed_entry = {
     .name = "run.issues.failed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_issues_failed),
     .fields = run_issues_failed_fields,
     .field_count = sizeof run_issues_failed_fields / sizeof run_issues_failed_fields[0]};
+
+const ev_entry run_limit_entry = {
+    .name = "run.limit", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_limit),
+    .fields = run_limit_fields, .field_count = sizeof run_limit_fields / sizeof run_limit_fields[0]};

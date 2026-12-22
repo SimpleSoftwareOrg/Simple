@@ -30,6 +30,11 @@ that the agent's stdout reaches no client. `tests/factory_orders_test.c` gives t
 the discard, and holds that a patch with the model key, or one that could not be checked, cannot be published. Every hostsim test runs
 the process driver on `simproc` (`tests/procs_twin.c`).
 
+## How many runs at once
+
+`FACTORY_RUNS_AT_ONCE` of the credentials file is `1` or `2`; without it, `1`. Any other value stops the start. The
+program records `run.limit` when the number differs from the one `run.ledger` holds.
+
 ## A real agent run (#299, #300, #301)
 
 Five local settings of the credentials file name what a run needs. Nothing is copied from any of them.

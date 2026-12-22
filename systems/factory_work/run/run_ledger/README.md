@@ -1,7 +1,7 @@
 # run.ledger
 
 The run ledger of the `run` subsystem of the `factory` system (#303). It is pure: no I/O, no allocation, no handlers,
-no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 27,656 bytes), a
+no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 27,664 bytes), a
 `run_ledger_book` of 64 rows, oldest first, plus `used` and `evicted`.
 
 | Part | Content |
@@ -10,7 +10,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | handles | none |
 | emits | none |
 | folds | `run.answered`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
-| state | `run_ledger_book`, 27,656 bytes: `used`, `evicted`, 64 rows of 432 bytes |
+| state | `run_ledger_book`, 27,664 bytes: `used`, `evicted`, `limit` (runs at once, from `run.limit`), 64 rows of 432 bytes |
 | scratch | none |
 
 ## A row

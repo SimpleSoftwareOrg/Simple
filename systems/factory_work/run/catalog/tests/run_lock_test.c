@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 59u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 60u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -39,6 +39,10 @@ static void t_the_entries_keep_their_kinds(ctest_t *test) {
     CHECK(test, factory_run_catalog.entries[RUN_CLOCK_WAKE - base] == &clock_wake_entry);
     CHECK_EQ_U64(test, run_wanted_entry.tail_max_bytes, PROC_START_TAIL_MAX);
     CHECK_EQ_U64(test, 32u + RUN_WANTED_BYTES + run_wanted_entry.tail_max_bytes, 65520u);
+}
+
+static void t_the_limit_entry_keeps_its_kind(ctest_t *test) {
+    CHECK(test, factory_run_catalog.entries[RUN_LIMIT - RUN_SCOPE * EV_SCOPE_KINDS] == &run_limit_entry);
 }
 
 static void t_the_output_entries_keep_their_kinds(ctest_t *test) {
@@ -264,6 +268,7 @@ CTEST_SUITE("factory_run_lock",
             {"factory_run_catalog_layout_holds", t_factory_run_catalog_layout_holds},
             {"factory_run_lock_matches_catalog", t_factory_run_lock_matches_catalog},
             {"the_entries_keep_their_kinds", t_the_entries_keep_their_kinds},
+            {"the_limit_entry_keeps_its_kind", t_the_limit_entry_keeps_its_kind},
             {"the_output_entries_keep_their_kinds", t_the_output_entries_keep_their_kinds},
             {"screen_pressed_values_hold", t_screen_pressed_values_hold},
             {"the_clone_entries_follow", t_the_clone_entries_follow},

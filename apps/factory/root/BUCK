@@ -10,6 +10,7 @@ c_library(
         "factory_procs.c",
         "factory_root.c",
         "factory_screens.c",
+        "factory_settings.c",
         "factory_stream.c",
     ],
     headers = [
@@ -18,6 +19,7 @@ c_library(
         "factory_model.h",
         "factory_procs.h",
         "factory_root.h",
+        "factory_settings.h",
         "factory_stream.h",
     ],
     deps = [
@@ -25,6 +27,8 @@ c_library(
         "//apps/factory/app:programs",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//lib/io/posix_proc:posix_proc",
         "//lib/view/uiscreens:uiscreens",
         "//systems/factory_front/mcp/catalog:catalog",
@@ -227,6 +231,20 @@ c_test(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/run/run_issues:run_issues",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_settings_test",
+    srcs = ["tests/factory_settings_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/drv/secrets:secrets",
+        "//lib/sim/simfs:simfs",
+        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )

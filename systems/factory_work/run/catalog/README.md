@@ -65,6 +65,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
 | 57 | `run.pull.merge` | 16 bytes | none | the pull watcher | `run.pull`, `run.ledger` |
 | 58 | `run.brief.titled` | 16 bytes | text: the issue's title, at most 200 bytes | `run.brief` | `run.ledger` keeps it |
+| 59 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
 
 ### `run.wanted`
 

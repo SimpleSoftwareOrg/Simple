@@ -66,6 +66,11 @@ void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, con
     append_row(book, event, head);
 }
 
+void run_ledger_book_on_limit(run_ledger_book *book, const ev_head *head, const run_limit *event) {
+    (void)head;
+    book->limit = event->runs;
+}
+
 void run_ledger_book_on_brief_wanted(run_ledger_book *book, const ev_head *head, const run_brief_wanted *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
     (void)head;

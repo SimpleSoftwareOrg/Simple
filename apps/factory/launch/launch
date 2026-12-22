@@ -3,6 +3,7 @@ set -euo pipefail
 usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS] [--fetch-timeout SECONDS]"
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
+optional=(FACTORY_RUNS_AT_ONCE)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600 fetch_timeout=120
 factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
 declare -A given=()
@@ -50,9 +51,9 @@ read_settings() {
     [[ -n "$line" && "$line" != \#* ]] || continue
     name="${line%%=*}"
     known=0
-    for item in "${names[@]}"; do [ "$item" != "$name" ] || known=1; done
+    for item in "${names[@]}" "${optional[@]}"; do [ "$item" != "$name" ] || known=1; done
     if [ "$line" = "$name" ] || [ "$known" = 0 ]; then
-      problems+=("the settings file has a line that is not one of ${names[*]} as NAME=value")
+      problems+=("the settings file has a line that is not one of ${names[*]} ${optional[*]} as NAME=value")
       continue
     fi
     given["$name"]="${line#*=}"
@@ -64,6 +65,8 @@ check_settings() {
   for name in "${names[@]}"; do
     [ -n "${given[$name]:-}" ] || problems+=("$name is missing: add it to the settings file")
   done
+  value="${given[FACTORY_RUNS_AT_ONCE]:-}"
+  [ -z "$value" ] || [ "$value" = 1 ] || [ "$value" = 2 ] || problems+=("FACTORY_RUNS_AT_ONCE must be 1 or 2")
   value="${given[FACTORY_MODEL_KEY_FILE]:-}"
   if [ -n "$value" ]; then
     if [ ! -f "$value" ] || [ ! -s "$value" ]; then
@@ -98,8 +101,10 @@ check_machine() {
     fi
   fi
   free="$(df --output=avail -BG "$dir" | tail -n 1 | tr -dc 0-9)"
-  if [ "${free:-0}" -lt 20 ]; then
-    problems+=("less than 20 GB free under $dir: make room")
+  local least=20
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" != 2 ] || least=30
+  if [ "${free:-0}" -lt "$least" ]; then
+    problems+=("less than $least GB free under $dir: make room")
   elif [ "$free" -lt 60 ]; then
     say "warning: only $free GB free under $dir"
   fi
@@ -173,6 +178,9 @@ credentials() {
     printf '%s\n' ACCESS_MODE=local "ACCESS_LOCAL_TOKEN=$token" ACCESS_LOCAL_EMAIL=operator@factory.invalid > "$next"
   fi
   for name in "${names[@]}"; do printf '%s=%s\n' "$name" "${given[$name]}" >> "$next"; done
+  for name in "${optional[@]}"; do
+    [ -z "${given[$name]:-}" ] || printf '%s=%s\n' "$name" "${given[$name]}" >> "$next"
+  done
   chmod 600 "$next"
   mv "$next" "$file"
 }
