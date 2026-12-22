@@ -214,7 +214,8 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
 }
 
 static void t_a_reached_step_limit_is_the_cause(ctest_t *test) {
-    run_ledger_row row = full_row();
+    static run_ledger_row row;
+    put_full_row(&row);
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
     row.step_limit = 150;
     row.halt = RUN_HALT_STEPS;
@@ -231,7 +232,8 @@ static void t_a_reached_step_limit_is_the_cause(ctest_t *test) {
 }
 
 static void t_tokens_without_a_cost_are_not_called_free(ctest_t *test) {
-    run_ledger_row row = full_row();
+    static run_ledger_row row;
+    put_full_row(&row);
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
     row.cost_micro = 0;
     fresh();
