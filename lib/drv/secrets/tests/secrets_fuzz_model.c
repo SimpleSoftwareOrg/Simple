@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/drv/secrets/tests/secrets_fuzz_book.h"
 #include "lib/drv/secrets/tests/secrets_fuzz_model.h"
 
 static model_file model;
@@ -11,6 +12,7 @@ const model_file *model_view(void) { return &model; }
 void secrets_model_clear(void) {
     memset(&model, 0, sizeof model);
     memset(model_slots, 0, sizeof model_slots);
+    fuzz_book_close();
 }
 
 void secrets_fuzz_require(bool holds) {
@@ -37,6 +39,8 @@ static bool folded_equal(core_str_t one, core_str_t two) {
     }
     return true;
 }
+
+bool model_same_host(core_str_t one, core_str_t two) { return folded_equal(one, two); }
 
 bool model_is_host_line(core_str_t key) {
     return key.len > MODEL_SUFFIX_BYTES && memcmp(key.ptr + key.len - MODEL_SUFFIX_BYTES, "_HOSTS", MODEL_SUFFIX_BYTES) == 0;
@@ -70,7 +74,7 @@ void model_parse(core_str_t bytes) {
     }
 }
 
-static core_str_t model_value(core_str_t name) {
+core_str_t model_value(core_str_t name) {
     for (size_t index = 0; index < model.count; index++) {
         core_str_t key = model.lines[index].key;
         if (!model_is_host_line(key) && name.len > 0 && core_str_eq(key, name)) {
@@ -105,13 +109,21 @@ static int model_hosts_line(core_str_t name) {
 
 core_str_t model_for_host(core_str_t name, core_str_t host) {
     int line = model_hosts_line(name);
+    if (fuzz_book_covers(name)) {
+        return fuzz_book_for_host(name, host);
+    }
     if (line < 0 || !piece_binds(model.lines[line].value, host)) {
         return nothing();
     }
     return model_value(name);
 }
 
-core_str_t secrets_model_local(core_str_t name) { return model_hosts_line(name) >= 0 ? nothing() : model_value(name); }
+core_str_t secrets_model_local(core_str_t name) {
+    if (fuzz_book_covers(name)) {
+        return fuzz_book_local(name);
+    }
+    return model_hosts_line(name) >= 0 ? nothing() : model_value(name);
+}
 
 static bool printable(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
@@ -177,6 +189,17 @@ secrets_rc secrets_model_take(core_str_t name, core_str_t host, core_str_t value
     return SECRETS_OK;
 }
 
+void model_drop_taken(const keybook_rule *rule) {
+    for (size_t index = 0; index < SECRETS_TAKEN; index++) {
+        for (uint32_t place = 0; place < rule->host_count; place++) {
+            core_str_t from = {model_slots[index].host, model_slots[index].host_len};
+            if (folded_equal(from, core_str_from_cstr(rule->hosts[place]))) {
+                memset(&model_slots[index], 0, sizeof model_slots[index]);
+            }
+        }
+    }
+}
+
 core_str_t model_taken(core_str_t name, core_str_t host) {
     size_t position = model_slot_of(name, host);
     if (position == SECRETS_TAKEN) {
@@ -188,7 +211,7 @@ core_str_t model_taken(core_str_t name, core_str_t host) {
 static core_str_t configured_at(core_str_t host, size_t *left) {
     for (size_t index = 0; index < model.count; index++) {
         core_str_t key = model.lines[index].key;
-        if (model_is_host_line(key) || model_for_host(key, host).ptr == NULL) {
+        if (model_is_host_line(key) || fuzz_book_covers(key) || model_for_host(key, host).ptr == NULL) {
             continue;
         }
         if (*left == 0) {
@@ -300,5 +323,8 @@ static core_str_t taken_at(core_str_t host, size_t left) {
 core_str_t model_for_host_at(core_str_t host, size_t position) {
     size_t left = position;
     core_str_t value = configured_at(host, &left);
+    if (value.ptr == NULL) {
+        value = fuzz_book_at(host, &left);
+    }
     return value.ptr != NULL ? value : taken_at(host, left);
 }
