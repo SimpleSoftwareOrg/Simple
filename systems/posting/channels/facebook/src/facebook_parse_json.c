@@ -191,7 +191,8 @@ static bool read_error_field(facebook_parse_work *work, core_str_t key, facebook
     if (jpull_next(&work->pull, &tok) == JP_ERROR) return false;
     if (is_code) return read_error_code(&tok, info);
     if (is_message) {
-        if (tok.kind != JP_STRING) return false;
+        if (info->has_message || tok.kind != JP_STRING) return false;
+        info->has_message = true;
         if (!tok.overlong && tok.text.len > 0) facebook_sanitize_msg(tok.text, info->msg, &info->msg_bytes);
         return true;
     }

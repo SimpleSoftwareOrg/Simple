@@ -67,6 +67,9 @@ static uint8_t desk_scene_current_screen(const desk_scene *scene) {
     }
     run = desk_scene_selector(scene, scene->app.sel_run, &bytes);
     if (run == NULL || !run_is_active(run)) return scene->landmark_screen;
+    if (run_current_phase(run) == WORK_PHASE_LOCATE && scene->locate_frame != DESK_SCENE_SCREEN_NONE) {
+        return scene->locate_frame;
+    }
     if (run_current_step(run) >= scene->step_count) return DESK_SCENE_SCREEN_UNEXPECTED_POPUP;
     if (scene->override_step == run_current_step(run)) return scene->override_screen;
     return scene->step_screens[run_current_step(run)];

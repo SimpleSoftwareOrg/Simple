@@ -100,8 +100,14 @@ static bool handle_post_meta(const char *key_buf, size_t key_len, const jpull_to
 }
 
 static bool dispatch_post_key(jpull_t *parser, const char *key_buf, size_t key_len, gbp_post_fields *post) {
-    core_str_t key = {key_buf, key_len}; jpull_tok_t tok;
-    jpull_kind_t kind; if (core_str_eq(key, core_str_from_cstr("event"))) return read_post_event(parser, post);
+    core_str_t key = {key_buf, key_len};
+    jpull_tok_t tok;
+    jpull_kind_t kind;
+    if (core_str_eq(key, core_str_from_cstr("event"))) {
+        if (post->seen_event != 0) return false;
+        post->seen_event = 1;
+        return read_post_event(parser, post);
+    }
     kind = jpull_next(parser, &tok);
     if (core_str_eq(key, core_str_from_cstr("name")) || core_str_eq(key, core_str_from_cstr("state"))) {
         return handle_post_field_text(key_buf, key_len, &tok, post);

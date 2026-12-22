@@ -285,13 +285,17 @@ static void t_post_ok_name_over_128_bytes_is_bad_answer(ctest_t *test) {
     gbp_parse_refusal_expect_clean_parsed(test);
 }
 
-static void t_post_ok_duplicate_event_key_currently_accepted(ctest_t *test) {
+static void t_post_ok_duplicate_event_key_is_bad_answer(ctest_t *test) {
     static const char body[] =
         "{\"name\":\"accounts/1/locations/2/localPosts/dup\",\"state\":\"LIVE\","
         "\"event\":{\"note\":\"first\"},\"event\":{\"title\":\"Winter Show\"}}";
     gbp_parse_input input = gbp_pbench_input(CHANNELS_OP_SEND, 200, body);
+    channels_done_arg done;
     gbp_parse_answer(&input, &gbp_parse_refusal_scratch, &gbp_parse_refusal_parsed);
-    CHECK_EQ_U64(test, gbp_parse_refusal_parsed.result.outcome, OUTCALL_OUTCOME_OK);
+    done = gbp_pbench_done_of(&gbp_parse_refusal_parsed.result);
+    CHECK_EQ_U64(test, gbp_parse_refusal_parsed.result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, gbp_parse_refusal_parsed.result.exchanged, 1);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_EXCHANGED);
 }
 
 static void t_check_malformed_list_responses_are_bad_answer(ctest_t *test) {
@@ -427,13 +431,15 @@ static void t_module_check_without_approved_content_is_unsure(ctest_t *test) {
     CHECK_EQ_U64(test, done.check_verdict, CHANNELS_CHECK_UNSURE);
 }
 
-static void t_error_400_overlong_message_currently_drops_text(ctest_t *test) {
+static void t_error_400_overlong_message_keeps_first_128_bytes(ctest_t *test) {
     gbp_parse_input input;
     gbp_parse_refusal_fill_body(gbp_parse_refusal_error_prefix, 1030, gbp_parse_refusal_error_suffix);
     input = gbp_pbench_input(CHANNELS_OP_SEND, 400, gbp_parse_refusal_long_body);
     gbp_parse_answer(&input, &gbp_parse_refusal_scratch, &gbp_parse_refusal_parsed);
     CHECK_EQ_U64(test, gbp_parse_refusal_parsed.result.outcome, OUTCALL_OUTCOME_REFUSED);
-    CHECK_EQ_U64(test, gbp_parse_refusal_parsed.message_bytes, 0);
+    CHECK_EQ_U64(test, gbp_parse_refusal_parsed.message_bytes, 128);
+    CHECK_EQ_U64(test, (unsigned char)gbp_parse_refusal_parsed.message[0], 'a');
+    CHECK_EQ_U64(test, (unsigned char)gbp_parse_refusal_parsed.message[127], 'a');
 }
 
 CTEST_SUITE("gbp_parse_refusal",
@@ -453,7 +459,7 @@ CTEST_SUITE("gbp_parse_refusal",
              t_http_unexpected_status_and_operation_are_bad_answer},
             {"post_ok_bad_shape_or_missing_field_is_bad_answer", t_post_ok_bad_shape_or_missing_field_is_bad_answer},
             {"post_ok_name_over_128_bytes_is_bad_answer", t_post_ok_name_over_128_bytes_is_bad_answer},
-            {"post_ok_duplicate_event_key_currently_accepted", t_post_ok_duplicate_event_key_currently_accepted},
+            {"post_ok_duplicate_event_key_is_bad_answer", t_post_ok_duplicate_event_key_is_bad_answer},
             {"check_malformed_list_responses_are_bad_answer", t_check_malformed_list_responses_are_bad_answer},
             {"check_matched_post_without_valid_name_or_state_is_unsure",
              t_check_matched_post_without_valid_name_or_state_is_unsure},
@@ -464,4 +470,5 @@ CTEST_SUITE("gbp_parse_refusal",
             {"module_drops_non_https_search_url_no_address", t_module_drops_non_https_search_url_no_address},
             {"module_search_url_513_bytes_returns_bad_answer", t_module_search_url_513_bytes_returns_bad_answer},
             {"module_check_without_approved_content_is_unsure", t_module_check_without_approved_content_is_unsure},
-            {"error_400_overlong_message_currently_drops_text", t_error_400_overlong_message_currently_drops_text})
+            {"error_400_overlong_message_keeps_first_128_bytes",
+             t_error_400_overlong_message_keeps_first_128_bytes})

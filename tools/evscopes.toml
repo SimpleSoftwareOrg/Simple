@@ -11,7 +11,7 @@ systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", ro
 [[application]]
 name = "club"
 root = "apps/club"
-systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox"]
+systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox", "systems/pictures"]
 [[application]]
 name = "desk"
 root = "apps/desk"
@@ -44,7 +44,7 @@ roots = []
 # An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
 [limits]
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
-           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/e2e",
+           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "lib/draw", "tools/e2e",
            "tools/dump", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck",
            "lib/io/posix_proc",
            "lib/sim/simproc",

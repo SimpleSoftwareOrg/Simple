@@ -12,6 +12,7 @@
 enum {
     POSTING_VIEW_INLINE_MAX = 16,
     POSTING_VIEW_REPLY_MAX = 4096,
+    POSTING_VIEW_SHOW_MAX = 24576,
     POSTING_VIEW_BLOB_ROWS_MAX = 512,
     POSTING_VIEW_LIST_CAP = IO_BLOB_PART_MAX,
     POSTING_VIEW_SHAPE_LINE = 1,
@@ -25,6 +26,7 @@ typedef struct posting_view_state {
 typedef struct posting_view_scratch {
     unsigned char list_buf[POSTING_VIEW_LIST_CAP];
     char reply_buf[POSTING_VIEW_REPLY_MAX];
+    char show_buf[POSTING_VIEW_SHOW_MAX];
     publications_channel_view pub_views[POSTING_VIEW_INLINE_MAX];
     char row_buf[1024];
     uint8_t blob_hash[IO_HASH_BYTES];
@@ -34,6 +36,7 @@ _Static_assert(sizeof(posting_view_state) == 16, "posting_view_state is 16 bytes
 _Static_assert(POSTING_VIEW_LIST_CAP == 65480, "list blob fits one io.blob_part event");
 _Static_assert(POSTING_VIEW_INLINE_MAX == 16, "inline row cap is 16");
 _Static_assert(POSTING_VIEW_REPLY_MAX == 4096, "inline reply cap is 4096 bytes");
+_Static_assert(POSTING_VIEW_SHOW_MAX == 24576, "show reply cap is 24576 bytes");
 
 extern const ev_module posting_view_module;
 

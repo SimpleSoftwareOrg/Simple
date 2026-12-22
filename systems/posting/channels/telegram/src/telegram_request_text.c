@@ -57,9 +57,16 @@ bool telegram_request_count_utf16(core_str_t text, size_t *units) {
 static bool valid_numeric_chat_id(core_str_t chat_id) {
     size_t start = 0;
     uint64_t parsed = 0;
-    if (chat_id.len > 0 && chat_id.ptr[0] == '-') start = 1;
+    uint64_t limit = (uint64_t)INT64_MAX;
+    bool negative = false;
+    if (chat_id.len > 0 && chat_id.ptr[0] == '-') {
+        start = 1;
+        negative = true;
+    }
     if (start >= chat_id.len) return false;
-    return all_digits_u64((core_str_t){chat_id.ptr + start, chat_id.len - start}, &parsed) && parsed > 0;
+    if (negative) limit = (uint64_t)INT64_MAX + 1u;
+    if (!all_digits_u64((core_str_t){chat_id.ptr + start, chat_id.len - start}, &parsed)) return false;
+    return parsed > 0 && parsed <= limit;
 }
 
 static bool valid_username_chat_id(core_str_t chat_id) {

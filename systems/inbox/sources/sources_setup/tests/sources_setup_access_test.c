@@ -57,6 +57,22 @@ static void t_sources_refused_audit_folds_after_64_rows(ctest_t *test) {
     CHECK_EQ_U64(test, newest->calls, 4);
 }
 
+static void t_sources_refused_audit_folds_across_callers_same_day(ctest_t *test) {
+    const sources_setup_audit_row *newest;
+    CHECK(test, sources_setup_acc_seed());
+    for (uint32_t step = 0; step < 64; step++) {
+        CHECK(test, sources_setup_acc_call(1, 2, 2, "{}"));
+    }
+    CHECK_EQ_U64(test, sources_setup_audit_held(sources_setup_bench_audit(), true), 64);
+    CHECK(test, sources_setup_acc_call(2, 2, 2, "{}"));
+    CHECK_EQ_U64(test, sources_setup_audit_held(sources_setup_bench_audit(), true), 65);
+    newest = sources_setup_audit_newest(sources_setup_bench_audit(), true, 0);
+    CHECK(test, newest != NULL);
+    CHECK_EQ_U64(test, newest->rest, 1);
+    CHECK_EQ_U64(test, newest->calls, 1);
+    CHECK_EQ_U64(test, newest->caller, 2);
+}
+
 static void t_sources_tools_outside_range_ignored(ctest_t *test) {
     CHECK(test, sources_setup_acc_seed());
     CHECK(test, sources_setup_acc_call(1, 1, 0, "{}"));
@@ -70,4 +86,6 @@ static void t_sources_tools_outside_range_ignored(ctest_t *test) {
 CTEST_SUITE("sources_setup_access",
             {"sources_non_owners_refused_on_every_tool", t_sources_non_owners_refused_on_every_tool},
             {"sources_refused_audit_folds_after_64_rows", t_sources_refused_audit_folds_after_64_rows},
+            {"sources_refused_audit_folds_across_callers_same_day",
+             t_sources_refused_audit_folds_across_callers_same_day},
             {"sources_tools_outside_range_ignored", t_sources_tools_outside_range_ignored})

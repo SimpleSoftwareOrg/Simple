@@ -44,8 +44,8 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 - For `SEND` and `EDIT`, `posting_content_view.approved` must be `1`. `DELETE` ignores approval state.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
-- `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer or `@` followed
-  by 1..32 ASCII `[A-Za-z0-9_]` bytes.
+- `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer within
+  `INT64_MIN..INT64_MAX` or `@` followed by 1..32 ASCII `[A-Za-z0-9_]` bytes.
 - `photo_url` comes from `posting_content_view.images[0]` (when `image_count > 0`) and is validated with lowercase
   `https://` prefix and `http_url_split` from `lib/fmt/url` (max 512 bytes).
 - `message_id` comes from `channels_call_arg.ref` (fallback `posting_content_view.remote_id`) and accepts

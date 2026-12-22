@@ -50,6 +50,8 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {CHANNELS_CLOCK_TICK, &clock_tick_entry},
+    {CHANNELS_OUTCALL_GO, &outcall_go_entry},
+    {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
     {CHANNELS_OUTCALL_DONE, &outcall_done_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
@@ -84,7 +86,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 7,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 9,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&kit, 0, sizeof kit);

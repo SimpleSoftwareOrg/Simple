@@ -10,9 +10,11 @@ const void *desk_scene_selector(const desk_scene *scene, uint16_t selector, uint
 bool desk_scene_now_us(const desk_scene *scene, int64_t *out_us);
 uint8_t desk_scene_screen_from_name(core_str_t name);
 bool desk_scene_local_case(uint32_t case_id);
+bool desk_scene_control_case(uint32_t case_id);
 bool desk_scene_init_local_screens(desk_scene *scene, uint32_t case_id);
 bool desk_scene_place_local_crop(desk_scene *scene, uint32_t case_id);
 bool desk_scene_run_refusal(desk_scene *scene, uint32_t seed);
+bool desk_scene_locate_reply_seen(desk_scene *scene, uint32_t run_id, uint16_t step_index);
 bool desk_scene_init_screens(desk_scene *scene, uint32_t case_id);
 bool desk_scene_prepare_files(desk_scene *scene, uint32_t seed, uint32_t case_id);
 bool desk_scene_open_scene(desk_scene *scene, uint32_t seed, uint32_t case_id);

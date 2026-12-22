@@ -64,9 +64,82 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "drafting_audit_stored_records_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_records_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_stored_media_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_media_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_stored_config_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_config_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_stored_posts_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_posts_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_stored_pubs_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_pubs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_stored_fold_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_handlers_calendar_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_handlers_calendar_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_handlers_config_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_handlers_config_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_change_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_change_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_withdraw_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_withdraw_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_caps_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_caps_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_audit_selectors_test",
+    srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_selectors_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "drafting_fuzz",
-    srcs = ["tests/drafting_fuzz.c"],
+    srcs = ["tests/drafting_fuzz.c", "tests/drafting_audit_fuzz_cases.c",
+            "tests/drafting_audit_fuzz_capacity.c", "tests/drafting_audit_fuzz_step.c"],
     deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
             "//systems/posting/shared/posting_content:posting_content"],
 )

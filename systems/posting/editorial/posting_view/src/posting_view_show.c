@@ -111,6 +111,25 @@ static void append_show_head(posting_view_buf *buf, const posts_state *posts, co
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static char show_text_byte(char stored) {
+    unsigned char byte = (unsigned char)stored;
+    if (byte == 0x0Au) return stored;
+    if (byte < 0x20u || byte == 0x7Fu) return ' ';
+    return stored;
+}
+
+static void append_show_text(posting_view_buf *buf, core_str_t text, uint32_t text_len) {
+    if (text_len == 0 || text.ptr == NULL) {
+        posting_view_buf_cstr(buf, "text: none\n");
+        return;
+    }
+    posting_view_buf_cstr(buf, "text:\n");
+    for (uint32_t idx = 0; idx < text_len; idx++) {
+        char shown = show_text_byte(text.ptr[idx]);
+        posting_view_buf_raw(buf, &shown, 1u);
+    }
+}
+
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
@@ -124,12 +143,13 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     append_images(reply, entry);
     append_cuts(reply, ctx->facts.drafting, entry);
     append_show_pubs(ctx, reply, entry);
+    append_show_text(reply, text, text_len);
     posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
 }
 
 void posting_view_render_show(const posting_view_ctx *ctx) {
     const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
-    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    posting_view_buf reply = {.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
     if (entry == NULL) {
         posting_view_buf_cstr(&reply, posting_view_reason_text(POSTING_REASON_POST_NOT_FOUND));
         posting_view_buf_raw(&reply, "\n", 1u);

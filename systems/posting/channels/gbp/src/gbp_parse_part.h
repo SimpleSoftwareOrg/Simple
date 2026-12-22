@@ -28,6 +28,7 @@ typedef struct gbp_post_fields {
     uint8_t seen_url;
     uint8_t seen_create;
     uint8_t seen_title;
+    uint8_t seen_event;
     uint8_t create_valid;
     int64_t create_utc;
     char name[GBP_REMOTE_NAME_MAX];

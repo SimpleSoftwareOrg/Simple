@@ -69,6 +69,10 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 | `NO_SECRET` / `BUSY` | `NOT_CONFIGURED` / `LIMITED` | `0` / `NOT_SENT` | nothing sent |
 | Malformed body / wrong shape / echo hit | `BAD_ANSWER` (4) | `exchanged` | never yields `OK` |
 
+Duplicate read keys in one object (`name`, `state`, `searchUrl`, `createTime`, `event`, `title`, `error`, `code`,
+`status`, `message`, `localPosts`) are a bad answer: `BAD_ANSWER` (4) with `exchanged = 1`. Unread keys may repeat.
+An over-long `error.message` keeps its first bytes up to 128, cut on a UTF-8 boundary.
+
 On `REFUSED` with non-empty `error.message`, `gbp_module` emits sanitized `channels.refusal_text` (control bytes replaced with spaces,
 at most 128 bytes) directly before `outcall.result`.
 On `CHECK` answers, `gbp_on_outcall_answered` fills `expect.title` from approved `"posting.content"` `event_title` and
@@ -114,5 +118,8 @@ still classifies normally, so the post can be live with an empty address.
 - `gbp_parse_check_test`: check list matching, absent, unsure and malformed list answers.
 - `gbp_parse_error_test`: error statuses, messages, retry clamp and driver outcomes.
 - `gbp_parse_module_test`: module answer folds, check verdicts, refusal text and address recording.
-- `gbp_parse_refusal_test`: parser refusals, malformed shapes, driver outcomes, module body limits and long fields.
+- `gbp_parse_refusal_test`: parser refusals, malformed shapes, duplicate event key, overlong message prefix, driver
+  outcomes, module body limits and long fields.
+- `gbp_parse_duplicate_test`: one duplicate test per read key in success objects, `event`, error objects and listing
+  rows; unread keys may repeat; UTF-8 boundary cuts and overlong refusal text.
 - `gbp_parse_fuzz`: arbitrary answer bytes never crash and never yield `OK` with an invalid id or post state.
