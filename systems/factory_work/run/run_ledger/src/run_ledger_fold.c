@@ -16,6 +16,12 @@ static run_ledger_row *row_in(run_ledger_book *book, uint64_t run_id, uint8_t ph
     return row;
 }
 
+static run_ledger_row *row_with_pull(run_ledger_book *book, uint64_t run_id, uint32_t pull) {
+    run_ledger_row *row = row_of(book, run_id);
+    if (row == NULL || row->pull == 0u || row->pull != pull) return NULL;
+    return row;
+}
+
 static uint32_t evict_index(const run_ledger_book *book) {
     for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
         uint8_t phase = book->rows[index].phase;
@@ -179,7 +185,7 @@ void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *hea
 }
 
 void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, const run_pull_seen *event) {
-    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHED);
+    run_ledger_row *row = row_with_pull(book, event->run_id, event->pull);
     (void)head;
     if (row == NULL) return;
     row->total = event->total;
@@ -189,7 +195,7 @@ void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, co
 }
 
 void run_ledger_book_on_pull_merge(run_ledger_book *book, const ev_head *head, const run_pull_merge *event) {
-    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHED);
+    run_ledger_row *row = row_with_pull(book, event->run_id, event->pull);
     (void)head;
     if (row == NULL || event->merge == RUN_MERGE_UNKNOWN) return;
     row->merge = event->merge;
