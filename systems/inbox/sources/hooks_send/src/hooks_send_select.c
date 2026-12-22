@@ -98,6 +98,29 @@ bool hooks_send_route_valid(uint16_t service, uint16_t operation) {
     return wanted != 0U && wanted == service;
 }
 
+bool hooks_send_want_arg_matches(const hooks_send_item *item, const outcall_want *event) {
+    hooks_send_arg arg;
+    if (item == NULL || event == NULL || event->call == 0U) return false;
+    memcpy(&arg, event->arg, sizeof arg);
+    if (!hooks_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
+    if (item->send_seq != arg.send_seq) return false;
+    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+}
+
+bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *event) {
+    hooks_send_arg arg;
+    if (item == NULL || event == NULL) return false;
+    memcpy(&arg, event->arg, sizeof arg);
+    if (!hooks_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
+    if (item->send_seq != arg.send_seq) return false;
+    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+}
+
+bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head) {
+    if (item == NULL || head == NULL || item->window_closes_utc <= 0) return false;
+    return hooks_send_time_seconds(head->time_us) >= item->window_closes_utc;
+}
+
 uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]) {
     if (book == NULL || reply_id == NULL) return HOOKS_SEND_NO_SLOT;
     for (uint32_t index = 0U; index < HOOKS_SEND_QUEUE_CAP; index++) {

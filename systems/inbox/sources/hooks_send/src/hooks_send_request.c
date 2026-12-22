@@ -141,15 +141,10 @@ static void hooks_send_refuse_go(ev_out *out, uint64_t go_seq) {
 
 static const hooks_send_item *hooks_send_match_go(const hooks_send_book *book,
                                                   const outcall_go *event) {
-    hooks_send_arg arg;
-    uint32_t slot;
-    memcpy(&arg, event->arg, sizeof arg);
-    if (!hooks_send_all_zero(arg.reserved, sizeof arg.reserved)) return NULL;
-    slot = hooks_send_find_slot_call(book, event->call);
+    uint32_t slot = hooks_send_find_slot_call(book, event->call);
     if (slot == HOOKS_SEND_NO_SLOT) return NULL;
     if (book->items[slot].state != HOOKS_SEND_SLOT_WANTED) return NULL;
-    if (book->items[slot].send_seq != arg.send_seq) return NULL;
-    if (memcmp(book->items[slot].reply_id, arg.reply_id, 16U) != 0) return NULL;
+    if (!hooks_send_go_arg_matches(&book->items[slot], event)) return NULL;
     return &book->items[slot];
 }
 
@@ -190,11 +185,6 @@ static bool hooks_send_build_parts(hooks_send_req_work *work, uint16_t operation
         fixed->blob_place[1] = body_places[0];
     }
     return true;
-}
-
-static bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head) {
-    if (item->window_closes_utc <= 0) return false;
-    return hooks_send_time_seconds(head->time_us) >= item->window_closes_utc;
 }
 
 void hooks_send_on_outcall_go(const ev_view *view, const ev_head *head,
