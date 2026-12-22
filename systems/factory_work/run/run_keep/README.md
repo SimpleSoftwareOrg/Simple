@@ -48,15 +48,20 @@ The deadline is `ceil(wall_limit_ms / 1,000) + 8` seconds. The 8 s margin covers
 
 So the driver's own `proc.timed_out` normally arrives first.
 
-- **Counting.** Every `clock.tick`, whether its time is known or not, lowers the `left_s` of each live run by
-  `1 + missed`, stopping at 0.
-- **The kill.** At 0, the run gets one kill request, and `left_s` is set to 8 again.
+- **The first tick only starts the count.** `missed` reaches back to the clock's previous tick, which may lie long
+  before the run or the kill: the clock is silent while nobody asks. So every record that sets `left_s` (the start,
+  the kill) also sets `fresh`, and the next `clock.tick` clears `fresh` and takes nothing off (ruling BJ5). While a
+  run is fresh its need is 1 second. A deadline can end late, by the time to that first tick, but never early.
+- **Counting.** Every later `clock.tick`, whether its time is known or not, lowers the `left_s` of each live run by
+  `1 + missed`, stopping at 0. Seconds missed in a stall or a suspend count for every run that is not fresh.
+- **The kill.** At 0, the run gets one kill request, and `left_s` is set to 8 again, fresh.
+- **A stop.** The kill request of another module (`run.container`, `run.clone`) also sets `left_s` to 8, fresh.
 - **Losing the run.** At 0 a second time, with still no answer, the run is lost.
 - **A dropped record.** A live run left at 0 by a refused step expires at the next tick.
 
 The wake follows `lib/mod/clock/catalog/README.md`:
 
-- The need is the least `left_s` of the live runs, at least 1. It is never a data time.
+- The need is the least `left_s` of the live runs, at least 1, and 1 while one is fresh. It is never a data time.
 - A want posts with `clockwake_after_step`, a tick with `clockwake_after_tick`, and a start with
   `clockwake_after_start`. Each computes the need on the scratch copy after folding its own records.
 - `run_keep_clock_probe` names `run.table` and `wake_s`.
@@ -115,6 +120,6 @@ at once, so an app that starts helpers sets the process driver's `run_limit` to 
 | `src/run_keep_glue.c` | the glue of `runtime.md` 5.2: thunks, tables, the read accessor and the emits |
 | `tests/run_bench.*` | the kit bench over the subsystem `run` |
 | `tests/run_keep_test.c` | wants, refusals and every driver answer |
-| `tests/run_keep_time_test.c` | deadlines, the kill, the loss, restarts |
+| `tests/run_keep_time_test.c` | deadlines, idle time before a run or a stop, stalls, the kill, the loss, a late answer, restarts |
 | `tests/run_keep_select_test.c` | the selectors, the counts, the full table, stored values |
 | `tests/run_keep_fuzz.c` | any sequence of wants, answers, ticks, restarts and stored records against the invariants |

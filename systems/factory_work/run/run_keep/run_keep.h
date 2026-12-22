@@ -43,7 +43,8 @@ typedef struct run_slot {
     uint32_t left_s;
     uint8_t state;
     uint8_t killing;
-    uint8_t reserved[2];
+    uint8_t fresh;
+    uint8_t reserved;
     uint32_t chunks[RUN_KEEP_STREAMS];
     uint32_t last_index[RUN_KEEP_STREAMS];
 } run_slot;

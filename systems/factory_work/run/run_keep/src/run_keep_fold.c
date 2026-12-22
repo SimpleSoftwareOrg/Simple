@@ -31,6 +31,11 @@ static run_slot *room_of(run_table *table) {
     return oldest;
 }
 
+static void count_from(run_slot *slot, uint32_t left_s) {
+    slot->left_s = left_s;
+    slot->fresh = 1;
+}
+
 void run_keep_table_on_start(run_table *table, const ev_head *head, const proc_start_wanted *event) {
     run_slot *slot = run_keep_slot(table, event->run_id) != NULL ? NULL : room_of(table);
     if (slot == NULL) {
@@ -43,7 +48,7 @@ void run_keep_table_on_start(run_table *table, const ev_head *head, const proc_s
     slot->task_id = event->corr_id;
     slot->request_seq = head->seq;
     slot->starts = event->starts;
-    slot->left_s = run_keep_deadline_s(event->wall_limit_ms);
+    count_from(slot, run_keep_deadline_s(event->wall_limit_ms));
     move_to(table, slot, RUN_STATE_REQUESTED);
 }
 
@@ -72,7 +77,7 @@ void run_keep_table_on_kill(run_table *table, const ev_head *head, const proc_ki
     }
     slot->killing = 1;
     slot->kill_seq = head->seq;
-    slot->left_s = RUN_KEEP_MARGIN_S;
+    count_from(slot, RUN_KEEP_MARGIN_S);
 }
 
 void run_keep_table_on_started(run_table *table, const ev_head *head, const proc_started *event) {
@@ -137,7 +142,9 @@ void run_keep_table_on_tick(run_table *table, const ev_head *head, const clock_t
     table->wake_s = 0;
     for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
         run_slot *slot = &table->slots[index];
-        if (run_keep_live(slot->state)) slot->left_s = run_keep_left_after(slot->left_s, event);
+        if (!run_keep_live(slot->state)) continue;
+        if (slot->fresh == 0u) slot->left_s = run_keep_left_after(slot->left_s, event);
+        slot->fresh = 0;
     }
 }
 
