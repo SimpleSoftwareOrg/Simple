@@ -1,12 +1,12 @@
 # desk work verify_client module
 
 Pure event-sourced client of the vision verifier in `systems/desk/work`.
-It folds `work.screen_checks_loaded`, `work.playbook_loaded`, `work.run_started`,
+It folds `work.screen_checks_loaded`, `work.control_checks_loaded`, `work.playbook_loaded`, `work.run_started`,
 `work.guest_screen_frame`, `work.guest_landmark_wanted`, `work.verify_asked`, `work.verify_replied`,
 `work.preview_asked`, `work.guest_console_locked`, `guest.console_unlocked`, `work.guest_screen_refused`,
-`work.tick`, `framecheck.done` and `framecheck.wanted`, answers a step or landmark question from its playbook's
-local checks first, and asks the vision model through `outcall.queue` service `3` operation `1` only when the local
-checks fall back.
+`work.tick`, `framecheck.done` and `framecheck.wanted`, answers a step, control or landmark question from its
+playbook's local checks first, and asks the vision model through `outcall.queue` service `3` operation `1` only when
+the local checks fall back.
 It builds the model request through a codec table, parses the answer through the same table, and emits
 `framecheck.wanted`, `work.verify_replied` and `work.verify_usage`.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
@@ -55,9 +55,28 @@ uses `WORK_QKIND_LANDMARK` and selects records at the remembered landmark step. 
 `ANSWER_NO` replies `WORK_VERIFY_NO`. Without matching records, without an open request, or for another
 playbook hash the model path bytes are unchanged. Landmark checks do not change the run's local counters.
 
-The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local step check
-requests asked, `MATCH` answers, model fallbacks and no answers. A `work.run_started` resets them for
-the new active run; they remain readable for the last run after it ends.
+The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local step screen and
+control crop requests asked, local `MATCH` answers, model fallbacks and no answers. A `work.run_started` resets them
+for the new active run; they remain readable for the last run after it ends.
+
+## Control questions
+
+`work.control_checks_loaded` carries a playbook hash and 1..64 `work_control_check` records, one per `move` step.
+The fold keeps the newest set that `work_control_checks_valid` accepts and whose `step_index` values are below
+`WORK_STEPS_MAX` (64), with its playbook hash; an invalid set is ignored and increments `invalid_count`.
+
+A `work.verify_asked` with `WORK_QID_LOCATE_CONTROL` takes the control path only for the active run when its run id is
+not `WORK_LANDMARK_RUN_ID`, its run's playbook hash equals the loaded control set's hash, and a record has its
+`step_index`. Without such a record, or for another hash, the question takes the unchanged old path.
+
+With a crop, the control path emits `framecheck.wanted` with `FRAMECHECK_KIND_CROP`, the record's rectangle,
+`tol_pct`, `delta` and `crop_hash`. `MATCH` replies `work.verify_replied` with `WORK_VERIFY_POINT` and the point at
+the rectangle's centre (`left + width / 2`, `top + height / 2`), with no outside call. A miss or an error outcome,
+or a record without a crop, then checks the record's fallback: `WORK_QID_LOCATE_CONTROL` builds the model question
+with `"label"` set to the record's label and takes the model path, whose `point` answer passes through
+`verify_answer` unchanged; without the fallback the module replies `WORK_VERIFY_NO`. A record with only the
+fallback goes straight to the model. `MATCH` replies pass the point coordinates to `work.run` and count as found
+locally; fallback to the model counts as found by the model; the no-fallback reply counts as not found.
 
 ## Codec table
 
@@ -89,7 +108,7 @@ A reply body is read from the blob store or the answer tail, passed to the codec
 
 | Limit | Value |
 |---|---|
-| State size | 13,712 B (`codec` 8, 8 slots of 104 B, pending 56, run 56, checks 12,328, frame 40, landmark 368) |
+| State size | 28,712 B (`codec` 8, 8 slots of 168 B, pending 128, run 56, checks 12,328, controls 14,416, frame 40, landmark 368) |
 | Landmark playbooks | 8 (`VERIFY_CLIENT_LANDMARK_PLAYBOOKS`) |
 | Scratch | 20,736 B (`question` 4,096 B, codec scratch 8,192 B, tail 8,192 B, built 248 B) |
 | Frame blob | 1..1,048,576 B |
@@ -99,17 +118,23 @@ A reply body is read from the blob store or the answer tail, passed to the codec
 | Budget | 5,000 ms |
 | Timeout ticks | default 5, bounds 1..60 from `work.verify_timeout_set` |
 
-Questions use the fixed full frame region `[0,0,1280,800]`. Targetless questions pass no target and
-`preview_matches` passes the field code. `locate_control` and `choose_next_step` need a label or step list
-that the ask events do not carry, so their request build refuses and those questions time out.
+Questions use the fixed full frame region `[0,0,1280,800]`. Targetless questions pass no target,
+`preview_matches` passes the field code, and `locate_control` passes the control record's label. `choose_next_step`
+needs a step list that the ask events do not carry, so its request build refuses and a question without a control
+record or with another hash also refuses its `locate_control` request and times out.
 
 ## Failure cases
 
 - Invalid `work.screen_checks_loaded`: ignored and counted; the previous valid set stays.
+- Invalid `work.control_checks_loaded`: ignored and counted; the previous valid set stays.
 - `framecheck.done` with no pending request or a stale request number: ignored, no emission.
 - Question code 0 without a local record: ignored by both the fold and the handler.
-- Missing codec on an `ASK_MODEL` fallback: no `outcall.want`, no request, no reply; the question times
+- Missing codec on an `ASK_MODEL` or control fallback: no `outcall.want`, no request, no reply; the question times
   out in `work.verify`.
+- Control crop miss with a `locate_control` fallback and a missing frame blob: the model request uses the cached
+  frame length; a missing codec emits nothing.
+- Control record with a crop and no fallback on a miss or error: replies `WORK_VERIFY_NO` with the ask frame hash.
+- Control record with the fallback only: emits no `framecheck.wanted` and goes straight to the model path.
 - Missing codec on the old path (no local set or another playbook hash): no `outcall.want`, no request,
   no reply; the question times out in `work.verify`.
 - Landmark local path without an open request, with another request hash, or without a landmark step record:
@@ -141,6 +166,7 @@ whether a valid set is loaded.
 | `src/verify_client_internal.h` | internal helpers, scratch room layout |
 | `src/verify_client_fold.c` | folds of asks, timeout, ticks, outcall want/go/answered/done, restart |
 | `src/verify_client_local.c` | local check folds and handler, pending request, counters, run started |
+| `src/verify_client_control.c` | control check fold, control crop request, fallback model, control counters |
 | `src/verify_client_landmark.c` | landmark step and request folds, end events, timeout, landmark matching |
 | `src/verify_client_select.c` | local check counter selectors |
 | `src/verify_client_select_checks.c` | loaded check set playbook hash selector |
@@ -150,5 +176,6 @@ whether a valid set is loaded.
 | `tests/verify_client_test.c` | pins, step/preview/read-back end to end, whole request bytes, no codec |
 | `tests/verify_client_answer_test.c` | refused, bad reply, extra text, two questions, restart, timeout, failure, blob |
 | `tests/verify_client_local_test.c` | local hash and crop checks, fallbacks, stale done, replay, counters |
+| `tests/verify_client_control_test.c` | control crop point, label fallback, bad model point, no fallback, replay, counters |
 | `tests/verify_client_landmark_test.c` | landmark local checks, model fallback, no answer, other hash, clearing, replay |
 | `tests/verify_client_fuzz.c` | fuzz target over local checks, landmark, fallback and answer paths |

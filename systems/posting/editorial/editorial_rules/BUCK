@@ -50,6 +50,54 @@ c_test(
     deps = [":rules"],
 )
 
+c_test(
+    name = "rules_refusal_state_test",
+    srcs = ["tests/rules_refusal_state_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_term_test",
+    srcs = ["tests/rules_refusal_term_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_fold_test",
+    srcs = ["tests/rules_refusal_fold_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_fold_payload_test",
+    srcs = ["tests/rules_refusal_fold_payload_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_time_test",
+    srcs = ["tests/rules_refusal_time_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_localtime_test",
+    srcs = ["tests/rules_refusal_localtime_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_query_test",
+    srcs = ["tests/rules_refusal_query_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_refusal_schedule_test",
+    srcs = ["tests/rules_refusal_schedule_test.c"],
+    deps = [":rules"],
+)
+
 c_fuzz(
     name = "rules_fuzz",
     srcs = ["tests/rules_fuzz.c"],

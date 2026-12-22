@@ -256,7 +256,6 @@ static bool sources_setup_set_any(sources_setup_run *run, uint8_t source_id, boo
 
 static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
     bool applied;
-    if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
     applied = sources_setup_set_any(run, source_id, en_given, en_val);
     if (!applied) {
         if (!run->replied) {
@@ -264,6 +263,7 @@ static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, b
         }
         return;
     }
+    if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
     if (en_given && en_val) {
         clock_wake wake = {.after_s = 1U, .from_s = 0U};
         (void)sources_setup_emit_wake(run->out, &wake);

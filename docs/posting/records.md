@@ -119,7 +119,7 @@ Field layouts (offset, size, field, type, role/range):
   35,1 `reason` `u8` 1..5; 36,1 `checks_done` `u8` 0..16; 37,3 `reserved` `u8[3]`.
 - `editorial.pub_waits_person` (32 B fixed + 512 B text tail = 576 B max):
   0,16 `pub_id` `u8[16]`; 16,8 `call_seq` `u64`; 24,2 `note_bytes` `u16` part 0..512;
-  26,1 `channel` `u8` 1..16; 27,1 `reason` `u8` 1..4; 28,4 `reserved` `u8[4]`.
+  26,1 `channel` `u8` 1..16; 27,1 `reason` `u8` 1..5; 28,4 `reserved` `u8[4]`.
 
 Field values:
 
@@ -129,7 +129,8 @@ Field values:
 - `pub_failed.outcome`: matches `outcall` outcome codes (0 for non-HTTP failure). `retryable` is 1 only when nothing left
   the host. The error tail holds sanitized text, never a credential or header secret.
 - `pub_unknown.reason`: 1 restart, 2 lost, 3 timeout after send, 4 bad answer, 5 worker lease expired.
-- `pub_waits_person.reason`: 1 manual channel, 2 unknown unresolved, 3 login or challenge, 4 auth failed.
+- `pub_waits_person.reason`: 1 manual channel, 2 unknown unresolved, 3 login or challenge, 4 auth failed,
+  5 desk content (the field object cannot be typed, is over 8,192 bytes, or carries images).
 
 `editorial` also carries `editorial.rejected` (24 B fixed: `subject[16]`, `reason` 1..7, `reserved[7]`: 1 `FULL`,
 2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`),

@@ -5,7 +5,8 @@ Pure C parsers and converters for the desk control settings. No allocation, no I
 ## Playbook conversion
 
 `desk_pb_convert_file` parses a playbook, fills `work_playbook_loaded` and its `work_step` records, then calls
-`desk_pb_fill_screen_checks` and `desk_pb_fill_crop_blobs`. The playbook header and step records are unchanged.
+`desk_pb_fill_screen_checks`, `desk_pb_fill_control_checks` and `desk_pb_fill_crop_blobs`. The playbook header and
+step records are unchanged.
 
 `desk_pb_fill_screen_checks` fills `desk_ctl_parsed.screen_checks_hdr` (playbook hash and `record_count`) and
 `screen_checks` with at most 128 `work_screen_check` records in ascending (`step_index`, `kind`) order. Each step
@@ -13,6 +14,13 @@ contributes its screen's present `hash` and `crop` checks, hash before crop. A `
 (`arg_index`); other steps use `screen_index`. The landmark screen gets no records. Read-back entries are separate
 and get no records. A playbook with no local screen check gets `record_count` 0. Crop records carry `tol_pct` and
 `delta`; hash records carry 0 for both.
+
+`desk_pb_fill_control_checks` fills `desk_ctl_parsed.control_checks_hdr` (playbook hash and `record_count`) and
+`control_checks` with at most 64 `work_control_check` records in ascending `step_index` order. Each `move` step
+contributes one record when its control has a crop or the `locate_control` fallback; `click` steps and controls
+with neither get none. The record copies the region, crop fields and fallback. The label is carried with length
+1..64 only with a `locate_control` fallback; otherwise its length and bytes are zero. A playbook with no matching
+`move` step gets `record_count` 0.
 
 `desk_pb_fill_crop_blobs` fills `desk_ctl_parsed.crop_blobs` with each distinct crop blob hash named by a control
 crop reference and a screen `crop` check, in first-seen playbook order (controls, then screens), at most 192

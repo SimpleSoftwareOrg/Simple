@@ -29,7 +29,7 @@ static void desk_driver_entries_check_outlet(ctest_t *test, uint16_t kind, const
 }
 
 static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
-    CHECK_EQ_U64(test, desk_system.input_count, 70);
+    CHECK_EQ_U64(test, desk_system.input_count, 71);
     CHECK_EQ_U64(test, desk_system.outlet_count, 65);
     CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
@@ -59,5 +59,12 @@ static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
     CHECK(test, desk_sys_kit_open(&driver_entries_kit));
 }
 
+static void t_desk_driver_entries_control_checks_input_bound(ctest_t *test) {
+    CHECK(test, desk_driver_entries_input(desk_system.inputs, desk_system.input_count,
+                                         WORK_CONTROL_CHECKS_LOADED) == &work_control_checks_loaded_entry);
+}
+
 CTEST_SUITE("desk_driver_entries",
-            {"desk_driver_entries_are_bound_in_system", t_desk_driver_entries_are_bound_in_system})
+            {"desk_driver_entries_are_bound_in_system", t_desk_driver_entries_are_bound_in_system},
+            {"desk_driver_entries_control_checks_input_bound",
+             t_desk_driver_entries_control_checks_input_bound})

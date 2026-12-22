@@ -185,6 +185,8 @@ typedef struct desk_ctl_parsed {
     uint8_t playbook_mods[WORK_STEPS_MAX];
     work_screen_checks_loaded screen_checks_hdr;
     work_screen_check screen_checks[WORK_SCREEN_CHECKS_MAX];
+    work_control_checks_loaded control_checks_hdr;
+    work_control_check control_checks[WORK_CONTROL_CHECKS_MAX];
     desk_ctl_crop_blobs crop_blobs;
     work_readback_loaded readback_hdr;
     work_step readback_steps[WORK_READBACK_STEPS_MAX];
@@ -224,6 +226,8 @@ bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[324]);
 bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_pb_fill_screen_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],
                                 desk_ctl_parsed *out, desk_ctl_parse_err *err);
+bool desk_pb_fill_control_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                 desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_pb_fill_crop_blobs(const playbook_t *book, core_str_t text,
                              desk_ctl_crop_blobs *out, desk_ctl_parse_err *err);
 bool desk_pb_parse_readback_file(core_str_t text, const uint8_t expected_hash[WORK_HASH_BYTES],

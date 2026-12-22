@@ -113,7 +113,9 @@ typedef struct verify_client_item {
     uint8_t expired;
     uint8_t used;
     uint8_t answered;
-    uint8_t reserved[3];
+    uint8_t label_len;
+    char label[WORK_CONTROL_LABEL_BYTES];
+    uint8_t reserved[2];
 } verify_client_item;
 
 typedef struct verify_client_pending {
@@ -127,6 +129,12 @@ typedef struct verify_client_pending {
     uint8_t question_kind;
     uint8_t active;
     uint8_t screen_step_index;
+    uint16_t point_x;
+    uint16_t point_y;
+    uint8_t control;
+    uint8_t label_len;
+    char label[WORK_CONTROL_LABEL_BYTES];
+    uint8_t reserved[2];
 } verify_client_pending;
 
 typedef struct verify_client_run {
@@ -149,6 +157,16 @@ typedef struct verify_client_checks {
     uint8_t valid;
     uint8_t reserved[1];
 } verify_client_checks;
+
+typedef struct verify_client_controls {
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    work_control_check records[WORK_CONTROL_CHECKS_MAX];
+    unsigned char candidate[WORK_CONTROL_CHECKS_LOADED_BYTES + WORK_CONTROL_CHECKS_TAIL_MAX];
+    uint32_t invalid_count;
+    uint16_t count;
+    uint8_t valid;
+    uint8_t reserved;
+} verify_client_controls;
 
 typedef struct verify_client_frame {
     uint8_t hash[WORK_HASH_BYTES];
@@ -193,20 +211,22 @@ typedef struct verify_client_state {
     verify_client_pending pending;
     verify_client_run run;
     verify_client_checks checks;
+    verify_client_controls controls;
     verify_client_frame frame;
     verify_client_landmark landmark;
 } verify_client_state;
 
 _Static_assert(sizeof(verify_client_arg) == OUTCALL_ARG_BYTES, "verify_client_arg is 56 bytes");
-_Static_assert(sizeof(verify_client_item) == 104, "verify_client_item is 104 bytes");
-_Static_assert(sizeof(verify_client_pending) == 56, "verify_client_pending is 56 bytes");
+_Static_assert(sizeof(verify_client_item) == 168, "verify_client_item is 168 bytes");
+_Static_assert(sizeof(verify_client_pending) == 128, "verify_client_pending is 128 bytes");
 _Static_assert(sizeof(verify_client_run) == 56, "verify_client_run is 56 bytes");
 _Static_assert(sizeof(verify_client_checks) == 12328, "verify_client_checks is 12328 bytes");
+_Static_assert(sizeof(verify_client_controls) == 14416, "verify_client_controls is 14416 bytes");
 _Static_assert(sizeof(verify_client_frame) == 40, "verify_client_frame is 40 bytes");
 _Static_assert(sizeof(verify_client_landmark_playbook) == 40, "verify_client_landmark_playbook is 40 bytes");
 _Static_assert(sizeof(verify_client_landmark_request) == 40, "verify_client_landmark_request is 40 bytes");
 _Static_assert(sizeof(verify_client_landmark) == 368, "verify_client_landmark is 368 bytes");
-_Static_assert(sizeof(verify_client_state) == 13712, "verify_client_state is 13712 bytes");
+_Static_assert(sizeof(verify_client_state) == 28712, "verify_client_state is 28712 bytes");
 _Static_assert(sizeof(verify_client_state) <= EV_MAX_STATE_BYTES, "verify_client_state fits EV_MAX_STATE_BYTES");
 
 const verify_client_state *verify_client_read_state(const ev_view *view);

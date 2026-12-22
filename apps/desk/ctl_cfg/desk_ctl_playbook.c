@@ -236,15 +236,19 @@ static void desk_pb_fill_playbook_hdr(const playbook_t *book, const uint8_t dige
     out->playbook_hdr.gate_step = desk_ctl_u16_from_u32((uint32_t)book->gate.step_seq - 1u);
 }
 
+static bool desk_pb_input_valid(const desk_pb_input *input, const desk_ctl_parsed *out) {
+    if (input == NULL || out == NULL) return false;
+    return input->scratch != NULL && input->expected_hash != NULL;
+}
+
 bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err) {
     uint8_t digest[WORK_HASH_BYTES];
-    if (input == NULL || input->scratch == NULL || input->expected_hash == NULL || out == NULL) {
-        return false;
-    }
+    if (!desk_pb_input_valid(input, out)) return false;
     if (!desk_pb_check_hash_and_parse(input, digest, err)) return false;
     desk_pb_fill_playbook_hdr(input->scratch, digest, out);
     if (!desk_pb_fill_all_steps(input->scratch, out, err)) return false;
     if (!desk_pb_fill_screen_checks(input->scratch, digest, out, err)) return false;
+    if (!desk_pb_fill_control_checks(input->scratch, digest, out, err)) return false;
     if (!desk_pb_fill_crop_blobs(input->scratch, input->text, &out->crop_blobs, err)) return false;
     out->has_playbook = 1u;
     if (out->has_readback_ref == 0u) desk_pb_derive_readback(input->scratch, digest, out);

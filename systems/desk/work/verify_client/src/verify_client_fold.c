@@ -88,7 +88,8 @@ static void verify_client_item_tick(verify_client_item *item, uint32_t limit, co
     if (item->wait_ticks >= limit) item->expired = 1u;
 }
 
-static void verify_client_item_from_asked(verify_client_state *state, const work_verify_asked *event) {
+void verify_client_item_from_asked(verify_client_state *state, const work_verify_asked *event,
+                                   const work_control_check *record) {
     uint16_t slot = verify_client_slot_free(state);
     verify_client_item *item;
     if (slot >= VERIFY_CLIENT_QUEUE) return;
@@ -100,6 +101,10 @@ static void verify_client_item_from_asked(verify_client_state *state, const work
     item->question_code = event->question_code;
     item->question_kind = event->question_code == WORK_QID_READBACK_OUTCOME ? WORK_QKIND_READBACK : WORK_QKIND_STEP;
     item->field_code = WORK_FIELD_NONE;
+    if (record != NULL && record->label_len <= WORK_CONTROL_LABEL_BYTES) {
+        item->label_len = record->label_len;
+        memcpy(item->label, record->label, WORK_CONTROL_LABEL_BYTES);
+    }
     item->wait_fresh = 1u;
     item->used = 1u;
 }
@@ -109,12 +114,16 @@ void verify_client_state_on_verify_asked(verify_client_state *state, const ev_he
     verify_client_local_target target;
     (void)head;
     if (state == NULL || event == NULL || !verify_client_asked_fields_ok(event)) return;
+    if (verify_client_control_record(state, event) != NULL) {
+        if (state->pending.active == 0u) verify_client_control_fold_ask(state, event);
+        return;
+    }
     if (verify_client_local_path(state, event, &target)) {
         if (state->pending.active == 0u) verify_client_local_fold_ask(state, event, &target);
         return;
     }
     if (state->codec == NULL || !verify_client_asked_ok(event)) return;
-    verify_client_item_from_asked(state, event);
+    verify_client_item_from_asked(state, event, NULL);
 }
 
 void verify_client_state_on_preview_asked(verify_client_state *state, const ev_head *head,

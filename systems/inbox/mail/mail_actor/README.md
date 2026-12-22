@@ -45,3 +45,11 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | Telegram text length | 1..8192 bytes | Refused (`BAD_LENGTH`, reason 8) and marked `failed` (`NOT_SENT`) |
 | Telegram recipient blob length | 1..20 bytes | Refused (`BAD_LENGTH`, reason 8) |
 | Reviews id, Page and Instagram message sender id, and comment id blob length | 1..128 bytes | Refused (`BAD_LENGTH`, reason 8) |
+
+## Tests
+
+- `tests/mail_actor_test.c`: happy paths for supported channels, unsupported channels, missing
+  recipient, erased and dismissed threads, long text, outcomes, withdraw, and pinned limits.
+- `tests/mail_actor_refusal_test.c`: each send refusal code, window-closed refusal, and failed or
+  unknown send outcomes, checking no send event is written past a refusal.
+- `tests/mail_actor_fuzz.c`: arbitrary ready, ended, started, and seeded reply events with refold.

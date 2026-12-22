@@ -65,6 +65,10 @@ void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_v
     (void)head;
     if (state == NULL || event == NULL) return;
     if (!verify_client_asked_fields_ok(event)) return;
+    if (verify_client_control_record(state, event) != NULL) {
+        if (state->pending.active == 0u) verify_client_control_on_ask(state, view, event, out);
+        return;
+    }
     if (verify_client_local_path(state, event, &target)) {
         if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, target.position, out);
         return;
@@ -95,8 +99,13 @@ typedef struct verify_client_go_ctx {
 
 static verify_question_target *verify_client_target_of(const verify_client_item *item, verify_question_target *target) {
     memset(target, 0, sizeof *target);
-    if (item->question_kind != WORK_QKIND_PREVIEW) return NULL;
-    target->field_code = item->field_code;
+    if (item->question_kind == WORK_QKIND_PREVIEW) {
+        target->field_code = item->field_code;
+        return target;
+    }
+    if (item->question_code != WORK_QID_LOCATE_CONTROL) return NULL;
+    if (item->label_len > WORK_CONTROL_LABEL_BYTES) return NULL;
+    target->label = (core_str_t){item->label, item->label_len};
     return target;
 }
 

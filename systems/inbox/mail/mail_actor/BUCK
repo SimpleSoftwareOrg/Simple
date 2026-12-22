@@ -39,6 +39,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "mail_actor_refusal_test",
+    srcs = ["tests/mail_actor_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "mail_actor_fuzz",
     srcs = ["tests/mail_actor_fuzz.c"],

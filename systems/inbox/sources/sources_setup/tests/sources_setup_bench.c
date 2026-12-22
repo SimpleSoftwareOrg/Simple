@@ -227,3 +227,180 @@ void sources_setup_bench_hex(const uint8_t *bytes, size_t count, char *out) {
     }
     out[count * 2U] = '\0';
 }
+
+typedef struct sources_setup_audit_saved_state {
+    telegram_in_poll telegram;
+    reviews_in_poll reviews;
+    hooks_in_book hooks;
+    submit_ask_book submit;
+    sources_setup_config_book config;
+    sources_setup_roles_book roles;
+} sources_setup_audit_saved_state;
+
+static sources_setup_audit_saved_state sources_setup_audit_saved;
+static _Alignas(8) unsigned char sources_setup_audit_raw_buf[1024];
+
+bool sources_setup_audit_open(sources_setup_bench *bench) {
+    if (!sources_setup_bench_open(bench)) return false;
+    if (!sources_setup_bench_seed_owner(bench, "owner-src@example.invalid")) return false;
+    if (!sources_setup_bench_add_person(bench, 1, "Owner One", "owner-src@example.invalid")) return false;
+    if (!sources_setup_bench_add_person(bench, 2, "Staff Two", "staff-src@example.invalid")) return false;
+    if (!sources_setup_bench_add_person(bench, 3, "Gone Three", "gone-src@example.invalid")) return false;
+    return sources_setup_bench_remove_person(bench, 3);
+}
+
+bool sources_setup_audit_call(sources_setup_bench *bench, uint16_t tool, const char *args) {
+    sources_setup_call_spec spec = {.caller = CALL_CALLER_PERSON, .person = 1U, .tool = tool, .args_json = args};
+    return sources_setup_bench_call(bench, &spec);
+}
+
+bool sources_setup_audit_call_as(sources_setup_bench *bench, const sources_setup_audit_actor *actor,
+                                 uint16_t tool, const char *args) {
+    sources_setup_call_spec spec = {.caller = actor->caller, .person = actor->person, .tool = tool,
+                                    .args_json = args};
+    return sources_setup_bench_call(bench, &spec);
+}
+
+bool sources_setup_audit_raw_call(sources_setup_bench *bench, const call_request *request,
+                                  const char *tail, uint32_t tail_bytes) {
+    evtest_event event = {.kind = SOURCES_CALL_ASKED, .time_us = bench->time_us, .stored = false};
+    if (tail_bytes > sizeof sources_setup_audit_raw_buf - sizeof *request) return false;
+    memcpy(sources_setup_audit_raw_buf, request, sizeof *request);
+    if (tail_bytes > 0U) {
+        if (tail == NULL) return false;
+        memcpy(sources_setup_audit_raw_buf + sizeof *request, tail, tail_bytes);
+    }
+    event.payload = sources_setup_audit_raw_buf;
+    event.len = CALL_REQUEST_BYTES + tail_bytes;
+    return evtest_kit_step(&bench->kit, &event) == EVTEST_OK;
+}
+
+bool sources_setup_audit_roles_copy(const sources_setup_bench *bench, sources_setup_roles_book *copy) {
+    uint32_t bytes = 0;
+    const void *roles = evtest_state(&bench->kit.bench, "sources.setup_roles", &bytes);
+    if (roles == NULL || bytes != sizeof *copy) return false;
+    memcpy(copy, roles, sizeof *copy);
+    return true;
+}
+
+bool sources_setup_audit_save(const sources_setup_bench *bench) {
+    if (!sources_setup_audit_roles_copy(bench, &sources_setup_audit_saved.roles)) return false;
+    sources_setup_audit_saved.telegram = *sources_setup_bench_telegram();
+    sources_setup_audit_saved.reviews = *sources_setup_bench_reviews();
+    sources_setup_audit_saved.hooks = *sources_setup_bench_hooks();
+    sources_setup_audit_saved.submit = *sources_setup_bench_submit();
+    sources_setup_audit_saved.config = *sources_setup_bench_config();
+    return true;
+}
+
+bool sources_setup_audit_unchanged(const sources_setup_bench *bench) {
+    if (memcmp(&sources_setup_audit_saved.telegram, sources_setup_bench_telegram(),
+               sizeof sources_setup_audit_saved.telegram) != 0) return false;
+    if (memcmp(&sources_setup_audit_saved.reviews, sources_setup_bench_reviews(),
+               sizeof sources_setup_audit_saved.reviews) != 0) return false;
+    if (memcmp(&sources_setup_audit_saved.hooks, sources_setup_bench_hooks(),
+               sizeof sources_setup_audit_saved.hooks) != 0) return false;
+    if (memcmp(&sources_setup_audit_saved.submit, sources_setup_bench_submit(),
+               sizeof sources_setup_audit_saved.submit) != 0) return false;
+    if (memcmp(&sources_setup_audit_saved.config, sources_setup_bench_config(),
+               sizeof sources_setup_audit_saved.config) != 0) return false;
+    {
+        uint32_t bytes = 0;
+        const void *roles = evtest_state(&bench->kit.bench, "sources.setup_roles", &bytes);
+        if (roles == NULL || bytes != sizeof sources_setup_audit_saved.roles) return false;
+        return memcmp(&sources_setup_audit_saved.roles, roles, bytes) == 0;
+    }
+}
+
+uint32_t sources_setup_audit_kind_count(const sources_setup_bench *bench, uint16_t kind) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench->kit.bench, index, &head, &payload)) continue;
+        if (head.kind == kind) found += 1U;
+    }
+    return found;
+}
+
+bool sources_setup_audit_only_reply_viewed(const sources_setup_bench *bench) {
+    uint32_t total = evtest_output_count(&bench->kit.bench);
+    return total == 2U && sources_setup_audit_kind_count(bench, SOURCES_CALL_REPLY) == 1U &&
+           sources_setup_audit_kind_count(bench, SOURCES_SETUP_VIEWED) == 1U;
+}
+
+static bool sources_setup_audit_decode_reply(const unsigned char *payload, uint32_t len,
+                                             call_reply *fixed, core_buf_t *render) {
+    call_reply record;
+    if (len < sizeof record) return false;
+    memcpy(&record, payload, sizeof record);
+    if (len != sizeof record + record.bytes) return false;
+    if (rows_render(payload + sizeof record, record.bytes, render) != ROWS_RENDERED) return false;
+    *fixed = record;
+    return true;
+}
+
+bool sources_setup_audit_last_reply(const sources_setup_bench *bench, call_reply *fixed,
+                                    char *text, size_t cap) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    uint32_t found = 0;
+    call_reply record;
+    core_buf_t render;
+    if (!core_buf_init(&render, text, cap)) return false;
+    for (uint32_t index = 0; index < count; index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench->kit.bench, index, &head, &payload)) continue;
+        if (head.kind != SOURCES_CALL_REPLY) continue;
+        if (!sources_setup_audit_decode_reply(payload, head.len, &record, &render)) return false;
+        found += 1U;
+        if (fixed != NULL) *fixed = record;
+    }
+    return found == 1U;
+}
+
+bool sources_setup_audit_last_viewed(const sources_setup_bench *bench, sources_setup_viewed *viewed) {
+    uint32_t count = evtest_output_count(&bench->kit.bench);
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench->kit.bench, index, &head, &payload)) continue;
+        if (head.kind != SOURCES_SETUP_VIEWED) continue;
+        if (head.len != sizeof *viewed) return false;
+        memcpy(viewed, payload, sizeof *viewed);
+        found += 1U;
+    }
+    return found == 1U;
+}
+
+static bool sources_setup_audit_reply_matches(const sources_setup_bench *bench,
+                                               const sources_setup_audit_case *spec) {
+    call_reply fixed;
+    static char reply_text[1024];
+    if (!sources_setup_audit_last_reply(bench, &fixed, reply_text, sizeof reply_text)) return false;
+    if (fixed.is_error != 1U) return false;
+    return strcmp(reply_text, spec->reply) == 0;
+}
+
+static bool sources_setup_audit_viewed_matches(const sources_setup_bench *bench,
+                                               const sources_setup_audit_case *spec) {
+    sources_setup_viewed viewed;
+    if (!sources_setup_audit_last_viewed(bench, &viewed)) return false;
+    if (viewed.outcome != spec->outcome) return false;
+    if ((uint64_t)viewed.action != (uint64_t)spec->tool - 1U) return false;
+    if (viewed.caller != 1U) return false;
+    return viewed.person == 1U;
+}
+
+bool sources_setup_audit_refuse(void *test, sources_setup_bench *bench,
+                                const sources_setup_audit_case *spec) {
+    (void)test;
+    if (!sources_setup_audit_save(bench)) return false;
+    if (!sources_setup_audit_call(bench, spec->tool, spec->args)) return false;
+    if (!sources_setup_audit_reply_matches(bench, spec)) return false;
+    if (!sources_setup_audit_viewed_matches(bench, spec)) return false;
+    if (!sources_setup_audit_only_reply_viewed(bench)) return false;
+    return sources_setup_audit_unchanged(bench);
+}
