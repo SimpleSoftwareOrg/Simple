@@ -45,10 +45,11 @@ static void gone(void) {
 }
 
 static void t_only_the_mode_of_the_login_file_counts(ctest_t *test) {
+    static const uint32_t narrow[] = {0600, 0400, 0700};
+    static const uint32_t wide[] = {0640, 0604, 0644, 0620, 0602, 0610, 0601};
     CHECK(test, made());
-    CHECK(test, taken(0600) && taken(0400) && taken(0700));
-    CHECK(test, refused(0640) && refused(0604) && refused(0644));
-    CHECK(test, refused(0620) && refused(0602) && refused(0610));
+    for (uint32_t index = 0; index < sizeof narrow / sizeof narrow[0]; index++) CHECK(test, taken(narrow[index]));
+    for (uint32_t index = 0; index < sizeof wide / sizeof wide[0]; index++) CHECK(test, refused(wide[index]));
     gone();
 }
 
