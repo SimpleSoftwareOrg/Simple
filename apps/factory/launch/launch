@@ -85,7 +85,7 @@ check_machine() {
   local tool free
   [ -x "$factory" ] || problems+=("no factory binary at $factory: build it (README.md)")
   [ "$window" = 0 ] || [ -x "$jui" ] || problems+=("no JUI binary at $jui: build it (README.md)")
-  for tool in git gh rm install du docker curl jq flock; do
+  for tool in git gh rm install du docker curl jq flock timeout; do
     command -v "$tool" > /dev/null || problems+=("$tool is not on PATH: install it")
   done
   if ! docker info > /dev/null 2>&1; then
