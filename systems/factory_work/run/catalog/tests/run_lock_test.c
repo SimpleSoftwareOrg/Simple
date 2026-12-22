@@ -26,9 +26,6 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
     CHECK_EQ_U64(test, factory_run_catalog.entry_count, 68u);
-    CHECK(test, factory_run_catalog.entries[RUN_START_ASKED - base] == &run_start_asked_entry);
-    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_SET - base] == &run_limits_set_entry);
-    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_REACHED - base] == &run_limits_reached_entry);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -186,6 +183,13 @@ static void t_the_order_entries_follow(ctest_t *test) {
     CHECK(test, factory_run_catalog.entries[RUN_ISSUES_FAILED - base] == &run_issues_failed_entry);
 }
 
+static void t_the_limit_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK(test, factory_run_catalog.entries[RUN_START_ASKED - base] == &run_start_asked_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_SET - base] == &run_limits_set_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_LIMITS_REACHED - base] == &run_limits_reached_entry);
+}
+
 static void t_the_tool_entries_follow(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
     CHECK(test, factory_run_catalog.entries[RUN_CALL_ASKED - base] == &call_asked_entry);
@@ -293,6 +297,7 @@ CTEST_SUITE("factory_run_lock",
             {"the_brief_entries_follow", t_the_brief_entries_follow},
             {"brief_values_hold", t_brief_values_hold},
             {"the_order_entries_follow", t_the_order_entries_follow},
+            {"the_limit_entries_follow", t_the_limit_entries_follow},
             {"the_tool_entries_follow", t_the_tool_entries_follow},
             {"the_result_entries_follow", t_the_result_entries_follow},
             {"the_inner_entries_follow", t_the_inner_entries_follow},
