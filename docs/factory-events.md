@@ -69,7 +69,7 @@ Hard layout limits enforced by the runtime today:
      - `scm.push_wanted` delivered `again` → `scm.pushed` (`outcome = 2`, `unknown`, `exchanged = 1`); push is never re-run.
      - `outcall.request` delivered `again` → `outcall.answered` (`HTTPS_AGAIN = 9`, `exchanged = 1`; `lib/drv/https/https.h:27-38`, `lib/drv/https/README.md:41`).
    - **Module-owned unknown entries at `rt.started` / deadline (required even when no `again` arrives):**
-     - `run.lost` (owned by `factory.run`): emitted on `rt.started` for every run of the old `starts` value (agent, check, or review run, including a run that already had `proc.started` or `proc.kill_wanted` in flight), and on `clock.tick` deadline expiry. Never re-starts or re-kills on its own; late driver events for that run change nothing.
+     - `run.lost` (owned by `factory.run`): emitted on `rt.started` for every run whose `proc.start_wanted` has no `proc.started` and no end yet, and when a run's tick deadline passes after its one `proc.kill_wanted` with no answer (#290). A run that had `proc.started` keeps counting: the driver answers it with `proc.unknown` after a restart (#291) or its deadline ends it. Never re-starts or re-kills on its own; late driver events for that run change nothing.
      - `git.commit_lost` (owned by `factory.git`): emitted on `rt.started` for every unfinished `scm.commit_wanted` of the old `starts` value, and on `clock.tick` deadline expiry. Never re-commits on its own; late `scm.committed` events change nothing.
      - `git.push_lost` (owned by `factory.git`): emitted on `rt.started` for every unfinished `scm.push_wanted` of the old `starts` value, and on `clock.tick` deadline expiry. Never re-pushes on its own; late `scm.pushed` events change nothing.
      - `outcall.queue` already emits `outcall.done` with `OUTCALL_OUTCOME_UNKNOWN = 9` at `rt.started` (`lib/mod/outcall/README.md:42, 128`) and `OUTCALL_OUTCOME_LOST = 10` at deadline (`lib/mod/outcall/README.md:41`).
@@ -597,7 +597,7 @@ Every entry uses little-endian fixed-width scalars, no pointers, explicit zeroed
 
 #### `run.lost`
 
-- **Owning system:** `factory.run` (emitted on `rt.started` for every run of the old `starts` value, or on `clock.tick` deadline expiry).
+- **Owning system:** `factory.run` (emitted on `rt.started` for every run with a start request and no `proc.started` or end, `reason = 1`; or on `clock.tick` when the deadline after the run's kill request passes with no answer, `reason = 2`; #290).
 - **Tail:** none. **Size arithmetic:** `8 + 8 + 8 + 8 + 2 + 1 + 5 = 40` fixed bytes. Total: `32 + 40 = 72`.
 
 | Offset | Field | Type | Width | Role | Range / notes |

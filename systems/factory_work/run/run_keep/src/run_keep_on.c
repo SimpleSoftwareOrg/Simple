@@ -1,0 +1,92 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/factory_work/run/run_keep/src/run_keep_internal.h"
+
+static int64_t deadline_of(const ev_head *head, uint32_t wall_limit_ms) {
+    int64_t span = (int64_t)wall_limit_ms * RUN_KEEP_US_PER_MS;
+    if (!ev_time_known(head)) return INT64_MIN;
+    if (head->time_us > INT64_MAX - span) return INT64_MAX;
+    return head->time_us + span;
+}
+
+static proc_start_wanted start_of(const run_table *table, const ev_head *head, const run_wanted *event) {
+    proc_start_wanted start = {
+        .starts = table->starts, .run_id = event->run_id, .corr_id = event->task_id,
+        .deadline_us = deadline_of(head, event->wall_limit_ms), .wall_limit_ms = event->wall_limit_ms,
+        .cpu_limit_ms = event->cpu_limit_ms, .mem_limit_bytes = event->mem_limit_bytes,
+        .output_limit_bytes = event->output_limit_bytes, .output_limit_chunks = event->output_limit_chunks,
+        .arg_count = event->arg_count, .program_bytes = event->program_bytes, .cwd_bytes = event->cwd_bytes,
+        .cred_ref_bytes = event->cred_ref_bytes, .args_bytes = event->args_bytes, .stream_mask = event->stream_mask};
+    return start;
+}
+
+static uint8_t refusal_of(const run_table *table, uint64_t run_id) {
+    if (run_keep_find(table, run_id) != NULL) return RUN_REFUSED_DUPLICATE;
+    if (run_keep_active(table) >= RUN_KEEP_ACTIVE_MAX) return RUN_REFUSED_AT_CAPACITY;
+    return 0;
+}
+
+static void post_step(const ev_view *view, ev_out *out) {
+    const run_table *before = run_keep_read_table(view);
+    const run_after *after = run_keep_after_of(out);
+    if (before == NULL || after == NULL) return;
+    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), before->wake_s);
+}
+
+void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out) {
+    run_after *after = run_keep_begin(view, head, out);
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    uint8_t reason;
+    if (after == NULL) return;
+    reason = refusal_of(&after->table, event->run_id);
+    if (reason == 0u) {
+        proc_start_wanted start = start_of(&after->table, head, event);
+        (void)run_keep_send_start(out, &start, tail, tail_bytes);
+    } else {
+        run_refused refused = {.run_id = event->run_id, .task_id = event->task_id, .reason = reason};
+        (void)run_keep_send_refused(out, &refused);
+    }
+    post_step(view, out);
+}
+
+static void expire(ev_out *out, const run_slot *slot, uint64_t starts) {
+    proc_kill_wanted kill = {.starts = starts, .run_id = slot->run_id, .grace_ms = RUN_KEEP_GRACE_MS,
+                             .reason = PROC_KILL_TIMEOUT_POLICY};
+    run_lost lost = {.task_id = slot->task_id, .run_id = slot->run_id, .request_seq = slot->kill_seq,
+                     .starts = slot->starts, .request_kind = RUN_PROC_KILL_WANTED, .reason = RUN_LOST_DEADLINE};
+    if (slot->killing == 0u) {
+        (void)run_keep_send_kill(out, &kill);
+        return;
+    }
+    (void)run_keep_send_lost(out, &lost);
+}
+
+void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    run_after *after = run_keep_begin(view, head, out);
+    if (after == NULL) return;
+    run_keep_table_on_tick(&after->table, head, event);
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &after->table.slots[index];
+        if (run_keep_live(slot->state) && slot->left_s == 0u) expire(out, slot, after->table.starts);
+    }
+    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
+}
+
+static void lose_unstarted(ev_out *out, const run_slot *slot) {
+    run_lost lost = {.task_id = slot->task_id, .run_id = slot->run_id, .request_seq = slot->request_seq,
+                     .starts = slot->starts, .request_kind = RUN_PROC_START_WANTED, .reason = RUN_LOST_RESTARTED};
+    (void)run_keep_send_lost(out, &lost);
+}
+
+void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
+    run_after *after = run_keep_begin(view, head, out);
+    if (after == NULL) return;
+    run_keep_table_on_boot(&after->table, head, event);
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        if (after->table.slots[index].state == RUN_STATE_REQUESTED) lose_unstarted(out, &after->table.slots[index]);
+    }
+    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
+}

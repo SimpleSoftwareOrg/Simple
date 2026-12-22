@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "run_keep",
+    srcs = [
+        "src/run_keep_fold.c",
+        "src/run_keep_glue.c",
+        "src/run_keep_on.c",
+        "src/run_keep_rules.c",
+        "src/run_keep_send.c",
+    ],
+    headers = [
+        "run_keep.h",
+        "src/run_keep_internal.h",
+    ],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/run_bench.c"],
+    headers = ["tests/run_bench.h"],
+    exported_deps = [
+        ":run_keep",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+)
+
+c_test(name = "run_keep_test", srcs = ["tests/run_keep_test.c"], deps = [":bench"])
