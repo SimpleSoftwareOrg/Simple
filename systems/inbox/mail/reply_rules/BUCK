@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "reply_rules",
@@ -40,5 +40,23 @@ c_test(
 c_test(
     name = "reply_rules_fold_fields_test",
     srcs = ["tests/reply_rules_fold_fields_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_refusal_test",
+    srcs = ["tests/reply_rules_refusal_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_refusal_output_test",
+    srcs = ["tests/reply_rules_refusal_output_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_fuzz(
+    name = "reply_rules_fuzz",
+    srcs = ["tests/reply_rules_fuzz.c"],
     deps = [":reply_rules"],
 )
