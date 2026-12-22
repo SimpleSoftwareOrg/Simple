@@ -1,6 +1,6 @@
 # desk.work catalog
 
-Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 84 entries.
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 85 entries.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 Run and verify record layouts live in the header-only helper `systems/desk/work/catalog_records` (`catalog_records.h`).
 
@@ -78,6 +78,7 @@ Run and verify record layouts live in the header-only helper `systems/desk/work/
 | 81 | 8273 | `framecheck.wanted` (library) | 88 B | none | external |
 | 82 | 8274 | `framecheck.done` (library) | 48 B | none | external |
 | 83 | 8275 | `work.screen_checks_loaded` | 40 B | records (`work_screen_check` 48 B, max 128 = 6144 B) | external |
+| 84 | 8276 | `work.control_checks_loaded` | 40 B | records (`work_control_check` 112 B, max 64 = 7168 B) | external |
 
 ## Screen checks
 
@@ -102,6 +103,36 @@ Records are in strictly ascending (`step_index`, `kind`) order, so a step has at
 a hash record has `tol_pct` and `delta` 0. Every rectangle is non-empty and lies inside 1280x800.
 `work_screen_checks_valid` checks the full value rules; `evcat_layout` checks the structural layout and
 `evcat_values` checks the per-field ranges. For now, read-back steps and the landmark screen have no records yet.
+
+## Control checks
+
+`work.control_checks_loaded` (84, `work_control_checks_loaded` in `work_control.h`) carries the
+playbook-keyed control lookup data for `move` steps. Fixed part 40 B: `playbook_hash` 32 bytes at 0,
+`record_count` u16 at 32, `reserved` 6 bytes at 34. Tail: `record_count` records (1..64) of
+`work_control_check`, 112 bytes each.
+
+| Offset | Field | Type | Meaning |
+|---|---|---|---|
+| 0 | `step_index` | u16 | playbook step index |
+| 2 | `has_crop` | u8 | 1 crop lookup present, 0 absent |
+| 3 | `tol_pct` | u8 | crop tolerance 0..100; 0 without a crop |
+| 4 | `delta` | u8 | crop channel delta; 0 without a crop |
+| 5 | `fallback_qid` | u8 | 0 none, `WORK_QID_LOCATE_CONTROL` (4) |
+| 6 | `label_len` | u8 | label byte count, 1..64 with fallback else 0 |
+| 7 | `reserved` | u8 | zero |
+| 8 | `left` | u16 | rectangle left |
+| 10 | `top` | u16 | rectangle top |
+| 12 | `width` | u16 | rectangle width, 1..1280 |
+| 14 | `height` | u16 | rectangle height, 1..800 |
+| 16 | `crop_hash` | u8[32] | reference crop blob SHA-256; zero without a crop |
+| 48 | `label` | u8[64] | printable ASCII lookup cue; zero after `label_len` |
+
+Records are in strictly ascending `step_index` order. Every record has a crop or a `locate_control`
+fallback; a record with neither is refused. Without a crop `tol_pct`, `delta` and `crop_hash` are zero.
+Every rectangle is non-empty and lies inside 1280x800. With a `locate_control` fallback `label_len` is
+1..64 and every byte up to `label_len` is printable ASCII 0x20..0x7E; otherwise `label_len` is 0 and
+all label bytes are zero. `work_control_checks_valid` checks the full value rules; `evcat_layout`
+checks the structural layout and `evcat_values` checks the per-field ranges.
 
 ## Enumerations
 
@@ -203,11 +234,11 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 84 entries, including `work.guest_landmark_wanted` (77),
+`work_values_fuzz` validates all 85 entries, including `work.guest_landmark_wanted` (77),
 `work.guest_landmark_checked` (78), `outcall.request_headers` (75), `outcall.answered_headers` (76),
 `outcall.request_blobs` (79), `outcall.answered_blobs` (80), `framecheck.wanted` (81), `framecheck.done` (82),
-`work.screen_checks_loaded` (83), `work.playbook_mods_set` (72), `work.site_enabled_set` (73),
-`work.site_rested` (74), `work_club_image_ref` records, and reserved bytes.
+`work.screen_checks_loaded` (83), `work.control_checks_loaded` (84), `work.playbook_mods_set` (72),
+`work.site_enabled_set` (73), `work.site_rested` (74), `work_club_image_ref` records, and reserved bytes.
 
 ## Lock file
 

@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 84, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 82, REC_RANGE_ROWS = 14 };
+enum { OWN_ENTRIES = 85, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 83, REC_RANGE_ROWS = 22 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -98,6 +98,7 @@ static const shape shapes[OWN_ENTRIES] = {
     {88, 0, 0, {83, 5}, {0, 0}, {0, 0}, {0, 0}},
     {48, 0, 0, {9, 3}, {0, 0}, {0, 0}, {0, 0}},
     {40, 6144, 48, {34, 6}, {32, 2}, {0, 0}, {5, 3}},
+    {40, 7168, 112, {34, 6}, {32, 2}, {0, 0}, {7, 1}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -130,6 +131,7 @@ static const range_row ranges[RANGE_ROWS] = {
     {74, 48, 4, 1, 4294967295},
     {81, 80, 1, 1, 2}, {81, 81, 1, 0, 100}, {82, 8, 1, 1, 7},
     {83, 32, 2, 1, 128},
+    {84, 32, 2, 1, 64},
 };
 
 static const range_row rec_ranges[REC_RANGE_ROWS] = {
@@ -139,6 +141,8 @@ static const range_row rec_ranges[REC_RANGE_ROWS] = {
     {83, 2, 1, 1, 2}, {83, 3, 1, 0, 100},
     {83, 8, 2, 0, 1279}, {83, 10, 2, 0, 799},
     {83, 12, 2, 1, 1280}, {83, 14, 2, 1, 800},
+    {84, 2, 1, 0, 1}, {84, 3, 1, 0, 100}, {84, 5, 1, 0, 4}, {84, 6, 1, 0, 64},
+    {84, 8, 2, 0, 1279}, {84, 10, 2, 0, 799}, {84, 12, 2, 1, 1280}, {84, 14, 2, 1, 800},
 };
 
 static const range_row extra_ranges[] = {
@@ -398,6 +402,8 @@ static bool work_screen_fuzz_model(uint32_t length) {
     return true;
 }
 
+bool work_control_fuzz_model(const unsigned char *buffer, uint32_t length);
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
@@ -420,5 +426,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         require((uint32_t)evcat_values(work_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
     }
     if (entry == 83u) require(work_screen_checks_valid(buffer, length) == work_screen_fuzz_model(length));
+    if (entry == 84u) require(work_control_checks_valid(buffer, length) == work_control_fuzz_model(buffer, length));
     return 0;
 }

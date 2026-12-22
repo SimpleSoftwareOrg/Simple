@@ -9,6 +9,7 @@
 #include "systems/desk/work/catalog_records/catalog_records.h"
 #include "systems/desk/work/catalog/work_club.h"
 #include "systems/desk/work/catalog/work_content.h"
+#include "systems/desk/work/catalog/work_control.h"
 #include "systems/desk/work/catalog/work_keys.h"
 #include "systems/desk/work/catalog/work_screen.h"
 
@@ -34,7 +35,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 84,
+    WORK_ENTRIES = 85,
     WORK_WARN_REST_DEFAULT_S = 86400, WORK_WARN_REST_MIN_S = 3600, WORK_WARN_REST_MAX_S = 2592000,
     WORK_WARN_REST_WINDOW_S = 604800, WORK_REST_CAP_MINUTES = 43200,
     WORK_OTHER_REST_DEFAULT_S = 0, WORK_OTHER_REST_MAX_S = 2592000, WORK_RUN_GAP_DEFAULT_S = 1800, WORK_RUN_GAP_MAX_S = 86400,
