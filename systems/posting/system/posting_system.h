@@ -1,9 +1,11 @@
 #ifndef SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
 #define SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/fmt/keybook/keybook.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 
@@ -32,5 +34,6 @@ extern const declare_table posting_assist_tools_table;
 uint32_t posting_key_owner(const void *context, core_str_t email);
 uint32_t posting_key_change(const void *context, uint32_t number);
 core_str_t posting_key_page(const void *context);
+const keybook_rule *posting_key_rules(size_t *count);
 
 #endif

@@ -39,7 +39,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 
 | Request | Emits |
 |---|---|
-| `editorial.schedule_checked` | `editorial.post_scheduled` (and `clock.wake` when active) or `editorial.rejected` (via `schedule_request`) |
+| `editorial.schedule_checked` | `editorial.post_scheduled` (and `clock.wake` after 1 second) or `editorial.rejected` (via `schedule_request`) |
 | `clock.tick` | up to 16 `editorial.pub_due`, up to 16 `editorial.post_missed`, and `clock.wake` (via `schedule_on_tick`) |
 
 Handler scratch holds `schedule_tick_result` via `ev_scratch`.
@@ -64,6 +64,15 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - At most one wake is kept at a time. It holds the earliest UTC due time and sets `replaces = 1` when an active wake
   changes (such as an earlier due time arriving or the earliest post closing).
 - Before any tick arrives (`has_tick == 0`), `wake.due_utc` carries the exact UTC second and `wake.after_s` is 0.
+- Only a tick knows the time. Every accepted request asks for a tick after 1 second, because the last tick can be as old
+  as the quiet time before the request; that tick then asks for the exact wait. `wake.after_s` in a request's result and in
+  the state outside a tick counts from the last tick, and nothing is asked for by it.
+- A tick asks for the earliest due second, but for 3,600 seconds at most (`CLOCKWAKE_DATA_MAX_S`), so a waiting post costs
+  one tick an hour and a clock that is set is seen within the hour. No tick is asked for when no post waits.
+- Every `clock.tick` clears the pending wake `wake_s`, also one without a time. A request after a tick is never held back by
+  a wake that is already spent.
+- With a known time a post becomes `editorial.pub_due` within 2 seconds of its due second, never before it, however long
+  the module was quiet and after a restart (`schedule_ontime_test`).
 - After a restart (re-folding the log from empty state), any `pub_id` already present as `editorial.pub_due` in the
   log never fires again, even if `editorial.pub_due` is folded before `editorial.post_scheduled`.
 

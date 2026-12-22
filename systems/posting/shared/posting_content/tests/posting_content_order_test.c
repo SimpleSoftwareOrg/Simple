@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_event_times/tests/posting_order_kit.h"
@@ -57,5 +58,20 @@ static void t_pc_order_the_highest_number_decides_date_and_status(ctest_t *test)
     }
 }
 
+static void t_pc_order_a_tick_sets_now_back(ctest_t *test) {
+    ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .seq = 1, .time_us = (int64_t)ORDER_KIT_NOW_S * 1000000};
+    clock_tick tick = {.at_s = ORDER_KIT_NOW_S};
+    memset(&pc_order_state, 0, sizeof pc_order_state);
+    posting_event_times_see(&pc_order_state.times, head.time_us + INT64_C(300) * 86400 * 1000000);
+    head.kind = EDITORIAL_CLOCK_TICK;
+    head.len = sizeof tick;
+    for (uint16_t index = 0; index < posting_content_module.selectors[0].fold_count; index++) {
+        const ev_fold *fold = &posting_content_module.selectors[0].folds[index];
+        if (fold->kind == head.kind) fold->fold(&pc_order_state, &head, (const unsigned char *)&tick);
+    }
+    CHECK_EQ_I64(test, posting_event_times_now(&pc_order_state.times), ORDER_KIT_NOW_S);
+}
+
 CTEST_SUITE("posting_content_order",
-            {"the_highest_number_decides_date_and_status", t_pc_order_the_highest_number_decides_date_and_status})
+            {"the_highest_number_decides_date_and_status", t_pc_order_the_highest_number_decides_date_and_status},
+            {"a_tick_sets_now_back", t_pc_order_a_tick_sets_now_back})

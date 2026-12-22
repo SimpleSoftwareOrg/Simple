@@ -75,7 +75,7 @@ void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const
 
 void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_tick *event) {
     (void)event;
-    if (state != NULL && head != NULL) posting_event_times_see(&state->times, head->time_us);
+    if (state != NULL && head != NULL) posting_event_times_tick(&state->times, head->time_us);
 }
 
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event) {

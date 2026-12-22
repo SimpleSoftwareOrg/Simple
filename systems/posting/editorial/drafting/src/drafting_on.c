@@ -42,6 +42,7 @@ static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event
     if (!posting_event_times_is_news(&ctx->state->times, &fact)) return false;
     ctx->fact_seq = fact.source_seq;
     ctx->late = posting_event_times_is_late(&ctx->state->times, fact.time_us);
+    if (ctx->late) ctx->need_wake = true;
     if (ctx->state->has_now != 0 && ctx->state->last_now_utc > ctx->now_utc) ctx->now_utc = ctx->state->last_now_utc;
     load_merged(ctx->state, fact.event_id, &ctx->room->merged);
     return true;
@@ -49,6 +50,10 @@ static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event
 static void emit_wake_step(const drafting_emit_ctx *ctx) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
     if (ctx->need_wake) (void)clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
+}
+static void emit_wake_config(drafting_emit_ctx *ctx) {
+    if (ctx->state->event_count > 0u) ctx->need_wake = true;
+    emit_wake_step(ctx);
 }
 
 static bool fill_draft_req(drafting_emit_ctx *ctx, const drafting_event *event,
@@ -165,8 +170,10 @@ static bool post_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *p
 }
 
 static void create_or_wait(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
-    if (ctx->late) ctx->need_wake = true;
-    else try_create_draft(ctx, event, route);
+    uint16_t days = drafting_window_days(ctx->state);
+    bool inside = drafting_in_window(ctx->now_utc, event->core.start_utc, days);
+    if (inside && !ctx->late) try_create_draft(ctx, event, route);
+    else if (inside || drafting_waiting_window(ctx->now_utc, event->core.start_utc, days)) ctx->need_wake = true;
 }
 
 static void sync_event_route(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route, bool may_create) {
@@ -181,10 +188,9 @@ static void sync_event_route(drafting_emit_ctx *ctx, const drafting_event *event
 }
 
 static void sync_event_routes(drafting_emit_ctx *ctx, const drafting_event *event, bool allow_create) {
-    bool inside = drafting_in_window(ctx->now_utc, event->core.start_utc, drafting_window_days(ctx->state));
     if (event->has_core == 0 || event->core.status != DRAFTING_STATUS_PUBLISHED) return;
     for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
-        sync_event_route(ctx, event, &ctx->state->routes[index], allow_create && inside);
+        sync_event_route(ctx, event, &ctx->state->routes[index], allow_create);
     }
 }
 
@@ -222,7 +228,10 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CORE})) return;
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
-        if (drafting_ended_and_unknown(&ctx, event)) return;
+        if (drafting_ended_and_unknown(&ctx, event)) {
+            emit_wake_step(&ctx);
+            return;
+        }
         sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
     } else if (event->status == DRAFTING_STATUS_CANCELLED) {
         withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
@@ -306,7 +315,7 @@ void drafting_on_route(const ev_view *view, const ev_head *head, const editorial
                              .flags = event->flags, .used = 1u};
     memcpy(route.lang, event->lang, EDITORIAL_LANG_BYTES);
     if (event->enabled == 0) stale_unmatched_drafts(&ctx, &route, NULL);
-    else { draft_events_for_route(&ctx, &route, drafting_window_days(ctx.state)); emit_wake_step(&ctx); }
+    else { draft_events_for_route(&ctx, &route, drafting_window_days(ctx.state)); emit_wake_config(&ctx); }
 }
 void drafting_on_channel(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
     drafting_emit_ctx ctx; drafting_channel channel;
@@ -314,14 +323,18 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
     if (ctx.state == NULL || ctx.room == NULL || !drafting_valid_channel_event(event, read_tail(view))) return;
     channel = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled, .used = 1u};
     if (event->enabled == 0) stale_unmatched_drafts(&ctx, NULL, &channel);
-    else { draft_ready_events(&ctx, drafting_window_days(ctx.state), &channel); emit_wake_step(&ctx); }
+    else { draft_ready_events(&ctx, drafting_window_days(ctx.state), &channel); emit_wake_config(&ctx); }
 }
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state == NULL || ctx.room == NULL) return;
     if (event->days_before < DRAFTING_WINDOW_MIN_DAYS || event->days_before > DRAFTING_WINDOW_MAX_DAYS ||
         !drafting_is_zero(event->reserved, sizeof event->reserved)) return;
-    draft_ready_events(&ctx, event->days_before, NULL); emit_wake_step(&ctx);
+    draft_ready_events(&ctx, event->days_before, NULL); emit_wake_config(&ctx);
+}
+static bool drafting_time_jumped(const drafting_emit_ctx *ctx) {
+    int64_t window_s = (int64_t)drafting_window_days(ctx->state) * DRAFTING_SECONDS_PER_DAY;
+    return ctx->state->has_now != 0 && ctx->now_utc - window_s > ctx->state->last_now_utc;
 }
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     drafting_emit_ctx ctx; clockwake_need need;
@@ -330,5 +343,6 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     draft_ready_events(&ctx, drafting_window_days(ctx.state), NULL);
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
+    if (need.seconds == 0 && drafting_time_jumped(&ctx)) need.seconds = CLOCKWAKE_DATA_MAX_S;
     if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

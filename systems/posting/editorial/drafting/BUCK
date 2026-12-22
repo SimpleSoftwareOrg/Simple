@@ -181,6 +181,12 @@ c_test(
 )
 
 c_test(
+    name = "drafting_heal_test",
+    srcs = ["tests/drafting_heal_test.c"],
+    deps = [":bench", ":evict_kit"],
+)
+
+c_test(
     name = "drafting_hears_test",
     srcs = ["tests/drafting_hears_test.c"],
     deps = [":bench", ":evict_kit"],

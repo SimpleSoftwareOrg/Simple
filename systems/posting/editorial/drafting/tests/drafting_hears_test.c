@@ -52,7 +52,7 @@ static evtest_rc hears_post(void) {
 static void hears_check_withdrawn(ctest_t *test, uint32_t way) {
     const unsigned char *payload = drafting_bench_record(EDITORIAL_WITHDRAW_WANTED, 0, NULL);
     editorial_note_wanted note;
-    CHECK_EQ_U64(test, drafting_bench_total(), 1);
+    CHECK_EQ_U64(test, drafting_bench_total() - drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
     CHECK(test, payload != NULL);
     if (payload == NULL) return;
     memcpy(&note, payload, sizeof note);

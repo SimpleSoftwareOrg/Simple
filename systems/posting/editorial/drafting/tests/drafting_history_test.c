@@ -4,7 +4,7 @@
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
 #include "systems/posting/editorial/drafting/tests/drafting_evict_kit.h"
 
-enum { HISTORY_NOW_S = 1800000000, HISTORY_EVENTS = 601 };
+enum { HISTORY_NOW_S = 1800000000, HISTORY_EVENTS = 601, HISTORY_NEAR = 580 };
 
 static drafting_state history_before;
 
@@ -70,13 +70,17 @@ static int64_t history_start_of(uint32_t number) {
     return HISTORY_NOW_S + ((int64_t)number - 591) * 86400 + 3600;
 }
 
+static bool history_has_details(uint32_t number) {
+    return number >= HISTORY_NEAR || number % 8u == 0;
+}
+
 static bool history_deliver_all(void) {
     static const uint8_t statuses[3] = {DRAFTING_STATUS_PUBLISHED, DRAFTING_STATUS_CANCELLED, DRAFTING_STATUS_HIDDEN};
     for (uint32_t index = 0; index < HISTORY_EVENTS; index++) {
         uint32_t number = history_scattered(index);
         int64_t time_s = HISTORY_NOW_S - 90000 + (int64_t)history_scattered(index * 7u);
         if (history_set(number, history_start_of(number), DRAFTING_STATUS_PUBLISHED, time_s) != EVTEST_OK) return false;
-        if (history_details(number, "Evening", 20) != EVTEST_OK) return false;
+        if (history_has_details(number) && history_details(number, "Evening", 20) != EVTEST_OK) return false;
         if (history_set(number, history_start_of(number), statuses[number % 3u], time_s) != EVTEST_OK) return false;
     }
     return true;
@@ -86,7 +90,7 @@ static bool history_posts_of_a_person(void) {
     editorial_post_drafted post = {.revision = 1, .channel = 1, .brand = 1, .lang = {'e', 'n'},
                                    .origin = EDITORIAL_ORIGIN_PERSON};
     drafting_bench_set_time(HISTORY_NOW_S);
-    for (uint32_t number = 580; number < HISTORY_EVENTS; number++) {
+    for (uint32_t number = HISTORY_NEAR; number < HISTORY_EVENTS; number++) {
         drafting_evict_id(post.event_id, number);
         drafting_evict_id(post.post_id, number);
         post.event_start_utc = history_start_of(number);
@@ -103,7 +107,8 @@ static void t_whole_history_without_a_route_emits_nothing(ctest_t *test) {
     drafting_bench_forget();
     CHECK(test, history_posts_of_a_person());
     CHECK(test, history_deliver_all());
-    CHECK_EQ_U64(test, drafting_bench_total(), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
     CHECK_EQ_U64(test, drafting_unapplied_count(drafting_bench_state()), 0);
     for (uint32_t number = 591; number < HISTORY_EVENTS; number++) {
         CHECK(test, drafting_evict_holds(drafting_bench_state(), number));
@@ -146,7 +151,8 @@ static void t_ended_history_with_a_route_drafts_nothing(ctest_t *test) {
         CHECK_EQ_I64(test, history_set(number, start_utc, DRAFTING_STATUS_PUBLISHED, start_utc - 86400), EVTEST_OK);
         CHECK_EQ_I64(test, history_details(number, "Evening", 20), EVTEST_OK);
     }
-    CHECK_EQ_U64(test, drafting_bench_total(), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
     CHECK_EQ_U64(test, history_ticks(3), 0);
 }
 
@@ -172,7 +178,7 @@ static void t_one_far_future_record_time_leaves_new_facts_new(ctest_t *test) {
 }
 
 static void t_two_far_future_record_times_do_not_stop_drafts(ctest_t *test) {
-    history_check_wrong_times(test, 2, 1);
+    history_check_wrong_times(test, 2, 3);
 }
 
 CTEST_SUITE("drafting_history",

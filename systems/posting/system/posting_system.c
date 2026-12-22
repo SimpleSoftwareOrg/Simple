@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/src/posting_system_tables.h"
 
@@ -311,4 +312,10 @@ uint32_t posting_key_change(const void *context, uint32_t number) {
 core_str_t posting_key_page(const void *context) {
     (void)context;
     return chan_keys_page_of(&posting_channels_keys_state);
+}
+
+const keybook_rule *posting_key_rules(size_t *count) {
+    if (count == NULL) return NULL;
+    *count = POSTING_KEYS_ROWS;
+    return posting_keys_rules;
 }

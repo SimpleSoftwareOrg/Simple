@@ -373,6 +373,22 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_ontime_test",
+    srcs = ["tests/club_posting_ontime_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_venue_start_test",
     srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -526,6 +542,62 @@ c_test(
         "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
         "//systems/venue/calendar/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "order_kit",
+    srcs = [
+        "tests/club_order_check.c",
+        "tests/club_order_kit.c",
+        "tests/club_order_posting.c",
+        "tests/club_order_venue.c",
+    ],
+    headers = ["tests/club_order_kit.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    exported_deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_posting_order_test",
+    srcs = ["tests/club_posting_order_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":order_kit",
+        ":sim_kit",
+        ":six_kit",
+        "//systems/posting/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "club_posting_order_blind_test",
+    srcs = ["tests/club_posting_order_blind_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_posting_order_send_test",
+    srcs = ["tests/club_posting_order_send_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":order_kit",
+        ":sim_kit",
+        "//systems/posting/foreign:foreign",
     ],
 )
 

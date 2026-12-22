@@ -204,7 +204,31 @@ static void t_week_batch_more_than_sixteen_go_at_one_time(ctest_t *test) {
     CHECK(test, week_batch_test_released(test, 20619, 1u, 19u));
 }
 
+static uint32_t week_batch_test_wake_after(ctest_t *test) {
+    clock_wake wake = {0};
+    ev_head head;
+    const unsigned char *payload = NULL;
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK(test, week_batch_bench_kind_output(EDITORIAL_CLOCK_WAKE, 0u, &head, &payload));
+    if (payload != NULL) memcpy(&wake, payload, sizeof wake);
+    return wake.after_s;
+}
+
+static void t_week_batch_waits_an_hour_at_most(ctest_t *test) {
+    int64_t approval = week_batch_test_monday(20619, 0);
+    int64_t near = week_batch_test_monday(20621, 17) - 600;
+    week_batch_test_configure(test, 3600u, 9u);
+    CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(1u, 1u, week_batch_test_monday(20621, 18), "First"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(2u, 1u, week_batch_test_monday(20621, 18), "Second"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_test_wake_after(test), 3600);
+    CHECK_EQ_I64(test, week_batch_bench_tick(near * 1000000, (uint32_t)near), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_test_wake_after(test), 600);
+}
+
 CTEST_SUITE("week_batch_release",
+            {"waits_an_hour_at_most", t_week_batch_waits_an_hour_at_most},
             {"second_week_has_its_own_time", t_week_batch_second_week_has_its_own_time},
             {"unplanned_post_wakes_nobody", t_week_batch_unplanned_post_wakes_nobody},
             {"more_than_sixteen_go_at_one_time", t_week_batch_more_than_sixteen_go_at_one_time},

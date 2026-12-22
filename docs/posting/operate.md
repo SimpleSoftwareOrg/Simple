@@ -16,7 +16,7 @@ The `inbox` tool actions are served there too. Every inbox source is off until a
 | `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
 | `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`, `compose`) | works in tests | No `unschedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
-| Key list (`posting_keys`) | works in tests | Owners only; no driver pushes key changes or a page address yet, so every key reads `not set` |
+| Key list (`posting_keys`) | works in tests | Owners only; filled by the key page (step 8); without the page every key reads `not set` |
 | API channel `telegram` (`service` 1) | works in tests with twins | Text or one photo; edit/delete; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
 | API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
@@ -133,6 +133,27 @@ Do steps 1 through 10 in order.
    Open that address only. Never write a key in the chat: a key written in the chat must be replaced at the provider.
    `missing on this server` means that the key was set before and was not there at the last start; the key store may have been lost.
    `not set` can also mean that the key stands only in the server's credentials file.
+   The page is served when the credentials file has these four lines, without `_HOSTS` lines (invented values):
+   `KEYS_DIR=/srv/example-keys`, `KEYS_PORT=18100`, `KEYS_ORIGIN=https://keys.example.org`, `KEYS_AUDIENCE=0123456789abcdef`.
+   `KEYS_DIR` is an existing directory of the server's user, mode exactly 0700, no link, outside `--dir`, and used by one server only.
+   A systemd unit that makes it with `StateDirectory=` needs `StateDirectoryMode=0700`; 0750 is refused.
+   `KEYS_AUDIENCE` is the audience of the page's own sign-in application, never `ACCESS_AUDIENCE`.
+   The page listens on 127.0.0.1 only. A missing or bad line means no page: the journal has one line `no key page: ...` that names
+   the line, and the server runs on (`lib/drv/rootkeys/README.md`). A key set there is used before the credentials file's.
+   First start with the page: make the directory, put an empty file `keys.new` in it, add the four lines, start the server. It writes an
+   empty `keys.book`, removes `keys.new` and says `a new key book was started`. It never starts a book in any other way.
+   A `keys.new` beside any `keys.book`, also a damaged one, is removed without effect: make it after the old book is moved away.
+   With any of the four lines but no usable `keys.book` (damaged, gone, directory refused, `KEYS_DIR` missing or bad) no key of the page's
+   list has a value, **also not one in the credentials file**, so a removed key cannot come back. The posts and the messages that need such a
+   key stop; everything else runs. The journal has a line that ends in `also not from the credentials file; ...` and says what to do.
+   The page knows an owner from that owner's first connector call on. Before it, the page answers 403: ask for the key list once.
+   To repair: stop the server and put the right `keys.book` back (the server's user, mode 0600), or start a new book: move the
+   damaged file away, delete the old lines of these keys from the credentials file, make `keys.new`, start, and save each key again.
+   A channel that had a post due while its key was missing stays stopped when a new key is saved, as the page says:
+   an owner switches it on again (`posting_switch_set`).
+   A `keys.book` from a backup brings back the keys of that day, also removed ones: go through the list and remove what does not belong.
+   Emergency without the page: take all four lines out and restart; then the credentials file is used alone, also for a key removed on the page.
+   Once a key is saved on the page, delete its lines from the credentials file. Removing a key here does not cancel it at the service.
    The codec READMEs do not list OAuth scope strings; each far-side credential must allow the endpoints its codec calls.
 
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |

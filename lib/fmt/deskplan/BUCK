@@ -1,0 +1,95 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "deskplan",
+    srcs = glob(["src/*.c"]),
+    headers = ["deskplan.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/deskplan/address:address",
+        "//lib/fmt/deskplan/names:names",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "deskplan_fixture",
+    srcs = ["tests/deskplan_fixture.c"],
+    headers = ["tests/deskplan_fixture.h"],
+    deps = [],
+    exported_deps = [
+        ":deskplan",
+    ],
+)
+
+c_test(
+    name = "deskplan_example_test",
+    srcs = ["tests/deskplan_example_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskplan_refusal_test",
+    srcs = ["tests/deskplan_refusal_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskplan_bounds_test",
+    srcs = ["tests/deskplan_bounds_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskplan_rules_test",
+    srcs = ["tests/deskplan_rules_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskplan_reviewer_test",
+    srcs = ["tests/deskplan_reviewer_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskplan_guard_test",
+    srcs = ["tests/deskplan_guard_test.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "deskplan_fuzz",
+    srcs = ["tests/deskplan_fuzz.c"],
+    deps = [
+        ":deskplan",
+        ":deskplan_fixture",
+        "//lib/base/core:core",
+    ],
+)

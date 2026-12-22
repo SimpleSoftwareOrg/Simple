@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootserve/rootserve.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
@@ -34,9 +35,11 @@ static uint32_t custom_stop_cause(const root_memory *memory) {
 
 static uint32_t stop_cause(const root_memory *memory) {
     uint32_t result = memory->loop.host_rc;
+    bool built_in = memory->driver_count == 0 && memory->keys.table_count == 0;
     uint32_t code;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
-    code = memory->driver_count == 0 ? default_stop_cause(memory) : custom_stop_cause(memory);
+    code = built_in ? default_stop_cause(memory) : custom_stop_cause(memory);
+    if (code == EVHOST_OK) code = failed_push(&memory->keys.gone);
     if (code != EVHOST_OK) return code;
     if (root_settings_stop_cause(memory) != EVHOST_OK) return root_settings_stop_cause(memory);
     return result;
@@ -89,7 +92,7 @@ int32_t root_turn_one(const root_crew *crew) {
     drvloop_rc result;
     if (crew->world->stopping(crew->world->context)) return ROOT_EXIT_OK;
     if (drv_inlet_retry(&crew->memory->issuer_inlet) == DRV_STOPPED) return host_failed(crew);
-    if (!root_settings_retry(crew->memory)) return host_failed(crew);
+    if (!root_settings_retry(crew->memory) || !root_keys_retry(crew->memory)) return host_failed(crew);
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
@@ -138,6 +141,17 @@ static void say_dropped(const root_crew *crew) {
     root_line_say(crew, &line, false);
 }
 
+static void ports_close(const root_crew *crew) {
+    root_memory *memory = crew->memory;
+    if (memory->listening) (void)plis_close(crew->world->listener);
+    if (memory->media.listening) (void)plis_close(crew->world->media_listener);
+    if (memory->hooks.listening) (void)plis_close(crew->world->hooks_listener);
+    root_keys_end(crew);
+    memory->listening = false;
+    memory->media.listening = false;
+    memory->hooks.listening = false;
+}
+
 int32_t root_exit(const root_crew *crew, int32_t code) {
     root_memory *memory = crew->memory;
     const root_world *world = crew->world;
@@ -146,13 +160,8 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
-    if (memory->listening) (void)plis_close(world->listener);
-    if (memory->media.listening) (void)plis_close(world->media_listener);
-    if (memory->hooks.listening) (void)plis_close(world->hooks_listener);
+    ports_close(crew);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
-    memory->listening = false;
-    memory->media.listening = false;
-    memory->hooks.listening = false;
     memory->locked = false;
     return code;
 }

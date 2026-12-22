@@ -17,8 +17,9 @@ Old facts arrive after newer ones, each with the number and the `time_us` of its
 - A removal is remembered with its number. It clears every kind that is not newer than it, and older facts stay out. A fact
   of the same number or a higher one brings the event back.
 - `highest_seq` is the highest number ever given to `take`, kept or not. 0 means that no calendar fact came yet.
-- "Newest time seen" is the largest record time given to `posting_event_times_see` or `take`, except for a leap (below). It
-  only moves forward and never comes from a clock or from a payload. A fact with an earlier time is "late".
+- "Newest time seen" is the time of the last tick given to `posting_event_times_tick`, also an earlier one than before.
+  Between two ticks `posting_event_times_see` and `take` move it forward. A leap is the exception (below). It never comes
+  from a payload. A fact with an earlier time is "late". A tick with no time (`INT64_MIN` or 0) changes nothing.
 - `posting_event_times_end` gives the end of an event whose core fact is held.
 - An event has ended when its end is before the newest time seen, in whole seconds, or when it is removed.
 - `posting_event_times_phase` says unknown (no core fact), upcoming or ended.
@@ -48,9 +49,8 @@ time is itself more than 366 days after 1970.
 
 No wrong time changes a kept fact, a removal or the floor, for those go by number.
 
-What is left: a clock that is wrong by less than 366 days, or wrong for several records, does move the newest time. Then
-events look ended too early. Nothing stops: rows and slots go to the events with the latest ends, and drafting takes its
-"now" for the planning window from the next tick.
+What is left: a wrong time less than 366 days ahead, or two leaps, do move the newest time until the next right tick.
+Until then events look ended too early. A tick more than 366 days ahead needs a second one, as any leap does.
 
 ## Size
 
@@ -59,7 +59,7 @@ counters.
 
 ## Tests
 
-- `posting_event_times_test` pins the size and each rule.
+- `posting_event_times_test` pins the size and each rule, the tick's too.
 - `posting_event_times_full_test` pins a full table, 1,200 and 3,000 events in random order, the floor and a far time.
 - `posting_event_times_order_test` pins that the higher number wins with any pair of times, that any order of delivery keeps
   the same facts, and that far future times in a full "gone" table still let a new event in.

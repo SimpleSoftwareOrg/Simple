@@ -135,6 +135,11 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   connection, stores the body blob and pushes one `hooks.received` entry to the bound system, and closes its
   listener at exit. It routes nothing further; a later application route consumes the entry. Its limits and answers
   are those of `lib/drv/hookserve/README.md`.
+- `ROOT_DRIVER_KEYS` (10) is the owners' key page (`lib/drv/rootkeys`, `lib/drv/keyserve`). No binding names it and it is in no
+  application's table: when the four `KEYS_*` lines are good and `root_config.key_page` is given, it gets a row before the
+  socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that
+  others can use, and a directory that another server holds by `flock`; removes a temporary file that a crash left, and `keys.new` beside a `keys.book` it refuses) and
+  `tests/root_keydir_test.c` runs the key book on a real directory.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
   the entries `outcall.request`, `outcall.request_blobs`, `outcall.request_headers`, `io.blob_part`, `io.blob_close`,
