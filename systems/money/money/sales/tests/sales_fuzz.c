@@ -165,11 +165,13 @@ static void preset_nights(reader *input) {
 static void preset_kept(reader *input) {
     uint32_t count = next_byte(input) % (KEPT_MAX + 1u);
     for (uint32_t index = 0; index < count; index++) {
+        money_sales_shared_kept kept;
         money_sales_receipt receipt = pick_receipt(input);
         uint32_t slot = next_byte(input) % 3u == 0u ? next_u32(input) % MONEY_SALES_SHARED_KEPT_CAP : index;
         receipt.receipt = 1u + index % 6u;
         receipt.reserved[0] = 0;
-        memcpy(&image.kept[slot], &receipt, sizeof receipt);
+        memcpy(&kept, &receipt, sizeof kept);
+        sales_bench_keep(&image, slot, &kept);
     }
     image.n_kept = next_byte(input) % 2u == 0u ? count : UINT32_MAX;
     image.kept_next = next_u32(input);

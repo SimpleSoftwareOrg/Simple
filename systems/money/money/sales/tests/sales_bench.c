@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/ds/slotindex/slotindex.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/sales/tests/sales_bench.h"
 #include "systems/money/money/sales/tests/sales_direct.h"
@@ -71,6 +72,12 @@ const money_sales_shared_sales *bench_part(void) {
 
 bool sales_bench_preset(const money_sales_shared_sales *part) {
     return evtest_kit_preset(&kit, "money.sales_shared", part, sizeof *part) == EVTEST_OK;
+}
+
+void sales_bench_keep(money_sales_shared_sales *part, uint32_t slot, const money_sales_shared_kept *kept) {
+    slotindex_drop(&part->by_receipt, slotindex_of_number(part->kept[slot].receipt), slot);
+    slotindex_add(&part->by_receipt, slotindex_of_number(kept->receipt), slot);
+    part->kept[slot] = *kept;
 }
 
 void sales_bench_refusing(bool value) {
