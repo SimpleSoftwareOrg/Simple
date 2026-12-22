@@ -1089,3 +1089,30 @@ c_test(
         "//systems/venue/staff/labourwatch:labourwatch",
     ],
 )
+
+c_test(
+    name = "club_life_missed_test",
+    srcs = ["tests/club_life_missed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_soon_test",
+    srcs = ["tests/club_life_soon_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_late_test",
+    srcs = ["tests/club_life_late_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
