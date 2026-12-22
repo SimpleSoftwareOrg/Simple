@@ -117,7 +117,6 @@ void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_fac
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
-void posting_view_put_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 void posting_view_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);

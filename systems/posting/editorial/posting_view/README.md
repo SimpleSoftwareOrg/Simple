@@ -17,7 +17,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 
 ## Names on rows
 
-The reply buffer and the picture lines are in `../posting_lines`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
+The reply buffer and the picture lines are in `../posting_lines`, the words that need no state in `../answer_words`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
 `title` is last because it may hold spaces. Fields that were there before keep their place.
 
 - The channel name is the one in `editorial.drafting`. An unknown channel name leaves `channel=` out.
