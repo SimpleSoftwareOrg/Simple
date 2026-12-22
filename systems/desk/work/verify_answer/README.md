@@ -33,3 +33,9 @@ Examples: `{"answer":"yes"}`, `{"answer":"point","x":12,"y":700}`, `{"answer":"s
 - No allocation, writable static data, I/O or module state. The parser uses 0 bytes of static memory and
   `sizeof(jpull_t)` (240) plus 32 bytes of local token scratch on the stack, with the remaining locals inside
   the 512-byte frame budget.
+
+## Tests
+
+`tests/` holds `verify_answer_accept_test.c`, `verify_answer_reject_test.c`, the refusal audit tests
+`verify_answer_audit_answer_test.c`, `verify_answer_audit_point_test.c`, `verify_answer_audit_step_test.c`,
+`verify_answer_audit_reply_test.c`, their shared kit `verify_answer_audit_kit.c`, and `verify_answer_fuzz.c`.

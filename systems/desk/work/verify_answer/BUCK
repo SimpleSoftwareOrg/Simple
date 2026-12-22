@@ -29,6 +29,30 @@ c_test(
     deps = [":verify_answer"],
 )
 
+c_test(
+    name = "verify_answer_audit_answer_test",
+    srcs = ["tests/verify_answer_audit_kit.c", "tests/verify_answer_audit_answer_test.c"],
+    deps = [":verify_answer"],
+)
+
+c_test(
+    name = "verify_answer_audit_point_test",
+    srcs = ["tests/verify_answer_audit_kit.c", "tests/verify_answer_audit_point_test.c"],
+    deps = [":verify_answer"],
+)
+
+c_test(
+    name = "verify_answer_audit_step_test",
+    srcs = ["tests/verify_answer_audit_kit.c", "tests/verify_answer_audit_step_test.c"],
+    deps = [":verify_answer"],
+)
+
+c_test(
+    name = "verify_answer_audit_reply_test",
+    srcs = ["tests/verify_answer_audit_kit.c", "tests/verify_answer_audit_reply_test.c"],
+    deps = [":verify_answer"],
+)
+
 c_fuzz(
     name = "verify_answer_fuzz",
     srcs = ["tests/verify_answer_fuzz.c"],

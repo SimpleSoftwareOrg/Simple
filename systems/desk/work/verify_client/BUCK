@@ -22,6 +22,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/desk/work/screen_rules:screen_rules",
         "//systems/desk/work/verify_answer:verify_answer",
+        "//systems/desk/work/verify_client_rules:verify_client_rules",
         "//systems/desk/work/verify_question:verify_question",
     ],
     exported_deps = [

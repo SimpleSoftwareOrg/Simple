@@ -4,35 +4,6 @@
 #include "systems/desk/work/verify_client/src/verify_client_internal.h"
 #include "systems/desk/work/verify_question/verify_question.h"
 
-static const uint8_t verify_client_outcomes[12] = {
-    OUTCALL_OUTCOME_OK, OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_UNREACHABLE,
-    OUTCALL_OUTCOME_TIMEOUT, OUTCALL_OUTCOME_TOO_LARGE, OUTCALL_OUTCOME_BAD_ANSWER,
-    OUTCALL_OUTCOME_NOT_CONFIGURED, OUTCALL_OUTCOME_LIMITED, OUTCALL_OUTCOME_TOO_LARGE,
-    OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_REFUSED, OUTCALL_OUTCOME_REFUSED
-};
-
-static const uint8_t verify_client_exchange_modes[12] = {
-    0u, 0u, 0u, 0u, 0u, 0u, 1u, 1u, 0u, 2u, 1u, 1u
-};
-
-static bool verify_client_blob_bytes(const ev_view *view, const uint8_t *hash, uint32_t *out_bytes) {
-    uint32_t bytes = 0u;
-    const unsigned char *ptr = ev_view_blob(view, hash, &bytes);
-    if (ptr == NULL) return false;
-    *out_bytes = bytes;
-    return true;
-}
-
-static bool verify_client_frame_bytes(const ev_view *view, const uint8_t *hash, uint32_t *out_bytes) {
-    if (!verify_client_blob_bytes(view, hash, out_bytes)) return false;
-    return *out_bytes > 0u && *out_bytes <= VERIFY_CLIENT_FRAME_MAX;
-}
-
-static bool verify_client_field_bytes(const ev_view *view, const uint8_t *hash, uint32_t *out_bytes) {
-    if (!verify_client_blob_bytes(view, hash, out_bytes)) return false;
-    return *out_bytes <= VERIFY_CLIENT_FIELD_MAX;
-}
-
 static void verify_client_emit_want_call(const verify_client_state *state, const verify_client_arg *arg,
                                          ev_out *out) {
     outcall_want want = {.call = state->next_call == 0u ? 1u : state->next_call,
@@ -47,7 +18,7 @@ void verify_client_local_emit_model(const verify_client_state *state, const ev_v
     verify_client_arg arg = {0};
     if (state == NULL || state->codec == NULL) return;
     if (verify_client_slot_free(state) >= VERIFY_CLIENT_QUEUE) return;
-    if (!verify_client_frame_bytes(view, frame_hash, &arg.frame_bytes)) return;
+    if (!verify_client_rules_frame_blob_bytes(view, frame_hash, VERIFY_CLIENT_FRAME_MAX, &arg.frame_bytes)) return;
     verify_client_emit_want_call(state, &arg, out);
 }
 
@@ -64,7 +35,7 @@ void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_v
     verify_client_local_target target;
     (void)head;
     if (state == NULL || event == NULL) return;
-    if (!verify_client_asked_fields_ok(event)) return;
+    if (!verify_client_rules_asked_fields_ok(event)) return;
     if (verify_client_control_record(state, event) != NULL) {
         if (state->pending.active == 0u) verify_client_control_on_ask(state, view, event, out);
         return;
@@ -73,7 +44,7 @@ void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_v
         if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, target.position, out);
         return;
     }
-    if (state->codec == NULL || !verify_client_asked_ok(event)) return;
+    if (state->codec == NULL || !verify_client_rules_asked_ok(event)) return;
     verify_client_local_emit_model(state, view, event->frame_hash, out);
 }
 
@@ -82,10 +53,10 @@ void verify_client_on_preview_ask(const ev_view *view, const ev_head *head,
     const verify_client_state *state = verify_client_read_state(view);
     verify_client_arg arg = {0};
     (void)head;
-    if (state == NULL || state->codec == NULL || !verify_client_preview_ok(event)) return;
+    if (state == NULL || state->codec == NULL || !verify_client_rules_preview_ok(event)) return;
     if (verify_client_slot_free(state) >= VERIFY_CLIENT_QUEUE) return;
-    if (!verify_client_frame_bytes(view, event->frame_hash, &arg.frame_bytes)) return;
-    if (!verify_client_field_bytes(view, event->field_hash, &arg.field_bytes)) return;
+    if (!verify_client_rules_frame_blob_bytes(view, event->frame_hash, VERIFY_CLIENT_FRAME_MAX, &arg.frame_bytes)) return;
+    if (!verify_client_rules_field_blob_bytes(view, event->field_hash, VERIFY_CLIENT_FIELD_MAX, &arg.field_bytes)) return;
     verify_client_emit_want_call(state, &arg, out);
 }
 
@@ -153,54 +124,6 @@ static verify_client_build_input verify_client_build_input_of(const verify_clien
         .frame = frame, .field = field, .secret_name = core_str_from_cstr("DESK_VERIFIER_KEY")};
 }
 
-static bool verify_client_parts_sum(const outcall_request_blobs *fixed, uint32_t *out_bytes) {
-    uint64_t total = (uint64_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes + fixed->type_bytes;
-    total += (uint64_t)fixed->auth_bytes + fixed->capture_bytes + fixed->body_bytes;
-    if (total > UINT32_MAX) return false;
-    memcpy(out_bytes, &total, sizeof *out_bytes);
-    return true;
-}
-
-static bool verify_client_blob_slot_valid(const outcall_request_blobs *fixed, uint8_t index) {
-    if (fixed->blob_encoding[index] > OUTCALL_BLOB_ENC_MAX) return false;
-    if (fixed->blob_bytes[index] > OUTCALL_ANSWER_MAX) return false;
-    return fixed->blob_place[index] <= OUTCALL_REQUEST_BLOBS_TAIL_MAX;
-}
-
-static bool verify_client_blob_fields_valid(const outcall_request_blobs *fixed) {
-    if (fixed->to_blob > 1u || fixed->blob_count == 0u || fixed->blob_count > OUTCALL_BLOB_PARTS_MAX) return false;
-    for (uint8_t index = 0u; index < OUTCALL_BLOB_PARTS_MAX; index++) {
-        if (!verify_client_blob_slot_valid(fixed, index)) return false;
-    }
-    return true;
-}
-
-static bool verify_client_text_fields_valid(const outcall_request_blobs *fixed) {
-    if (fixed->method_bytes < 1u || fixed->method_bytes > OUTCALL_METHOD_MAX) return false;
-    if (fixed->host_bytes < 1u || fixed->host_bytes > OUTCALL_HOST_MAX) return false;
-    if (fixed->answer_max > OUTCALL_ANSWER_MAX) return false;
-    return fixed->budget_ms <= OUTCALL_BUDGET_MAX_MS;
-}
-
-static bool verify_client_build_valid(const verify_client_build_output *built) {
-    uint32_t sum = 0u;
-    if (built->tail == NULL && built->tail_bytes > 0u) return false;
-    if (built->tail_bytes > built->tail_cap) return false;
-    if (built->tail_bytes > VERIFY_CLIENT_TAIL_MAX) return false;
-    if (!verify_client_text_fields_valid(&built->fixed)) return false;
-    if (!verify_client_blob_fields_valid(&built->fixed)) return false;
-    if (!verify_client_parts_sum(&built->fixed, &sum)) return false;
-    return sum == built->tail_bytes;
-}
-
-static void verify_client_fill_go_fields(outcall_request_blobs *fixed, const ev_head *head, const outcall_go *event) {
-    fixed->starts = event->starts;
-    fixed->go_seq = head->seq;
-    fixed->start_by_us = event->start_by_us;
-    fixed->deadline_us = event->deadline_us;
-    fixed->budget_ms = event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? event->budget_ms : OUTCALL_BUDGET_MAX_MS;
-}
-
 static bool verify_client_call_build(const verify_client_go_ctx *ctx, verify_client_build_output *built) {
     verify_client_question question;
     verify_client_blob_ref frame;
@@ -213,8 +136,8 @@ static bool verify_client_call_build(const verify_client_go_ctx *ctx, verify_cli
     built->tail = ctx->room->tail;
     built->tail_cap = VERIFY_CLIENT_TAIL_MAX;
     if (!ctx->state->codec->build_request(&input, ctx->room->scratch, VERIFY_CLIENT_BUILD_SCRATCH, built)) return false;
-    verify_client_fill_go_fields(&built->fixed, ctx->head, ctx->event);
-    return verify_client_build_valid(built);
+    verify_client_rules_fill_go_fields(&built->fixed, ctx->head, ctx->event);
+    return verify_client_rules_build_valid(&built->fixed, built->tail, built->tail_bytes, built->tail_cap);
 }
 
 static void verify_client_emit_built(ev_out *out, const verify_client_build_output *built) {
@@ -256,37 +179,6 @@ void verify_client_on_go(const ev_view *view, const ev_head *head, const outcall
         return;
     }
     verify_client_emit_built(out, &room->built);
-}
-
-static bool verify_client_body_of(const ev_view *view, const outcall_answered_blobs *event, core_str_t *body) {
-    uint32_t blob_bytes = 0u;
-    uint32_t tail_bytes = 0u;
-    uint32_t plain_sum = (uint32_t)event->plain_bytes_1 + event->plain_bytes_2 +
-                         event->plain_bytes_3 + event->plain_bytes_4;
-    const unsigned char *ptr;
-    if (event->in_blob != 0u) {
-        ptr = ev_view_blob(view, event->blob_hash, &blob_bytes);
-        if (ptr == NULL || blob_bytes > VERIFY_CLIENT_ANSWER_BODY_MAX) return false;
-        *body = (core_str_t){(const char *)ptr, blob_bytes};
-        return true;
-    }
-    ptr = ev_view_tail(view, &tail_bytes);
-    if (plain_sum > tail_bytes || event->body_bytes > tail_bytes - plain_sum) return false;
-    if (event->body_bytes > 0u && ptr == NULL) return false;
-    *body = (core_str_t){event->body_bytes == 0u ? NULL : (const char *)(ptr + plain_sum), event->body_bytes};
-    return true;
-}
-
-static void verify_client_result_of_driver(const outcall_answered_blobs *event, outcall_result *result) {
-    uint8_t driver_outcome = event->outcome <= 11u ? event->outcome : 5u;
-    uint8_t mode = verify_client_exchange_modes[driver_outcome];
-    memset(result, 0, sizeof *result);
-    result->go_seq = event->go_seq;
-    result->retry_after_s = event->retry_after_s <= OUTCALL_RETRY_AFTER_MAX
-                                ? event->retry_after_s : OUTCALL_RETRY_AFTER_MAX;
-    result->http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u;
-    result->outcome = verify_client_outcomes[driver_outcome];
-    result->exchanged = mode == 1u ? 0u : (mode == 2u ? 1u : (event->exchanged != 0u ? 1u : 0u));
 }
 
 static verify_client_parse_input verify_client_parse_in_of(ev_out *out, core_str_t body, uint16_t status) {
@@ -360,12 +252,6 @@ static void verify_client_emit_answer(const verify_client_item *item, const veri
     (void)verify_client_emit_result(out, result);
 }
 
-static bool verify_client_answer_body(const verify_client_item *item, const ev_view *view,
-                                      const outcall_answered_blobs *event, core_str_t *body) {
-    if (item->expired != 0u || event->outcome != OUTCALL_OUTCOME_OK) return false;
-    return verify_client_body_of(view, event, body);
-}
-
 void verify_client_on_answered(const ev_view *view, const ev_head *head,
                                const outcall_answered_blobs *event, ev_out *out) {
     const verify_client_state *state = verify_client_read_state(view);
@@ -377,8 +263,8 @@ void verify_client_on_answered(const ev_view *view, const ev_head *head,
     if (state == NULL || state->codec == NULL || event == NULL) return;
     slot = verify_client_slot_go(state, event->go_seq);
     if (slot >= VERIFY_CLIENT_QUEUE) return;
-    verify_client_result_of_driver(event, &result);
-    if (!verify_client_answer_body(&state->items[slot], view, event, &parse_input.body)) {
+    verify_client_rules_result_of_driver(event, &result);
+    if (!verify_client_rules_answer_body(state->items[slot].expired, view, event, &parse_input.body)) {
         (void)verify_client_emit_result(out, &result);
         return;
     }

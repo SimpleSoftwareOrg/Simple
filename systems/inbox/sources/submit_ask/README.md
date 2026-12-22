@@ -83,3 +83,12 @@ and the refusal is recorded in `sources.submit_refused`.
 - `inbox_known`: `sources.submit_answered` (`BITS`, bitmask + bit string) and `call.reply` (`is_error = 0`, bit string).
 - Refused call: `sources.submit_refused` (40 B), `sources.submit_answered` (`REFUSED`, reason), and `call.reply`
   (`is_error = 1`, sentence).
+
+## Tests
+
+- `tests/submit_ask_submit_test.c`: accepted submit, repeat known, per-site dedup, known bits, refold.
+- `tests/submit_ask_auth_test.c`: caller classes, zero and unlisted workers, silent envelope drops, four-worker list.
+- `tests/submit_ask_limits_test.c`: pinned limits, rate window, dedup ring, oversized blob, batch cap, site cap.
+- `tests/submit_ask_privacy_test.c`: inline text, raw digests, bad hash, header and argument time, unknown keys.
+- `tests/submit_ask_refusal_test.c`: open-args, tool range, missing fields, blob shape, time, known keys, broken.
+- `tests/submit_ask_fuzz.c`: arbitrary calls, settings, seen and refused folds, and bound checks.

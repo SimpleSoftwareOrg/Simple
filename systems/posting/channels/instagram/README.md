@@ -96,3 +96,18 @@ carry only an id and no address. A missing, non-`https://`, credential-bearing, 
   requires every kind reserved in the first glue file of a family to appear in sibling glue emit tables.
 - Caption limit `2200` and hashtag limit `30` match `docs/posting/channels.md`; mention limit `20` is not a field
   in `editorial_channel_desc`, so it stays at 20.
+
+## Tests and fuzz target
+
+- `instagram_audit_common_test`: direct refusal paths of form encoding, caption limits, URL checks, carousel helpers
+  and request build arguments, tail capacity and tail pointer.
+- `instagram_audit_module_refusal_test`: every local refusal through the request handler, checking the error code,
+  `exchanged = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, no request emitted and unchanged state.
+- `instagram_audit_answer_test`: step 1 and step 2 id bounds, container states, quota shapes, listing verdicts and
+  address drops through the answer handler.
+- `instagram_audit_answer_error_test`: Graph error classes, HTTP statuses, refusal text emission and malformed error
+  bodies through the answer handler.
+- `instagram_audit_answer_driver_test`: driver outcome mapping with and without `exchanged`, including publish step 2.
+- `instagram_audit_state_test`: call slot clamping and wrap, result matching, restart rows and carousel item validation.
+- `instagram_audit_module_drop_test`: silent answer drops for missing call state, bad sequence, short scratch and bad body windows.
+- `instagram_audit_fuzz`: arbitrary answer bodies with operation, step, status, driver outcome and target controls.

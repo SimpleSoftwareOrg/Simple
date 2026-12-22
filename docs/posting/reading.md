@@ -293,7 +293,7 @@ log line, an answer or a counter.
   `repeat_and_restart_produce_nothing_twice` (`systems/inbox/sources/hooks_in/tests/hooks_in_rules_test.c`) proves
   repeat and restart; `dedup_ring_evicts_oldest_after_256` (`hooks_in_limits_test.c`) shows the ring bound.
 - Limits: `4` connections at once, one request each; the next waits in the listener queue for at most `30` s, then
-  closes with one counter. `60` delivery bodies per minute per product; over that answers `503` with `Retry-After: 2`,
+  closes with one counter. `60` delivery bodies per minute per product; over that answers `429` with `Retry-After: 2`,
   one counter, nothing stored.
 - The listener driver keeps saturating counters per product in memory, not in events: accepted, handshake, `404`,
   `403`, `413`, limited and timeout. The operator sees them in one line on standard error when a limit first holds
@@ -371,7 +371,7 @@ log line, an answer or a counter.
   (`lib/fmt/hooksig/README.md`) and `lib/drv/hooks` (`lib/drv/hooks/README.md`), stores the raw body blob, and
   pushes `hooks.received` (`lib/mod/hooks/catalog/README.md`) to `hooks_in` in `systems/inbox`
   (`systems/inbox/sources/hooks_in/README.md`) through `apps/club/app/club_inbox_bindings.h`; over the 60-per-minute
-  limit it answers `429` with `Retry-After: 2` (reading §9a says `503`).
+  limit it answers `429` with `Retry-After: 2`.
 - Inbox in `waiting_all`: an active owner sees a `messages` line with count and oldest age from
   `mail.waiting_for_posting` (`systems/inbox/mail/waiting_summary/README.md`) and action `inbox_waiting`
   (`systems/posting/editorial/posting_view/README.md`), routed by `apps/club/app/club_inbox_routes.h`; other callers

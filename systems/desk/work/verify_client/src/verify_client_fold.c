@@ -2,53 +2,6 @@
 
 #include "systems/desk/work/verify_client/src/verify_client_internal.h"
 
-static uint32_t verify_client_add_sat(uint32_t base, uint32_t delta) {
-    if (UINT32_MAX - base < delta) return UINT32_MAX;
-    return base + delta;
-}
-
-static bool verify_client_reserved_zero(const uint8_t *bytes, size_t count) {
-    for (size_t index = 0u; index < count; index++) {
-        if (bytes[index] != 0u) return false;
-    }
-    return true;
-}
-
-uint32_t verify_client_timeout_limit(const verify_client_state *state) {
-    if (state == NULL || state->timeout_set == 0u) return VERIFY_CLIENT_TIMEOUT_DEFAULT;
-    if (state->timeout_ticks < VERIFY_CLIENT_TIMEOUT_MIN || state->timeout_ticks > VERIFY_CLIENT_TIMEOUT_MAX) {
-        return VERIFY_CLIENT_TIMEOUT_DEFAULT;
-    }
-    return state->timeout_ticks;
-}
-
-static uint32_t verify_client_tick_delta(const verify_client_item *item, const clock_tick *event) {
-    if (item->wait_fresh != 0u) return 1u;
-    return event->missed == UINT32_MAX ? UINT32_MAX : event->missed + 1u;
-}
-
-bool verify_client_tick_expires(const verify_client_state *state, const verify_client_item *item,
-                                const clock_tick *event) {
-    uint32_t limit = verify_client_timeout_limit(state);
-    uint32_t next;
-    if (item->expired != 0u) return true;
-    next = verify_client_add_sat(item->wait_ticks, verify_client_tick_delta(item, event));
-    return next >= limit;
-}
-
-bool verify_client_asked_ok(const work_verify_asked *event) {
-    if (event->question_code < WORK_QID_SESSION_ALIVE || event->question_code > WORK_QID_MAX) return false;
-    if (event->step_index > WORK_STEP_INDEX_MAX) return false;
-    return verify_client_reserved_zero(event->reserved, sizeof event->reserved);
-}
-
-bool verify_client_preview_ok(const work_preview_asked *event) {
-    if (event->question_code < WORK_QID_SESSION_ALIVE || event->question_code > WORK_QID_MAX) return false;
-    if (event->field_code < WORK_FIELD_TITLE || event->field_code > WORK_FIELD_MAX) return false;
-    if (event->step_index > WORK_STEP_INDEX_MAX) return false;
-    return verify_client_reserved_zero(event->reserved, sizeof event->reserved);
-}
-
 uint16_t verify_client_slot_free(const verify_client_state *state) {
     for (uint16_t index = 0u; index < VERIFY_CLIENT_QUEUE; index++) {
         if (state->items[index].used == 0u) return index;
@@ -83,7 +36,7 @@ uint16_t verify_client_slot_go(const verify_client_state *state, uint64_t go_seq
 
 static void verify_client_item_tick(verify_client_item *item, uint32_t limit, const clock_tick *event) {
     if (item->used == 0u || item->answered != 0u || item->expired != 0u) return;
-    item->wait_ticks = verify_client_add_sat(item->wait_ticks, verify_client_tick_delta(item, event));
+    item->wait_ticks = verify_client_rules_add_sat(item->wait_ticks, verify_client_rules_tick_delta(item->wait_fresh, event));
     item->wait_fresh = 0u;
     if (item->wait_ticks >= limit) item->expired = 1u;
 }
@@ -113,7 +66,7 @@ void verify_client_state_on_verify_asked(verify_client_state *state, const ev_he
                                          const work_verify_asked *event) {
     verify_client_local_target target;
     (void)head;
-    if (state == NULL || event == NULL || !verify_client_asked_fields_ok(event)) return;
+    if (state == NULL || event == NULL || !verify_client_rules_asked_fields_ok(event)) return;
     if (verify_client_control_record(state, event) != NULL) {
         if (state->pending.active == 0u) verify_client_control_fold_ask(state, event);
         return;
@@ -122,7 +75,7 @@ void verify_client_state_on_verify_asked(verify_client_state *state, const ev_he
         if (state->pending.active == 0u) verify_client_local_fold_ask(state, event, &target);
         return;
     }
-    if (state->codec == NULL || !verify_client_asked_ok(event)) return;
+    if (state->codec == NULL || !verify_client_rules_asked_ok(event)) return;
     verify_client_item_from_asked(state, event, NULL);
 }
 
@@ -131,7 +84,7 @@ void verify_client_state_on_preview_asked(verify_client_state *state, const ev_h
     uint16_t slot;
     verify_client_item *item;
     (void)head;
-    if (state->codec == NULL || !verify_client_preview_ok(event)) return;
+    if (state->codec == NULL || !verify_client_rules_preview_ok(event)) return;
     slot = verify_client_slot_free(state);
     if (slot >= VERIFY_CLIENT_QUEUE) return;
     item = &state->items[slot];
@@ -156,7 +109,7 @@ void verify_client_state_on_timeout_set(verify_client_state *state, const ev_hea
 }
 
 void verify_client_state_on_clock_tick(verify_client_state *state, const ev_head *head, const clock_tick *event) {
-    uint32_t limit = verify_client_timeout_limit(state);
+    uint32_t limit = verify_client_rules_timeout_limit(state->timeout_set, state->timeout_ticks);
     (void)head;
     for (uint16_t index = 0u; index < VERIFY_CLIENT_QUEUE; index++) {
         verify_client_item_tick(&state->items[index], limit, event);
@@ -174,7 +127,7 @@ void verify_client_state_on_want(verify_client_state *state, const ev_head *head
     (void)head;
     if (event->service != VERIFY_CLIENT_SERVICE || event->operation != VERIFY_CLIENT_OPERATION) return;
     memcpy(&arg, event->arg, sizeof arg);
-    if (!verify_client_reserved_zero(arg.reserved, sizeof arg.reserved)) return;
+    if (!verify_client_rules_bytes_zero(arg.reserved, sizeof arg.reserved)) return;
     slot = verify_client_slot_unassigned(state);
     if (slot >= VERIFY_CLIENT_QUEUE) return;
     state->items[slot].call = event->call;

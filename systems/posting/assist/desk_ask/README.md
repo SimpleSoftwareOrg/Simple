@@ -130,6 +130,21 @@ is written to the audit record.
 Every completed `desk_blob` call writes one `assist.desk_blob_audited` event (32 B) with the same shape (`action = 0`)
 and no content.
 
+## Tests
+
+`tests/desk_ask_bench.c` runs the module under `evtest` with invented values and the jobs and content stubs.
+`desk_ask_access_test`, `desk_ask_actions_test`, `desk_ask_wire_test`, `desk_ask_blob_test` and
+`desk_ask_content_json_test` cover access, actions, wire answers, blobs and the field object.
+`desk_ask_audit_report_ids_test`, `desk_ask_audit_report_body_test`,
+`desk_ask_audit_report_fields_test`, `desk_ask_audit_report_state_test`,
+`desk_ask_audit_renew_args_test` and `desk_ask_audit_renew_state_test` pin report and renew refusals.
+`desk_ask_audit_blob_args_test` and `desk_ask_audit_claim_state_test` pin blob argument and claim content refusals.
+`desk_ask_audit_envelope_test` pins ticket, address, reader, scratch and clock refusals.
+`desk_ask_audit_settings_test`, `desk_ask_audit_lease_test`, `desk_ask_audit_reported_test`,
+`desk_ask_audit_audited_test` and `desk_ask_audit_shape_test` pin stored-event fold refusals and accepted inputs.
+`desk_ask_audit_content_test` pins field-object argument refusals.
+`desk_ask_fuzz` sends structured and raw arguments and stored events through the module.
+
 ## Limits and failure cases
 
 - Callers allow-list: `16`; active leases: `64`; closed history ring: `4,096`; audit ring: `64`.
