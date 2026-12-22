@@ -1,14 +1,14 @@
 # run.tools
 
 A module of the `run` subsystem of the `factory` system (#302): the eleven tools with which an agent controls runs over MCP. It decides
-nothing. A tool that changes something becomes the same `run.asked` a press on the screen becomes, with `source` 2 and `call_seq` the
+nothing. A tool that changes something becomes the same `run.asked` (`run.start.asked` for a start) a press on the screen becomes, with `source` 2 and `call_seq` the
 seq of its `call.asked`; `run.order` decides, and the reply is made from its `run.answered`. A tool that reads answers at once; `factory_patch` and `factory_said` in two steps, because a
 handler may open only a blob whose hash its own record names: `run.show.read` with the hash of the ledger row and `source` 2, then the reply; `run.said.read` in the same way.
 
 | Row | Tool | Arguments | Reply |
 |---|---|---|---|
 | 0 | `factory_issues` | none | the held list with its age, never called complete when it holds 40; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
-| 1 | `factory_start` | `issue`, optional `minutes` 1 to 60 | `run 1234 started for issue 576` |
+| 1 | `factory_start` | `issue`, optional `minutes` 1 to 60 and `steps` 1 to 500 | `run 1234 started for issue 576` |
 | 2 | `factory_stop` | optional `run` | `run 1234: stop asked` |
 | 3 | `factory_runs` | none | newest first, at most 20 lines: `run 1234: issue 576, ready, success, 3 files +120 -4, 464 s, #812 open 28/31` |
 | 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, `still working: ask again in about 30 s` while it works, and the changed files of the newest result |
@@ -33,7 +33,7 @@ for a bad argument, and `busy, ask again` when eight orders wait for their answe
 
 | Selector | Bytes | Folds |
 |---|---|---|
-| `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
+| `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked` and `run.start.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
 | `run.tool.patch` | 8,208 | `run.patch.ready`: the run and its rows, one line per changed file |
 
 It also reads `run.ledger`, `run.issues` and `run.screen`. Scratch: `run_tools_scratch`, 115,552 bytes.
