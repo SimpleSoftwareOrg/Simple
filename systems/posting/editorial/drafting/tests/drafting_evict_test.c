@@ -49,7 +49,7 @@ static void drafting_evict_check_post(ctest_t *test, uint8_t post_state, bool st
     CHECK(test, drafting_evict_holds(&drafting_evict_state, 2) != stays);
 }
 
-static void t_evict_event_with_open_post_stays(ctest_t *test) {
+static void t_evict_event_with_open_post_goes_after_the_others(ctest_t *test) {
     drafting_evict_check_post(test, EDITORIAL_POST_DRAFT, true);
     drafting_evict_check_post(test, EDITORIAL_POST_APPROVED_STATE, true);
     drafting_evict_check_post(test, EDITORIAL_POST_SCHEDULED_STATE, true);
@@ -61,11 +61,29 @@ static void t_evict_event_with_closed_post_is_freed(ctest_t *test) {
     drafting_evict_check_post(test, EDITORIAL_POST_WITHDRAWN_STATE, false);
 }
 
-static void t_evict_all_ended_events_held_drops_and_counts(ctest_t *test) {
-    CHECK(test, drafting_evict_fill(&drafting_evict_state, DRAFTING_EVICT_PAST_S));
+static void drafting_evict_fill_with_posts(ctest_t *test, int64_t first_end_utc, uint8_t post_state) {
+    CHECK(test, drafting_evict_fill(&drafting_evict_state, first_end_utc));
     for (uint32_t number = 1; number <= 64; number++) {
-        CHECK(test, drafting_evict_post(&drafting_evict_state, number, EDITORIAL_POST_DRAFT));
+        CHECK(test, drafting_evict_post(&drafting_evict_state, number, post_state));
     }
+}
+
+static void drafting_evict_check_all_open(ctest_t *test, uint8_t post_state) {
+    drafting_evict_fill_with_posts(test, DRAFTING_EVICT_PAST_S, post_state);
+    CHECK(test, drafting_evict_put_now(&drafting_evict_state, 65, DRAFTING_EVICT_AHEAD_S));
+    CHECK(test, !drafting_evict_holds(&drafting_evict_state, 1));
+    CHECK_EQ_U64(test, drafting_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, drafting_evict_state.unapplied, 0);
+}
+
+static void t_evict_all_ended_events_with_open_posts_frees_earliest(ctest_t *test) {
+    drafting_evict_check_all_open(test, EDITORIAL_POST_DRAFT);
+    drafting_evict_check_all_open(test, EDITORIAL_POST_APPROVED_STATE);
+    drafting_evict_check_all_open(test, EDITORIAL_POST_SCHEDULED_STATE);
+}
+
+static void t_evict_all_upcoming_events_with_posts_drops_and_counts(ctest_t *test) {
+    drafting_evict_fill_with_posts(test, DRAFTING_EVICT_AHEAD_S, EDITORIAL_POST_SCHEDULED_STATE);
     drafting_evict_before = drafting_evict_state;
     CHECK(test, drafting_evict_put_now(&drafting_evict_state, 65, DRAFTING_EVICT_AHEAD_S));
     CHECK(test, drafting_evict_only_counted());
@@ -131,7 +149,7 @@ static void t_evict_event_without_core_counts_as_oldest(ctest_t *test) {
     CHECK(test, drafting_evict_holds(&drafting_evict_state, 64));
 }
 
-static void t_evict_event_without_core_stays_with_open_post(ctest_t *test) {
+static void t_evict_event_without_core_and_open_post_goes_later(ctest_t *test) {
     drafting_evict_fill_two_without_core(test);
     CHECK(test, drafting_evict_post(&drafting_evict_state, 63, EDITORIAL_POST_DRAFT));
     CHECK(test, drafting_evict_post(&drafting_evict_state, 64, EDITORIAL_POST_DRAFT));
@@ -163,14 +181,17 @@ static void t_evict_never_happens_with_a_free_slot(ctest_t *test) {
 CTEST_SUITE("drafting_evict",
             {"upcoming_event_replaces_earliest_ended", t_evict_upcoming_event_replaces_earliest_ended},
             {"ended_event_leaves_upcoming_ones", t_evict_ended_event_leaves_upcoming_ones},
-            {"event_with_open_post_stays", t_evict_event_with_open_post_stays},
+            {"event_with_open_post_goes_after_the_others", t_evict_event_with_open_post_goes_after_the_others},
             {"event_with_closed_post_is_freed", t_evict_event_with_closed_post_is_freed},
-            {"all_ended_events_held_drops_and_counts", t_evict_all_ended_events_held_drops_and_counts},
+            {"all_ended_events_with_open_posts_frees_earliest",
+             t_evict_all_ended_events_with_open_posts_frees_earliest},
+            {"all_upcoming_events_with_posts_drops_and_counts",
+             t_evict_all_upcoming_events_with_posts_drops_and_counts},
             {"equal_end_frees_lowest_event_id", t_evict_equal_end_frees_lowest_event_id},
             {"event_ending_at_fold_time_stays", t_evict_event_ending_at_fold_time_stays},
             {"extreme_event_times", t_evict_extreme_event_times},
             {"extreme_fold_times", t_evict_extreme_fold_times},
             {"event_without_core_counts_as_oldest", t_evict_event_without_core_counts_as_oldest},
-            {"event_without_core_stays_with_open_post", t_evict_event_without_core_stays_with_open_post},
+            {"event_without_core_and_open_post_goes_later", t_evict_event_without_core_and_open_post_goes_later},
             {"refused_record_frees_nothing", t_evict_refused_record_frees_nothing},
             {"never_happens_with_a_free_slot", t_evict_never_happens_with_a_free_slot})

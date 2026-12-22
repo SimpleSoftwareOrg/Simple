@@ -7,13 +7,16 @@
 
 enum { PULL_OPEN = 1, PULL_MERGED = 2, PULL_CLOSED = 3, PULL_COUNT_MAX = 9999 };
 
+enum { PULL_MERGE_UNTOLD = 0, PULL_MERGE_CLEAR = 1, PULL_MERGE_CONFLICT = 2, PULL_MERGE_UNKNOWN = 3 };
+
 typedef struct pull_state {
     uint16_t total;
     uint16_t passed;
     uint16_t failed;
     uint16_t pending;
     uint8_t state;
-    uint8_t reserved[3];
+    uint8_t merge;
+    uint8_t reserved[2];
 } pull_state;
 
 _Static_assert(sizeof(pull_state) == 12, "a pull state is 12 bytes");

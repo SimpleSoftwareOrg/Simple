@@ -138,9 +138,11 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
     append_show_head(reply, ctx->facts.posts, entry);
+    posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
     append_images(reply, entry);
+    posting_names_append_images(reply, &ctx->facts, entry);
     append_cuts(reply, ctx->facts.drafting, entry);
     append_show_pubs(ctx, reply, entry);
     append_show_text(reply, text, text_len);

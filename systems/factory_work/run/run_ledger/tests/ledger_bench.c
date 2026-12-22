@@ -138,6 +138,11 @@ evtest_rc ledger_bench_pull_seen(uint64_t run_id, uint8_t state, int64_t time_us
     return ledger_bench_fold(RUN_PULL_SEEN, &event, sizeof event, time_us);
 }
 
+evtest_rc ledger_bench_pull_merge(uint64_t run_id, uint8_t merge, int64_t time_us) {
+    run_pull_merge event = {.run_id = run_id, .pull = LEDGER_BENCH_PULL, .merge = merge};
+    return ledger_bench_fold(RUN_PULL_MERGE, &event, sizeof event, time_us);
+}
+
 evtest_rc ledger_bench_discard_wanted(uint64_t run_id, int64_t time_us) {
     run_discard_wanted event = {.run_id = run_id};
     return ledger_bench_fold(RUN_DISCARD_WANTED, &event, sizeof event, time_us);

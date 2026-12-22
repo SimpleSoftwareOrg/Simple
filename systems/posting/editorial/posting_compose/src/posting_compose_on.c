@@ -1,0 +1,169 @@
+#include <string.h>
+
+#include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+
+static bool ticket_ours(const call_request *event) {
+    if (event->ticket.tool != POSTING_COMPOSE_TOOL || event->ticket.reserved != 0) return false;
+    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
+    return event->args_bytes <= CALL_ARGS_MAX;
+}
+
+static bool address_ours(const ev_view *view, const call_request *event) {
+    uint32_t system = event->address.system;
+    if (system < 1u || system > CALL_SYSTEM_MAX || system != ev_view_system(view)) return false;
+    return event->address.slot == ev_view_base(view) / EV_SCOPE_KINDS;
+}
+
+static bool load_run(const ev_view *view, posting_compose_run *run) {
+    uint32_t room = 0;
+    run->scratch = ev_scratch(run->out, &room);
+    run->access = posting_compose_read_access(view);
+    run->posts = posting_compose_read_posts(view);
+    run->rules = posting_compose_read_rules(view);
+    run->content = posting_compose_read_content(view);
+    if (run->scratch == NULL || room < sizeof *run->scratch) return false;
+    return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL;
+}
+
+static bool caller_may(const posting_compose_run *run) {
+    const call_ticket *ticket = &run->call->ticket;
+    if (ticket->caller != CALL_CALLER_PERSON || ticket->person == 0) {
+        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_CALLER_CLASS,
+                               "Refused: only an active person may use the posting tool.\n");
+        return false;
+    }
+    if (posting_ask_role_of(run->access, ticket->person) >= POSTING_ROLE_EDITOR) return true;
+    posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_ROLE_DENIED,
+                           "Refused: you do not have permission for this posting action.\n");
+    return false;
+}
+
+static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel) {
+    posting_content_channel *slot = &run->scratch->channel;
+    if (posting_content_channel_of(run->content, channel, slot) && slot->has_desc == 1u && slot->enabled == 1u) {
+        return true;
+    }
+    posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_BAD_CHANNEL,
+                           "Refused: the channel is not set up or is disabled.\n");
+    return false;
+}
+
+static bool rules_allow_text(const posting_compose_run *run, const posting_compose_input *input) {
+    rules_text_answer *answer = &run->scratch->text_answer;
+    rules_post_text_req req = {.bytes = (const uint8_t *)input->text.ptr, .length = input->text.len,
+                               .channel = input->channel};
+    rules_check_post_text(run->rules, &req, answer);
+    if (answer->allowed == 1u) return true;
+    if (answer->reason == RULES_REFUSE_RESTRICTED_TERM) {
+        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_RESTRICTED_TERM,
+                               "Refused: post text contains a restricted term.\n");
+    } else if (answer->reason == RULES_REFUSE_PRICE) {
+        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_FORBIDDEN_PRICE,
+                               "Refused: post text contains a forbidden price.\n");
+    } else {
+        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_INVALID_UTF8,
+                               "Refused: post text is not valid UTF-8.\n");
+    }
+    return false;
+}
+
+static bool channel_holds_text(const posting_compose_run *run, core_str_t text) {
+    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_TOO_LONG,
+                                     .limit = run->scratch->channel.desc.text_max_chars};
+    if (answer.limit == 0) return true;
+    if (posting_compose_utf16_units(text, &answer.units) && answer.units <= answer.limit) return true;
+    posting_compose_answer_call(run, &answer);
+    return false;
+}
+
+static bool build_draft(const posting_compose_run *run, const posting_compose_input *input) {
+    posts_draft_req *req = &run->scratch->draft_req;
+    editorial_post_drafted *fact = &req->fact;
+    memset(req, 0, sizeof *req);
+    if (!posting_compose_event_id(input->brand, input->key, fact->event_id)) return false;
+    if (!drafting_post_id(fact->event_id, input->channel, input->lang, fact->post_id)) return false;
+    if (!sha256_of(input->text.ptr, input->text.len, fact->source_hash)) return false;
+    fact->event_start_utc = input->start_utc;
+    fact->revision = 1u;
+    fact->editor = run->call->ticket.person;
+    memcpy(&fact->text_bytes, &input->text.len, sizeof fact->text_bytes);
+    fact->channel = input->channel;
+    fact->brand = input->brand;
+    memcpy(fact->lang, input->lang, EDITORIAL_LANG_BYTES);
+    fact->origin = EDITORIAL_ORIGIN_PERSON;
+    req->text = input->text.ptr;
+    req->actor = POSTS_ACTOR_PERSON;
+    return true;
+}
+
+static bool key_is_new(const posting_compose_run *run) {
+    const uint8_t *post_id = run->scratch->draft_req.fact.post_id;
+    posting_compose_answer answer = {
+        .words = core_str_from_cstr("Refused: a post with this key exists; edit it instead.\n"), .post_id = post_id,
+        .audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_BAD_TRANSITION};
+    if (posts_find(run->posts, post_id) == NULL) return true;
+    posting_compose_answer_call(run, &answer);
+    return false;
+}
+
+static bool posts_accept(const posting_compose_run *run) {
+    posting_compose_scratch *room = run->scratch;
+    const char *words = "Refused: this post cannot be created.\n";
+    if (posts_create(run->posts, &room->draft_req, &room->draft_fact, &room->rejected)) return true;
+    if (room->rejected.reason == POSTING_REASON_POSTS_FULL) words = "Refused: the list of posts is full.\n";
+    posting_compose_refuse(run, POSTING_AUDIT_REFUSED, room->rejected.reason, words);
+    return false;
+}
+
+_Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
+               "editorial_draft_wanted starts with editorial_post_drafted");
+
+static void store_draft(const posting_compose_run *run, core_str_t text) {
+    posting_compose_scratch *room = run->scratch;
+    posting_compose_answer answer = {.post_id = room->draft_fact.post_id, .audit_outcome = POSTING_AUDIT_ALLOWED,
+                                     .reason = POSTING_REASON_OK};
+    unsigned char *tail;
+    memset(&room->wanted, 0, sizeof room->wanted);
+    memcpy(&room->wanted, &room->draft_fact, sizeof room->draft_fact);
+    room->wanted.actor = POSTS_ACTOR_PERSON;
+    tail = posting_compose_emit_draft_wanted(run->out, &room->wanted, room->draft_fact.text_bytes);
+    if (tail == NULL) return;
+    memcpy(tail, text.ptr, text.len);
+    ev_commit(run->out);
+    posting_compose_answer_call(run, &answer);
+}
+
+static void compose_post(const posting_compose_run *run, core_str_t tail) {
+    posting_compose_input input;
+    memset(&input, 0, sizeof input);
+    if (!caller_may(run) || !posting_compose_parse(run, tail, &input)) return;
+    if (!build_draft(run, &input)) {
+        posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS, "Refused: invalid argument.\n");
+        return;
+    }
+    if (!key_is_new(run) || !channel_takes_drafts(run, input.channel)) return;
+    if (!rules_allow_text(run, &input) || !channel_holds_text(run, input.text)) return;
+    if (posts_accept(run)) store_draft(run, input.text);
+}
+
+void posting_compose_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
+    posting_compose_run run;
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail;
+    (void)head;
+    if (view == NULL || event == NULL || out == NULL) return;
+    if (!ticket_ours(event) || !address_ours(view, event)) return;
+    memset(&run, 0, sizeof run);
+    run.call = event;
+    run.out = out;
+    tail = ev_view_tail(view, &tail_bytes);
+    if (!load_run(view, &run)) {
+        posting_compose_refuse(&run, POSTING_AUDIT_REFUSED, POSTING_REASON_UNAVAILABLE,
+                               "Failed: the posting tool is not available; nothing was changed.\n");
+        return;
+    }
+    if (tail_bytes != event->args_bytes) tail = NULL;
+    compose_post(&run, (core_str_t){.ptr = (const char *)tail, .len = tail == NULL ? 0u : tail_bytes});
+}

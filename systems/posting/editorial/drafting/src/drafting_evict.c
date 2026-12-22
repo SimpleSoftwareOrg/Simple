@@ -29,14 +29,19 @@ static bool drafting_ended_before(const drafting_event *left, const drafting_eve
     return memcmp(left->event_id, right->event_id, CALENDAR_ID_BYTES) < 0;
 }
 
-drafting_slot drafting_find_oldest_ended(const drafting_state *state, int64_t now_utc) {
+static drafting_slot drafting_find_earliest_ended(const drafting_state *state, int64_t now_utc, bool held) {
     drafting_slot oldest = {0, false};
     for (size_t index = 0; index < DRAFTING_EVENTS_CAP; index++) {
         const drafting_event *event = &state->events[index];
         if (!drafting_event_has_ended(event, now_utc)) continue;
         if (oldest.found && !drafting_ended_before(event, &state->events[oldest.index])) continue;
-        if (drafting_event_is_held(state, event->event_id)) continue;
+        if (drafting_event_is_held(state, event->event_id) != held) continue;
         oldest = (drafting_slot){index, true};
     }
     return oldest;
+}
+
+drafting_slot drafting_find_oldest_ended(const drafting_state *state, int64_t now_utc) {
+    drafting_slot slot = drafting_find_earliest_ended(state, now_utc, false);
+    return slot.found ? slot : drafting_find_earliest_ended(state, now_utc, true);
 }

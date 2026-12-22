@@ -154,6 +154,18 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"site_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},"
                "\"stop_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11}},"
                "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
+    {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
+     .description = "Creates a draft post from the given text, tied to no calendar event; one key makes one post for a "
+                    "brand, channel and language, and a key used before is refused.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"key\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64,\"pattern\":\"^[a-z0-9-]{1,64}$\"},"
+               "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
+               "\"lang\":{\"type\":\"string\",\"minLength\":2,\"maxLength\":2},"
+               "\"brand\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+               "\"start_utc\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7258031999},"
+               "\"text\":{\"type\":\"string\",\"maxLength\":8192}},"
+               "\"required\":[\"key\",\"channel\",\"lang\",\"brand\",\"start_utc\",\"text\"],"
+               "\"additionalProperties\":false}"},
 };
 
 const declare_tool posting_system_as_tools[POSTING_ASSIST_TOOLS] = {

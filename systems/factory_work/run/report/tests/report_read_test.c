@@ -27,6 +27,18 @@ static void t_the_example_is_read(ctest_t *test) {
     CHECK_EQ_MEM(test, got.rows[1].command, got.rows[1].len, "b2 test", 7u);
 }
 
+static void t_the_done_when_answers_change_nothing(ctest_t *test) {
+    static report plain;
+    CHECK(test, read_text("{\"checks\":[{\"command\":\"b2 test\",\"result\":\"passed\"}],\"open_questions\":[\"why\"]}", &plain));
+    CHECK(test, read_text("{\"checks\":[{\"command\":\"b2 test\",\"result\":\"passed\"}],\"done_when\":[{\"item\":\"One.\","
+                          "\"answer\":\"met\",\"note\":\"ran it\"},{\"command\":\"x\",\"result\":\"failed\"}],"
+                          "\"open_questions\":[\"why\"]}",
+                          &got));
+    CHECK_EQ_U64(test, got.checks, 1u);
+    CHECK_EQ_U64(test, got.questions, 1u);
+    CHECK_EQ_MEM(test, (const char *)&got, sizeof got, (const char *)&plain, sizeof plain);
+}
+
 static void t_unknown_and_missing_keys_are_empty(ctest_t *test) {
     CHECK(test, read_text("{\"other\":{\"checks\":[1]},\"verdict\":\"fine\"}", &got));
     CHECK_EQ_U64(test, got.checks, 0u);
@@ -94,6 +106,7 @@ static void t_the_line_says_what_the_agent_reports(ctest_t *test) {
 
 CTEST_SUITE("report_read",
             {"the_example_is_read", t_the_example_is_read},
+            {"the_done_when_answers_change_nothing", t_the_done_when_answers_change_nothing},
             {"unknown_and_missing_keys_are_empty", t_unknown_and_missing_keys_are_empty},
             {"the_ninth_check_is_only_counted", t_the_ninth_check_is_only_counted},
             {"hostile_command_bytes_become_marks", t_hostile_command_bytes_become_marks},

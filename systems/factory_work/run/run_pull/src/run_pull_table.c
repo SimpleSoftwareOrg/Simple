@@ -110,6 +110,17 @@ bool run_pull_exited_good(const proc_exited *event) {
     return event->stdout_chunks == 1u;
 }
 
+static bool ask_merge_soon(run_pull_slot *slot) {
+    if (slot->seen.merge != PULL_MERGE_UNKNOWN) slot->unsure = 0;
+    else if (slot->unsure <= RUN_PULL_UNSURE_MAX) slot->unsure++;
+    return slot->unsure > 0u && slot->unsure <= RUN_PULL_UNSURE_MAX;
+}
+
+static uint32_t good_wait(run_pull_slot *slot) {
+    bool soon = ask_merge_soon(slot);
+    return soon || slot->seen.pending > 0u || slot->seen.total == 0u ? RUN_PULL_PENDING_S : RUN_PULL_SETTLED_S;
+}
+
 static uint32_t miss_wait(uint8_t misses) {
     if (misses <= 1u) return RUN_PULL_PENDING_S;
     if (misses == 2u) return RUN_PULL_MISS2_S;
@@ -122,7 +133,7 @@ void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good) {
     if (slot == NULL) return;
     if (good) {
         slot->misses = 0;
-        run_pull_wait(slot, slot->seen.pending > 0u || slot->seen.total == 0u ? RUN_PULL_PENDING_S : RUN_PULL_SETTLED_S);
+        run_pull_wait(slot, good_wait(slot));
     } else {
         if (slot->misses < RUN_PULL_MISSES_MAX) slot->misses++;
         run_pull_wait(slot, miss_wait(slot->misses));

@@ -9,8 +9,8 @@
 const char pull_rows_expression[] =
     "[.state] + ([.statusCheckRollup[]? | if .status then (if .status == \"COMPLETED\" then .conclusion else "
     "\"PENDING\" end) else .state end] | [length, (map(select(. == \"SUCCESS\" or . == \"SKIPPED\" or "
-    ". == \"NEUTRAL\")) | length), (map(select(. == \"PENDING\" or . == \"EXPECTED\")) | length)]) | "
-    "map(tostring) | join(\" \")";
+    ". == \"NEUTRAL\")) | length), (map(select(. == \"PENDING\" or . == \"EXPECTED\")) | length)]) + "
+    "[.mergeable] | map(tostring) | join(\" \")";
 
 static const procd_template pull_rows_templates[PULL_ROWS_TEMPLATES] = {
     {.prefix = "pr"},
@@ -19,7 +19,7 @@ static const procd_template pull_rows_templates[PULL_ROWS_TEMPLATES] = {
     {.prefix = "--repo"},
     {.prefix = "SimpleSoftwareOrg/jui"},
     {.prefix = "--json"},
-    {.prefix = "state,statusCheckRollup"},
+    {.prefix = "state,statusCheckRollup,mergeable"},
     {.prefix = "--jq"},
     {.prefix = pull_rows_expression},
 };

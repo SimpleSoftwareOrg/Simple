@@ -44,10 +44,6 @@ static const posting_alert_record *next_need(const posting_alerts_state *state,
     return best;
 }
 
-static int64_t need_utc(int64_t time_us) {
-    return time_us == INT64_MIN ? 0 : time_us / 1000000;
-}
-
 static void format_need_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                             const posting_alert_record *record) {
     const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);
@@ -56,7 +52,7 @@ static void format_need_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_buf_cstr(buf, " reason=");
     posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
     posting_view_buf_cstr(buf, " since_utc=");
-    posting_view_buf_i64(buf, need_utc(record->first_us));
+    posting_view_buf_i64(buf, posting_view_utc(record->first_us));
     posting_view_buf_cstr(buf, " event=");
     if (entry != NULL) posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
     else posting_view_buf_cstr(buf, "none");

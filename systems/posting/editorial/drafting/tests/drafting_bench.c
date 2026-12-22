@@ -124,6 +124,8 @@ bool drafting_bench_restart(void) {
     return evtest_kit_start(&kit, starts, bench_clock_us) == EVTEST_OK;
 }
 
+bool drafting_bench_refold(void) { return evtest_kit_refold(&kit) == EVTEST_OK; }
+
 static void record_outputs(void) {
     uint32_t count = evtest_output_count(&kit.bench);
     for (uint32_t index = 0; index < count; index++) {
