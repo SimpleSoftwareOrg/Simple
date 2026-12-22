@@ -1,0 +1,75 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
+
+uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
+    uint32_t used;
+    if (book == NULL) return RUN_LEDGER_ROWS;
+    used = book->used < RUN_LEDGER_ROWS ? book->used : RUN_LEDGER_ROWS;
+    for (uint32_t index = 0; index < used; index++) {
+        if (book->rows[index].run_id == run_id) return index;
+    }
+    return RUN_LEDGER_ROWS;
+}
+
+const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_id) {
+    uint32_t index = run_ledger_index(book, run_id);
+    if (index >= RUN_LEDGER_ROWS) return NULL;
+    return &book->rows[index];
+}
+
+const run_ledger_row *run_ledger_newest(const run_ledger_book *book) {
+    if (book == NULL || book->used == 0u || book->used > RUN_LEDGER_ROWS) return NULL;
+    return &book->rows[book->used - 1u];
+}
+
+const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
+    uint32_t used;
+    if (book == NULL) return NULL;
+    used = book->used < RUN_LEDGER_ROWS ? book->used : RUN_LEDGER_ROWS;
+    for (uint32_t index = 0; index < used; index++) {
+        uint8_t phase = book->rows[index].phase;
+        if (phase == RUN_PHASE_PREPARING || phase == RUN_PHASE_RUNNING || phase == RUN_PHASE_HARVESTING) {
+            return &book->rows[index];
+        }
+    }
+    return NULL;
+}
+
+static bool stoppable(const run_ledger_row *row) {
+    if (row->phase == RUN_PHASE_RUNNING) return true;
+    return row->phase == RUN_PHASE_PREPARING && row->base[0] != 0;
+}
+
+static bool discardable(uint8_t phase) {
+    if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED || phase == RUN_PHASE_FAILED) return true;
+    return false;
+}
+
+static bool retryable(uint8_t phase) {
+    if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED || phase == RUN_PHASE_FAILED) return true;
+    return phase == RUN_PHASE_DISCARDED;
+}
+
+bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
+    if (row == NULL) return false;
+    if (verb == RUN_VERB_STOP) return stoppable(row);
+    if (verb == RUN_VERB_PUBLISH) return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD;
+    if (verb == RUN_VERB_DISCARD) return discardable(row->phase);
+    if (verb == RUN_VERB_RETRY) return retryable(row->phase);
+    return false;
+}
+
+uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us) {
+    int64_t end_us;
+    uint64_t span;
+    if (row == NULL || row->asked_us == 0) return 0;
+    end_us = row->ended_us != 0 ? row->ended_us : now_us;
+    if (end_us == 0 || end_us < row->asked_us) return 0;
+    span = (uint64_t)end_us - (uint64_t)row->asked_us;
+    span /= 1000000u;
+    if (span > UINT32_MAX) return UINT32_MAX;
+    return span & UINT32_MAX;
+}
