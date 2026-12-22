@@ -7,7 +7,7 @@
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/secrets/secrets.h"
 
-enum { ROOT_SETTINGS = 6, ROOT_SETTING_BYTES = 1024 };
+enum { ROOT_SETTINGS = 7, ROOT_SETTING_BYTES = 1024 };
 
 typedef enum { ROOT_SETTING_SAME = 0, ROOT_SETTING_POST, ROOT_SETTING_REFUSED } root_setting_verdict;
 
