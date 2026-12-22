@@ -43,7 +43,7 @@ static void choose_new(run_order_choice *choice, const run_ledger_book *book, ui
 
 static void keep_limits(run_order_choice *choice, const run_ledger_row *row) {
     if (row->wall_limit_ms > 0u) choice->wall_limit_ms = row->wall_limit_ms;
-    if (row->step_limit > 0u) choice->steps = row->step_limit;
+    if (row->step_limit > 0u) choice->steps = RUN_STEPS_DEFAULT;
 }
 
 static const run_ledger_row *row_of(const run_ledger_book *book, const run_order_ask *asked) {
@@ -66,7 +66,7 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
 }
 
 bool run_order_over(const run_ledger_row *row, uint32_t steps) {
-    if (row == NULL || row->phase != RUN_PHASE_RUNNING || row->halt != RUN_HALT_NONE) return false;
+    if (row == NULL || row->phase != RUN_PHASE_RUNNING) return false;
     return row->step_limit > 0u && steps > row->step_limit;
 }
 

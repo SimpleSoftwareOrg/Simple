@@ -72,7 +72,7 @@ static void mark_by_hand(run_ledger_book *book, uint64_t run_id) {
 }
 
 static void mark_halt(run_ledger_row *row, uint8_t halt) {
-    if (row == NULL || row->halt != RUN_HALT_NONE) return;
+    if (row == NULL) return;
     if (row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING) row->halt = halt;
 }
 
