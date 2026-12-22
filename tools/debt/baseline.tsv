@@ -1318,22 +1318,15 @@
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_person.c	take_shift	{"caller":"view_report_each_shift","caller_file":"systems/venue/staff/view_report/src/view_report_shifts.c","path":["take_shift","open_week","put_week_line","view_report_week_totals","view_report_each_shift"],"sites":["systems/venue/staff/view_report/src/view_report_shifts.c pointer"]}
-1	185	line-length	//apps/club/clubd:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
-1	185	line-length	//apps/demo/root:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	185	line-length	//lib/drv/root:root	lib/io/posix_listen/posix_listen.h		{"limit":160}
-1	185	line-length	//lib/drv/socket:socket	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	216	line-length	//lib/fmt/hmac:wipe_test	lib/fmt/hmac/tests/wipe_test.c		{"limit":160}
 1	196	line-length	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c		{"limit":160}
 1	181	line-length	//lib/fmt/pct:wipe_test	lib/fmt/pct/tests/wipe_test.c		{"limit":160}
 1	189	line-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c		{"limit":160}
-1	185	line-length	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	185	line-length	//lib/sim/hostsim:hostsim	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	185	line-length	//systems/club/root/clubd:clubd	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	0	multiple-side-effects	//apps/club/app:kit	apps/club/app/tests/club_kit.c		{}
 1	0	multiple-side-effects	//apps/demo/app:served_kit	apps/demo/app/tests/served_kit.c		{}
 1	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_convert.c		{}

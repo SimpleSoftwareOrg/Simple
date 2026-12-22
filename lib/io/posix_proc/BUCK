@@ -58,3 +58,9 @@ c_test(
     srcs = ["tests/limits_real_test.c"],
     deps = [":posix_proc"],
 )
+
+c_test(
+    name = "scan_real_test",
+    srcs = ["tests/scan_real_test.c"],
+    deps = [":posix_proc"],
+)

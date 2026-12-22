@@ -56,8 +56,13 @@ static void wipe(void *bytes, size_t len) {
     for (size_t index = 0; index < len; index++) cursor[index] = 0;
 }
 
+static void process_ended(hostsim *sim) {
+    if (sim->config.process_ended != NULL) sim->config.process_ended(sim->config.process_context);
+}
+
 static int32_t finish(hostsim *sim, int32_t code) {
     root_memory *memory = &sim->memory;
+    process_ended(sim);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
@@ -134,6 +139,7 @@ int32_t hostsim_stop(hostsim *sim) {
 
 void hostsim_crash(hostsim *sim) {
     if (sim == NULL) return;
+    process_ended(sim);
     hostsim_net_died(sim);
     sim->lock_held = false;
     sim->running = false;
