@@ -136,11 +136,11 @@ const ev_entry run_pull_seen_entry = {
     .field_count = sizeof run_pull_seen_fields / sizeof run_pull_seen_fields[0]};
 
 const ev_entry run_patch_check_entry = {
-    .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_check),
+    .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_check),
     .fields = run_patch_check_fields,
     .field_count = sizeof run_patch_check_fields / sizeof run_patch_check_fields[0]};
 
 const ev_entry run_publish_found_entry = {
-    .name = "run.publish.found", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_publish_found),
+    .name = "run.publish.found", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_publish_found),
     .fields = run_publish_found_fields,
     .field_count = sizeof run_publish_found_fields / sizeof run_publish_found_fields[0]};

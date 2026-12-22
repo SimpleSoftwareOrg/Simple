@@ -23,7 +23,6 @@ c_library(
     deps = [
         "//apps/factory/app:app",
         "//apps/factory/app:programs",
-        "//apps/factory/clone_rows:clone_rows",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
         "//lib/io/posix_proc:posix_proc",
@@ -35,7 +34,9 @@ c_library(
         "//systems/factory_work/screen/screen_press:screen_press",
     ],
     exported_deps = [
+        "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
+        "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
         "//lib/drv/root:root",
         "//lib/drv/uistream:uistream",

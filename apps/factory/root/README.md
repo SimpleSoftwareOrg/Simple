@@ -17,7 +17,7 @@ end to end (#280): three presses, restart, two clients.
 ## The run screen (#294)
 
 The binary adds the process driver (`lib/drv/proc`) as a tenth root driver row: id 10, slot 8 (the socket driver
-moves to slot 9, the last). It runs the fourteen rows of `apps/factory/app/factory_programs.c` (two `docker` rows,
+moves to slot 9, the last). It runs the twenty-six rows of `apps/factory/app/factory_programs.c` (two `docker` rows,
 seven clone rows, four brief rows) with the work root `<--dir>/work`; each run's directory is made there
 (`factory_dirs_open`, mode `0700`). The instance key is the file `proc.key` in the data directory (16 letters or
 digits, made once), so a restart sweeps the children of the earlier start (#291).
@@ -30,13 +30,14 @@ the process driver on `simproc` (`tests/procs_twin.c`).
 
 ## A real agent run (#299, #300, #301)
 
-Four local settings of the credentials file name what a run needs. Nothing is copied from any of them.
+Five local settings of the credentials file name what a run needs. Nothing is copied from any of them.
 
 | Setting | Value | Without it |
 |---|---|---|
 | `FACTORY_AGENT_IMAGE` | the agent image, `<name>@sha256:<64 hex>` | a `busybox` placeholder writes a numbered line to stderr each second for ten minutes |
 | `FACTORY_MODEL_KEY_FILE` | the model key file, mode `0600` or narrower; mounted read-only | refused at start when an image is set |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain tree; mounted read-only | the run has no toolchains |
+| `FACTORY_SCAN_FILE` | the built `factory-scan` program (`apps/factory/scan`); it looks for the model key in a patch before the patch can be published | refused at start when an image is set |
 | `FACTORY_GH_CONFIG_DIR` | an existing `gh` configuration directory, given to `gh` as `GH_CONFIG_DIR`; its `HOME` is always `<--dir>/work/gh` | `<--dir>/work/gh` |
 
 A bad value stops the start of the binary with a line that names the setting. The key file and the toolchains are

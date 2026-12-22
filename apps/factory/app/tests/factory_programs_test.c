@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "apps/factory/app/factory_programs.h"
 #include "ctest/ctest.h"
@@ -22,7 +23,11 @@ static factory_programs_spec small_spec(void) {
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
                   .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"},
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
-                   .label = list_rows_label}};
+                   .label = list_rows_label},
+        .scan = {.scan = "/usr/bin/factory-scan", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
+        .publish = {.git = "/usr/bin/git", .hub = "/usr/bin/gh", .blobs = "/srv/factory/blobs",
+                    .home = "/srv/factory/work/gh", .config = "/srv/settings/gh"},
+        .discard = {.remove = "/usr/bin/rm", .work = "/srv/factory/work"}};
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
@@ -112,16 +117,50 @@ static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
     CHECK(test, put->templates == programs.brief.put);
 }
 
-static void t_the_issue_list_is_the_last_row(ctest_t *test) {
+static void t_the_issue_list_follows_the_brief(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     const procd_program *list = &programs.rows[FACTORY_PROGRAM_ISSUES];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 14u);
     CHECK_EQ_STR(test, list->name, run_issues_program);
     CHECK_EQ_STR(test, list->path, "/usr/bin/gh");
     CHECK(test, list->templates == programs.issues.templates);
     spec.issues.github = NULL;
     CHECK(test, !factory_programs_build(&programs, &spec));
+}
+
+static const char *const last_names[] = {"docker-harvest", "factory-scan", "git-remote-ref", "git-apply", "git-commit",
+                                         "git-push", "gh-pull-find", "gh-pull-make", "rm-run", "rm-cache", "rm-brief",
+                                         "rm-publish"};
+
+static void t_the_result_publish_and_discard_rows_are_the_last(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    uint32_t count = sizeof last_names / sizeof last_names[0];
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 26u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
+    for (uint32_t index = 0; index < count; index++) {
+        CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);
+    }
+}
+
+static bool row_holds(const procd_program *row, const char *text) {
+    for (uint32_t index = 0; index < row->template_count; index++) {
+        if (row->templates[index].prefix != NULL && strstr(row->templates[index].prefix, text) != NULL) return true;
+    }
+    for (uint32_t index = 0; index < row->env_count; index++) {
+        if (strstr(row->environment[index], text) != NULL) return true;
+    }
+    return false;
+}
+
+static void t_no_container_row_holds_the_gh_settings(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    spec.brief.config = "/srv/settings/gh";
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "settings"));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_KILL], "settings"));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_HARVEST], "settings"));
+    CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_PUBLISH + PUBLISH_ROWS_PUSH], "/srv/settings/gh"));
 }
 
 static void t_the_driver_has_room_for_every_helper(ctest_t *test) {
@@ -143,5 +182,7 @@ CTEST_SUITE("factory_programs",
             {"a_bad_spec_gives_no_rows", t_a_bad_spec_gives_no_rows},
             {"the_clone_rows_follow_the_container_rows", t_the_clone_rows_follow_the_container_rows},
             {"the_brief_rows_follow_the_clone_rows", t_the_brief_rows_follow_the_clone_rows},
-            {"the_issue_list_is_the_last_row", t_the_issue_list_is_the_last_row},
+            {"the_issue_list_follows_the_brief", t_the_issue_list_follows_the_brief},
+            {"the_result_publish_and_discard_rows_are_the_last", t_the_result_publish_and_discard_rows_are_the_last},
+            {"no_container_row_holds_the_gh_settings", t_no_container_row_holds_the_gh_settings},
             {"the_driver_has_room_for_every_helper", t_the_driver_has_room_for_every_helper})

@@ -45,6 +45,7 @@ static const char FACTORY_GH_REFUSED[] = "factory: FACTORY_GH_CONFIG_DIR must be
 static const char FACTORY_GIT[] = "/usr/bin/git";
 static const char FACTORY_USAGE[] = "/usr/bin/du";
 static const char FACTORY_GH[] = "/usr/bin/gh";
+static const char FACTORY_REMOVE[] = "/usr/bin/rm";
 static const char FACTORY_INSTALL[] = "/usr/bin/install";
 static const char FACTORY_KEY_FILE[] = "proc.key";
 static const char FACTORY_KEY_LETTERS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -146,7 +147,8 @@ static bool factory_procs_gh(const root_crew *crew) {
 static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
-                                    .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting)};
+                                    .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting),
+                                    .scan = factory_procs_setting(crew, factory_agent_scan_setting)};
     factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
                                    .caches = factory_procs.places[FACTORY_PLACE_CACHES],
                                    .briefs = factory_procs.places[FACTORY_PLACE_BRIEFS]};
@@ -157,16 +159,31 @@ static bool factory_procs_agent(const root_crew *crew) {
     return refusal == NULL || factory_procs_refuse(crew, refusal);
 }
 
-static bool factory_procs_rows(void) {
+static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
-    const char *config = factory_procs.gh_setting[0] == 0 ? places[FACTORY_PLACE_GH] : factory_procs.gh_setting;
-    factory_programs_spec spec = {
-        .container = factory_agent_spec(&factory_procs.agent),
-        .clone = {.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
-                  .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
-        .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = places[FACTORY_PLACE_GH],
-                  .config = config, .blobs = places[FACTORY_PLACE_BLOBS]},
-        .issues = {.github = FACTORY_GH, .home = places[FACTORY_PLACE_GH], .config = config, .label = list_rows_label}};
+    spec->container = factory_agent_spec(&factory_procs.agent);
+    spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
+                                    .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]};
+    spec->scan = factory_agent_scan(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
+    spec->discard = (discard_rows_spec){.remove = FACTORY_REMOVE, .work = factory_procs.work_root};
+}
+
+static void factory_procs_hub_rows(factory_programs_spec *spec) {
+    char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
+    const char *home = places[FACTORY_PLACE_GH];
+    const char *blobs = places[FACTORY_PLACE_BLOBS];
+    const char *config = factory_procs.gh_setting[0] == 0 ? home : factory_procs.gh_setting;
+    spec->brief = (brief_rows_spec){.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = home,
+                                    .config = config, .blobs = blobs};
+    spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = list_rows_label};
+    spec->publish = (publish_rows_spec){.git = FACTORY_GIT, .hub = FACTORY_GH, .blobs = blobs, .home = home, .config = config};
+}
+
+static bool factory_procs_rows(void) {
+    factory_programs_spec spec;
+    memset(&spec, 0, sizeof spec);
+    factory_procs_code_rows(&spec);
+    factory_procs_hub_rows(&spec);
     return factory_programs_build(&factory_procs.programs, &spec);
 }
 

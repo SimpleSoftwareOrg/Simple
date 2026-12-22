@@ -49,11 +49,11 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 40 | `run.answered` | 24 bytes | none | the run order module (#302) | `run.ledger` |
 | 41 | `run.patch.ready` | 96 bytes | text: one line per file, at most 8,192 bytes | the harvest (#303) | `run.ledger` |
 | 42 | `run.patch.failed` | 16 bytes | none | the harvest (#303) | `run.ledger` |
-| 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | `run.ledger` |
+| 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | `run.ledger`, `run.publish` |
 | 44 | `run.published` | 56 bytes | none | the publisher | `run.ledger` |
 | 45 | `run.publish.failed` | 16 bytes | none | the publisher | `run.ledger` |
 | 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger` |
-| 47 | `run.discard.wanted` | 8 bytes | none | the run order module | `run.ledger` |
+| 47 | `run.discard.wanted` | 8 bytes | none | the run order module | `run.ledger`, `run.discard` |
 | 48 | `run.discarded` | 16 bytes | none | the discarder | `run.ledger` |
 | 49 | `run.issues.wanted` | 8 bytes | none | the run order module | `run.issues` |
 | 50 | `run.issues.listed` | 8 bytes | text: the issue lines, at most 8,192 bytes | the issue lister | `run.issues` |
@@ -61,8 +61,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 52 | `call.asked` | 32 bytes | text: the arguments | `call` | the run tools (#302 will) |
 | 53 | `call.reply` | 16 bytes | text: the reply | the run tools (#302 will) | the caller |
 | 54 | `declare.row` | 48 bytes | text: the declaration | `declare` | `call` |
-| 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | nobody yet (recorded only) |
-| 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | nobody yet (recorded only) |
+| 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | `run.result` |
+| 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
 
 ### `run.wanted`
 
@@ -175,9 +175,7 @@ and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, repor
 step has ended well, so that the harvest can read and judge it. `run.publish.found {run_id, pull, step, head}` keeps what
 the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
 
-Entries 55 and 56 are `EV_RECORDED_ONLY` in this version, because no module of the wired system reads them yet and the
-plan check refuses an emitted event without a reader. The change that wires an entry's reader sets it to `EV_CONSUMED`;
-`use` is not part of the lock. Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
+Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
 On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-seven entries become permanent.
