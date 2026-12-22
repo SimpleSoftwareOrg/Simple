@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "steps",
+    srcs = ["src/steps.c"],
+    headers = ["steps.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "steps_test",
+    srcs = ["tests/steps_test.c"],
+    deps = [
+        ":steps",
+        "//systems/factory_work/run/brief:brief",
+        "//systems/factory_work/run/clone:clone",
+    ],
+)
