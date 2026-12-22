@@ -78,13 +78,13 @@ const ev_entry sets_attached_entry = {
     .fields = sets_attached_fields, .field_count = sizeof sets_attached_fields / sizeof sets_attached_fields[0]};
 
 const ev_entry sets_ok_given_entry = {
-    .name = "sets.ok_given", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(sets_ok_given),
+    .name = "sets.ok_given", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(sets_ok_given),
     .fields = sets_ok_given_fields, .field_count = sizeof sets_ok_given_fields / sizeof sets_ok_given_fields[0],
     .tail = EV_TAIL_RECORDS, .tail_max_bytes = SETS_OK_SETS_MAX * SETS_OK_RECORD_BYTES, .tail_record_bytes = sizeof(sets_ok_record),
     .tail_fields = sets_ok_record_fields, .tail_field_count = sizeof sets_ok_record_fields / sizeof sets_ok_record_fields[0]};
 
 const ev_entry sets_ok_taken_back_entry = {
-    .name = "sets.ok_taken_back", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(sets_ok_taken_back),
+    .name = "sets.ok_taken_back", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(sets_ok_taken_back),
     .fields = sets_ok_taken_back_fields, .field_count = sizeof sets_ok_taken_back_fields / sizeof sets_ok_taken_back_fields[0]};
 
 const ev_entry sets_note_set_entry = {
