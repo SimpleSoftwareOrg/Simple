@@ -21,7 +21,9 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 14u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 16u);
+    CHECK(test, factory_run_catalog.entries[RUN_CONTAINER_WANTED - base] == &run_container_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_CONTAINER_STOP - base] == &run_container_stop_entry);
     CHECK(test, factory_run_catalog.entries[RUN_WANTED - base] == &run_wanted_entry);
     CHECK(test, factory_run_catalog.entries[RUN_LOST - base] == &run_lost_entry);
     CHECK(test, factory_run_catalog.entries[RUN_PROC_START_WANTED - base] == &proc_start_wanted_entry);
