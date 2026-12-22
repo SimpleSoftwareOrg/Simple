@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["run_catalog.c"],
+    headers = ["run_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "run_lock", src = "run.lock", symbol = "factory_run_lock", max_bytes = 65536)
+
+c_test(
+    name = "run_lock_test",
+    srcs = ["tests/run_lock_test.c"],
+    deps = [
+        ":catalog",
+        ":run_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
