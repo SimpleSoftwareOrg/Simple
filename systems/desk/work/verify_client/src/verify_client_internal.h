@@ -11,6 +11,7 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_client/verify_client.h"
+#include "systems/desk/work/verify_client_rules/verify_client_rules.h"
 
 enum {
     VERIFY_CLIENT_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0
@@ -33,14 +34,9 @@ typedef struct verify_client_local_target {
 _Static_assert(sizeof(verify_client_build_room) <= VERIFY_CLIENT_SCRATCH_BYTES, "build room fits the scratch budget");
 
 const verify_client_state *verify_client_read_state(const ev_view *view);
-uint32_t verify_client_timeout_limit(const verify_client_state *state);
-bool verify_client_tick_expires(const verify_client_state *state, const verify_client_item *item,
-                                const clock_tick *event);
-bool verify_client_asked_ok(const work_verify_asked *event);
 void verify_client_item_label(verify_client_item *item, const char *label, uint8_t label_len);
 void verify_client_item_from_asked(verify_client_state *state, const work_verify_asked *event,
                                    const work_control_check *record);
-bool verify_client_preview_ok(const work_preview_asked *event);
 uint16_t verify_client_slot_free(const verify_client_state *state);
 uint16_t verify_client_slot_unassigned(const verify_client_state *state);
 uint16_t verify_client_slot_call(const verify_client_state *state, uint32_t call);
@@ -54,11 +50,6 @@ bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
 bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
 bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event);
 
-bool verify_client_asked_fields_ok(const work_verify_asked *event);
-bool verify_client_done_ok(const framecheck_done *event);
-uint32_t verify_client_local_bump(uint32_t value);
-bool verify_client_run_started_ok(const work_run_started *event);
-bool verify_client_request_next(const verify_client_state *state, uint64_t *out_request);
 bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,
                                uint16_t *out_position);
 bool verify_client_landmark_match(const verify_client_state *state, const work_verify_asked *event,
@@ -78,7 +69,6 @@ void verify_client_local_emit_model(const verify_client_state *state, const ev_v
                                     const uint8_t *frame_hash, ev_out *out);
 void verify_client_local_emit_model_pending(const verify_client_state *state, ev_out *out);
 void verify_client_local_to_item(verify_client_state *state);
-uint32_t verify_client_frame_bytes_of(const verify_client_state *state, const uint8_t *hash);
 void verify_client_local_emit_replied(const verify_client_pending *pending, uint8_t answer, ev_out *out);
 const work_control_check *verify_client_control_record(const verify_client_state *state,
                                                        const work_verify_asked *event);

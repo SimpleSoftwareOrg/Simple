@@ -158,6 +158,17 @@ record or with another hash also refuses its `locate_control` request and times 
 counters and run id. `verify_client_checks_loaded` reports the loaded check set's playbook hash and
 whether a valid set is loaded.
 
+## Dependencies and helper
+
+The module depends on the work and guest catalogs, the clock, framecheck and outcall catalogs, the event
+contract and declaration, and `lib/base/core`.
+It uses the stateless `screen_rules` helper for local screen check selection and classification, the
+`verify_question` and `verify_answer` modules for request and answer codecs, and the sibling
+`verify_client_rules` helper for event validation, limit arithmetic, control and landmark rules,
+request envelope checks, answer body extraction and driver outcome mapping.
+`verify_client_rules` holds no state, does no I/O and depends only on the work catalog and library
+catalogs and contracts; its README lists its limits, failure cases and tests.
+
 ## Files
 
 | File | Content |
