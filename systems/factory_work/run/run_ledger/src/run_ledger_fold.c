@@ -86,6 +86,15 @@ void run_ledger_book_on_brief_wanted(run_ledger_book *book, const ev_head *head,
     row->wall_limit_ms = event->wall_limit_ms;
 }
 
+void run_ledger_book_on_brief_titled(run_ledger_book *book, const ev_head *head, const run_brief_titled *event, ev_bytes title) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
+    (void)head;
+    if (row == NULL || title.len > sizeof row->title) return;
+    memset(row->title, 0, sizeof row->title);
+    memcpy(row->title, title.bytes, title.len);
+    row->title_bytes = title.len & UINT16_MAX;
+}
+
 void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, const run_clone_based *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
     (void)head;
@@ -93,7 +102,16 @@ void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, 
     (void)memcpy(row->base, event->base, sizeof row->base);
 }
 
+static void forget_harvest_failure(run_ledger_book *book, uint64_t step) {
+    run_ledger_row *row = row_in(book, steps_run(step), RUN_PHASE_HARVESTING);
+    if (row == NULL || row->stage != RUN_STAGE_HARVEST) return;
+    row->stage = RUN_STAGE_NONE;
+    row->reason = 0;
+}
+
 void run_ledger_book_on_proc_started(run_ledger_book *book, const ev_head *head, const proc_started *event) {
+    if (steps_is(event->run_id, STEPS_HARVEST, STEPS_HARVEST) ||
+        steps_is(event->run_id, STEPS_HARVEST_AGAIN, STEPS_HARVEST_AGAIN)) forget_harvest_failure(book, event->run_id);
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
     if (row == NULL) return;
     row->phase = RUN_PHASE_RUNNING;
@@ -153,6 +171,8 @@ void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, 
     row->verdict = event->verdict;
     row->has_report = event->has_report;
     row->phase = RUN_PHASE_READY;
+    row->stage = RUN_STAGE_NONE;
+    row->reason = 0;
 }
 
 void run_ledger_book_on_report_read(run_ledger_book *book, const ev_head *head, const run_report_read *event) {
@@ -168,7 +188,7 @@ void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head,
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_HARVESTING);
     (void)head;
     if (row == NULL) return;
-    row->phase = RUN_PHASE_FAILED;
+    row->phase = event->reason == RUN_PATCH_WHY_CONTAINER ? RUN_PHASE_HARVESTING : RUN_PHASE_FAILED;
     row->stage = RUN_STAGE_HARVEST;
     row->reason = event->reason;
 }
@@ -249,6 +269,11 @@ void run_ledger_book_on_discard_wanted(run_ledger_book *book, const ev_head *hea
     row->phase = RUN_PHASE_DISCARDING;
 }
 
+static uint8_t phase_still_held(const run_ledger_row *row) {
+    if (row->pull != 0u) return RUN_PHASE_PUBLISHED;
+    return row->patch_bytes > 0u ? RUN_PHASE_READY : RUN_PHASE_FAILED;
+}
+
 void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, const run_discarded *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_DISCARDING);
     (void)head;
@@ -257,7 +282,7 @@ void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, co
         row->phase = RUN_PHASE_DISCARDED;
         return;
     }
-    row->phase = RUN_PHASE_FAILED;
+    row->phase = phase_still_held(row);
     row->by_hand = 0;
     row->stage = RUN_STAGE_DISCARD;
     row->reason = event->reason;

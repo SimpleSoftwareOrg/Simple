@@ -23,6 +23,7 @@ typedef struct policy_seen {
     uint8_t rules[CONTAINER_RULES];
     uint8_t places[CONTAINER_PLACES];
     uint64_t run_id;
+    bool harvest;
 } policy_seen;
 
 static const char guard_user[] = "--user=1000:1000";
@@ -44,7 +45,7 @@ const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_c
                                                         guard_tmpfs,     guard_network, guard_home};
 
 const container_rule container_rules[CONTAINER_RULES] = {
-    {"--rm", CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {"--rm", CONTAINER_EXACT, CONTAINER_HARVEST},
     {"--init", CONTAINER_EXACT, CONTAINER_REQUIRED},
     {guard_user, CONTAINER_EXACT, CONTAINER_REQUIRED},
     {guard_caps, CONTAINER_EXACT, CONTAINER_REQUIRED},
@@ -203,6 +204,7 @@ static container_verdict option_of(policy_seen *seen, policy_text word) {
     uint32_t rule = rule_of(word);
     if (rule == CONTAINER_RULES) return CONTAINER_POLICY_UNKNOWN;
     if (container_rules[rule].need == CONTAINER_NEVER) return CONTAINER_POLICY_FORBIDDEN;
+    if (container_rules[rule].need == CONTAINER_HARVEST && !seen->harvest) return CONTAINER_POLICY_FORBIDDEN;
     if (container_rules[rule].text == flag_volume) return mount_of(seen, word);
     if (seen->rules[rule] > 0u) return CONTAINER_POLICY_TWICE;
     seen->rules[rule]++;
@@ -227,23 +229,34 @@ static bool image_word(policy_text word) {
     return false;
 }
 
+static bool needed(const policy_seen *seen, uint32_t rule) {
+    if (container_rules[rule].need == CONTAINER_HARVEST) return seen->harvest;
+    return container_rules[rule].need == CONTAINER_REQUIRED;
+}
+
 static container_verdict missing(const policy_seen *seen) {
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
-        if (container_rules[index].need == CONTAINER_REQUIRED && seen->rules[index] == 0u) return CONTAINER_POLICY_MISSING;
+        if (needed(seen, index) && seen->rules[index] == 0u) return CONTAINER_POLICY_MISSING;
     }
     return CONTAINER_POLICY_OK;
 }
 
-container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id) {
-    policy_scan scan = {bytes, len, 0u};
-    policy_seen seen = {.run_id = run_id};
+static container_verdict judged(policy_scan scan, policy_seen seen) {
     policy_text word = {NULL, 0u};
     container_verdict verdict;
-    if (!well_formed(bytes, len)) return CONTAINER_POLICY_MALFORMED;
+    if (!well_formed(scan.bytes, scan.len)) return CONTAINER_POLICY_MALFORMED;
     if (!next_word(&scan, &word) || word.bytes[0] != '/') return CONTAINER_POLICY_NOT_RUN;
     if (!next_word(&scan, &word) || !same(word, word_run)) return CONTAINER_POLICY_NOT_RUN;
     verdict = options(&scan, &seen, &word);
     if (verdict != CONTAINER_POLICY_OK) return verdict;
     if (!image_word(word)) return CONTAINER_POLICY_NO_IMAGE;
     return missing(&seen);
+}
+
+container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id) {
+    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id});
+}
+
+container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id) {
+    return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .harvest = true});
 }

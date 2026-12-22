@@ -98,18 +98,3 @@ void run_container_on_stop(const ev_view *view, const ev_head *head, const run_c
     if (!stoppable(slot) || !send_kill(out, table, event->run_id)) return;
     send_helper(out, slot);
 }
-
-static bool open_run(const run_slot *slot) {
-    if (run_keep_is_helper(slot->run_id)) return false;
-    return slot->state == RUN_STATE_REQUESTED || slot->state == RUN_STATE_STARTED;
-}
-
-void run_container_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
-    const run_table *table = run_container_read_table(view);
-    (void)head;
-    (void)event;
-    if (table == NULL) return;
-    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
-        if (open_run(&table->slots[index])) send_helper(out, &table->slots[index]);
-    }
-}

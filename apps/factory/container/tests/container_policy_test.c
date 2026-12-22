@@ -7,10 +7,10 @@
 #include "apps/factory/container/container.h"
 #include "apps/factory/container/container_policy.h"
 
-enum { WORDS = 20, IMAGE_AT = 18, CLONE_AT = 12, CACHE_AT = 13, TOOLS_AT = 14, RUN = 42, BYTES = 4096 };
+enum { WORDS = 19, IMAGE_AT = 17, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096 };
 
 static const char *const good[WORDS] = {
-    "/usr/bin/docker", "run", "--rm", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
+    "/usr/bin/docker", "run", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
     "--security-opt=no-new-privileges", "--read-only", "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824", "--network=bridge",
     "--env=HOME=/tmp/home", "--volume=/srv/factory/runs/42:/work/repo", "--volume=/srv/factory/cache/42:/cache",
     "--volume=/srv/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
@@ -93,11 +93,19 @@ static void t_the_dangerous_flags_are_refused(ctest_t *test) {
 }
 
 static void t_each_required_flag_is_needed_once(ctest_t *test) {
-    static const uint32_t required[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 17};
+    static const uint32_t required[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16};
     for (size_t index = 0; index < sizeof required / sizeof required[0]; index++) {
         CHECK_EQ_U64(test, without(required[index]), CONTAINER_POLICY_MISSING);
         CHECK_EQ_U64(test, with_extra(good[required[index]]), CONTAINER_POLICY_TWICE);
     }
+}
+
+static void t_only_the_harvest_is_removed_by_docker(ctest_t *test) {
+    CHECK_EQ_U64(test, with_extra("--rm"), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, pack(WORDS + 1u), RUN), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, with_extra("--init"), CONTAINER_POLICY_TWICE);
+    memcpy(words, good, sizeof good);
+    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, pack(WORDS), RUN), CONTAINER_POLICY_MISSING);
 }
 
 static void t_clone_mounts_outside_the_table_are_refused(ctest_t *test) {
@@ -148,10 +156,11 @@ static void t_the_list_shape_is_checked(ctest_t *test) {
 }
 
 static void t_the_table_holds_the_policy(ctest_t *test) {
-    uint32_t needs[3] = {0, 0, 0};
+    uint32_t needs[4] = {0, 0, 0, 0};
     uint32_t read_only = 0;
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) needs[container_rules[index].need]++;
-    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 13u);
+    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 12u);
+    CHECK_EQ_U64(test, needs[CONTAINER_HARVEST], 1u);
     CHECK_EQ_U64(test, needs[CONTAINER_ALLOWED], 2u);
     CHECK_EQ_U64(test, needs[CONTAINER_NEVER], 22u);
     for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) {
@@ -172,6 +181,7 @@ CTEST_SUITE("container_policy",
             {"every_never_row_is_refused", t_every_never_row_is_refused},
             {"the_dangerous_flags_are_refused", t_the_dangerous_flags_are_refused},
             {"each_required_flag_is_needed_once", t_each_required_flag_is_needed_once},
+            {"only_the_harvest_is_removed_by_docker", t_only_the_harvest_is_removed_by_docker},
             {"clone_mounts_outside_the_table_are_refused", t_clone_mounts_outside_the_table_are_refused},
             {"other_mounts_outside_the_table_are_refused", t_other_mounts_outside_the_table_are_refused},
             {"the_list_shape_is_checked", t_the_list_shape_is_checked},

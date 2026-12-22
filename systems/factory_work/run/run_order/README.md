@@ -12,7 +12,7 @@ Each `run.asked` gets exactly one `run.answered` with the same `call_seq`, `verb
 | start | bad issue (0 or over 99,999,999); refused (more than one hour); busy, with the working run's id | `run.brief.wanted`; the run's id is the seq of the `run.asked` |
 | retry | unknown run; wrong state; busy | as start, with the old row's issue; the answer has the new id |
 | stop | unknown run; wrong state | `run.container.stop` |
-| publish | unknown run; wrong state | `run.publish.wanted` from the row, with the issue's title from the list, or none |
+| publish | unknown run; wrong state | `run.publish.wanted` from the row, with the title the brief read at Start, else the listed one, or none |
 | discard | unknown run; wrong state | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 

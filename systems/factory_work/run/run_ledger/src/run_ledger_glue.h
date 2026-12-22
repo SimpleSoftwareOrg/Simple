@@ -14,6 +14,7 @@ uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id);
 
 void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, const run_answered *event);
 void run_ledger_book_on_brief_wanted(run_ledger_book *book, const ev_head *head, const run_brief_wanted *event);
+void run_ledger_book_on_brief_titled(run_ledger_book *book, const ev_head *head, const run_brief_titled *event, ev_bytes title);
 void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, const run_clone_based *event);
 void run_ledger_book_on_proc_started(run_ledger_book *book, const ev_head *head, const proc_started *event);
 void run_ledger_book_on_brief_failed(run_ledger_book *book, const ev_head *head, const run_brief_failed *event);

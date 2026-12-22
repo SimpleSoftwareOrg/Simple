@@ -19,13 +19,6 @@ static void run_container_thunk_stop(const ev_view *view, const ev_head *head, c
     run_container_on_stop(view, head, &event, out);
 }
 
-static void run_container_thunk_boot(const ev_view *view, const ev_head *head, const unsigned char *payload,
-                                     ev_out *out) {
-    ev_started event;
-    memcpy(&event, payload, sizeof event);
-    run_container_on_boot(view, head, &event, out);
-}
-
 static const ev_emit run_container_wanted_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
 };
@@ -33,10 +26,6 @@ static const ev_emit run_container_wanted_emits[] = {
 static const ev_emit run_container_stop_emits[] = {
     {.kind = RUN_PROC_KILL_WANTED, .most = 1, .entry = &proc_kill_wanted_entry},
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
-};
-
-static const ev_emit run_container_boot_emits[] = {
-    {.kind = RUN_WANTED, .most = RUN_KEEP_ACTIVE_MAX, .entry = &run_wanted_entry},
 };
 
 static const ev_handler run_container_handlers[] = {
@@ -52,12 +41,6 @@ static const ev_handler run_container_handlers[] = {
      .handle = run_container_thunk_stop,
      .emits = run_container_stop_emits,
      .emit_count = sizeof run_container_stop_emits / sizeof run_container_stop_emits[0]},
-    {.kind = EV_KIND_STARTED,
-     .least = sizeof(ev_started),
-     .entry = &ev_rt_started_entry,
-     .handle = run_container_thunk_boot,
-     .emits = run_container_boot_emits,
-     .emit_count = sizeof run_container_boot_emits / sizeof run_container_boot_emits[0]},
 };
 
 static const ev_read run_container_reads[] = {

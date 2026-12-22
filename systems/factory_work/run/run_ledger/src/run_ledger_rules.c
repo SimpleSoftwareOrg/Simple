@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
 
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
@@ -39,8 +40,7 @@ const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
 }
 
 static bool stoppable(const run_ledger_row *row) {
-    if (row->phase == RUN_PHASE_RUNNING) return true;
-    return row->phase == RUN_PHASE_PREPARING && row->base[0] != 0;
+    return row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_PREPARING;
 }
 
 static bool discardable(uint8_t phase) {
@@ -69,6 +69,13 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
 bool run_ledger_freed(const run_ledger_row *row) {
     if (row == NULL || row->by_hand != 0u || row->pull_state != RUN_PULL_MERGED) return false;
     return row->phase == RUN_PHASE_DISCARDING || row->phase == RUN_PHASE_DISCARDED;
+}
+
+core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text) {
+    if (row->title_bytes > 0u && row->title_bytes <= sizeof row->title) {
+        return (core_str_t){.ptr = row->title, .len = row->title_bytes};
+    }
+    return listing_title(list_text, row->issue);
 }
 
 bool run_ledger_has_said(const run_ledger_row *row) {

@@ -186,6 +186,15 @@ check "missing settings are refused" 2 "$code"
 for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
   grep -q "$name is missing" "$work/out" || fail "$name is not named"
 done
+mkdir "$work/no-timeout"
+ln -s /usr/bin/* "$work/no-timeout/"
+rm "$work/no-timeout/timeout"
+rm -rf "$work/dir"
+PATH="$work/bin:$work/no-timeout" "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" \
+  --no-window > "$work/out" 2>&1 || true
+grep -q 'timeout is not on PATH' "$work/out" || fail "a missing timeout is not named"
+echo "launch_test: a missing timeout is named ok"
+
 made() {
   git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "${@:2}"
 }

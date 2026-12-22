@@ -23,6 +23,13 @@ static bool said(say words, const char *want) {
     return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
 }
 
+static bool says_part(say words, const char *part) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    words(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strstr(core_buf_cstr(&text), part) != NULL;
+}
+
 static void t_the_status(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_phase, "") && said(run_screen_say_time, "") && said(run_screen_say_facts, ""));
@@ -59,12 +66,19 @@ static void t_how_the_agent_ended(ctest_t *test) {
     CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent an unknown reason (an unknown reason)"));
 }
 
+static void t_a_kept_container_is_said(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
+    row->stage = RUN_STAGE_HARVEST;
+    row->reason = RUN_PATCH_WHY_CONTAINER;
+    CHECK(test, says_part(run_screen_say_why, "nothing new starts: the agent's container could not be removed."));
+    CHECK(test, says_part(run_screen_say_why, "tries again every 30 seconds"));
+}
+
 static void t_why_a_button_is_off(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_why, ""));
     row = look_kit_open(RUN_PHASE_PREPARING);
-    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended. Stop works once the "
-                                         "repository is cloned."));
+    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
     row->base[0] = 'a';
     CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
     row = look_kit_open(RUN_PHASE_READY);
@@ -74,6 +88,16 @@ static void t_why_a_button_is_off(ctest_t *test) {
                           " Retry starts the issue again, Discard removes the files of this run."));
     (void)look_kit_open(RUN_PHASE_DISCARDED);
     CHECK(test, said(run_screen_say_why, "The files of the run are gone: only Retry is left."));
+}
+
+static void t_a_failed_discard_is_said_where_publish_stays(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_READY, RUN_PHASE_PUBLISHED};
+    for (size_t index = 0; index < sizeof phases / sizeof phases[0]; index++) {
+        run_ledger_row *row = look_kit_open(phases[index]);
+        row->stage = RUN_STAGE_DISCARD;
+        row->reason = RUN_WHY_EXIT;
+        CHECK(test, says_part(run_screen_say_why, "Discarding failed: a program failed."));
+    }
 }
 
 static bool failed_by(uint8_t stage, uint8_t reason, const char *want) {
@@ -118,7 +142,8 @@ static void t_the_scan_before_the_push_in_words(ctest_t *test) {
     row->stage = RUN_STAGE_DISCARD;
     row->reason = RUN_WHY_STORE;
     CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains the model key."
-                                         " Retry starts the issue again, Discard removes the files of this run."));
+                                         " Retry starts the issue again, Discard removes the files of this run."
+                                         " Discarding failed: a stored file is gone or could not be kept."));
 }
 
 static void t_a_refused_press_is_explained(ctest_t *test) {
@@ -300,15 +325,28 @@ static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
 }
 
+static run_ledger_row earlier_row;
+
+static void set_earlier(uint32_t issue, uint8_t phase, uint32_t files) {
+    memset(&earlier_row, 0, sizeof earlier_row);
+    earlier_row.issue = issue;
+    earlier_row.phase = phase;
+    earlier_row.files = (uint16_t)files;
+}
+
 static void t_an_earlier_run_says_why(ctest_t *test) {
-    run_ledger_row row = {.issue = 566, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_BINARY, .files = 3, .added = 9};
     core_buf_t text;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &row);
+    set_earlier(566, RUN_PHASE_READY, 3);
+    earlier_row.verdict = RUN_PATCH_BINARY;
+    earlier_row.added = 9;
+    run_screen_say_earlier(&text, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
-    row = (run_ledger_row){.issue = 566, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE, .reason = RUN_WHY_EXIT};
+    set_earlier(566, RUN_PHASE_FAILED, 0);
+    earlier_row.stage = RUN_STAGE_CLONE;
+    earlier_row.reason = RUN_WHY_EXIT;
     core_buf_truncate(&text, 0);
-    run_screen_say_earlier(&text, &row);
+    run_screen_say_earlier(&text, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
 }
 
@@ -334,10 +372,13 @@ static void t_a_ready_run_says_that_its_agent_did_not_finish(ctest_t *test) {
 }
 
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
-    run_ledger_row row = {.issue = 570, .phase = phase, .files = 3, .added = 12, .removed = 4, .pull = pull};
     core_buf_t text;
+    set_earlier(570, phase, 3);
+    earlier_row.added = 12;
+    earlier_row.removed = 4;
+    earlier_row.pull = pull;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &row);
+    run_screen_say_earlier(&text, &earlier_row);
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
@@ -353,6 +394,8 @@ CTEST_SUITE("run_words",
             {"the_status", t_the_status},
             {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},
+            {"a_kept_container_is_said", t_a_kept_container_is_said},
+            {"a_failed_discard_is_said_where_publish_stays", t_a_failed_discard_is_said_where_publish_stays},
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},

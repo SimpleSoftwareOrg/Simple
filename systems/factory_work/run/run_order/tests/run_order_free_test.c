@@ -117,7 +117,7 @@ static void t_a_failed_freeing_can_be_asked_for_again(ctest_t *test) {
     CHECK(test, one_run(RUN_PHASE_PUBLISHED));
     CHECK(test, seen_frees(ROW, PULL, RUN_PULL_MERGED));
     CHECK_EQ_I64(test, order_bench_discarded(ROW, RUN_WHY_ENDED), EVTEST_OK);
-    CHECK_EQ_U64(test, row->phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, row->phase, RUN_PHASE_PUBLISHED);
     CHECK_EQ_U64(test, row->stage, RUN_STAGE_DISCARD);
     CHECK_EQ_U64(test, order_bench_outputs(), 0u);
     CHECK(test, !seen_frees(ROW, PULL, RUN_PULL_MERGED));
@@ -132,7 +132,7 @@ static void t_the_factory_is_named_after_a_failed_try_by_hand(ctest_t *test) {
     CHECK(test, one_run(RUN_PHASE_PUBLISHED));
     CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_DISCARD, ROW, 0), EVTEST_OK);
     CHECK_EQ_I64(test, order_bench_discarded(ROW, RUN_WHY_ENDED), EVTEST_OK);
-    CHECK_EQ_U64(test, row->phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, row->phase, RUN_PHASE_PUBLISHED);
     CHECK(test, seen_frees(ROW, PULL, RUN_PULL_MERGED) && freed_only(ROW));
     CHECK_EQ_I64(test, order_bench_discarded(ROW, RUN_DISCARDED_DONE), EVTEST_OK);
     CHECK_EQ_U64(test, row->phase, RUN_PHASE_DISCARDED);

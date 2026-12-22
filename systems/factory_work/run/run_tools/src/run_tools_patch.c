@@ -20,7 +20,7 @@ static void say_name(const ev_view *view, uint64_t run_id, core_buf_t *text) {
     const run_ledger_row *row = run_ledger_find(run_tools_read_ledger(view), run_id);
     if (!run_ledger_can(row, RUN_VERB_PUBLISH)) return;
     run_tools_put(text, "\npull request title: ");
-    run_tools_say_title(text, run_tools_read_issues(view), row->issue);
+    run_tools_say_title(text, run_tools_read_issues(view), row);
 }
 
 static uint8_t say_beyond(core_buf_t *text, uint64_t run_id, const char *words, uint32_t parts) {

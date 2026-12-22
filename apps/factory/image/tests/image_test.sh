@@ -125,4 +125,18 @@ check "a linked report is not read" "" "$(cat "$work/err")"
 
 : > "$work/brief/brief.md"
 check "a brief without a base is refused" 65 "$(status inside "$tag" factory-harvest)"
+stays="factory-image-stays-$$"
+docker run --init --name "$stays" --network=none --user=1000:1000 --cap-drop=ALL "$tag" \
+  bash -c 'trap "" TERM; sleep 300' > /dev/null 2>&1 &
+client=$!
+for _ in $(seq 60); do
+  [ -z "$(docker ps -q --filter "name=^$stays\$")" ] || break
+  sleep 1
+done
+kill -KILL "$client"
+wait "$client" 2> /dev/null || true
+check "a container outlives its killed client" 1 "$(docker ps -q --filter "name=^$stays\$" | grep -c .)"
+check "it is removed by name" 0 "$(status docker rm -f "$stays")"
+check "and it is gone" "" "$(docker ps -aq --filter "name=^$stays\$")"
+check "removing it again is no failure" 0 "$(status docker rm -f "$stays")"
 echo "image_test: ok"

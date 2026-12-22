@@ -13,6 +13,18 @@ static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out
     run_brief_send_failed(out, &briefs->slots[index], briefs->slots[index].step, why);
 }
 
+static bool killable(const run_slot *slot) {
+    if (slot == NULL || slot->killing != 0u) return false;
+    return slot->state == RUN_STATE_REQUESTED || slot->state == RUN_STATE_STARTED;
+}
+
+static void send_kill(ev_out *out, const run_table *runs, uint64_t step_id) {
+    proc_kill_wanted kill = {.run_id = step_id, .grace_ms = RUN_BRIEF_GRACE_MS, .reason = PROC_KILL_CANCEL};
+    if (!killable(run_keep_find(runs, step_id))) return;
+    kill.starts = runs->starts;
+    (void)run_brief_emit_kill(out, &kill);
+}
+
 static void send_compose(ev_out *out, const run_brief_slot *slot) {
     run_brief_compose compose = {.run_id = slot->run_id, .issue = slot->issue};
     memcpy(compose.card, slot->card, RUN_BRIEF_HASH_BYTES);
@@ -107,4 +119,13 @@ void run_brief_on_refused(const ev_view *view, const ev_head *head, const run_re
 void run_brief_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
     (void)head;
     fail_step(view, event->run_id, RUN_BRIEF_WHY_ENDED, out);
+}
+
+void run_brief_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out) {
+    const run_brief_table *briefs = run_brief_read_briefs(view);
+    uint32_t index = run_brief_index(briefs, event->run_id);
+    (void)head;
+    if (index >= RUN_BRIEF_SLOTS || briefs->slots[index].state != RUN_BRIEF_SLOT_WORKING) return;
+    run_brief_send_failed(out, &briefs->slots[index], briefs->slots[index].step, RUN_BRIEF_WHY_STOPPED);
+    send_kill(out, run_brief_read_runs(view), brief_step_id(event->run_id, briefs->slots[index].step));
 }
