@@ -7,7 +7,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | 15 instances (catalog `posting.editorial`, 67 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 67 entries; libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 33 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
@@ -17,7 +17,7 @@ content selector `posting.content`. The club application links `posting_system`.
 
 Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
 `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`,
-`pub_follow`.
+`posting_compose`, `pub_follow`.
 
 ## Wiring
 
@@ -48,7 +48,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   `CHANNELS_REFUSE_*` codes on pre-call refusals, and emit sanitized `channels.refusal_text` before
   `outcall.result`.
 - `editorial.posting_ask` and `editorial.posting_view` serve the `posting` MCP tool family (`waiting`, `show`,
-  `edit`, `approve`, `approve_period`, `reject`, `withdraw`, `schedule`, `where`, `alerts`, `waiting_all`, `clear`);
+  `edit`, `approve`, `approve_period`, `reject`, `withdraw`, `schedule`, `where`, `alerts`, `waiting_all`, `clear`), and
+  `editorial.posting_compose` serves its `compose`;
   `call.unwrap_7` forwards
   routed `call.request_7` envelopes to `editorial.call_asked`, and `declare.rows` emits `posting_tool_rows`.
 - `assist.desk_jobs` and `assist.manual` bind slot 0 to `editorial.pub_due`, read `posting.content` for the
@@ -96,6 +97,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
+- `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
+  a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
 - `tests/posting_viber_system_test.c` — text and picture Viber calls reach a simulated far side with the expanded
   token header and body, no token byte is in the raw log or any state, and an unknown outcome is not retried
   across a restart.
@@ -105,7 +108,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
 - Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts`, `posting_waiting_all`,
-  and `posting_clear` (39 active tools across 3 tools-only subsystem tables: `editorial` tools 0..21, `channels`
+  `posting_clear` and `posting_compose` (40 active tools across 3 tools-only subsystem tables: `editorial` tools 0..22, `channels`
   tools 0..3, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

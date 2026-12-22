@@ -155,6 +155,12 @@ c_test(
     deps = [":bench", ":evict_kit"],
 )
 
+c_test(
+    name = "drafting_year_test",
+    srcs = ["tests/drafting_year_test.c"],
+    deps = [":bench", ":evict_kit"],
+)
+
 c_fuzz(
     name = "drafting_fuzz",
     srcs = ["tests/drafting_fuzz.c", "tests/drafting_audit_fuzz_cases.c",

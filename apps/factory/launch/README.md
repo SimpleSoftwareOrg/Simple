@@ -5,7 +5,8 @@ checks, clones and supervises processes, and needs no build.
 
 ## Build both programs
 
-In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`. In JUI: build the Linux app as its README says.
+In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`, and the same for
+`simple//apps/factory/scan:factory-scan`. In JUI: build the Linux app as its README says.
 Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
 
 ## Settings
@@ -17,6 +18,7 @@ stands. Empty lines and lines that start with `#` are skipped.
 |---|---|
 | `FACTORY_AGENT_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
 | `FACTORY_MODEL_KEY_FILE` | a file holding the model key, readable by you alone (mode 0600) |
+| `FACTORY_SCAN_FILE` | the built `factory-scan` program, absolute path |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain trees |
 | `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
 | `FACTORY_JUI_URL` | where JUI is cloned from (a URL or a local mirror) |

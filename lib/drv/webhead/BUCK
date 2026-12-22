@@ -3,9 +3,9 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "webhead",
     srcs = [
+        "src/webhead_admit.c",
         "src/webhead_rules.c",
         "src/webhead_scan.c",
-        "src/webhead_token.c",
     ],
     headers = ["webhead.h"],
     deps = [],
@@ -28,6 +28,6 @@ c_test(name = "webhead_head_test", srcs = ["tests/webhead_head_test.c"], deps = 
 
 c_test(name = "webhead_rules_test", srcs = ["tests/webhead_rules_test.c"], deps = _DEPS)
 
-c_test(name = "webhead_token_test", srcs = ["tests/webhead_token_test.c"], deps = _TOKEN_DEPS)
+c_test(name = "webhead_admit_test", srcs = ["tests/webhead_admit_test.c"], deps = _TOKEN_DEPS)
 
 c_fuzz(name = "webhead_fuzz", srcs = ["tests/webhead_fuzz.c"], deps = _TOKEN_DEPS)

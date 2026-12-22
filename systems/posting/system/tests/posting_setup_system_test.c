@@ -330,7 +330,7 @@ static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&as_init->table), DECLARE_FINE);
     posting_setup_sys_check_tool_rows(test, &ed_init->table, &ch_init->table, &as_init->table);
     CHECK(test, posting_setup_sys_open());
-    for (uint16_t tool = 0u; tool <= 18u; tool++) {
+    for (uint16_t tool = 0u; tool <= 22u; tool++) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = 1u,
                                                       .person = 1u, .args = "{}"});
     }

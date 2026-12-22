@@ -10,7 +10,7 @@
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 
 void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial, const declare_table *channels, const declare_table *assist) {
-    CHECK_EQ_U64(test, editorial->tool_count, 22u);
+    CHECK_EQ_U64(test, editorial->tool_count, 23u);
     CHECK_EQ_U64(test, editorial->action_count, 0u);
     CHECK_EQ_U64(test, editorial->family_count, 0u);
     CHECK_EQ_U64(test, channels->tool_count, 4u);
@@ -28,6 +28,7 @@ void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *edito
     CHECK_EQ_STR(test, editorial->tools[19].name, "posting_alerts");
     CHECK_EQ_STR(test, editorial->tools[20].name, "posting_waiting_all");
     CHECK_EQ_STR(test, editorial->tools[21].name, "posting_clear");
+    CHECK_EQ_STR(test, editorial->tools[22].name, "posting_compose");
     for (uint16_t idx = 0u; idx < 3u; idx++) {
         CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
         CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);

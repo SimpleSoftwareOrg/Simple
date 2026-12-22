@@ -40,6 +40,12 @@ static void t_control_bytes_become_spaces(ctest_t *test) {
     expect_text(test, "5\tone two [0m \n7\tgr\xc3\xbc\xc3\x9f\n");
 }
 
+static void t_hidden_characters_are_left_out(ctest_t *test) {
+    read_text("5\ta\xe2\x80\xae" "b\xc2\xad [x]\n6\t\xe2\x80\x8b\xef\xbb\xbf\n7\tok\n");
+    CHECK_EQ_U64(test, list.count, 2u);
+    expect_text(test, "5\tab [x]\n7\tok\n");
+}
+
 static void t_a_long_title_is_cut_at_a_whole_character(ctest_t *test) {
     memcpy(longer, "8\t", 2u);
     memset(longer + 2, 'a', LONG_TITLE);
@@ -78,6 +84,7 @@ static void t_the_rows_are_walked_and_found(ctest_t *test) {
 CTEST_SUITE("listing",
             {"rows_are_kept_and_bad_lines_skipped", t_rows_are_kept_and_bad_lines_skipped},
             {"control_bytes_become_spaces", t_control_bytes_become_spaces},
+            {"hidden_characters_are_left_out", t_hidden_characters_are_left_out},
             {"a_long_title_is_cut_at_a_whole_character", t_a_long_title_is_cut_at_a_whole_character},
             {"forty_rows_are_the_most", t_forty_rows_are_the_most},
             {"the_rows_are_walked_and_found", t_the_rows_are_walked_and_found})

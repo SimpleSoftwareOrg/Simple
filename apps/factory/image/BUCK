@@ -8,6 +8,8 @@ c_embed(name = "image_build_sh", src = "build.sh", symbol = "factory_image_build
 
 c_embed(name = "image_factory_agent", src = "factory-agent", symbol = "factory_image_factory_agent_bytes", max_bytes = 65536)
 
+c_embed(name = "image_factory_chrome", src = "factory-chrome", symbol = "factory_image_factory_chrome_bytes", max_bytes = 65536)
+
 c_embed(name = "image_factory_harvest", src = "factory-harvest", symbol = "factory_image_factory_harvest_bytes", max_bytes = 65536)
 
 c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image_factory_log_bytes", max_bytes = 65536)

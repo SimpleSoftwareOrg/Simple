@@ -73,6 +73,18 @@ const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {
     return "review";
 }
 
+bool posting_view_narrow_u32(size_t value, uint32_t *out) {
+    if (value > UINT32_MAX) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
+bool posting_view_narrow_u8(uint32_t value, uint8_t *out) {
+    if (value > UINT8_MAX) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len) {
     if (len == 0 || text == NULL) return;
     if (buf->used >= buf->cap || len > buf->cap - buf->used) {
@@ -94,18 +106,6 @@ void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t le
         pair[1] = VIEW_HEX[bytes[idx] & 0x0Fu];
         posting_view_buf_raw(buf, pair, 2u);
     }
-}
-
-bool posting_view_narrow_u32(size_t value, uint32_t *out) {
-    if (value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool posting_view_narrow_u8(uint32_t value, uint8_t *out) {
-    if (value > UINT8_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
 }
 
 void posting_view_buf_u64(posting_view_buf *buf, uint64_t value) {
@@ -141,6 +141,41 @@ void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len)
         if (byte >= 0x20u && byte != 0x7Fu) out_ch = text[idx];
         posting_view_buf_raw(buf, &out_ch, 1u);
     }
+}
+
+void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t width) {
+    char out[4];
+    uint32_t used = width <= sizeof out ? width : 0u;
+    for (uint32_t place = used; place > 0u; place--) {
+        out[place - 1u] = VIEW_DIGITS[value % 10u];
+        value /= 10u;
+    }
+    posting_view_buf_raw(buf, out, used);
+}
+
+void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day) {
+    posting_view_buf_u64(buf, (uint64_t)year);
+    posting_view_buf_raw(buf, "-", 1u);
+    posting_view_buf_digits(buf, month, 2u);
+    posting_view_buf_raw(buf, "-", 1u);
+    posting_view_buf_digits(buf, day, 2u);
+}
+
+void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_cstr(buf, label);
+    posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
+}
+
+int64_t posting_view_utc(int64_t time_us) {
+    return time_us == INT64_MIN ? 0 : time_us / 1000000;
+}
+
+void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset) {
+    posting_view_buf_cstr(buf, "more=");
+    posting_view_buf_u64(buf, left);
+    posting_view_buf_cstr(buf, " offset=");
+    posting_view_buf_u64(buf, next_offset);
+    posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static uint64_t stream_from_hash(const uint8_t hash[IO_HASH_BYTES]) {

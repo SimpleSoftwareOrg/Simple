@@ -49,34 +49,46 @@ typedef struct webhead_fields {
     webhead_bytes target;
 } webhead_fields;
 
-typedef struct webhead_reading {
+typedef struct webhead_site {
+    core_str_t origin;
+    edgetoken_config_t token;
+} webhead_site;
+
+typedef struct webhead_asked {
+    bool reading;
     bool page_itself;
     bool site_optional;
-} webhead_reading;
+} webhead_asked;
 
 typedef struct webhead_signer {
+    const webhead_site *site;
     const signin_store *keys;
-    const edgetoken_config_t *config;
     int64_t now_utc;
     unsigned char *scratch;
     size_t scratch_cap;
     edgetoken_result_t *result;
 } webhead_signer;
 
-webhead_end_rc webhead_end(unsigned char *bytes, size_t len, size_t *end);
+typedef struct webhead_person {
+    char *email;
+    size_t email_cap;
+    uint16_t email_len;
+} webhead_person;
 
-uint16_t webhead_scan(const unsigned char *bytes, size_t end, webhead_fields *fields);
+__attribute__((warn_unused_result)) webhead_end_rc webhead_end(unsigned char *bytes, size_t len, size_t *end);
 
-bool webhead_equal(webhead_bytes bytes, core_str_t text);
-bool webhead_equal_folded(webhead_bytes bytes, core_str_t text);
+__attribute__((warn_unused_result)) uint16_t webhead_scan(const unsigned char *bytes, size_t end, webhead_fields *fields);
 
-bool webhead_fields_single(const webhead_fields *fields, bool reading);
-bool webhead_reading_ok(const webhead_fields *fields, core_str_t origin, const webhead_reading *asked);
-bool webhead_writing_ok(const webhead_fields *fields, core_str_t origin);
+__attribute__((warn_unused_result)) bool webhead_equal(webhead_bytes bytes, core_str_t text);
+__attribute__((warn_unused_result)) bool webhead_equal_folded(webhead_bytes bytes, core_str_t text);
 
-uint16_t webhead_token_check(const webhead_signer *signer, const webhead_fields *fields, char *email, uint16_t *email_len);
+__attribute__((warn_unused_result)) uint16_t webhead_single_check(const webhead_fields *fields, bool reading);
 
-uint16_t webhead_length(webhead_bytes value, size_t length_max, size_t *length);
+__attribute__((warn_unused_result)) uint16_t webhead_person_check(const webhead_fields *fields, const webhead_signer *signer,
+                                                                 const webhead_asked *asked, webhead_person *person);
+
+__attribute__((warn_unused_result)) uint16_t webhead_length_check(const webhead_fields *fields, size_t length_max, bool empty_allowed,
+                                                                 size_t *length);
 
 void webhead_wipe(unsigned char *bytes, size_t len, edgetoken_result_t *result);
 

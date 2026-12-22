@@ -10,8 +10,8 @@
 enum { LONG_PATH = 256 };
 
 static const clone_rows_spec good_spec = {.git = "/usr/bin/git", .usage = "/usr/bin/du",
-                                          .mirror = "/data/factory/work/mirror", .hooks = "/data/factory/work/hooks",
-                                          .gate = "/data/factory/work/gate-mirror"};
+                                          .mirror = "/srv/factory/work/mirror", .hooks = "/srv/factory/work/hooks",
+                                          .gate = "/srv/factory/work/gate-mirror"};
 static const char *const refused_paths[] = {"", "usr/bin/git", "/", "/usr/bin/", "//usr", "/usr//git", "/usr/./git",
                                             "/usr/../git", "/usr/bin/g it", "/usr/bin/g:it", "/a\nb", "/a\\b", "/a$b"};
 static char long_path[LONG_PATH + 2];
@@ -25,7 +25,7 @@ static const char *long_of(size_t len) {
 
 static void t_paths_are_absolute_and_plain(ctest_t *test) {
     CHECK(test, clone_rows_path_ok("/usr/bin/git"));
-    CHECK(test, clone_rows_path_ok("/data/factory-1/work_2/.mirror"));
+    CHECK(test, clone_rows_path_ok("/srv/factory-1/work_2/.mirror"));
     CHECK(test, !clone_rows_path_ok(NULL));
     for (size_t index = 0; index < sizeof refused_paths / sizeof refused_paths[0]; index++) {
         CHECK(test, !clone_rows_path_ok(refused_paths[index]));
