@@ -16,7 +16,7 @@ deadline.
 The kill request makes the process driver send SIGTERM to the `docker` client, which passes it on to the
 container, where `--init` hands it to the command. `docker kill --signal=KILL <prefix>-<run_id>`, the second
 child, ends the container even when the command ignores SIGTERM. The client then exits and the driver answers the
-run with `proc.killed`, so `run.keep` shows it killed. The container itself is removed by `--rm`.
+run with `proc.killed`, so `run.keep` shows it killed. The container itself is removed by name by `run.result`.
 
 The module does nothing at a start. A run that ended any other way than by its container's own exit, which a restart
 is, has its container removed by name by `run.result`, before anything is collected.
