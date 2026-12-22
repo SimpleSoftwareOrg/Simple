@@ -40,7 +40,7 @@ const mail_link_audit_row *mail_link_audit_newest(const mail_link_audit_book *au
 }
 
 static bool mail_link_same_day(const mail_link_audit_row *kept, const mail_link_audit_row *row) {
-    return kept->person == row->person && kept->caller == row->caller && kept->day == row->day;
+    return kept->person == row->person && kept->day == row->day;
 }
 
 static mail_link_audit_row *mail_link_find_rest(mail_link_audit_book *audit,

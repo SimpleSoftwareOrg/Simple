@@ -49,4 +49,12 @@ Every handled call emits one metadata-only `mail.link_viewed` audit entry and on
   and out-of-range tool ignore.
 - `tests/mail_link_actions_test.c`: link/unlink ids only, confirmation checked before existence, unknown/removed person
   and double-link refusals, reason validation without echo, erase/removal clears, and struct sizes.
-- `tests/mail_link_fuzz.c`: arbitrary JSON arguments, callers, persons, and tool numbers over seeded state.
+- `tests/mail_link_audit_gate_test.c`: ticket, address, tool range, argument tail, role, and caller gate refusals.
+- `tests/mail_link_audit_link_args_test.c`: link argument syntax, types, duplicates, bounds, UTF-8, and controls.
+- `tests/mail_link_audit_confirm_link_test.c`: link confirmation mismatches and confirmation before existence.
+- `tests/mail_link_audit_unlink_args_test.c`: unlink argument syntax, thread bounds, confirmation, not-found, unchanged.
+- `tests/mail_link_audit_state_test.c`: unknown/removed persons, missing/expired/erased threads, double link, clears.
+- `tests/mail_link_audit_audit_test.c`: stored audit fold refusals, audit rings at caps, folded rows, day bounds.
+- `tests/mail_link_audit_privacy_test.c`: linked, unlinked, viewed, and reply events carry no name, text, or reason.
+- `tests/mail_link_audit_direct_test.c`: unavailable state, emit failures, reply reserve failure, envelope refusals.
+- `tests/mail_link_fuzz.c`: arbitrary JSON, structured arguments, envelope fields, stored events, and direct module calls.
