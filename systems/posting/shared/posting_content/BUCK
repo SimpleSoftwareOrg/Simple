@@ -8,9 +8,11 @@ c_library(
         "src/posting_content_fold_event.c",
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_hash.c",
         "src/posting_content_role.c",
         "src/posting_content_select.c",
-        "src/posting_content_time.c",
+        "src/posting_content_text.c",
+        "src/posting_content_zone.c",
     ],
     headers = [
         "posting_content.h",
@@ -21,6 +23,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -46,6 +49,12 @@ c_test(
     name = "posting_content_test",
     srcs = ["tests/posting_content_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_zone_test",
+    srcs = ["tests/posting_content_zone_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_zone:posting_zone"],
 )
 
 c_test(

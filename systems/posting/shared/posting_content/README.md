@@ -29,6 +29,11 @@ content handoff by `pub_id` without per-codec stub selectors.
   `editorial.rule_zone_set` (UTC offset `0` when unset; `has_end_local = 0` when `end_utc <= start_utc`).
 - Stored lengths exceeding catalog bounds yield empty slices (or zero tickets) without reading out of bounds.
 
+## Local time
+
+The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_content_zone.c`) copies the stored
+`editorial.rule_zone_set` into its setting field by field; no stored entry gives UTC. A zone that is not valid is not stored.
+
 ## Roles
 
 `posting_content_role_of` returns the last folded `editorial.posting_editor_set` role for a person (`0` none, `1` reader,
