@@ -70,13 +70,26 @@ void result_bench_steps(uint8_t harvest, uint8_t scan) {
     bench_scan = scan;
 }
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    clockwake_need need = run_result_need(&bench_state.table);
+    (void)bench;
+    (void)context;
+    (void)time_known;
+    return (evtest_need){.seconds = need.seconds, .data_time = need.data_time};
+}
+
+static const evtest_need_config bench_clock = {
+    .need = bench_need, .wake_selector = "run.result", .wake_offset = offsetof(run_result_table, wake_s),
+    .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE};
+
 bool result_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.result",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of,
+                               .need = &bench_clock};
     memset(&bench_state, 0, sizeof bench_state);
     bench_blob_count = 0;
     bench_now = bench_t0;
@@ -169,10 +182,20 @@ evtest_rc result_bench_deadline(uint64_t run_id) {
 }
 
 evtest_rc result_bench_tick(uint32_t seconds) {
-    clock_tick tick = {0};
+    clock_tick tick = {.missed = seconds > 0u ? seconds - 1u : 0u};
     bench_now += (int64_t)seconds * BENCH_SECOND;
     tick.at_s = (uint32_t)(bench_now / BENCH_SECOND);
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
+}
+
+uint32_t result_bench_wakes(void) {
+    return evtest_wake_count(&bench_kit.bench);
+}
+
+evtest_rc result_bench_overdue(uint64_t step_id) {
+    run_lost lost = {.run_id = step_id, .task_id = RESULT_BENCH_TASK, .request_kind = RUN_PROC_START_WANTED,
+                     .reason = RUN_LOST_DEADLINE};
+    return bench_step(RUN_LOST, &lost, sizeof lost);
 }
 
 evtest_rc result_bench_restart(void) {

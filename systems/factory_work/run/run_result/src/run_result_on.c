@@ -52,7 +52,7 @@ static void remove_container(ev_out *out, const run_result_slot *slot, uint64_t 
 
 static void ask_retry(const ev_view *view, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
-    clockwake_need need = {.seconds = RUN_RESULT_RETRY_S, .data_time = false};
+    clockwake_need need = {.seconds = 1, .data_time = false};
     if (table != NULL) (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, table->wake_s);
 }
 
@@ -274,7 +274,7 @@ void run_result_on_refused(const ev_view *view, const ev_head *head, const run_r
     const run_result_slot *slot = removing(view, event->run_id);
     (void)head;
     if (slot == NULL) fail_step(view, event->run_id, RUN_RESULT_WHY_REFUSED, out);
-    else if (event->reason != RUN_REFUSED_AT_CAPACITY) removal_given_up(view, slot, out);
+    else if (event->reason != RUN_REFUSED_AT_CAPACITY || slot->reported != 0u) removal_given_up(view, slot, out);
 }
 
 void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
@@ -286,29 +286,29 @@ void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost
     else fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
 }
 
-static uint32_t retry_due(const run_result_table *table, const ev_head *head, ev_out *out) {
+static clockwake_need retry_due(const run_result_table *table, const ev_head *head, const clock_tick *tick,
+                                ev_out *out) {
+    clockwake_need need = {.seconds = 0, .data_time = false};
     uint32_t sent = 0;
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         const run_result_slot *slot = &table->slots[index];
+        clockwake_need left = {.seconds = run_result_left_after(slot, tick), .data_time = false};
         if (slot->state != RUN_RESULT_SLOT_HELD) continue;
-        if (clockwake_left(slot->due_s, RUN_RESULT_RETRY_S, head->time_us) != 0u) continue;
-        remove_container(out, slot, head->seq + sent, STEPS_AGENT_CLEAR_AGAIN);
-        sent++;
+        if (left.seconds == 0u) remove_container(out, slot, head->seq + sent++, STEPS_AGENT_CLEAR_AGAIN);
+        need = clockwake_least(need, left);
     }
-    return sent;
+    return need;
 }
 
 void run_result_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
-    clockwake_need need;
-    if (table == NULL || head->time_us < 0) return;
-    need = run_result_need(table, head->time_us);
-    if (retry_due(table, head, out) != 0u) return;
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, need, event);
+    if (table == NULL) return;
+    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, retry_due(table, head, event, out), event);
 }
 
 clockwake_need run_result_need_view(const ev_view *view, int64_t time_us) {
-    return run_result_need(run_result_read_table(view), time_us);
+    (void)time_us;
+    return run_result_need(run_result_read_table(view));
 }
 
 const clockwake_probe run_result_clock_probe = {

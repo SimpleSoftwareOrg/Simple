@@ -36,16 +36,19 @@ uint32_t run_result_free_slot(const run_result_table *table) {
     return RUN_RESULT_SLOTS;
 }
 
-clockwake_need run_result_need(const run_result_table *table, int64_t time_us) {
+uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick) {
+    if (slot->fresh != 0u) return slot->left_s;
+    if (tick->missed >= slot->left_s) return 0;
+    return (slot->left_s - tick->missed - 1u) & UINT8_MAX;
+}
+
+clockwake_need run_result_need(const run_result_table *table) {
     clockwake_need need = {.seconds = 0, .data_time = false};
     if (table == NULL) return need;
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         const run_result_slot *slot = &table->slots[index];
-        clockwake_need left = {.seconds = 0, .data_time = false};
-        if (slot->state != RUN_RESULT_SLOT_HELD) continue;
-        left.seconds = clockwake_left(slot->due_s, RUN_RESULT_RETRY_S, time_us);
-        if (left.seconds == 0u) left.seconds = 1;
-        need = clockwake_least(need, left);
+        clockwake_need left = {.seconds = slot->fresh != 0u ? 1u : slot->left_s, .data_time = false};
+        if (slot->state == RUN_RESULT_SLOT_HELD) need = clockwake_least(need, left);
     }
     return need;
 }
