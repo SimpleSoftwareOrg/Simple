@@ -162,10 +162,7 @@ static void t_a_run_shows_its_files(ctest_t *test) {
     CHECK(test, shows(2, "run: 20\nissue: 2\nstate: failed at clone (unknown reason)\n"));
 }
 
-static void t_the_longest_log_is_cut_and_hidden(ctest_t *test) {
-    static const char leak[] = "open /srv/factory/x sk-abcdefghijklmnop";
-    core_str_t said = {.ptr = NULL, .len = 0};
-    CHECK(test, run_tools_bench_open(false));
+static void hold_long_log(const char *leak) {
     memset(&screen, 0, sizeof screen);
     memset(&book, 0, sizeof book);
     book.used = 1;
@@ -175,7 +172,14 @@ static void t_the_longest_log_is_cut_and_hidden(ctest_t *test) {
     memset(screen.text, '"', sizeof screen.text);
     screen.text_bytes = RUN_OUTPUT_LINES_MAX * LONG_LINE;
     for (uint32_t line = 1; line <= RUN_OUTPUT_LINES_MAX; line++) screen.text[line * LONG_LINE - 1u] = '\n';
-    memcpy(screen.text + (RUN_OUTPUT_LINES_MAX - 1) * LONG_LINE, leak, sizeof leak - 1u);
+    memcpy(screen.text + (RUN_OUTPUT_LINES_MAX - 1) * LONG_LINE, leak, strlen(leak));
+}
+
+static void t_the_longest_log_is_cut_and_hidden(ctest_t *test) {
+    static const char leak[] = "open /srv/factory/x sk-abcdefghijklmnop";
+    core_str_t said = {.ptr = NULL, .len = 0};
+    CHECK(test, run_tools_bench_open(false));
+    hold_long_log(leak);
     CHECK(test, run_tools_bench_rows(&book) && run_tools_bench_screen(&screen));
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_LOG, 1, "{}"), EVTEST_OK);
     CHECK(test, run_tools_bench_said(1, 0, &said));

@@ -8,6 +8,7 @@
 #include "apps/factory/root/factory_stream.h"
 #include "apps/factory/root/tests/procs_twin.h"
 #include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
@@ -24,19 +25,20 @@ enum {
     TOOLS = 11,
     TOOL_SCAN = 10,
     PULL_NUMBER = 812,
+    CALL_BYTES = 512,
     BLOB_DATA_BYTES = 33554432,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
 
-#define CALL_OF(arguments)                                                                                             \
-    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"factory\",\"arguments\":" arguments "}}"
-
-static const char ASK_STATUS[] = CALL_OF("{\"action\":\"status\"}");
-static const char ASK_RUNS[] = CALL_OF("{\"action\":\"runs\"}");
-static const char ASK_ISSUES[] = CALL_OF("{\"action\":\"issues\"}");
-static const char ASK_START[] = CALL_OF("{\"action\":\"start\",\"issue\":576}");
-static const char ASK_PUBLISH[] = CALL_OF("{\"action\":\"publish\"}");
-static const char ASK_DISCARD[] = CALL_OF("{\"action\":\"discard\"}");
+static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                                "\"params\":{\"name\":\"factory\",\"arguments\":{\"action\":";
+static const char CALL_END[] = "}}}";
+static const char ASK_STATUS[] = "\"status\"";
+static const char ASK_RUNS[] = "\"runs\"";
+static const char ASK_ISSUES[] = "\"issues\"";
+static const char ASK_START[] = "\"start\",\"issue\":576";
+static const char ASK_PUBLISH[] = "\"publish\"";
+static const char ASK_DISCARD[] = "\"discard\"";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
@@ -50,29 +52,32 @@ static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
                             "--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n one\n+two\n";
 
-#define CHUNK_OF(text, pipe) {.at_ms = TOOL_MS, .bytes = text, .len = sizeof text - 1u, .stream = pipe}
-#define PROGRAM_OF(where, argument, chunk)                                                                             \
-    {.path = where, .word = argument, .chunks = chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}
-
-static const simproc_chunk patch_chunk = CHUNK_OF(PATCH, SIM_STDOUT);
-static const simproc_chunk agent_chunk = CHUNK_OF(LINES, SIM_STDERR);
-static const simproc_chunk view_chunk = CHUNK_OF(ISSUE, SIM_STDOUT);
-static const simproc_chunk list_chunk = CHUNK_OF(LIST, SIM_STDOUT);
-static const simproc_chunk find_chunk = CHUNK_OF(NO_PULL, SIM_STDOUT);
-static const simproc_chunk make_chunk = CHUNK_OF(PULL, SIM_STDOUT);
-static const simproc_chunk commit_chunk = CHUNK_OF(COMMIT, SIM_STDOUT);
-static const simproc_chunk size_chunk = CHUNK_OF(SIZE, SIM_STDOUT);
+static const simproc_chunk patch_chunk = {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk agent_chunk = {.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDERR};
+static const simproc_chunk view_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len = sizeof ISSUE - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk list_chunk = {.at_ms = TOOL_MS, .bytes = LIST, .len = sizeof LIST - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk find_chunk = {.at_ms = TOOL_MS, .bytes = NO_PULL, .len = sizeof NO_PULL - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk make_chunk = {.at_ms = TOOL_MS, .bytes = PULL, .len = sizeof PULL - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .len = sizeof COMMIT - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
 
 static const simproc_program tools[TOOLS] = {
-    PROGRAM_OF("/usr/bin/docker", "--name=factory-harvest-", &patch_chunk),
+    {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
-    PROGRAM_OF("/usr/bin/gh", "view", &view_chunk),
-    PROGRAM_OF("/usr/bin/gh", "list", &list_chunk),
-    PROGRAM_OF("/usr/bin/gh", "GET", &find_chunk),
-    PROGRAM_OF("/usr/bin/gh", "POST", &make_chunk),
+    {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
-    PROGRAM_OF("/usr/bin/git", NULL, &commit_chunk),
-    PROGRAM_OF("/usr/bin/du", NULL, &size_chunk),
+    {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/install", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/factory-scan", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}};
 static const simproc_program remover = {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS};
@@ -80,6 +85,7 @@ static const simproc_program remover = {.path = "/usr/bin/rm", .end = SIMPROC_EX
 static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
+static char call_room[CALL_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 static void parent_died(void *context) {
@@ -108,12 +114,21 @@ static bool start_factory(int32_t scan_code) {
     return hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING;
 }
 
+static core_str_t call_of(const char *arguments) {
+    core_buf_t call;
+    (void)core_buf_init(&call, call_room, sizeof call_room);
+    core_buf_put_str(&call, core_str_from_cstr(CALL_HEAD));
+    core_buf_put_str(&call, core_str_from_cstr(arguments));
+    core_buf_put_str(&call, core_str_from_cstr(CALL_END));
+    return core_buf_str(&call);
+}
+
 static bool holds(core_str_t text, const char *want) {
     return core_str_find(text, core_str_from_cstr(want)) != CORE_NPOS;
 }
 
-static bool says(const char *body, const char *want, bool error) {
-    hostsim_request request = {.body = core_str_from_cstr(body), .token = hostsim_token("caller01")};
+static bool says(const char *arguments, const char *want, bool error) {
+    hostsim_request request = {.body = call_of(arguments), .token = hostsim_token("caller01")};
     uint32_t client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
     core_str_t got;
     if (client == 0 || hostsim_settle(&sim_host) != HOSTSIM_RUNNING) return false;

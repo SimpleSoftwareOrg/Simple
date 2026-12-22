@@ -148,8 +148,8 @@ static bool chunks_valid(const simproc_program *program) {
 
 static bool has_word(const simproc_child *child, const char *word) {
     size_t length = strlen(word);
-    for (uint64_t at = 0; at < child->args_len; at += strlen(child->args + at) + 1u) {
-        if (strncmp(child->args + at, word, length) == 0) {
+    for (uint64_t place = 0; place < child->args_len; place += strlen(child->args + place) + 1u) {
+        if (strncmp(child->args + place, word, length) == 0) {
             return true;
         }
     }

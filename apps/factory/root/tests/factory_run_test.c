@@ -39,25 +39,29 @@ enum {
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
 
-#define PRESS_OF(name, button, context)                                                                                \
-    "{\"version\":\"1.0\",\"action\":{\"name\":\"" name "\",\"surfaceId\":\"run\",\"sourceComponentId\":\"" button     \
-    "\",\"timestamp\":\"1970-01-01T00:00:01.000Z\",\"context\":" context "}}\n"
-#define LOG_OF(lines) "\"componentId\":\"run_log\",\"lines\":[" lines "]}}\n"
-
-static const char START[] = PRESS_OF("start", "run_start", "{\"issue\":\"576\"}");
-static const char STOP[] = PRESS_OF("stop", "run_stop", "{}");
-static const char PUBLISH[] = PRESS_OF("publish", "run_publish", "{}");
+static const char START[] =
+    "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"run\","
+    "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
+    "\"context\":{\"issue\":\"576\"}}}\n";
+static const char STOP[] =
+    "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
+    "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
+    "\"context\":{}}}\n";
+static const char PUBLISH[] =
+    "{\"version\":\"1.0\",\"action\":{\"name\":\"publish\",\"surfaceId\":\"run\","
+    "\"sourceComponentId\":\"run_publish\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
+    "\"context\":{}}}\n";
 static const char HIDDEN[] = "only for the harvest";
 
 static const char *const live_parts[] = {
     look_golden_parts, "\"status\":\"idle\"", "\"path\":\"/active\",\"value\":true", "\"path\":\"/can/stop\",\"value\":true",
-    "\"value\":\"running, issue #576", LOG_OF("\"one\""), LOG_OF("\"two\""), LOG_OF("\"three\""),
+    "\"value\":\"running, issue #576", "\"lines\":[\"one\"]}}\n", "\"lines\":[\"two\"]}}\n", "\"lines\":[\"three\"]}}\n",
     "\"path\":\"/stopping\",\"value\":true", "\"value\":\"stopping, issue #576", "stopped on request",
     "\"path\":\"/active\",\"value\":false", "\"path\":\"/can/retry\",\"value\":true", "Publish is off: the patch is empty.",
     "Publish was refused: the run is not in a state for it."};
 static const char *const late_parts[] = {
     look_golden_parts, "\"active\":false", "stopped on request", "Publish was refused: the run is not in a state for it.",
-    LOG_OF("\"one\",\"two\",\"three\"")};
+    "\"componentId\":\"run_log\",\"lines\":[\"one\",\"two\",\"three\"]}}\n"};
 
 static const simproc_chunk docker_chunks[CHUNKS] = {
     {.at_ms = TOOL_MS, .bytes = HIDDEN, .len = sizeof HIDDEN - 1u, .stream = SIM_STDOUT},

@@ -8,7 +8,7 @@
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
 
-enum { LINE_BYTES = 1024, ISSUE = 576, MOST = 99999999 };
+enum { LINE_BYTES = 1024, NO_LINE = INT32_MAX, ISSUE = 576, MOST = 99999999 };
 
 static screen_run_scratch room;
 static char line[LINE_BYTES];
@@ -34,7 +34,7 @@ static uint8_t verb_of(const char *name, const char *surface) {
 
 static uint32_t issue_of(const char *context) {
     run_asked asked;
-    return screen_run_read(&room, action("start", "run", context), &asked) ? asked.issue : UINT32_MAX;
+    return screen_run_read(&room, action("start", "run", context), &asked) ? asked.issue : NO_LINE;
 }
 
 static void t_every_action_has_its_verb(ctest_t *test) {
