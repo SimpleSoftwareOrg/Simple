@@ -27,11 +27,12 @@ stands. Empty lines and lines that start with `#` are skipped.
 ## Start and stop
 
 ```
-apps/factory/launch/launch --dir DIR --factory FACTORY --jui JUI --settings FILE [--port 18120] [--no-window] [--refresh 600]
+apps/factory/launch/launch --dir DIR --factory FACTORY --jui JUI --settings FILE [--port 18120] [--no-window] [--refresh 600] [--fetch-timeout 120]
 ```
 
 It checks everything first and names all that is wrong. The first start clones both repositories, which takes a while; later both
-are fetched at the start and every `--refresh` seconds. It then prints the socket, the MCP address and a command for agents, and
+are fetched at the start and every `--refresh` seconds. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
+(default 120, with a 10 s grace before `SIGKILL`); on timeout it warns and goes on. It then prints the socket, the MCP address and a command for agents, and
 starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there).
 
 Close the window, or send `launch` SIGTERM or SIGINT, and both end; the exit code is the factory's. If the factory ends first, the

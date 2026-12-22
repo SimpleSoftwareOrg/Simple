@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS]"
+usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS] [--fetch-timeout SECONDS]"
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
-dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600
-factory_pid="" jui_pid="" refresh_pid="" stop=0
+dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600 fetch_timeout=120
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
 declare -A given=()
 problems=()
 
@@ -22,7 +22,7 @@ words() {
         shift
         continue
         ;;
-      --dir | --factory | --jui | --settings | --port | --refresh) ;;
+      --dir | --factory | --jui | --settings | --port | --refresh | --fetch-timeout) ;;
       *) die "$usage" ;;
     esac
     [ "$#" -ge 2 ] || die "$usage"
@@ -33,12 +33,14 @@ words() {
       --settings) settings="$2" ;;
       --port) port="$2" ;;
       --refresh) refresh="$2" ;;
+      --fetch-timeout) fetch_timeout="$2" ;;
     esac
     shift 2
   done
   [ -n "$dir" ] && [ -n "$factory" ] && [ -n "$settings" ] || die "$usage"
   [ "$window" = 0 ] || [ -n "$jui" ] || die "$usage"
-  [[ "$port" =~ ^[0-9]{1,5}$ && "$refresh" =~ ^[1-9][0-9]{0,6}$ ]] || die "--port and --refresh take numbers"
+  [[ "$port" =~ ^[0-9]{1,5}$ && "$refresh" =~ ^[1-9][0-9]{0,6}$ && "$fetch_timeout" =~ ^[1-9][0-9]{0,6}$ ]] \
+    || die "--port, --refresh and --fetch-timeout take numbers"
 }
 
 read_settings() {
@@ -120,28 +122,44 @@ check_all() {
 }
 
 mirror() {
-  local url="$1" path="$2"
+  local url="$1" path="$2" code=0
   if [ ! -d "$path" ]; then
     rm -rf "$path.partial"
     git clone --quiet --mirror -- "$url" "$path.partial" 9>&- || die "cannot clone $url"
     mv "$path.partial" "$path"
   else
-    git -C "$path" fetch --quiet --prune 9>&- || say "warning: cannot fetch into $path; going on"
+    timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune 9>&- &
+    fetch_pid=$!
+    wait "$fetch_pid" || code=$?
+    if [ "$stop" != 0 ]; then
+      end_child "$fetch_pid"
+      fetch_pid=""
+      return 0
+    fi
+    fetch_pid=""
+    case "$code" in
+      0) ;;
+      124 | 137) say "warning: fetch into $path took longer than $fetch_timeout s; going on" ;;
+      *) say "warning: cannot fetch into $path; going on" ;;
+    esac
   fi
 }
 
 mirrors() {
   mirror "${given[FACTORY_JUI_URL]}" "$dir/work/mirror"
+  [ "$stop" = 0 ] || return 0
   mirror "${given[FACTORY_GATE_URL]}" "$dir/work/gate-mirror"
 }
 
 keep_fresh() {
   local nap=""
-  trap '[ -z "$nap" ] || kill "$nap" 2> /dev/null; exit 0' TERM
+  trap 'stop=1; [ -z "$nap" ] || kill "$nap" 2> /dev/null || true; end_child "$fetch_pid"; exit 0' TERM
   while true; do
     sleep "$refresh" &
     nap=$!
-    wait "$nap"
+    wait "$nap" || true
+    nap=""
+    [ "$stop" = 0 ] || exit 0
     mirrors
   done
 }
@@ -173,6 +191,7 @@ end_child() {
 }
 
 cleanup() {
+  end_child "$fetch_pid"
   end_child "$refresh_pid"
   end_child "$jui_pid"
   end_child "$factory_pid"
