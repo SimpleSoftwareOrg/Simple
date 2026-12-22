@@ -84,6 +84,10 @@ static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
                           "more."));
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_DIFFERENT,
                           "Publishing failed: the change does not equal the patch that was shown."));
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_PIECES,
+                          "Publishing failed: the comparison with the patch was cut short, publish again."));
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_BRANCH,
+                          "Publishing failed: the branch on the server was moved or does not stand on the base of the run."));
     CHECK(test, failed_by(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE,
                           "Publish is off, writing the brief failed: the issue has no \"Done when\" list."
                           " Retry starts the issue again, Discard removes the files of this run."));

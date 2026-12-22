@@ -51,7 +51,9 @@ enum {
     RUN_WHY_OUTPUT = 7,
     RUN_WHY_CONTENT = 8,
     RUN_WHY_STORE = 9,
-    RUN_WHY_DIFFERENT = 10
+    RUN_WHY_DIFFERENT = 10,
+    RUN_WHY_PIECES = 11,
+    RUN_WHY_BRANCH = 12
 };
 
 enum { RUN_DISCARDED_DONE = 0 };

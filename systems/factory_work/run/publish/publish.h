@@ -20,7 +20,7 @@ enum {
     PUBLISH_BODY_MAX = 16384,
     PUBLISH_REQUEST_MAX = 24576,
     PUBLISH_NUMBER_DIGITS = 9,
-    PUBLISH_PROGRAMS = 12
+    PUBLISH_PROGRAMS = 15
 };
 
 typedef enum publish_step {
@@ -35,7 +35,10 @@ typedef enum publish_step {
     PUBLISH_STEP_MAKE = 8,
     PUBLISH_STEP_MESSAGE = 9,
     PUBLISH_STEP_REQUEST = 10,
-    PUBLISH_STEP_DIFF = 11
+    PUBLISH_STEP_DIFF = 11,
+    PUBLISH_STEP_FETCH = 12,
+    PUBLISH_STEP_FETCHED = 13,
+    PUBLISH_STEP_THERE = 14
 } publish_step;
 
 typedef struct publish_card {
