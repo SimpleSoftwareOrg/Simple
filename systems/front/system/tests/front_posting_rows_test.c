@@ -59,7 +59,7 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
     {.family = "posting", .name = "approvers_set", .tool = "posting_approvers_set",
      .summary = "Grant or revoke post approval right for a person."},
     {.family = "posting", .name = "rule_set", .tool = "posting_rule_set",
-     .summary = "Set or remove timezone, cadence, quiet date, term or slot rules."},
+     .summary = "Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules."},
     {.family = "posting", .name = "chan_setup_show", .tool = "posting_chan_setup_show",
      .summary = "Show channel switch, readiness, halt state and watch policy without secrets."},
     {.family = "posting", .name = "switch_set", .tool = "posting_switch_set",

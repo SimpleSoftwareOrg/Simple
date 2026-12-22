@@ -37,6 +37,7 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `event_why` | 0: the event holds, or the post has the no-event mark. An unknown or removed event does not hold |
 | `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
 | `lost_why` | why the approval was lost when the post went stale |
+| `earlier_why` | the same, kept when a new draft of the post is written |
 | `approved`, `current` | the button when it was approved and now |
 | `for_edit` | 1: approved while an older revision was live; 2: approved while the event did not hold. Neither opens a send |
 

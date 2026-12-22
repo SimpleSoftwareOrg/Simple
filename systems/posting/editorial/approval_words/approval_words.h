@@ -46,6 +46,7 @@ void approval_words_moved_button(posting_view_buf *buf, const posting_content_st
 
 uint8_t approval_words_send_why(const posting_content_approval *found);
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state);
+void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_button(posting_view_buf *buf, const posting_content_button *button);
 void approval_words_addresses(posting_view_buf *buf, const posting_content_approval *found);

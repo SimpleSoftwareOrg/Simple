@@ -2,6 +2,8 @@
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_kit.h"
+#include "apps/club/app/tests/club_order_kit.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 
 enum {
     LIFE_ARGUMENTS = 256,
@@ -68,6 +70,17 @@ bool club_life_compose(const char *key, uint32_t start_s, char post[CLUB_LIFE_PO
                    "\"start_utc\":%lld,\"text\":\"Test message %s\"",
                    key, (long long)(club_life_wall() + start_s), key);
     return club_life_call("posting", life_arguments) && life_hex_after("post: ", post, LIFE_POST_DIGITS);
+}
+
+bool club_life_event_post(uint32_t number, uint8_t channel, const char *lang, char post[CLUB_LIFE_POST_CHARS]) {
+    uint8_t event_id[16];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    club_order_id(event_id, number);
+    if (!drafting_post_id(event_id, channel, lang, post_id)) return false;
+    for (uint32_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
+        (void)snprintf(post + 2u * index, 3, "%02x", (unsigned)post_id[index]);
+    }
+    return true;
 }
 
 static bool life_about(const char *action, const char *post) {

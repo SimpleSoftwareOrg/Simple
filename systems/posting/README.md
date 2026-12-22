@@ -19,9 +19,9 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems and shared instances in `posting_system`:
 - shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
-- `editorial` (slot 1) — built: catalog (70 entries), 15 instances: `posts`, `publications`, `schedule`,
+- `editorial` (slot 1) — built: catalog (70 entries), 17 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
-  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`; helpers `editorial_follow`,
+  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
 - `channels` (slot 2) — built: catalog (35 entries), 14 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
@@ -31,7 +31,7 @@ Subsystems and shared instances in `posting_system`:
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
 - shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `posting_media`,
-  `posting_missed`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`,
+  `posting_missed`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`,
   `posting_utf8`, `posting_zone`.
 
 ## Built so far
@@ -44,13 +44,13 @@ Subsystems and shared instances in `posting_system`:
 - `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock
   file, and tests.
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
-  `drafting`, `week_batch`, `week_rule_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
+  `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`,
-  `posting_groups`, `posting_request`.
+  `answer_words`, `lost_words`, `posting_groups`, `posting_plans`, `posting_request`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
-- shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `posting_missed`,
+- shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `posting_missed`, `posting_renew`,
   `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`, and `posting_utf8`.
 - `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings
   entries, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
@@ -76,6 +76,10 @@ replay. The row must give `""`; otherwise its message says what broke and at whi
 `post-01 did not leave (step 2, POST_NOW)`. The steps after the last one are the repair, the next post and draft, and the
 last restart. To add a row, copy one, change its steps and add its name to the suite. A feature with a new kind of
 trouble first adds one step to the table in `club_life_play.c`. Keep each test program under 10 seconds.
+
+`club_life_update_test` starts the new version on a log that the version before it wrote; `apps/club/app/tests/before/README.md` says how
+to renew that log. `club_life_setting_test` changes a setting after the approval. `club_life_week_test` compares a week of Google posts,
+with one night moved, one cancelled and one renamed after the approval, with written-out text, time, picture and link.
 
 ## Not yet built
 

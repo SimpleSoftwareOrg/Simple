@@ -17,7 +17,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 
 ## Names on rows
 
-The reply buffer and the picture lines are in `../posting_lines`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
+The reply buffer and the picture lines are in `../posting_lines`, the words that need no state in `../answer_words`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
 `title` is last because it may hold spaces. Fields that were there before keep their place.
 
 - The channel name is the one in `editorial.drafting`. An unknown channel name leaves `channel=` out.
@@ -51,7 +51,7 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   metadata-only note (counts and field name).
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
-  changed` when its post no longer wants it. The stop is read from the open `channel_halted` alert.
+  changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
   A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
   A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
@@ -75,15 +75,18 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
   weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
+  A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
+  venue's time zone is not set, or the name and date do not fit the text limit.
 - `alerts`: open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
-  present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
-  `planned=<date and time>`. Paging uses
+  present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
+  `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  has, and the action that is next for the post (`edit`, `approve` or `schedule`). Paging uses
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
-  channels halted, and posts that missed their time (`posts_missed`, action `schedule`). Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
+  channels halted, and posts that missed their time (`posts_missed`, action `schedule`), and planned posts that lost their approval (`plans_lost`, action `show`). Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`

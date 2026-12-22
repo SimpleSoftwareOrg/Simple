@@ -1,0 +1,28 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_ANSWER_WORDS_ANSWER_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_ANSWER_WORDS_ANSWER_WORDS_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/draft_form/draft_form.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids);
+void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer);
+void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len);
+void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
+void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail);
+void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer);
+void answer_words_cleared(posting_view_buf *buf, const editorial_posting_answered *answer);
+void answer_words_decided(posting_view_buf *buf, const editorial_posting_answered *answer);
+
+void answer_words_images(posting_view_buf *buf, const char *names, uint8_t image_count);
+void answer_words_cuts(posting_view_buf *buf, uint16_t mask);
+void answer_words_text(posting_view_buf *buf, core_str_t text, uint32_t text_len);
+void answer_words_no_draft(posting_view_buf *buf, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES],
+                           draft_form_status status);
+
+#endif

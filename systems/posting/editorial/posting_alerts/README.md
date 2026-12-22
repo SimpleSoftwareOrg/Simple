@@ -45,6 +45,7 @@ exists.
   `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 | `post_missed` | 13 | person | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
+| `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
@@ -58,6 +59,11 @@ unset). Its reason is 1 when Simple started (`started`) later than the limit aft
 else 2. `posting_alerts_put_reason` writes both in words. `posting_alerts_switched_off` answers from the last `C.switch_set` of a
 channel; a channel that was never switched on is off.
 
+An `approval_lost` record keeps the planned time (`due_utc`) and the reason of `E.post_stale`. The plans are in
+`../posting_plans`, one row per post, folded here. A post that was approved but not planned opens none. While one is open, a new
+draft of the post opens no `draft_wait`, and an approval does not close it: only a new time does. `posting_view` writes its
+words (`../lost_words`), because they need the post and the clock.
+
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.
 A channel subject is 16 bytes with the channel number in byte 0 and zeros after. A desk-stop subject is 16 bytes
@@ -69,6 +75,8 @@ message text. `E.channel_set` closes no channel alert, because it does not start
 
 ## Actions and reasons
 
+`refresh_failed` says which key is wrong and its `do=...` says what to put in place; both come from `shared/posting_renew`. It is
+the only alert of a refused refresh: `channel_halted` without a post stays away while it is open.
 An `alerts` row prints the step before the action as `do=...`: for `channel_halted` from `shared/posting_halt`, which chooses
 the words by the alert's reason and the platform's HTTP status, for example `put the key in place, then switch the channel on
 again`; for the other kinds from `posting_alerts_advice`. For a refused key it adds what to do when one post stops the
@@ -83,8 +91,9 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
-`waiting_all` is one small answer with eight groups: drafts to approve, publications waiting for a person, unknown
-outcomes, manual packs, desk runs that need a person, channels halted, held batches and posts that missed their time. Each group gives its count, the age in
+`waiting_all` is one small answer with nine groups: drafts to approve, publications waiting for a person, unknown
+outcomes, manual packs, desk runs that need a person, channels halted, held batches, posts that missed their time, and planned posts that
+lost their approval. Each group gives its count, the age in
 seconds of the oldest item, and the resolving action with its argument. Up to 16 open desk stops are then listed per
 site as `needs_person site=... reason=... since_utc=... event=... action=clear site_id=... reason=... do=<sentence>`,
 followed by `needs_person_more=N` when more are open. It always stays inline and never emits a blob.
@@ -93,7 +102,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 88 bytes; link size: 56 bytes; state size: 102,464 bytes, ending with the 16-entry channel-to-site map.
+- Record size: 88 bytes; link size: 56 bytes; state size: 233,544 bytes: the alerts and links, the 16-entry channel-to-site
+  map, then 2,048 plans of 64 bytes.
   A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
   `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
@@ -118,6 +128,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_site.c` | desk site map, desk-stop subject, and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
+| `tests/posting_alerts_lost_test.c` | planned posts that lost their approval: opening, closing, a burst of 512 |
 | `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
 | `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |

@@ -145,7 +145,7 @@ void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number) {
     memcpy(out_id, &number, sizeof number);
 }
 
-bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags) {
+bool bench_add_tokenless_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags) {
     editorial_channel_desc desc;
     unsigned char buf[sizeof desc + 4];
     memset(&desc, 0, sizeof desc);
@@ -162,6 +162,24 @@ bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, 
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "test", 4);
     return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+}
+
+static bool bench_hold_token(uint8_t channel, uint8_t service) {
+    channels_started started = {.operation = CHANNELS_OP_TOKEN_REFRESH, .attempt = 1, .channel = channel, .service = service};
+    channels_ended ended = {.operation = CHANNELS_OP_TOKEN_REFRESH, .attempt = 1, .channel = channel,
+                            .result = CHANNELS_RESULT_REFRESHED, .wait_s = 3600};
+    int64_t now_us = bench_time_us;
+    bool folded;
+    bench_time_us = now_us - (int64_t)BENCH_TOKEN_AGE_S * BENCH_MICROS;
+    folded = bench_fold(CHANNELS_STARTED, &started, sizeof started);
+    folded = bench_fold(CHANNELS_ENDED, &ended, sizeof ended) && folded;
+    bench_time_us = now_us;
+    return folded;
+}
+
+bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags) {
+    if (!bench_add_tokenless_channel(channel, service, outcome_class, flags)) return false;
+    return service != CHANNELS_SERVICE_BUSINESS || bench_hold_token(channel, service);
 }
 
 bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class) {

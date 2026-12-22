@@ -18,7 +18,8 @@ enum {
     BENCH_CHANNEL_SET_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
     BENCH_PUB_FOLLOW_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
     BENCH_MISSED_LIMIT_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 4,
-    BENCH_BASE_TIME_S = 1796032800
+    BENCH_BASE_TIME_S = 1796032800,
+    BENCH_TOKEN_AGE_S = 700
 };
 
 bool chan_sync_bench_open(void);
@@ -33,6 +34,7 @@ bool chan_sync_bench_start(uint64_t starts);
 bool bench_tick(uint32_t missed);
 
 void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number);
+bool bench_add_tokenless_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags);
 bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags);
 bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class);
 bool bench_set_switch(uint8_t channel, uint8_t enabled);

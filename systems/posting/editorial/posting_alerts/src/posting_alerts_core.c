@@ -7,7 +7,7 @@ static const uint8_t ALERT_SEVERITIES[POSTING_ALERT_MAX + 1] = {
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_INFO,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
-    POSTING_ALERT_SEVERITY_PERSON
+    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON
 };
 
 void posting_alerts_init(posting_alerts_state *state) {
@@ -45,6 +45,10 @@ static uint32_t find_record(const posting_alerts_state *state, uint8_t kind,
         if (memcmp(record->subject, subject, EDITORIAL_ID_BYTES) == 0) return slot;
     }
     return POSTING_ALERTS_CAP;
+}
+
+bool posting_alerts_is_open(const posting_alerts_state *state, uint8_t kind, const uint8_t subject[EDITORIAL_ID_BYTES]) {
+    return find_record(state, kind, subject) < POSTING_ALERTS_CAP;
 }
 
 static uint32_t find_free(const posting_alerts_state *state) {
@@ -136,7 +140,8 @@ static bool closes_with_post(uint8_t kind) {
     return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_PUB_WAIT ||
            kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE ||
            kind == POSTING_ALERT_REJECTED_AFTER || kind == POSTING_ALERT_MANUAL_PACK ||
-           kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_POST_MISSED;
+           kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_POST_MISSED ||
+           kind == POSTING_ALERT_APPROVAL_LOST;
 }
 
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
+#include "systems/posting/shared/posting_renew/posting_renew.h"
 
 bool posting_alerts_has_post(const posting_alert_record *record) {
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
@@ -68,6 +69,12 @@ static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *r
     posting_view_buf_cstr(buf, "; if it stops on this post again, withdraw it, or change it");
 }
 
+static void put_renew_advice(posting_view_buf *buf, const posting_alert_record *record) {
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, posting_renew_step(record->reason));
+    posting_view_buf_cstr(buf, ", then switch the channel on again");
+}
+
 void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
                                                          posting_alerts_has_post(record));
@@ -76,6 +83,7 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     posting_view_buf_cstr(buf, action.name);
     posting_groups_put_arg(buf, action.arg, &group);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
+    if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));

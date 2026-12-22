@@ -216,10 +216,33 @@ evstep_rc e2e_tick_kind(posting_bench *bench, uint16_t kind, uint32_t advance_s)
     return posting_bench_step(bench, kind, &tick, sizeof tick);
 }
 
-evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s) {
+static evstep_rc tick_channels_twice(posting_bench *bench, uint32_t advance_s) {
     evstep_rc res = e2e_tick_kind(bench, CHANNELS_CLOCK_TICK, advance_s);
     if (res != EVSTEP_DONE) return res;
     return e2e_tick_kind(bench, CHANNELS_CLOCK_TICK, 1u);
+}
+
+static bool token_is_asked(const posting_bench *bench) {
+    return chan_sync_refresh_flying(posting_bench_sync(bench));
+}
+
+evstep_rc e2e_give_token(posting_bench *bench) {
+    outcall_answered answer = {.go_seq = e2e_latest_go_seq(bench, CHANNELS_SERVICE_BUSINESS), .status = 200u,
+                               .exchanged = 1u, .captured = 1u, .plain_count = 1u, .plain_state = {1u},
+                               .plain_number = {3599u}};
+    if (!token_is_asked(bench) || answer.go_seq == 0) return EVSTEP_ARG;
+    return posting_bench_step(bench, CHANNELS_OUTCALL_ANSWERED, &answer, sizeof answer);
+}
+
+evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s) {
+    evstep_rc res = tick_channels_twice(bench, advance_s);
+    if (res != EVSTEP_DONE || !token_is_asked(bench)) return res;
+    res = e2e_give_token(bench);
+    return res == EVSTEP_DONE ? tick_channels_twice(bench, 1u) : res;
+}
+
+evstep_rc e2e_tick_channels_only(posting_bench *bench, uint32_t advance_s) {
+    return tick_channels_twice(bench, advance_s);
 }
 
 void e2e_drain_editorial(posting_bench *bench, uint32_t ticks) {
@@ -257,6 +280,20 @@ evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec
     memcpy(e2e_buf, &ans, sizeof ans);
     if (body_len > 0) memcpy(e2e_buf + sizeof ans, spec->body, body_len);
     return posting_bench_step(bench, CHANNELS_OUTCALL_ANSWERED, e2e_buf, total);
+}
+
+uint32_t e2e_count_token_calls(const posting_bench *bench) {
+    uint32_t offset = 0;
+    uint32_t found = 0;
+    outcall_go item;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        offset += rec.size;
+        if (rec.head.kind != CHANNELS_OUTCALL_GO || rec.head.len != sizeof item) continue;
+        memcpy(&item, rec.payload, sizeof item);
+        if (item.operation == CHANNELS_OP_TOKEN_REFRESH) found += 1u;
+    }
+    return found;
 }
 
 uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {

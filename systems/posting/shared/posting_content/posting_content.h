@@ -78,6 +78,7 @@ typedef struct posting_content_post {
     uint8_t is_live;
     uint8_t older_live;
     uint8_t missed;
+    uint8_t earlier_why;
 } posting_content_post;
 
 typedef struct posting_content_pub {
@@ -235,7 +236,8 @@ typedef struct posting_content_approval {
     uint8_t pictures_why;
     uint8_t picture_count;
     uint8_t picture_max;
-    uint8_t reserved[2];
+    uint8_t earlier_why;
+    uint8_t reserved;
 } posting_content_approval;
 
 typedef struct posting_content_counts {

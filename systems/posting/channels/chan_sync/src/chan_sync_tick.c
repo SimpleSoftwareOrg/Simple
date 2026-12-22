@@ -67,10 +67,22 @@ static bool start_item(chan_sync_after *after, const chan_sync_item *item, uint1
 
 static void start_refresh_item(chan_sync_after *after, uint8_t channel, ev_out *out) {
     chan_sync_item item;
+    if (chan_sync_refresh_flying(&after->book)) return;
     memset(&item, 0, sizeof item);
     item.channel = channel;
     item.operation = CHANNELS_OP_TOKEN_REFRESH;
     (void)start_item(after, &item, CHANNELS_OP_TOKEN_REFRESH, out);
+}
+
+static void start_with_token(chan_sync_after *after, uint32_t index, uint16_t operation, ev_out *out) {
+    const chan_sync_item *item = &after->book.items[index];
+    const chan_sync_channel *chan = &after->book.channels[item->channel - 1];
+    int64_t now_utc = posting_media_time_utc(after->head.time_us);
+    if (chan_sync_token_held(chan, now_utc)) {
+        (void)start_item(after, item, operation, out);
+        return;
+    }
+    if (chan_sync_token_wait(chan, now_utc) == 0) start_refresh_item(after, item->channel, out);
 }
 
 static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
@@ -91,7 +103,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     uint16_t operation;
     uint32_t index = chan_sync_pick_check(&after->book, channel);
     if (index < CHAN_SYNC_QUEUE_CAP) {
-        (void)start_item(after, &after->book.items[index], CHANNELS_OP_CHECK, out);
+        start_with_token(after, index, CHANNELS_OP_CHECK, out);
         return;
     }
     if (chan->switch_on == 0) return;
@@ -99,7 +111,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     index = chan_sync_pick_due(&after->book, channel, posting_media_time_utc(after->head.time_us));
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     operation = after->book.items[index].operation;
-    (void)start_item(after, &after->book.items[index], operation, out);
+    start_with_token(after, index, operation, out);
 }
 
 static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *out) {

@@ -201,7 +201,8 @@ uint32_t approval_kit_count(uint16_t kind) {
 }
 
 uint32_t approval_kit_calls(void) {
-    return approval_kit_count(CHANNELS_OUTCALL_REQUEST) + approval_kit_count(CHANNELS_OUTCALL_REQUEST_HEADERS);
+    uint32_t calls = approval_kit_count(CHANNELS_OUTCALL_REQUEST) + approval_kit_count(CHANNELS_OUTCALL_REQUEST_HEADERS);
+    return calls - e2e_count_token_calls(&approval_kit_system);
 }
 
 static bool approval_kit_latest_go(outcall_go *out) {

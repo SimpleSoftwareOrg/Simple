@@ -12,6 +12,8 @@ enum {
     CLUB_ORDER_REMOVED = 5, CLUB_ORDER_UNTOUCHED = 6, CLUB_ORDER_EVENTS = 6
 };
 
+enum { CLUB_ORDER_WORLD = 32 };
+
 enum { CLUB_ORDER_DAY_S = 86400, CLUB_ORDER_HOUR_S = 3600, CLUB_ORDER_YEAR_S = 31536000 };
 
 typedef struct club_order_version {
@@ -20,6 +22,20 @@ typedef struct club_order_version {
     ev_application application;
     ev_route routes[CLUB_ROUTES];
 } club_order_version;
+
+typedef struct club_order_words {
+    const char *name;
+    const char *short_en;
+    const char *short_bg;
+    const char *dress_en;
+    const char *dress_bg;
+    const char *variant;
+    const char *picture;
+    const char *second_variant;
+    const char *second_picture;
+    int64_t start_utc;
+    int64_t end_utc;
+} club_order_words;
 
 void club_order_make_unflagged(club_order_version *made);
 bool club_order_start(const root_config *first);
@@ -36,6 +52,9 @@ bool club_order_answer_hex(const char *label, char *out, size_t digits);
 void club_order_world_clear(void);
 void club_order_world_set(uint32_t number, uint32_t move, const char *status);
 void club_order_world_drop(uint32_t number);
+void club_order_world_picture(uint32_t number, const char *path);
+void club_order_world_name(uint32_t number, const char *name);
+void club_order_world_words(uint32_t number, const club_order_words *words);
 https_outcome club_order_world_answer(const https_exchange *call, https_reply *reply);
 bool club_order_publish(void);
 bool club_order_publish_at(int64_t wrong_wall);

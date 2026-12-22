@@ -88,34 +88,29 @@ static void drafting_fill_view_rows(const drafting_event *event, draft_text_inpu
     drafting_fill_view_images(event, target);
 }
 
-uint16_t drafting_assemble_text(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                                char out[EDITORIAL_TEXT_MAX], char suffix[256]) {
-    draft_text_input input;
-    if (event == NULL || lang == NULL || out == NULL || suffix == NULL) return 0;
-    memset(&input, 0, sizeof input);
-    drafting_fill_view_text(event, &input);
-    drafting_fill_view_rows(event, &input);
-    input.cut_mask = drafting_cut_mask_for_lang(event, lang);
-    return draft_text_assemble(&input, lang, out, suffix);
+static bool drafting_aim_at(const drafting_event *event, draft_text_input *target, draft_form_aim *aim) {
+    if (event == NULL) return false;
+    memset(target, 0, sizeof *target);
+    drafting_fill_view_core(event, target);
+    drafting_fill_view_text(event, target);
+    drafting_fill_view_rows(event, target);
+    target->cut_mask = drafting_event_cut_mask(event);
+    aim->event = target;
+    return true;
 }
 
-bool drafting_source_hash(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                          uint8_t out[EDITORIAL_HASH_BYTES]) {
+draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft) {
     draft_text_input input;
-    if (event == NULL || lang == NULL || out == NULL) return false;
-    memset(&input, 0, sizeof input);
-    drafting_fill_view_core(event, &input);
-    drafting_fill_view_text(event, &input);
-    drafting_fill_view_rows(event, &input);
-    input.cut_mask = drafting_cut_mask_for_lang(event, lang);
-    return draft_text_source_hash(&input, lang, out);
+    if (!drafting_aim_at(event, &input, &aim)) return DRAFT_FORM_BAD_REQUEST;
+    return room == NULL ? draft_form_check_for(&aim) : draft_form_build_for(&aim, room, draft);
 }
 
-uint8_t drafting_select_images(const drafting_event *event, char out[EDITORIAL_IMAGES_BYTES],
-                               uint8_t ordered[CALENDAR_IMAGES_MAX]) {
+bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]) {
     draft_text_input input;
-    if (event == NULL) return draft_text_select_images(NULL, out, ordered);
-    memset(&input, 0, sizeof input);
-    drafting_fill_view_rows(event, &input);
-    return draft_text_select_images(&input, out, ordered);
+    return drafting_aim_at(event, &input, &aim) && draft_form_source_hash_for(&aim, out);
+}
+
+uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count) {
+    draft_text_input input;
+    return drafting_aim_at(event, &input, &aim) ? draft_form_used_fields_for(&aim, image_count) : 0;
 }

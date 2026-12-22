@@ -11,13 +11,14 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_plans/posting_plans.h"
 
 enum {
     POSTING_ALERTS_CAP = 512,
     POSTING_ALERTS_LINKS = 1024,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 102464
+    POSTING_ALERTS_STATE_BYTES = 233544
 };
 
 enum {
@@ -34,7 +35,8 @@ enum {
     POSTING_ALERT_PUB_ATTENTION = 11,
     POSTING_ALERT_WEEK_BATCH_INCOMPLETE = 12,
     POSTING_ALERT_POST_MISSED = 13,
-    POSTING_ALERT_MAX = 13
+    POSTING_ALERT_APPROVAL_LOST = 14,
+    POSTING_ALERT_MAX = 14
 };
 
 enum { POSTING_ALERT_MISSED_SERVER_DOWN = 1, POSTING_ALERT_MISSED_LATE = 2 };
@@ -109,6 +111,7 @@ typedef struct posting_alerts_state {
     uint8_t has_started;
     uint8_t reserved;
     uint16_t site_ids[EDITORIAL_CHANNELS_MAX];
+    posting_plans plans;
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 88 bytes");
@@ -122,7 +125,7 @@ _Static_assert(offsetof(posting_alert_record, week_day) == 64, "alert week_day i
 _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out is at 68");
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 102464 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 233544 bytes");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 _Static_assert(POSTING_ALERTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting alerts state fits the runtime cap");
@@ -136,6 +139,7 @@ uint32_t posting_alerts_dropped(const posting_alerts_state *state);
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
 uint8_t posting_alerts_severity(uint8_t kind);
 const char *posting_alerts_kind_name(uint8_t kind);
+uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
@@ -148,6 +152,8 @@ const posting_alert_record *posting_alerts_next_need(const posting_alerts_state 
 bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t channel);
 const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_alerts_has_post(const posting_alert_record *record);
 void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record *record);
 void posting_alerts_put_week(posting_view_buf *buf, const posting_alert_record *record);

@@ -136,7 +136,7 @@ static void t_changed_live_post_emits_attention_reason_changed(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 1);
     drafting_audit_change_check_attention(test, 1, 77);
-    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state()), 1);
+    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state(), drafting_bench_places()), 1);
     CHECK(test, !drafting_bench_read_draft(EDITORIAL_EDIT_WANTED, 0, &edit_view));
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static void fill_text_line(rows *builder, const void *subject) {
@@ -83,7 +84,7 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
     if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
         posting_view_buf_cstr(&buf, "Refused: ");
-        posting_view_put_desk(&buf, ctx->answer->revision, (core_str_t){(const char *)ctx->tail.bytes, ctx->tail.len});
+        answer_words_desk(&buf, ctx->answer->revision, (core_str_t){(const char *)ctx->tail.bytes, ctx->tail.len});
         posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }

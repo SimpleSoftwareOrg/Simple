@@ -127,6 +127,14 @@ static void t_desk_st_put_site_str_field(ctest_t *test) {
     desk_ctl_status_text_test_expect(test, &out, "site.site_alpha.stopped=true\n");
 }
 
+static void t_desk_st_club_stop_name_table(ctest_t *test) {
+    static const char *const names[] = {"none", "other", "withdrawn", "cancelled", "moved", "event_gone",
+                                        "event_over", "not_public", "not_approved", "changed", "channel_off",
+                                        "closed", "not_known", "other", "other"};
+    for (uint8_t code = 0u; code < 15u; code++) CHECK_EQ_STR(test, desk_st_club_stop_name(code), names[code]);
+    CHECK_EQ_STR(test, desk_st_club_stop_name(255u), "other");
+}
+
 CTEST_SUITE("desk_ctl_status_text",
             {"desk_ctl_status_put_kv_line", t_desk_ctl_status_put_kv_line},
             {"desk_ctl_status_put_u64_line", t_desk_ctl_status_put_u64_line},
@@ -135,6 +143,7 @@ CTEST_SUITE("desk_ctl_status_text",
             {"desk_ctl_status_refusal_stop_name", t_desk_ctl_status_refusal_stop_name},
             {"desk_ctl_status_control_missing_name", t_desk_ctl_status_control_missing_name},
             {"desk_st_claim_outcome_name_table", t_desk_st_claim_outcome_name_table},
+            {"desk_st_club_stop_name_table", t_desk_st_club_stop_name_table},
             {"desk_st_report_outcome_name_table", t_desk_st_report_outcome_name_table},
             {"desk_st_put_job_none", t_desk_st_put_job_none},
             {"desk_st_put_job_club_active", t_desk_st_put_job_club_active},

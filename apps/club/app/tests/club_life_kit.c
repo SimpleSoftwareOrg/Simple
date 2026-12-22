@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/tests/club_life_google.h"
 #include "apps/club/app/tests/club_order_kit.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
@@ -11,7 +12,9 @@ enum {
     LIFE_REPLY_BYTES = 16384,
     LIFE_BLOBS_STORE = 201326592,
     LIFE_BLOBS_ROOM = 16777216,
-    LIFE_DISK_BYTES = 67108864
+    LIFE_DISK_BYTES = 67108864,
+    LIFE_PAGES = 64,
+    LIFE_LIST_BYTES = 64
 };
 
 typedef struct life_answer {
@@ -26,6 +29,8 @@ static const char life_calendar[] =
     "D1_ACCOUNT=acct01\nD1_ACCOUNT_HOSTS=api.cloudflare.com\n"
     "D1_DATABASE=db01\nD1_DATABASE_HOSTS=api.cloudflare.com\n"
     "D1_TOKEN=fake-d1-token-001\nD1_TOKEN_HOSTS=api.cloudflare.com\n";
+static const char life_pictures[] = "D1_IMAGE_BASE=https://media.club.example/events/\n";
+static const char life_new_pictures[] = "D1_IMAGE_BASE=https://other.club.example/events/\n";
 
 static const life_answer life_answers[] = {
     [CLUB_LIFE_SIDE_WELL] = {"{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
@@ -86,7 +91,7 @@ static https_outcome life_telegram(club_life_far *far, const https_exchange *cal
         return life_give(call, reply, &life_updates);
     }
     life_keep(far->body, sizeof far->body, call->wire->body);
-    if (life_path_has(call, "/sendMessage")) return life_send(far, call, reply);
+    if (life_path_has(call, "/sendMessage") || life_path_has(call, "/sendPhoto")) return life_send(far, call, reply);
     if (life_path_has(call, "/deleteMessage")) {
         far->deletes++;
         return life_give(call, reply, &life_deleted);
@@ -98,8 +103,14 @@ static https_outcome life_telegram(club_life_far *far, const https_exchange *cal
 static https_outcome life_serve(void *context, const https_exchange *call, https_reply *reply) {
     if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) return club_order_world_answer(call, reply);
+    if (club_life_google_serves(call)) return club_life_google_answer(call, reply);
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return life_telegram(context, call, reply);
     return HTTPS_UNREACHABLE;
+}
+
+static const char *life_picture_line(uint32_t has) {
+    if ((has & CLUB_LIFE_HAS_NEW_PICTURES) != 0u) return life_new_pictures;
+    return (has & CLUB_LIFE_HAS_PICTURES) != 0u ? life_pictures : "";
 }
 
 static bool life_credentials(uint32_t has) {
@@ -113,22 +124,38 @@ static bool life_credentials(uint32_t has) {
     if (!posting_values_narrow_u16(reader.len, &bytes[2])) return false;
     written = snprintf(life_text, sizeof life_text,
                        "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
-                       "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s",
+                       "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s%s%s",
                        bytes[0], issuer.ptr, bytes[1], audience.ptr, bytes[2], reader.ptr,
-                       (has & CLUB_LIFE_HAS_CALENDAR) != 0u ? life_calendar : "",
+                       (has & CLUB_LIFE_HAS_CALENDAR) != 0u ? life_calendar : "", life_picture_line(has),
+                       (has & CLUB_LIFE_HAS_GOOGLE) != 0u ? club_life_google_keys : "",
                        (has & CLUB_LIFE_HAS_KEY) != 0u ? life_key : "");
     if (written <= 0 || (size_t)written >= sizeof life_text) return false;
     return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), life_text, (size_t)written, 0600) == PORTS_KFS_OK;
 }
 
-bool club_life_start(uint32_t has) {
+static int64_t life_wall_start_s = HOSTSIM_WALL_START;
+
+static bool life_put_log(const hostsim_config *given, const club_life_log *log) {
+    if (log->count == 0) return true;
+    return given->data.ops->append_sync(given->data.ctx, core_str_from_cstr("events.raw"), log->bytes, log->count) == PORTS_KFS_OK;
+}
+
+bool club_life_start_on(const club_life_log *log, uint32_t has) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .serve = life_serve, .serve_context = &club_life_telegram,
+    hostsim_config given = {.root = root, .wall_start = log->wall_s, .serve = life_serve, .serve_context = &club_life_telegram,
                             .blobs = {life_blobs, sizeof life_blobs, hostsim_push_mark(root) + LIFE_BLOBS_ROOM}};
+    life_wall_start_s = log->wall_s != 0 ? log->wall_s : HOSTSIM_WALL_START;
     memset(&club_life_telegram, 0, sizeof club_life_telegram);
-    club_order_world_clear();
-    if (!club_disk_ready_for(&given, LIFE_DISK_BYTES) || !hostsim_init(&club_sim_host, &given)) return false;
+    memset(&club_life_google, 0, sizeof club_life_google);
+    if (!club_disk_ready_for(&given, LIFE_DISK_BYTES) || !life_put_log(&given, log)) return false;
+    if (!hostsim_init(&club_sim_host, &given)) return false;
     return life_credentials(has) && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
+}
+
+bool club_life_start(uint32_t has) {
+    club_life_log none = {0};
+    club_order_world_clear();
+    return club_life_start_on(&none, has);
 }
 
 bool club_life_restart(uint32_t has) {
@@ -144,7 +171,7 @@ int64_t club_life_wall(void) {
 }
 
 int64_t club_life_true_ms(void) {
-    return HOSTSIM_WALL_START * (int64_t)1000 + (int64_t)(hostsim_now(&club_sim_host) - HOSTSIM_CLOCK_START_MS);
+    return life_wall_start_s * 1000 + (int64_t)(hostsim_now(&club_sim_host) - HOSTSIM_CLOCK_START_MS);
 }
 
 const char *club_life_reply(void) {
@@ -170,4 +197,32 @@ bool club_life_call(const char *tool, const char *arguments) {
 
 bool club_life_told(const char *arguments, const char *words) {
     return club_life_call("posting", arguments) && strstr(life_reply, words) != NULL;
+}
+
+static uint32_t life_times(const char *words) {
+    uint32_t count = 0;
+    for (const char *place = strstr(life_reply, words); place != NULL; place = strstr(place + 1, words)) {
+        count++;
+    }
+    return count;
+}
+
+static bool life_page(const char *list, uint32_t offset) {
+    char arguments[LIFE_LIST_BYTES];
+    (void)snprintf(arguments, sizeof arguments, "\"action\":\"%s\",\"offset\":%u", list, (unsigned)offset);
+    return club_life_call("posting", arguments);
+}
+
+bool club_life_list_count(const char *list, const char *words, uint32_t *count) {
+    unsigned offset = 0;
+    *count = 0;
+    for (uint32_t page = 0; page < LIFE_PAGES; page++) {
+        const char *more;
+        if (!life_page(list, offset)) return false;
+        *count += life_times(words);
+        more = strstr(life_reply, "\\u000amore=");
+        if (more == NULL) return true;
+        if (sscanf(more, "\\u000amore=%*u offset=%u", &offset) != 1) return false;
+    }
+    return false;
 }

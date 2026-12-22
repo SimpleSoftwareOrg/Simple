@@ -103,7 +103,10 @@ static void restart_fail_note(chan_sync_channel *chan, int64_t time_utc) {
 }
 
 static void restart_refresh_item(chan_sync_channel *chan, chan_sync_item *item) {
-    if (chan->halted == 0) {
+    if (chan_sync_takes_token(chan->service)) {
+        chan->halted = 0;
+        chan->halt_reason = 0;
+    } else if (chan->halted == 0) {
         chan->halted = 1;
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
     }
@@ -143,6 +146,7 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) book->channels[index].token_use_s = 0;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;

@@ -16,13 +16,14 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `posting.content`,
   `editorial.pub_follow`, `editorial.rules`, `editorial.week_batch` |
 | state | 4,096 actions (216 B each), 4,096 marks (32 B each), counts and `dropped` |
-| scratch | `pub_follow_scratch` (8,824 B) for edit text, suffix, images, and one `editorial.edit_wanted` request |
+| scratch | `pub_follow_scratch` (8,872 B) for the draft made by `drafting_build` (text, pictures, hash) and one `editorial.edit_wanted` request |
 
 ## Reactions
 
 - `editorial.pub_attention_needed` with `reason = EVENT_CHANGED` or `ADDRESS_CHANGED` and a live publication whose post is approved or
   scheduled emits `editorial.post_stale` for that revision and, when the drafted content hash differs,
-  `editorial.edit_wanted` revision + 1 with the assembled text tail and the event's present start.
+  `editorial.edit_wanted` revision + 1 with the text of the route's form (or today's text without one) and the event's present start.
+  If the draft cannot be built (no time zone rule, or name and date do not fit), only the stale is sent and nothing is edited.
 - `editorial.post_approved` for revision > 1 with a live old publication finds the highest live old revision
   below it. With a non-empty `remote_id` within 128 B and the channel descriptor flag `CAN_EDIT` on an API
   channel it emits `editorial.pub_due` for the new publication key, `editorial.pub_follow_op` operation `EDIT`
@@ -37,6 +38,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
+- `editorial.pub_live` on a desk channel for a post that was withdrawn, went stale or got a newer revision, or whose event
+  was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
+  submitted it before it heard of the change, so something is online. A follow record that already exists is not repeated.
 - Folded follow operations allocate or update an action in `PENDING`, alert folds create a `MANUAL` action,
   `channels.started` moves matching actions to `IN_FLIGHT`, `pub_live`/`pub_failed`/`pub_unknown` update edit
   actions, and `channels.ended` sets `APPLIED`/`FAILED`/`UNKNOWN`/`WITHDRAWN` and writes sticky marks
@@ -54,3 +58,5 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   lengths are ignored without changing state.
 - Out-of-range remote ids (over 128 B) or missing `CAN_EDIT`/`CAN_DELETE` flags fall back to alerts; unknown
   channel outcomes become `UNKNOWN` and are never retried.
+
+`tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed.

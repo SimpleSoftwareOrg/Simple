@@ -11,6 +11,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [

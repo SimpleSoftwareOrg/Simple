@@ -42,6 +42,7 @@ c_library(
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/editorial/week_rule_setup:week_rule_setup",
+        "//systems/posting/editorial/form_setup:form_setup",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_keys:posting_keys",
@@ -227,6 +228,19 @@ c_library(
     exported_deps = _TEST_DEPS,
 )
 
+c_library(
+    name = "week_texts",
+    srcs = ["tests/posting_week_texts.c"],
+    headers = ["tests/posting_week_texts.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_week_system_test",
+    srcs = ["tests/posting_week_system_test.c"],
+    deps = [":e2e_helpers", ":week_texts"] + _TEST_DEPS,
+)
+
 c_test(
     name = "posting_follow_system_test",
     srcs = ["tests/posting_follow_system_test.c"],
@@ -317,6 +331,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_token_system_test",
+    srcs = [
+        "tests/posting_token_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_call_check_system_test",
     srcs = [
         "tests/posting_call_check_system_test.c",
@@ -368,6 +396,21 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_form_setup_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_form_setup_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
     ],
 )
 
@@ -489,6 +532,15 @@ c_test(
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/shared/posting_content:kit",
         "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_desk_check_system_test",
+    srcs = ["tests/posting_desk_check_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
     ],
 )
 

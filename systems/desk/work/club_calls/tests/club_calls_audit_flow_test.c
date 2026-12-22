@@ -293,6 +293,8 @@ static void t_club_calls_audit_renew_done_outcome_table(ctest_t *test) {
          WORK_STOP_REQ_NOT_ALLOWED, 3u, 1u, 0u, 1u, 5u},
         {OUTCALL_OUTCOME_UNAUTHORIZED, 0u, WORK_CLUB_CLAIM_LEASE_LOST,
          WORK_STOP_REQ_LEASE_LOST, 1u, 1u, 0u, 1u, 5u},
+        {OUTCALL_OUTCOME_REFUSED, CLUB_VERDICT_NOT_SENDABLE, WORK_CLUB_CLAIM_STOPPED,
+         WORK_STOP_REQ_NOT_SENDABLE, 4u, 0u, 0u, 0u, 60u},
         {OUTCALL_OUTCOME_TIMEOUT, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 5u}
     };
     for (size_t index = 0u; index < sizeof cases / sizeof cases[0]; index++) {
@@ -305,7 +307,66 @@ static void t_club_calls_audit_renew_done_outcome_table(ctest_t *test) {
     }
 }
 
+static const char club_calls_audit_flow_withdrawn_body[] =
+    "{\"jsonrpc\":\"2.0\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\","
+    "\"text\":\"bad_content: the post was withdrawn\"}]}}";
+
+static void club_calls_audit_flow_renew_withdrawn(ctest_t *test) {
+    outcall_result res;
+    uint64_t go_seq = 0u;
+    uint32_t call = 0u;
+    club_calls_audit_flow_renew_ready(test, &call);
+    CHECK(test, club_calls_audit_start_go(&club_calls_audit_flow_bench, CLUB_OP_RENEW, call, &go_seq));
+    CHECK(test, club_calls_bench_answer(&club_calls_audit_flow_bench, go_seq, 200u,
+                                        club_calls_audit_flow_withdrawn_body));
+    CHECK(test, club_calls_audit_copy_output(&club_calls_audit_flow_bench, WORK_OUTCALL_RESULT, &res, sizeof res));
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK(test, club_calls_audit_finish_done(&club_calls_audit_flow_bench, CLUB_OP_RENEW, call, &res));
+}
+
+static void t_club_calls_audit_withdrawn_renew_says_why_and_reports(ctest_t *test) {
+    work_club_claim_done claim_done;
+    work_club_report_queued report;
+    work_run_ended ended = {.run_id = 3u, .result = WORK_RESULT_STOPPED, .stop_reason = WORK_STOP_NONE};
+    club_calls_audit_flow_renew_withdrawn(test);
+    CHECK(test, club_calls_audit_copy_output(&club_calls_audit_flow_bench, WORK_CLUB_CLAIM_DONE,
+                                             &claim_done, sizeof claim_done));
+    CHECK_EQ_U64(test, claim_done.outcome, 7u);
+    CHECK_EQ_U64(test, claim_done.detail, WORK_CLUB_WHY_WITHDRAWN);
+    memcpy(ended.job_id, club_calls_bench_state(&club_calls_audit_flow_bench)->active_job.job_id, 16u);
+    CHECK(test, club_calls_bench_step(&club_calls_audit_flow_bench, WORK_RUN_ENDED, &ended, sizeof ended));
+    CHECK(test, club_calls_audit_copy_output(&club_calls_audit_flow_bench, WORK_CLUB_REPORT_QUEUED,
+                                             &report, sizeof report));
+    CHECK_EQ_U64(test, report.result, WORK_CLUB_RES_STOPPED);
+    CHECK_EQ_U64(test, report.stop_reason, WORK_CLUB_STOP_PRECOND);
+    CHECK_EQ_U64(test, report.submitted, 0u);
+    CHECK_EQ_U64(test, report.lease_seq, 15u);
+}
+
+static void t_club_calls_audit_failed_report_carries_no_stop_reason(ctest_t *test) {
+    work_content_failed failed = {.lease_seq = 15u};
+    work_club_report_queued report;
+    outcall_want want;
+    uint64_t go_seq = 0u;
+    CHECK(test, club_calls_audit_setup_claimed(&club_calls_audit_flow_bench, 0u));
+    memcpy(failed.job_id, club_calls_bench_state(&club_calls_audit_flow_bench)->active_job.job_id, 16u);
+    failed.fail_code = WORK_FAIL_BLOB_MISSING;
+    CHECK(test, club_calls_bench_step(&club_calls_audit_flow_bench, WORK_CONTENT_FAILED, &failed, sizeof failed));
+    CHECK(test, club_calls_audit_copy_output(&club_calls_audit_flow_bench, WORK_CLUB_REPORT_QUEUED,
+                                             &report, sizeof report));
+    CHECK_EQ_U64(test, report.result, WORK_CLUB_RES_FAILED);
+    CHECK(test, club_calls_bench_tick(&club_calls_audit_flow_bench, 0u));
+    CHECK(test, club_calls_audit_flow_tick_want(test, 0u, &want));
+    CHECK(test, club_calls_audit_start_go(&club_calls_audit_flow_bench, CLUB_OP_REPORT, want.call, &go_seq));
+    CHECK(test, club_calls_bench_outputs_have(&club_calls_audit_flow_bench, "\"result\":\"failed\""));
+    CHECK(test, club_calls_bench_outputs_have(&club_calls_audit_flow_bench, "\"stop_reason\":0,"));
+}
+
 CTEST_SUITE("club_calls_audit_flow",
+            {"club_calls_audit_failed_report_carries_no_stop_reason",
+             t_club_calls_audit_failed_report_carries_no_stop_reason},
+            {"club_calls_audit_withdrawn_renew_says_why_and_reports",
+             t_club_calls_audit_withdrawn_renew_says_why_and_reports},
             {"club_calls_audit_answered_reply_for_answered_call_ignored",
              t_club_calls_audit_answered_reply_for_answered_call_ignored},
             {"club_calls_audit_answered_reply_for_unknown_call_ignored",

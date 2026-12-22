@@ -83,7 +83,7 @@ static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx 
     posting_view_buf_cstr(buf, " severity=");
     posting_view_buf_cstr(buf, record->severity == POSTING_ALERT_SEVERITY_INFO ? "info" : "person");
     posting_view_buf_cstr(buf, " reason=");
-    posting_alerts_put_reason(buf, record);
+    posting_view_put_alert_reason(buf, &ctx->facts, record);
 }
 
 static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ctx,
@@ -96,13 +96,24 @@ static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ct
                                   numbered ? " channel_name=" : " channel=");
 }
 
+static void format_alert_address(posting_view_buf *buf, const posting_view_ctx *ctx,
+                                 const posting_alert_record *record) {
+    core_str_t address;
+    if (record->kind != POSTING_ALERT_PUB_ATTENTION) return;
+    address = publications_url(ctx->facts.pubs, publications_by_id(ctx->facts.pubs, record->subject));
+    if (address.len == 0 || address.ptr == NULL) return;
+    posting_view_buf_cstr(buf, " address=");
+    posting_view_buf_plain(buf, address.ptr, address.len);
+}
+
 static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                              const posting_alert_record *record) {
     format_alert_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);
-    if (record->kind == POSTING_ALERT_POST_MISSED) posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
+    posting_view_put_alert_planned(buf, ctx, record);
     posting_alerts_put_times(buf, record);
-    posting_alerts_put_action(buf, record);
+    posting_view_put_alert_action(buf, &ctx->facts, record);
+    format_alert_address(buf, ctx, record);
     format_alert_names(buf, ctx, record);
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) approval_words_moved_button(buf, ctx->facts.content, record->post_id);
     posting_view_buf_raw(buf, "\n", 1u);

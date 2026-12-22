@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
@@ -148,9 +149,8 @@ typedef struct drafting_scratch {
     drafting_event merged;
     editorial_draft_wanted draft;
     drafting_event_order order[DRAFTING_EVENTS_CAP];
-    char text[EDITORIAL_TEXT_MAX];
-    char suffix[256];
-    uint8_t image_order[CALENDAR_IMAGES_MAX];
+    draft_form_room room;
+    draft_form_draft made;
 } drafting_scratch;
 
 _Static_assert(sizeof(drafting_event) == DRAFTING_EVENT_BYTES, "drafting_event is 23,880 bytes");
@@ -160,7 +160,7 @@ _Static_assert(sizeof(drafting_post) == DRAFTING_POST_BYTES, "drafting_post is 8
 _Static_assert(sizeof(drafting_pub) == DRAFTING_PUB_BYTES, "drafting_pub is 40 bytes");
 _Static_assert(sizeof(drafting_state) == DRAFTING_STATE_BYTES, "drafting_state is 1,943,752 bytes");
 _Static_assert(DRAFTING_STATE_BYTES <= EV_MAX_STATE_BYTES, "drafting_state fits EV_MAX_STATE_BYTES");
-_Static_assert(sizeof(drafting_scratch) == 34624, "drafting_scratch is 34,624 bytes");
+_Static_assert(sizeof(drafting_scratch) == 34800, "drafting_scratch is 34,800 bytes");
 
 extern const ev_module drafting_module;
 
@@ -170,23 +170,19 @@ bool drafting_post_id(const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t channel
 uint16_t drafting_event_cut_mask(const drafting_event *event);
 uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
 bool drafting_has_field_lengths(const drafting_event *event);
-uint16_t drafting_used_fields(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                              uint8_t image_count);
-uint8_t drafting_select_images(const drafting_event *event, char out[EDITORIAL_IMAGES_BYTES],
-                               uint8_t ordered[CALENDAR_IMAGES_MAX]);
-bool drafting_source_hash(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                          uint8_t out[EDITORIAL_HASH_BYTES]);
-uint16_t drafting_assemble_text(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                                char out[EDITORIAL_TEXT_MAX], char suffix[256]);
+draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft);
+uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
+bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
 bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
 
+bool drafting_route_matches(const drafting_state *state, const drafting_route *route, const drafting_event *event);
 uint16_t drafting_window_days(const drafting_state *state);
 size_t drafting_routes(const drafting_state *state, drafting_route *out, size_t cap);
 size_t drafting_channels(const drafting_state *state, drafting_channel *out, size_t cap);
 size_t drafting_event_channels(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES],
                                uint8_t *out, size_t cap);
 uint32_t drafting_waiting_count(const drafting_state *state);
-uint32_t drafting_live_changed_count(const drafting_state *state);
+uint32_t drafting_live_changed_count(const drafting_state *state, const posting_content_state *content);
 uint32_t drafting_attention_count(const drafting_state *state);
 uint32_t drafting_unapplied_count(const drafting_state *state);
 const drafting_event *drafting_event_find(const drafting_state *state,

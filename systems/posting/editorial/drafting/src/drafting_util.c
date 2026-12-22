@@ -33,30 +33,7 @@ uint16_t drafting_event_cut_mask(const drafting_event *event) {
 }
 
 uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]) {
-    uint32_t full = drafting_event_cut_mask(event);
-    uint32_t keep = (uint32_t)CALENDAR_CUT_DJS | CALENDAR_CUT_TICKETS | CALENDAR_CUT_IMAGES;
-    if (drafting_is_bg(lang)) {
-        keep |= (uint32_t)CALENDAR_CUT_DESCRIPTION_BG | CALENDAR_CUT_SHORT_DESCRIPTION_BG | CALENDAR_CUT_DRESS_CODE_BG;
-    } else {
-        keep |= (uint32_t)CALENDAR_CUT_DESCRIPTION_EN | CALENDAR_CUT_SHORT_DESCRIPTION_EN | CALENDAR_CUT_DRESS_CODE;
-    }
-    return drafting_u16_of(full & keep);
-}
-
-static uint32_t used_content_bits(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]) {
-    uint32_t used = 0u;
-    if (event->has_content == 0) return 0u;
-    if (event->djs_bytes > 0) used |= CALENDAR_CUT_DJS;
-    if (drafting_is_bg(lang)) {
-        if (event->description_bg_bytes > 0) used |= CALENDAR_CUT_DESCRIPTION_BG;
-        if (event->short_description_bg_bytes > 0) used |= CALENDAR_CUT_SHORT_DESCRIPTION_BG;
-        if (event->dress_code_bg_bytes > 0) used |= CALENDAR_CUT_DRESS_CODE_BG;
-        return used;
-    }
-    if (event->description_en_bytes > 0) used |= CALENDAR_CUT_DESCRIPTION_EN;
-    if (event->short_description_en_bytes > 0) used |= CALENDAR_CUT_SHORT_DESCRIPTION_EN;
-    if (event->dress_code_bytes > 0) used |= CALENDAR_CUT_DRESS_CODE;
-    return used;
+    return draft_form_language_cut(drafting_event_cut_mask(event), drafting_is_bg(lang));
 }
 
 static bool has_content_text_len(const drafting_event *event) {
@@ -70,16 +47,6 @@ bool drafting_has_field_lengths(const drafting_event *event) {
     if (event == NULL) return false;
     if (has_content_text_len(event)) return true;
     return event->has_tickets != 0 && event->tickets_count > 0;
-}
-
-uint16_t drafting_used_fields(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
-                              uint8_t image_count) {
-    uint32_t used = 0u;
-    if (event == NULL || lang == NULL || !drafting_valid_lang(lang)) return 0u;
-    used = used_content_bits(event, lang);
-    if (event->has_tickets != 0 && event->tickets_count > 0) used |= CALENDAR_CUT_TICKETS;
-    if (image_count > 0) used |= CALENDAR_CUT_IMAGES;
-    return drafting_u16_of(used);
 }
 
 static bool content_lengths_valid(const calendar_event_content_set *event, uint32_t *sum) {

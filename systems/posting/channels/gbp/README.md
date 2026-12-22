@@ -97,6 +97,16 @@ On a successful `SEND`, `EDIT` or `CHECK` answer whose `searchUrl` passes `chann
 credential-bearing, token-query or over-512-byte `searchUrl` is dropped and no address event is emitted; the answer
 still classifies normally, so the post can be live with an empty address.
 
+## Compared with Google's pages (December 2026)
+
+Host, path, verb, content type and form fields of `TOKEN_REFRESH`, the four `localPosts` calls and the field names of the body
+stand in Google's pages as built here. Different or open:
+
+- Google recommends a `DPoP` header on the token call. It is optional and not sent.
+- `state` may also be `SCHEDULED` or `RECURRING`. The parser refuses both, so one such post in the list makes a `CHECK` a bad
+  answer. Nothing is sent twice; a person is asked.
+- Google's pages do not name the HTTP status of `invalid_grant` and `invalid_client`; 400 and 401 are assumed.
+
 ## Assumed, to check against the live service
 
 - `mediaFormat` is `"PHOTO"` and `callToAction.actionType` is `"LEARN_MORE"`.

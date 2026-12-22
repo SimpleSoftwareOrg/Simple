@@ -22,7 +22,7 @@ The `inbox` tool actions are served there too. Every inbox source is off until a
 | API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
 | API channel `facebook` (`service` 4) | works in tests with twins | Graph `v26.0`; send/edit/delete/check; max 1 image per send; no token refresh |
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v26.0` two-step; carousel/story/quota; image required; 20-mention cap |
-| Auto token refresh on HTTP 401 in `chan_sync` | works in tests with twins | Refresh via `CHANNELS_DONE_FLAG_REFRESH`, 600 s floor; restart keeps halt |
+| Token of `gbp` in `chan_sync` | works in tests with twins | Fetched before the first call, after a restart and before it runs out; needs `GBP_TAKEN_HOSTS` |
 | Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` uses `CAN_EDIT`/`CAN_DELETE` with `remote_id`; `unknown` is not repeated |
 | Alerts (`posting_alerts`) | works in tests with twins | 512-entry list; desk stop per `(site, reason)`; `clear` closes; `notify.raise` not emitted |
 | Manual channel (`assist.manual`, `manual_ask`) | works in tests with twins | `posting_manual_list`, `_pack`, `_posted`, `_skip` tools |
@@ -113,12 +113,19 @@ Do steps 1 through 10 in order.
    Example: `{"missed_limit_s":3600,"planning_window_days":30}`.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
-   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`.
+   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`.
+   `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
+   (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
+   `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
+   Example form: `{"kind":"route_form","route_id":1,"channel":1,"parts":["title","date"],"date_style":"short","image_max":1,`
+   `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
+   `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
    `"dst_end_month":10,"dst_end_hour_utc":1}`.
-   Example cadence: `{"kind":"cadence","channel":1,"max_per_day":2,"pref_hour":10,"pref_minute":0,"lead_s":86400}`.
+   Example cadence: `{"kind":"cadence","channel":1,"max_per_day":2,"pref_hour":10,"pref_minute":0,`
+   `"quiet_weekdays":0,"order_rank":0,"lead_s":86400}`. Without `quiet_weekdays` (0 = none) or `order_rank` it is refused.
    Refusals: `Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).`,
    `Refused: set timezone rule before setting a rule slot.`, `Refused: rule slots table is full.`.
 
@@ -164,6 +171,10 @@ Do steps 1 through 10 in order.
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
 | `instagram` (5) | `IG_ACCESS_TOKEN` | `IG_USER_ID` | Not named; must call media/media_publish |
+
+Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
+token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
+post leaves. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
@@ -355,6 +366,13 @@ so it can go out later, once. Until a person acts:
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
+**A planned post that lost its approval:** when the event moves, a picture or a setting changes, or an update of Simple no longer
+accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
+`planned=<date and time>`, the reason, and the next step. When the time passes, the same row says `, the time has passed`. `show`
+has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` counts it under `plans_lost`. The row ends when the
+post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first), or when it is withdrawn or
+rejected. A post that was approved without a time gets no alert; `waiting` lists it.
+
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.
@@ -462,6 +480,11 @@ The desk itself calls only `posting_desk_claim` (`{}`), `posting_desk_renew` (`j
 `posting_desk_report` (`job_id`, `pub_id`, `lease_seq`, `result`, `stop_reason`, `submitted`, `evidence_hashes`,
 optional `reason` <= 64 B and `url` <= 512 B).
 Lease expiry moves the publication to `unknown` (`reason = 5`) and refuses the old lease with `lease_lost`.
+Every desk call asks the same check as a send. `desk_renew` of a post that may no longer go out is refused with
+`bad_content: ` and the reason (withdrawn, not approved, changed, event cancelled, moved, over or gone, channel off); the
+desk then stops if it has not yet clicked submit. It asks at each lease renewal (`lease_renew_s`; `0` switches this off),
+not right before the click. If the desk had already submitted, its `live` report is kept, the publication
+counts as live, and `alerts` shows a `pub_attention` row with `address=<url>`: remove or edit that post by hand.
 A `stopped` report opens one desk-stop alert per mapped `(site_id, stop_reason)` until an approver calls
 `posting_clear`; `where` and `waiting_all` show the site, reason and clear action while it is open.
 
@@ -532,6 +555,9 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
   `last_report_utc` / `last_report_outcome` (`none`, `acked`, `lease_lost`, `job_unknown`, `not_allowed`).
+- `last_club_stop_utc` / `last_club_stop`: when and why the club last told the desk to stop a running post (`none`, `other`,
+  `withdrawn`, `cancelled`, `moved`, `event_gone`, `event_over`, `not_public`, `not_approved`, `changed`, `channel_off`,
+  `closed`, `not_known`). It stays until the next one or a restart of the worker.
 - `settings_errors`, `settings_error_line`, `settings_error_reason`: last settings error (or `none`).
 - `spool_ignored`, `last_clear_site`, `last_clear_outcome` (`cleared`, `refused`), `last_clear_reason`.
 - Per-site lines `site.<name>.*`: `enabled`, `in_hours`, `resting_until_utc`, `stopped`, `stop_reason`,

@@ -16,11 +16,9 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct pub_follow_scratch {
-    char text[EDITORIAL_TEXT_MAX];
-    char suffix[256];
-    char images[EDITORIAL_IMAGES_BYTES];
+    draft_form_room room;
+    draft_form_draft draft;
     editorial_draft_wanted request;
-    uint8_t order[CALENDAR_IMAGES_MAX];
 } pub_follow_scratch;
 
 const publications_book *pub_follow_read_publications(const ev_view *view);
@@ -75,6 +73,8 @@ void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out);
+bool pub_follow_withdraw_record_blocked(const pub_follow_state *follow, const publications_record *record);
+void pub_follow_tell_late(const ev_view *view, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
 

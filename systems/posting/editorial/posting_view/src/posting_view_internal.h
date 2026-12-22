@@ -112,10 +112,11 @@ void posting_view_put_blob_ref(posting_view_buf *buf, const char *label, const u
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
+void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
+                                   const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
-void posting_view_put_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 void posting_view_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
@@ -136,5 +137,10 @@ bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts
 void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts);
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
+
+void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record);
+void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

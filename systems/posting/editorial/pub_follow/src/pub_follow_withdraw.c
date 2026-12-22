@@ -70,7 +70,7 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
-static bool pub_follow_withdraw_record_blocked(const pub_follow_state *follow,
+bool pub_follow_withdraw_record_blocked(const pub_follow_state *follow,
                                                const publications_record *record) {
     const pub_follow_mark *mark;
     const pub_follow_action *action;
@@ -111,12 +111,11 @@ void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, cons
     }
 }
 
-void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
+static void pub_follow_close_replaced(const ev_view *view, const editorial_pub_live *event, ev_out *out) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const pub_follow_action *action;
     editorial_pub_follow_closed closed;
-    (void)head;
-    if (follow == NULL || event == NULL) return;
+    if (follow == NULL) return;
     action = pub_follow_action_for(follow, event->pub_id, event->channel);
     if (action == NULL || action->operation != CHANNELS_OP_EDIT) return;
     memset(&closed, 0, sizeof closed);
@@ -125,6 +124,13 @@ void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const edit
     closed.channel = action->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_SUPERSEDED;
     (void)pub_follow_emit_pub_follow_closed(out, &closed);
+}
+
+void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out) {
+    (void)head;
+    if (event == NULL) return;
+    pub_follow_close_replaced(view, event, out);
+    pub_follow_tell_late(view, event, out);
 }
 
 static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const pub_follow_action *action,

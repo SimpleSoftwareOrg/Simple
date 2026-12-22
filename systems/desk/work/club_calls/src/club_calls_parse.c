@@ -42,6 +42,9 @@ static void club_calls_finish_outer_error(const outcall_answered_headers *event,
                                           club_calls_parse_out *parsed) {
     club_calls_done_arg done = {0};
     done.verdict = outer->rpc_error != 0u ? outer->err_code : club_calls_classify_error(outer->text);
+    if (done.verdict == CLUB_VERDICT_NOT_SENDABLE) {
+        done.bad_detail = outer->rpc_error != 0u ? CLUB_WHY_OTHER : club_calls_refusal_why(outer->text);
+    }
     club_calls_set_result(event, OUTCALL_OUTCOME_REFUSED, 1u, &parsed->result);
     memcpy(parsed->result.done_arg, &done, sizeof done);
 }

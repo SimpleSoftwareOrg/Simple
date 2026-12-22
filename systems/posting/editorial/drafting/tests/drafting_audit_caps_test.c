@@ -118,7 +118,7 @@ static void t_constants_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, DRAFTING_PUB_BYTES, 40);
     CHECK_EQ_U64(test, DRAFTING_STATE_BYTES, 1943768);
     CHECK_EQ_U64(test, sizeof(drafting_state), 1943768);
-    CHECK_EQ_U64(test, sizeof(drafting_scratch), 34624);
+    CHECK_EQ_U64(test, sizeof(drafting_scratch), 34800);
 }
 
 static void t_tick_batch_sixteen_at_value_wakes_in_an_hour(ctest_t *test) {

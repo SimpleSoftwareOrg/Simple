@@ -235,6 +235,7 @@ static void send_where_blob(const posting_view_ctx *ctx, size_t total) {
     posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
     if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
+    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -247,5 +248,6 @@ void posting_view_render_where(const posting_view_ctx *ctx) {
     posting_view_buf_raw(&reply, "\n", 1u);
     total = collect_where_rows(ctx, &reply, POSTING_VIEW_INLINE_MAX, &truncated);
     if (total > POSTING_VIEW_INLINE_MAX || truncated) { send_where_blob(ctx, total); return; }
+    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
