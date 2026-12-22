@@ -27,7 +27,7 @@ enum { RUN_SCREEN_DIGITS = 24, RUN_SCREEN_JSON_MAX = A2UI_MAX_OUTBOUND_LINE - RU
 static const run_screen_prop root_props[] = {
     {"children",
      "[\"run_title\",\"run_form\",\"run_listing\",\"run_issues\",\"run_status\",\"run_why\",\"run_answ"
-     "er\",\"run_buttons\",\"run_log\",\"run_result\",\"run_pull\",\"run_report\",\"run_files\"]"},
+     "er\",\"run_buttons\",\"run_log_area\",\"run_result\",\"run_pull\",\"run_report\",\"run_files\"]"},
 };
 
 static const run_screen_prop run_title_props[] = {
@@ -87,9 +87,6 @@ static const run_screen_prop issue_text_props[] = {
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"}}}}"},
-    {"@checks",
-     "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"A"
-     "nother run is going\"}]"},
 };
 
 static const run_screen_prop issue_start_label_props[] = {
@@ -159,11 +156,23 @@ static const run_screen_prop run_retry_label_props[] = {
     {"text", "\"Retry\""},
 };
 
+static const run_screen_prop run_log_area_props[] = {
+    {"children", "[\"run_log_frame\"]"},
+    {"weight", "2"},
+};
+static const run_screen_prop run_log_frame_props[] = {
+    {"children", "[\"run_log_inner\"]"},
+    {"weight", "1"},
+};
+static const run_screen_prop run_log_inner_props[] = {
+    {"children", "[\"run_log\"]"},
+    {"weight", "1"},
+};
 static const run_screen_prop run_log_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.log.v1\""},
     {"label", "\"Output\""},
     {"maxLines", "40"},
-    {"weight", "2"},
+    {"weight", "1"},
 };
 
 static const run_screen_prop run_result_props[] = {
@@ -214,6 +223,9 @@ static const run_screen_part run_screen_parts[] = {
     {"run_discard_label", "Text", run_discard_label_props, sizeof run_discard_label_props / sizeof run_discard_label_props[0]},
     {"run_retry", "Button", run_retry_props, sizeof run_retry_props / sizeof run_retry_props[0]},
     {"run_retry_label", "Text", run_retry_label_props, sizeof run_retry_label_props / sizeof run_retry_label_props[0]},
+    {"run_log_area", "Column", run_log_area_props, sizeof run_log_area_props / sizeof run_log_area_props[0]},
+    {"run_log_frame", "Column", run_log_frame_props, sizeof run_log_frame_props / sizeof run_log_frame_props[0]},
+    {"run_log_inner", "Column", run_log_inner_props, sizeof run_log_inner_props / sizeof run_log_inner_props[0]},
     {"run_log", "LogView", run_log_props, sizeof run_log_props / sizeof run_log_props[0]},
     {"run_result", "Text", run_result_props, sizeof run_result_props / sizeof run_result_props[0]},
     {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0]},
@@ -296,16 +308,12 @@ static a2ui_view_rc_t data_result(const uiscreens_draw *draw, const run_screen_s
     return step_rc;
 }
 
-static bool is_active(const run_screen_sight *sight) {
-    return sight != NULL && run_ledger_live(sight->ledger) != NULL;
-}
-
 static bool is_asking(const run_screen_sight *sight) {
     return sight != NULL && sight->issues != NULL && sight->issues->asking != 0u;
 }
 
 static a2ui_view_rc_t data_flags(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    a2ui_view_rc_t step_rc = put_flag(draw, "/active", is_active(sight));
+    a2ui_view_rc_t step_rc = put_flag(draw, "/active", run_screen_active(sight));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/stopping", run_screen_stopping(sight));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/asking", is_asking(sight));
     return step_rc;
@@ -313,7 +321,7 @@ static a2ui_view_rc_t data_flags(const uiscreens_draw *draw, const run_screen_si
 
 static bool can(const run_screen_sight *sight, uint8_t verb) {
     if (verb == RUN_VERB_STOP && run_screen_stopping(sight)) return false;
-    if (verb == RUN_VERB_RETRY && is_active(sight)) return false;
+    if (verb == RUN_VERB_RETRY && run_screen_active(sight)) return false;
     return run_ledger_can(run_screen_row(sight), verb);
 }
 
@@ -330,28 +338,31 @@ static void put_member(json_writer_t *writer, const char *key, core_str_t value)
     json_w_string(writer, value);
 }
 
-static void put_issue(json_writer_t *writer, const listing_row *row) {
+static void put_issue(json_writer_t *writer, const listing_row *row, uint32_t rows, core_buf_t *words) {
     char digits[RUN_SCREEN_DIGITS];
     core_buf_t number;
     (void)core_buf_init(&number, digits, sizeof digits);
     core_buf_put_u64(&number, row->number);
     json_w_begin_object(writer);
     put_member(writer, "n", core_buf_str(&number));
-    put_member(writer, "t", row->title);
+    core_buf_truncate(words, 0);
+    run_screen_say_title(words, row->title, rows);
+    put_member(writer, "t", core_buf_str(words));
     json_w_end_object(writer);
 }
 
-static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    core_str_t text = run_issues_text(sight == NULL ? NULL : sight->issues);
+static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    const run_issues_book *book = sight == NULL || run_screen_active(sight) ? NULL : sight->issues;
+    core_str_t text = run_issues_text(book);
     core_buf_t json;
     json_writer_t *writer = json_open(draw, &json);
     listing_row row;
     size_t from = 0;
     json_w_begin_array(writer);
-    for (uint32_t shown = 0; shown < LISTING_ROWS_MAX && from < text.len; shown++) {
+    for (uint32_t shown = 0; shown < RUN_SCREEN_ISSUES_MAX && from < text.len; shown++) {
         from = listing_next(text, from, &row);
         if (from == 0u) break;
-        put_issue(writer, &row);
+        put_issue(writer, &row, book->count, words);
     }
     json_w_end_array(writer);
     return json_close(draw, "/issues", &json);
@@ -407,7 +418,7 @@ static a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_scre
     if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_run(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_issues(draw, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = data_issues(draw, sight, &words);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_result(draw, sight, &words);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_files(draw, sight, &words);
     return step_rc;

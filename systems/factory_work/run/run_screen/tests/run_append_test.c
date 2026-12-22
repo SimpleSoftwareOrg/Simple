@@ -83,7 +83,32 @@ static void t_a_small_room_sends_fewer_lines(ctest_t *test) {
     CHECK_EQ_U64(test, cursor.sent_end, 3u);
 }
 
+static size_t put_letters(char *text, size_t from, char letter, size_t count) {
+    memset(text + from, letter, count);
+    return from + count;
+}
+
+static void t_a_long_line_goes_in_pieces(ctest_t *test) {
+    static char text[OUT_BYTES];
+    static char want[OUT_BYTES];
+    run_screen_cursor cursor = {.run_id = 0};
+    size_t len = put_letters(text, 0u, 'a', RUN_SCREEN_PIECE_MAX - 1u);
+    memcpy(text + len, "\xd0\xb9", 2u);
+    len = put_letters(text, len + 2u, 'b', RUN_SCREEN_PIECE_MAX);
+    text[len] = '\n';
+    hold_lines(RUN_A, text, 1u);
+    CHECK_EQ_I64(test, append(&cursor, OUT_BYTES), RUN_SCREEN_SAID_UNIT);
+    memcpy(want, ONE_LINE, sizeof ONE_LINE - sizeof "one\"]}}\n");
+    len = put_letters(want, sizeof ONE_LINE - sizeof "one\"]}}\n", 'a', RUN_SCREEN_PIECE_MAX - 1u);
+    memcpy(want + len, "\",\"\xd0\xb9", 5u);
+    len = put_letters(want, len + 5u, 'b', RUN_SCREEN_PIECE_MAX - 2u);
+    memcpy(want + len, "\",\"bb\"]}}\n", 10u);
+    CHECK_EQ_MEM(test, out_room, out_len, want, strlen(want));
+    CHECK_EQ_U64(test, cursor.sent_end, 1u);
+}
+
 CTEST_SUITE("run_append",
             {"new_lines_go_once", t_new_lines_go_once},
             {"a_new_run_clears_a_used_log", t_a_new_run_clears_a_used_log},
+            {"a_long_line_goes_in_pieces", t_a_long_line_goes_in_pieces},
             {"a_small_room_sends_fewer_lines", t_a_small_room_sends_fewer_lines})

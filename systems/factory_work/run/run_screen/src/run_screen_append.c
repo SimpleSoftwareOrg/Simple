@@ -5,7 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/factory_work/run/run_screen/run_screen_look.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
 typedef struct run_screen_room {
     core_buf_t buf;
@@ -81,9 +81,20 @@ static uint32_t run_screen_offset(const run_view *screen, uint64_t from) {
     return offset;
 }
 
+static void run_screen_pieces(json_writer_t *writer, core_str_t line) {
+    core_str_t rest = line;
+    while (rest.len > RUN_SCREEN_PIECE_MAX) {
+        size_t cut = RUN_SCREEN_PIECE_MAX;
+        while (cut > 1u && run_screen_inside(rest, cut)) cut--;
+        json_w_string(writer, (core_str_t){rest.ptr, cut});
+        rest = (core_str_t){rest.ptr + cut, rest.len - cut};
+    }
+    json_w_string(writer, rest);
+}
+
 static bool run_screen_take(run_screen_room *room, core_str_t line, uint32_t limit, bool *shown) {
     run_screen_room saved = *room;
-    json_w_string(&room->writer, line);
+    run_screen_pieces(&room->writer, line);
     *shown = false;
     if (core_buf_overflow(&room->buf) || (json_w_ok(&room->writer) && !run_screen_fits(room, limit))) {
         *room = saved;

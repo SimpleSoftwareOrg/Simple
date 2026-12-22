@@ -9,9 +9,11 @@
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 
-enum { RUN_SCREEN_APPEND_MAX = 60000, RUN_SCREEN_TAIL_BYTES = 4, RUN_SCREEN_WORDS_MAX = 320, RUN_SCREEN_FILES_MAX = 24 };
+enum { RUN_SCREEN_APPEND_MAX = 60000, RUN_SCREEN_TAIL_BYTES = 4, RUN_SCREEN_WORDS_MAX = 320, RUN_SCREEN_FILES_MAX = 8 };
 
-enum { RUN_SCREEN_COMPS = 32, RUN_SCREEN_PROPS = 55, RUN_SCREEN_DATA = 17, RUN_SCREEN_TEXT = 40960 };
+enum { RUN_SCREEN_ISSUES_MAX = 20, RUN_SCREEN_TITLES_BYTES = 1000, RUN_SCREEN_PATH_MAX = 48, RUN_SCREEN_PIECE_MAX = 100 };
+
+enum { RUN_SCREEN_COMPS = 35, RUN_SCREEN_PROPS = 60, RUN_SCREEN_DATA = 17, RUN_SCREEN_TEXT = 40960 };
 
 typedef struct run_screen_sight {
     const run_view *screen;
