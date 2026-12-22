@@ -321,8 +321,8 @@ void drafting_on_route(const ev_view *view, const ev_head *head, const editorial
     memcpy(route.lang, event->lang, EDITORIAL_LANG_BYTES);
     if (event->enabled != 0) draft_events_for_route(&ctx, &route, drafting_window_days(ctx.state));
     else stale_unmatched_drafts(&ctx, &route, NULL);
-    if (event->enabled != 0) emit_wake_config(&ctx);
-    else emit_check_step(&ctx, NULL);
+    if (event->enabled != 0) ctx.need_wake = true;
+    emit_check_step(&ctx, NULL);
 }
 void drafting_on_channel(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
     drafting_emit_ctx ctx; drafting_channel channel;
@@ -345,10 +345,6 @@ void drafting_on_window(const ev_view *view, const ev_head *head, const editoria
         !drafting_is_zero(event->reserved, sizeof event->reserved)) return;
     draft_ready_events(&ctx, event->days_before, NULL); emit_wake_config(&ctx);
 }
-static bool drafting_time_jumped(const drafting_emit_ctx *ctx) {
-    int64_t window_s = (int64_t)drafting_window_days(ctx->state) * DRAFTING_SECONDS_PER_DAY;
-    return ctx->state->has_now != 0 && ctx->now_utc - window_s > ctx->state->last_now_utc;
-}
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     drafting_emit_ctx ctx; clockwake_need need;
     init_ctx(&ctx, view, head, out);
@@ -357,6 +353,6 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     drafting_check_approvals(&ctx);
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
-    if (need.seconds == 0 && drafting_time_jumped(&ctx)) need.seconds = CLOCKWAKE_DATA_MAX_S;
+    if (need.seconds == 0 && drafting_any_route_on(ctx.state)) need.seconds = CLOCKWAKE_DATA_MAX_S;
     if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

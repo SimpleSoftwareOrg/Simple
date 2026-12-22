@@ -2,6 +2,7 @@
 #define APPS_CLUB_APP_TESTS_CLUB_ORDER_KIT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "apps/club/app/tests/club_sim.h"
@@ -31,6 +32,7 @@ int64_t club_order_start_of(uint32_t number, uint32_t move);
 void club_order_id(uint8_t out[16], uint32_t number);
 bool club_order_push(uint16_t system, uint16_t kind, const void *payload, uint32_t len);
 bool club_order_tool(const char *tool, const char *arguments);
+bool club_order_answer_hex(const char *label, char *out, size_t digits);
 void club_order_world_clear(void);
 void club_order_world_set(uint32_t number, uint32_t move, const char *status);
 void club_order_world_drop(uint32_t number);

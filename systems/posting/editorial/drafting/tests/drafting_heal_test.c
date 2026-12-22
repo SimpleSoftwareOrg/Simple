@@ -57,16 +57,44 @@ static void t_five_hundred_history_facts_ask_for_one_tick(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_bench_state()->wake_s, 1);
 }
 
-static void t_a_quiet_tick_asks_for_no_further_tick(ctest_t *test) {
+static uint32_t heal_wait_asked(void) {
+    clock_wake wake = {0};
+    uint32_t len = 0;
+    const unsigned char *raw = drafting_bench_record(EDITORIAL_CLOCK_WAKE, 0, &len);
+    if (raw != NULL && len == sizeof wake) memcpy(&wake, raw, sizeof wake);
+    return wake.after_s;
+}
+
+static void t_a_quiet_tick_with_a_route_on_asks_for_one_in_an_hour(ctest_t *test) {
     CHECK(test, heal_open());
-    CHECK_EQ_I64(test, heal_put(1, HEAL_NOW_S - 9 * HEAL_DAY_S, DRAFTING_STATUS_PUBLISHED, HEAL_NOW_S - 60), EVTEST_OK);
-    CHECK(test, heal_fold_wakes());
     CHECK_EQ_U64(test, heal_tick(HEAL_NOW_S + 1), 0);
-    CHECK_EQ_U64(test, drafting_bench_total(), 0);
-    CHECK_EQ_U64(test, drafting_bench_state()->wake_s, 0);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
+    CHECK_EQ_U64(test, heal_wait_asked(), 3600);
+    CHECK(test, heal_fold_wakes());
+    CHECK_EQ_U64(test, drafting_bench_state()->wake_s, 3600);
     drafting_bench_forget();
     CHECK_EQ_I64(test, heal_put(2, HEAL_NOW_S - 9 * HEAL_DAY_S, DRAFTING_STATUS_PUBLISHED, HEAL_NOW_S - 60), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+}
+
+static void t_a_route_switched_on_with_nothing_held_asks_for_a_tick(ctest_t *test) {
+    drafting_bench_route route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1, .enabled = 1, .lang = "en"};
+    CHECK(test, drafting_bench_open());
+    CHECK_EQ_I64(test, drafting_bench_set_route(&route), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
+    CHECK_EQ_U64(test, heal_wait_asked(), 1);
+}
+
+static void t_no_route_switched_on_asks_for_no_tick(ctest_t *test) {
+    drafting_bench_route route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1, .enabled = 0, .lang = "en"};
+    CHECK(test, drafting_bench_open());
+    CHECK_EQ_I64(test, drafting_bench_enable_channel(1, 1, "one"), EVTEST_OK);
+    CHECK_EQ_U64(test, heal_tick(HEAL_NOW_S), 0);
+    CHECK_EQ_U64(test, drafting_bench_total(), 0);
+    CHECK(test, heal_open());
+    CHECK_EQ_I64(test, drafting_bench_set_route(&route), EVTEST_OK);
+    CHECK_EQ_U64(test, heal_tick(HEAL_NOW_S + 1), 0);
+    CHECK_EQ_U64(test, drafting_bench_total(), 0);
 }
 
 static bool heal_history(void) {
@@ -153,14 +181,6 @@ static void t_the_tick_after_a_fact_ahead_drafts_what_came_in_while_blind(ctest_
     CHECK_EQ_I64(test, drafting_bench_state()->last_now_utc, HEAL_NOW_S + 6);
 }
 
-static uint32_t heal_wait_asked(void) {
-    clock_wake wake = {0};
-    uint32_t len = 0;
-    const unsigned char *raw = drafting_bench_record(EDITORIAL_CLOCK_WAKE, 0, &len);
-    if (raw != NULL && len == sizeof wake) memcpy(&wake, raw, sizeof wake);
-    return wake.after_s;
-}
-
 static void t_a_tick_far_ahead_asks_for_the_next_within_an_hour(ctest_t *test) {
     CHECK(test, heal_open());
     CHECK_EQ_I64(test, heal_put(1, HEAL_NOW_S + 40 * HEAL_DAY_S, DRAFTING_STATUS_PUBLISHED, HEAL_NOW_S + 1), EVTEST_OK);
@@ -176,7 +196,9 @@ static void t_a_tick_far_ahead_asks_for_the_next_within_an_hour(ctest_t *test) {
 CTEST_SUITE("drafting_heal",
             {"a_tick_far_ahead_asks_for_the_next_within_an_hour", t_a_tick_far_ahead_asks_for_the_next_within_an_hour},
             {"five_hundred_history_facts_ask_for_one_tick", t_five_hundred_history_facts_ask_for_one_tick},
-            {"a_quiet_tick_asks_for_no_further_tick", t_a_quiet_tick_asks_for_no_further_tick},
+            {"a_quiet_tick_with_a_route_on_asks_for_one_in_an_hour", t_a_quiet_tick_with_a_route_on_asks_for_one_in_an_hour},
+            {"a_route_switched_on_with_nothing_held_asks_for_a_tick", t_a_route_switched_on_with_nothing_held_asks_for_a_tick},
+            {"no_route_switched_on_asks_for_no_tick", t_no_route_switched_on_asks_for_no_tick},
             {"a_tick_after_history_drafts_what_a_restart_would", t_a_tick_after_history_drafts_what_a_restart_would},
             {"a_tick_far_ahead_loses_nothing", t_a_tick_far_ahead_loses_nothing},
             {"a_tick_a_year_back_loses_nothing", t_a_tick_a_year_back_loses_nothing},

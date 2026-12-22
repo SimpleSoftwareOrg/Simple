@@ -81,6 +81,7 @@ size_t drafting_ordered_events(const drafting_state *state, drafting_event_order
 bool drafting_post_matches_any_route(const drafting_state *state, const drafting_post *post,
                                      const drafting_route *override_route, const drafting_channel *override_channel);
 bool drafting_event_has_undrafted_route(const drafting_state *state, const drafting_event *event);
+bool drafting_any_route_on(const drafting_state *state);
 uint32_t drafting_next_window_wait(const drafting_state *state, int64_t now_utc);
 
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event);

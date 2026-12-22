@@ -129,7 +129,7 @@ static void t_waiting_event_asks_for_a_tick_after_quiet(ctest_t *test) {
     CHECK_EQ_I64(test, drafting_bench_enable_channel(1, 1, "one"), EVTEST_OK);
     CHECK_EQ_I64(test, drafting_bench_set_route(&route), EVTEST_OK);
     CHECK_EQ_I64(test, drafting_bench_tick(1), EVTEST_OK);
-    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 0);
+    CHECK_EQ_U64(test, last_wake_after(), 3600);
     drafting_bench_advance(86400);
     CHECK_EQ_I64(test, drafting_bench_put_event(&event), EVTEST_OK);
     CHECK_EQ_U64(test, last_wake_after(), 1);
