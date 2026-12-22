@@ -276,7 +276,7 @@ static void compose_sys_stale_is_shown(ctest_t *test) {
     CHECK(test, compose_sys_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, strstr(compose_sys_reply, compose_sys_post) != NULL);
     CHECK(test, strstr(compose_sys_reply, " state=stale ") != NULL);
-    CHECK(test, strstr(compose_sys_reply, " action=edit\n") != NULL);
+    CHECK(test, strstr(compose_sys_reply, " action=edit channel=chan date=2027-01-16 08:00Z title=(written by a person)\n") != NULL);
     (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"post_id\":\"%s\"}", compose_sys_post);
     CHECK(test, compose_sys_tool(test, POSTING_TOOL_SHOW, compose_sys_args));
     CHECK(test, strstr(compose_sys_reply, "state: stale\n") != NULL);
@@ -304,10 +304,49 @@ static void t_compose_system_disabling_a_route_makes_the_draft_stale(ctest_t *te
     CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_APPROVED_STATE);
 }
 
+static const char COMPOSE_SYS_NAMES[] =
+    " channel=chan date=2027-01-16 08:00Z title=(written by a person)\n";
+
+static void compose_sys_check_lists(ctest_t *test, const char *event_hex) {
+    CHECK(test, compose_sys_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(compose_sys_reply, COMPOSE_SYS_NAMES) != NULL);
+    (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"event_id\":\"%s\"}", event_hex);
+    CHECK(test, compose_sys_tool(test, POSTING_TOOL_WHERE, compose_sys_args));
+    CHECK(test, strstr(compose_sys_reply, COMPOSE_SYS_NAMES) != NULL);
+}
+
+static void compose_sys_check_show(ctest_t *test, char *event_hex) {
+    (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"post_id\":\"%s\"}", compose_sys_post);
+    CHECK(test, compose_sys_tool(test, POSTING_TOOL_SHOW, compose_sys_args));
+    CHECK(test, strstr(compose_sys_reply,
+                       "\ntitle: (written by a person)\ndate: 2027-01-16 08:00Z\nchannel_name: chan\ntext_blob: ") != NULL);
+    CHECK(test, compose_sys_field("event: ", event_hex, 32));
+}
+
+static void t_compose_system_lists_name_a_composed_post(ctest_t *test) {
+    char event_hex[33] = {0};
+    e2e_answer_spec refused = {.status = 401u, .outcome = 0u, .exchanged = 1u,
+                               .body = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"};
+    compose_sys_setup(test);
+    CHECK_EQ_I64(test, e2e_set_switch(&compose_sys_bench, 1u, 1u), EVSTEP_DONE);
+    compose_sys_accept(test, COMPOSE_SYS_ARGS);
+    compose_sys_check_show(test, event_hex);
+    compose_sys_check_lists(test, event_hex);
+    compose_sys_approve_shown(test);
+    compose_sys_schedule(test);
+    compose_sys_run_ticks(test);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&compose_sys_bench, &refused), EVSTEP_DONE);
+    compose_sys_run_ticks(test);
+    compose_sys_check_lists(test, event_hex);
+    CHECK(test, compose_sys_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, strstr(compose_sys_reply, " channel_name=chan date=2027-01-16 08:00Z title=(written by a person)\n") != NULL);
+}
+
 CTEST_SUITE("posting_compose_system",
             {"one_send_with_the_text", t_compose_system_one_send_with_the_text},
             {"the_key_stays_used_at_every_stage", t_compose_system_the_key_stays_used_at_every_stage},
             {"a_route_without_kinds_drafts_no_event", t_compose_system_a_route_without_kinds_drafts_no_event},
             {"a_matching_route_names_the_destination", t_compose_system_a_matching_route_names_the_destination},
             {"settings_and_events_keep_the_draft", t_compose_system_settings_and_events_keep_the_draft},
-            {"disabling_a_route_makes_the_draft_stale", t_compose_system_disabling_a_route_makes_the_draft_stale})
+            {"disabling_a_route_makes_the_draft_stale", t_compose_system_disabling_a_route_makes_the_draft_stale},
+            {"lists_name_a_composed_post", t_compose_system_lists_name_a_composed_post})
