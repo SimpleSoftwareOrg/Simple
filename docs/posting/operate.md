@@ -168,7 +168,7 @@ Post text and event text are always treated as data and never parsed as commands
 | Action (tool) | Right | Arguments | What it does |
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Oldest-first drafts, stale, failed, unknown, waiting pubs |
-| `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref (never inline), images, cuts, pubs |
+| `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
 | `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision; inline `text` refused |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves exact v2 hash; checks cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
