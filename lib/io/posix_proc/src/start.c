@@ -160,8 +160,9 @@ static pproc_rc_t start_launch(pproc_t *proc, const pproc_start_t *spec, int64_t
         return start_fail(proc, pproc_error_of(forked));
     }
     if (forked == 0) {
-        (void)pproc_child_run(&args);
-        return PPROC_ERR;
+        int64_t resumed = pproc_child_run(&args);
+        if (resumed <= 0) return PPROC_ERR;
+        forked = resumed;
     }
     return parent_finish(proc, &ends, forked);
 }

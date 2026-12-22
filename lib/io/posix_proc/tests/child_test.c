@@ -248,6 +248,32 @@ static void t_child_write_and_exit_failures_are_ignored(ctest_t *test) {
     check_reported(test, ENOENT);
 }
 
+static void t_child_resumes_as_parent_when_the_seam_execve_returns_a_pid(ctest_t *test) {
+    pproc_t proc;
+    child_prepare(test, &proc);
+    int64_t child_pid = K_CHILD_PID;
+    pproc_kit_set(K_EXECVE, &child_pid, 1u);
+    pproc_start_t spec;
+    spec_child(&spec, 0u, 0u, 0u);
+    CHECK_EQ_I64(test, pproc_start(&proc, &spec), PPROC_OK);
+    CHECK_EQ_I64(test, pproc_pid(&proc), K_CHILD_PID);
+    CHECK_EQ_U64(test, pproc_kit_count(K_WRITE), 0);
+    CHECK_EQ_U64(test, pproc_kit_count(K_EXIT), 0);
+    CHECK_EQ_U64(test, pproc_kit_count(K_PIDFD_OPEN), 1);
+}
+
+static void t_child_resumes_as_parent_when_the_seam_exit_returns_a_pid(ctest_t *test) {
+    pproc_t proc;
+    child_prepare(test, &proc);
+    int64_t child_pid = K_CHILD_PID;
+    pproc_kit_set(K_EXIT, &child_pid, 1u);
+    pproc_start_t spec;
+    spec_child(&spec, 0u, 0u, 0u);
+    CHECK_EQ_I64(test, pproc_start(&proc, &spec), PPROC_OK);
+    CHECK_EQ_I64(test, pproc_pid(&proc), K_CHILD_PID);
+    check_reported(test, ENOENT);
+}
+
 CTEST_SUITE("posix_proc_child",
     {"child_resets_signals_then_sets_pdeathsig_and_group", t_child_resets_signals_then_sets_pdeathsig_and_group},
     {"child_sets_cwd_and_stdio_and_limits", t_child_sets_cwd_and_stdio_and_limits},
@@ -258,4 +284,8 @@ CTEST_SUITE("posix_proc_child",
     {"child_failure_paths_report_errno", t_child_failure_paths_report_errno},
     {"child_close_range_enosys_falls_back_to_close_loop", t_child_close_range_enosys_falls_back_to_close_loop},
     {"child_close_loop_getrlimit_failure_reports_errno", t_child_close_loop_getrlimit_failure_reports_errno},
-    {"child_write_and_exit_failures_are_ignored", t_child_write_and_exit_failures_are_ignored})
+    {"child_write_and_exit_failures_are_ignored", t_child_write_and_exit_failures_are_ignored},
+    {"child_resumes_as_parent_when_the_seam_execve_returns_a_pid",
+     t_child_resumes_as_parent_when_the_seam_execve_returns_a_pid},
+    {"child_resumes_as_parent_when_the_seam_exit_returns_a_pid",
+     t_child_resumes_as_parent_when_the_seam_exit_returns_a_pid})

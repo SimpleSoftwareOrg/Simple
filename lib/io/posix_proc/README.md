@@ -21,7 +21,10 @@ and no shell. The program, `argv[0]`, environment list and `cwd_fd` are validate
 Start uses `fork` then `execve`, not `posix_spawn`, because `posix_spawn` cannot set `PR_SET_PDEATHSIG` (the
 parent-death signal that makes the kernel send `SIGKILL` when the parent dies). The caller with a scripted seam
 can return 0 from its `fork` member: the child path then runs in the caller and returns once the seam's `exit`
-returns; the real table's `exit` never returns.
+returns; the real table's `exit` never returns. A simulated seam (`lib/sim/simproc`, #286) resumes as the parent:
+when its `execve` returns a value above 0, nothing is written to the error pipe and `pproc_start` goes on as the
+parent of that value as the child's pid; when its `exit` returns a value above 0 after the errno was written, it
+does the same, and `pproc_start_poll` then reads that errno. The real `execve` returns only on failure.
 
 Pipes are three `pipe2(O_CLOEXEC)` pairs: standard output, standard error and the failed-exec error pipe. The
 parent makes each read end non-blocking (`fcntl(F_SETFL, O_NONBLOCK)`) and opens a pidfd (`pidfd_open`) where
