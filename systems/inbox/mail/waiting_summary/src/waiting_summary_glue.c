@@ -26,11 +26,13 @@ static void waiting_summary_book_thunk_started(void *state, const ev_head *head,
 
 static const ev_emit waiting_summary_tick_emits[] = {
     {.kind = MAIL_WAITING_SUMMARY, .most = 1, .entry = &mail_waiting_summary_entry},
+    {.kind = MAIL_WAITING_FOR_POSTING, .most = 1, .entry = &mail_waiting_for_posting_entry},
 };
 
 static const ev_handler waiting_summary_handlers[] = {
     {.kind = MAIL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = waiting_summary_thunk_tick, .emits = waiting_summary_tick_emits, .emit_count = 1},
+     .handle = waiting_summary_thunk_tick, .emits = waiting_summary_tick_emits,
+     .emit_count = sizeof waiting_summary_tick_emits / sizeof waiting_summary_tick_emits[0]},
 };
 
 static const ev_fold waiting_summary_book_folds[] = {
@@ -78,6 +80,14 @@ const mail_replies_book *waiting_summary_read_replies(const ev_view *view) {
 
 bool waiting_summary_emit_mail_waiting_summary(ev_out *out, const mail_waiting_summary *event) {
     unsigned char *payload = ev_reserve(out, MAIL_WAITING_SUMMARY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool waiting_summary_emit_for_posting(ev_out *out, const mail_waiting_for_posting *event) {
+    unsigned char *payload = ev_reserve(out, MAIL_WAITING_FOR_POSTING, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -21,7 +21,7 @@ static void run_one_outcome(ctest_t *test, uint32_t pub_num, uint8_t outcome, ui
 static void t_selectors_report_last_success_and_last_failure(ctest_t *test) {
     int64_t ok_time = 0;
     chan_sync_failure fail;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1, 1));
     CHECK(test, !chan_sync_last_success(bench_book(), 1, &ok_time));
@@ -39,7 +39,7 @@ static void t_selectors_report_last_success_and_last_failure(ctest_t *test) {
 
 static void t_waiting_selector_reports_disabled_and_switch_off(ctest_t *test) {
     chan_sync_waiting_info wait;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_queue_pub(1, 2, EDITORIAL_MODE_API));
     wait = chan_sync_waiting(bench_book(), 2);
     CHECK_EQ_U64(test, wait.total, 1);
@@ -55,7 +55,7 @@ static void t_waiting_selector_reports_disabled_and_switch_off(ctest_t *test) {
 }
 
 static void t_queue_cap_is_64_and_drops_overflow_visibly(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     for (uint32_t num = 1; num <= 64; num++) {
         CHECK(test, bench_queue_pub(num, 1, EDITORIAL_MODE_API));
@@ -77,7 +77,7 @@ static void t_backoff_schedule_pinned_by_literal_values(ctest_t *test) {
 }
 
 static void t_out_of_range_channel_returns_empty(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, chan_sync_channel_of(bench_book(), 0) == NULL);
     CHECK(test, chan_sync_channel_of(bench_book(), 17) == NULL);
     CHECK(test, !chan_sync_switch_is_on(bench_book(), 0));
@@ -103,7 +103,7 @@ static void chan_sync_select_seed_ok(ctest_t *test) {
     outcall_want want;
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 6, .remote_id = "post99"};
     outcall_done done;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_set_switch(3, 1));
     CHECK(test, bench_queue_pub(1, 3, EDITORIAL_MODE_API));

@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_test")
+
+c_test(
+    name = "deskimage_base_address_test",
+    srcs = ["deskimage_base_address_test.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskimage_base_hostname_test",
+    srcs = ["deskimage_base_hostname_test.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskimage_base_interface_test",
+    srcs = ["deskimage_base_interface_test.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskimage_base_text_test",
+    srcs = ["deskimage_base_text_test.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "deskimage_base_error_test",
+    srcs = ["deskimage_base_error_test.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "deskimage_base_fuzz",
+    srcs = ["deskimage_base_fuzz.c"],
+    deps = [
+        "//tools/deskimage/base:base",
+        "//lib/base/core:core",
+    ],
+)

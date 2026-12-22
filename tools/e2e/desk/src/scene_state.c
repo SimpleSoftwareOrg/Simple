@@ -2,6 +2,7 @@
 
 #include "apps/desk/root/desk_test_site.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
+#include "tools/e2e/desk/desk_local_site.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "tools/e2e/desk/src/scene_internal.h"
 
@@ -127,10 +128,13 @@ static desk_ctl_stat_rc desk_scene_ctl_stat_probe(void *context, const char *pat
 
 static const desk_ctl_stat_ops desk_scene_ctl_stat_ops = {.probe = desk_scene_ctl_stat_probe};
 
-static void desk_scene_copy_playbook(desk_scene *scene) {
-    size_t length = desk_root_test_site_playbook_len;
+static void desk_scene_copy_playbook(desk_scene *scene, uint32_t case_id) {
+    const void *source = desk_scene_local_case(case_id) ? desk_local_site_playbook
+                                                        : desk_root_test_site_playbook;
+    size_t length = desk_scene_local_case(case_id) ? desk_local_site_playbook_len
+                                                   : desk_root_test_site_playbook_len;
     if (length == 0u || length > PLAYBOOK_FILE_MAX) return;
-    memcpy(scene->playbook_text, desk_root_test_site_playbook, length);
+    memcpy(scene->playbook_text, source, length);
     scene->playbook_text[length] = '\0';
     if (!sha256_of(scene->playbook_text, length, scene->playbook_hash)) return;
     desk_scene_hex_lower(scene->playbook_hash, 32u, scene->playbook_hash_hex);
@@ -223,7 +227,9 @@ static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
 static bool desk_scene_write_settings(desk_scene *scene, uint32_t seed) {
     core_buf_t out;
     if (!core_buf_init(&out, scene->settings_text, sizeof scene->settings_text)) return false;
-    core_buf_put_str(&out, core_str_from_cstr("site 1 site_test\nplaybook desk_test_site.pb "));
+    core_buf_put_str(&out, core_str_from_cstr("site 1 site_test\nplaybook "));
+    core_buf_put_str(&out, core_str_from_cstr(scene->local_fixture != 0u ? "desk_local_site.pb "
+                                                                         : "desk_test_site.pb "));
     core_buf_put_str(&out, core_str_from_cstr(scene->playbook_hash_hex));
     core_buf_put_str(&out, core_str_from_cstr("\nsite_rest 86400 0 0\n"
                                               "club_config club.test.example /mcp DESK_CLUB_TOKEN 0 5 300 10000\n"
@@ -237,13 +243,16 @@ static bool desk_scene_write_settings(desk_scene *scene, uint32_t seed) {
 }
 
 static bool desk_scene_write_files(desk_scene *scene, uint32_t seed) {
+    const char *book_file = scene->local_fixture != 0u ? "desk_local_site.pb" : "desk_test_site.pb";
+    const char *book_path = scene->local_fixture != 0u ? "/etc/desk/desk_local_site.pb"
+                                                        : "/etc/desk/desk_test_site.pb";
     if (!desk_scene_put_file(&scene->creds_fs, "desk.creds",
                              (core_str_t){desk_scene_creds, strlen(desk_scene_creds)}, 0400u)) return false;
-    if (!desk_scene_put_file(&scene->settings_fs, "desk_test_site.pb",
+    if (!desk_scene_put_file(&scene->settings_fs, book_file,
                              (core_str_t){scene->playbook_text, strlen(scene->playbook_text)}, 0600u)) return false;
     if (!desk_scene_write_settings(scene, seed)) return false;
     desk_scene_set_stat(scene, "/etc/desk/desk.cfg", DESK_CTL_STAT_REGULAR);
-    desk_scene_set_stat(scene, "/etc/desk/desk_test_site.pb", DESK_CTL_STAT_REGULAR);
+    desk_scene_set_stat(scene, book_path, DESK_CTL_STAT_REGULAR);
     return true;
 }
 
@@ -305,13 +314,17 @@ static void desk_scene_init_simfs(desk_scene *scene) {
 }
 
 static bool desk_scene_prepare_scene(desk_scene *scene, uint32_t seed, uint32_t case_id) {
-    desk_scene_copy_playbook(scene);
-    if (strcmp(scene->playbook_hash_hex, desk_scene_reviewed_hash) != 0) return false;
+    scene->local_fixture = desk_scene_local_case(case_id) ? 1u : 0u;
+    desk_scene_copy_playbook(scene, case_id);
+    if (scene->local_fixture == 0u && strcmp(scene->playbook_hash_hex, desk_scene_reviewed_hash) != 0) {
+        return false;
+    }
     if (!desk_scene_setup_fields(scene)) return false;
-    if (!desk_scene_init_screens(scene)) return false;
+    if (!desk_scene_init_screens(scene, case_id)) return false;
     if (!desk_scene_parse_steps(scene)) return false;
     desk_scene_configure_case(scene, case_id);
-    return desk_scene_write_files(scene, seed);
+    if (!desk_scene_write_files(scene, seed)) return false;
+    return desk_scene_place_local_crop(scene, case_id);
 }
 
 bool desk_scene_open_scene(desk_scene *scene, uint32_t seed, uint32_t case_id) {

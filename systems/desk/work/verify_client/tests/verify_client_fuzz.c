@@ -88,6 +88,20 @@ static void verify_client_fuzz_build_records(const uint8_t *data, size_t size, u
     *out_count = count;
 }
 
+static void verify_client_fuzz_landmark_setup(const uint8_t *data, size_t size) {
+    work_step step;
+    uint8_t selector = verify_client_fuzz_byte(data, size, 3u);
+    memset(&step, 0, sizeof step);
+    step.kind = WORK_STEP_WAIT;
+    step.cap_ticks = 10u;
+    if ((selector & 1u) != 0u) step.flags = WORK_STEP_FLAG_LANDMARK;
+    else step.question_code = WORK_QID_SESSION_ALIVE;
+    if (!verify_client_bench_playbook_loaded(&verify_client_fuzz_bench, verify_client_fuzz_playbook_hash,
+                                             &step, 1u)) abort();
+    if (!verify_client_bench_landmark_wanted(&verify_client_fuzz_bench, 1u + selector, 1u,
+                                             verify_client_fuzz_playbook_hash)) abort();
+}
+
 static void verify_client_fuzz_prepare(const uint8_t *data, size_t size, uint32_t *out_run_id) {
     uint16_t count = 0u;
     uint32_t run_id = 1u + verify_client_fuzz_byte(data, size, 1u) % 5u;
@@ -99,7 +113,41 @@ static void verify_client_fuzz_prepare(const uint8_t *data, size_t size, uint32_
     if (!verify_client_bench_run_started(&verify_client_fuzz_bench, run_id, verify_client_fuzz_playbook_hash)) abort();
     if (!verify_client_bench_screen_frame(&verify_client_fuzz_bench, verify_client_fuzz_frame_hash,
                                           (uint32_t)sizeof verify_client_fuzz_frame)) abort();
+    verify_client_fuzz_landmark_setup(data, size);
+    if ((verify_client_fuzz_byte(data, size, 6u) & 4u) != 0u) run_id = WORK_LANDMARK_RUN_ID;
     *out_run_id = run_id;
+}
+
+static void verify_client_fuzz_extra_lock(uint8_t selector) {
+    if ((selector & 1u) != 0u) {
+        if (!verify_client_bench_console_locked(&verify_client_fuzz_bench)) abort();
+    }
+    if ((selector & 2u) != 0u) {
+        if (!verify_client_bench_console_unlocked(&verify_client_fuzz_bench)) abort();
+    }
+    if ((selector & 4u) != 0u) {
+        if (!verify_client_bench_screen_refused(&verify_client_fuzz_bench)) abort();
+    }
+}
+
+static void verify_client_fuzz_extra_timeout(uint8_t selector, const uint8_t *data, size_t size) {
+    if ((selector & 8u) != 0u) {
+        if (!verify_client_bench_landmark_frame(&verify_client_fuzz_bench, verify_client_fuzz_frame_hash,
+                                                (uint32_t)sizeof verify_client_fuzz_frame)) abort();
+    }
+    if ((selector & 16u) != 0u) {
+        if (!verify_client_bench_work_tick(&verify_client_fuzz_bench, verify_client_fuzz_byte(data, size, 8u))) abort();
+    }
+    if ((selector & 32u) != 0u) {
+        if (!verify_client_bench_landmark_replied(&verify_client_fuzz_bench, verify_client_fuzz_frame_hash,
+                                                  0u, WORK_VERIFY_NO)) abort();
+    }
+}
+
+static void verify_client_fuzz_extra_inputs(const uint8_t *data, size_t size) {
+    uint8_t selector = verify_client_fuzz_byte(data, size, 7u);
+    verify_client_fuzz_extra_lock(selector);
+    verify_client_fuzz_extra_timeout(selector, data, size);
 }
 
 static void verify_client_fuzz_ask(const uint8_t *data, size_t size) {
@@ -126,6 +174,7 @@ static void verify_client_fuzz_ask(const uint8_t *data, size_t size) {
     if ((verify_client_fuzz_byte(data, size, 4u) & 1u) != 0u) {
         if (!verify_client_bench_tick(&verify_client_fuzz_bench, verify_client_fuzz_byte(data, size, 5u) & 3u)) abort();
     }
+    verify_client_fuzz_extra_inputs(data, size);
 }
 
 static void verify_client_fuzz_setup(void) {

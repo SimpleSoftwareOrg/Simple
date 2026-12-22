@@ -8,8 +8,13 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_client/verify_client.h"
+
+enum {
+    VERIFY_CLIENT_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0
+};
 
 typedef struct verify_client_build_room {
     verify_client_build_output built;
@@ -17,6 +22,13 @@ typedef struct verify_client_build_room {
     unsigned char scratch[VERIFY_CLIENT_BUILD_SCRATCH];
     unsigned char tail[VERIFY_CLIENT_TAIL_MAX];
 } verify_client_build_room;
+
+typedef struct verify_client_local_target {
+    uint16_t position;
+    uint16_t screen_step;
+    uint8_t question_kind;
+    uint8_t reserved;
+} verify_client_local_target;
 
 _Static_assert(sizeof(verify_client_build_room) <= VERIFY_CLIENT_SCRATCH_BYTES, "build room fits the scratch budget");
 
@@ -45,13 +57,17 @@ bool verify_client_run_started_ok(const work_run_started *event);
 bool verify_client_request_next(const verify_client_state *state, uint64_t *out_request);
 bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,
                                uint16_t *out_position);
+bool verify_client_landmark_match(const verify_client_state *state, const work_verify_asked *event,
+                                  uint16_t *out_screen_step, uint16_t *out_position);
+bool verify_client_local_path(const verify_client_state *state, const work_verify_asked *event,
+                              verify_client_local_target *out_target);
 bool verify_client_local_next(const verify_client_state *state, uint16_t *out_position);
 void verify_client_local_count_asked(verify_client_state *state);
 void verify_client_local_count_matched(verify_client_state *state);
 void verify_client_local_count_model(verify_client_state *state);
 void verify_client_local_count_no(verify_client_state *state);
 void verify_client_local_fold_ask(verify_client_state *state, const work_verify_asked *event,
-                                  uint16_t position);
+                                  const verify_client_local_target *target);
 bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
                                   uint16_t position, ev_out *out);
 void verify_client_local_emit_model(const verify_client_state *state, const ev_view *view,
@@ -89,5 +105,22 @@ void verify_client_state_on_framecheck_done(verify_client_state *state, const ev
                                             const framecheck_done *event);
 void verify_client_state_on_screen_frame(verify_client_state *state, const ev_head *head,
                                          const work_guest_screen_frame *event);
+void verify_client_state_on_playbook(verify_client_state *state, const ev_head *head,
+                                     const work_playbook_loaded *event, ev_bytes tail);
+void verify_client_state_on_landmark_wanted(verify_client_state *state, const ev_head *head,
+                                            const work_guest_landmark_wanted *event);
+void verify_client_state_on_verify_replied(verify_client_state *state, const ev_head *head,
+                                           const work_verify_replied *event);
+void verify_client_state_on_console_lock_closed(verify_client_state *state, const ev_head *head,
+                                                const work_guest_console_locked *event);
+void verify_client_state_on_unlock_cleared(verify_client_state *state, const ev_head *head,
+                                           const guest_console_unlocked *event);
+void verify_client_state_on_refusal_cleared(verify_client_state *state, const ev_head *head,
+                                            const work_guest_screen_refused *event);
+void verify_client_state_on_work_tick(verify_client_state *state, const ev_head *head,
+                                      const work_tick *event);
+void verify_client_landmark_request_clear(verify_client_state *state);
+void verify_client_landmark_clock_tick(verify_client_state *state, const clock_tick *event);
+void verify_client_landmark_screen_frame(verify_client_state *state, const work_guest_screen_frame *event);
 
 #endif

@@ -92,3 +92,36 @@ answer shown
 call knowhow "action":"history","article":<article-owners>
 answer error
 > Not found: there is no know-how article <article-owners>.
+call inbox "action":"waiting"
+answer error
+> Not found: no such thread.
+call inbox "action":"waiting","offset":1
+answer error
+> Not found: no such thread.
+call inbox "action":"get","thread_id":"<thread-a>"
+answer error
+> Not found: no such thread.
+call inbox "action":"get","thread_id":"<thread-a>","offset":1
+answer error
+> Not found: no such thread.
+call inbox "action":"get","thread_id":"<thread-b>"
+answer error
+> Not found: no such thread.
+call inbox "action":"get","thread_id":"<thread-b>","offset":1
+answer error
+> Not found: no such thread.
+call inbox "action":"audit"
+answer error
+> Not found: no such thread.
+call inbox "action":"audit","show":"refused","offset":1
+answer error
+> Not found: no such thread.
+call inbox "action":"settings"
+answer error
+> Refused: owner access is required.
+call inbox "action":"known","site":"inbox-reads-site","message_ids":["efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"]
+answer error
+> refused: caller not permitted.
+call inbox "action":"source_settings"
+answer error
+> Refused: owner access is required.

@@ -20,7 +20,7 @@ enum {
     BENCH_BASE_TIME_S = 1796032800
 };
 
-bool bench_open(void);
+bool chan_sync_bench_open(void);
 const chan_sync_book *bench_book(void);
 void bench_set_time_s(int64_t time_s);
 void bench_set_unknown_time(void);
@@ -28,7 +28,7 @@ bool bench_preset(const chan_sync_book *book);
 bool bench_refold(void);
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len);
 bool bench_step(uint16_t kind, const void *payload, uint32_t len);
-bool bench_start(uint64_t starts);
+bool chan_sync_bench_start(uint64_t starts);
 bool bench_tick(uint32_t missed);
 
 void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number);
@@ -48,7 +48,7 @@ typedef struct bench_tail_buf {
     uint32_t tail_cap;
 } bench_tail_buf;
 
-uint32_t bench_out_count(void);
+uint32_t chan_sync_bench_out_count(void);
 uint32_t bench_count_kind(uint16_t kind);
 bool bench_find_output(uint16_t kind, uint32_t nth, void *out, uint32_t len);
 bool bench_find_output_tail(uint16_t kind, uint32_t nth, const bench_tail_buf *buf);

@@ -24,7 +24,7 @@ typedef struct chan_sync_refresh_reply {
 static outcall_want chan_sync_refresh_open_send(ctest_t *test, const chan_sync_refresh_case *spec) {
     outcall_want want;
     memset(&want, 0, sizeof want);
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(spec->channel, spec->channel, spec->outcome_class, 0));
     CHECK(test, bench_set_switch(spec->channel, 1));
     CHECK(test, bench_queue_pub(spec->first_pub, spec->channel, EDITORIAL_MODE_API));
@@ -245,7 +245,7 @@ static void t_chan_sync_refresh_send_may_have_posted_is_never_resent(ctest_t *te
 }
 
 static void chan_sync_refresh_pair_channels(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1u, 1u, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_add_channel(2u, 2u, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1u, 1));
@@ -287,7 +287,7 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
     outcall_want send_want;
     outcall_want refresh_want;
     chan_sync_refresh_start_flow(test, &spec, &send_want, &refresh_want);
-    CHECK(test, bench_start(2));
+    CHECK(test, chan_sync_bench_start(2));
     chan_sync_refresh_expect_alert(test, 1u);
     chan_sync_refresh_expect_halted(test, 1u, 1u, 0u);
     CHECK(test, chan_sync_in_flight(bench_book(), 1u) == NULL);
@@ -297,7 +297,7 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
 
 static outcall_want chan_sync_refresh_open_listing_send(ctest_t *test, uint32_t pub_num) {
     outcall_want send_want;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(3u, 3u, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_set_switch(3u, 1));
     CHECK(test, bench_queue_pub(pub_num, 3u, EDITORIAL_MODE_API));
@@ -309,7 +309,7 @@ static outcall_want chan_sync_refresh_open_listing_send(ctest_t *test, uint32_t 
 static outcall_want chan_sync_refresh_reach_check(ctest_t *test, uint32_t pub_num) {
     outcall_want send_want = chan_sync_refresh_open_listing_send(test, pub_num);
     outcall_want check_want;
-    CHECK(test, bench_start(2));
+    CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));
@@ -426,7 +426,7 @@ static void t_chan_sync_refresh_restart_after_capture_keeps_state(ctest_t *test)
     chan_sync_refresh_start_flow(test, &spec, &send_want, &refresh_want);
     CHECK(test, chan_sync_refresh_answer_refresh(&refresh_want, &reply));
     chan_sync_refresh_expect_resumed(test, 1u, 1u);
-    CHECK(test, bench_start(2));
+    CHECK(test, chan_sync_bench_start(2));
     chan_sync_refresh_expect_resumed(test, 1u, 1u);
     CHECK(test, bench_queue_pub(121u, 1u, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));

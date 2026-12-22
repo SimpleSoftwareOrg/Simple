@@ -19,7 +19,11 @@ bool desk_scene_extract_json_bool(core_str_t body, const char *key, bool *out_va
 const void *desk_scene_selector(const desk_scene *scene, uint16_t selector, uint32_t *out_bytes);
 bool desk_scene_now_us(const desk_scene *scene, int64_t *out_us);
 uint8_t desk_scene_screen_from_name(core_str_t name);
-bool desk_scene_init_screens(desk_scene *scene);
+bool desk_scene_local_case(uint32_t case_id);
+bool desk_scene_init_local_screens(desk_scene *scene, uint32_t case_id);
+bool desk_scene_place_local_crop(desk_scene *scene, uint32_t case_id);
+bool desk_scene_run_refusal(desk_scene *scene, uint32_t seed);
+bool desk_scene_init_screens(desk_scene *scene, uint32_t case_id);
 bool desk_scene_prepare_files(desk_scene *scene, uint32_t seed, uint32_t case_id);
 bool desk_scene_open_scene(desk_scene *scene, uint32_t seed, uint32_t case_id);
 bool desk_scene_start_app(desk_scene *scene);

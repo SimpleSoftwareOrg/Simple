@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/verify_client_fold.c",
         "src/verify_client_glue.c",
+        "src/verify_client_landmark.c",
         "src/verify_client_local.c",
         "src/verify_client_on.c",
         "src/verify_client_select.c",
@@ -26,6 +27,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -71,6 +73,12 @@ c_test(
     name = "verify_client_selector_test",
     srcs = ["tests/verify_client_selector_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "verify_client_landmark_test",
+    srcs = ["tests/verify_client_landmark_test.c"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
 )
 
 c_fuzz(

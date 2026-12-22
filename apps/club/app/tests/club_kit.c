@@ -2,6 +2,7 @@
 
 #include "apps/club/app/tests/club_kit.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -120,6 +121,10 @@ bool club_binding_fits(const root_binding *binding) {
     const ev_system *system;
     if (binding->system >= club_application.system_count) return false;
     system = club_application.systems[binding->system];
+    if (binding->driver == ROOT_DRIVER_HOOKS) {
+        return club_entry_of(system, binding->kind) == &hooks_received_entry &&
+               club_input_of(system, binding->kind);
+    }
     if (binding->driver != ROOT_DRIVER_CLOCK && binding->kind != EV_KIND_STEP_REFUSED &&
         !club_outlet_of(system, binding->kind)) {
         return false;

@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/work/run/src/run_glue.h"
 
 static bool run_emit_move_step(const run_step *step, uint16_t site_id, ev_out *out) {
@@ -24,7 +23,7 @@ static bool run_emit_click_step(const run_step *step, uint16_t site_id, ev_out *
 
 
 static bool run_emit_type_step(const run_step *step, ev_out *out) {
-    guest_input_type_wanted event = {0};
+    work_guest_type_wanted event = {0};
     uint16_t text_len = run_ref_allowed(step->kind, step->text_ref) ? run_cstr_len(step->text_ref, WORK_NAME_BYTES) : 0u;
     unsigned char *tail;
     event.text_bytes = text_len;
@@ -48,36 +47,11 @@ static bool run_emit_key_step(const run_step *step, uint8_t modifiers, uint16_t 
 
 
 
-static bool run_bound_step_ready(const run_state *state, const uint8_t job_id[WORK_JOB_ID_BYTES], uint16_t step_index) {
-    const run_step *step = &state->steps[step_index];
-    if (!run_job_is_bound(state->bound_valid, state->bound_job_id, job_id)) return true;
-    if (step->kind == WORK_STEP_TYPE) {
-        const work_content_field *field = state->bound_has_text_blob != 0u
-            ? run_find_bound_field(state->bound_fields, state->bound_field_count, run_field_code_for_ref(step->text_ref)) : NULL;
-        return field != NULL && field->key_events >= 2u && field->length >= 2u;
-    }
-    if (step->kind == WORK_STEP_UPLOAD) {
-        uint8_t slot_idx = run_media_slot_idx(step->text_ref);
-        return slot_idx < state->bound_image_count && slot_idx < WORK_CONTENT_IMAGES_MAX;
-    }
-    return true;
-}
-
 static bool run_emit_bound_type(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
-    const run_step *step = &state->steps[step_index];
-    uint8_t code = run_field_code_for_ref(step->text_ref);
-    const work_content_field *field = state->bound_has_text_blob != 0u ? run_find_bound_field(state->bound_fields, state->bound_field_count, code) : NULL;
-    work_guest_blob_type_wanted event = {0};
-    if (field == NULL || field->key_events < 2u || field->length < 2u) return false;
-    memcpy(event.blob_hash, state->bound_text_blob_hash, WORK_HASH_BYTES);
-    event.offset = field->offset;
-    event.length = field->length;
-    event.key_events = field->key_events;
-    event.site_id = ctx->site_id;
-    event.field_code = code;
+    work_guest_blob_type_wanted event;
+    if (!run_plan_bound_type(state, ctx->site_id, step_index, &event)) return false;
     return run_emit_guest_input_blob_type_wanted(out, &event);
 }
-
 
 static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
     uint8_t slot_idx = run_media_slot_idx(state->steps[step_index].text_ref);
@@ -85,7 +59,7 @@ static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ct
     uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : 6u;
     uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
     uint16_t total = run_u16_of(dir_len + sep + 7u);
-    guest_input_type_wanted event = {.text_bytes = total};
+    work_guest_type_wanted event = {.text_bytes = total};
     unsigned char *tail;
     (void)ctx;
     if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 8u) return false;
@@ -139,14 +113,8 @@ static bool run_emit_step_start_row(ev_out *out, uint32_t run_id, uint16_t step_
 
 static void run_emit_unstarted_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index,
                                         run_stop_spec spec) {
-    work_run_ended run_end = {0};
-    memcpy(run_end.job_id, ctx->job_id, sizeof run_end.job_id);
-    memcpy(run_end.pub_id, ctx->pub_id, sizeof run_end.pub_id);
-    run_end.run_id = ctx->run_id;
-    run_end.last_step = step_index > WORK_STEP_INDEX_MAX ? WORK_STEP_INDEX_MAX : step_index;
-    run_end.result = spec.run_result;
-    run_end.stop_reason = spec.stop_reason;
-    run_end.next_action = spec.next_action;
+    work_run_ended run_end;
+    run_plan_run_ended_for_stop(ctx, step_index, spec, &run_end);
     (void)run_emit_work_run_ended(out, &run_end);
 }
 
@@ -160,20 +128,7 @@ static void run_emit_unstarted_stop(const run_state *state, ev_out *out, uint16_
 }
 
 static void run_emit_gate_decision_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index, uint8_t flags) {
-    run_stop_spec spec = {WORK_STEP_RES_SKIPPED, WORK_RESULT_WAITS_PERSON, WORK_STOP_NONE, WORK_NEXT_PERSON};
-    if ((flags & WORK_RUN_FLAG_PREPARE_ONLY) != 0u) {
-        run_emit_unstarted_stop_ctx(ctx, out, step_index, spec);
-        return;
-    }
-    if ((flags & WORK_RUN_FLAG_DRY_RUN) != 0u) {
-        spec.run_result = WORK_RESULT_DONE;
-        spec.next_action = WORK_NEXT_NONE;
-        run_emit_unstarted_stop_ctx(ctx, out, step_index, spec);
-        return;
-    }
-    spec.step_result = WORK_STEP_RES_STOPPED;
-    spec.run_result = WORK_RESULT_STOPPED;
-    spec.stop_reason = WORK_STOP_SUBMIT_GATE_CLOSED;
+    run_stop_spec spec = run_plan_stop_gate(flags);
     run_emit_unstarted_stop_ctx(ctx, out, step_index, spec);
 }
 
@@ -185,18 +140,13 @@ static void run_emit_gate_decision(const run_state *state, ev_out *out, uint16_t
     run_emit_gate_decision_ctx(&ctx, out, step_index, flags);
 }
 
-static bool run_step_runnable(const run_state *state, uint16_t step_index) {
-    return run_step_kind_ok(state->steps[step_index].kind) &&
-           run_bound_step_ready(state, state->active_job_id, step_index);
-}
-
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out) {
     run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
     if (step_index >= state->step_count || step_index >= RUN_MAX_STEPS || state->steps_taken >= run_effective_step_cap(state->step_cap)) {
         run_emit_unstarted_stop(state, out, step_index >= state->step_count ? state->step_index : step_index, stop);
         return;
     }
-    if (!run_step_runnable(state, step_index)) {
+    if (!run_plan_step_runnable(state, step_index)) {
         stop.stop_reason = WORK_STOP_UNEXPECTED_SCREEN;
         run_emit_unstarted_stop(state, out, step_index, stop);
         return;
@@ -215,7 +165,7 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
     run_stop_ctx ctx = {.run_id = started->run_id, .site_id = started->site_id};
     memcpy(ctx.job_id, started->job_id, sizeof ctx.job_id);
     memcpy(ctx.pub_id, started->pub_id, sizeof ctx.pub_id);
-    if (!run_bound_step_ready(state, started->job_id, 0u)) {
+    if (!run_plan_bound_ready(state, started->job_id, 0u)) {
         run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
         run_emit_unstarted_stop_ctx(&ctx, out, 0u, stop);
         return;
@@ -246,83 +196,17 @@ void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
 
 
 
-static uint16_t run_collect_typed_steps(const run_state *state, uint16_t *indices, uint8_t *codes) {
-    uint16_t count = 0u;
-    uint16_t limit = state->step_count <= RUN_MAX_STEPS ? state->step_count : RUN_MAX_STEPS;
-    for (uint16_t index = 0; index <= state->step_index && index < limit; index++) {
-        uint8_t kind = state->steps[index].kind;
-        uint8_t code;
-        if (kind != WORK_STEP_TYPE && kind != WORK_STEP_UPLOAD) continue;
-        code = run_field_code_for_ref(state->steps[index].text_ref);
-        if (code == WORK_FIELD_NONE) continue;
-        codes[WORK_TYPED_FIELDS_MAX] = code;
-        run_record_step_code(indices, codes, &count, index);
-    }
-    return count;
-}
-
-static void run_fill_bound_typed(const run_state *state, const run_step *step, work_typed_field *record) {
-    uint8_t code = run_field_code_for_ref(step->text_ref);
-    if (step->kind == WORK_STEP_UPLOAD) {
-        uint8_t slot_idx = run_media_slot_idx(step->text_ref);
-        if (slot_idx < state->bound_image_count && slot_idx < WORK_CONTENT_IMAGES_MAX) {
-            memcpy(record->field_hash, state->bound_image_hashes + (size_t)slot_idx * WORK_HASH_BYTES, WORK_HASH_BYTES);
-            record->field_code = WORK_FIELD_IMAGE_COUNT;
-        }
-        return;
-    }
-    const work_content_field *field = run_find_bound_field(state->bound_fields, state->bound_field_count, code);
-    if (field != NULL) {
-        uint32_t raw_len = field->length >= 2u ? field->length - 2u : 0u;
-        memcpy(record->field_hash, field->field_hash, WORK_HASH_BYTES);
-        record->field_len = run_u16_of(raw_len > WORK_SEAMS_FIELD_LEN_MAX ? WORK_SEAMS_FIELD_LEN_MAX : raw_len);
-        record->field_code = code;
-    }
-}
-
-static void run_write_typed_records(const run_state *state, const uint16_t *indices,
-                                    uint16_t count, unsigned char *tail) {
-    bool is_bound = run_job_is_bound(state->bound_valid, state->bound_job_id, state->active_job_id);
-    for (uint16_t slot = 0; slot < count; slot++) {
-        const run_step *step = &state->steps[indices[slot]];
-        uint16_t length = run_cstr_len(step->text_ref, WORK_NAME_BYTES);
-        work_typed_field record = {0};
-        if (is_bound) run_fill_bound_typed(state, step, &record);
-        else if (sha256_of(step->text_ref, length, record.field_hash)) {
-            record.field_len = length;
-            record.field_code = run_field_code_for_ref(step->text_ref);
-        }
-        memcpy(tail + (uint32_t)slot * WORK_TYPED_FIELD_BYTES, &record, sizeof record);
-    }
-}
-
-static void run_emit_typed_header_and_tail(const run_state *state, const uint16_t *indices,
-                                           uint16_t count, ev_out *out) {
-    work_typed_content typed = {0};
-    work_typed_fields header = {0};
-    unsigned char *tail;
-    memcpy(typed.content_hash, state->active_content_hash, WORK_HASH_BYTES);
-    typed.run_id = state->run_id;
-    typed.step_index = state->step_index;
-    (void)run_emit_work_typed_content(out, &typed);
-    memcpy(header.content_hash, state->active_content_hash, WORK_HASH_BYTES);
-    header.run_id = state->run_id;
-    header.step_index = state->step_index;
-    header.field_count = count;
-    tail = run_emit_work_typed_fields(out, &header, (uint32_t)count * WORK_TYPED_FIELD_BYTES);
-    if (tail == NULL) return;
-    run_write_typed_records(state, indices, count, tail);
-    ev_commit(out);
-}
-
 bool run_emit_typed_for_preview(const run_state *state, ev_out *out) {
-    uint16_t indices[WORK_TYPED_FIELDS_MAX];
-    uint8_t codes[WORK_TYPED_FIELDS_MAX + 1u];
-    uint16_t count;
-    if (state->step_index > WORK_STEP_INDEX_MAX) return false;
-    count = run_collect_typed_steps(state, indices, codes);
-    if (count == 0u) return false;
-    run_emit_typed_header_and_tail(state, indices, count, out);
+    run_plan_typed_scan scan;
+    work_typed_content content;
+    work_typed_fields header;
+    unsigned char *tail;
+    if (!run_plan_typed_begin(state, &scan, &content, &header)) return false;
+    (void)run_emit_work_typed_content(out, &content);
+    tail = run_emit_work_typed_fields(out, &header, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES);
+    if (tail == NULL) return true;
+    if (!run_plan_typed_write(state, &scan, tail, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES)) return true;
+    ev_commit(out);
     return true;
 }
 
@@ -335,28 +219,13 @@ void run_on_rb_wait_set(const ev_view *view, const ev_head *head, const work_rea
     }
 }
 
-static bool run_stop_job_matches(const run_state *state, const work_run_stop_wanted *event) {
-    static const uint8_t zero_id[WORK_JOB_ID_BYTES] = {0};
-    if (event->run_id != 0u && event->run_id != state->run_id) return false;
-    if (memcmp(event->job_id, zero_id, WORK_JOB_ID_BYTES) != 0 &&
-        memcmp(event->job_id, state->active_job_id, WORK_JOB_ID_BYTES) != 0) {
-        return false;
-    }
-    return true;
-}
-
-bool run_in_submit_step(const run_state *state) {
-    if (state->waiting_readback != 0u) return true;
-    if (state->step_phase == WORK_PHASE_NONE || state->step_index >= RUN_MAX_STEPS) return false;
-    return (state->steps[state->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u;
-}
-
 void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run_stop_wanted *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_NONE, WORK_NEXT_NONE};
     (void)head;
-    if (state == NULL || state->active == 0u || !run_stop_job_matches(state, event)) return;
-    if (run_in_submit_step(state)) {
+    if (state == NULL || state->active == 0u) return;
+    if (!run_plan_stop_matches(state, event)) return;
+    if (run_plan_submit_step(state)) {
         spec.step_result = WORK_STEP_RES_UNKNOWN;
         spec.run_result = WORK_RESULT_UNKNOWN;
         spec.next_action = WORK_NEXT_PERSON;
@@ -365,10 +234,5 @@ void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run
 }
 
 uint32_t run_readback_wait_limit(const run_state *state) {
-    if (state == NULL || state->readback_wait_set == 0u) return WORK_READBACK_WAIT_DEFAULT_TICKS;
-    if (state->readback_wait_ticks < WORK_READBACK_WAIT_MIN_TICKS ||
-        state->readback_wait_ticks > WORK_READBACK_WAIT_MAX_TICKS) {
-        return WORK_READBACK_WAIT_DEFAULT_TICKS;
-    }
-    return state->readback_wait_ticks;
+    return run_plan_readback_wait_limit(state);
 }

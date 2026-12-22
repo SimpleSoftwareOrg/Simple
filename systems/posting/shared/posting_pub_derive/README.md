@@ -43,4 +43,7 @@ The header also carries `publications_record`, `publications_channel`, `publicat
 | `src/posting_pub_derive_index.c` | bounded hash index lookup and insertion |
 | `src/posting_pub_derive_view.c` | view builders, channel lookup and view insertion |
 | `src/posting_pub_derive_helpers.c` | packing, counter, actor, wait and move helpers |
-| `tests/` | none: `editorial/publications` tests and system tests cover the behaviour through the module |
+| `tests/` | key, index, view and helper tests plus `posting_pub_derive_fuzz.c` |
+
+Tests: `posting_pub_derive_key_test.c`, `posting_pub_derive_index_test.c`, `posting_pub_derive_view_test.c`,
+`posting_pub_derive_helpers_test.c`; fuzz: `posting_pub_derive_fuzz.c`.

@@ -382,6 +382,28 @@ bool waiting_summary_bench_output_bytes(const waiting_summary_bench *bench,
     return true;
 }
 
+bool waiting_summary_bench_posted_summary(const waiting_summary_bench *bench,
+                                          mail_waiting_for_posting *out_posting) {
+    const unsigned char *payload = NULL;
+    uint32_t len = 0U;
+    if (out_posting == NULL) return false;
+    if (!waiting_summary_bench_last_payload(bench, MAIL_WAITING_FOR_POSTING, &payload, &len)) return false;
+    if (len != sizeof *out_posting || payload == NULL) return false;
+    memcpy(out_posting, payload, sizeof *out_posting);
+    return true;
+}
+
+bool waiting_summary_bench_posted_raw(const waiting_summary_bench *bench,
+                                                 unsigned char out_bytes[MAIL_WAITING_FOR_POSTING_BYTES]) {
+    const unsigned char *payload = NULL;
+    uint32_t len = 0U;
+    if (out_bytes == NULL) return false;
+    if (!waiting_summary_bench_last_payload(bench, MAIL_WAITING_FOR_POSTING, &payload, &len)) return false;
+    if (len != MAIL_WAITING_FOR_POSTING_BYTES || payload == NULL) return false;
+    memcpy(out_bytes, payload, MAIL_WAITING_FOR_POSTING_BYTES);
+    return true;
+}
+
 const waiting_summary_book *waiting_summary_bench_book(const waiting_summary_bench *bench) {
     return evtest_state(&bench->kit.bench, "mail.waiting_summary", NULL);
 }

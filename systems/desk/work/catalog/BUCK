@@ -31,6 +31,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/work/catalog_bridge:catalog_bridge",
+        "//systems/desk/work/catalog_records:catalog_records",
     ],
     visibility = ["PUBLIC"],
 )

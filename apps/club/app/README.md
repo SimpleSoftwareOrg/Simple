@@ -161,6 +161,9 @@ bindings. The clock ticks only the seconds modules ask for (P751; the dense cloc
 through `lib/drv/root/tests/clockbind.h` that every subsystem with a `clock.tick` input has its `clock.wake` outlet bound to the
 clock and every ticking system sends its refusals there, and that leaving one out is found.
 
+Inbox's `hooks.received` input is bound once to `ROOT_DRIVER_HOOKS` (`club_inbox_bindings.h`); it has no route, and it is
+inert unless the daemon runs with `--hooks-port P` and an owner switches the hooks source on.
+
 `club_host`: group 4,194,304 (the largest `step_bytes`), window 73,728, block 4,096, 64 steps a group (`CLUB_GROUP_STEPS` in
 `club_group.h`, `DRVLOOP_RUN_STEPS`: a group may take one loop run's steps; the value is a tuning, no promise rests on it, P753).
 Memory is the larger of the host's need (group, commit, the windows, the inboxes) and a replay's (ruling AW2), 8,904,784

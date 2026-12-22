@@ -166,6 +166,11 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   `evidence` (`none` when no run finished), `verifier_refusals_7d` counting refusal stops observed since the
   worker started, in the last seven days (at most `256` saved timestamps), and `sites_truncated=true` when site lines exceed the `8192`-byte
   cap; the status stop reason `verifier_refused` names a refusal stop.
+- After a run has started, the status file shows the active or last run's local screen check counts from
+  `verify_client`: `local_checks_asked`, `local_checks_matched`, `local_checks_model` (fell back to the model),
+  and `local_checks_no`. Those four lines are absent before any run. A playbook refused for a crop blob shows
+  its reason in `settings_error_reason` (`crop_blob_missing:<hash>` or `crop_blob_size:<hash>`); no
+  `playbook_refused` line is written.
 
 See [root/README.md](root/README.md) for step-by-step operation.
 

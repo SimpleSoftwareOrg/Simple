@@ -1,26 +1,5 @@
 #include "systems/desk/work/catalog/work_catalog.h"
 
-_Static_assert(sizeof(work_step_class) == WORK_STEP_CLASS_BYTES, "work_step_class is 1 byte");
-_Static_assert(sizeof(work_step_classes_set) == WORK_STEP_CLASSES_SET_BYTES, "step_classes_set is 40 bytes");
-_Static_assert(offsetof(work_step_classes_set, step_count) == 32, "step_classes_set.step_count at 32");
-_Static_assert(offsetof(work_step_classes_set, reserved) == 34, "step_classes_set.reserved at 34");
-_Static_assert(sizeof(work_retention_set) == WORK_RETENTION_SET_BYTES, "retention_set is 16 bytes");
-_Static_assert(offsetof(work_retention_set, keep_span_s) == 4, "retention_set.keep_span_s at 4");
-_Static_assert(offsetof(work_retention_set, reserved) == 8, "retention_set.reserved at 8");
-_Static_assert(sizeof(work_frame_removed) == WORK_FRAME_REMOVED_BYTES, "frame_removed is 56 bytes");
-_Static_assert(offsetof(work_frame_removed, removed_time_us) == 32, "frame_removed.removed_time_us at 32");
-_Static_assert(offsetof(work_frame_removed, run_id) == 40, "frame_removed.run_id at 40");
-_Static_assert(offsetof(work_frame_removed, step_index) == 44, "frame_removed.step_index at 44");
-_Static_assert(offsetof(work_frame_removed, retention_class) == 46, "frame_removed.retention_class at 46");
-_Static_assert(offsetof(work_frame_removed, reserved) == 47, "frame_removed.reserved at 47");
-_Static_assert(sizeof(work_verify_usage) == WORK_VERIFY_USAGE_BYTES, "verify_usage is 48 bytes");
-_Static_assert(offsetof(work_verify_usage, run_id) == 32, "verify_usage.run_id at 32");
-_Static_assert(offsetof(work_verify_usage, tokens_in) == 36, "verify_usage.tokens_in at 36");
-_Static_assert(offsetof(work_verify_usage, tokens_out) == 40, "verify_usage.tokens_out at 40");
-_Static_assert(offsetof(work_verify_usage, step_index) == 44, "verify_usage.step_index at 44");
-_Static_assert(offsetof(work_verify_usage, question_code) == 46, "verify_usage.question_code at 46");
-_Static_assert(offsetof(work_verify_usage, answer_code) == 47, "verify_usage.answer_code at 47");
-
 static const ev_field work_step_class_fields[] = {
     {.name = "retention_class", .scalar = EV_U8, .offset = offsetof(work_step_class, retention_class),
      .count = 1, .bounded = true, .low = WORK_RETENTION_KEEP, .high = WORK_RETENTION_MAX},

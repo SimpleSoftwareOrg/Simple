@@ -50,7 +50,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/posting_bench.c"],
-    headers = ["tests/posting_bench.h"],
+    headers = ["tests/posting_bench.h", "tests/posting_inbox_stub.h"],
     deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -82,6 +82,7 @@ c_library(
         "//systems/posting/channels/chan_watch:chan_watch",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/foreign:foreign",
@@ -107,6 +108,7 @@ _TEST_DEPS = [
     "//systems/posting/editorial/catalog:catalog",
     "//systems/posting/editorial/drafting:drafting",
     "//systems/posting/editorial/posting_alerts:posting_alerts",
+    "//systems/posting/editorial/posting_view:posting_view",
     "//systems/posting/editorial/posts:posts",
     "//systems/posting/editorial/publications:publications",
     "//systems/posting/editorial/pub_marks:pub_marks",

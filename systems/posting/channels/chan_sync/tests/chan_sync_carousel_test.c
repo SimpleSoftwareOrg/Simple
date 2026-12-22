@@ -18,7 +18,7 @@ static void carousel_answer_quota(ctest_t *test, const outcall_want *want, uint3
 
 static void carousel_open_quota_done(ctest_t *test, outcall_want *send) {
     outcall_want quota;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(300u, 5u, EDITORIAL_MODE_API));

@@ -44,7 +44,11 @@ c_test(
     srcs = ["tests/desk_ctl_status_test.c"],
     deps = [
         ":ctl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
+        "//systems/desk/system:system",
+        "//systems/desk/work/verify_client:verify_client",
     ],
 )

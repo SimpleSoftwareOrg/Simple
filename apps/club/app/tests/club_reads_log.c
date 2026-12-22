@@ -5,12 +5,17 @@
 #include <string.h>
 
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_inbox.h"
 #include "apps/club/app/tests/club_sim.h"
 #include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { NAMES = 8, BODY_BYTES = 4096, ARGUMENT_BYTES = 2048, SECRET_BYTES = 1024, NUMBER_BYTES = 16 };
+enum { NAMES = 10, BODY_BYTES = 4096, ARGUMENT_BYTES = 2048, SECRET_BYTES = 1024, NUMBER_BYTES = 16 };
+enum {
+    INBOX_CHANNEL = 1,
+    INBOX_TEXT_BYTES = 24
+};
 enum { OWNER = 0, VIEWER = 1, STAFF = 2, REMOVED = 5 };
 enum { MAKES_NOTHING = 0, MAKES_CASE = 1, MAKES_PROFILE = 2, MAKES_ARTICLE = 3 };
 
@@ -26,6 +31,7 @@ typedef struct log_step {
 typedef struct log_name {
     const char *name;
     uint32_t number;
+    const char *text;
 } log_name;
 
 const club_reads_person club_reads_people[CLUB_READS_PEOPLE] = {{"owner", "caller01"},
@@ -91,6 +97,9 @@ static const log_step steps[] = {
     {.family = "people", .arguments = "\"action\":\"remove\",\"person\":4"},
 };
 
+static const char thread_alpha_hex[] = "624f4f727e280fe495b483f4c709cbac";
+static const char thread_beta_hex[] = "b76811bd7c8a9a14df01db7c62f6b772";
+
 static log_name names[NAMES];
 static uint32_t name_count;
 static char body[BODY_BYTES];
@@ -123,13 +132,22 @@ static const log_name *name_at(core_str_t text) {
     return NULL;
 }
 
+static bool club_reads_put_name(const log_name *named, core_buf_t *into) {
+    if (named->text != NULL) {
+        core_buf_put_str(into, core_str_from_cstr(named->text));
+        return !core_buf_overflow(into);
+    }
+    core_buf_put_u64(into, named->number);
+    return !core_buf_overflow(into);
+}
+
 static bool expand(const char *from, core_buf_t *into) {
     core_str_t rest = core_str_from_cstr(from);
     while (rest.len > 0u) {
         const log_name *name = name_at(rest);
         size_t step = name == NULL ? 1u : strlen(name->name);
         if (name == NULL) core_buf_put(into, rest.ptr, 1);
-        if (name != NULL) core_buf_put_u64(into, name->number);
+        if (name != NULL && !club_reads_put_name(name, into)) return false;
         rest = (core_str_t){rest.ptr + step, rest.len - step};
     }
     return !core_buf_overflow(into);
@@ -146,6 +164,7 @@ static const char *name_of(core_str_t digits) {
     char room[NUMBER_BYTES];
     for (uint32_t index = 0; index < name_count; index++) {
         core_buf_t number;
+        if (names[index].text != NULL) continue;
         (void)core_buf_init(&number, room, sizeof room);
         core_buf_put_u64(&number, names[index].number);
         if (core_str_eq(core_buf_str(&number), digits)) return names[index].name;
@@ -153,9 +172,25 @@ static const char *name_of(core_str_t digits) {
     return NULL;
 }
 
+static const log_name *club_reads_text_at(core_str_t text) {
+    for (uint32_t index = 0; index < name_count; index++) {
+        size_t length = names[index].text == NULL ? 0u : strlen(names[index].text);
+        if (length == 0u || text.len < length) continue;
+        if (memcmp(text.ptr, names[index].text, length) == 0) return &names[index];
+    }
+    return NULL;
+}
+
 void club_reads_put_named(core_buf_t *out, core_str_t text) {
     core_str_t rest = text;
     while (rest.len > 0u) {
+        const log_name *named = club_reads_text_at(rest);
+        if (named != NULL) {
+            size_t length = strlen(named->text);
+            core_buf_put_str(out, core_str_from_cstr(named->name));
+            rest = (core_str_t){rest.ptr + length, rest.len - length};
+            continue;
+        }
         size_t digits = digits_of(rest);
         size_t step = digits > 0u ? digits : 1u;
         const char *name = digits > 0u ? name_of((core_str_t){rest.ptr, digits}) : NULL;
@@ -210,16 +245,21 @@ static uint32_t newest_article(void) {
     return book == NULL || book->count == 0u ? 0u : book->articles[book->count - 1u].article;
 }
 
+static bool club_reads_add_name(const char *name, uint32_t number, const char *text) {
+    if (name_count == NAMES) return false;
+    names[name_count] = (log_name){.name = name, .number = number, .text = text};
+    name_count++;
+    return true;
+}
+
 static bool keep_name(const log_step *step) {
     static uint32_t (*const newest[])(void) = {
         [MAKES_CASE] = newest_case, [MAKES_PROFILE] = newest_profile, [MAKES_ARTICLE] = newest_article};
     uint32_t number;
     if (step->makes == MAKES_NOTHING) return true;
     number = newest[step->makes]();
-    if (number == 0u || name_count == NAMES) return false;
-    names[name_count] = (log_name){.name = step->name, .number = number};
-    name_count++;
-    return true;
+    if (number == 0u) return false;
+    return club_reads_add_name(step->name, number, NULL);
 }
 
 static bool made(const log_step *step) {
@@ -233,6 +273,40 @@ static bool made(const log_step *step) {
     return keep_name(step);
 }
 
+static bool club_reads_put_inbox_message(uint8_t ext_fill, uint8_t thread_fill, uint8_t text_fill, uint8_t sender_fill) {
+    mail_receive_message event;
+    evhost_input input;
+    memset(&event, 0, sizeof event);
+    memset(event.ext_id_hash, ext_fill, MAIL_HASH_BYTES);
+    memset(event.thread_key_hash, thread_fill, MAIL_HASH_BYTES);
+    memset(event.text_hash, text_fill, MAIL_HASH_BYTES);
+    memset(event.sender_hash, sender_fill, MAIL_HASH_BYTES);
+    event.text_bytes = INBOX_TEXT_BYTES;
+    event.channel = INBOX_CHANNEL;
+    input = (evhost_input){.system = CLUB_INBOX, .kind = MAIL_RECEIVE_MESSAGE, .len = sizeof event, .payload = &event};
+    if (evhost_push(&club_sim_host.memory.host, &input) != EVHOST_OK) return false;
+    if (hostsim_turn(&club_sim_host) != HOSTSIM_RUNNING) return false;
+    return hostsim_settle(&club_sim_host) == HOSTSIM_RUNNING;
+}
+
+static bool club_reads_inbox_call(const char *arguments) {
+    log_step step = {.family = "inbox", .arguments = arguments};
+    return made(&step);
+}
+
+static bool club_reads_make_inbox_data(void) {
+    static const char draft_arguments[] =
+        "\"action\":\"reply_draft\",\"thread_id\":\"<thread-a>\",\"nonce\":\"51515151515151515151515151515151\","
+        "\"text_blob\":{\"hash\":\"abababababababababababababababababababababababababababababababab\",\"bytes\":24}";
+    static const char grant_arguments[] = "\"action\":\"access_grant\",\"person\":2,\"thread_id\":\"<thread-b>\"";
+    if (!club_reads_put_inbox_message(0x20, 0x21, 0x23, 0x22)) return false;
+    if (!club_reads_put_inbox_message(0x40, 0x41, 0x43, 0x42)) return false;
+    if (!club_reads_add_name("<thread-a>", 0, thread_alpha_hex)) return false;
+    if (!club_reads_add_name("<thread-b>", 0, thread_beta_hex)) return false;
+    if (!club_reads_inbox_call(draft_arguments)) return false;
+    return club_reads_inbox_call(grant_arguments);
+}
+
 bool club_reads_log_made(void) {
     hostsim_config given = {.root = club_sim_root(0)};
     name_count = 0;
@@ -242,5 +316,5 @@ bool club_reads_log_made(void) {
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
         if (!made(&steps[index])) return false;
     }
-    return true;
+    return club_reads_make_inbox_data();
 }

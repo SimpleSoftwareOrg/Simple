@@ -387,7 +387,7 @@ bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_want
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes) {
+unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const work_guest_type_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_TYPE, GUEST_TYPE_WANTED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;

@@ -9,10 +9,12 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "lib/rt/evtest/evtest.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_client/verify_client.h"
 
 enum {
+    VERIFY_CLIENT_BENCH_FOREIGN_UNLOCK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
     VERIFY_CLIENT_BENCH_AREA_BYTES = 262144,
     VERIFY_CLIENT_BENCH_STEP_BYTES = 131072,
     VERIFY_CLIENT_BENCH_JOURNAL_BYTES = 524288,
@@ -43,7 +45,7 @@ typedef struct verify_client_bench {
     _Alignas(8) unsigned char journal[VERIFY_CLIENT_BENCH_JOURNAL_BYTES];
     verify_client_bench_blob blobs[VERIFY_CLIENT_BENCH_BLOB_SLOTS];
     _Alignas(8) unsigned char answer[VERIFY_CLIENT_BENCH_ANSWER_BYTES];
-    _Alignas(8) unsigned char pack[WORK_SCREEN_CHECKS_LOADED_BYTES + WORK_SCREEN_CHECKS_TAIL_MAX];
+    _Alignas(8) unsigned char pack[WORK_PLAYBOOK_LOADED_BYTES + WORK_PLAYBOOK_TAIL_MAX];
     int64_t time_us;
 } verify_client_bench;
 
@@ -84,10 +86,22 @@ bool verify_client_bench_restart(verify_client_bench *bench, uint64_t starts);
 bool verify_client_bench_refold(verify_client_bench *bench);
 bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
                                        const work_screen_check *records, uint16_t count);
+bool verify_client_bench_playbook_loaded(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                         const work_step *steps, uint16_t count);
+bool verify_client_bench_landmark_wanted(verify_client_bench *bench, uint64_t check_id, uint16_t site_id,
+                                         const uint8_t playbook_hash[WORK_HASH_BYTES]);
+bool verify_client_bench_landmark_replied(verify_client_bench *bench, const uint8_t frame_hash[WORK_HASH_BYTES],
+                                          uint16_t step_index, uint8_t answer_code);
+bool verify_client_bench_console_locked(verify_client_bench *bench);
+bool verify_client_bench_console_unlocked(verify_client_bench *bench);
+bool verify_client_bench_screen_refused(verify_client_bench *bench);
+bool verify_client_bench_work_tick(verify_client_bench *bench, uint32_t count);
 bool verify_client_bench_run_started(verify_client_bench *bench, uint32_t run_id,
                                      const uint8_t playbook_hash[WORK_HASH_BYTES]);
 bool verify_client_bench_framecheck_done(verify_client_bench *bench, uint64_t request_num, uint8_t outcome);
 bool verify_client_bench_screen_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES], uint32_t byte_len);
+bool verify_client_bench_landmark_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES],
+                                        uint32_t byte_len);
 const verify_client_state *verify_client_bench_state(const verify_client_bench *bench);
 uint32_t verify_client_bench_output_count(const verify_client_bench *bench);
 bool verify_client_bench_output(const verify_client_bench *bench, uint32_t index, ev_head *head,

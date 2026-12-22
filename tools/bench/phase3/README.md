@@ -174,6 +174,9 @@ its rounds.
   the same 4,900 records (4,899 folded), and the prefix holds 542; only catalog header bytes changed. `small-prev.raw`
   is the byte copy of `small.raw` at HEAD (930,824 bytes, 4,900 records), which this build folds `EVREPLAY_SAME` and
   refolds `EVHOST_OK`.
+  With the new mail waiting-for-posting entry (`inbox.mail` 61 to 62 entries) it was written again: 930,992 bytes and
+  4,902 records (4,901 folded), and the prefix holds 543. `small-prev.raw` is the byte copy of `small.raw` at HEAD
+  (930,824 bytes, 4,900 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

@@ -10,6 +10,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/foreign/posting_foreign_lock.h"
+#include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -35,10 +36,10 @@ static bool hash_line_holds(size_t index, const ev_entry *entry) {
     return count_lines(line) == 1;
 }
 
-static void t_catalog_is_posting_foreign_scope_fifteen_thirteen_entries(ctest_t *test) {
+static void t_catalog_is_posting_foreign_scope_fifteen_fourteen_entries(ctest_t *test) {
     CHECK_EQ_STR(test, posting_foreign.name, "posting.foreign");
     CHECK_EQ_U64(test, posting_foreign.scope, 15);
-    CHECK_EQ_U64(test, posting_foreign.entry_count, 13);
+    CHECK_EQ_U64(test, posting_foreign.entry_count, 14);
     CHECK_EQ_U64(test, posting_foreign.library_count, 0);
 }
 
@@ -49,12 +50,13 @@ static void posting_foreign_check_ptrs(ctest_t *test, size_t start, const ev_ent
 }
 
 static void t_lists_calendar_event_facts_by_pointer(ctest_t *test) {
-    const ev_entry *const expected[13] = {
+    const ev_entry *const expected[14] = {
         &calendar_event_set_entry, &calendar_event_named_entry, &calendar_event_slugged_entry,
         &calendar_event_removed_entry, &calendar_event_content_set_entry, &calendar_event_tickets_set_entry,
         &calendar_event_images_set_entry, &call_request_7_entry, &endpoints_verdict_entry,
-        &people_added_entry, &people_email_set_entry, &people_removed_entry, &people_owners_seeded_entry};
-    posting_foreign_check_ptrs(test, 0u, expected, 13u);
+        &people_added_entry, &people_email_set_entry, &people_removed_entry, &people_owners_seeded_entry,
+        &mail_waiting_for_posting_entry};
+    posting_foreign_check_ptrs(test, 0u, expected, 14u);
 }
 
 static void t_kinds_numbered_from_foreign_scope_base(ctest_t *test) {
@@ -71,28 +73,29 @@ static void t_kinds_numbered_from_foreign_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, POSTING_FOREIGN_PEOPLE_EMAIL_SET, 61450);
     CHECK_EQ_U64(test, POSTING_FOREIGN_PEOPLE_REMOVED, 61451);
     CHECK_EQ_U64(test, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, 61452);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, 61453);
 }
 
 static void t_each_kind_resolves_and_crosses_border(ctest_t *test) {
-    for (uint16_t index = 0; index < 13; index++) {
+    for (uint16_t index = 0; index < 14; index++) {
         const ev_entry *entry = evcat_entry(&posting_foreign, (uint16_t)(61440 + index));
         CHECK(test, entry == posting_foreign.entries[index]);
         CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
     }
-    CHECK(test, evcat_entry(&posting_foreign, 61453) == NULL);
+    CHECK(test, evcat_entry(&posting_foreign, 61454) == NULL);
 }
 
 static void t_lock_names_catalog_entries_and_hashes(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("lock 1 posting.foreign 15\n"), 1);
-    CHECK_EQ_U64(test, count_lines("head 13 "), 1);
-    for (size_t idx = 0u; idx < 13u; idx++) {
+    CHECK_EQ_U64(test, count_lines("head 14 "), 1);
+    for (size_t idx = 0u; idx < 14u; idx++) {
         CHECK(test, hash_line_holds(idx, posting_foreign.entries[idx]));
     }
 }
 
 CTEST_SUITE("posting_foreign_entries",
-            {"catalog_is_posting_foreign_scope_fifteen_thirteen_entries",
-             t_catalog_is_posting_foreign_scope_fifteen_thirteen_entries},
+            {"catalog_is_posting_foreign_scope_fifteen_fourteen_entries",
+             t_catalog_is_posting_foreign_scope_fifteen_fourteen_entries},
             {"lists_calendar_event_facts_by_pointer", t_lists_calendar_event_facts_by_pointer},
             {"kinds_numbered_from_foreign_scope_base", t_kinds_numbered_from_foreign_scope_base},
             {"each_kind_resolves_and_crosses_border", t_each_kind_resolves_and_crosses_border},

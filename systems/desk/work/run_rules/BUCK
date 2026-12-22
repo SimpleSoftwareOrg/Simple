@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "run_rules",
@@ -10,4 +10,34 @@ c_library(
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_rules_values_test",
+    srcs = ["tests/run_rules_values_test.c"],
+    deps = [":run_rules"],
+)
+
+c_test(
+    name = "run_rules_fields_test",
+    srcs = ["tests/run_rules_fields_test.c"],
+    deps = [":run_rules"],
+)
+
+c_test(
+    name = "run_rules_playbook_test",
+    srcs = ["tests/run_rules_playbook_test.c"],
+    deps = [":run_rules"],
+)
+
+c_test(
+    name = "run_rules_pack_test",
+    srcs = ["tests/run_rules_pack_test.c"],
+    deps = [":run_rules"],
+)
+
+c_fuzz(
+    name = "run_rules_fuzz",
+    srcs = ["tests/run_rules_fuzz.c"],
+    deps = [":run_rules"],
 )

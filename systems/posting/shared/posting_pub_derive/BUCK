@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posting_pub_derive",
@@ -12,4 +12,34 @@ c_library(
         "//systems/posting/shared/posting_pub_rules:posting_pub_rules",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_pub_derive_key_test",
+    srcs = ["tests/posting_pub_derive_key_test.c"],
+    deps = [":posting_pub_derive", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "posting_pub_derive_index_test",
+    srcs = ["tests/posting_pub_derive_index_test.c"],
+    deps = [":posting_pub_derive"],
+)
+
+c_test(
+    name = "posting_pub_derive_view_test",
+    srcs = ["tests/posting_pub_derive_view_test.c"],
+    deps = [":posting_pub_derive"],
+)
+
+c_test(
+    name = "posting_pub_derive_helpers_test",
+    srcs = ["tests/posting_pub_derive_helpers_test.c"],
+    deps = [":posting_pub_derive"],
+)
+
+c_fuzz(
+    name = "posting_pub_derive_fuzz",
+    srcs = ["tests/posting_pub_derive_fuzz.c"],
+    deps = [":posting_pub_derive", "//lib/fmt/sha256:sha256"],
 )

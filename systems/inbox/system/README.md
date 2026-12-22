@@ -6,7 +6,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 
 - **Subsystem `mail` (slot 1):** `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`,
   `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor`, `mail.mail_link`, `mail.bridge`,
-  `mail.waiting_summary` (11 instances). Catalog `inbox.mail`: 61 entries, 19 tool rows, libraries `clock`, `call`,
+  `mail.waiting_summary` (11 instances). Catalog `inbox.mail`: 62 entries, 19 tool rows, libraries `clock`, `call`,
   `declare`, `io`.
 - **Subsystem `sources` (slot 2):** `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`,
   `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8`, `sources.telegram_send`,
@@ -23,9 +23,9 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   - `sources` (16): `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`,
     `settings_set`, `reviews_settings`, `reviews_target`, `hooks.received`, `hook_settings`, `submit_settings`,
     `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`, `outcall.answered_blobs`.
-- **Outlets (24, counted from `inbox_outlets`):**
-  - `mail` (11): `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_wanted_long`,
-    `send_wanted_page`, `send_cancel`, `send_refused`, `reply_unsupported`, `waiting_summary`.
+- **Outlets (25, counted from `inbox_outlets`):**
+  - `mail` (12): `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_wanted_long`,
+    `send_wanted_page`, `send_cancel`, `send_refused`, `reply_unsupported`, `waiting_summary`, `waiting_for_posting`.
   - `sources` (13): `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`,
     `poll_ended`, `text_span`, `review_seen`, `submit_answered`, `recipient_blob`, `recipient_blob_long`,
     `send_ended`, `outcall.request_blobs`.
@@ -35,7 +35,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 
 ## Wiring notes
 
-- All 61 `inbox.mail`, 50 `inbox.sources`, and 7 `inbox.foreign` entries are `EV_EXTERNAL`, so `mail.bridge` may
+- All 62 `inbox.mail`, 50 `inbox.sources`, and 7 `inbox.foreign` entries are `EV_EXTERNAL`, so `mail.bridge` may
   handle and fold kinds of both subsystems in the same system step. There is no `ev_route` inside the system and no
   host forwarding of the cross-subsystem pairs.
 - `mail.bridge` maps `sources.message_ready` to `mail.receive_message` (136 B each, byte-identical layouts),
@@ -46,10 +46,10 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 - `mail.bridge` also folds `sources.message_window` into its 32-entry pending ring and emits `mail.receive_window`
   (48 B, matching `sources.message_window`) when the matching `mail.message_received` arrives. Its
   `mail.io.blob_stored` handler is a no-op.
-- `apps/club/app/club_inbox_routes.h` has 11 routes: Front to inbox for `call.request_8` and `endpoints.verdict`;
-  inbox to Front for `mail.call_reply`, `mail.declare_row`, `sources.call_reply`, and `sources.declare_row`; Venue to
-  inbox for `people.added`, `people.named`, `people.email_set`, `people.removed`, and `people.owners_seeded`, with
-  `.backfill = true`, into `inbox.foreign` entries 2..6.
+- `apps/club/app/club_inbox_routes.h` has 12 routes: Front to inbox for `call.request_8` and `endpoints.verdict`;
+  inbox to Front for `mail.call_reply`, `mail.declare_row`, `sources.call_reply`, and `sources.declare_row`; inbox to
+  posting for `mail.waiting_for_posting`; Venue to inbox for `people.added`, `people.named`, `people.email_set`,
+  `people.removed`, and `people.owners_seeded`, with `.backfill = true`, into `inbox.foreign` entries 2..6.
 - `apps/club/app/club_inbox_bindings.h` has 27 bindings: 5 to `ROOT_DRIVER_CLOCK` (`mail.clock.tick`,
   `sources.clock.tick`, both clock wakes, `rt.step_refused`); 4 to `ROOT_DRIVER_HTTPS` for
   `sources.outcall.request`/`answered` and `sources.outcall.request_blobs`/`answered_blobs`; 2 to
@@ -102,12 +102,13 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   bytes fails with the too-long class before any call.
 - `inbox_blob_fate(context, hash)` combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if
   either holds the hash live, else `2` removed if either removed it, else `0` unknown). No driver consumes it yet.
-- `mail.waiting_summary` reads `mail.messages` and `mail.replies` and emits `mail.waiting_summary` from `clock.tick`
-  when its waiting count, oldest arrival, or pending approved/unknown reply count changes, and once after a start.
+- `mail.waiting_summary` reads `mail.messages` and `mail.replies` and emits `mail.waiting_summary` and
+  `mail.waiting_for_posting` from `clock.tick` when its waiting count, oldest arrival, or pending approved/unknown
+  reply count changes, and once after a start. Only `mail.waiting_for_posting` is routed to posting.
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 196, `refs` 258,
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 197, `refs` 258,
   `instances` 24.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 4,194,304 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
@@ -119,7 +120,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 - `tests/inbox_system_test.c`: declaration, `inbox.foreign`, `declare.rows`, `call.unwrap_8`, budgets,
   `sources.message_ready`/`mail.receive_message` and window layout equality, strict and bench plan builds,
   `inbox_blob_fate`.
-- `tests/inbox_bounds_test.c`: `evplan_need` counts (196 kinds, 258 refs, 24 instances), step bounds against
+- `tests/inbox_bounds_test.c`: `evplan_need` counts (197 kinds, 258 refs, 24 instances), step bounds against
   `step_bytes`, and `inbox_bytes` against `evplan_largest_input`.
 - `tests/inbox_flow_test.c`: Telegram poll, review edit threading, person state marks, retention sweep with
   `simclock`, webhook DM/comment delivery and dedup, wrong-account and malformed drops, webhook reply window check,

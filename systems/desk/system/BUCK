@@ -118,7 +118,7 @@ c_test(
 c_test(
     name = "desk_landmark_test",
     srcs = ["tests/desk_landmark_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", ":system", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(

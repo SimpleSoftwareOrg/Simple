@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 61);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 62);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -300,6 +300,18 @@ static void t_mail_waiting_summary_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(mail_waiting_summary, replies_pending_count), 12);
 }
 
+static void t_mail_waiting_for_posting_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_WAITING_FOR_POSTING, 4157);
+    CHECK_EQ_U64(test, MAIL_WAITING_FOR_POSTING_BYTES, 16);
+    CHECK_EQ_STR(test, mail_catalog.entries[61]->name, "mail.waiting_for_posting");
+    CHECK_EQ_I64(test, mail_catalog.entries[61]->tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, mail_catalog.entries[61]->tail_max_bytes, 0);
+    CHECK_EQ_U64(test, sizeof(mail_waiting_for_posting), 16);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_for_posting, oldest_received_utc), 0);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_for_posting, waiting_count), 8);
+    CHECK_EQ_U64(test, offsetof(mail_waiting_for_posting, replies_pending_count), 12);
+}
+
 CTEST_SUITE("mail_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -314,4 +326,5 @@ CTEST_SUITE("mail_catalog",
             {"mail_actor_entries_pinned", t_mail_actor_entries_pinned},
             {"mail_link_entries_pinned", t_mail_link_entries_pinned},
             {"mail_long_entries_pinned", t_mail_long_entries_pinned},
-            {"mail_waiting_summary_pinned", t_mail_waiting_summary_pinned})
+            {"mail_waiting_summary_pinned", t_mail_waiting_summary_pinned},
+            {"mail_waiting_for_posting_pinned", t_mail_waiting_for_posting_pinned})

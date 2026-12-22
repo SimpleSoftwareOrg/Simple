@@ -14,6 +14,7 @@ static const ev_entry *const posting_foreign_entries[] = {
     &people_email_set_entry,
     &people_removed_entry,
     &people_owners_seeded_entry,
+    &mail_waiting_for_posting_entry,
 };
 
 const ev_catalog posting_foreign = {

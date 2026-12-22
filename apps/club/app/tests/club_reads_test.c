@@ -17,6 +17,8 @@
 #include "systems/front/system/front_table.h"
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/inbox/mail/catalog/mail_catalog.h"
+#include "systems/inbox/sources/catalog/sources_catalog.h"
 
 enum { PATH_BYTES = 4096, FIRST_BYTES = 256 };
 
@@ -131,6 +133,13 @@ static void t_every_read_of_cases_and_knowhow_is_asked(ctest_t *test) {
     CHECK(test, !club_reads_asked("cases", "open"));
 }
 
+static void t_every_read_of_inbox_is_asked(ctest_t *test) {
+    CHECK_EQ_U64(test, reads_not_asked(mail_inbox_rows, MAIL_INBOX_TOOLS), 0);
+    CHECK_EQ_U64(test, reads_not_asked(sources_submit_rows, SOURCES_SUBMIT_TOOLS), 0);
+    CHECK(test, !club_reads_asked("inbox", "reply_draft"));
+}
+
 CTEST_SUITE("club_reads",
             {"the_build_answers_as_the_files_say", t_the_build_answers_as_the_files_say},
-            {"every_read_of_cases_and_knowhow_is_asked", t_every_read_of_cases_and_knowhow_is_asked})
+            {"every_read_of_cases_and_knowhow_is_asked", t_every_read_of_cases_and_knowhow_is_asked},
+            {"every_read_of_inbox_is_asked", t_every_read_of_inbox_is_asked})

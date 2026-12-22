@@ -8,13 +8,13 @@
 static outcall_want seed_in_flight_and_restart(ctest_t *test, uint8_t channel, uint8_t cls, uint16_t flags) {
     outcall_want want;
     memset(&want, 0, sizeof want);
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(channel, channel, cls, flags));
     CHECK(test, bench_set_switch(channel, 1));
     CHECK(test, bench_queue_pub(50, channel, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
-    CHECK(test, bench_start(2));
+    CHECK(test, chan_sync_bench_start(2));
     return want;
 }
 
@@ -145,7 +145,7 @@ static void start_two_step_step2(ctest_t *test) {
     outcall_want want;
     channels_done_arg step1_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 4, .remote_id = "c123"};
     outcall_done done;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5, 5, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5, 1));
     CHECK(test, bench_queue_pub(80, 5, EDITORIAL_MODE_API));
@@ -163,7 +163,7 @@ static void t_restart_two_step_step2_checks_step2_only(ctest_t *test) {
     outcall_want check_want;
     channels_call_arg call_arg;
     start_two_step_step2(test);
-    CHECK(test, bench_start(2));
+    CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));

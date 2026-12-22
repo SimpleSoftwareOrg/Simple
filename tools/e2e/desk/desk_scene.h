@@ -53,6 +53,7 @@ enum {
     DESK_SCENE_LEASE_END_UTC = 1800100000,
     DESK_SCENE_STEP_MS = 100,
     DESK_SCENE_REASON_BYTES = 64,
+    DESK_SCENE_FRAMECHECK_MAX = 64,
     DESK_SCENE_NO_STEP = 65535
 };
 
@@ -82,7 +83,11 @@ enum {
     DESK_SCENE_CASE_VERIFIER_REFUSED = 6,
     DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK = 7,
     DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK_NO = 8,
-    DESK_SCENE_CASE_COUNT = 9
+    DESK_SCENE_CASE_LOCAL_HASH_MATCH = 9,
+    DESK_SCENE_CASE_LOCAL_CROP_PASS = 10,
+    DESK_SCENE_CASE_LOCAL_CROP_MODEL = 11,
+    DESK_SCENE_CASE_LOCAL_CROP_MISSING = 12,
+    DESK_SCENE_CASE_COUNT = 13
 };
 
 typedef struct desk_scene_club_req {
@@ -144,6 +149,8 @@ typedef struct desk_scene {
     uint32_t field_object_len;
     char field_hash_hex[65];
     char screen_images[DESK_SCENE_SCREEN_COUNT][DESK_SCENE_IMAGE_BYTES];
+    const void *screen_data[DESK_SCENE_SCREEN_COUNT];
+    uint32_t screen_data_len[DESK_SCENE_SCREEN_COUNT];
     uint8_t screen_hashes[DESK_SCENE_SCREEN_COUNT][WORK_HASH_BYTES];
     uint8_t step_screens[WORK_STEPS_MAX];
     desk_scene_preview_field preview_fields[4];
@@ -160,6 +167,7 @@ typedef struct desk_scene {
     uint8_t strict_step_question;
     uint8_t claim_served;
     uint8_t claim_limit;
+    uint8_t local_fixture;
     uint8_t lock_file_present;
     uint8_t restarted;
     uint8_t host_lock_held;
@@ -176,6 +184,9 @@ typedef struct desk_scene {
     uint8_t report_submitted;
     uint8_t report_stop_reason;
     uint32_t report_requests;
+    uint32_t step_answers;
+    uint32_t preview_answers;
+    uint32_t readback_answers;
     uint32_t claim_requests;
     uint32_t blob_requests;
     uint32_t renew_requests;
@@ -233,6 +244,11 @@ bool desk_scene_extract_json_string(core_str_t body, const char *key, core_buf_t
 bool desk_scene_build_renew_reply(core_str_t request_body, core_buf_t *out);
 uint8_t desk_scene_console_reason(const desk_scene *scene);
 uint32_t desk_scene_landmark_replies(const desk_scene *scene);
+uint32_t desk_scene_step_answers(const desk_scene *scene);
+uint32_t desk_scene_preview_answers(const desk_scene *scene);
+uint32_t desk_scene_readback_answers(const desk_scene *scene);
+bool desk_scene_framecheck_outcomes(desk_scene *scene, uint8_t *outcomes, uint32_t capacity,
+                                     uint32_t *out_count);
 bool desk_scene_status_text(desk_scene *scene, core_buf_t *out);
 
 #endif

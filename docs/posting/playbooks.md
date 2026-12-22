@@ -31,7 +31,7 @@ control      = "control" SP name SP rect SP crop_ref SP opt_qid SP label LF
 screen_block = screen 1*check
 screen       = "screen" SP name LF
 check        = "check" SP name SP "hash" SP rect SP sha256hex LF
-             | "check" SP name SP "crop" SP rect SP sha256hex SP uint LF
+             | "check" SP name SP "crop" SP rect SP sha256hex SP uint [SP uint] LF
              | "check" SP name SP "model" SP rect SP qid LF
 step         = "step" SP uint SP step_kind SP step_arg SP name SP uint LF
 preview      = "preview" SP rect SP qid SP field_csv LF
@@ -39,7 +39,7 @@ gate         = "gate" SP uint SP name SP qid LF
 readback     = "readback" SP name SP qid SP uint LF
 
 rect         = uint "," uint "," uint "," uint
-crop_ref     = sha256hex ":" uint | "none"
+crop_ref     = sha256hex ":" uint [":" uint] | "none"
 opt_qid      = qid | "none"
 field_csv    = item *("," item)
 name         = LOWER *(LOWER / DIGIT / "_")     ; length 3..32
@@ -70,6 +70,7 @@ Reference crop images are immutable blobs named by `sha256hex` (`docs/architectu
 | `name` length | 3..32 B | Matches `[a-z][a-z0-9_]{2,31}` |
 | `label` length | 1..64 B | Printable ASCII `0x20..0x7E`; lookup cue only, never typed |
 | `crop` tolerance | `0..100` | Max percent of differing pixels allowed |
+| `crop` delta | `0..255` | Max difference of one colour channel before a pixel counts as differing; default 0 |
 | `field_csv` items | 1..12 | Unique approved post fields or media slots |
 | Total run wait budget | 180,000 ms | Sum of step and readback `wait_ms` capped by loader |
 
@@ -179,7 +180,9 @@ The runtime tries deterministic lookup before asking the vision model.
 | `label` | `char[64]` | Visible button or field label text passed only to `locate_control` |
 
 Lookup order on `move`:
-1. If `crop_hash` is set, compare the stored crop inside `region` (exact size match, within `crop_tol`).
+1. If `crop_hash` is set, compare the stored crop inside `region` (exact size match, within `crop_tol` and
+   optional delta). Control crop lookup on `move` is not built yet; settings load still checks the control's crop
+   blob exists with length `width * height * 3` (`apps/desk/ctl`, `apps/desk/ctl_cfg`).
 2. If the crop fails (for example after a minor layout shift) and `fallback_qid` is `locate_control`, ask the model
    to locate `label` within the full frame (`point` answer).
 3. If the model returns a point inside the frame, `run` records `control_relocated` with the frame hash and moves there.
@@ -195,7 +198,7 @@ A `screen` runs checks strictly from cheapest to most expensive so local matches
 | Order | Check kind | What is compared | Pass rule | Cost / privacy |
 |---|---|---|---|---|
 | 1 | `hash` | SHA-256 of raw pixels in `rect` | Exact 32-byte digest match | Microseconds; frame stays local |
-| 2 | `crop` | Stored crop blob vs pixels in `rect` | At most `tol_pct`% pixels exceed per-channel delta | Fast; frame stays local |
+| 2 | `crop` | Stored crop blob vs pixels in `rect` | At most `tol_pct`% of pixels differ by more than `delta` in any channel | Fast; frame stays local |
 | 3 | `model` | Frame + `rect` + closed `qid` | Exact closed answer is `yes` | Slowest; only fallback when needed |
 
 - If check 1 passes, checks 2 and 3 are skipped (unless a `screen` carries only `model`).
@@ -203,6 +206,16 @@ A `screen` runs checks strictly from cheapest to most expensive so local matches
 - If check 2 fails and check 3 exists, check 3 runs; on `preview` and `gate`, `model` always runs.
 - On a challenge, consent dialog, sign-in prompt, or unexpected popup, `no_blocker` runs and stops immediately.
 - Reference crop blobs store fixed-size RGB bytes with width and height matching `rect`.
+
+The local step checks are built: `apps/desk/ctl_cfg` turns each step's screen `hash` and `crop` checks into
+`work.screen_checks_loaded` (`systems/desk/work/catalog`), `apps/desk/ctl` refuses a missing or wrong-length crop
+blob and pushes that event, `apps/desk/app` binds `lib/drv/framecheck`, and `systems/desk/work/screen_rules` picks
+the step's `hash` then `crop` record. `systems/desk/work/verify_client` asks `lib/drv/framecheck` through
+`framecheck.wanted` and `framecheck.done` (`lib/mod/framecheck/catalog`) before the model, and the fallback rule is
+the `systems/desk/work/screen_rules` decision table: `MATCH` passes; any other outcome goes to the step's next
+local check when one exists, otherwise asks the model when the question code is not `WORK_QID_NONE`, and otherwise
+answers no. Read-back questions and landmark questions still use the model
+(`systems/desk/work/verify_client`, `systems/desk/work/verify`, `systems/desk/work/landmark_check`).
 
 ## 5. The model contract
 
@@ -373,7 +386,7 @@ The loader fails closed: any single violation rejects the entire playbook and em
 | `click` without immediately preceding `move` to same control | Rejected as `REFUSED_SEQUENCE` |
 | Duplicate names, unknown refs, or out-of-frame `rect` | Rejected as `REFUSED_REF` / `REFUSED_RECT` |
 | `wait_ms` above step (30 s) or run (180 s) cap | Rejected as `REFUSED_BOUND` |
-| Control `crop` blob hash missing from blob store | Rejected before run starts with `REFUSED_BLOB` |
+| Crop blob missing/bad size | Desk refuses settings load: `settings_error_reason` is `crop_blob_missing:<hash>` or `crop_blob_size:<hash>` (`apps/desk/ctl`) |
 
 ## 9. Open questions
 
@@ -383,7 +396,7 @@ The loader fails closed: any single violation rejects the entire playbook and em
 2. **Crop comparison metric.**
    Options: (a) per-pixel RGB channel threshold with max percent differing; (b) downscaled grayscale block hash (pHash).
    Recommendation: **(a)** for exact regions first; measure against software-rendering font drift before adding (b).
-   Built: option (a), in `lib/fmt/pixcheck`.
+   Built: option (a) with a per-channel delta in the playbook.
 3. **Relocated control persistence.**
    Options: (a) record `control_relocated` only for the current run; (b) let it update the control box for future runs.
    Recommendation: **(a)** — layout updates should become a new versioned playbook hash reviewed by a person.
@@ -403,23 +416,23 @@ The loader fails closed: any single violation rejects the entire playbook and em
 - §1: `guest.input_type_wanted` caps `text_bytes` at 2,048 B (`GUEST_TEXT_MAX`), below `editorial.post_drafted`'s 8,192 B (`systems/desk/guest/catalog`).
 - §1: playbooks carry no `site_id`, while `desk.guest` and `desk.work` entries carry `uint16_t site_id` (`lib/fmt/playbook`, `systems/desk`).
 - §1: `guest.input_key_wanted` refuses `Ctrl+Shift+U` externally and uses it internally for non-ASCII typing (`systems/desk/guest/input`).
-- §3: local checks are built: `lib/fmt/inflate` inflates one complete zlib-wrapped deflate stream into a caller
-  sink; `lib/fmt/pngrows` validates a PNG and feeds each decoded row as `3 * width` RGB bytes, dropping alpha;
-  `lib/fmt/pixcheck` computes the SHA-256 of exactly the rectangle's pixels as RGB bytes, rows top to bottom and
-  pixels left to right, three channel bytes in RGB order, no header or padding, and matches a crop when
-  `differing * 100 <= tol_pct * width * height`, a pixel differing when any channel differs from the reference
-  channel by more than `delta` in absolute value; `lib/drv/framecheck` with `lib/mod/framecheck/catalog` takes
-  `framecheck.wanted` (88 B) and answers `framecheck.done` (48 B), an outcome, `differing` and a 32-byte digest,
-  reading the frame and reference crop blobs through the host blob function (`lib/fmt/inflate`,
-  `lib/fmt/pngrows`, `lib/fmt/pixcheck`, `lib/drv/framecheck`, `lib/mod/framecheck/catalog`).
-- §3: still open: no desk module asks `lib/drv/framecheck` yet (`systems/desk/work/run`, `systems/desk/work/verify`);
-  the per-channel `delta` is a parameter the §1 playbook grammar does not carry (`lib/fmt/playbook` accepts it);
-  crop/`locate_control` lookup is not built; and `REFUSED_BLOB` for a missing crop blob is not checked by the
-  loader (`lib/fmt/playbook`, `apps/desk/root`).
+- §3: local step screen checks are built: `lib/fmt/inflate`, `lib/fmt/pngrows`, and `lib/fmt/pixcheck` decode
+  and compare the frame and crop; `lib/drv/framecheck` with `lib/mod/framecheck/catalog` takes
+  `framecheck.wanted` (88 B) and answers `framecheck.done` (48 B); `systems/desk/work/screen_rules` selects a
+  step's `hash` then `crop` record and classifies the outcome; `systems/desk/work/verify_client` asks the driver
+  before the model; `apps/desk/ctl_cfg` builds `work.screen_checks_loaded` (`systems/desk/work/catalog`),
+  `apps/desk/ctl` checks crop blobs at settings load and pushes it, and `apps/desk/app` binds the driver.
+  `lib/fmt/playbook` carries crop `tol_pct` and per-channel `delta`; `tools/deskcrop` writes it and
+  `tools/deskimage` accepts it.
+- §3: still open: control crop lookup on `move` (`systems/desk/work/run`), `locate_control`
+  (`systems/desk/work/verify_client`), and local checks on the landmark (`systems/desk/work/landmark_check`,
+  `systems/desk/work/verify_client`) and read-back screens (`systems/desk/work/verify`,
+  `systems/desk/work/verify_client`), which still use the model.
 - §6: `desk.work` has 10 stop reasons (`WORK_STOP_*` 1..10), fewer than the 11 reasons in §6 and the club/assist stop
   codes (`WORK_CLUB_STOP_*` 1..11, `ASSIST_STOP_*` 1..11) (`systems/desk/work/catalog`).
 - §6: `work.verify` preview checks one field hash at a time; `readback` emits `LIVE` (1) or `UNKNOWN` (2) only, never `failed` (`systems/desk/work/verify`).
 - §7: `work.playbook_loaded` stores `work_step` records (max 7,680 B) and omits `name`, `format_ver`, `host_count`, and raw text;
   `apps/desk/ctl_cfg` converts playbook text to `work_step` records (`systems/desk/work/catalog`, `apps/desk/ctl_cfg`).
-- §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` or `REFUSED_BLOB` yet; `apps/desk/root`
-  records load refusals in `settings_error_line` and `settings_error_reason` (`lib/fmt/playbook`, `apps/desk/root`).
+- §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` yet; the desk refuses a missing or
+  wrong-length crop blob at settings load with `crop_blob_missing:<hash>` or `crop_blob_size:<hash>` in
+  `settings_error_reason`, not `REFUSED_BLOB` (`apps/desk/ctl`, `apps/desk/root`, `lib/fmt/playbook`).

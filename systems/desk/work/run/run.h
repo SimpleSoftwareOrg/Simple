@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/work/run_plan/run_plan.h"
 #include "systems/desk/work/run_rules/run_rules.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
@@ -26,68 +27,6 @@ enum {
 
 typedef work_step run_step;
 
-typedef struct run_state {
-    uint16_t last_stop_detail;
-    uint8_t waiting_readback;
-    uint8_t readback_wait_set;
-    uint32_t readback_wait_ticks;
-    uint32_t verify_timeout_ticks;
-    uint32_t verify_wait_ticks;
-    uint32_t wake_s;
-    uint8_t verify_timeout_set;
-    uint8_t verify_asked_pending;
-    uint8_t verify_wait_fresh;
-    uint8_t step_wait_fresh;
-    uint8_t monitor_down;
-    uint8_t input_done;
-    uint8_t life_pad[2];
-    uint32_t run_id;
-    uint32_t last_run_id;
-    uint32_t wait_budget_ticks;
-    uint32_t step_cap;
-    uint32_t steps_taken;
-    uint32_t step_attempts;
-    uint32_t step_wait_ticks;
-    uint32_t total_wait_ticks;
-    uint16_t step_count;
-    uint16_t gate_step;
-    uint16_t step_index;
-    uint16_t last_step_index;
-    uint16_t active_site_id;
-    uint8_t active;
-    uint8_t run_phase;
-    uint8_t step_phase;
-    uint8_t has_playbook;
-    uint8_t console_locked;
-    uint8_t gate_open;
-    uint8_t gate_refused_flag;
-    uint8_t active_flags;
-    uint8_t has_frame;
-    uint8_t waiting_verify;
-    uint8_t verify_question;
-    uint8_t last_result;
-    uint8_t last_stop_reason;
-    uint8_t last_next_action;
-    uint8_t playbook_hash[WORK_HASH_BYTES];
-    uint8_t active_job_id[WORK_JOB_ID_BYTES];
-    uint8_t active_pub_id[WORK_PUB_ID_BYTES];
-    uint8_t active_playbook_hash[WORK_HASH_BYTES];
-    uint8_t active_content_hash[WORK_HASH_BYTES];
-    uint8_t last_frame_hash[WORK_HASH_BYTES];
-    uint8_t bound_valid;
-    uint8_t bound_has_text_blob;
-    uint8_t bound_image_count;
-    uint8_t media_dir_len;
-    uint16_t bound_field_count;
-    uint8_t bound_pad[2];
-    uint8_t bound_job_id[WORK_JOB_ID_BYTES];
-    uint8_t bound_text_blob_hash[WORK_HASH_BYTES];
-    uint8_t bound_image_hashes[WORK_CONTENT_IMAGE_HASHES_BYTES];
-    work_content_field bound_fields[WORK_CONTENT_TEXT_FIELDS_MAX];
-    char media_dir[WORK_MEDIA_DIR_MAX];
-    uint8_t step_mods[RUN_MAX_STEPS];
-    run_step steps[RUN_MAX_STEPS];
-} run_state;
 
 bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
                        uint32_t step_count);

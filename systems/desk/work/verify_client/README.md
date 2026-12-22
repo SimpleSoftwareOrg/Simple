@@ -1,9 +1,12 @@
 # desk work verify_client module
 
 Pure event-sourced client of the vision verifier in `systems/desk/work`.
-It folds `work.screen_checks_loaded`, `work.run_started`, `work.guest_screen_frame`, `work.verify_asked`,
-`work.preview_asked` and `framecheck.done`, answers a step question from its playbook's local checks first, and asks the
-vision model through `outcall.queue` service `3` operation `1` only when the local checks fall back.
+It folds `work.screen_checks_loaded`, `work.playbook_loaded`, `work.run_started`,
+`work.guest_screen_frame`, `work.guest_landmark_wanted`, `work.verify_asked`, `work.verify_replied`,
+`work.preview_asked`, `work.guest_console_locked`, `guest.console_unlocked`, `work.guest_screen_refused`,
+`work.tick`, `framecheck.done` and `framecheck.wanted`, answers a step or landmark question from its playbook's
+local checks first, and asks the vision model through `outcall.queue` service `3` operation `1` only when the local
+checks fall back.
 It builds the model request through a codec table, parses the answer through the same table, and emits
 `framecheck.wanted`, `work.verify_replied` and `work.verify_usage`.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
@@ -25,18 +28,34 @@ On the local path the ask emits `framecheck.wanted` for the first record with th
 and creates no outside call. `framecheck.done` for the pending request number is classified by
 `screen_rules_after`:
 
-- `PASS` (`MATCH` 1) emits `work.verify_replied` with `WORK_QKIND_STEP`, `WORK_VERIFY_YES`, the asked
+- `PASS` (`MATCH` 1) emits `work.verify_replied` with the ask's question kind, `WORK_VERIFY_YES`, the asked
   frame hash and question code.
-- `NEXT_LOCAL` emits `framecheck.wanted` for the next local record of the step.
+- `NEXT_LOCAL` emits `framecheck.wanted` for the next local record of the screen step.
 - `ASK_MODEL` starts the model path for that question (one `outcall.want` when a codec is present).
 - `ANSWER_NO` emits `work.verify_replied` with `WORK_VERIFY_NO`.
 
 Error outcomes 2..7 fall to the next local check, then to the model or to no. A done with no pending
 request or another request number is ignored. Only one local request is pending at a time; another
 local ask while one is pending is ignored. Without a loaded set or for another playbook hash the module
-takes the unchanged model path. Read-back questions and landmark questions always take the old path.
+takes the unchanged model path. Read-back questions always take the old path.
 
-The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local check
+## Landmark questions
+
+The fold of `work.playbook_loaded` remembers the first step index whose flags have `WORK_STEP_FLAG_LANDMARK` or
+whose question code is `WORK_QID_SESSION_ALIVE`, for up to 8 playbook hashes (oldest entry replaced). The
+fold of `work.guest_landmark_wanted` remembers the open request's playbook hash; it is cleared by the events
+that end a landmark check in `landmark_check`: a matching landmark `work.verify_replied`, `work.run_started`,
+`work.guest_console_locked`, `guest.console_unlocked`, `work.guest_screen_refused`, a playbook without the
+landmark step, a clock or work tick timeout, and `EV_KIND_STARTED`.
+
+A `work.verify_asked` with `run_id` `WORK_LANDMARK_RUN_ID`, an open request hash equal to the loaded set's
+playbook hash, and a local record at the remembered landmark step takes the local path. Its pending request
+uses `WORK_QKIND_LANDMARK` and selects records at the remembered landmark step. Every reply carries
+`WORK_QKIND_LANDMARK`, the ask's `run_id` and `step_index`; `ASK_MODEL` then runs the model path, while
+`ANSWER_NO` replies `WORK_VERIFY_NO`. Without matching records, without an open request, or for another
+playbook hash the model path bytes are unchanged. Landmark checks do not change the run's local counters.
+
+The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local step check
 requests asked, `MATCH` answers, model fallbacks and no answers. A `work.run_started` resets them for
 the new active run; they remain readable for the last run after it ends.
 
@@ -70,7 +89,8 @@ A reply body is read from the blob store or the answer tail, passed to the codec
 
 | Limit | Value |
 |---|---|
-| State size | 13,344 B (`codec` 8, 8 slots of 104 B, pending 56, run 56, checks 12,328, frame 40) |
+| State size | 13,712 B (`codec` 8, 8 slots of 104 B, pending 56, run 56, checks 12,328, frame 40, landmark 368) |
+| Landmark playbooks | 8 (`VERIFY_CLIENT_LANDMARK_PLAYBOOKS`) |
 | Scratch | 20,736 B (`question` 4,096 B, codec scratch 8,192 B, tail 8,192 B, built 248 B) |
 | Frame blob | 1..1,048,576 B |
 | Field blob | 0..8,192 B |
@@ -92,6 +112,8 @@ that the ask events do not carry, so their request build refuses and those quest
   out in `work.verify`.
 - Missing codec on the old path (no local set or another playbook hash): no `outcall.want`, no request,
   no reply; the question times out in `work.verify`.
+- Landmark local path without an open request, with another request hash, or without a landmark step record:
+  takes the old model path.
 - Missing, empty or oversized frame blob, or missing/oversized field blob, or a full 8-slot table: no
   outside call is queued; the question times out.
 - The request codec fails or emits out-of-range parts: `outcall.result` is `REFUSED`, exchanged 0.
@@ -119,6 +141,7 @@ whether a valid set is loaded.
 | `src/verify_client_internal.h` | internal helpers, scratch room layout |
 | `src/verify_client_fold.c` | folds of asks, timeout, ticks, outcall want/go/answered/done, restart |
 | `src/verify_client_local.c` | local check folds and handler, pending request, counters, run started |
+| `src/verify_client_landmark.c` | landmark step and request folds, end events, timeout, landmark matching |
 | `src/verify_client_select.c` | local check counter selectors |
 | `src/verify_client_select_checks.c` | loaded check set playbook hash selector |
 | `src/verify_client_on.c` | ask, go and answer handlers, request and reply building |
@@ -127,4 +150,5 @@ whether a valid set is loaded.
 | `tests/verify_client_test.c` | pins, step/preview/read-back end to end, whole request bytes, no codec |
 | `tests/verify_client_answer_test.c` | refused, bad reply, extra text, two questions, restart, timeout, failure, blob |
 | `tests/verify_client_local_test.c` | local hash and crop checks, fallbacks, stale done, replay, counters |
-| `tests/verify_client_fuzz.c` | fuzz target over local checks, fallback and answer paths |
+| `tests/verify_client_landmark_test.c` | landmark local checks, model fallback, no answer, other hash, clearing, replay |
+| `tests/verify_client_fuzz.c` | fuzz target over local checks, landmark, fallback and answer paths |

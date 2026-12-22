@@ -21,12 +21,18 @@ static mail_waiting_summary waiting_summary_make(uint32_t waiting_count, int64_t
 static void waiting_summary_check(ctest_t *test, const waiting_summary_bench *bench,
                                   const mail_waiting_summary *expected, uint64_t emitted) {
     mail_waiting_summary actual;
+    mail_waiting_for_posting posted;
     CHECK_EQ_U64(test, waiting_summary_bench_output_count(bench, MAIL_WAITING_SUMMARY), emitted);
+    CHECK_EQ_U64(test, waiting_summary_bench_output_count(bench, MAIL_WAITING_FOR_POSTING), emitted);
     if (emitted == 0U) return;
     CHECK(test, waiting_summary_bench_output_summary(bench, &actual));
+    CHECK(test, waiting_summary_bench_posted_summary(bench, &posted));
     CHECK_EQ_U64(test, actual.waiting_count, expected->waiting_count);
     CHECK_EQ_I64(test, actual.oldest_received_utc, expected->oldest_received_utc);
     CHECK_EQ_U64(test, actual.replies_pending_count, expected->replies_pending_count);
+    CHECK_EQ_U64(test, posted.waiting_count, expected->waiting_count);
+    CHECK_EQ_I64(test, posted.oldest_received_utc, expected->oldest_received_utc);
+    CHECK_EQ_U64(test, posted.replies_pending_count, expected->replies_pending_count);
 }
 
 static void waiting_summary_day_early(ctest_t *test, uint32_t hour, int64_t now) {
@@ -292,6 +298,23 @@ static void t_entry_bytes_pinned(ctest_t *test) {
     CHECK_EQ_MEM(test, bytes, 16, expected_bytes, 16);
 }
 
+static void t_posting_entry_is_emitted_with_summary(ctest_t *test) {
+    static waiting_summary_bench bench;
+    waiting_summary_bench_message message;
+    unsigned char summary_bytes[MAIL_WAITING_SUMMARY_BYTES];
+    unsigned char posting_bytes[MAIL_WAITING_FOR_POSTING_BYTES];
+    int64_t start = WAITING_SUMMARY_TEST_BASE + 4000;
+    CHECK(test, waiting_summary_bench_open(&bench));
+    CHECK(test, waiting_summary_bench_start(&bench, start));
+    CHECK(test, waiting_summary_bench_receive(&bench, start + 5, 1, &message));
+    CHECK(test, waiting_summary_bench_tick(&bench, start + 60));
+    CHECK_EQ_U64(test, waiting_summary_bench_output_count(&bench, MAIL_WAITING_SUMMARY), 1);
+    CHECK_EQ_U64(test, waiting_summary_bench_output_count(&bench, MAIL_WAITING_FOR_POSTING), 1);
+    CHECK(test, waiting_summary_bench_output_bytes(&bench, summary_bytes));
+    CHECK(test, waiting_summary_bench_posted_raw(&bench, posting_bytes));
+    CHECK_EQ_MEM(test, summary_bytes, MAIL_WAITING_SUMMARY_BYTES, posting_bytes, MAIL_WAITING_FOR_POSTING_BYTES);
+}
+
 static void t_scripted_day_emits_eight(ctest_t *test) {
     uint32_t total = 0U;
     CHECK(test, waiting_summary_bench_open(&waiting_summary_day_bench));
@@ -311,6 +334,7 @@ static void t_scripted_day_emits_eight(ctest_t *test) {
 }
 
 CTEST_SUITE("waiting_summary",
+            {"posting_entry_is_emitted_with_summary", t_posting_entry_is_emitted_with_summary},
             {"new_seen_answered_counts", t_new_seen_answered_counts},
             {"dropped_counts", t_dropped_counts},
             {"removed_message_counts", t_removed_message_counts},

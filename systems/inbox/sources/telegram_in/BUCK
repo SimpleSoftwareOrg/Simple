@@ -61,6 +61,48 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "telegram_in_refusal_envelope_test",
+    srcs = ["tests/telegram_in_refusal_envelope_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_update_test",
+    srcs = ["tests/telegram_in_refusal_update_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_answer_test",
+    srcs = ["tests/telegram_in_refusal_answer_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_message_test",
+    srcs = ["tests/telegram_in_refusal_message_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_fields_test",
+    srcs = ["tests/telegram_in_refusal_fields_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_settings_test",
+    srcs = ["tests/telegram_in_refusal_settings_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_refusal_argument_test",
+    srcs = ["tests/telegram_in_refusal_argument_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "telegram_in_parse_fuzz",
     srcs = ["tests/telegram_in_parse_fuzz.c"],

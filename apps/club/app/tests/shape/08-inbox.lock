@@ -1,12 +1,13 @@
 system 8 inbox
 catalog inbox 0 rt 2
-catalog inbox 1 inbox.mail 61
+catalog inbox 1 inbox.mail 62
 catalog inbox 2 inbox.sources 50
 catalog inbox 15 inbox.foreign 7
 route inbox inbox.mail 35 call.reply front front.mcp 26 call.reply
 route inbox inbox.mail 36 declare.row front front.mcp 27 declare.row
 route inbox inbox.sources 30 call.reply front front.mcp 26 call.reply
 route inbox inbox.sources 31 declare.row front front.mcp 27 declare.row
+route inbox inbox.mail 61 mail.waiting_for_posting posting posting.foreign 13 mail.waiting_for_posting
 declare inbox 8 1 tool 0 inbox_waiting
 declare inbox 8 1 tool 1 inbox_get
 declare inbox 8 1 tool 2 inbox_seen

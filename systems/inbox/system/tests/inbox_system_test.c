@@ -128,9 +128,11 @@ static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
     CHECK_EQ_U64(test, inbox_system.input_count, 39);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 24);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 25);
     CHECK_EQ_U64(test, inbox_system.outlets[23].kind, MAIL_WAITING_SUMMARY);
     CHECK(test, inbox_system.outlets[23].entry == &mail_waiting_summary_entry);
+    CHECK_EQ_U64(test, inbox_system.outlets[24].kind, MAIL_WAITING_FOR_POSTING);
+    CHECK(test, inbox_system.outlets[24].entry == &mail_waiting_for_posting_entry);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);

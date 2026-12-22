@@ -21,6 +21,7 @@
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_inbox_stub.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 enum {
@@ -38,7 +39,7 @@ typedef struct setup_sys_call {
 } setup_sys_call;
 
 typedef struct setup_sys_env {
-    const ev_system *systems[3];
+    const ev_system *systems[4];
     ev_application app;
     evplan plan;
     evplan_kind kinds[SETUP_SYS_KINDS];
@@ -117,6 +118,7 @@ static const ev_route setup_sys_routes[] = {
     {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false}, {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {0, ASSIST_CALL_REPLY, 2, 4098, &call_reply_entry, false}, {0, ASSIST_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false}, {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {3, MAIL_WAITING_FOR_POSTING, 0, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry, false},
 };
 
 static uint32_t posting_setup_sys_count(uint16_t kind) {
@@ -190,8 +192,9 @@ static bool posting_setup_sys_open(void) {
     sys_env.systems[0] = &posting_system;
     sys_env.systems[1] = &setup_sys_venue;
     sys_env.systems[2] = &setup_sys_front;
-    sys_env.app = (ev_application){.name = "posting_setup_test", .systems = sys_env.systems, .system_count = 3,
-                                   .routes = setup_sys_routes, .route_count = 19};
+    sys_env.systems[3] = &posting_inbox_stub;
+    sys_env.app = (ev_application){.name = "posting_setup_test", .systems = sys_env.systems, .system_count = 4,
+                                   .routes = setup_sys_routes, .route_count = 20};
     args = (evplan_args){.application = &sys_env.app, .mode = EVWIRE_STRICT,
                          .tables = {.kinds = sys_env.kinds, .kind_cap = SETUP_SYS_KINDS,
                                     .refs = sys_env.refs, .ref_cap = SETUP_SYS_REFS,

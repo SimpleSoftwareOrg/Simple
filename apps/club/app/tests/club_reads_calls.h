@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-enum { CLUB_READS_ROW_COUNT = 23 };
+enum { CLUB_READS_ROW_COUNT = 34 };
 
 typedef struct club_reads_row {
     const char *family;

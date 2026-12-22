@@ -14,3 +14,6 @@ classification, media path checks, and the packers for playbook steps and step m
 - Key codes are local limits; `systems/desk/work/run` pins them to the guest catalog by static assertions.
 - The helper depends only on the work catalog of its subsystem and on no module.
 - No allocation, writable static data, no I/O, and no module state.
+
+Tests: `tests/run_rules_values_test.c`, `tests/run_rules_fields_test.c`, `tests/run_rules_playbook_test.c`,
+`tests/run_rules_pack_test.c`, and fuzz target `tests/run_rules_fuzz.c`.

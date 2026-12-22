@@ -136,6 +136,30 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "facebook_common_refusal_test",
+    srcs = ["tests/facebook_common_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_request_refusal_test",
+    srcs = ["tests/facebook_request_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_parse_refusal_test",
+    srcs = ["tests/facebook_parse_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_module_refusal_test",
+    srcs = ["tests/facebook_module_refusal_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "facebook_parse_fuzz",
     srcs = ["tests/facebook_parse_fuzz.c"],

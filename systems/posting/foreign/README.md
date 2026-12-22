@@ -3,7 +3,8 @@
 The foreign catalog of the `posting` system (scope 15, kinds from 61440).
 It lists the external Venue `calendar` event facts that `systems/posting` receives across the system border,
 the `call.request_7` and `endpoints.verdict` entries needed to declare tools and unwrap calls,
-and the 4 Venue `people` entries needed for active-owner checks in setup modules.
+the 4 Venue `people` entries needed for active-owner checks in setup modules,
+and the inbox `mail.waiting_for_posting` entry for the owner-only waiting-all messages group.
 It lists the owner's entries by pointer, owns none, and carries the owner's lock lines.
 No subsystem catalog of `posting` lists these entries.
 
@@ -22,9 +23,11 @@ No subsystem catalog of `posting` lists these entries.
 | 10 | `POSTING_FOREIGN_PEOPLE_EMAIL_SET` | `people.email_set` | person email updated |
 | 11 | `POSTING_FOREIGN_PEOPLE_REMOVED` | `people.removed` | person deactivated |
 | 12 | `POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED` | `people.owners_seeded` | seeded owner email allowlist (1..4) |
+| 13 | `POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING` | `mail.waiting_for_posting` | waiting inbox summary snapshot |
 
-Every listed entry is `EV_EXTERNAL` in its owner catalog (`calendar`, `people`, `call`, or `endpoints`).
-Applications wiring `posting_system` must route the 4 `people.*` entries from `venue.people`.
+Every listed entry is `EV_EXTERNAL` in its owner catalog (`calendar`, `people`, `call`, `endpoints`, or `inbox.mail`).
+Applications wiring `posting_system` must route the 4 `people.*` entries from `venue.people` and the 1
+`mail.waiting_for_posting` entry from `inbox.mail`.
 `posting_system` sets `.foreign` to `&posting_foreign`.
 
 ## Files

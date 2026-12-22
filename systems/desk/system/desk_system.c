@@ -127,6 +127,10 @@ static const ev_bind desk_landmark_check_binds[] = {
     {2, GUEST_CONSOLE_UNLOCKED},
 };
 
+static const ev_bind desk_verify_client_binds[] = {
+    {0, GUEST_CONSOLE_UNLOCKED},
+};
+
 static const ev_instance desk_guest_instances[DESK_GUEST_INSTANCES] = {
     {.module = &input_module, .state = &desk_input_state, .state_bytes = sizeof desk_input_state},
     {.module = &screen_module, .state = &desk_screen_state, .initial = &desk_screen_initial,
@@ -160,7 +164,8 @@ static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
      .state_bytes = sizeof desk_landmark_check_state,
      .binds = desk_landmark_check_binds, .bind_count = sizeof desk_landmark_check_binds / sizeof desk_landmark_check_binds[0]},
     {.module = &verify_client_module, .state = &desk_verify_client_state, .initial = &desk_verify_client_initial,
-     .state_bytes = sizeof desk_verify_client_state},
+     .state_bytes = sizeof desk_verify_client_state,
+     .binds = desk_verify_client_binds, .bind_count = sizeof desk_verify_client_binds / sizeof desk_verify_client_binds[0]},
 };
 
 static const ev_subsystem desk_subsystems[] = {

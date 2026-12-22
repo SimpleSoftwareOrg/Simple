@@ -15,11 +15,13 @@ clock and randomness. It never links `systems/posting`.
 | `src/scene_monitor.c` | scripted screens and QMP monitor answers |
 | `src/scene_verifier.c` | scripted verifier, landmark frame, preview and read-back answers |
 | `src/scene_club.c` | scripted club replies, request recording and report parsing |
+| `src/scene_local.c` | local-check fixture frames, crop blob, refusal run and framecheck outcome scan |
 | `src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
 | `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
 | `src/scene_case.c` | console-then-landmark cases, console status and status text |
-| `tests/desk_e2e_test.c` | the nine named cases, club-form proof, determinism and pacing |
+| `tests/desk_e2e_test.c` | the thirteen named cases, club-form proof, determinism and pacing |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
+| `fixtures/` | second playbook, its eleven 1280x800 PNG frames and one crop blob |
 
 ## Fixture
 
@@ -43,6 +45,51 @@ starts at 1800000000. The fixture also found and fixed a real loader defect: `de
 immediately before the gate as `WORK_STEP_FLAG_PREVIEW` with the preview question id. The unit test
 `//apps/desk/root:desk_root_playbook_test` pins that conversion.
 
+
+## Local-check fixture
+
+`fixtures/desk_local_site.pb` is a copy of the test site playbook with local screen checks added. It has a separate
+`session_home` landmark screen, so every step screen has a local record and the landmark question stays separate. Every
+step screen has a `hash` check; `title_focused` also has a `crop` check with tolerance 5 and delta 5, and keeps its
+`model` check. The playbook SHA-256 is
+`b702085e94ded0b65bfc7458d255683202b0acd21362d45deae08cc79c4c1689`.
+
+The frames are synthetic solid-colour PNGs made once with Python's standard `zlib` and `struct` modules; each is
+1280x800 RGB. `title_focused_near.png` adds 8 to the first ten pixels of the check rectangle and 3 to the next twenty.
+`title_focused_far.png` adds 20 to the blue channel of all 256 rectangle pixels. `deskcrop` made every check line and
+the crop blob:
+
+```
+deskcrop --png tools/e2e/desk/fixtures/signed_in_home.png --rect 0,0,16,16 --screen signed_in_home
+deskcrop --png tools/e2e/desk/fixtures/title_focused.png --rect 220,160,16,16 --screen title_focused
+deskcrop --png tools/e2e/desk/fixtures/title_filled.png --rect 0,0,16,16 --screen title_filled
+deskcrop --png tools/e2e/desk/fixtures/date_focused.png --rect 0,0,16,16 --screen date_focused
+deskcrop --png tools/e2e/desk/fixtures/date_filled.png --rect 0,0,16,16 --screen date_filled
+deskcrop --png tools/e2e/desk/fixtures/body_focused.png --rect 0,0,16,16 --screen body_focused
+deskcrop --png tools/e2e/desk/fixtures/body_filled.png --rect 0,0,16,16 --screen body_filled
+deskcrop --png tools/e2e/desk/fixtures/preview_shown.png --rect 0,0,16,16 --screen preview_shown
+deskcrop --png tools/e2e/desk/fixtures/post_published.png --rect 0,0,16,16 --screen post_published
+deskcrop --png tools/e2e/desk/fixtures/title_focused.png --rect 220,160,16,16 --screen title_focused --tol 5 --delta 5 --out tools/e2e/desk/fixtures
+```
+
+| Fixture file | Size (bytes) |
+|---|---|
+| `desk_local_site.pb` | 2758 |
+| `2d4013f3c9bee01cffa39cc29f5795634e9df9ecc1cb2fc1e04ffbb7b609bde7` | 768 |
+| `signed_in_home.png` | 4176 |
+| `title_focused.png` | 4176 |
+| `title_focused_near.png` | 4189 |
+| `title_focused_far.png` | 4206 |
+| `title_filled.png` | 4176 |
+| `date_focused.png` | 4176 |
+| `date_filled.png` | 4176 |
+| `body_focused.png` | 4175 |
+| `body_filled.png` | 4175 |
+| `preview_shown.png` | 4175 |
+| `post_published.png` | 4175 |
+
+The scene kit writes the crop blob into its blob directory at set-up unless the case skips it.
+
 ## Scripted club forms
 
 The scripted club answers only the HTTP call shape the desk makes. It records each request body, its bearer
@@ -62,39 +109,44 @@ JSON-RPC envelope whose text content is:
 
 | Case | What it proves |
 |---|---|
-| `success` | claim, blob fetch, typing, preview, gate, submit and read-back end with one `live` report carrying the address; no field text is written to the event file |
+| `success` | claim, blob, typing, preview, gate, submit and read-back end in one `live` report with the address; no field text in events |
 | `unexpected_screen` | a popup mid-run stops the run and the site, leaves the screen untouched, reports `stopped` with reason `screen`, and rests the site |
 | `landmark_failed` | a failed landmark before typing stops with `stopped`/`signin`, sends no input and stops the site |
 | `kill_after_submit` | an app restart between submit and report causes no second submit and one `unknown` report with `submitted=true` |
 | `prepare_only` | the run pauses at the gate with no submit, reports `stopped`/`gate`, and awaits a person |
-| `no_default_question` | the `title_focused` screen names `no_blocker`; the verifier answers only `no_blocker` for that step and returns `unavailable` for the default `screen_matches`, and the run reports `live` |
+| `no_default_question` | `title_focused` names `no_blocker`; the verifier answers only that and returns `unavailable` for `screen_matches`; report `live` |
 | `verifier_refused` | verifier refuses preview; no submit; site waits for a person; report is `stopped`/`model_bad_reply` (stop 10); no field text in events |
 | `console_then_landmark` | a job runs to live; a console session ends; landmark checker asks `session_alive`; scripted `yes` unlocks; next claim runs |
 | `console_then_landmark_no` | same with scripted `no`; console stays locked; next wake sends no claim; status shows `console_lock_reason=signin` |
+| `local_hash_match` | every hash matches: report `live`, no step question, preview answers 3, read-back 1, eleven `framecheck.done` outcomes `1` |
+| `local_crop_pass` | near `title_focused` frame: hash outcome `2` then crop outcome `1`, no step question, report `live`, twelve outcomes in order |
+| `local_crop_model` | far `title_focused` frame: hash `2`, crop `2`, exactly one step question answered, report `live`, twelve outcomes in order |
+| `local_crop_missing` | crop blob absent: settings refused with `crop_blob_missing` and its hash in status, no claim, report or run, zero framecheck outcomes |
 
 ## Determinism and pacing
 
-For each of the nine cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
-`data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
+For each of the nine original cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing
+of `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
 run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
-seed without changing the outcome. The listing must contain `data/events.raw`.
+seed without changing the outcome. The `desk_e2e_local_same_bytes_each_case` test runs each of the four new cases twice with
+seed 42 and compares the same listing, which must contain `data/events.raw`.
 
 ## Limits
 
 The scene holds all storage in caller-owned static memory; it allocates nothing and has no mutable file-scope state.
 The limits in `desk_scene.h` are: data 41,943,040 bytes (the event host push mark), blobs 1,048,576 bytes, shots
 262,144 bytes, 4 stat rows, 16 recorded club requests of 2048 body bytes and 256 auth bytes, 64 digest entries,
-4000 run turns, 96 settle turns and 100 ms per turn. The scripted screen images are 128 bytes each; their SHA-256
-hashes identify screens for the scripted verifier.
+4000 run turns, 96 settle turns and 100 ms per turn. The original fixture uses 128-byte synthetic screen images;
+the local fixture uses the PNG frames above. Their SHA-256 hashes identify screens for the scripted verifier.
 
 ## Proof
 
-`//tools/e2e/desk:desk_e2e_test` runs the twelve tests (nine named cases, scripted club bytes, same bytes each case,
-second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
+`//tools/e2e/desk:desk_e2e_test` runs the seventeen tests (thirteen named cases, scripted club bytes, two same-bytes
+tests, second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
 helpers.
 
-Wall time of `desk_e2e_test --seed 1` on the development machine (all twelve tests), measured over
-three runs with the built binaries:
+Wall time of `desk_e2e_test --seed 1` on the development machine for the original twelve tests, measured over
+three runs with the built binaries before the local-check cases were added:
 
 | Build | Runs | Median |
 |---|---|---|

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "systems/desk/system/tests/desk_sys_kit.h"
 
 enum {
@@ -11,6 +12,7 @@ enum {
 
 static desk_sys_kit landmark_kit;
 static desk_sys_kit landmark_control_kit;
+static desk_sys_kit landmark_local_kit;
 static _Alignas(8) unsigned char landmark_pack[4096];
 static _Alignas(8) unsigned char landmark_control_pack[4096];
 static run_state landmark_run_a;
@@ -55,6 +57,29 @@ static bool landmark_setup_kit(desk_sys_kit *kit, unsigned char *pack) {
     return kit->has_pending_screen != 0u;
 }
 
+static bool landmark_load_local_checks(desk_sys_kit *kit) {
+    work_screen_checks_loaded header = {0};
+    work_screen_check record;
+    unsigned char checks_pack[WORK_SCREEN_CHECKS_LOADED_BYTES + WORK_SCREEN_CHECK_BYTES];
+    memset(&record, 0, sizeof record);
+    desk_sys_kit_fill(header.playbook_hash, WORK_HASH_BYTES, DESK_LANDMARK_HASH_SEED);
+    header.record_count = 1u;
+    record.step_index = 0u;
+    record.kind = WORK_SCREEN_KIND_HASH;
+    record.width = 1u;
+    record.height = 1u;
+    desk_sys_kit_fill(record.ref_hash, WORK_HASH_BYTES, 55u);
+    memcpy(checks_pack, &header, sizeof header);
+    memcpy(checks_pack + sizeof header, &record, sizeof record);
+    return desk_sys_kit_step(kit, WORK_SCREEN_CHECKS_LOADED, checks_pack, sizeof checks_pack);
+}
+
+static bool landmark_setup_local_kit(desk_sys_kit *kit, unsigned char *pack) {
+    if (!landmark_setup_kit(kit, pack)) return false;
+    if (!landmark_load_local_checks(kit)) return false;
+    return kit->has_pending_screen != 0u;
+}
+
 static void landmark_check_yes(desk_sys_kit *kit, ctest_t *test) {
     CHECK(test, kit->pending_screen_step == (uint32_t)GUEST_SCREEN_LANDMARK_STEP);
     CHECK(test, desk_sys_kit_answer_screen(kit, 55u));
@@ -64,6 +89,24 @@ static void landmark_check_yes(desk_sys_kit *kit, ctest_t *test) {
     CHECK(test, desk_sys_kit_answer_landmark_verify(kit, WORK_VERIFY_YES));
     CHECK(test, console_lock_work_allowed(desk_sys_kit_console(kit)));
     CHECK_EQ_U64(test, console_lock_reason(desk_sys_kit_console(kit)), 0u);
+}
+
+static void t_landmark_local_hash_check_passes_without_outside_call(ctest_t *test) {
+    framecheck_done done = {.request_num = 1u, .outcome = FRAMECHECK_MATCH};
+    const verify_client_state *client;
+    CHECK(test, landmark_setup_local_kit(&landmark_local_kit, landmark_pack));
+    CHECK(test, desk_sys_kit_answer_screen(&landmark_local_kit, 55u));
+    client = desk_sys_kit_verify_client(&landmark_local_kit);
+    CHECK(test, client != NULL && client->pending.active != 0u);
+    if (client == NULL) return;
+    CHECK_EQ_U64(test, client->pending.question_kind, WORK_QKIND_LANDMARK);
+    CHECK_EQ_U64(test, client->pending.step_index, WORK_LANDMARK_STEP_INDEX);
+    CHECK_EQ_U64(test, client->pending.question_code, WORK_QID_SESSION_ALIVE);
+    CHECK_EQ_U64(test, desk_sys_kit_verify_client(&landmark_local_kit)->items[0].used, 0u);
+    CHECK(test, desk_sys_kit_step(&landmark_local_kit, WORK_FRAMECHECK_DONE, &done, sizeof done));
+    CHECK(test, console_lock_work_allowed(desk_sys_kit_console(&landmark_local_kit)));
+    CHECK_EQ_U64(test, console_lock_reason(desk_sys_kit_console(&landmark_local_kit)), 0u);
+    CHECK_EQ_U64(test, verify_client_local_asked(desk_sys_kit_verify_client(&landmark_local_kit)), 0u);
 }
 
 static void t_console_session_yes_unlocks(ctest_t *test) {
@@ -100,6 +143,8 @@ static void t_run_verify_evidence_ignore_landmark_check_log(ctest_t *test) {
 }
 
 CTEST_SUITE("desk_landmark",
+            {"landmark_local_hash_check_passes_without_outside_call",
+             t_landmark_local_hash_check_passes_without_outside_call},
             {"console_session_yes_unlocks", t_console_session_yes_unlocks},
             {"console_session_no_stops_signin", t_console_session_no_stops_signin},
             {"run_verify_evidence_ignore_landmark_check_log",

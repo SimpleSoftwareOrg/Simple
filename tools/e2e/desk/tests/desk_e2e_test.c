@@ -237,10 +237,41 @@ static void desk_stage_t_scripted_club_forms(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&reply), stage_renew_expected);
 }
 
-static void desk_stage_t_same_bytes_each_case(ctest_t *test) {
-    for (uint32_t case_id = 0u; case_id < DESK_SCENE_CASE_COUNT; case_id++) {
-        desk_stage_check_case_determinism(test, case_id);
-    }
+static void desk_stage_check_local_determinism(ctest_t *test, uint32_t case_id) {
+    desk_stage_init_buffers(test);
+    CHECK(test, desk_scene_listing(&stage_scene, DESK_SCENE_SEED_FIRST, case_id, &stage_buf_first));
+    CHECK(test, desk_scene_listing(&stage_scene, DESK_SCENE_SEED_FIRST, case_id, &stage_buf_second));
+    CHECK(test, strcmp(core_buf_cstr(&stage_buf_first), core_buf_cstr(&stage_buf_second)) == 0);
+    CHECK(test, core_str_find(core_buf_str(&stage_buf_first),
+                              core_str_from_cstr("  data/events.raw\n")) != CORE_NPOS);
+}
+
+static void desk_stage_t_same_bytes_cases_0_to_2(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 0u);
+    desk_stage_check_case_determinism(test, 1u);
+    desk_stage_check_case_determinism(test, 2u);
+}
+
+static void desk_stage_t_same_bytes_cases_3_to_5(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 3u);
+    desk_stage_check_case_determinism(test, 4u);
+    desk_stage_check_case_determinism(test, 5u);
+}
+
+static void desk_stage_t_same_bytes_cases_6_to_8(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 6u);
+    desk_stage_check_case_determinism(test, 7u);
+    desk_stage_check_case_determinism(test, 8u);
+}
+
+static void desk_stage_t_local_same_bytes_cases_9_to_10(ctest_t *test) {
+    desk_stage_check_local_determinism(test, 9u);
+    desk_stage_check_local_determinism(test, 10u);
+}
+
+static void desk_stage_t_local_same_bytes_cases_11_to_12(ctest_t *test) {
+    desk_stage_check_local_determinism(test, 11u);
+    desk_stage_check_local_determinism(test, 12u);
 }
 
 static void desk_stage_t_second_seed_pacing(ctest_t *test) {
@@ -340,6 +371,64 @@ static void desk_stage_t_console_then_landmark_no(ctest_t *test) {
     desk_stage_check_console_no_status(test);
 }
 
+static void desk_stage_check_outcomes(ctest_t *test, const uint8_t *expected, uint32_t count) {
+    uint8_t outcomes[DESK_SCENE_FRAMECHECK_MAX];
+    uint32_t got = 0u;
+    memset(outcomes, 0, sizeof outcomes);
+    CHECK(test, desk_scene_framecheck_outcomes(&stage_scene, outcomes, DESK_SCENE_FRAMECHECK_MAX, &got));
+    CHECK_EQ_U64(test, got, count);
+    if (got == count && count > 0u) CHECK_EQ_MEM(test, outcomes, got, expected, count);
+}
+
+static void desk_stage_check_local_run(ctest_t *test, uint32_t case_id, uint32_t step_answers) {
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST, case_id));
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 1u);
+    CHECK_EQ_STR(test, desk_scene_report_result(&stage_scene), "live");
+    CHECK_EQ_STR(test, desk_scene_report_reason(&stage_scene), "");
+    CHECK_EQ_U64(test, desk_scene_report_submitted(&stage_scene), 1u);
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_DONE);
+    CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 12u);
+    CHECK_EQ_U64(test, desk_scene_step_answers(&stage_scene), step_answers);
+    CHECK_EQ_U64(test, desk_scene_preview_answers(&stage_scene), 3u);
+    CHECK_EQ_U64(test, desk_scene_readback_answers(&stage_scene), 1u);
+}
+
+static void desk_stage_t_local_hash_match(ctest_t *test) {
+    static const uint8_t expected[] = {1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_HASH_MATCH, 0u);
+    desk_stage_check_outcomes(test, expected, 12u);
+}
+
+static void desk_stage_t_local_crop_pass(ctest_t *test) {
+    static const uint8_t expected[] = {1u, 1u, 1u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_CROP_PASS, 0u);
+    desk_stage_check_outcomes(test, expected, 13u);
+}
+
+static void desk_stage_t_local_crop_model(ctest_t *test) {
+    static const uint8_t expected[] = {1u, 1u, 1u, 2u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_CROP_MODEL, 1u);
+    desk_stage_check_outcomes(test, expected, 13u);
+}
+
+static void desk_stage_t_local_crop_missing(ctest_t *test) {
+    core_buf_t out;
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST,
+                               DESK_SCENE_CASE_LOCAL_CROP_MISSING));
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 0u);
+    CHECK_EQ_U64(test, desk_scene_club_request_count(&stage_scene), 0u);
+    CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 0u);
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), 0u);
+    desk_stage_check_outcomes(test, NULL, 0u);
+    CHECK(test, core_buf_init(&out, stage_status, sizeof stage_status));
+    CHECK(test, desk_scene_status_text(&stage_scene, &out));
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("settings_errors=1\n")) != CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr(
+        "settings_error_reason=crop_blob_missing:"
+        "2d4013f3c9bee01cffa39cc29f5795634e9df9ecc1cb2fc1e04ffbb7b609bde7")) != CORE_NPOS);
+}
+
+
 CTEST_SUITE("desk_e2e",
             {"desk_e2e_success_claim_type_preview_gate_submit_readback_live", desk_stage_t_success},
             {"desk_e2e_unexpected_screen_stops_untouched_report_rests", desk_stage_t_unexpected_screen},
@@ -348,11 +437,25 @@ CTEST_SUITE("desk_e2e",
             {"desk_e2e_prepare_only_waits_at_gate_no_submit", desk_stage_t_prepare_only},
             {"desk_e2e_screen_own_question_reaches_verifier", desk_stage_t_no_default_question},
             {"desk_e2e_scripted_club_forms_are_real_bytes", desk_stage_t_scripted_club_forms},
-            {"desk_e2e_same_bytes_each_case", desk_stage_t_same_bytes_each_case},
+            {"desk_e2e_same_bytes_cases_0_to_2", desk_stage_t_same_bytes_cases_0_to_2},
+            {"desk_e2e_same_bytes_cases_3_to_5", desk_stage_t_same_bytes_cases_3_to_5},
+            {"desk_e2e_same_bytes_cases_6_to_8", desk_stage_t_same_bytes_cases_6_to_8},
             {"desk_e2e_second_seed_same_outcome_and_pacing", desk_stage_t_second_seed_pacing},
             {"desk_e2e_verifier_refused_preview_stops_model_bad_reply",
              desk_stage_t_verifier_refused},
             {"desk_e2e_console_then_landmark_yes_unlocks_next_claim",
              desk_stage_t_console_then_landmark},
             {"desk_e2e_console_then_landmark_no_stays_signin",
-             desk_stage_t_console_then_landmark_no})
+             desk_stage_t_console_then_landmark_no},
+            {"desk_e2e_local_hash_match_asks_only_preview_and_readback",
+             desk_stage_t_local_hash_match},
+            {"desk_e2e_local_crop_passes_while_hash_misses",
+             desk_stage_t_local_crop_pass},
+            {"desk_e2e_local_crop_outside_tolerance_asks_one_step_question",
+             desk_stage_t_local_crop_model},
+            {"desk_e2e_local_crop_blob_missing_refuses_playbook",
+             desk_stage_t_local_crop_missing},
+            {"desk_e2e_local_same_bytes_cases_9_to_10",
+             desk_stage_t_local_same_bytes_cases_9_to_10},
+            {"desk_e2e_local_same_bytes_cases_11_to_12",
+             desk_stage_t_local_same_bytes_cases_11_to_12})

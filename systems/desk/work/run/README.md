@@ -2,6 +2,7 @@
 
 Pure event-sourced state machine that walks one playbook run at a time.
 Holds no writable static data, performs no I/O, reads no clock, and calls no other module.
+Stateless planning lives in `systems/desk/work/run_plan`: the state layout, readiness predicates, bound type requests, typed preview records, tick stops and stop/read-back payloads moved there.
 
 ## Step kinds against `docs/posting/playbooks.md`
 

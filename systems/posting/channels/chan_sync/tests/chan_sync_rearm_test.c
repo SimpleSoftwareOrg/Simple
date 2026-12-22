@@ -6,7 +6,7 @@
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
 static void chan_sync_rearm_open_send(ctest_t *test, outcall_want *send) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1u, 1u, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1u, 1u));
     CHECK(test, bench_queue_pub(140u, 1u, EDITORIAL_MODE_API));

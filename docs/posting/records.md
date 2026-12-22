@@ -378,6 +378,7 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
   (`systems/posting/system`, `systems/posting/channels/chan_watch`).
 - §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts`, `waiting_all`,
   and `clear` (`systems/posting/system`).
+- §6: `waiting_all` shows an active owner a `messages` group from `mail.waiting_for_posting`; other callers see no line.
 - §7: posting keeps its own bounded open-alert list (`posting_alerts`, cap 512) with `alerts` and `waiting_all`;
   a desk stop is one open alert per encoded `(site_id, reason)` subject (site from `assist.desk_site_set`,
   defaulting to the channel), shown in `where` with site and reason, listed per site in `waiting_all` as

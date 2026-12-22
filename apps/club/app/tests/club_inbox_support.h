@@ -35,8 +35,8 @@ enum {
     CLUB_INBOX_TEST_DAY_MS = 86400000,
     CLUB_INBOX_TEST_WAIT_MS = 5000,
     CLUB_INBOX_TEST_SETTLE_MS = 2000,
-    CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 11,
-    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 27,
+    CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 12,
+    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 29,
     CLUB_INBOX_TEST_INBOX_ACTIONS = 25
 };
 
@@ -77,12 +77,17 @@ typedef struct club_inbox_test_seven {
     evhost_config host;
     root_config root;
     ev_application application;
-    const ev_system *systems[7];
+    const ev_system *systems[8];
     ev_system front;
     ev_subsystem parts[2];
     ev_instance instances[FRONT_INSTANCES];
     ev_bind binds[10];
     declare_state declared;
+    ev_system posting;
+    ev_subsystem posting_parts[3];
+    ev_instance posting_instances[16];
+    ev_module nofold_view;
+    ev_selector nofold_selector;
 } club_inbox_test_seven;
 
 typedef struct club_inbox_test_scan {
@@ -105,6 +110,10 @@ extern const char club_inbox_test_poll_answer[];
 extern const char club_inbox_test_send_answer[];
 extern const char club_inbox_test_missing_thread[];
 extern const char club_inbox_test_nonce[];
+extern const char club_inbox_test_page_secret[];
+extern const char club_inbox_test_page_token[];
+extern const char club_inbox_test_instagram_secret[];
+extern const char club_inbox_test_instagram_token[];
 
 extern club_inbox_test_capture club_inbox_test_net;
 extern club_inbox_test_snap club_inbox_test_snap_seven;
@@ -122,6 +131,8 @@ extern char club_inbox_test_chat_hash[65];
 bool club_inbox_test_hash_text(const char *text, char *dest);
 bool club_inbox_test_start_with(const root_config *root);
 bool club_inbox_test_start(void);
+bool club_inbox_test_start_hooks(void);
+bool club_inbox_test_restart_hooks(void);
 bool club_inbox_test_run_for(uint64_t millis);
 bool club_inbox_test_ok(const char *token_name, const char *tool, const char *arguments);
 bool club_inbox_test_refused(const char *token_name, const char *tool, const char *arguments);
