@@ -218,6 +218,9 @@ void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight) {
     }
     run_words_put(into, row->verdict == RUN_PATCH_GOOD ? "check passed" : "check failed");
     run_words_put(into, row->has_report != 0u ? ", with a report" : ", without a report");
+    if (row->has_report == 0u || !run_ledger_has_patch(row)) return;
+    run_words_put(into, ". ");
+    run_tools_say_answers(into, row);
 }
 
 static void put_checks(core_buf_t *into, const run_ledger_row *row) {

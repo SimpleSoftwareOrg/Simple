@@ -160,6 +160,25 @@ static void t_the_result_and_the_pull_request(ctest_t *test) {
     CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
 }
 
+static void t_the_answers_stand_beside_the_patch(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->files = 3;
+    row->added = 120;
+    row->removed = 4;
+    row->has_report = 1;
+    row->patch_bytes = 1;
+    memset(row->patch, UINT8_MAX, sizeof row->patch);
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, with a report. No answers to the Done-when "
+                                            "items were read from the agent's report"));
+    row->met = 5;
+    row->not_met = 1;
+    row->not_checked = 2;
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, with a report. The agent says: 5 met, 1 not "
+                                            "met, 2 not checked"));
+    row->has_report = 0;
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, without a report"));
+}
+
 static void t_a_conflict_is_said_while_the_request_is_open(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_PUBLISHED);
     row->pull = PULL;
@@ -288,6 +307,7 @@ CTEST_SUITE("run_words",
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
+            {"the_answers_stand_beside_the_patch", t_the_answers_stand_beside_the_patch},
             {"a_conflict_is_said_while_the_request_is_open", t_a_conflict_is_said_while_the_request_is_open},
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},

@@ -135,13 +135,12 @@ static void say_result(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, row->has_report != 0u ? "\nreport: yes" : "\nreport: no");
 }
 
-static void say_answers(core_buf_t *text, const run_ledger_row *row) {
-    if (!has_patch(row)) return;
+void run_tools_say_answers(core_buf_t *text, const run_ledger_row *row) {
     if ((row->met | row->not_met | row->not_checked) == 0u) {
-        run_tools_put(text, "\nNo answers to the Done-when items were read from the agent's report");
+        run_tools_put(text, "No answers to the Done-when items were read from the agent's report");
         return;
     }
-    run_tools_put_number(text, "\nThe agent says: ", row->met, " met, ");
+    run_tools_put_number(text, "The agent says: ", row->met, " met, ");
     run_tools_put_number(text, "", row->not_met, " not met, ");
     run_tools_put_number(text, "", row->not_checked, " not checked");
 }
@@ -184,6 +183,12 @@ static void say_words(core_buf_t *text, const run_ledger_row *row) {
     if (row->outcome == 0u && row->said.status == 0u) return;
     run_tools_put(text, "\n");
     run_tools_say_said(text, row);
+}
+
+static void say_answers(core_buf_t *text, const run_ledger_row *row) {
+    if (!has_patch(row)) return;
+    run_tools_put(text, "\n");
+    run_tools_say_answers(text, row);
 }
 
 static void say_pull(core_buf_t *text, const run_ledger_row *row) {

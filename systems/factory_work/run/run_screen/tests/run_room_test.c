@@ -131,6 +131,9 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     row->files = FILES_MOST;
     row->added = UINT32_MAX;
     row->removed = UINT32_MAX;
+    row->met = UINT8_MAX;
+    row->not_met = UINT8_MAX;
+    row->not_checked = UINT8_MAX;
     return row;
 }
 
