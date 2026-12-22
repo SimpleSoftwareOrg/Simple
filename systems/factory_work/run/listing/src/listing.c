@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include "lib/fmt/jutf8/jutf8.h"
-#include "systems/factory_work/run/issues/issues.h"
+#include "systems/factory_work/run/listing/listing.h"
 
-enum { ISSUES_TEN = 10, ISSUES_LEAD_MASK = 0xC0, ISSUES_LEAD_MORE = 0x80, ISSUES_SPACE = 0x20, ISSUES_DELETE = 0x7F };
+enum { LISTING_TEN = 10, LISTING_LEAD_MASK = 0xC0, LISTING_LEAD_MORE = 0x80, LISTING_SPACE = 0x20, LISTING_DELETE = 0x7F };
 
 static size_t line_length(core_str_t text, size_t from) {
     const char *start = text.ptr + from;
@@ -18,8 +18,8 @@ static size_t read_number(core_str_t line, uint32_t *number) {
     const unsigned char *bytes = (const unsigned char *)line.ptr;
     uint32_t value = 0;
     size_t used = 0;
-    while (used < line.len && used < ISSUES_DIGITS_MAX && bytes[used] >= '0' && bytes[used] <= '9') {
-        value = value * ISSUES_TEN + bytes[used] - '0';
+    while (used < line.len && used < LISTING_DIGITS_MAX && bytes[used] >= '0' && bytes[used] <= '9') {
+        value = value * LISTING_TEN + bytes[used] - '0';
         used++;
     }
     *number = value;
@@ -37,7 +37,7 @@ static bool title_ok(core_str_t title) {
     return title.len > 0u;
 }
 
-static bool read_row(core_str_t line, issues_row *row) {
+static bool read_row(core_str_t line, listing_row *row) {
     size_t used = read_number(line, &row->number);
     if (row->number == 0u || used >= line.len || line.ptr[used] != '\t') return false;
     row->title = (core_str_t){.ptr = line.ptr + used + 1u, .len = line.len - used - 1u};
@@ -46,23 +46,24 @@ static bool read_row(core_str_t line, issues_row *row) {
 
 static size_t cut_at(core_str_t title) {
     const unsigned char *bytes = (const unsigned char *)title.ptr;
-    size_t cut = ISSUES_TITLE_MAX;
+    size_t cut = LISTING_TITLE_MAX;
     if (title.len <= cut) return title.len;
-    while (cut > 0u && (bytes[cut] & ISSUES_LEAD_MASK) == ISSUES_LEAD_MORE) cut--;
+    while (cut > 0u && (bytes[cut] & LISTING_LEAD_MASK) == LISTING_LEAD_MORE) cut--;
     return cut;
 }
 
-static void put_title(issues_list *list, core_str_t title) {
+static void put_title(listing_list *list, core_str_t title) {
     const unsigned char *bytes = (const unsigned char *)title.ptr;
     size_t cut = cut_at(title);
     for (size_t index = 0; index < cut; index++) {
-        bool control = bytes[index] < ISSUES_SPACE || bytes[index] == ISSUES_DELETE;
-        list->text[list->text_bytes] = control ? ' ' : title.ptr[index];
+        bool control = bytes[index] < LISTING_SPACE || bytes[index] == LISTING_DELETE;
+        list->text[list->text_bytes] = title.ptr[index];
+        if (control) list->text[list->text_bytes] = ' ';
         list->text_bytes++;
     }
 }
 
-static void put_row(issues_list *list, core_str_t line, const issues_row *row) {
+static void put_row(listing_list *list, core_str_t line, const listing_row *row) {
     size_t head = line.len - row->title.len;
     memcpy(list->text + list->text_bytes, line.ptr, head);
     list->text_bytes += head & UINT32_MAX;
@@ -72,20 +73,20 @@ static void put_row(issues_list *list, core_str_t line, const issues_row *row) {
     list->count++;
 }
 
-void issues_read(const unsigned char *bytes, size_t len, issues_list *list) {
+void listing_read(const unsigned char *bytes, size_t len, listing_list *list) {
     core_str_t text = {.ptr = (const char *)bytes, .len = bytes == NULL ? 0u : len};
     size_t from = 0;
     if (list == NULL) return;
     memset(list, 0, sizeof *list);
-    while (from < text.len && list->count < ISSUES_ROWS_MAX) {
+    while (from < text.len && list->count < LISTING_ROWS_MAX) {
         core_str_t line = {.ptr = text.ptr + from, .len = line_length(text, from)};
-        issues_row row = {.number = 0};
+        listing_row row = {.number = 0};
         if (read_row(line, &row)) put_row(list, line, &row);
         from += line.len + 1u;
     }
 }
 
-size_t issues_next(core_str_t text, size_t from, issues_row *row) {
+size_t listing_next(core_str_t text, size_t from, listing_row *row) {
     size_t place = from;
     memset(row, 0, sizeof *row);
     while (text.ptr != NULL && place < text.len) {
@@ -97,9 +98,9 @@ size_t issues_next(core_str_t text, size_t from, issues_row *row) {
     return 0;
 }
 
-core_str_t issues_title(core_str_t text, uint32_t issue) {
-    issues_row row;
-    size_t place = issues_next(text, 0, &row);
-    while (place > 0u && row.number != issue) place = issues_next(text, place, &row);
+core_str_t listing_title(core_str_t text, uint32_t issue) {
+    listing_row row;
+    size_t place = listing_next(text, 0, &row);
+    while (place > 0u && row.number != issue) place = listing_next(text, place, &row);
     return row.title;
 }

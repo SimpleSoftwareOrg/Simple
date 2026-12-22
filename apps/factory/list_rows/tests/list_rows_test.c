@@ -1,21 +1,21 @@
 #include <string.h>
 
-#include "apps/factory/issue_rows/issue_rows.h"
+#include "apps/factory/list_rows/list_rows.h"
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 
-static issue_rows rows;
+static list_rows rows;
 static char long_path[BRIEF_ROWS_TEXT_BYTES + 1];
 
-static issue_rows_spec good_spec(void) {
-    issue_rows_spec spec = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/settings/gh",
-                            .label = issue_rows_label};
+static list_rows_spec good_spec(void) {
+    list_rows_spec spec = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/settings/gh",
+                            .label = list_rows_label};
     return spec;
 }
 
 static void t_the_row_lists_open_issues(ctest_t *test) {
-    issue_rows_spec spec = good_spec();
-    CHECK(test, issue_rows_build(&spec, &rows));
+    list_rows_spec spec = good_spec();
+    CHECK(test, list_rows_build(&spec, &rows));
     CHECK_EQ_STR(test, rows.row.name, run_issues_program);
     CHECK_EQ_STR(test, rows.row.path, "/usr/bin/gh");
     CHECK_EQ_U64(test, rows.row.template_count, 14u);
@@ -24,7 +24,7 @@ static void t_the_row_lists_open_issues(ctest_t *test) {
     CHECK_EQ_STR(test, rows.row.templates[7].prefix, "factory");
     CHECK_EQ_STR(test, rows.row.templates[9].prefix, "40");
     CHECK_EQ_STR(test, rows.row.templates[13].prefix, ".[] | \"\\(.number)\\t\\(.title)\"");
-    for (uint32_t index = 0; index < ISSUE_ROWS_TEMPLATES; index++) {
+    for (uint32_t index = 0; index < LIST_ROWS_TEMPLATES; index++) {
         CHECK_EQ_U64(test, rows.row.templates[index].slot, PROCD_SLOT_NONE);
     }
     CHECK_EQ_U64(test, rows.row.env_count, 7u);
@@ -34,26 +34,26 @@ static void t_the_row_lists_open_issues(ctest_t *test) {
 
 static void t_bad_specs_give_no_row(ctest_t *test) {
     static const char *const labels[] = {NULL, "", "-x", "two words", "a,b", "semi;colon"};
-    issue_rows_spec spec = good_spec();
+    list_rows_spec spec = good_spec();
     for (uint32_t index = 0; index < sizeof labels / sizeof labels[0]; index++) {
         spec.label = labels[index];
-        CHECK(test, !issue_rows_build(&spec, &rows));
+        CHECK(test, !list_rows_build(&spec, &rows));
     }
     spec = good_spec();
     spec.github = "gh";
-    CHECK(test, !issue_rows_build(&spec, &rows));
+    CHECK(test, !list_rows_build(&spec, &rows));
     spec = good_spec();
     memset(long_path, 'a', sizeof long_path - 1u);
     long_path[0] = '/';
     spec.home = long_path;
-    CHECK(test, !issue_rows_build(&spec, &rows));
+    CHECK(test, !list_rows_build(&spec, &rows));
     spec = good_spec();
     spec.config = NULL;
-    CHECK(test, !issue_rows_build(&spec, &rows));
-    CHECK(test, !issue_rows_build(NULL, &rows));
-    CHECK(test, !issue_rows_build(&spec, NULL));
+    CHECK(test, !list_rows_build(&spec, &rows));
+    CHECK(test, !list_rows_build(NULL, &rows));
+    CHECK(test, !list_rows_build(&spec, NULL));
 }
 
-CTEST_SUITE("issue_rows",
+CTEST_SUITE("list_rows",
             {"the_row_lists_open_issues", t_the_row_lists_open_issues},
             {"bad_specs_give_no_row", t_bad_specs_give_no_row})

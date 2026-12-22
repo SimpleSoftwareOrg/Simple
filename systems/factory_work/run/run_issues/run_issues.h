@@ -8,7 +8,7 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
-#include "systems/factory_work/run/issues/issues.h"
+#include "systems/factory_work/run/listing/listing.h"
 
 enum { RUN_ISSUES_STEP_WALL_MS = 120000, RUN_ISSUES_STREAMS = 3, RUN_ISSUES_BOOK_BYTES = 8224, RUN_ISSUES_BOOK_RESERVED = 6 };
 
@@ -28,11 +28,11 @@ typedef struct run_issues_state {
 } run_issues_state;
 
 typedef struct run_issues_room {
-    issues_list list;
+    listing_list list;
 } run_issues_room;
 
 _Static_assert(sizeof(run_issues_book) == RUN_ISSUES_BOOK_BYTES, "run.issues is 8,224 bytes");
-_Static_assert(RUN_ISSUES_TEXT_MAX == ISSUES_TEXT_MAX, "the catalog and the helper agree on the list's size");
+_Static_assert(RUN_ISSUES_TEXT_MAX == LISTING_TEXT_MAX, "the catalog and the helper agree on the list's size");
 
 extern const ev_module run_issues_module;
 extern const char run_issues_program[];

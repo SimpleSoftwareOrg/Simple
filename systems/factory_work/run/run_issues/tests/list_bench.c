@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
-#include "systems/factory_work/run/run_issues/tests/issues_bench.h"
+#include "systems/factory_work/run/run_issues/tests/list_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 1048576, BENCH_SECOND = 1000000, BENCH_FILL = 0x33 };
 
@@ -49,7 +49,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     return (const unsigned char *)bench_blob;
 }
 
-bool issues_bench_open(void) {
+bool list_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.issues",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
@@ -64,7 +64,7 @@ bool issues_bench_open(void) {
     return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_rc issues_bench_start(void) {
+evtest_rc list_bench_start(void) {
     bench_starts++;
     bench_now += BENCH_SECOND;
     return evtest_kit_start(&bench_kit, bench_starts, bench_now);
@@ -77,24 +77,24 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return evtest_kit_step(&bench_kit, &event);
 }
 
-evtest_rc issues_bench_ask(void) {
+evtest_rc list_bench_ask(void) {
     run_issues_wanted ask = {.ask_seq = 1u};
     return bench_step(RUN_ISSUES_WANTED, &ask, sizeof ask);
 }
 
-evtest_rc issues_bench_output(uint64_t step_id, uint8_t stream, const char *text) {
+evtest_rc list_bench_output(uint64_t step_id, uint8_t stream, const char *text) {
     proc_output_stored stored = {.run_id = step_id, .length = strlen(text) & UINT32_MAX, .stream = stream};
     memset(stored.hash, BENCH_FILL, sizeof stored.hash);
     bench_blob = text;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
 }
 
-evtest_rc issues_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks) {
+evtest_rc list_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks) {
     proc_exited exited = {.run_id = step_id, .stdout_chunks = chunks, .exit_code = code, .term_kind = PROC_TERM_EXITED};
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
 }
 
-evtest_rc issues_bench_end(uint16_t kind, uint64_t step_id) {
+evtest_rc list_bench_end(uint16_t kind, uint64_t step_id) {
     proc_killed killed = {.run_id = step_id, .signal = 15, .reason = PROC_KILL_CANCEL};
     proc_timed_out timed = {.run_id = step_id, .wall_limit_ms = RUN_ISSUES_STEP_WALL_MS, .signal = 9};
     proc_unknown unknown = {.run_id = step_id, .request_kind = RUN_PROC_START_WANTED, .reason = PROC_UNKNOWN_LOST_CHILD};
@@ -106,15 +106,15 @@ evtest_rc issues_bench_end(uint16_t kind, uint64_t step_id) {
     return EVTEST_ARG;
 }
 
-evtest_rc issues_bench_refold(void) {
+evtest_rc list_bench_refold(void) {
     return evtest_kit_refold(&bench_kit);
 }
 
-const run_issues_book *issues_bench_book(void) {
+const run_issues_book *list_bench_book(void) {
     return &bench_issues.book;
 }
 
-uint32_t issues_bench_kinds(uint16_t kind) {
+uint32_t list_bench_kinds(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
         ev_head head;
@@ -124,7 +124,7 @@ uint32_t issues_bench_kinds(uint16_t kind) {
     return found;
 }
 
-bool issues_bench_failed(uint8_t reason) {
+bool list_bench_failed(uint8_t reason) {
     run_issues_failed failed = {.reason = reason};
     evtest_expect expected = {.kind = RUN_ISSUES_FAILED, .len = sizeof failed, .payload = &failed};
     for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
@@ -133,7 +133,7 @@ bool issues_bench_failed(uint8_t reason) {
     return false;
 }
 
-bool issues_bench_wanted(run_wanted *want, const char *tail) {
+bool list_bench_wanted(run_wanted *want, const char *tail) {
     for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
         ev_head head;
         const unsigned char *payload = NULL;

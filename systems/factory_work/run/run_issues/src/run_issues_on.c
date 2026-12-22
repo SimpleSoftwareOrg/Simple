@@ -13,7 +13,7 @@ static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out
     if (run_issues_mine(run_issues_read_book(view), step_id)) (void)run_issues_emit_failed(out, &failed);
 }
 
-static void send_list(ev_out *out, const issues_list *list) {
+static void send_list(ev_out *out, const listing_list *list) {
     run_issues_listed listed = {.count = list->count, .text_bytes = list->text_bytes};
     unsigned char *tail = run_issues_emit_listed(out, &listed, list->text_bytes);
     if (tail == NULL) return;
@@ -56,7 +56,7 @@ void run_issues_on_stored(const ev_view *view, const ev_head *head, const proc_o
     if (event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || room == NULL || scratch_bytes < sizeof *room) return;
-    issues_read(bytes, len, &room->list);
+    listing_read(bytes, len, &room->list);
     send_list(out, &room->list);
 }
 

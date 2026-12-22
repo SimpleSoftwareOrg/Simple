@@ -22,7 +22,7 @@ static factory_programs_spec small_spec(void) {
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
                   .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"},
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
-                   .label = issue_rows_label}};
+                   .label = list_rows_label}};
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {

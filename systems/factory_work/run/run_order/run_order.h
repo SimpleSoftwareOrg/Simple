@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
-enum { RUN_ORDER_ISSUE_MAX = ISSUES_NUMBER_MAX };
+enum { RUN_ORDER_ISSUE_MAX = LISTING_NUMBER_MAX };
 
 typedef struct run_order_choice {
     const run_ledger_row *row;
@@ -19,7 +19,7 @@ typedef struct run_order_choice {
     uint8_t reserved[7];
 } run_order_choice;
 
-_Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)ISSUES_NUMBER_MAX, "an issue number has eight digits");
+_Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)LISTING_NUMBER_MAX, "an issue number has eight digits");
 
 extern const ev_module run_order_module;
 

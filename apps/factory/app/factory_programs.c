@@ -70,8 +70,8 @@ static bool brief_rows_of(factory_programs *programs, const brief_rows_spec *bri
     return true;
 }
 
-static bool issue_rows_of(factory_programs *programs, const issue_rows_spec *issues) {
-    if (!issue_rows_build(issues, &programs->issues)) return false;
+static bool list_rows_of(factory_programs *programs, const list_rows_spec *issues) {
+    if (!list_rows_build(issues, &programs->issues)) return false;
     programs->rows[FACTORY_PROGRAM_ISSUES] = programs->issues.row;
     return true;
 }
@@ -80,5 +80,5 @@ bool factory_programs_build(factory_programs *programs, const factory_programs_s
     if (programs == NULL || spec == NULL) return false;
     memset(programs, 0, sizeof *programs);
     if (!container_rows_of(programs, &spec->container) || !clone_rows_of(programs, &spec->clone)) return false;
-    return brief_rows_of(programs, &spec->brief) && issue_rows_of(programs, &spec->issues);
+    return brief_rows_of(programs, &spec->brief) && list_rows_of(programs, &spec->issues);
 }

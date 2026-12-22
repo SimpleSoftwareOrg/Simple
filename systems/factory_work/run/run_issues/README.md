@@ -1,7 +1,7 @@
 # run.issues
 
 A module of the `run` subsystem of the `factory` system (#302). It keeps the list of open issues the screen and the
-tools offer, selector `run.issues` (8,224 bytes): when it was read, how many rows, the rows as `run/issues` writes them
+tools offer, selector `run.issues` (8,224 bytes): when it was read, how many rows, the rows as `run/listing` writes them
 (`<number>\t<title>\n`, at most 40), whether a reading is at work, and why the last one failed.
 
 | Handles | Emits | When |

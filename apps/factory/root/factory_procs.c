@@ -166,7 +166,7 @@ static bool factory_procs_rows(void) {
                   .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
         .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = places[FACTORY_PLACE_GH],
                   .config = config, .blobs = places[FACTORY_PLACE_BLOBS]},
-        .issues = {.github = FACTORY_GH, .home = places[FACTORY_PLACE_GH], .config = config, .label = issue_rows_label}};
+        .issues = {.github = FACTORY_GH, .home = places[FACTORY_PLACE_GH], .config = config, .label = list_rows_label}};
     return factory_programs_build(&factory_procs.programs, &spec);
 }
 

@@ -88,7 +88,7 @@ c_library(
         "//apps/factory/brief_rows:brief_rows",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
-        "//apps/factory/issue_rows:issue_rows",
+        "//apps/factory/list_rows:list_rows",
         "//lib/drv/proc:proc",
         "//systems/factory_work/run/run_keep:run_keep",
     ],

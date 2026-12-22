@@ -6,7 +6,7 @@
 
 _Static_assert(RUN_CLONE_HEX == RUN_RESULT_HEX, "a base is one sha1 in hex");
 _Static_assert(RUN_OUTPUT_HASH_BYTES == RUN_RESULT_HASH_BYTES, "a patch hash is one sha256");
-_Static_assert(ISSUES_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits the publish event");
+_Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits the publish event");
 
 static void send_brief(ev_out *out, const run_order_choice *choice) {
     run_brief_wanted want = {.run_id = choice->run_id, .task_id = choice->run_id,
@@ -15,7 +15,7 @@ static void send_brief(ev_out *out, const run_order_choice *choice) {
 }
 
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
-    core_str_t title = issues_title(run_issues_text(run_order_read_issues(view)), row->issue);
+    core_str_t title = listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
     uint32_t title_bytes = title.len & UINT16_MAX;
     run_publish_wanted want = {.run_id = row->run_id, .issue = row->issue, .patch_bytes = row->patch_bytes,
                                .title_bytes = title_bytes & UINT16_MAX, .has_report = row->has_report};

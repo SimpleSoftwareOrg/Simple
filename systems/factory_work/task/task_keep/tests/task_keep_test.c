@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/task/task_keep/tests/task_bench.h"
 
-enum { TAIL_279 = 51, ROWS_FULL = 64, ISSUES_PAST_RING = 9, DIGIT_AT = 9 };
+enum { TAIL_279 = 51, ROWS_FULL = 64, LISTING_PAST_RING = 9, DIGIT_AT = 9 };
 
 static const char ADD_ONE[] = "{\"issue\":0,\"title\":\"t\"}";
 static const char DIGITS[] = "0123456789";
@@ -160,13 +160,13 @@ static void t_direct_asked_gets_no_reply(ctest_t *test) {
 static void t_ring_wraps_after_eight(ctest_t *test) {
     char args[64];
     CHECK(test, task_bench_open());
-    for (uint32_t issue = 1; issue <= ISSUES_PAST_RING; issue++) {
+    for (uint32_t issue = 1; issue <= LISTING_PAST_RING; issue++) {
         memcpy(args, ADD_ONE, sizeof ADD_ONE);
         args[DIGIT_AT] = DIGITS[issue];
         CHECK_EQ_I64(test, add(issue, args), EVTEST_OK);
         CHECK_EQ_U64(test, task_bench_count(TASK_CALL_REPLY), 1);
     }
-    CHECK(test, task_bench_says(task_bench_conn(ISSUES_PAST_RING), 0, "created task 9 for issue 9"));
+    CHECK(test, task_bench_says(task_bench_conn(LISTING_PAST_RING), 0, "created task 9 for issue 9"));
 }
 
 static void t_other_tools_are_silent(ctest_t *test) {

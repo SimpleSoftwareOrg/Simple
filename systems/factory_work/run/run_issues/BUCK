@@ -20,15 +20,15 @@ c_library(
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
-        "//systems/factory_work/run/issues:issues",
+        "//systems/factory_work/run/listing:listing",
     ],
     visibility = ["PUBLIC"],
 )
 
 c_library(
     name = "bench",
-    srcs = ["tests/issues_bench.c"],
-    headers = ["tests/issues_bench.h"],
+    srcs = ["tests/list_bench.c"],
+    headers = ["tests/list_bench.h"],
     deps = ["//lib/mod/clock/catalog:catalog"],
     exported_deps = [
         ":run_issues",
