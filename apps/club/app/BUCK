@@ -705,6 +705,12 @@ c_test(
 )
 
 c_test(
+    name = "club_rights_order_test",
+    srcs = ["tests/club_rights_order_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_manual_desk_blob_test",
     srcs = ["tests/club_manual_desk_blob_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

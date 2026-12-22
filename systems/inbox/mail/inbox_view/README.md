@@ -18,8 +18,8 @@ Total module state is 260,432 bytes; scratch is 262,432 bytes (261,920-byte blob
 ## Role and grant rules
 
 - `mail.inbox_roles` folds `inbox.foreign` entries 2..6 (`people.added`, `people.named`, `people.email_set`,
-  `people.removed`, `people.owners_seeded`) using newest `time_us` per part; `0` is oldest and ties go to later
-  delivery. Removals are tombstones (`active = 0`).
+  `people.removed`, `people.owners_seeded`) and keeps, per part, the fact with the highest source number (`ev_source_seq`);
+  a tie goes to the later delivery; time decides nothing. Removals are tombstones (`active = 0`).
 - `mail.access_set` enables or disables a responder grant keyed by `(person, thread_id)`. An all-zero `thread_id`
   grants all non-erased active threads. `end_utc = 0` means no expiry; otherwise `now_utc <= end_utc`.
 - `mail.thread_erased` records an erased thread tombstone. Full erased or grant tables refuse new entries

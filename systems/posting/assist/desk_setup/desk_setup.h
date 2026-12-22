@@ -55,15 +55,15 @@ typedef struct desk_setup_person {
     uint8_t email_bytes;
     uint8_t held;
     uint8_t pad;
-    int64_t email_us;
-    int64_t active_us;
+    uint64_t email_seq;
+    uint64_t active_seq;
     char email[DESK_SETUP_EMAIL_MAX];
 } desk_setup_person;
 
 typedef struct desk_setup_state {
     desk_setup_person people[DESK_SETUP_PEOPLE_CAP];
     char owner_emails[DESK_SETUP_OWNERS_CAP * DESK_SETUP_EMAIL_MAX];
-    int64_t owners_us;
+    uint64_t owners_seq;
     uint8_t owner_bytes[DESK_SETUP_OWNERS_CAP];
     uint32_t owner_count;
     uint32_t owners_held;

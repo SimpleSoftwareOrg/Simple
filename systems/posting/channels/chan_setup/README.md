@@ -5,6 +5,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 ## Ownership and authorization
 
 - Reads `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` from `systems/posting/foreign`.
+- Each part of a person and the owner list keep the fact with the highest source number (`ev_source_seq`); a tie goes to
+  the later delivery; time decides nothing.
 - Allows only `caller == 1` (`CALL_CALLER_PERSON`), person 1..128, active, with case-insensitive email match in `people.owners_seeded`,
   except `status`, which also allows a posting reader or editor role.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.

@@ -417,3 +417,13 @@ c_test(
         "//systems/posting/editorial/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "posting_rights_order_test",
+    srcs = ["tests/posting_rights_order_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)

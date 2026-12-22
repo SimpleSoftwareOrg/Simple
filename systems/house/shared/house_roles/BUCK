@@ -33,6 +33,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "house_roles_order_test",
+    srcs = ["tests/house_roles_order_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "house_roles_fuzz",
     srcs = ["tests/house_roles_fuzz.c"],

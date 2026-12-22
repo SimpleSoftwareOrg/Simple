@@ -24,12 +24,12 @@ static void t_inbox_view_roles_owner_case_insensitive_and_tombstone(ctest_t *tes
     CHECK_EQ_U64(test, owner.role, 2);
     CHECK(test, staff.active);
     CHECK_EQ_U64(test, staff.role, 1);
-    inbox_view_roles_b.time_us += 1000000;
+    evtest_set_source(&inbox_view_roles_b.kit.bench, 20);
     CHECK(test, inbox_view_bench_remove_person(&inbox_view_roles_b, 1));
     owner = inbox_view_caller_of(inbox_view_bench_roles(&inbox_view_roles_b), &owner_ticket);
     CHECK(test, !owner.active);
     CHECK_EQ_U64(test, owner.role, 0);
-    inbox_view_roles_b.time_us -= 500000;
+    evtest_set_source(&inbox_view_roles_b.kit.bench, 10);
     CHECK(test, inbox_view_bench_add_person(&inbox_view_roles_b, 1, "Owner Old", "owner-fake@example.invalid"));
     owner = inbox_view_caller_of(inbox_view_bench_roles(&inbox_view_roles_b), &owner_ticket);
     CHECK(test, !owner.active);
