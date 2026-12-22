@@ -41,6 +41,7 @@ AGENTS.md at that commit, quoted. Follow these rules:
 - Do not commit, push or open a pull request. Leave your changes in the working tree.
 - Do not change anything under .github/.
 - Run the checks below. If one fails, fix your change and run it again.
+- Run every test that covers your change, also when the checks below do not include it. If you change a test, run that test.
 - If something in the task is unclear, make the smallest sound choice and say so in your result.
 
 ## Checks to run
@@ -55,9 +56,14 @@ Run these from /work/repo, in this order:
 When you finish, write /work/repo/.git/factory/result.json with this shape:
 
 ```json
-{"files_changed": ["path"], "checks": [{"command": "...", "result": "passed"}], "open_questions": []}
+{"files_changed": ["path"], "checks": [{"command": "...", "result": "passed"}],
+ "done_when": [{"item": "...", "answer": "met", "note": "..."}], "open_questions": []}
 ```
 
 - files_changed: every file you changed, relative to /work/repo.
-- checks: each check above, with "passed" or "failed".
-- open_questions: what you could not decide, or an empty list.
+- checks: first each check above, then each test that covers your change: the command you ran, with "passed" or "failed".
+- A check or test that you could not run does not go into checks. Name it in open_questions and say why.
+- done_when: one entry for each item under "Done when", in that order, at most the first 20. answer is "met", "not met" or
+  "not checked"; note says in one line how you know.
+- open_questions: what you could not decide and what you could not run, or an empty list.
+- Keep the file to at most 16384 bytes. A larger one is not read at all.
