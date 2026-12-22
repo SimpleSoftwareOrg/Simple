@@ -166,10 +166,10 @@ static int64_t child_prepare(const pproc_child_args_t *args) {
     return error;
 }
 
-static void child_report(const pproc_child_args_t *args, int64_t error_number) {
+static int64_t child_report(const pproc_child_args_t *args, int64_t error_number) {
     int64_t reported = error_number;
     (void)args->sys->write(args->sys_ctx, args->error_write, &reported, sizeof reported);
-    (void)args->sys->exit(args->sys_ctx, 127);
+    return args->sys->exit(args->sys_ctx, 127);
 }
 
 int64_t pproc_child_run(pproc_child_args_t *args) {
@@ -177,8 +177,10 @@ int64_t pproc_child_run(pproc_child_args_t *args) {
     if (error == 0) {
         int64_t result = args->sys->execve(args->sys_ctx, args->spec->program, args->spec->argv,
                                            args->spec->environment);
+        if (result > 0) {
+            return result;
+        }
         error = result < 0 ? pproc_error_of(result) : EIO;
     }
-    child_report(args, error);
-    return error;
+    return child_report(args, error);
 }
