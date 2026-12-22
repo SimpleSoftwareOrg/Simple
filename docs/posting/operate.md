@@ -7,8 +7,7 @@ Design background lives in [records.md](records.md), [content.md](content.md), [
 [token-refresh.md](token-refresh.md).
 
 The `posting` tool actions are reachable through the club endpoint: `apps/club` links and serves `systems/posting`.
-The `inbox` tool actions are not reachable through the club endpoint yet because `apps/club/app/BUCK` does not link
-`systems/inbox`; they become reachable only when the application links that system and routes its tool table.
+The `inbox` tool actions are served there too. Every inbox source is off until an owner switches it on.
 
 ## 1. What exists and what does not
 
@@ -90,9 +89,11 @@ Do steps 1 through 10 in order.
 
 4. **Set far-side destination ids (`posting_route_ids_set`).**
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
-   `items` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
+   `destinations` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
    Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
-   Example: `{"route_id":1,"channel":1,"items":[{"kind":1,"value":"@example_channel"}]}`.
+   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"@example_channel"}]}`.
+   A private Telegram channel has a numeric id that starts with `-100`. Copy the link of one of its messages,
+   `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
 
 5. **Set the public HTTPS image base (`posting_image_base_set`).**
@@ -214,6 +215,7 @@ and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with
 scheduled post does not change.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
+After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 `waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
 

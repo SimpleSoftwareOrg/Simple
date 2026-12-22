@@ -686,6 +686,19 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_step0_test",
+    srcs = ["tests/club_posting_step0_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/system:system",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_manual_desk_blob_test",
     srcs = ["tests/club_manual_desk_blob_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
