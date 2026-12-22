@@ -73,6 +73,7 @@ static void t_path_length_bounds_and_alphabet(ctest_t *test) {
     CHECK(test, patch_path_ok(path, PATCH_PATH_MAX));
     CHECK(test, !patch_path_ok(path, PATCH_PATH_MAX + 1u));
     CHECK(test, patch_path_ok("A-z_0.9/plus+at@", strlen("A-z_0.9/plus+at@")));
+    CHECK(test, patch_path_ok("..a/.b/...", strlen("..a/.b/...")));
     CHECK(test, !patch_path_ok("a/", 2));
     CHECK(test, !patch_path_ok("a/.", 3));
     CHECK(test, !patch_path_ok("a/..", 4));
