@@ -12,6 +12,7 @@
 enum {
     RUN_KEEP_SLOTS = 32,
     RUN_KEEP_ACTIVE_MAX = 4,
+    RUN_KEEP_HELPERS_MAX = 4,
     RUN_KEEP_MARGIN_S = 8,
     RUN_KEEP_GRACE_MS = 5000,
     RUN_KEEP_MS_PER_S = 1000,
@@ -74,6 +75,10 @@ uint32_t run_keep_of_task(const run_table *table, uint64_t task_id, uint64_t *ru
 bool run_keep_last_output(const run_slot *slot, uint8_t stream, uint32_t *index);
 uint32_t run_keep_count(const run_table *table, uint8_t state);
 uint32_t run_keep_active(const run_table *table);
+uint32_t run_keep_helpers(const run_table *table);
+uint64_t run_keep_helper_id(uint64_t run_id);
+uint64_t run_keep_target_of(uint64_t run_id);
+bool run_keep_is_helper(uint64_t run_id);
 clockwake_need run_keep_need(const run_table *table);
 clockwake_need run_keep_need_view(const ev_view *view, int64_t time_us);
 

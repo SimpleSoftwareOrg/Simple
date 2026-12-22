@@ -22,9 +22,17 @@ static proc_start_wanted start_of(const run_table *table, const ev_head *head, c
     return start;
 }
 
+static uint8_t helper_refusal(const run_table *table, uint64_t run_id) {
+    const run_slot *target = run_keep_find(table, run_keep_target_of(run_id));
+    if (target == NULL || !run_keep_live(target->state) || target->killing == 0u) return RUN_REFUSED_AT_CAPACITY;
+    if (run_keep_helpers(table) >= RUN_KEEP_HELPERS_MAX) return RUN_REFUSED_AT_CAPACITY;
+    return 0;
+}
+
 static uint8_t refusal_of(const run_table *table, uint64_t run_id) {
     if (run_keep_find(table, run_id) != NULL) return RUN_REFUSED_DUPLICATE;
-    if (run_keep_active(table) >= RUN_KEEP_ACTIVE_MAX) return RUN_REFUSED_AT_CAPACITY;
+    if (run_keep_is_helper(run_id)) return helper_refusal(table, run_id);
+    if (run_keep_active(table) - run_keep_helpers(table) >= RUN_KEEP_ACTIVE_MAX) return RUN_REFUSED_AT_CAPACITY;
     return 0;
 }
 
