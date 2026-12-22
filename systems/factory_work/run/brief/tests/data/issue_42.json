@@ -1,0 +1,18 @@
+{
+  "body": "Save is grey on the dark theme.  \r\n\r\nUse the accent colour.\n\n## Done when\n\n- [ ] Save uses the accent colour.\n- [ ] The gate passes.\n",
+  "labels": [
+    {
+      "color": "d73a4a",
+      "description": "Something is not working",
+      "id": "LA_kwDOexample01",
+      "name": "bug"
+    },
+    {
+      "color": "a2eeef",
+      "description": "",
+      "id": "LA_kwDOexample02",
+      "name": "ui"
+    }
+  ],
+  "title": "Save button colour"
+}

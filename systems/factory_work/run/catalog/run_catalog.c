@@ -1,6 +1,9 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 
 static const ev_field run_wanted_fields[] = {
@@ -70,6 +73,108 @@ const ev_entry run_container_stop_entry = {
     .fixed_bytes = sizeof(run_container_stop), .fields = run_container_stop_fields,
     .field_count = sizeof run_container_stop_fields / sizeof run_container_stop_fields[0]};
 
+static const ev_field run_output_wanted_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_output_wanted, run_id), .count = 1},
+    {.name = "first", .scalar = EV_U64, .offset = offsetof(run_output_wanted, first), .count = 1},
+    {.name = "count", .scalar = EV_U32, .offset = offsetof(run_output_wanted, count), .count = 1,
+     .bounded = true, .low = 1, .high = RUN_OUTPUT_LINES_MAX},
+    {.name = "stream", .scalar = EV_U8, .offset = offsetof(run_output_wanted, stream), .count = 1,
+     .bounded = true, .low = PROC_STREAM_STDOUT, .high = PROC_STREAM_STDERR},
+    {.name = "from_end", .scalar = EV_U8, .offset = offsetof(run_output_wanted, from_end), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_output_wanted, reserved), .count = 2},
+};
+
+static const ev_field run_output_window_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_output_window, run_id), .count = 1},
+    {.name = "first", .scalar = EV_U64, .offset = offsetof(run_output_window, first), .count = 1},
+    {.name = "total", .scalar = EV_U64, .offset = offsetof(run_output_window, total), .count = 1},
+    {.name = "kept_from", .scalar = EV_U64, .offset = offsetof(run_output_window, kept_from), .count = 1},
+    {.name = "count", .scalar = EV_U32, .offset = offsetof(run_output_window, count), .count = 1,
+     .bounded = true, .low = 0, .high = RUN_OUTPUT_LINES_MAX},
+    {.name = "text_bytes", .scalar = EV_U32, .role = EV_TAIL_PART, .offset = offsetof(run_output_window, text_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = RUN_OUTPUT_TEXT_MAX},
+    {.name = "stream", .scalar = EV_U8, .offset = offsetof(run_output_window, stream), .count = 1,
+     .bounded = true, .low = PROC_STREAM_STDOUT, .high = PROC_STREAM_STDERR},
+    {.name = "status", .scalar = EV_U8, .offset = offsetof(run_output_window, status), .count = 1,
+     .bounded = true, .low = RUN_OUTPUT_WHOLE, .high = RUN_OUTPUT_MISSING},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_output_window, reserved), .count = 6},
+};
+
+static const ev_field run_output_indexed_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_output_indexed, run_id), .count = 1},
+    {.name = "index", .scalar = EV_U32, .offset = offsetof(run_output_indexed, index), .count = 1},
+    {.name = "lines", .scalar = EV_U32, .offset = offsetof(run_output_indexed, lines), .count = 1},
+    {.name = "stream", .scalar = EV_U8, .offset = offsetof(run_output_indexed, stream), .count = 1,
+     .bounded = true, .low = PROC_STREAM_STDOUT, .high = PROC_STREAM_STDERR},
+    {.name = "open", .scalar = EV_U8, .offset = offsetof(run_output_indexed, open), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "missing", .scalar = EV_U8, .offset = offsetof(run_output_indexed, missing), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_output_indexed, reserved), .count = 5},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(run_output_indexed, hash), .count = RUN_OUTPUT_HASH_BYTES},
+};
+
+static const ev_field run_output_dropped_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_output_dropped, run_id), .count = 1},
+    {.name = "lines", .scalar = EV_U64, .offset = offsetof(run_output_dropped, lines), .count = 1},
+    {.name = "chunks", .scalar = EV_U32, .offset = offsetof(run_output_dropped, chunks), .count = 1},
+    {.name = "stream", .scalar = EV_U8, .offset = offsetof(run_output_dropped, stream), .count = 1,
+     .bounded = true, .low = 0, .high = PROC_STREAM_STDERR},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_output_dropped, reason), .count = 1,
+     .bounded = true, .low = RUN_OUTPUT_DROP_RUN, .high = RUN_OUTPUT_DROP_CHUNK},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_output_dropped, reserved), .count = 2},
+};
+
+static const ev_field run_output_read_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_output_read, run_id), .count = 1},
+    {.name = "first", .scalar = EV_U64, .offset = offsetof(run_output_read, first), .count = 1},
+    {.name = "count", .scalar = EV_U32, .offset = offsetof(run_output_read, count), .count = 1,
+     .bounded = true, .low = 1, .high = RUN_OUTPUT_LINES_MAX},
+    {.name = "stream", .scalar = EV_U8, .offset = offsetof(run_output_read, stream), .count = 1,
+     .bounded = true, .low = PROC_STREAM_STDOUT, .high = PROC_STREAM_STDERR},
+    {.name = "from_end", .scalar = EV_U8, .offset = offsetof(run_output_read, from_end), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_output_read, reserved), .count = 2},
+    {.name = "hashes", .scalar = EV_U8, .offset = offsetof(run_output_read, hashes), .count = RUN_OUTPUT_READ_HASH_BYTES},
+};
+
+const ev_entry run_output_wanted_entry = {
+    .name = "run.output.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_output_wanted),
+    .fields = run_output_wanted_fields, .field_count = sizeof run_output_wanted_fields / sizeof run_output_wanted_fields[0]};
+
+const ev_entry run_output_window_entry = {
+    .name = "run.output.window", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_output_window),
+    .fields = run_output_window_fields, .field_count = sizeof run_output_window_fields / sizeof run_output_window_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RUN_OUTPUT_TEXT_MAX};
+
+const ev_entry run_output_indexed_entry = {
+    .name = "run.output.indexed", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_output_indexed),
+    .fields = run_output_indexed_fields,
+    .field_count = sizeof run_output_indexed_fields / sizeof run_output_indexed_fields[0]};
+
+const ev_entry run_output_dropped_entry = {
+    .name = "run.output.dropped", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_output_dropped),
+    .fields = run_output_dropped_fields,
+    .field_count = sizeof run_output_dropped_fields / sizeof run_output_dropped_fields[0]};
+
+const ev_entry run_output_read_entry = {
+    .name = "run.output.read", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_output_read),
+    .fields = run_output_read_fields, .field_count = sizeof run_output_read_fields / sizeof run_output_read_fields[0]};
+
+static const ev_field run_screen_pressed_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(run_screen_pressed, conn), .count = 1},
+    {.name = "button", .scalar = EV_U8, .offset = offsetof(run_screen_pressed, button), .count = 1,
+     .bounded = true, .low = RUN_BUTTON_START, .high = RUN_BUTTON_STOP},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_screen_pressed, reserved),
+     .count = RUN_SCREEN_PRESSED_RESERVED},
+};
+
+const ev_entry run_screen_pressed_entry = {
+    .name = "run.screen.pressed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_screen_pressed),
+    .fields = run_screen_pressed_fields,
+    .field_count = sizeof run_screen_pressed_fields / sizeof run_screen_pressed_fields[0]};
+
 const ev_entry run_wanted_entry = {
     .name = "run.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_wanted),
     .fields = run_wanted_fields, .field_count = sizeof run_wanted_fields / sizeof run_wanted_fields[0],
@@ -100,11 +205,55 @@ static const ev_entry *const run_entries[] = {
     &clock_wake_entry,
     &run_container_wanted_entry,
     &run_container_stop_entry,
+    &run_output_wanted_entry,
+    &run_output_window_entry,
+    &run_output_indexed_entry,
+    &run_output_dropped_entry,
+    &run_output_read_entry,
+    &run_screen_pressed_entry,
+    &io_blob_stored_entry,
+    &run_clone_wanted_entry,
+    &run_clone_based_entry,
+    &run_clone_sized_entry,
+    &run_clone_failed_entry,
+    &run_agent_read_entry,
+    &run_agent_step_entry,
+    &run_agent_tool_entry,
+    &run_agent_usage_entry,
+    &run_agent_ended_entry,
+    &run_brief_wanted_entry,
+    &run_brief_based_entry,
+    &run_brief_compose_entry,
+    &run_brief_ready_entry,
+    &run_brief_failed_entry,
+    &io_blob_part_entry,
+    &io_blob_close_entry,
+    &run_asked_entry,
+    &run_answered_entry,
+    &run_patch_ready_entry,
+    &run_patch_failed_entry,
+    &run_publish_wanted_entry,
+    &run_published_entry,
+    &run_publish_failed_entry,
+    &run_pull_seen_entry,
+    &run_discard_wanted_entry,
+    &run_discarded_entry,
+    &run_issues_wanted_entry,
+    &run_issues_listed_entry,
+    &run_issues_failed_entry,
+    &call_asked_entry,
+    &call_reply_entry,
+    &declare_row_entry,
+    &run_patch_check_entry,
+    &run_publish_found_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {
     &proc_library,
     &clock_library,
+    &io_library,
+    &call_library,
+    &declare_library,
 };
 
 const ev_catalog factory_run_catalog = {

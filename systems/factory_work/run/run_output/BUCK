@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_output",
+    srcs = [
+        "src/run_output_count.c",
+        "src/run_output_fold.c",
+        "src/run_output_glue.c",
+        "src/run_output_read.c",
+        "src/run_output_text.c",
+    ],
+    headers = [
+        "run_output.h",
+        "src/run_output_internal.h",
+    ],
+    deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_output_text_test",
+    srcs = ["tests/run_output_text_test.c"],
+    deps = [":run_output"],
+)
+c_library(
+    name = "bench",
+    srcs = ["tests/output_bench.c"],
+    headers = ["tests/output_bench.h"],
+    exported_deps = [
+        ":run_output",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+)
+
+c_test(
+    name = "run_output_index_test",
+    srcs = ["tests/run_output_index_test.c"],
+    deps = [":bench"],
+)
+c_test(
+    name = "run_output_window_test",
+    srcs = ["tests/run_output_window_test.c"],
+    deps = [":bench"],
+)

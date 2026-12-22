@@ -191,10 +191,12 @@ static void t_changed_live_post_is_left_alone_and_counted(ctest_t *test) {
     memcpy(due.post_id, post_id, 16);
     due.revision = 1;
     due.channel = 1;
+    due.mode = 1;
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_DUE, &due, sizeof due, true), EVTEST_OK);
     memset(&live, 0, sizeof live);
     memcpy(live.pub_id, due.pub_id, 16);
     live.channel = 1;
+    live.actor = 1;
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_PUB_LIVE, &live, sizeof live, true), EVTEST_OK);
     CHECK_EQ_I64(test, drafting_bench_put_content(event.event_id, &content), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0);
@@ -210,10 +212,12 @@ static void seed_live_pub(const uint8_t post_id[16], uint8_t tag) {
     memcpy(due.post_id, post_id, 16);
     due.revision = 1;
     due.channel = 1;
+    due.mode = 1;
     drafting_bench_fold(EDITORIAL_PUB_DUE, &due, sizeof due, true);
     memset(&live, 0, sizeof live);
     memcpy(live.pub_id, due.pub_id, 16);
     live.channel = 1;
+    live.actor = 1;
     drafting_bench_fold(EDITORIAL_PUB_LIVE, &live, sizeof live, true);
 }
 

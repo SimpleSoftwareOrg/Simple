@@ -1,0 +1,4 @@
+# Agent rules
+
+- Use C17 and the gate's style.
+- Run .github/ci/gate_job.sh before you finish.

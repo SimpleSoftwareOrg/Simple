@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 enum {
-    CONTAINER_MOUNTS_MAX = 2,
+    CONTAINER_MOUNTS_MAX = 5,
     CONTAINER_WORDS_MAX = 5,
-    CONTAINER_PIECES_MAX = 17,
+    CONTAINER_PIECES_MAX = 27,
     CONTAINER_TEXT_BYTES = 4096,
     CONTAINER_PATH_MAX = 256,
     CONTAINER_WORD_MAX = 256,
@@ -18,7 +18,8 @@ enum {
     CONTAINER_DIGITS_MAX = 20,
     CONTAINER_MEMORY_MIN = 6291456,
     CONTAINER_CPU_MILLIS_MAX = 1024000,
-    CONTAINER_PIDS_MAX = 4194304
+    CONTAINER_PIDS_MAX = 4194304,
+    CONTAINER_PROBE_BYTES = CONTAINER_TEXT_BYTES + CONTAINER_PIECES_MAX * CONTAINER_DIGITS_MAX
 };
 
 typedef enum { CONTAINER_FIXED = 0, CONTAINER_RUN_ID, CONTAINER_VALUE } container_slot;
@@ -55,6 +56,7 @@ typedef struct container_list {
     size_t used;
     container_piece pieces[CONTAINER_PIECES_MAX];
     char text[CONTAINER_TEXT_BYTES];
+    char probe[CONTAINER_PROBE_BYTES];
 } container_list;
 
 typedef struct container_fill {

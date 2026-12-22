@@ -93,6 +93,12 @@ c_test(name = "hostsim_echo_test", srcs = ["tests/hostsim_echo_test.c"], deps = 
 
 c_test(name = "hostsim_backoff_test", srcs = ["tests/hostsim_backoff_test.c"], deps = _DEPS)
 
+c_test(
+    name = "hostsim_procs_test",
+    srcs = ["tests/hostsim_procs_test.c"],
+    deps = _DEPS + ["//lib/io/posix_proc:posix_proc", "//lib/sim/simproc:simproc"],
+)
+
 c_library(
     name = "hostsim_j1_kit",
     srcs = [

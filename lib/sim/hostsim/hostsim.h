@@ -88,6 +88,8 @@ typedef struct hostsim_config {
     void *serve_context;
     hostsim_place blobs;
     simfs_t *data_place;
+    void (*process_ended)(void *context);
+    void *process_context;
 } hostsim_config;
 
 typedef struct hostsim_answer {

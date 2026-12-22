@@ -4,9 +4,12 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/root/factory_root.h"
+#include "apps/factory/root/factory_stream.h"
+#include "apps/factory/root/tests/procs_twin.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/hostsim/hostsim_unix.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
 static const char STATUS_1[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
@@ -36,17 +39,24 @@ static const char LIST_6[] = "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"conten
                              "\\u000atask 3: issue 281: Third task\"}],\"isError\":false}}";
 
 static hostsim sim_host;
+static hostsim_unix twin;
+static simproc procs_world;
 
 static bool start_serving(void) {
     hostsim_config given = {.root = &factory_root_config};
-    return hostsim_init(&sim_host, &given) && hostsim_serve_keys(&sim_host) == 1 &&
-           hostsim_start(&sim_host) == HOSTSIM_RUNNING && hostsim_settle(&sim_host) == HOSTSIM_RUNNING;
+    if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
+    hostsim_unix_init_clock(&twin, &sim_host.clock);
+    factory_stream_use(hostsim_unix_table(), &twin);
+    if (!procs_twin_use(&procs_world, &sim_host.clock)) return false;
+    return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING &&
+           hostsim_settle(&sim_host) == HOSTSIM_RUNNING;
 }
 
 static bool restart_serving(void) {
     evreplay_report report;
     memset(&report, 0, sizeof report);
     if (hostsim_stop(&sim_host) != ROOT_EXIT_OK || hostsim_replay(&sim_host, &report) != EVREPLAY_SAME) return false;
+    hostsim_unix_crash(&twin);
     return hostsim_start(&sim_host) == HOSTSIM_RUNNING && hostsim_settle(&sim_host) == HOSTSIM_RUNNING;
 }
 

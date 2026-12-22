@@ -1,0 +1,249 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/factory/container/container.h"
+#include "apps/factory/container/container_policy.h"
+
+enum { POLICY_SHORTEST_PATH = 2 };
+
+typedef struct policy_text {
+    const char *bytes;
+    size_t len;
+} policy_text;
+
+typedef struct policy_scan {
+    const char *bytes;
+    size_t len;
+    size_t offset;
+} policy_scan;
+
+typedef struct policy_seen {
+    uint8_t rules[CONTAINER_RULES];
+    uint8_t places[CONTAINER_PLACES];
+    uint64_t run_id;
+} policy_seen;
+
+static const char guard_user[] = "--user=1000:1000";
+static const char guard_caps[] = "--cap-drop=ALL";
+static const char guard_privileges[] = "--security-opt=no-new-privileges";
+static const char guard_read_only[] = "--read-only";
+static const char guard_tmpfs[] = "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824";
+static const char guard_network[] = "--network=bridge";
+static const char guard_home[] = "--env=HOME=/tmp/home";
+static const char flag_volume[] = "--volume=";
+static const char word_run[] = "run";
+static const char mark_read_only[] = ":ro";
+static const char mark_digest[] = "@sha256:";
+static const char mark_socket[] = ".sock";
+static const char mark_dot[] = ".";
+static const char mark_dots[] = "..";
+
+const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_caps,  guard_privileges, guard_read_only,
+                                                        guard_tmpfs,     guard_network, guard_home};
+
+const container_rule container_rules[CONTAINER_RULES] = {
+    {"--rm", CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {"--init", CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_user, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_caps, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_privileges, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_read_only, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_tmpfs, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_network, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {guard_home, CONTAINER_EXACT, CONTAINER_REQUIRED},
+    {"--name=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {"--memory=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {"--cpus=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {"--pids-limit=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {"--env-file=", CONTAINER_PREFIX, CONTAINER_ALLOWED},
+    {flag_volume, CONTAINER_PREFIX, CONTAINER_ALLOWED},
+    {"--privileged", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--pid=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--network=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--net=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--device", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--cap-add", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--cap-drop=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--security-opt=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--mount", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--volumes-from", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--ipc=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--userns=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--uts=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--cgroupns=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--group-add", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--user=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--env=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--tmpfs=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--runtime=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"-v", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"-u", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"-e", CONTAINER_PREFIX, CONTAINER_NEVER},
+};
+
+const container_place container_places[CONTAINER_PLACES] = {
+    {"/work/repo", false, true},
+    {"/cache", false, true},
+    {"/work/repo/gate/toolchains/prefetched", true, false},
+    {"/run/factory/model.key", true, false},
+    {"/work/brief", true, true},
+};
+
+const char *const container_denied[CONTAINER_DENIED] = {"/home", "/root", "/run", "/var/run", "/var/lib/docker",
+                                                        "/var/lib/containerd", "/proc", "/sys", "/dev", "/etc", "/boot",
+                                                        "/usr"};
+
+static bool same(policy_text word, const char *text) {
+    return word.len == strlen(text) && memcmp(word.bytes, text, word.len) == 0;
+}
+
+static bool starts(policy_text word, const char *text) {
+    size_t len = strlen(text);
+    return word.len >= len && memcmp(word.bytes, text, len) == 0;
+}
+
+static bool ends(policy_text word, const char *text) {
+    size_t len = strlen(text);
+    return word.len >= len && memcmp(word.bytes + word.len - len, text, len) == 0;
+}
+
+static bool well_formed(const char *bytes, size_t len) {
+    if (bytes == NULL || len == 0u || bytes[0] == '\0' || bytes[len - 1u] != '\0') return false;
+    for (size_t index = 1; index < len; index++) {
+        if (bytes[index] == '\0' && bytes[index - 1u] == '\0') return false;
+    }
+    return true;
+}
+
+static bool next_word(policy_scan *scan, policy_text *word) {
+    if (scan->offset >= scan->len) return false;
+    word->bytes = scan->bytes + scan->offset;
+    word->len = strlen(word->bytes);
+    scan->offset += word->len + 1u;
+    return true;
+}
+
+static uint32_t rule_of(policy_text word) {
+    for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
+        const container_rule *rule = &container_rules[index];
+        bool hit = rule->match == CONTAINER_EXACT ? same(word, rule->text) : starts(word, rule->text);
+        if (hit) return index;
+    }
+    return CONTAINER_RULES;
+}
+
+static bool under(policy_text source, const char *root) {
+    size_t len = strlen(root);
+    return starts(source, root) && (source.len == len || source.bytes[len] == '/');
+}
+
+static bool segments_plain(policy_text source) {
+    size_t start = 1;
+    if (source.len < POLICY_SHORTEST_PATH || source.bytes[0] != '/') return false;
+    for (size_t index = 1; index <= source.len; index++) {
+        policy_text part;
+        if (index < source.len && source.bytes[index] != '/') continue;
+        part = (policy_text){source.bytes + start, index - start};
+        if (part.len == 0u || same(part, mark_dot) || same(part, mark_dots) || ends(part, mark_socket)) return false;
+        start = index + 1u;
+    }
+    return true;
+}
+
+static bool source_allowed(policy_text source) {
+    if (!segments_plain(source)) return false;
+    for (uint32_t index = 0; index < CONTAINER_DENIED; index++) {
+        if (under(source, container_denied[index])) return false;
+    }
+    return true;
+}
+
+static bool last_is_run(policy_text source, uint64_t run_id) {
+    char digits[CONTAINER_DIGITS_MAX];
+    size_t count = container_decimal(run_id, digits);
+    if (source.len <= count || source.bytes[source.len - count - 1u] != '/') return false;
+    return memcmp(source.bytes + source.len - count, digits, count) == 0;
+}
+
+static bool place_fits(policy_text rest, const container_place *place) {
+    size_t len = strlen(place->target);
+    size_t tail = place->read_only ? strlen(mark_read_only) : 0u;
+    if (rest.len != len + tail || memcmp(rest.bytes, place->target, len) != 0) return false;
+    return tail == 0u || memcmp(rest.bytes + len, mark_read_only, tail) == 0;
+}
+
+static uint32_t place_of(policy_text rest) {
+    for (uint32_t index = 0; index < CONTAINER_PLACES; index++) {
+        if (place_fits(rest, &container_places[index])) return index;
+    }
+    return CONTAINER_PLACES;
+}
+
+static container_verdict mount_of(policy_seen *seen, policy_text word) {
+    policy_text body = {word.bytes + strlen(flag_volume), word.len - strlen(flag_volume)};
+    const char *colon = memchr(body.bytes, ':', body.len);
+    size_t head = colon == NULL ? body.len : (size_t)(colon - body.bytes);
+    policy_text source = {body.bytes, head};
+    policy_text rest = {body.bytes + head, 0u};
+    uint32_t place;
+    if (colon == NULL) return CONTAINER_POLICY_MOUNT;
+    rest = (policy_text){colon + 1, body.len - head - 1u};
+    place = place_of(rest);
+    if (place == CONTAINER_PLACES) return CONTAINER_POLICY_MOUNT;
+    if (seen->places[place] > 0u) return CONTAINER_POLICY_TWICE;
+    if (!source_allowed(source)) return CONTAINER_POLICY_MOUNT;
+    if (container_places[place].per_run && !last_is_run(source, seen->run_id)) return CONTAINER_POLICY_MOUNT;
+    seen->places[place]++;
+    return CONTAINER_POLICY_OK;
+}
+
+static container_verdict option_of(policy_seen *seen, policy_text word) {
+    uint32_t rule = rule_of(word);
+    if (rule == CONTAINER_RULES) return CONTAINER_POLICY_UNKNOWN;
+    if (container_rules[rule].need == CONTAINER_NEVER) return CONTAINER_POLICY_FORBIDDEN;
+    if (container_rules[rule].text == flag_volume) return mount_of(seen, word);
+    if (seen->rules[rule] > 0u) return CONTAINER_POLICY_TWICE;
+    seen->rules[rule]++;
+    return CONTAINER_POLICY_OK;
+}
+
+static container_verdict options(policy_scan *scan, policy_seen *seen, policy_text *word) {
+    while (next_word(scan, word)) {
+        container_verdict verdict;
+        if (word->bytes[0] != '-') return CONTAINER_POLICY_OK;
+        verdict = option_of(seen, *word);
+        if (verdict != CONTAINER_POLICY_OK) return verdict;
+    }
+    return CONTAINER_POLICY_NO_IMAGE;
+}
+
+static bool image_word(policy_text word) {
+    size_t len = strlen(mark_digest);
+    for (size_t index = 1; index + len <= word.len; index++) {
+        if (memcmp(word.bytes + index, mark_digest, len) == 0) return true;
+    }
+    return false;
+}
+
+static container_verdict missing(const policy_seen *seen) {
+    for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
+        if (container_rules[index].need == CONTAINER_REQUIRED && seen->rules[index] == 0u) return CONTAINER_POLICY_MISSING;
+    }
+    return CONTAINER_POLICY_OK;
+}
+
+container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id) {
+    policy_scan scan = {bytes, len, 0u};
+    policy_seen seen = {.run_id = run_id};
+    policy_text word = {NULL, 0u};
+    container_verdict verdict;
+    if (!well_formed(bytes, len)) return CONTAINER_POLICY_MALFORMED;
+    if (!next_word(&scan, &word) || word.bytes[0] != '/') return CONTAINER_POLICY_NOT_RUN;
+    if (!next_word(&scan, &word) || !same(word, word_run)) return CONTAINER_POLICY_NOT_RUN;
+    verdict = options(&scan, &seen, &word);
+    if (verdict != CONTAINER_POLICY_OK) return verdict;
+    if (!image_word(word)) return CONTAINER_POLICY_NO_IMAGE;
+    return missing(&seen);
+}

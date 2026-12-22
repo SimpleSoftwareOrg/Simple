@@ -1,0 +1,36 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/screen/screen_run/src/screen_run_glue.h"
+
+static void screen_run_thunk_action(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ui_action event;
+    memcpy(&event, payload, sizeof event);
+    screen_run_on_action(view, head, &event, out);
+}
+
+static const ev_emit screen_run_action_emits[] = {
+    {.kind = RUN_SCREEN_PRESSED, .most = 1, .entry = &run_screen_pressed_entry},
+};
+
+static const ev_handler screen_run_handlers[] = {
+    {.kind = SCREEN_UI_ACTION, .least = sizeof(ui_action), .entry = &ui_action_entry, .handle = screen_run_thunk_action,
+     .emits = screen_run_action_emits, .emit_count = sizeof screen_run_action_emits / sizeof screen_run_action_emits[0]},
+};
+
+const ev_module screen_run_module = {
+    .name = "screen.run",
+    .handlers = screen_run_handlers,
+    .handler_count = sizeof screen_run_handlers / sizeof screen_run_handlers[0],
+    .scratch_bytes = sizeof(screen_run_scratch),
+};
+
+bool screen_run_emit_pressed(ev_out *out, const run_screen_pressed *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SCREEN_PRESSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

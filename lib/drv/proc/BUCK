@@ -1,0 +1,65 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "proc",
+    srcs = [
+        "src/procd_args.c",
+        "src/procd_emit.c",
+        "src/procd_init.c",
+        "src/procd_output.c",
+        "src/procd_rows.c",
+        "src/procd_sweep.c",
+        "src/procd_take.c",
+        "src/procd_turn.c",
+    ],
+    headers = [
+        "proc.h",
+        "src/procd_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+c_test(name = "procd_rows_test", srcs = ["tests/procd_rows_test.c"], deps = [":proc"])
+c_library(
+    name = "proc_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+        "tests/kit_lab.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":proc",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simproc:simproc",
+    ],
+)
+
+_DEPS = [
+    ":proc",
+    ":proc_kit",
+]
+c_test(name = "procd_run_test", srcs = ["tests/procd_run_test.c"], deps = _DEPS)
+c_test(name = "procd_refuse_test", srcs = ["tests/procd_refuse_test.c"], deps = _DEPS)
+c_test(name = "procd_again_test", srcs = ["tests/procd_again_test.c"], deps = _DEPS)
+c_test(name = "procd_output_test", srcs = ["tests/procd_output_test.c"], deps = _DEPS)
+c_test(name = "procd_store_crash_test", srcs = ["tests/procd_store_crash_test.c"], deps = _DEPS)
+c_test(name = "procd_tag_test", srcs = ["tests/procd_tag_test.c"], deps = _DEPS)
+c_test(name = "procd_sweep_test", srcs = ["tests/procd_sweep_test.c"], deps = _DEPS)
+c_test(name = "procd_restart_test", srcs = ["tests/procd_restart_test.c"], deps = _DEPS)

@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1,"sessionID":"ses_fixture","part":{"type":"step-start"}}
+{"type":"tool_use","timestamp":2,"sessionID":"ses_fixture","part":{"tool":"shell","state":{"status":"completed"}}}

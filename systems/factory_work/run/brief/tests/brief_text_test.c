@@ -1,0 +1,114 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/brief/brief.h"
+
+enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64 };
+
+static const char base[] = "0123456789abcdef0123456789abcdef01234567";
+static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
+static const char item_line[] = "- [ ] aaaaaaaaaa\n";
+static const char result_tail[] = "- open_questions: what you could not decide, or an empty list.\n";
+static brief_card card;
+static char text[BRIEF_TEXT_MAX];
+static char rules[LONG_RULES];
+
+static void card_of(const char *title, const char *labels, const char *body) {
+    memset(&card, 0, sizeof card);
+    card.title_len = strlen(title) & UINT32_MAX;
+    card.labels_len = strlen(labels) & UINT32_MAX;
+    card.body_len = strlen(body) & UINT32_MAX;
+    memcpy(card.title, title, card.title_len);
+    memcpy(card.labels, labels, card.labels_len);
+    memcpy(card.body, body, card.body_len);
+}
+
+static uint8_t render(size_t rules_len, size_t *len) {
+    brief_input input = {.card = &card, .rules = rules, .rules_len = rules_len, .base = base, .issue = 7u};
+    return brief_render(&input, text, sizeof text, len);
+}
+
+static bool holds(size_t len, const char *needle) {
+    size_t want = strlen(needle);
+    for (size_t start = 0; start + want <= len; start++) {
+        if (memcmp(text + start, needle, want) == 0) return true;
+    }
+    return false;
+}
+
+static void t_lines_are_trimmed_and_controls_blanked(ctest_t *test) {
+    size_t len = 0;
+    card_of("A\tB\001C  ", "", "Intro \x7f\n## Done when \n- [ ] One\n- [ ]   \n- [x] Two\n# Next\n- [ ] Three\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "# JUI issue #7: your task\n"));
+    CHECK(test, holds(len, "\n> Title: A\tB C\n> Labels: (none)\n>\n> Intro\n> ## Done when\n> - [ ] One\n> - [ ]\n"));
+    CHECK(test, holds(len, "holds:\n\n- [ ] One\n\n## The repository's rules\n\n"));
+    CHECK(test, holds(len, "> - [ ] Three\n"));
+    CHECK(test, !holds(len, "\n- [ ] Three\n"));
+}
+
+static void t_a_missing_list_is_no_done(ctest_t *test) {
+    size_t len = 0;
+    card_of("t", "", "No list here.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    card_of("t", "", "## Done when\n\nNothing yet.\n- [x] Done already.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    card_of("t", "", "### Done when\n- [ ] One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    card_of("t", "", "");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+}
+
+static void t_a_plain_done_line_starts_a_list(ctest_t *test) {
+    size_t len = 0;
+    card_of("t", "", "Why\n\nDone when: \n\n- First.\n- [ ] Second.\n- [x] Old.\n\n- Not an item.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "holds:\n\n- [ ] First.\n- [ ] Second.\n\n## The repository's rules"));
+    card_of("t", "", "## Done when\n\n- One.\n\n- Two.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "holds:\n\n- [ ] One.\n- [ ] Two.\n\n## The repository's rules"));
+    card_of("t", "", "Done when: it works.\n- One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+    card_of("t", "", "Done when:\n# Next\n- One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_NO_DONE);
+}
+
+static void t_long_lists_and_rules_are_refused(ctest_t *test) {
+    size_t len = 0;
+    card_of("t", "", "## Done when\n");
+    for (uint32_t index = 0; index < ITEMS; index++) {
+        memcpy(card.body + card.body_len, item_line, sizeof item_line - 1u);
+        card.body_len = (card.body_len + sizeof item_line - 1u) & UINT32_MAX;
+    }
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_BAD_ISSUE);
+    memset(rules, 'r', sizeof rules);
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK_EQ_U64(test, render(LONG_RULES, &len), BRIEF_BAD_RULES);
+    CHECK_EQ_U64(test, render(LONG_RULES - 1u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "rrrr\n\n## How to work\n"));
+}
+
+static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
+    size_t len = 0;
+    size_t tail = sizeof result_tail - 1u;
+    card_of("t", "", list_head);
+    memset(card.body + card.body_len, 'a', BIG_BODY - card.body_len);
+    card.body_len = BIG_BODY;
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, len <= BRIEF_TEXT_MAX);
+    CHECK(test, len > BRIEF_TEXT_MAX - SLACK);
+    CHECK(test, holds(len, "aaaa\n> [cut: "));
+    CHECK(test, holds(len, " more bytes of the issue text]\n\n## Done when\n"));
+    CHECK(test, holds(len, "holds:\n\n- [ ] One.\n\n## The repository's rules"));
+    CHECK(test, len >= tail && memcmp(text + len - tail, result_tail, tail) == 0);
+}
+
+CTEST_SUITE("brief_text",
+            {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
+            {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
+            {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
+            {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},
+            {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark})

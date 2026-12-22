@@ -5,8 +5,9 @@ c_library(
     srcs = [
         "src/container_build.c",
         "src/container_check.c",
+        "src/container_policy.c",
     ],
-    headers = ["container.h"],
+    headers = ["container.h", "container_policy.h"],
     deps = [],
     visibility = ["PUBLIC"],
 )
@@ -20,5 +21,17 @@ c_test(
 c_test(
     name = "container_build_test",
     srcs = ["tests/container_build_test.c"],
+    deps = [":container"],
+)
+
+c_test(
+    name = "container_policy_test",
+    srcs = ["tests/container_policy_test.c"],
+    deps = [":container"],
+)
+
+c_test(
+    name = "container_mounts_test",
+    srcs = ["tests/container_mounts_test.c"],
     deps = [":container"],
 )

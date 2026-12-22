@@ -87,6 +87,25 @@ Shared selector (`posting.content`):
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
 - State size: `drafting_state` is 1,849,512 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
+- A refused calendar record for an event not yet held leaves no event slot behind.
+- A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
 - `drafting_in_window` and `drafting_waiting_window` guard `start_utc - now_utc` against signed 64-bit overflow.
 - Borders check allows `systems/posting/editorial/drafting` to depend on `systems/posting/foreign` and
   `systems/venue/calendar/catalog` (catalogs only; never `systems/venue/shared/venue_calendar_content`).
+
+## Tests
+
+- `drafting_route_test`, `drafting_content_test`, `drafting_change_test`, `drafting_window_test` and
+  `drafting_stored_test` cover routing, text, change rules, windows and stored records.
+- `drafting_audit_stored_records_test` pins calendar core, name, slug and content refusals and limits.
+- `drafting_audit_stored_media_test` pins ticket and image refusals and limits.
+- `drafting_audit_stored_config_test` pins route, channel and planning-window refusals and capacities.
+- `drafting_audit_stored_posts_test` pins post draft and transition refusals, capacities and accepted edges.
+- `drafting_audit_stored_pubs_test` pins publication refusals, capacities and accepted edges.
+- `drafting_audit_stored_fold_test` pins unknown kind, wrong length, unknown id and null argument handling.
+- `drafting_audit_handlers_calendar_test` and `drafting_audit_handlers_config_test` pin handler refusals and silence.
+- `drafting_audit_change_test` and `drafting_audit_withdraw_test` pin change, removal, cancellation, hiding and
+  idempotent repeats with and without live publications and disabled channels.
+- `drafting_audit_caps_test` pins sizes, batch caps, window boundary and saturation.
+- `drafting_audit_selectors_test` pins selector arguments, null defaults, image selection and UTF-8 text cuts.
+- `drafting_fuzz` drives stored folds, handler steps and capacity sequences over all input shapes.

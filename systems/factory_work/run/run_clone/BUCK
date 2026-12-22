@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_clone",
+    srcs = [
+        "src/run_clone_fold.c",
+        "src/run_clone_glue.c",
+        "src/run_clone_on.c",
+        "src/run_clone_table.c",
+    ],
+    headers = [
+        "run_clone.h",
+        "src/run_clone_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    exported_deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/clone:clone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_clone_table_test",
+    srcs = ["tests/run_clone_table_test.c"],
+    deps = [":run_clone"],
+)
+c_library(
+    name = "bench",
+    srcs = ["tests/clone_bench.c"],
+    headers = ["tests/clone_bench.h"],
+    exported_deps = [
+        ":run_clone",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_container:run_container",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+)
+
+c_test(
+    name = "run_clone_test",
+    srcs = ["tests/run_clone_test.c"],
+    deps = [":bench"],
+)

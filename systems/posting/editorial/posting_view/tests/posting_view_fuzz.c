@@ -15,6 +15,14 @@ static void view_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
+static void view_fuzz_seed_text(uint32_t idx, const uint8_t *data, size_t size) {
+    posts_state *posts = posting_view_bench_posts();
+    for (uint32_t place = 0; place < EDITORIAL_TEXT_MAX; place++) {
+        uint8_t byte = data[place % size];
+        memcpy(&posts->texts[idx][place], &byte, 1u);
+    }
+}
+
 static void view_fuzz_seed_posts(const uint8_t *data, size_t size) {
     posts_state *posts = posting_view_bench_posts();
     uint32_t count = (uint32_t)(data[0] % 4u);
@@ -28,6 +36,7 @@ static void view_fuzz_seed_posts(const uint8_t *data, size_t size) {
         posts->entries[idx].text_bytes = (uint16_t)data[base + 2u] * 64u;
         posts->entries[idx].lang[0] = (char)data[base];
         posts->entries[idx].lang[1] = (char)data[base + 1u];
+        view_fuzz_seed_text(idx, data, size);
     }
 }
 
@@ -59,6 +68,7 @@ static void view_fuzz_build_answer(const uint8_t *data, uint32_t tail_len, edito
     ans->revision = data[38];
     ans->count = data[39];
     ans->tail_bytes = (uint16_t)tail_len;
+    if ((data[35] & 8u) != 0) posting_view_bench_id(ans->post_id, 0x10u, 1u);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

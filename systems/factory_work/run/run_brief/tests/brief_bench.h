@@ -1,0 +1,41 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_BRIEF_TESTS_BRIEF_BENCH_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_BRIEF_TESTS_BRIEF_BENCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_brief/run_brief.h"
+#include "systems/factory_work/run/run_clone/run_clone.h"
+#include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
+
+enum {
+    BRIEF_BENCH_BLOBS = 16,
+    BRIEF_BENCH_TASK = 3,
+    BRIEF_BENCH_WALL = 60000,
+    BRIEF_BENCH_ISSUE = 42,
+    BRIEF_BENCH_SYSTEM = 1,
+    BRIEF_BENCH_HASH_FILL = 0xab
+};
+
+bool brief_bench_open(void);
+evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue);
+evtest_rc brief_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
+evtest_rc brief_bench_end(uint16_t kind, uint64_t run_id);
+evtest_rc brief_bench_output(uint64_t run_id, const void *bytes, size_t len);
+evtest_rc brief_bench_stored(uint64_t run_id, uint8_t outcome, uint32_t bytes);
+evtest_rc brief_bench_restart(void);
+const run_brief_table *brief_bench_table(void);
+const run_brief_slot *brief_bench_slot(uint64_t run_id);
+uint32_t brief_bench_kinds(uint16_t kind);
+bool brief_bench_has(uint16_t kind, const void *payload, uint32_t len);
+bool brief_bench_wanted(const void *tail, uint32_t len, run_wanted *fixed);
+bool brief_bench_part(const void *text, uint32_t len);
+
+#endif

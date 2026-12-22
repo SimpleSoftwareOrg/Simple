@@ -69,6 +69,19 @@ typedef struct pproc_sys_t {
 
 extern const pproc_sys_t pproc_sys_libc;
 
+enum { PPROC_TAG_VALUE_MAX = 48 };
+
+typedef struct pproc_found_t {
+    int64_t group;
+    uint32_t value_len;
+    uint32_t reserved;
+    char value[PPROC_TAG_VALUE_MAX];
+} pproc_found_t;
+
+typedef int64_t (*pproc_scan_fn)(void *ctx, const char *tag, pproc_found_t *found, uint32_t capacity);
+
+int64_t pproc_scan_libc(void *ctx, const char *tag, pproc_found_t *found, uint32_t capacity);
+
 typedef enum {
     PPROC_OK = 0,
     PPROC_AGAIN,

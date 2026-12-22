@@ -1,0 +1,29 @@
+#ifndef APPS_FACTORY_ROOT_FACTORY_PROCS_H
+#define APPS_FACTORY_ROOT_FACTORY_PROCS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/ports/ports.h"
+#include "lib/drv/proc/proc.h"
+#include "lib/drv/rootserve/rootserve.h"
+
+enum {
+    FACTORY_PROCS_SLOT = 8,
+    FACTORY_KEY_BYTES = 16,
+    FACTORY_KEY_MODE = 0600
+};
+
+typedef struct factory_procs_ports {
+    const pproc_sys_t *sys;
+    void *sys_ctx;
+    pproc_scan_fn scan;
+    procd_dirs dirs;
+} factory_procs_ports;
+
+root_driver_spec factory_procs_row(void);
+void factory_procs_use(const factory_procs_ports *ports);
+bool factory_procs_key(char *key, ports_kfs_t data, ports_random_t source);
+
+#endif

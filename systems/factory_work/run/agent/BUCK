@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "agent",
+    srcs = [
+        "src/agent_error.c",
+        "src/agent_lex.c",
+        "src/agent_line.c",
+        "src/agent_number.c",
+        "src/agent_text.c",
+    ],
+    headers = [
+        "agent.h",
+        "src/agent_inner.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "agent_lex_test",
+    srcs = ["tests/agent_lex_test.c"],
+    deps = [":agent"],
+)
+
+c_test(
+    name = "agent_fields_test",
+    srcs = ["tests/agent_fields_test.c"],
+    deps = [":agent"],
+)
+
+c_fuzz(
+    name = "agent_scan_fuzz",
+    srcs = ["tests/agent_scan_fuzz.c"],
+    deps = [":agent"],
+)

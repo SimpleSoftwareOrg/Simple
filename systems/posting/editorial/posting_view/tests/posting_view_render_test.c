@@ -75,7 +75,8 @@ static void posting_view_ren_check_show_blob(ctest_t *test, const char *secret) 
     uint32_t blob_len = 0;
     uint8_t digest[32];
     char hex_digest[65];
-    CHECK(test, strstr(view_ren_bench.rendered, secret) == NULL);
+    const char *text_line = strstr(view_ren_bench.rendered, "\ntext:\n");
+    CHECK(test, text_line != NULL && strstr(view_ren_bench.rendered, secret) == text_line + 7);
     CHECK(test, posting_view_bench_blob(&view_ren_bench, &blob, &blob_len));
     CHECK_EQ_U64(test, blob_len, strlen(secret));
     CHECK(test, memcmp(blob, secret, blob_len) == 0);
@@ -84,7 +85,7 @@ static void posting_view_ren_check_show_blob(ctest_t *test, const char *secret) 
     CHECK(test, strstr(view_ren_bench.rendered, hex_digest) != NULL);
 }
 
-static void t_posting_view_show_uses_blob_not_inline_text(ctest_t *test) {
+static void t_posting_view_show_emits_blob_and_prints_text_last(ctest_t *test) {
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
                                       .action = 1, .outcome = 1, .has_blob = 1};
@@ -444,7 +445,7 @@ CTEST_SUITE("posting_view_render",
             {"waiting_order_and_actions", t_posting_view_waiting_order_and_actions},
             {"desk_refusal_period_and_waiting", t_posting_view_desk_refusal_period_and_waiting},
             {"waiting_switches_to_blob", t_posting_view_waiting_switches_to_blob},
-            {"show_uses_blob_not_inline_text", t_posting_view_show_uses_blob_not_inline_text},
+            {"show_emits_blob_and_prints_text_last", t_posting_view_show_emits_blob_and_prints_text_last},
             {"where_inline_and_blob", t_posting_view_where_inline_and_blob},
             {"period_inline_and_blob", t_posting_view_period_inline_and_blob},
             {"simple_refusal_and_broken", t_posting_view_simple_refusal_and_broken},
