@@ -21,19 +21,27 @@ static bool desk_scene_strict_question_only(const desk_scene *scene,
     return wait->question_code != WORK_QID_NO_BLOCKER;
 }
 
+static uint8_t desk_scene_choose_screen(const desk_scene *scene, const desk_app_verifier_wait *wait,
+                                        uint8_t screen) {
+    if (wait->step_index >= scene->step_count) return WORK_VERIFY_NO;
+    return screen == scene->step_screens[wait->step_index] ? WORK_VERIFY_YES : WORK_VERIFY_NO;
+}
+
+static uint8_t desk_scene_choose_blocker(uint8_t screen) {
+    return screen == DESK_SCENE_SCREEN_UNEXPECTED_POPUP ? WORK_VERIFY_NO : WORK_VERIFY_YES;
+}
+
 static uint8_t desk_scene_choose_step(const desk_scene *scene, const desk_app_verifier_wait *wait,
                                       uint8_t screen) {
+    if (wait->question_code == WORK_QID_LOCATE_CONTROL) return scene->locate_answer;
     if (desk_scene_strict_question_only(scene, wait)) return WORK_VERIFY_UNAVAILABLE;
     if (wait->question_code == WORK_QID_SESSION_ALIVE) {
         return screen == DESK_SCENE_SCREEN_SIGNED_IN_HOME ? WORK_VERIFY_YES : WORK_VERIFY_NO;
     }
     if (wait->question_code == WORK_QID_SCREEN_MATCHES || wait->question_code == WORK_QID_SUBMIT_READY) {
-        if (wait->step_index >= scene->step_count) return WORK_VERIFY_NO;
-        return screen == scene->step_screens[wait->step_index] ? WORK_VERIFY_YES : WORK_VERIFY_NO;
+        return desk_scene_choose_screen(scene, wait, screen);
     }
-    if (wait->question_code == WORK_QID_NO_BLOCKER) {
-        return screen == DESK_SCENE_SCREEN_UNEXPECTED_POPUP ? WORK_VERIFY_NO : WORK_VERIFY_YES;
-    }
+    if (wait->question_code == WORK_QID_NO_BLOCKER) return desk_scene_choose_blocker(screen);
     return WORK_VERIFY_NO;
 }
 
@@ -61,6 +69,51 @@ static void desk_scene_note_answer(desk_scene *scene, const desk_app_verifier_wa
     else if (wait->question_kind == WORK_QKIND_READBACK) scene->readback_answers++;
 }
 
+static void desk_scene_label_from_state(const verify_client_state *state, uint16_t step_index,
+                                        char *out_label) {
+    uint32_t count;
+    if (state == NULL || state->controls.valid == 0u) return;
+    count = state->controls.count;
+    if (count == 0u || count > WORK_CONTROL_CHECKS_MAX) return;
+    for (uint32_t index = 0u; index < count; index++) {
+        const work_control_check *record = &state->controls.records[index];
+        uint8_t label_len;
+        if (record->step_index != step_index) continue;
+        label_len = record->label_len;
+        if (label_len == 0u || label_len > WORK_CONTROL_LABEL_BYTES) return;
+        memcpy(out_label, record->label, label_len);
+        out_label[label_len] = '\0';
+        return;
+    }
+}
+
+static void desk_scene_copy_locate_label(const desk_scene *scene, uint16_t step_index,
+                                         char *out_label) {
+    uint32_t bytes = 0u;
+    uint16_t selector = evhost_selector(&scene->app.host, DESK_APP_SYSTEM, "work.verify_client");
+    const verify_client_state *state = desk_app_selector_state(&scene->app, selector, &bytes);
+    out_label[0] = '\0';
+    if (state == NULL || bytes != sizeof *state) return;
+    desk_scene_label_from_state(state, step_index, out_label);
+}
+
+static void desk_scene_note_locate_ask(desk_scene *scene, const desk_app_verifier_wait *wait) {
+    uint32_t slot = scene->locate_ask_count;
+    if (slot >= DESK_SCENE_LOCATE_ASK_MAX) return;
+    desk_scene_copy_locate_label(scene, wait->step_index, scene->locate_ask_labels[slot]);
+    scene->locate_ask_count++;
+}
+
+static void desk_scene_fill_locate_reply(desk_scene *scene, const desk_app_verifier_wait *wait,
+                                         uint8_t answer, work_verify_replied *reply) {
+    if (wait->question_code != WORK_QID_LOCATE_CONTROL) return;
+    if (answer == WORK_VERIFY_POINT) {
+        reply->point_x = scene->locate_point_x;
+        reply->point_y = scene->locate_point_y;
+    }
+    desk_scene_note_locate_ask(scene, wait);
+}
+
 static bool desk_scene_push_reply(desk_scene *scene, const desk_app_verifier_wait *wait, uint8_t answer) {
     work_verify_replied reply = {0};
     bool landmark = wait->run_id == WORK_LANDMARK_RUN_ID;
@@ -70,6 +123,7 @@ static bool desk_scene_push_reply(desk_scene *scene, const desk_app_verifier_wai
     reply.question_code = wait->question_code;
     reply.answer_code = answer;
     reply.question_kind = landmark ? WORK_QKIND_LANDMARK : wait->question_kind;
+    desk_scene_fill_locate_reply(scene, wait, answer, &reply);
     if (desk_app_push_input(&scene->app, WORK_VERIFY_REPLIED, &reply, sizeof reply) != DESK_APP_OK) {
         return false;
     }
@@ -193,14 +247,33 @@ static bool desk_scene_step_wait_current(const desk_scene *scene, const desk_app
     return run_current_phase(run) == WORK_PHASE_CHECK;
 }
 
+static bool desk_scene_locate_wait_current(const desk_scene *scene, const desk_app_verifier_wait *wait) {
+    uint32_t bytes = 0u;
+    const run_state *run = desk_scene_selector(scene, scene->app.sel_run, &bytes);
+    if (run == NULL || bytes != sizeof *run || !run_is_active(run)) return false;
+    if (run_current_step(run) != wait->step_index) return false;
+    return run_current_phase(run) == WORK_PHASE_LOCATE;
+}
+
+static bool desk_scene_locate_wait_ready(desk_scene *scene,
+                                         const desk_app_verifier_wait *wait) {
+    if (desk_scene_local_pending(scene)) return false;
+    if (!desk_scene_locate_wait_current(scene, wait)) return false;
+    return !desk_scene_locate_reply_seen(scene, wait->run_id, wait->step_index);
+}
+
+static bool desk_scene_wait_ready(desk_scene *scene, const desk_app_verifier_wait *wait) {
+    if (wait->question_kind != WORK_QKIND_STEP || wait->run_id == WORK_LANDMARK_RUN_ID) return true;
+    if (wait->question_code == WORK_QID_LOCATE_CONTROL) return desk_scene_locate_wait_ready(scene, wait);
+    if (desk_scene_local_pending(scene)) return false;
+    return desk_scene_step_wait_current(scene, wait);
+}
+
 static bool desk_scene_answer_verify_wait(desk_scene *scene) {
     desk_app_verifier_wait wait;
     uint8_t answer;
     if (!desk_app_pending_verify(&scene->app, &wait)) return true;
-    if (wait.question_kind == WORK_QKIND_STEP && wait.run_id != WORK_LANDMARK_RUN_ID) {
-        if (desk_scene_local_pending(scene)) return true;
-        if (!desk_scene_step_wait_current(scene, &wait)) return true;
-    }
+    if (!desk_scene_wait_ready(scene, &wait)) return true;
     answer = desk_scene_choose_answer(scene, &wait);
     if (wait.question_kind == WORK_QKIND_READBACK && answer == WORK_VERIFY_PRESENT &&
         !desk_scene_push_readback_address(scene, wait.run_id)) return false;

@@ -3,6 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/work/verify_client/verify_client.h"
 #include "tools/e2e/desk/desk_local_crop_title_focused.h"
+#include "tools/e2e/desk/desk_local_crop_title_input.h"
 #include "tools/e2e/desk/desk_local_frame_body_filled.h"
 #include "tools/e2e/desk/desk_local_frame_body_focused.h"
 #include "tools/e2e/desk/desk_local_frame_date_filled.h"
@@ -60,7 +61,11 @@ static desk_scene_local_frame desk_scene_local_frame_of(uint32_t screen_id) {
 }
 
 bool desk_scene_local_case(uint32_t case_id) {
-    return case_id >= DESK_SCENE_CASE_LOCAL_HASH_MATCH && case_id <= DESK_SCENE_CASE_LOCAL_CROP_MISSING;
+    return case_id >= DESK_SCENE_CASE_LOCAL_HASH_MATCH && case_id <= DESK_SCENE_CASE_LOCAL_CONTROL_MODEL_NO;
+}
+
+bool desk_scene_control_case(uint32_t case_id) {
+    return case_id >= DESK_SCENE_CASE_LOCAL_CONTROL_CROP_MATCH && case_id <= DESK_SCENE_CASE_LOCAL_CONTROL_MODEL_NO;
 }
 
 static desk_scene_local_frame desk_scene_title_focused_frame(uint32_t case_id) {
@@ -87,18 +92,24 @@ bool desk_scene_init_local_screens(desk_scene *scene, uint32_t case_id) {
     return true;
 }
 
-bool desk_scene_place_local_crop(desk_scene *scene, uint32_t case_id) {
+static bool desk_scene_place_crop_blob(desk_scene *scene, const void *bytes, size_t length) {
     uint8_t digest[WORK_HASH_BYTES];
     char name[65];
     ports_kfs_t files;
-    if (!desk_scene_local_case(case_id)) return true;
-    if (case_id == DESK_SCENE_CASE_LOCAL_CROP_MISSING) return true;
-    if (!sha256_of(desk_local_crop_title_focused, desk_local_crop_title_focused_len, digest)) return false;
+    if (!sha256_of(bytes, length, digest)) return false;
     desk_scene_hex_lower(digest, WORK_HASH_BYTES, name);
     name[64] = '\0';
     files = simfs_port(&scene->blob_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), desk_local_crop_title_focused,
-                              desk_local_crop_title_focused_len, 0600u) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, length, 0600u) == PORTS_KFS_OK;
+}
+
+bool desk_scene_place_local_crop(desk_scene *scene, uint32_t case_id) {
+    if (!desk_scene_local_case(case_id)) return true;
+    if (case_id == DESK_SCENE_CASE_LOCAL_CROP_MISSING) return true;
+    if (!desk_scene_place_crop_blob(scene, desk_local_crop_title_focused,
+                                    desk_local_crop_title_focused_len)) return false;
+    if (!desk_scene_control_case(case_id)) return true;
+    return desk_scene_place_crop_blob(scene, desk_local_crop_title_input, desk_local_crop_title_input_len);
 }
 
 bool desk_scene_run_refusal(desk_scene *scene, uint32_t seed) {

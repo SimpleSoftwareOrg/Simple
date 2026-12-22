@@ -14,15 +14,17 @@ clock and randomness. It never links `systems/posting`.
 | `src/scene_state.c` | scene reset, settings, files, app start and restart |
 | `src/scene_monitor.c` | scripted screens and QMP monitor answers |
 | `src/scene_verifier.c` | scripted verifier, landmark frame, preview and read-back answers |
-| `src/scene_local.c` | local-check fixture frames, crop blob, refusal run and framecheck outcome scan |
+| `src/scene_local.c` | local-check fixture frames, crop blobs, refusal run and framecheck outcome scan |
+| `src/scene_control.c` | stored move and locate-reply scans, scripted locate asks and labels |
 | `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
 | `src/scene_case.c` | console-then-landmark cases, console status and status text |
 | `kit/desk_scene_kit.h` | kit API: conversions, hashing, parsers and club reply helpers |
 | `kit/src/scene_club.c` | scripted club replies, request recording and report parsing |
 | `kit/src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
-| `tests/desk_e2e_test.c` | the thirteen named cases, club-form proof, determinism and pacing |
+| `tests/desk_e2e_test.c` | the existing thirteen named cases, club-form proof, determinism and pacing |
+| `tests/desk_control_e2e_test.c` | the four control lookup cases and their same-bytes tests |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
-| `fixtures/` | second playbook, its eleven 1280x800 PNG frames and one crop blob |
+| `fixtures/` | the second and control playbooks, eleven 1280x800 PNG frames and two crop blobs |
 
 The nested `kit/` package holds the stateless value, JSON, key-run and club reply helpers. It has its own
 BUCK, header, sources and README, so the size limit counts it apart from the scene package.
@@ -79,7 +81,10 @@ deskcrop --png tools/e2e/desk/fixtures/title_focused.png --rect 220,160,16,16 --
 | Fixture file | Size (bytes) |
 |---|---|
 | `desk_local_site.pb` | 2758 |
+| `desk_local_control_locate.pb` | 2832 |
+| `desk_local_control_none.pb` | 2822 |
 | `2d4013f3c9bee01cffa39cc29f5795634e9df9ecc1cb2fc1e04ffbb7b609bde7` | 768 |
+| `45151c46a91aa47a0f82a461521528ff0cd217df1306d31be44289182f685615` | 76800 |
 | `signed_in_home.png` | 4176 |
 | `title_focused.png` | 4176 |
 | `title_focused_near.png` | 4189 |
@@ -92,7 +97,22 @@ deskcrop --png tools/e2e/desk/fixtures/title_focused.png --rect 220,160,16,16 --
 | `preview_shown.png` | 4175 |
 | `post_published.png` | 4175 |
 
-The scene kit writes the crop blob into its blob directory at set-up unless the case skips it.
+`fixtures/desk_local_control_locate.pb` and `fixtures/desk_local_control_none.pb` are copies of the local site
+playbook with the `title_input` control given the same crop reference and fallback `locate_control` or `none`.
+Their SHA-256 digests are `dc07e076b3d9e4869f200931a11e41d03c2f2c2e391789165a8b910decb59a83` and
+`8ec720ed1e9ab46569acec993969ca2c90c4943275cdcc079390664b83d95950`. The new crop blob is 76800 bytes and was
+made from an existing frame with:
+
+```
+deskcrop --png tools/e2e/desk/fixtures/signed_in_home.png --rect 240,180,640,40 --control title_input --tol 5 --delta 5 --out tools/e2e/desk/fixtures
+```
+
+Its name is `45151c46a91aa47a0f82a461521528ff0cd217df1306d31be44289182f685615`. The match case keeps the normal
+`signed_in_home` step screen during locate and moves to the region centre `(560, 200)`. The miss cases use the
+existing `title_focused.png` frame during the locate phase so the `signed_in_home` crop misses; the scripted
+model answers point `(321, 456)` or `no`. Both control playbooks keep the old screen crop blob.
+
+The scene kit writes the crop blobs into its blob directory at set-up unless the case skips them.
 
 ## Scripted club forms
 
@@ -126,14 +146,19 @@ JSON-RPC envelope whose text content is:
 | `local_crop_pass` | near `title_focused` frame: hash outcome `2` then crop outcome `1`, no step question, report `live`, twelve outcomes in order |
 | `local_crop_model` | far `title_focused` frame: hash `2`, crop `2`, exactly one step question answered, report `live`, twelve outcomes in order |
 | `local_crop_missing` | crop blob absent: settings refused with `crop_blob_missing` and its hash in status, no claim, report or run, zero framecheck outcomes |
+| `local_control_crop_match` | control crop matches: move goes to `(560, 200)`, one stored point reply, no scripted locate question, report `live` |
+| `local_control_crop_miss_locate_point` | crop misses: one scripted locate question labelled `Title` answers `(321, 456)`, move goes there, report `live` |
+| `local_control_crop_miss_none` | crop misses, fallback `none`: stored no reply, run stops control missing, report reason `control`, status `control_missing` |
+| `local_control_model_no` | crop misses and the scripted model answers `no`: the same control-missing stop and report |
 
 ## Determinism and pacing
 
 For each of the nine original cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing
 of `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
 run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
-seed without changing the outcome. The `desk_e2e_local_same_bytes_each_case` test runs each of the four new cases twice with
-seed 42 and compares the same listing, which must contain `data/events.raw`.
+seed without changing the outcome. The two `desk_e2e_local_same_bytes_cases_*` tests run local cases 9 to 12 twice
+with seed 42 and compare the same listing. The two `desk_e2e_local_control_same_bytes_cases_*` tests do the same for
+control cases 13 to 16, which must contain `data/events.raw`.
 
 ## Limits
 
@@ -145,9 +170,9 @@ the local fixture uses the PNG frames above. Their SHA-256 hashes identify scree
 
 ## Proof
 
-`//tools/e2e/desk:desk_e2e_test` runs the seventeen tests (thirteen named cases, scripted club bytes, two same-bytes
-tests, second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
-helpers.
+`//tools/e2e/desk:desk_e2e_test` runs the existing twenty tests. `//tools/e2e/desk:desk_control_e2e_test` runs the
+four control lookup cases and its two same-bytes tests. `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run,
+JSON-string and renew-reply helpers.
 
 Wall time of `desk_e2e_test --seed 1` on the development machine for the original twelve tests, measured over
 three runs with the built binaries before the local-check cases were added:
