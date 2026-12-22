@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "container",
+    srcs = [
+        "src/container_build.c",
+        "src/container_check.c",
+    ],
+    headers = ["container.h"],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "container_check_test",
+    srcs = ["tests/container_check_test.c"],
+    deps = [":container"],
+)
+
+c_test(
+    name = "container_build_test",
+    srcs = ["tests/container_build_test.c"],
+    deps = [":container"],
+)
