@@ -45,6 +45,13 @@ bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str
     return add_chunk(found, at_ms, bytes);
 }
 
+bool hostsim_client_keys(hostsim *sim, uint32_t client) {
+    hostsim_client *found = client_at(sim, client);
+    if (found == NULL || found->accepted) return false;
+    found->calls_keys = true;
+    return true;
+}
+
 bool hostsim_client_end(hostsim *sim, uint32_t client, uint64_t at_ms) {
     hostsim_client *found = client_at(sim, client);
     if (found == NULL) return false;
