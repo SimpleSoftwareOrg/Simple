@@ -11,7 +11,7 @@ enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64 };
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
 static const char item_line[] = "- [ ] aaaaaaaaaa\n";
-static const char result_tail[] = "- open_questions: what you could not decide, or an empty list.\n";
+static const char result_tail[] = "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
 static brief_card card;
 static char text[BRIEF_TEXT_MAX];
 static char rules[LONG_RULES];
