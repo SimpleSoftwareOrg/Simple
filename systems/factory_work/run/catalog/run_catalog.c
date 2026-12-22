@@ -246,6 +246,7 @@ static const ev_entry *const run_entries[] = {
     &declare_row_entry,
     &run_patch_check_entry,
     &run_publish_found_entry,
+    &run_pull_merge_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

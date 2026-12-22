@@ -10,6 +10,14 @@ static const unsigned char pull_digit_nine = '9';
 static const unsigned char pull_space = ' ';
 static const unsigned char pull_newline = '\n';
 
+typedef struct pull_merge_word {
+    const char *text;
+    uint8_t merge;
+} pull_merge_word;
+
+static const pull_merge_word pull_merges[] = {
+    {" MERGEABLE", PULL_MERGE_CLEAR}, {" CONFLICTING", PULL_MERGE_CONFLICT}, {" UNKNOWN", PULL_MERGE_UNKNOWN}};
+
 static bool cleared(pull_state *into) {
     memset(into, 0, sizeof *into);
     return false;
@@ -57,8 +65,18 @@ static bool counts_at(const unsigned char *bytes, size_t len, size_t *cursor, pu
     if (!number_at(bytes, len, cursor, &into->passed)) return false;
     if (*cursor >= len || bytes[*cursor] != pull_space) return false;
     (*cursor)++;
-    if (!number_at(bytes, len, cursor, &into->pending)) return false;
-    return *cursor == len;
+    return number_at(bytes, len, cursor, &into->pending);
+}
+
+static bool merge_at(const unsigned char *bytes, size_t len, size_t cursor, uint8_t *into) {
+    size_t rest = len - cursor;
+    if (rest == 0u) return true;
+    for (size_t index = 0; index < sizeof pull_merges / sizeof pull_merges[0]; index++) {
+        if (rest != strlen(pull_merges[index].text) || memcmp(bytes + cursor, pull_merges[index].text, rest) != 0) continue;
+        *into = pull_merges[index].merge;
+        return true;
+    }
+    return false;
 }
 
 static bool parse_line(const unsigned char *bytes, size_t line_len, pull_state *into) {
@@ -66,6 +84,7 @@ static bool parse_line(const unsigned char *bytes, size_t line_len, pull_state *
     uint32_t used;
     if (!state_at(bytes, line_len, &cursor, &into->state)) return false;
     if (!counts_at(bytes, line_len, &cursor, into)) return false;
+    if (!merge_at(bytes, line_len, cursor, &into->merge)) return false;
     used = into->passed;
     used += into->pending;
     if (used > into->total) return false;
