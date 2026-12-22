@@ -101,4 +101,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_terms.c` — restricted-term matching and post text checks.
 - `src/rules_price.c` — currency price pattern detection.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
-  `rules_capacity_test.c`, `rules_week_test.c`, and `rules_fuzz.c`.
+  `rules_capacity_test.c`, `rules_week_test.c`, `rules_refusal_state_test.c`, `rules_refusal_term_test.c`,
+  `rules_refusal_fold_test.c`, `rules_refusal_fold_payload_test.c`, `rules_refusal_time_test.c`,
+  `rules_refusal_localtime_test.c`, `rules_refusal_query_test.c`, `rules_refusal_schedule_test.c`, and
+  `rules_fuzz.c`.
