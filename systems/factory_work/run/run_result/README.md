@@ -43,7 +43,8 @@ second time) may leave its container running, so it is removed by name before th
 by the row `docker-harvest-clear`, which names both `factory-harvest-<R>` and `factory-harvest-<R>-2`. It is the
 same removal as the agent's, with the same second try and the same wait for a place, but it never holds: the harvest
 container has no model key and no agent, and its `--rm` is usually taking it away already (which makes the removal end
-with 1), so when both tries fail the run is recorded as failed, as ended. A second harvest
+with 1), so when both tries fail the run is recorded as failed, as ended. The container that stays may still write
+into that run's clone and the cache, never into the stored patch. A second harvest
 open at a restart gets it from the start handler. A harvest lost to its own deadline sends nothing, as above.
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
