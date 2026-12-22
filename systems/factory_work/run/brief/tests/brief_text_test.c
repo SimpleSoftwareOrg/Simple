@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/brief/brief.h"
 
-enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64 };
+enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64, LARGE_ISSUE = 18000, ISSUE_LINE = 50 };
 
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
@@ -114,10 +114,49 @@ static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
     CHECK(test, len >= tail && memcmp(text + len - tail, result_tail, tail) == 0);
 }
 
+static void fill_body(size_t len) {
+    card_of("", "", list_head);
+    card.title_len = BRIEF_TITLE_MAX;
+    card.labels_len = BRIEF_LABELS_MAX;
+    memset(card.title, 't', sizeof card.title);
+    memset(card.labels, 'l', sizeof card.labels);
+    for (size_t spot = card.body_len; spot < len; spot++) card.body[spot] = spot % ISSUE_LINE == 0u ? '\n' : 'a';
+    card.body_len = len & UINT32_MAX;
+}
+
+static void t_a_large_issue_with_the_longest_rules_is_whole(ctest_t *test) {
+    size_t len = 0;
+    memset(rules, 'r', sizeof rules);
+    fill_body(LARGE_ISSUE);
+    CHECK_EQ_U64(test, render(LONG_RULES - 1u, &len), BRIEF_OK);
+    CHECK(test, !holds(len, "> [cut: "));
+    CHECK(test, holds(len, "- For each test you add: break the one line"));
+    CHECK(test, holds(len, "- A cause counts as found only when"));
+}
+
+static void t_one_byte_over_the_limit_is_cut(ctest_t *test) {
+    size_t len = 0;
+    size_t room;
+    fill_body(LARGE_ISSUE);
+    card.body[LARGE_ISSUE - 1] = 'a';
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    room = BRIEF_TEXT_MAX - len;
+    memset(card.body + LARGE_ISSUE, 'a', room + 1u);
+    card.body_len = (LARGE_ISSUE + room) & UINT32_MAX;
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK_EQ_U64(test, len, BRIEF_TEXT_MAX);
+    CHECK(test, !holds(len, "> [cut: "));
+    card.body_len++;
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, len <= BRIEF_TEXT_MAX && holds(len, "> [cut: "));
+}
+
 CTEST_SUITE("brief_text",
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
             {"hidden_characters_reach_no_brief", t_hidden_characters_reach_no_brief},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
             {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
             {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},
-            {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark})
+            {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark},
+            {"a_large_issue_with_the_longest_rules_is_whole", t_a_large_issue_with_the_longest_rules_is_whole},
+            {"one_byte_over_the_limit_is_cut", t_one_byte_over_the_limit_is_cut})
