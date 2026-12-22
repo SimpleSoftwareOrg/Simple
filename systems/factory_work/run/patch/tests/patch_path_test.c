@@ -25,6 +25,22 @@ static void t_denied_paths_and_allowed_paths(ctest_t *test) {
     CHECK(test, !patch_path_denied("", 0));
 }
 
+static void t_agent_files_are_denied_in_any_directory(ctest_t *test) {
+    static const char *const denied[] = {
+        "apps/.claude/settings.json", "apps/.agents/skills/a.md", "apps/.opencode/agent/a.md", ".agent/rules/a.md",
+        ".gemini/settings.json", ".cursor/rules/a.mdc", ".codex/config.toml", "CLAUDE.local.md", "docs/GEMINI.md",
+        "AGENTS.override.md", ".mcp.json", ".cursorrules"};
+    static const char *const allowed[] = {"docs/claude.txt", "apps/agents/a.c", "lib/cursor/cursor.c",
+                                          "apps/.github/a"};
+    for (size_t index = 0; index < sizeof denied / sizeof denied[0]; index++) {
+        CHECK(test, patch_path_ok(denied[index], strlen(denied[index])));
+        CHECK(test, patch_path_denied(denied[index], strlen(denied[index])));
+    }
+    for (size_t index = 0; index < sizeof allowed / sizeof allowed[0]; index++) {
+        CHECK(test, !patch_path_denied(allowed[index], strlen(allowed[index])));
+    }
+}
+
 static void t_odd_paths_are_rejected(ctest_t *test) {
     static const char *const bad[] = {"/a", "a//b", "a/../b", "./a", "a b", "\"a\303\""};
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
@@ -49,5 +65,6 @@ static void t_path_length_bounds_and_alphabet(ctest_t *test) {
 
 CTEST_SUITE("patch_path",
             {"denied_paths_and_allowed_paths", t_denied_paths_and_allowed_paths},
+            {"agent_files_are_denied_in_any_directory", t_agent_files_are_denied_in_any_directory},
             {"odd_paths_are_rejected", t_odd_paths_are_rejected},
             {"path_length_bounds_and_alphabet", t_path_length_bounds_and_alphabet})

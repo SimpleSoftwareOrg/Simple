@@ -5,6 +5,13 @@
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
+static const char *const any_words[] = {".git",    ".claude", ".agent", ".agents", ".opencode",
+                                        ".gemini", ".cursor", ".codex"};
+static const char *const first_words[] = {".github", "gate"};
+static const char *const last_words[] = {"agents.md", "agents.override.md", "claude.md",     "claude.local.md",
+                                         "gemini.md", ".cursorrules",       ".mcp.json",     "opencode.json",
+                                         "opencode.jsonc"};
+
 static bool path_alpha(unsigned char byte) {
     bool lower = byte >= 'a' && byte <= 'z';
     bool upper = byte >= 'A' && byte <= 'Z';
@@ -86,27 +93,25 @@ static bool segment_is(const unsigned char *text, size_t len, const char *word, 
     return true;
 }
 
-static bool first_denied(const unsigned char *text, size_t len) {
-    return segment_is(text, len, ".github", 7) || segment_is(text, len, ".claude", 7) ||
-           segment_is(text, len, ".agents", 7) || segment_is(text, len, ".opencode", 9) ||
-           segment_is(text, len, "gate", 4);
-}
-
-static bool last_denied(const unsigned char *text, size_t len) {
-    return segment_is(text, len, "agents.md", 9) || segment_is(text, len, "claude.md", 9) ||
-           segment_is(text, len, "opencode.json", 13) || segment_is(text, len, "opencode.jsonc", 14);
+static bool word_in(const unsigned char *text, size_t len, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (segment_is(text, len, words[index], strlen(words[index]))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static bool segment_denied(const unsigned char *text, size_t len, size_t start, size_t end) {
     const unsigned char *segment = text + start;
     size_t size = end - start;
-    if (segment_is(segment, size, ".git", 4)) {
+    if (word_in(segment, size, any_words, sizeof any_words / sizeof any_words[0])) {
         return true;
     }
-    if (start == 0 && first_denied(segment, size)) {
+    if (start == 0 && word_in(segment, size, first_words, sizeof first_words / sizeof first_words[0])) {
         return true;
     }
-    return end == len && last_denied(segment, size);
+    return end == len && word_in(segment, size, last_words, sizeof last_words / sizeof last_words[0]);
 }
 
 bool patch_path_denied_bytes(const unsigned char *path, size_t len) {

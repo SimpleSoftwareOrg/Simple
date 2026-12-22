@@ -54,8 +54,9 @@ count `+` and `-` body lines.
 
 `patch_path_ok` accepts 1 to 240 bytes over `A-Z`, `a-z`, `0-9`, `.`, `_`, `/`, `+`, `@`, `-`, with no
 leading `/` and no empty, `.` or `..` segment. `patch_path_denied` compares without regard to ASCII case:
-any segment `.git`; a first segment `.github`, `.claude`, `.agents`, `.opencode` or `gate`; the whole path
-`.gitmodules`; or a last segment `AGENTS.md`, `CLAUDE.md`, `opencode.json` or `opencode.jsonc`.
+any segment `.git`, `.claude`, `.agent`, `.agents`, `.opencode`, `.gemini`, `.cursor` or `.codex`; a first
+segment `.github` or `gate`; the whole path `.gitmodules`; or a last segment `AGENTS.md`, `AGENTS.override.md`,
+`CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`, `opencode.json` or `opencode.jsonc`.
 
 ## Rows
 
