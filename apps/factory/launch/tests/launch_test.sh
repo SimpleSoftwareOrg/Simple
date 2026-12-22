@@ -164,11 +164,20 @@ for bad_limit in 0 -5 abc; do
   check "bad fetch-timeout ($bad_limit) is refused" 2 "$bad"
 done
 
+printf '%s\n' 'not a program' > "$work/bin/plain_scan"
+sed "s|^FACTORY_SCAN_FILE=.*|FACTORY_SCAN_FILE=$work/bin/plain_scan|" "$work/settings" > "$work/settings.plain"
+bad=0
+timeout 5 "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings.plain" --no-window \
+  > "$work/bad" 2>&1 || bad=$?
+check "a scan program that cannot be run is refused" 2 "$bad"
+grep -q 'no factory-scan program at the FACTORY_SCAN_FILE path' "$work/bad" || fail "the refusal does not name the scan program"
+
 rm "$work/bin/factory-said"
 run
 ended
 check "a missing factory-said is refused" 2 "$code"
 grep -q 'no factory-said program beside' "$work/out" || fail "factory-said is not named"
+ln -s stand_in "$work/bin/factory-said"
 
 : > "$work/settings"
 rm -rf "$work/dir"
@@ -178,6 +187,15 @@ check "missing settings are refused" 2 "$code"
 for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
   grep -q "$name is missing" "$work/out" || fail "$name is not named"
 done
+mkdir "$work/no-timeout"
+ln -s /usr/bin/* "$work/no-timeout/"
+rm "$work/no-timeout/timeout"
+rm -rf "$work/dir"
+PATH="$work/bin:$work/no-timeout" "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" \
+  --no-window > "$work/out" 2>&1 || true
+grep -q 'timeout is not on PATH' "$work/out" || fail "a missing timeout is not named"
+echo "launch_test: a missing timeout is named ok"
+
 made() {
   git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "${@:2}"
 }

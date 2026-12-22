@@ -112,6 +112,29 @@ c_test(
 
 c_test(name = "evlink_history_test", srcs = ["tests/evlink_history_test.c"], deps = _TEST_DEPS)
 
+c_embed(
+    name = "shut_before_raw",
+    src = "tests/data/shut_before.raw",
+    symbol = "shut_before_raw",
+    max_bytes = 32768,
+)
+
+c_embed(
+    name = "history_before_raw",
+    src = "tests/data/history_before.raw",
+    symbol = "history_before_raw",
+    max_bytes = 32768,
+)
+
+c_test(
+    name = "evlink_gate_test",
+    srcs = ["tests/evlink_gate_test.c"],
+    deps = _TEST_DEPS + [
+        ":history_before_raw",
+        ":shut_before_raw",
+    ],
+)
+
 c_test(name = "evlink_crash_test", srcs = ["tests/evlink_crash_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evlink_open_fuzz", srcs = ["tests/evlink_open_fuzz.c"], deps = _TEST_DEPS)

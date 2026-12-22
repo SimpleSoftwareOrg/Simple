@@ -8,8 +8,7 @@
 #include "systems/front/system/front_table.h"
 
 enum {
-    CLUB_SIX_SYSTEMS = 6, CLUB_SIX_ROUTES = CLUB_ROUTES - 31, CLUB_SIX_BINDINGS = CLUB_BINDINGS - 42,
-    CLUB_SIX_POSTING_ACTIONS = 40
+    CLUB_SIX_SYSTEMS = 6, CLUB_SIX_ROUTES = CLUB_ROUTES - 31, CLUB_SIX_BINDINGS = CLUB_BINDINGS - 42
 };
 
 typedef struct club_six {
@@ -26,6 +25,13 @@ typedef struct club_six {
 
 static club_six club_six_env;
 
+static uint16_t club_six_action_count(void) {
+    uint16_t count = FRONT_ACTIONS;
+    while (count > 0u && (strcmp(front_actions[count - 1u].family, "posting") == 0 ||
+                          strcmp(front_actions[count - 1u].family, "inbox") == 0)) count--;
+    return count;
+}
+
 static void club_six_make_front(club_six *six) {
     six->front = front_system;
     memcpy(six->parts, front_system.subsystems, sizeof six->parts);
@@ -38,7 +44,7 @@ static void club_six_make_front(club_six *six) {
     six->instances[1].bind_count = 9u;
     memcpy(&six->declared, six->instances[5].initial, sizeof six->declared);
     six->declared.table.family_count = FRONT_FAMILIES - 2u;
-    six->declared.table.action_count = FRONT_ACTIONS - CLUB_SIX_POSTING_ACTIONS - 25u;
+    six->declared.table.action_count = club_six_action_count();
     six->instances[5].initial = &six->declared;
     six->parts[0].instances = six->instances;
     six->front.subsystems = six->parts;

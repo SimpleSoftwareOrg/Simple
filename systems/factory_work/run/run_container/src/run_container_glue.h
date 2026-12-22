@@ -13,7 +13,6 @@
 
 void run_container_on_wanted(const ev_view *view, const ev_head *head, const run_container_wanted *event, ev_out *out);
 void run_container_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out);
-void run_container_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 const run_table *run_container_read_table(const ev_view *view);
 unsigned char *run_container_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);

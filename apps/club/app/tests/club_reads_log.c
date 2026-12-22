@@ -265,7 +265,7 @@ static bool keep_name(const log_step *step) {
 static bool made(const log_step *step) {
     core_str_t answer = club_reads_ask(step->person, step->family, step->arguments);
     bool refused = core_str_find(answer, core_str_from_cstr("\"isError\":true")) < answer.len;
-    if (answer.len == 0u || refused != step->refused) {
+    if (step->refused ? !refused : !club_sim_served(answer)) {
         (void)fprintf(stderr, "the log was not made: %s {%s}: ", step->family, step->arguments);
         (void)fwrite(answer.ptr, 1, answer.len, stderr);
         return false;

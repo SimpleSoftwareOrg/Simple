@@ -38,6 +38,8 @@ that a later chunk continues is shown up to the end of its first chunk only.
 `run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
+The components and their fixed properties are the table of `../run_parts`.
+
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
 no room: no card before the first run, no issue list while a run is going, no file list without files. The free height goes to the
@@ -73,6 +75,9 @@ publish sends, never of a work directory. Above the rows:
 - how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
   because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
+
+A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
+and the reason, and the facts no longer ask for all parts to be opened.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
 the page says "Part 1 of 3, 1 opened"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does

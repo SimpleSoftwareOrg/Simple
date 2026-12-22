@@ -195,12 +195,14 @@ bool posting_bench_restart(posting_bench *bench) {
     uint32_t offset = 0;
     uint64_t starts = 2u;
     rawfile_record rec;
+    ev_head head;
     ev_started started;
     evplan_clear_states(&bench->plan, 0);
     while (offset < bench->area.used) {
         if (!rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) return false;
         if (rec.head.kind == EV_KIND_STARTED) starts += 1u;
-        evstep_fold(&bench->plan, 0, &rec.head, rec.payload);
+        head = evstep_head_of(&rec);
+        evstep_fold(&bench->plan, 0, &head, rec.payload);
         offset += rec.size;
     }
     if (offset != bench->area.used) return false;

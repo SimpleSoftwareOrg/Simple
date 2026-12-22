@@ -432,6 +432,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
 #include "systems/front/system/front_actions_inbox.h"
     {.family = "posting", .name = "compose", .tool = "posting_compose",
      .summary = "Create a draft post from given text, tied to no calendar event; one key makes one post."},
+    {.family = "posting", .name = "keys", .tool = "posting_keys",
+     .summary = "Show which outside-service keys are set and the page to enter them; never write a key in the chat."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

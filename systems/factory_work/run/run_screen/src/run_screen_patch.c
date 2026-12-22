@@ -34,6 +34,10 @@ static bool is_same(const run_screen_patch *patch, const run_ledger_row *row) {
     return memcmp(patch->hash, row->patch, sizeof patch->hash) == 0;
 }
 
+static bool is_refused(const run_screen_patch *patch, const run_ledger_row *row) {
+    return !is_said(patch) && row != NULL && row->refused != 0u;
+}
+
 bool run_screen_patch_named(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     return patch != NULL && !is_said(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
@@ -41,7 +45,8 @@ bool run_screen_patch_named(const run_screen_sight *sight) {
 
 bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && (patch->marked > 0u || !is_whole(patch));
+    if (patch == NULL) return false;
+    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, run_ledger_find(sight->ledger, patch->run_id));
 }
 
 static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -87,15 +92,20 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
     say_size(into, patch, row);
     say_part(into, patch);
     if (!is_whole(patch)) return;
-    if (is_read(patch)) {
+    if (is_read(patch) || is_refused(patch, row)) {
         run_words_put(into, ".");
         return;
     }
     run_words_count(into, ", ", patch->read.parts, " opened. Publish needs all parts opened.");
 }
 
+static void say_refused(core_buf_t *into, const run_ledger_row *row) {
+    run_words_put(into, "Publish is off for good: ");
+    run_words_reason(into, RUN_STAGE_PUBLISH, row->refused);
+    run_words_put(into, ".");
+}
+
 static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
-    (void)row;
     if (is_said(patch)) {
         if (!is_whole(patch)) run_words_put(into, "The stored text cannot be read, so it is not shown.");
         else run_words_count(into, "Places that look like a key or a path of this machine: ", patch->marked,
@@ -106,6 +116,8 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
         run_words_put(into, "The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.");
         return;
     }
+    if (is_refused(patch, row)) say_refused(into, row);
+    if (is_refused(patch, row) && patch->marked > 0u) core_buf_put_char(into, ' ');
     if (patch->marked > 0u) run_tools_say_marked(into, patch->marked, patch->lines);
 }
 
@@ -124,7 +136,7 @@ static void put_name(json_writer_t *writer, const run_screen_sight *sight, const
     core_buf_truncate(words, 0);
     if (run_screen_patch_named(sight)) {
         run_words_put(words, "Pull request title: ");
-        run_tools_say_title(words, sight->issues, row->issue);
+        run_tools_say_title(words, sight->issues, row);
     }
     run_screen_put_member(writer, "name", core_buf_str(words));
 }

@@ -385,12 +385,14 @@ static void t_a_key_in_the_composed_texts_stops_the_publish(ctest_t *test) {
 static const char *patch_place(void) {
     static char place[WORD_BYTES * 2];
     static const char digits[] = "0123456789abcdef";
-    run_ledger_row row = newest_row();
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    const run_ledger_row *row = run_ledger_newest(book);
     core_buf_t text;
     (void)core_buf_init(&text, place, sizeof place);
     core_buf_put_str(&text, core_str_from_cstr("/srv/hostsim/blobs/"));
-    for (uint32_t index = 0; index < sizeof row.patch; index++) {
-        char pair[] = {digits[row.patch[index] >> 4u], digits[row.patch[index] & 15u], '\0'};
+    for (uint32_t index = 0; index < sizeof row->patch; index++) {
+        char pair[] = {digits[row->patch[index] >> 4u], digits[row->patch[index] & 15u], '\0'};
         core_buf_put_str(&text, core_str_from_cstr(pair));
     }
     return core_buf_cstr(&text);

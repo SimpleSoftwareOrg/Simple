@@ -12,10 +12,13 @@ enum {
     RUN_BRIEF_COMPOSE_BYTES = 120,
     RUN_BRIEF_READY_BYTES = 96,
     RUN_BRIEF_FAILED_BYTES = 24,
+    RUN_BRIEF_TITLED_BYTES = 16,
+    RUN_BRIEF_TITLE_KEPT = 200,
     RUN_BRIEF_HEX = 40,
     RUN_BRIEF_HASH_BYTES = 32,
     RUN_BRIEF_COMPOSE_RESERVED = 4,
     RUN_BRIEF_FAILED_RESERVED = 6,
+    RUN_BRIEF_TITLED_RESERVED = 6,
     RUN_BRIEF_LAST_STEP = 4,
     RUN_BRIEF_TEXT_MAX = 49152
 };
@@ -31,7 +34,8 @@ enum {
     RUN_BRIEF_WHY_ISSUE = 8,
     RUN_BRIEF_WHY_NO_DONE = 9,
     RUN_BRIEF_WHY_RULES = 10,
-    RUN_BRIEF_WHY_STORE = 11
+    RUN_BRIEF_WHY_STORE = 11,
+    RUN_BRIEF_WHY_STOPPED = 12
 };
 
 typedef struct run_brief_wanted {
@@ -72,6 +76,12 @@ typedef struct run_brief_failed {
     uint8_t reserved[RUN_BRIEF_FAILED_RESERVED];
 } run_brief_failed;
 
+typedef struct run_brief_titled {
+    uint64_t run_id;
+    uint16_t title_bytes;
+    uint8_t reserved[RUN_BRIEF_TITLED_RESERVED];
+} run_brief_titled;
+
 _Static_assert(sizeof(run_brief_wanted) == RUN_BRIEF_WANTED_BYTES, "run.brief.wanted is 24 bytes");
 _Static_assert(offsetof(run_brief_wanted, issue) == 20, "run.brief.wanted.issue at 20");
 _Static_assert(sizeof(run_brief_based) == RUN_BRIEF_BASED_BYTES, "run.brief.based is 48 bytes");
@@ -81,10 +91,13 @@ _Static_assert(sizeof(run_brief_ready) == RUN_BRIEF_READY_BYTES, "run.brief.read
 _Static_assert(offsetof(run_brief_ready, hash) == 24, "run.brief.ready.hash at 24");
 _Static_assert(sizeof(run_brief_failed) == RUN_BRIEF_FAILED_BYTES, "run.brief.failed is 24 bytes");
 
+_Static_assert(sizeof(run_brief_titled) == RUN_BRIEF_TITLED_BYTES, "run.brief.titled is 16 bytes");
+
 extern const ev_entry run_brief_wanted_entry;
 extern const ev_entry run_brief_based_entry;
 extern const ev_entry run_brief_compose_entry;
 extern const ev_entry run_brief_ready_entry;
 extern const ev_entry run_brief_failed_entry;
+extern const ev_entry run_brief_titled_entry;
 
 #endif

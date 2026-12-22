@@ -17,6 +17,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
 | `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`, `compose`) | works in tests | No `unschedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
+| Key list (`posting_keys`) | works in tests | Owners only; no driver pushes key changes or a page address yet, so every key reads `not set` |
 | API channel `telegram` (`service` 1) | works in tests with twins | Text or one photo; edit/delete; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
 | API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
@@ -120,6 +121,11 @@ Do steps 1 through 10 in order.
 
 8. **Place credentials in the host secrets store (`lib/drv/secrets`).**
    Never pass tokens or keys in any tool argument.
+   `posting_keys` (action `keys`, owners only, no arguments) lists each known key: test or live, its state, by which person and when, a
+   short fingerprint and whether a previous value is kept, then the address of the page to enter keys, or that there is none for now.
+   Open that address only. Never write a key in the chat: a key written in the chat must be replaced at the provider.
+   `missing on this server` means that the key was set before and was not there at the last start; the key store may have been lost.
+   `not set` can also mean that the key stands only in the server's credentials file.
    The codec READMEs do not list OAuth scope strings; each far-side credential must allow the endpoints its codec calls.
 
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |

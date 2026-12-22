@@ -5,7 +5,13 @@
 
 #include "systems/factory_work/run/brief/src/brief_text.h"
 
-enum { RENDER_LINE = 3, RENDER_UTF8_MASK = 0xC0, RENDER_UTF8_TAIL = 0x80 };
+enum {
+    RENDER_LINE = 3,
+    RENDER_UTF8_MASK = 0xC0,
+    RENDER_UTF8_TAIL = 0x80,
+    RENDER_MINUTE_MS = 60000,
+    RENDER_SHORT_MINUTES = 20
+};
 
 typedef struct render_plan {
     brief_done done;
@@ -41,16 +47,24 @@ static const char render_rest[] =
     "- A cause counts as found only when this file states or shows it, or a run in this container fails because of it. Otherwise change no code for it:\n"
     "  answer \"not met\" and say in open_questions what you would need to see.\n"
     "- If something in the task is unclear, make the smallest sound choice and say so in your result.\n"
+    "- Do not run stress or endurance runs; the factory's people run those.\n";
+static const char render_time_head[] = "- You have ";
+static const char render_minute[] = " minute";
+static const char render_plural[] = "s";
+static const char render_time_tail[] = " in all; the run is stopped when they are over.";
+static const char render_clock[] = " Run `date` first, and leave the last 10 minutes for the checks and the result.";
+static const char render_checks[] =
     "\n## Checks to run\n\n"
     "Run these from /work/repo, in this order:\n\n"
     "    .github/ci/gate_job.sh\n"
     "    .github/ci/build.sh linux buck-out/factory-build\n"
     "\n## Your result\n\n"
-    "When you finish, write /work/repo/.git/factory/result.json with this shape:\n\n"
+    "Write your result to /work/repo/.git/factory/result.json, with this shape:\n\n"
     "```json\n"
     "{\"files_changed\": [\"path\"], \"checks\": [{\"command\": \"...\", \"result\": \"passed\"}],\n"
     " \"done_when\": [{\"item\": \"...\", \"answer\": \"met\", \"note\": \"...\"}], \"open_questions\": []}\n"
     "```\n\n"
+    "- Write it first as soon as the first check has passed, and update it after each later step. List only checks that you ran.\n"
     "- files_changed: every file you changed, relative to /work/repo.\n"
     "- checks: first each check above, then each test that covers your change: the command you ran, with \"passed\" or \"failed\".\n"
     "- A check or test that you could not run does not go into checks. Name it in open_questions and say why.\n"
@@ -89,6 +103,18 @@ static void put_body(brief_writer *writer, const brief_card *card, const render_
     brief_put_text(writer, render_cut_tail);
 }
 
+static void put_time(brief_writer *writer, uint32_t wall_limit_ms) {
+    uint32_t minutes = wall_limit_ms / RENDER_MINUTE_MS;
+    if (minutes == 0u) return;
+    brief_put_text(writer, render_time_head);
+    brief_put_number(writer, minutes);
+    brief_put_text(writer, render_minute);
+    if (minutes > 1u) brief_put_text(writer, render_plural);
+    brief_put_text(writer, render_time_tail);
+    if (minutes > RENDER_SHORT_MINUTES) brief_put_text(writer, render_clock);
+    brief_put_text(writer, render_newline);
+}
+
 static void put_all(brief_writer *writer, const brief_input *input, const render_plan *plan) {
     put_head(writer, input);
     put_card(writer, input->card);
@@ -98,6 +124,8 @@ static void put_all(brief_writer *writer, const brief_input *input, const render
     brief_put_text(writer, render_rules);
     brief_quote(writer, input->rules, input->rules_len);
     brief_put_text(writer, render_rest);
+    put_time(writer, input->wall_limit_ms);
+    brief_put_text(writer, render_checks);
 }
 
 static size_t count_of(const brief_input *input, const render_plan *plan) {

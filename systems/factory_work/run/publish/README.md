@@ -9,6 +9,9 @@ outputs with it.
   reading direction (`json_utf8_hidden`) are left out, so that the first line of the commit closes, names and links
   nothing, switches no CI off and reads as it is. A blank
   title becomes `Work on issue <n>`.
+- `publish_unfinished(outcome, cause)`: the sentence for a run that did not end by itself (time limit, an order to stop,
+  a restart, a failure), or `NULL`. It comes from the ledger, never from the agent's words, and stands in the body
+  right before what the agent reports.
 - `publish_message`: the commit message. `publish_request(card, room)`: the JSON for GitHub in `room->text`; the body stands
   in `room->body`. A body always fits: the rows hold 8,192 bytes at most and the report 8 checks. Rows and checks that are
   not in the lists are counted as `(<k> more)`.

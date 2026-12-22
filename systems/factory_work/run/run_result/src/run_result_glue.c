@@ -5,6 +5,12 @@
 
 #include "systems/factory_work/run/run_result/src/run_result_glue.h"
 
+static void run_result_thunk_boot(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    run_result_on_boot(view, head, &event, out);
+}
+
 static void run_result_thunk_ended(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     run_agent_ended event;
     memcpy(&event, payload, sizeof event);
@@ -95,11 +101,82 @@ static void run_result_table_thunk_ready(void *state, const ev_head *head, const
     run_result_table_on_ready(state, head, &event);
 }
 
+static void run_result_table_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    run_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_refused(state, head, &event);
+}
+
 static void run_result_table_thunk_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_failed event;
     memcpy(&event, payload, sizeof event);
     run_result_table_on_failed(state, head, &event);
 }
+
+static void run_result_table_thunk_exited(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_exited event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_exited(state, head, &event);
+}
+
+static void run_result_table_thunk_killed(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_killed event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_killed(state, head, &event);
+}
+
+static void run_result_table_thunk_timed_out(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_timed_out event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_timed_out(state, head, &event);
+}
+
+static void run_result_table_thunk_unknown(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_unknown event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_unknown(state, head, &event);
+}
+
+static void run_result_table_thunk_start_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    proc_start_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_start_refused(state, head, &event);
+}
+
+static void run_result_table_thunk_lost(void *state, const ev_head *head, const unsigned char *payload) {
+    run_lost event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_lost(state, head, &event);
+}
+
+static void run_result_table_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_tick(state, head, &event);
+}
+
+static void run_result_table_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_wake(state, head, &event);
+}
+
+static void run_result_table_thunk_boot(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_boot(state, head, &event);
+}
+
+static void run_result_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    run_result_on_tick(view, head, &event, out);
+}
+
+static const ev_emit run_result_boot_emits[] = {
+    {.kind = RUN_WANTED, .most = RUN_RESULT_SLOTS, .entry = &run_wanted_entry},
+    {.kind = RUN_PATCH_FAILED, .most = RUN_RESULT_SLOTS, .entry = &run_patch_failed_entry},
+};
 
 static const ev_emit run_result_ended_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
@@ -111,6 +188,7 @@ static const ev_emit run_result_exited_emits[] = {
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_PATCH_READY, .most = 1, .entry = &run_patch_ready_entry},
     {.kind = RUN_PATCH_CHECK, .most = 1, .entry = &run_patch_check_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_check_emits[] = {
@@ -123,30 +201,50 @@ static const ev_emit run_result_ready_emits[] = {
 };
 
 static const ev_emit run_result_killed_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_timed_out_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_unknown_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_start_refused_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_refused_emits[] = {
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_lost_emits[] = {
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit run_result_tick_emits[] = {
+    {.kind = RUN_WANTED, .most = RUN_RESULT_SLOTS, .entry = &run_wanted_entry},
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler run_result_handlers[] = {
+    {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .handle = run_result_thunk_tick,
+     .emits = run_result_tick_emits, .emit_count = sizeof run_result_tick_emits / sizeof run_result_tick_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = run_result_thunk_boot, .emits = run_result_boot_emits,
+     .emit_count = sizeof run_result_boot_emits / sizeof run_result_boot_emits[0]},
     {.kind = RUN_AGENT_ENDED, .least = sizeof(run_agent_ended), .entry = &run_agent_ended_entry,
      .handle = run_result_thunk_ended, .emits = run_result_ended_emits,
      .emit_count = sizeof run_result_ended_emits / sizeof run_result_ended_emits[0]},
@@ -192,6 +290,26 @@ static const ev_fold run_result_table_folds[] = {
      .fold = run_result_table_thunk_ready},
     {.kind = RUN_PATCH_FAILED, .least = sizeof(run_patch_failed), .entry = &run_patch_failed_entry,
      .fold = run_result_table_thunk_failed},
+    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
+     .fold = run_result_table_thunk_refused},
+    {.kind = RUN_PROC_EXITED, .least = sizeof(proc_exited), .entry = &proc_exited_entry,
+     .fold = run_result_table_thunk_exited},
+    {.kind = RUN_PROC_KILLED, .least = sizeof(proc_killed), .entry = &proc_killed_entry,
+     .fold = run_result_table_thunk_killed},
+    {.kind = RUN_PROC_TIMED_OUT, .least = sizeof(proc_timed_out), .entry = &proc_timed_out_entry,
+     .fold = run_result_table_thunk_timed_out},
+    {.kind = RUN_PROC_UNKNOWN, .least = sizeof(proc_unknown), .entry = &proc_unknown_entry,
+     .fold = run_result_table_thunk_unknown},
+    {.kind = RUN_PROC_START_REFUSED, .least = sizeof(proc_start_refused), .entry = &proc_start_refused_entry,
+     .fold = run_result_table_thunk_start_refused},
+    {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry,
+     .fold = run_result_table_thunk_lost},
+    {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .fold = run_result_table_thunk_tick},
+    {.kind = RUN_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = run_result_table_thunk_wake},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .fold = run_result_table_thunk_boot},
 };
 
 static const ev_selector run_result_selectors[] = {

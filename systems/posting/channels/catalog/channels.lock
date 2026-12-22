@@ -178,4 +178,12 @@ range field plain_bytes_4 0 256
 32 channels.story_refused 5ecaaf24d860e39c9ed633f69d6db92bdfbf7fe0e4c5635a9cd0c337ffbe8cb0
 range field channel 1 16
 range field reason 1 2
-head 33 994f7496eacdf70328a4d9655b10ca1151937fc1a21829fe28e0cba2fd8c9911
+33 channels.key_changed 79bcef90ba7ef4a42ed873c11db2625c623c033b8f6668c04f5269e3d49f5b01
+range field at_utc 1 9223372036854775807
+range field key 1 32
+range field action 1 6
+range field is_set 0 1
+range field has_previous 0 1
+34 channels.key_page 0a1be922073b25dde997fe7d172c79d7a4ce5144357861600199f50fa8fd7d56
+range field address_bytes 0 256
+head 35 788c1634a019f207bd3568567216e78f44d45fe8c06cb014903667936f2b6719

@@ -18,6 +18,8 @@ enum { ARGV_MAX = 24, WAIT_ROUNDS = 80, WAIT_MS = 100, DRAIN_BYTES = 4096, PATH_
 static const char docker_path[] = "/usr/bin/docker";
 static char image_ref[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
 static char *inspect_words[] = {"docker", "image", "inspect", "--format", "x", image_ref, NULL};
+static char removal_name[64];
+static char *removal_words[] = {"docker", "rm", "-f", removal_name, NULL};
 static char *const environment[] = {"LANG=C", NULL};
 static const char *const true_word[] = {"true"};
 static const char *const check_words[] = {"sh", "/work/repo/check.sh"};
@@ -106,6 +108,13 @@ static size_t split(char *bytes, size_t len) {
     return count;
 }
 
+static void remove_run(uint64_t run_id, const pproc_exit_t *info) {
+    pproc_exit_t removed = {0};
+    if (info->status != 0 || info->signal_number != 0) return;
+    (void)snprintf(removal_name, sizeof removal_name, "factory-%llu", (unsigned long long)run_id);
+    (void)run_child(removal_words, &removed);
+}
+
 static void t_a_small_image_runs_by_digest_and_exits_zero(ctest_t *test) {
     container_spec spec = {.docker = docker_path, .prefix = "factory", .image = image_ref, .command = true_word,
                            .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000, .pids = 64};
@@ -122,6 +131,7 @@ static void t_a_small_image_runs_by_digest_and_exits_zero(ctest_t *test) {
     CHECK(test, run_child(child_words, &info));
     CHECK_EQ_I64(test, info.status, 0);
     CHECK_EQ_I64(test, info.signal_number, 0);
+    remove_run((uint64_t)getpid(), &info);
 }
 
 static bool write_file(const char *path, const char *bytes) {
@@ -180,6 +190,7 @@ static void t_inside_the_container_the_agent_is_not_root_and_has_no_socket(ctest
     CHECK(test, run_child(child_words, &info));
     CHECK_EQ_I64(test, info.status, 0);
     CHECK_EQ_I64(test, info.signal_number, 0);
+    remove_run(run_id, &info);
     remove_clone();
 }
 

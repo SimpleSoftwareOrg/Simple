@@ -38,7 +38,7 @@ static const char *const reason_words[] = {
 static const char *const brief_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "the issue cannot be used", "the issue has no Done-when list", "the rules cannot be read",
-    "the brief cannot be stored"};
+    "the brief cannot be stored", "stopped by order"};
 
 static const char *const clone_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
@@ -55,7 +55,8 @@ static const char *const publish_words[] = {
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "bad content", "lost from the store", "the patch or the report contains the model key",
-    "the check for the model key could not be done"};
+    "the check for the model key could not be done",
+    "the agent's container could not be removed"};
 
 static const char *word_of(word_list list, uint8_t which) {
     if (which >= list.count) return "unknown";

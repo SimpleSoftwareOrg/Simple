@@ -56,6 +56,7 @@ club needs the fixed 262,144 bytes and a file of at most 16,384 bytes (test `the
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
 | `secrets_keys_open(store, config, why)` | Opens the key book; call it after `secrets_load`, which closes it. See "The key book" |
 | `secrets_key_change(store, change, facts)` | Sets, brings back, removes or renews one key: on disk first, then in memory |
+| `secrets_key_change_if(store, change, gate, facts)` | The same, but `gate` sees the new facts before the file is written and can stop the change |
 | `secrets_key_facts(store, number, facts)` | What is known of a key, without its value |
 
 Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take`, `secrets_forget`,
@@ -135,8 +136,8 @@ the credentials file has the name. A name without a row is answered from the cre
 table is kept in the file and never given.
 
 **Changes.** `secrets_change`: kind (`SET`, `BACK`, `REMOVE`, `RENEW`), rule number, value (only for set and renew, from outside the
-store), person, UTC seconds. The order: check, change a second copy of the book, write it with one `replace` (mode 0600),
-exchange it in memory, forget every value taken from a host of the rule (it was fetched with the old key), wipe the copy.
+store), person, UTC seconds. The order: check, change a second copy of the book, ask the gate if there is one, write the copy with one
+`replace` (mode 0600), exchange it in memory, forget every value taken from a host of the rule (it was fetched with the old key), wipe the copy.
 A renewal is a set by the server (source 2). It is refused when the name answers no value now, so it cannot bring back a
 key that a person removed meanwhile.
 
@@ -148,15 +149,24 @@ key that a person removed meanwhile.
 | `SECRETS_KEY_E_SAME` | the value is already current, or the key is already removed |
 | `SECRETS_KEY_E_ABSENT` | nothing to bring back, to remove or to renew. A key that is only in the credentials file cannot be removed: set it first |
 | `SECRETS_KEY_E_FULL` | 32 other rows (rows of unknown names count), or the change counter is at its end |
-| `SECRETS_KEY_E_FILE` | the book cannot be used, or the write failed |
+| `SECRETS_KEY_E_FILE` | the book cannot be used, or the write failed and the file still holds the old book |
+| `SECRETS_KEY_E_GATE` | the gate stopped the change; nothing was written |
+| `SECRETS_KEY_E_UNSURE` | the write failed and it cannot be shown which book is on disk |
 | `SECRETS_KEY_E_ARG` | NULL, no open book, an unknown kind, a value with back or remove, a value inside the store |
 
-After any refusal every key is as before and `facts` is zero (`SECRETS_KEY_E_ARG` leaves it alone). One exception: a change that
+After any refusal but `SECRETS_KEY_E_UNSURE` every key is as before and `facts` is zero (`SECRETS_KEY_E_ARG` leaves it alone). One exception: a change that
 finds a repaired file reads it, also when the change itself is then refused.
 
-**Crashes.** The file is the old book or the new one, never a mix. One case differs from memory: when the write fails after the
-rename (the last fsync), the port reports a failure, the old key stays in use, and the file already holds the new book. The
-next successful change writes the book in memory over it; a restart before that uses the new one. A crash can also
+**Failed writes.** `replace` can fail after the new file is in place (the last fsync). So after any failure the file is read again:
+- It holds the book in memory (or there never was a file): `SECRETS_KEY_E_FILE`, the old key stays.
+- It holds exactly that book with this change: the change is done, `SECRETS_KEY_OK`. A removed key is out of use at once.
+- Anything else, or it cannot be read: `SECRETS_KEY_E_UNSURE`. The key answers nothing, not even from the credentials file, and its
+  values are wiped from memory. The other keys stay in use. Facts and changes are refused with `SECRETS_KEY_E_FILE` until the book is
+  opened again; the file is not read before that, so a foreign or empty book can never replace the one in memory.
+
+A power cut after a failed last fsync can still bring the old file back.
+
+**Crashes.** The file is the old book or the new one, never a mix. A crash can also
 leave the port's temporary file with the values beside the book, in the same private directory; the next change overwrites it.
 
 `secrets_key_facts` gives set or not, has previous, source, person, time, change number and fingerprint. `SECRETS_KEY_E_ABSENT`: no row;

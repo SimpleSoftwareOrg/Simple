@@ -106,7 +106,7 @@ range field bytes 1 49152
 range field issue 1 4294967295
 36 run.brief.failed 01cd611c446d1e588ae483b56b196fbaf19f47cae2c9aa6cba975d6976c85a96
 range field step 0 4
-range field reason 1 11
+range field reason 1 12
 37 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
 range field bytes 1 65480
 38 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
@@ -124,7 +124,7 @@ range field has_report 0 1
 range field rows_bytes 0 8192
 42 run.patch.failed 47cde65fc3b7a80cdb1a8c9b87dfe0623fe27f02985dc98cf18f4c6f76884736
 range field step 0 0
-range field reason 1 11
+range field reason 1 12
 43 run.publish.wanted ccb3d2544308d450c29ff8a347ab12ee9d6e37289ac1d3941b4a6cea76ac7f86
 range field issue 1 4294967295
 range field title_bytes 0 200
@@ -182,4 +182,6 @@ range field status 2 6
 range field source 1 2
 range field status 0 6
 range field claims 0 2
-head 64 77db882623ac62dd6b0e003825b105fec7f32db0d774330905287e0a88404e44
+64 run.brief.titled b2e72f1ac95d77fa3dde2cdc4570ca4a606f84b2f5cb87b5c6a40a40b06314de
+range field title_bytes 1 200
+head 65 e60a279366c3920d37ce4ad20bdd00f8695bb12038aa231e40a4e270119b9e3b

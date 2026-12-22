@@ -101,6 +101,7 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
                      evstep_result *result);
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result);
+ev_head evstep_head_of(const rawfile_record *record);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
 void evstep_fold_watched(const evplan *plan, evstep_near *near, const evstep_input *input);
 bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evplan *plan);

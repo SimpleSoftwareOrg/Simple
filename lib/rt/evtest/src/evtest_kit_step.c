@@ -5,6 +5,8 @@
 
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
+enum { SOURCE_NUMBER = 2 };
+
 static bool is_input(const evtest_kit *kit, uint16_t kind) {
     if (kit->extra.inputs == NULL) return false;
     for (uint16_t index = 0; index < kit->extra.input_count; index++) {
@@ -27,13 +29,15 @@ static evtest_rc step_checks(const evtest_kit *kit, const evtest_event *event) {
 }
 
 static evstep_rc run(const evtest_kit *kit, const evtest_event *event, evstep_result *result) {
+    rawfile_origin origin = {.system = SOURCE_NUMBER, .seq = evtest_source_of(&kit->bench, event->kind)};
     static const unsigned char none[EV_ALIGN] = {0};
     const evtest *bench = &kit->bench;
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench->config.scratch,
                             .scratch_bytes = bench->config.scratch_bytes, .check_states = true,
                             .blobs = kit->extra.blobs, .blob_context = kit->extra.blob_context};
-    evstep_input input = {.system = EVTEST_SYSTEM, .stored = event->stored, .origin = NULL,
-                          .head = evtest_head_of(event, bench->next_seq),
+    evstep_input input = {.system = EVTEST_SYSTEM, .stored = event->stored,
+                          .origin = origin.seq == 0 ? NULL : &origin,
+                          .head = evtest_head_of(bench, event, bench->next_seq),
                           .payload = event->payload == NULL ? none : event->payload};
     evstep_area area = {.bytes = bench->config.area, .used = 0, .cap = bench->config.area_bytes};
     memset(result, 0, sizeof *result);
@@ -52,8 +56,10 @@ static bool note_step(evtest_kit *kit, uint32_t bytes, bool stored) {
     while (offset < bytes) {
         bool input = offset == 0;
         evtest_journal_head entry;
+        ev_head head;
         if (!evtest_next_record(kit->bench.config.area, bytes, &offset, &record)) return false;
-        entry = evtest_record_entry(&record.head, input && stored);
+        head = evstep_head_of(&record);
+        entry = evtest_record_entry(&head, input && stored);
         if (!evtest_journal_add(kit, &entry, record.payload)) return false;
     }
     return true;
@@ -69,6 +75,11 @@ static void keep_outputs(evtest *bench, const evstep_result *result) {
     bench->output_bytes = result->bytes - input_bytes;
 }
 
+static bool take_record(evtest_kit *kit, const rawfile_record *record, bool stored) {
+    ev_head head = evstep_head_of(record);
+    return evtest_kit_take(kit, &head, record->payload, stored);
+}
+
 static bool recover_step(evtest_kit *kit, uint32_t bytes, bool stored) {
     rawfile_record input;
     rawfile_record refusal;
@@ -82,8 +93,8 @@ static bool recover_step(evtest_kit *kit, uint32_t bytes, bool stored) {
     kit->bench.refusal = kit->refusal.reason;
     evtest_kit_recover(kit);
     if (kit->spoiled) return true;
-    if (!evtest_kit_take(kit, &input.head, input.payload, stored)) return false;
-    return evtest_kit_take(kit, &refusal.head, refusal.payload, false);
+    if (!take_record(kit, &input, stored)) return false;
+    return take_record(kit, &refusal, false);
 }
 
 static evtest_rc finished(evtest_kit *kit, evstep_rc stepped, const evstep_result *result, bool stored) {

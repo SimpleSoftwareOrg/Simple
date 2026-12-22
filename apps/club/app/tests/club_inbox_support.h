@@ -36,8 +36,7 @@ enum {
     CLUB_INBOX_TEST_WAIT_MS = 5000,
     CLUB_INBOX_TEST_SETTLE_MS = 2000,
     CLUB_INBOX_TEST_SEVEN_ROUTES = CLUB_ROUTES - 12,
-    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 29,
-    CLUB_INBOX_TEST_INBOX_ACTIONS = 25
+    CLUB_INBOX_TEST_SEVEN_BINDINGS = CLUB_BINDINGS - 29
 };
 
 typedef struct club_inbox_test_seen {
@@ -83,6 +82,7 @@ typedef struct club_inbox_test_seven {
     ev_instance instances[FRONT_INSTANCES];
     ev_bind binds[10];
     declare_state declared;
+    declare_action actions[FRONT_ACTIONS];
     ev_system posting;
     ev_subsystem posting_parts[3];
     ev_instance posting_instances[16];

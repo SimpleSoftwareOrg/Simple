@@ -43,10 +43,10 @@ void run_tools_say_marked(core_buf_t *text, uint32_t marked, const uint32_t *lin
     if (marked > RUN_SHOW_LINES_MAX) run_tools_put(text, " and more");
 }
 
-void run_tools_say_title(core_buf_t *text, const run_issues_book *book, uint32_t issue) {
+void run_tools_say_title(core_buf_t *text, const run_issues_book *book, const run_ledger_row *row) {
     char title[PUBLISH_TITLE_MAX + 1];
-    core_str_t listed = listing_title(run_issues_text(book), issue);
-    publish_card card = {.issue = issue, .title = listed.ptr, .title_len = listed.len & UINT32_MAX};
+    core_str_t named = run_ledger_title(row, run_issues_text(book));
+    publish_card card = {.issue = row->issue, .title = named.ptr, .title_len = named.len & UINT32_MAX};
     core_buf_put(text, title, publish_title(&card, title, sizeof title));
 }
 

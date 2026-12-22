@@ -11,6 +11,7 @@
 
 enum { RUN = 1000 };
 
+static const char issue_title[] = "Save button colour";
 static const char base_line[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char issue_tail[] = "gh-issuegh42";
 static const char head_tail[] = "git-headmirror";
@@ -46,6 +47,26 @@ static bool finish_until(uint8_t last) {
         if (!finish_step(step)) return false;
     }
     return true;
+}
+
+static bool stopped_at(uint8_t step) {
+    run_brief_failed failed = {.run_id = RUN, .task_id = BRIEF_BENCH_TASK, .step = step, .reason = RUN_BRIEF_WHY_STOPPED};
+    if (!brief_bench_open() || brief_bench_want(RUN, BRIEF_BENCH_ISSUE) != EVTEST_OK || !finish_until(step)) return false;
+    if (brief_bench_stop(RUN) != EVTEST_OK || !brief_bench_has(RUN_BRIEF_FAILED, &failed, sizeof failed)) return false;
+    return brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->state != RUN_BRIEF_SLOT_WORKING;
+}
+
+static void t_a_stop_ends_the_brief_at_every_step(ctest_t *test) {
+    for (uint8_t step = BRIEF_STEP_ISSUE; step <= BRIEF_STEP_PUT; step++) {
+        CHECK(test, stopped_at(step));
+        if (step == BRIEF_STEP_STORE) {
+            CHECK_EQ_I64(test, brief_bench_stored(RUN, IO_STORED_OK, 1u), EVTEST_OK);
+        } else {
+            CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, step), 0, 1u), EVTEST_OK);
+        }
+        CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+        CHECK_EQ_U64(test, brief_bench_kinds(RUN_CLONE_WANTED), 0u);
+    }
 }
 
 static void t_a_want_asks_the_issue(ctest_t *test) {
@@ -102,6 +123,18 @@ static void t_the_rules_store_the_brief(ctest_t *test) {
     CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->step == BRIEF_STEP_STORE);
 }
 
+static void t_the_brief_names_the_issue_by_its_title(ctest_t *test) {
+    static unsigned char titled[RUN_BRIEF_TITLED_BYTES + sizeof issue_title - 1u];
+    run_brief_titled event = {.run_id = RUN, .title_bytes = sizeof issue_title - 1u};
+    memcpy(titled, &event, sizeof event);
+    memcpy(titled + sizeof event, issue_title, sizeof issue_title - 1u);
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, finish_until(BRIEF_STEP_STORE));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_BRIEF_TITLED), 1u);
+    CHECK(test, brief_bench_has(RUN_BRIEF_TITLED, titled, sizeof titled));
+}
+
 static void t_the_put_asks_the_clone(ctest_t *test) {
     run_brief_ready ready = {.run_id = RUN, .task_id = BRIEF_BENCH_TASK, .bytes = brief_golden_42_len & UINT32_MAX,
                              .issue = BRIEF_BENCH_ISSUE};
@@ -124,7 +157,9 @@ static void t_the_put_asks_the_clone(ctest_t *test) {
 }
 
 CTEST_SUITE("run_brief",
+            {"a_stop_ends_the_brief_at_every_step", t_a_stop_ends_the_brief_at_every_step},
             {"a_want_asks_the_issue", t_a_want_asks_the_issue},
             {"the_head_gives_the_base_for_the_rules", t_the_head_gives_the_base_for_the_rules},
             {"the_rules_store_the_brief", t_the_rules_store_the_brief},
+            {"the_brief_names_the_issue_by_its_title", t_the_brief_names_the_issue_by_its_title},
             {"the_put_asks_the_clone", t_the_put_asks_the_clone})

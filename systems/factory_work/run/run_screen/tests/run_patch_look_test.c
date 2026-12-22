@@ -111,6 +111,36 @@ static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
     CHECK(test, shows("\"name\":\"\"") && has("\"children\":[\"patch_title\",\"patch_facts\""));
 }
 
+static void titled(run_ledger_row *row, const char *title) {
+    row->title_bytes = strlen(title) & UINT16_MAX;
+    memcpy(row->title, title, row->title_bytes);
+}
+
+static void t_the_title_read_at_the_start_stays(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    look_kit_list("576\tRenamed since\n", 1);
+    titled(row, "At start");
+    CHECK(test, shows("\"name\":\"Pull request title: At start\""));
+    row->title_bytes = 0;
+    CHECK(test, shows("\"name\":\"Pull request title: Renamed since\""));
+}
+
+static void t_a_title_of_200_bytes_is_shown_whole(ctest_t *test) {
+    static char title[RUN_BRIEF_TITLE_KEPT + 1];
+    static char wanted[RUN_BRIEF_TITLE_KEPT + 64];
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    memset(title, 'w', RUN_BRIEF_TITLE_KEPT);
+    titled(row, title);
+    core_buf_t part;
+    (void)core_buf_init(&part, wanted, sizeof wanted);
+    core_buf_put_str(&part, core_str_from_cstr("\"name\":\"Pull request title: "));
+    core_buf_put_str(&part, core_str_from_cstr(title));
+    core_buf_put(&part, "\"", 1u);
+    CHECK(test, shows(core_buf_cstr(&part)));
+}
+
 static void t_every_other_publish_opens_the_page(ctest_t *test) {
     size_t presses = 0;
     (void)open_ready();
@@ -158,6 +188,21 @@ static void t_an_earlier_run_is_published_from_its_own_page(ctest_t *test) {
     CHECK(test, shows("\"patch\":{\"run\":\"990\",\"title\":\"Patch of run 990, issue #576: Ready\""));
     CHECK(test, has("\"publish\":true,\"earlier\":false") && has("\"run\":\"1000\""));
     CHECK(test, has("\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}"));
+}
+
+static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    run_screen_patch *patch = look_kit_patch(0, 2);
+    row->refused = RUN_WHY_SECRET;
+    CHECK(test, shows("Part 1 of 2.\"") && has("\"publish\":false,\"earlier\":false,\"later\":true"));
+    CHECK(test, !has("Publish needs all parts opened"));
+    CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains the model key.\""));
+    CHECK(test, has("[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    CHECK(test, shows("contains the model key. 1 place looks like a key or a path of this machine: line 12\""));
+    patch->what = RUN_SHOW_SAID;
+    CHECK(test, emits() && !has("Publish is off for good"));
 }
 
 static void t_the_ends_have_no_further_part(ctest_t *test) {
@@ -240,10 +285,13 @@ CTEST_SUITE("run_patch_look",
             {"the_places_to_look_at_are_named_above_the_part", t_the_places_to_look_at_are_named_above_the_part},
             {"publish_waits_for_the_last_part", t_publish_waits_for_the_last_part},
             {"the_title_is_the_one_a_publish_sends", t_the_title_is_the_one_a_publish_sends},
+            {"the_title_read_at_the_start_stays", t_the_title_read_at_the_start_stays},
+            {"a_title_of_200_bytes_is_shown_whole", t_a_title_of_200_bytes_is_shown_whole},
             {"every_other_publish_opens_the_page", t_every_other_publish_opens_the_page},
             {"a_lost_patch_shows_no_text_and_no_publish", t_a_lost_patch_shows_no_text_and_no_publish},
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
+            {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},

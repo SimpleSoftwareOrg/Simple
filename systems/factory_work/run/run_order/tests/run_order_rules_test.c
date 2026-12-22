@@ -85,9 +85,9 @@ static void t_a_press_must_name_its_run(ctest_t *test) {
     CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_TAKEN);
 }
 
-static void t_a_stop_waits_for_the_brief(ctest_t *test) {
+static void t_a_stop_is_taken_while_preparing(ctest_t *test) {
     one_row(RUN_PHASE_PREPARING, false);
-    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, ROW, 0), RUN_ANSWER_WRONG_STATE);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, ROW, 0), RUN_ANSWER_TAKEN);
     one_row(RUN_PHASE_READY, true);
     book.rows[0].verdict = RUN_PATCH_DENIED_PATH;
     CHECK_EQ_U64(test, answer_of(RUN_VERB_PUBLISH, ROW, 0), RUN_ANSWER_WRONG_STATE);
@@ -98,4 +98,4 @@ CTEST_SUITE("run_order_rules",
             {"a_start_checks_issue_wall_and_live_run", t_a_start_checks_issue_wall_and_live_run},
             {"the_newest_or_the_named_run_is_taken", t_the_newest_or_the_named_run_is_taken},
             {"a_press_must_name_its_run", t_a_press_must_name_its_run},
-            {"a_stop_waits_for_the_brief", t_a_stop_waits_for_the_brief})
+            {"a_stop_is_taken_while_preparing", t_a_stop_is_taken_while_preparing})

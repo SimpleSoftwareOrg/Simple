@@ -79,6 +79,18 @@ static void t_an_unlisted_issue_has_no_title(ctest_t *test) {
     CHECK_EQ_U64(test, len, RUN_PUBLISH_WANTED_BYTES);
 }
 
+static void t_the_title_at_start_wins_over_the_list(ctest_t *test) {
+    uint32_t len = 0;
+    const unsigned char *payload;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ready, 1u) && order_bench_listed("1\tRenamed since\n") && order_bench_titled("At start"));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_PUBLISH, ROW, 0), EVTEST_OK);
+    payload = order_bench_sent(RUN_PUBLISH_WANTED, &len);
+    CHECK(test, payload != NULL && len >= RUN_PUBLISH_WANTED_BYTES);
+    if (payload == NULL || len < RUN_PUBLISH_WANTED_BYTES) return;
+    CHECK_EQ_MEM(test, payload + RUN_PUBLISH_WANTED_BYTES, len - RUN_PUBLISH_WANTED_BYTES, "At start", 8u);
+}
+
 static void t_stop_discard_and_issues_send_one_event(ctest_t *test) {
     run_container_stop stop = {.run_id = 0};
     uint32_t len = 0;
@@ -131,5 +143,6 @@ CTEST_SUITE("run_order",
             {"the_second_start_is_busy", t_the_second_start_is_busy},
             {"a_publish_carries_the_row_and_the_title", t_a_publish_carries_the_row_and_the_title},
             {"an_unlisted_issue_has_no_title", t_an_unlisted_issue_has_no_title},
+            {"the_title_at_start_wins_over_the_list", t_the_title_at_start_wins_over_the_list},
             {"stop_discard_and_issues_send_one_event", t_stop_discard_and_issues_send_one_event},
             {"a_run_started_after_the_drawing_is_never_hit", t_a_run_started_after_the_drawing_is_never_hit})
