@@ -302,6 +302,19 @@ c_library(
     ],
 )
 
+c_library(
+    name = "six_kit",
+    srcs = ["tests/club_six.c"],
+    headers = ["tests/club_six.h"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+)
+
 c_test(
     name = "club_syncs_test",
     srcs = ["tests/club_syncs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
@@ -440,6 +453,7 @@ c_test(
     srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":sim_kit",
+        ":six_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -461,6 +475,25 @@ c_test(
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_posting_history_test",
+    srcs = ["tests/club_posting_history_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":six_kit",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
     ],
 )
 

@@ -24,8 +24,8 @@ static void t_limits_and_sizes_match_spec(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(posts_event_images, reserved), 26);
     CHECK_EQ_U64(test, offsetof(posts_event_images, event_end_s), 28);
     CHECK_EQ_U64(test, offsetof(posts_event_images, images), 32);
-    CHECK_EQ_U64(test, sizeof(posts_state), 18851856);
-    CHECK_EQ_U64(test, posts_module.state_bytes, 18851856);
+    CHECK_EQ_U64(test, sizeof(posts_state), 18921520);
+    CHECK_EQ_U64(test, posts_module.state_bytes, 18921520);
 }
 
 static void t_posts_full_refuses_next_with_no_partial_state(ctest_t *test) {

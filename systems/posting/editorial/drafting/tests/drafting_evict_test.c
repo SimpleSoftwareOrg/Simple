@@ -19,6 +19,7 @@ static uint32_t drafting_evict_held(uint32_t first, uint32_t last) {
 
 static bool drafting_evict_only_counted(void) {
     drafting_evict_before.unapplied += 1u;
+    drafting_evict_before.times = drafting_evict_state.times;
     return memcmp(&drafting_evict_before, &drafting_evict_state, sizeof drafting_evict_state) == 0;
 }
 
@@ -111,23 +112,28 @@ static void t_evict_event_ending_at_fold_time_stays(ctest_t *test) {
     CHECK(test, !drafting_evict_holds(&drafting_evict_state, 1));
 }
 
+static void drafting_evict_check_least_end(ctest_t *test) {
+    CHECK(test, drafting_evict_put_now(&drafting_evict_state, 66, INT64_MIN));
+    CHECK(test, !drafting_evict_holds(&drafting_evict_state, 66));
+    CHECK(test, drafting_evict_holds(&drafting_evict_state, 2));
+    CHECK(test, drafting_evict_holds(&drafting_evict_state, 1));
+    CHECK(test, drafting_evict_holds(&drafting_evict_state, 65));
+}
+
 static void t_evict_extreme_event_times(ctest_t *test) {
     CHECK(test, drafting_evict_fill(&drafting_evict_state, DRAFTING_EVICT_PAST_S));
     CHECK(test, drafting_evict_put_now(&drafting_evict_state, 40, INT64_MIN));
     CHECK(test, drafting_evict_put_now(&drafting_evict_state, 1, INT64_MAX));
     CHECK(test, drafting_evict_put_now(&drafting_evict_state, 65, INT64_MAX));
     CHECK(test, !drafting_evict_holds(&drafting_evict_state, 40));
-    CHECK(test, drafting_evict_put_now(&drafting_evict_state, 66, INT64_MIN));
-    CHECK(test, !drafting_evict_holds(&drafting_evict_state, 2));
-    CHECK(test, drafting_evict_holds(&drafting_evict_state, 1));
-    CHECK(test, drafting_evict_holds(&drafting_evict_state, 65));
+    drafting_evict_check_least_end(test);
 }
 
 static void t_evict_extreme_fold_times(ctest_t *test) {
     CHECK(test, drafting_evict_fill(&drafting_evict_state, DRAFTING_EVICT_PAST_S));
     CHECK(test, drafting_evict_put(&drafting_evict_state, 65, DRAFTING_EVICT_AHEAD_S, INT64_MIN));
-    CHECK(test, !drafting_evict_holds(&drafting_evict_state, 65));
-    CHECK_EQ_U64(test, drafting_evict_held(1, 64), 64);
+    CHECK(test, drafting_evict_holds(&drafting_evict_state, 65));
+    CHECK_EQ_U64(test, drafting_evict_held(2, 64), 63);
     CHECK(test, drafting_evict_put(&drafting_evict_state, 65, DRAFTING_EVICT_AHEAD_S, INT64_MAX));
     CHECK(test, drafting_evict_holds(&drafting_evict_state, 65));
     CHECK(test, !drafting_evict_holds(&drafting_evict_state, 1));

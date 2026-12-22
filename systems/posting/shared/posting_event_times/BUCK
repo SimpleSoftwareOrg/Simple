@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_event_times",
+    srcs = [
+        "src/posting_event_times.c",
+        "src/posting_event_times_claim.c",
+    ],
+    headers = [
+        "posting_event_times.h",
+        "src/posting_event_times_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/posting_event_times_kit.c"],
+    headers = ["tests/posting_event_times_kit.h"],
+    exported_deps = [":posting_event_times"],
+)
+
+c_library(
+    name = "history_kit",
+    srcs = ["tests/posting_history_kit.c"],
+    headers = ["tests/posting_history_kit.h"],
+    deps = ["//systems/posting/foreign:foreign"],
+    exported_deps = [
+        ":posting_event_times",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_event_times_test",
+    srcs = ["tests/posting_event_times_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "posting_event_times_full_test",
+    srcs = ["tests/posting_event_times_full_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "posting_event_times_fuzz",
+    srcs = ["tests/posting_event_times_fuzz.c"],
+    deps = [":kit"],
+)

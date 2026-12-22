@@ -20,12 +20,6 @@ typedef struct posts_slot {
     bool found;
 } posts_slot;
 
-typedef struct posts_row_wanted {
-    const uint8_t *event_id;
-    int64_t now_utc;
-    bool has_ended;
-} posts_row_wanted;
-
 typedef struct posts_cursor {
     int64_t created_us;
     uint64_t created_seq;
@@ -37,12 +31,15 @@ bool posts_cut_blocks_entry(const posts_entry *entry, const posts_cut_check *che
 bool posts_entry_hash_legacy(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]);
 void posts_resolve_image_urls(const posts_state *state, const posts_entry *entry,
                               core_str_t urls[EDITORIAL_IMAGES_MAX]);
-int64_t posts_fold_time_utc(const ev_head *head);
 size_t posts_find_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
-posts_event_images *posts_row_for_event(posts_state *state, const posts_row_wanted *wanted);
+posts_event_images *posts_row_for_event(posts_state *state, const posting_event_fact *fact);
+uint32_t posts_known_end(int64_t end_utc);
+void posts_clear_row(posts_state *state, posts_event_images *row);
+bool posts_is_old_news(const posts_state *state, const posting_event_fact *fact);
 bool posts_fold_calendar(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event);
+void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event);
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);

@@ -92,16 +92,22 @@ Each row holds one event: its images and `event_end_s`, the end of the event in 
 (earlier and later ends are kept as the nearest of these). The end comes only from `calendar.event_set`, which also claims
 a row for an event without images. 0 means the end is not known, so the event may still be upcoming.
 
-A full table makes room for an unknown event in this order. "Now" is the time of the record being folded, in whole seconds.
+A full table makes room for an unknown event in this order. "Now" is the newest record time seen, in whole
+seconds.
 1. The row with the earliest known end before now, ties by lowest event id. An event ending now has not ended. A post does
-   not hold the row of an ended event.
-2. Unless the arriving record is a `calendar.event_set` of an event that has ended: a row whose end is not known. First the
+   not hold the row of an ended event. An arriving ended event takes it only when it ends no earlier.
+2. Unless the arriving event has ended, or the record is late and its event is not known to be upcoming: a row whose end is
+   not known. First the
    oldest arrival with posts that are all `withdrawn`, `rejected`, or for an event that started before now, then the
    oldest arrival that no post refers to.
-3. Otherwise the arriving record is ignored. `unapplied` increments, except for a `calendar.event_set` of an ended event.
+3. Otherwise the arriving record is ignored. `unapplied` increments, except for a `calendar.event_set` of an ended event and
+   a late record of one. Images of an ended event take no row, not even a free one.
 
-A row whose known end is not past is never evicted, with or without a post. `calendar.event_removed` is not folded here: the
-row of a removed event stays until its end has passed.
+A row whose known end is not past is never evicted, with or without a post. `calendar.event_removed` clears
+the end and the images that are not newer than it, and frees the row when neither is left.
+
+The two facts and the removal may arrive in any order: `posting_event_times` keeps the newest time of each, and an older
+one changes nothing (`posts_history_test`).
 
 The content hashes of the evicted event's posts are computed again without image URLs. An approval that covered an
 image address then no longer matches, so that post cannot be scheduled again.
@@ -133,5 +139,5 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 - `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
 - `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 18,851,856 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
-  `count`, `unapplied`).
+- `posts_state`: 18,921,520 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+  `count`, `unapplied`, and `posting_event_times` of 69,664 B).

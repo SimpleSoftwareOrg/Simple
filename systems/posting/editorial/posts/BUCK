@@ -14,6 +14,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_checks:posts_checks",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -70,6 +71,13 @@ c_test(
     name = "posts_year_test",
     srcs = ["tests/posts_year_test.c"],
     deps = [":rows_kit"],
+)
+
+c_test(
+    name = "posts_history_test",
+    srcs = ["tests/posts_history_test.c"],
+    deps = [":rows_kit", "//systems/posting/foreign:foreign",
+            "//systems/posting/shared/posting_event_times:history_kit"],
 )
 
 c_test(
