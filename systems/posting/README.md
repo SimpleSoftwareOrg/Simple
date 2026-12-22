@@ -19,7 +19,7 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems and shared instances in `posting_system`:
 - shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
-- `editorial` (slot 1) — built: catalog (67 entries), 15 instances: `posts`, `publications`, `schedule`,
+- `editorial` (slot 1) — built: catalog (70 entries), 15 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
   `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
@@ -36,8 +36,8 @@ Subsystems and shared instances in `posting_system`:
 ## Built so far
 
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog, lock file, and tests.
-- `systems/posting/editorial/catalog` — 67-entry `posting.editorial` catalog (ends with
-  `editorial.route_story_set`), lock file, and tests.
+- `systems/posting/editorial/catalog` — 70-entry `posting.editorial` catalog (ends with
+  `editorial.post_images_set`), lock file, and tests.
 - `systems/posting/channels/catalog` — 33-entry `posting.channels` catalog (ends with `channels.story_refused`),
   lock file, and tests.
 - `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock

@@ -7,7 +7,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 67 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 70 entries; libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 33 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |

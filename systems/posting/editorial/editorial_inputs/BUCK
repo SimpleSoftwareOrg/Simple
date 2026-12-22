@@ -1,11 +1,26 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "editorial_inputs",
-    srcs = [],
-    headers = ["editorial_inputs.h"],
+    srcs = ["src/editorial_forms.c"],
+    headers = [
+        "editorial_forms.h",
+        "editorial_inputs.h",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "editorial_forms_check_test",
+    srcs = ["tests/editorial_forms_check_test.c"],
+    deps = [":editorial_inputs"],
+)
+
+c_fuzz(
+    name = "editorial_forms_check_fuzz",
+    srcs = ["tests/editorial_forms_check_fuzz.c"],
+    deps = [":editorial_inputs"],
 )
