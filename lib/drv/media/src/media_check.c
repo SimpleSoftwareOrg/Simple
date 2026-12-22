@@ -48,17 +48,16 @@ static bool asks_for(const media_check *check, media_route route) {
     return media_path_parse(check->fields.target.bytes, check->fields.target.len, &path) == route;
 }
 
-static bool same_origin(const media_check *check, bool reading) {
-    webhead_reading asked;
-    if (!reading) return webhead_writing_ok(&check->fields, check->site->origin);
-    asked = (webhead_reading){.page_itself = asks_for(check, MEDIA_ROUTE_PAGE), .site_optional = asks_for(check, MEDIA_ROUTE_ITEM)};
-    return webhead_reading_ok(&check->fields, check->site->origin, &asked);
-}
-
-static uint16_t token_status(media_check *check) {
-    webhead_signer signer = {.keys = check->head->keys, .config = &check->site->token, .now_utc = check->head->now_utc,
-                             .scratch = check->work->scratch, .scratch_cap = sizeof check->work->scratch, .result = &check->work->result};
-    return webhead_token_check(&signer, &check->fields, check->request->email, &check->request->email_len);
+static uint16_t person_status(media_check *check, bool reading) {
+    webhead_site site = {.origin = check->site->origin, .token = check->site->token};
+    webhead_signer signer = {.site = &site, .keys = check->head->keys, .now_utc = check->head->now_utc, .scratch = check->work->scratch,
+                             .scratch_cap = sizeof check->work->scratch, .result = &check->work->result};
+    webhead_asked asked = {.reading = reading, .page_itself = asks_for(check, MEDIA_ROUTE_PAGE),
+                           .site_optional = asks_for(check, MEDIA_ROUTE_ITEM)};
+    webhead_person person = {.email = check->request->email, .email_cap = sizeof check->request->email, .email_len = 0};
+    uint16_t status = webhead_person_check(&check->fields, &signer, &asked, &person);
+    check->request->email_len = person.email_len;
+    return status;
 }
 
 static uint16_t body_status(media_check *check, const media_rule *rule) {
@@ -68,7 +67,7 @@ static uint16_t body_status(media_check *check, const media_rule *rule) {
     if (rule->length_max == 0 && length->count != 0) return MEDIA_STATUS_BAD_REQUEST;
     if (rule->length_max == 0) return 0;
     if (length->count == 0) return MEDIA_STATUS_LENGTH_REQUIRED;
-    status = webhead_length(length->value, rule->length_max, &check->request->body_bytes);
+    status = webhead_length_check(&check->fields, rule->length_max, false, &check->request->body_bytes);
     if (status != 0) return status;
     if (rule->json && (type->count == 0 || !webhead_equal_folded(type->value, core_str_from_cstr(JSON_TYPE)))) {
         return MEDIA_STATUS_MEDIA_TYPE;
@@ -99,9 +98,9 @@ static uint16_t head_status(media_check *check) {
     bool reading;
     if (status != 0) return status;
     reading = method_of(check->fields.method) == MEDIA_METHOD_GET;
-    if (!webhead_fields_single(&check->fields, reading)) return MEDIA_STATUS_BAD_REQUEST;
-    if (!same_origin(check, reading)) return MEDIA_STATUS_FORBIDDEN;
-    status = token_status(check);
+    status = webhead_single_check(&check->fields, reading);
+    if (status != 0) return status;
+    status = person_status(check, reading);
     if (status != 0) return status;
     return route_status(check);
 }
