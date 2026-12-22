@@ -38,7 +38,7 @@ static void t_the_command_words_are_the_first_eight_arguments(ctest_t *test) {
     CHECK(test, template_is(&templates[3], "--repo", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[4], "SimpleSoftwareOrg/jui", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[5], "--json", PROCD_SLOT_NONE));
-    CHECK(test, template_is(&templates[6], "state,statusCheckRollup", PROCD_SLOT_NONE));
+    CHECK(test, template_is(&templates[6], "state,statusCheckRollup,mergeable", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[7], "--jq", PROCD_SLOT_NONE));
 }
 
@@ -65,8 +65,8 @@ static void t_the_expression_is_one_whole_string(ctest_t *test) {
     static const char expected[] =
         "[.state] + ([.statusCheckRollup[]? | if .status then (if .status == \"COMPLETED\" then .conclusion else "
         "\"PENDING\" end) else .state end] | [length, (map(select(. == \"SUCCESS\" or . == \"SKIPPED\" or "
-        ". == \"NEUTRAL\")) | length), (map(select(. == \"PENDING\" or . == \"EXPECTED\")) | length)]) | "
-        "map(tostring) | join(\" \")";
+        ". == \"NEUTRAL\")) | length), (map(select(. == \"PENDING\" or . == \"EXPECTED\")) | length)]) + "
+        "[.mergeable] | map(tostring) | join(\" \")";
     CHECK(test, strchr(expected, '\n') == NULL);
     CHECK_EQ_STR(test, pull_rows_expression, expected);
 }

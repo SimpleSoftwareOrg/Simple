@@ -50,7 +50,7 @@ static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char SIZE[] = "4096\t.\n";
 static const char NO_PULL[] = "0\n";
 static const char PULL[] = "812\n";
-static const char CHECKS[] = "OPEN 31 28 3\n";
+static const char CHECKS[] = "OPEN 31 28 3 CONFLICTING\n";
 static const char LINES[] = "working\n";
 static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
@@ -253,7 +253,8 @@ static void t_the_checks_of_the_pull_request_are_followed(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, newest_row().pull_state, RUN_PULL_OPEN);
     CHECK_EQ_U64(test, newest_row().passed, CHECKS_PASSED);
-    CHECK(test, says(ASK_RUNS, "#812 open 28/31", false));
+    CHECK_EQ_U64(test, newest_row().merge, RUN_MERGE_CONFLICT);
+    CHECK(test, says(ASK_RUNS, "#812 open, conflicts with main, 28/31", false));
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 

@@ -63,6 +63,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 54 | `declare.row` | 48 bytes | text: the declaration | `declare` | `call` |
 | 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | `run.result` |
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
+| 57 | `run.pull.merge` | 16 bytes | none | the pull watcher | `run.pull`, `run.ledger` |
 
 ### `run.wanted`
 

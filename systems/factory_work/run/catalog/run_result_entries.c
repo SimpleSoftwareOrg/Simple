@@ -82,6 +82,16 @@ static const ev_field run_pull_seen_fields[] = {
      .count = RUN_PULL_SEEN_RESERVED},
 };
 
+static const ev_field run_pull_merge_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_pull_merge, run_id), .count = 1},
+    {.name = "pull", .scalar = EV_U32, .offset = offsetof(run_pull_merge, pull), .count = 1, .bounded = true, .low = 1,
+     .high = UINT32_MAX},
+    {.name = "merge", .scalar = EV_U8, .offset = offsetof(run_pull_merge, merge), .count = 1, .bounded = true,
+     .low = RUN_MERGE_CLEAR, .high = RUN_MERGE_UNKNOWN},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_pull_merge, reserved),
+     .count = RUN_PULL_MERGE_RESERVED},
+};
+
 static const ev_field run_patch_check_fields[] = {
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_patch_check, run_id), .count = 1},
     {.name = "bytes", .scalar = EV_U32, .offset = offsetof(run_patch_check, bytes), .count = 1},
@@ -134,6 +144,11 @@ const ev_entry run_pull_seen_entry = {
     .name = "run.pull.seen", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_pull_seen),
     .fields = run_pull_seen_fields,
     .field_count = sizeof run_pull_seen_fields / sizeof run_pull_seen_fields[0]};
+
+const ev_entry run_pull_merge_entry = {
+    .name = "run.pull.merge", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_pull_merge),
+    .fields = run_pull_merge_fields,
+    .field_count = sizeof run_pull_merge_fields / sizeof run_pull_merge_fields[0]};
 
 const ev_entry run_patch_check_entry = {
     .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_check),

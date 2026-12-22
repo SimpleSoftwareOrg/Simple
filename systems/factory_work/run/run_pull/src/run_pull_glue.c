@@ -91,6 +91,12 @@ static void run_pull_table_thunk_seen(void *state, const ev_head *head, const un
     run_pull_table_on_seen(state, head, &event);
 }
 
+static void run_pull_table_thunk_merge(void *state, const ev_head *head, const unsigned char *payload) {
+    run_pull_merge event;
+    memcpy(&event, payload, sizeof event);
+    run_pull_table_on_merge(state, head, &event);
+}
+
 static void run_pull_table_thunk_exited(void *state, const ev_head *head, const unsigned char *payload) {
     proc_exited event;
     memcpy(&event, payload, sizeof event);
@@ -162,6 +168,7 @@ static const ev_emit run_pull_tick_emits[] = {
 
 static const ev_emit run_pull_stored_emits[] = {
     {.kind = RUN_PULL_SEEN, .most = 1, .entry = &run_pull_seen_entry},
+    {.kind = RUN_PULL_MERGE, .most = 1, .entry = &run_pull_merge_entry},
 };
 
 static const ev_handler run_pull_handlers[] = {
@@ -207,6 +214,8 @@ static const ev_fold run_pull_table_folds[] = {
      .fold = run_pull_table_thunk_wanted},
     {.kind = RUN_PULL_SEEN, .least = sizeof(run_pull_seen), .entry = &run_pull_seen_entry,
      .fold = run_pull_table_thunk_seen},
+    {.kind = RUN_PULL_MERGE, .least = sizeof(run_pull_merge), .entry = &run_pull_merge_entry,
+     .fold = run_pull_table_thunk_merge},
     {.kind = RUN_PROC_EXITED, .least = sizeof(proc_exited), .entry = &proc_exited_entry,
      .fold = run_pull_table_thunk_exited},
     {.kind = RUN_PROC_KILLED, .least = sizeof(proc_killed), .entry = &proc_killed_entry,
@@ -263,6 +272,14 @@ unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32
 
 bool run_pull_emit_seen(ev_out *out, const run_pull_seen *event) {
     unsigned char *payload = ev_reserve(out, RUN_PULL_SEEN, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_pull_emit_merge(ev_out *out, const run_pull_merge *event) {
+    unsigned char *payload = ev_reserve(out, RUN_PULL_MERGE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
