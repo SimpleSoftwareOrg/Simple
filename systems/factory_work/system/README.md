@@ -1,12 +1,17 @@
 # factory.system
 
-The system declaration of `factory`, system 1 of the `factory` application. It declares two subsystems:
+The system declaration of `factory`, system 1 of the `factory` application. It declares three subsystems:
 
 - `task` (catalog `factory.task`, scope 1) with four instances (`call.unwrap_1`, `declare.rows`, `task.ask`,
   `task.keep`); the tasks are the `task.book` selector of `task.keep` (#279);
-- `screen` (catalog `factory.screen`, scope 2) with one instance, `screen.press`; the skeleton screen's count is
-  its `screen.count` selector (#280).
+- `screen` (catalog `factory.screen`, scope 2) with two instances: `screen.press`, whose `screen.count` selector
+  is the skeleton screen's count (#280), and `screen.run`, which turns presses on the run screen into
+  `run.screen.pressed` (#294);
+- `run` (catalog `factory.run`, scope 3) with four instances: `run.keep` (the run table, #290), `run.container`
+  (#292), `run.output` (#293) and `run.screen` (the run screen's state, #294).
 
-Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick`, which `declare.rows` needs
-(`lib/mod/declare/README.md`), and the three `ui` events that the root's stream driver pushes. Its outlet is
-`clock.wake`. The inbox holds 131,072 bytes, room for the longest `ui.action` line.
+Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick` (scopes 1 and 3), the three `ui` events that
+the root's stream driver pushes, the process driver's answers (`proc.started`, `proc.output_stored`,
+`proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused`) and the blob driver's
+`io.blob_stored`. Its outlets are `clock.wake` (scopes 1 and 3), `proc.start_wanted` and `proc.kill_wanted`. The
+inbox holds 131,072 bytes, room for the longest `ui.action` line.

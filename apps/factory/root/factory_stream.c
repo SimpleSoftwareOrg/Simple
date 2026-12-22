@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "apps/factory/root/factory_procs.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 
 static const char FACTORY_STREAM_FILE[] = "/ui.sock";
@@ -24,11 +25,11 @@ static bool factory_stream_start(const root_crew *crew) {
     uistream_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_stream_sys,
         .sys_ctx = factory_stream_ctx, .path = factory_stream_path, .mode = FACTORY_STREAM_MODE,
-        .selector = "screen.count", .screens = factory_screens_port(),
+        .selector = "run.screen", .screens = factory_screens_port(),
         .kinds = {.system = FACTORY_TASK, .opened = SCREEN_UI_OPENED, .action = SCREEN_UI_ACTION,
                   .closed = SCREEN_UI_CLOSED}};
     if (!root_path_with(factory_stream_path, crew->memory->args.dir, FACTORY_STREAM_FILE)) return false;
-    if (!factory_screens_ready()) return false;
+    if (!factory_screens_ready(&crew->memory->host)) return false;
     return uistream_init(&factory_stream, &config);
 }
 
@@ -53,7 +54,7 @@ bool factory_drivers_ready(void) {
     uint8_t base_count = 0;
     const root_driver_spec *base = root_default_drivers(&base_count);
     memset(factory_drivers, 0, sizeof factory_drivers);
-    if (base == NULL || base_count + 1u != FACTORY_DRIVERS) return false;
+    if (base == NULL || base_count + 2u != FACTORY_DRIVERS) return false;
     memcpy(factory_drivers, base, base_count * sizeof base[0]);
     for (uint8_t index = 0; index < base_count; index++) {
         if (factory_drivers[index].driver_id == ROOT_DRIVER_SOCKET) factory_drivers[index].slot = FACTORY_SOCKET_SLOT;
@@ -62,5 +63,6 @@ bool factory_drivers_ready(void) {
                                                      .failure = FACTORY_STREAM_FAILURE, .start = factory_stream_start,
                                                      .port = factory_stream_port, .wire = factory_stream_wire,
                                                      .inlet = factory_stream_inlet};
+    factory_drivers[base_count + 1u] = factory_procs_row();
     return true;
 }

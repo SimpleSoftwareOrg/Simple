@@ -1,0 +1,14 @@
+#ifndef SYSTEMS_FACTORY_WORK_SCREEN_SCREEN_RUN_SRC_SCREEN_RUN_GLUE_H
+#define SYSTEMS_FACTORY_WORK_SCREEN_SCREEN_RUN_SRC_SCREEN_RUN_GLUE_H
+
+#include <stdbool.h>
+
+#include "lib/mod/ui/catalog/ui_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
+#include "systems/factory_work/screen/screen_run/screen_run.h"
+
+void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_action *event, ev_out *out);
+bool screen_run_emit_pressed(ev_out *out, const run_screen_pressed *event);
+
+#endif

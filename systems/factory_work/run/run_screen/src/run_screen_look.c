@@ -54,6 +54,7 @@ static const run_screen_prop log_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.log.v1\""},
     {"label", "\"Output\""},
     {"maxLines", "40"},
+    {"weight", "1"},
 };
 
 static const run_screen_part run_screen_parts[] = {

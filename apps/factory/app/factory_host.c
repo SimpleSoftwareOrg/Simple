@@ -8,6 +8,8 @@
 #include "lib/mod/mcpserve/reply/reply.h"
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
+#include "systems/factory_work/run/run_brief/run_brief.h"
+#include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 
@@ -40,7 +42,10 @@ enum {
     FACTORY_SCRATCH_TASK = sizeof(task_ask_scratch),
     FACTORY_SCRATCH_SCREEN = sizeof(screen_press_scratch),
     FACTORY_SCRATCH_WORK = FACTORY_SCRATCH_TASK > FACTORY_SCRATCH_SCREEN ? FACTORY_SCRATCH_TASK : FACTORY_SCRATCH_SCREEN,
-    FACTORY_SCRATCH_ROOM = FACTORY_SCRATCH_SIZE > FACTORY_SCRATCH_WORK ? FACTORY_SCRATCH_SIZE : FACTORY_SCRATCH_WORK
+    FACTORY_SCRATCH_OUTPUT = RUN_OUTPUT_SCRATCH_BYTES,
+    FACTORY_SCRATCH_RUN = FACTORY_SCRATCH_OUTPUT > RUN_BRIEF_SCRATCH_BYTES ? FACTORY_SCRATCH_OUTPUT : RUN_BRIEF_SCRATCH_BYTES,
+    FACTORY_SCRATCH_ALL = FACTORY_SCRATCH_WORK > FACTORY_SCRATCH_RUN ? FACTORY_SCRATCH_WORK : FACTORY_SCRATCH_RUN,
+    FACTORY_SCRATCH_ROOM = FACTORY_SCRATCH_SIZE > FACTORY_SCRATCH_ALL ? FACTORY_SCRATCH_SIZE : FACTORY_SCRATCH_ALL
 };
 
 static _Alignas(8) unsigned char factory_memory[FACTORY_MEMORY_BYTES];

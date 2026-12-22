@@ -5,6 +5,7 @@
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
+#include "apps/factory/root/tests/procs_twin.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/sim/hostsim/hostsim.h"
@@ -22,7 +23,7 @@ enum {
     SHORT_END = 300,
     PRESSES = 3,
     TEN = 10,
-    WANT_BYTES = 4096
+    WANT_BYTES = 8192
 };
 
 static const char CREATE[] =
@@ -41,6 +42,30 @@ static const char FULL_END[] = "}}}\n";
 static const char DIFF_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"skeleton\",\"path\":\"/count\",\"value\":";
 static const char DIFF_END[] = "}}\n";
+static const char RUN_CREATE[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"run\","
+    "\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n";
+static const char RUN_COMPONENTS[] =
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"run\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"run_title\",\"run_status\",\"run_start\",\"run_stop\","
+    "\"run_log\"]},"
+    "{\"id\":\"run_title\",\"component\":\"Text\",\"text\":\"Run\"},"
+    "{\"id\":\"run_status\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\","
+    "\"args\":{\"value\":\"Status: ${/status}\"}}},"
+    "{\"id\":\"run_start\",\"component\":\"Button\",\"child\":\"run_start_label\","
+    "\"action\":{\"event\":{\"name\":\"start\"}},\"juiBusy\":{\"@path\":\"/starting\"},"
+    "\"@checks\":[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},"
+    "\"message\":\"Already running\"}]},"
+    "{\"id\":\"run_start_label\",\"component\":\"Text\",\"text\":\"Start\"},"
+    "{\"id\":\"run_stop\",\"component\":\"Button\",\"child\":\"run_stop_label\","
+    "\"action\":{\"event\":{\"name\":\"stop\"}},\"juiBusy\":{\"@path\":\"/stopping\"},"
+    "\"@checks\":[{\"condition\":{\"@path\":\"/active\"},\"message\":\"Not running\"}]},"
+    "{\"id\":\"run_stop_label\",\"component\":\"Text\",\"text\":\"Stop\"},"
+    "{\"id\":\"run_log\",\"component\":\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\","
+    "\"label\":\"Output\",\"maxLines\":40,\"weight\":1}]}}\n";
+static const char RUN_IDLE[] =
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
+    "{\"active\":false,\"starting\":false,\"stopping\":false,\"status\":\"idle\"}}}\n";
 static const char DIGITS[] = "0123456789";
 static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\"surfaceId\":\"skeleton\","
                             "\"sourceComponentId\":\"add_button\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
@@ -48,6 +73,7 @@ static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\
 
 static hostsim sim_host;
 static hostsim_unix twin;
+static simproc procs_world;
 static char want_room[WANT_BYTES];
 static core_buf_t want;
 
@@ -57,6 +83,7 @@ static bool start_screen(void) {
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
+    if (!procs_twin_use(&procs_world, &sim_host.clock)) return false;
     return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 
@@ -71,6 +98,9 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(CREATE));
     core_buf_put_str(&want, core_str_from_cstr(COMPONENTS));
     put_count(FULL_DATA, count, FULL_END);
+    core_buf_put_str(&want, core_str_from_cstr(RUN_CREATE));
+    core_buf_put_str(&want, core_str_from_cstr(RUN_COMPONENTS));
+    core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
 }
 
 static void want_diff(uint32_t count) {

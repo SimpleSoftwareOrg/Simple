@@ -49,7 +49,7 @@ static const char RUN_COMPONENTS[] =
     "\"@checks\":[{\"condition\":{\"@path\":\"/active\"},\"message\":\"Not running\"}]},"
     "{\"id\":\"run_stop_label\",\"component\":\"Text\",\"text\":\"Stop\"},"
     "{\"id\":\"run_log\",\"component\":\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\","
-    "\"label\":\"Output\",\"maxLines\":40}]}}\n";
+    "\"label\":\"Output\",\"maxLines\":40,\"weight\":1}]}}\n";
 static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
     "{\"active\":false,\"starting\":false,\"stopping\":false,\"status\":\"idle\"}}}\n";

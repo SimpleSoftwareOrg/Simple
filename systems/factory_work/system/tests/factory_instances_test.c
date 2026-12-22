@@ -1,7 +1,14 @@
 #include "ctest/ctest.h"
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
+#include "systems/factory_work/run/run_brief/run_brief.h"
+#include "systems/factory_work/run/run_clone/run_clone.h"
+#include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_output/run_output.h"
+#include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
+#include "systems/factory_work/screen/screen_run/screen_run.h"
 #include "systems/factory_work/system/factory_system.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
@@ -9,10 +16,19 @@
 static void t_factory_system_shape(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[0];
     CHECK_EQ_STR(test, factory_system.name, "factory");
-    CHECK_EQ_U64(test, factory_system.subsystem_count, 2);
+    CHECK_EQ_U64(test, factory_system.subsystem_count, 3);
     CHECK_EQ_STR(test, factory_system.subsystems[1].name, "screen");
-    CHECK_EQ_U64(test, factory_system.subsystems[1].instance_count, FACTORY_SCREEN_INSTANCES);
+    CHECK_EQ_U64(test, factory_system.subsystems[1].instance_count, 2u);
     CHECK(test, factory_system.subsystems[1].instances[0].module == &screen_press_module);
+    CHECK(test, factory_system.subsystems[1].instances[1].module == &screen_run_module);
+    CHECK_EQ_STR(test, factory_system.subsystems[2].name, "run");
+    CHECK_EQ_U64(test, factory_system.subsystems[2].instance_count, 6u);
+    CHECK(test, factory_system.subsystems[2].instances[0].module == &run_keep_module);
+    CHECK(test, factory_system.subsystems[2].instances[1].module == &run_container_module);
+    CHECK(test, factory_system.subsystems[2].instances[2].module == &run_output_module);
+    CHECK(test, factory_system.subsystems[2].instances[3].module == &run_clone_module);
+    CHECK(test, factory_system.subsystems[2].instances[4].module == &run_brief_module);
+    CHECK(test, factory_system.subsystems[2].instances[5].module == &run_screen_module);
     CHECK_EQ_STR(test, subsystem->name, "task");
     CHECK_EQ_U64(test, subsystem->instance_count, FACTORY_INSTANCES);
     CHECK_EQ_U64(test, subsystem->instances[0].state_bytes, sizeof(call_state));

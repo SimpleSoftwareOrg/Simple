@@ -5,6 +5,7 @@
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
+#include "apps/factory/root/tests/procs_twin.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
@@ -39,12 +40,14 @@ static const char LIST_6[] = "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"conten
 
 static hostsim sim_host;
 static hostsim_unix twin;
+static simproc procs_world;
 
 static bool start_serving(void) {
     hostsim_config given = {.root = &factory_root_config};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
+    if (!procs_twin_use(&procs_world, &sim_host.clock)) return false;
     return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING &&
            hostsim_settle(&sim_host) == HOSTSIM_RUNNING;
 }

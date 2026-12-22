@@ -20,4 +20,5 @@ const root_config factory_root_config = {
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
     .pace_selector = "signin.pace",
+    .local_access = true,
 };
