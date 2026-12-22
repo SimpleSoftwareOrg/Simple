@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/telegram_in/tests/telegram_in_bench.h"
 
@@ -113,13 +114,17 @@ bool telegram_in_bench_go(const outcall_go *event) {
     return evtest_kit_step(&kit_store, &wrapped) == EVTEST_OK;
 }
 
-bool telegram_in_bench_done(uint8_t outcome, uint32_t retry_after_s) {
-    outcall_done event = {.call = module_state.poll.call, .service = SOURCES_SERVICE_TELEGRAM,
+bool telegram_in_bench_done_service(uint16_t service, uint8_t outcome, uint32_t retry_after_s) {
+    outcall_done event = {.call = module_state.poll.call, .service = service,
                           .operation = SOURCES_OP_GET_UPDATES, .retry_after_s = retry_after_s,
                           .outcome = outcome, .attempts = 1};
     evtest_event wrapped = {.kind = SOURCES_OUTCALL_DONE, .len = sizeof event, .payload = &event,
                             .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = false};
     return evtest_kit_step(&kit_store, &wrapped) == EVTEST_OK;
+}
+
+bool telegram_in_bench_done(uint8_t outcome, uint32_t retry_after_s) {
+    return telegram_in_bench_done_service(SOURCES_SERVICE_TELEGRAM, outcome, retry_after_s);
 }
 
 static bool size_to_u32(size_t value, uint32_t limit, uint32_t *out) {
@@ -155,13 +160,16 @@ static void fill_answer_head(const bench_answer_spec *spec, uint32_t tail_len, o
     if (spec->in_blob != 0) memcpy(head->blob_hash, spec->blob_hash, SOURCES_HASH_BYTES);
 }
 
-bool telegram_in_bench_answer(const bench_answer_spec *spec) {
+static bool telegram_in_bench_deliver_answer(const bench_answer_spec *spec, uint64_t go_seq_override,
+                                             uint32_t body_bytes_override, bool ensure_go) {
     outcall_answered head;
     uint32_t tail_len = spec->in_blob != 0 ? 0U : spec->body_len;
     uint32_t total = 0;
     if (sizeof head + tail_len > sizeof answer_room) return false;
-    ensure_active_go();
+    if (ensure_go) ensure_active_go();
     fill_answer_head(spec, tail_len, &head);
+    if (go_seq_override != 0) head.go_seq = go_seq_override;
+    if (body_bytes_override != 0) head.body_bytes = body_bytes_override;
     memcpy(answer_room, &head, sizeof head);
     if (tail_len > 0 && spec->body != NULL) memcpy(answer_room + sizeof head, spec->body, tail_len);
     if (!size_to_u32(sizeof head + tail_len, sizeof answer_room, &total)) return false;
@@ -171,12 +179,84 @@ bool telegram_in_bench_answer(const bench_answer_spec *spec) {
     return evtest_kit_step(&kit_store, &wrapped) == EVTEST_OK;
 }
 
-bool telegram_in_bench_answer_inline(uint16_t status, const char *json) {
+bool telegram_in_bench_answer(const bench_answer_spec *spec) {
+    return telegram_in_bench_deliver_answer(spec, 0, 0, true);
+}
+
+static bool telegram_in_bench_inline_spec(uint16_t status, const char *json, bench_answer_spec *spec) {
     uint32_t body_len = 0;
+    memset(spec, 0, sizeof *spec);
     if (!size_to_u32(strlen(json), OUTCALL_ANSWERED_TAIL_MAX, &body_len)) return false;
-    bench_answer_spec spec = {.body = (const unsigned char *)json, .body_len = body_len,
-                              .status = status, .driver_outcome = TELEGRAM_IN_DRIVER_ANSWERED};
+    spec->body = (const unsigned char *)json;
+    spec->body_len = body_len;
+    spec->status = status;
+    spec->driver_outcome = TELEGRAM_IN_DRIVER_ANSWERED;
+    return true;
+}
+
+bool telegram_in_bench_answer_inline(uint16_t status, const char *json) {
+    bench_answer_spec spec;
+    if (!telegram_in_bench_inline_spec(status, json, &spec)) return false;
     return telegram_in_bench_answer(&spec);
+}
+
+bool telegram_in_bench_answer_without_go(uint16_t status, const char *json) {
+    bench_answer_spec spec;
+    if (!telegram_in_bench_inline_spec(status, json, &spec)) return false;
+    return telegram_in_bench_deliver_answer(&spec, 0, 0, false);
+}
+
+bool telegram_in_bench_answer_stale_go_seq(uint16_t status, const char *json) {
+    bench_answer_spec spec;
+    uint64_t wrong_go_seq;
+    if (!telegram_in_bench_inline_spec(status, json, &spec)) return false;
+    ensure_active_go();
+    wrong_go_seq = module_state.poll.go_seq + 1U;
+    return telegram_in_bench_deliver_answer(&spec, wrong_go_seq, 0, false);
+}
+
+bool telegram_in_bench_answer_claimed_bytes(uint16_t status, const char *json, uint32_t claimed_bytes) {
+    bench_answer_spec spec;
+    if (!telegram_in_bench_inline_spec(status, json, &spec)) return false;
+    return telegram_in_bench_deliver_answer(&spec, 0, claimed_bytes, true);
+}
+
+bool telegram_in_bench_fold_raw(uint16_t kind, const void *payload, uint32_t length) {
+    evtest_event wrapped = {.kind = kind, .len = length, .payload = payload,
+                            .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
+    return evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK;
+}
+
+bool telegram_in_bench_fill_long_number(char *room, size_t capacity, const char *prefix, const char *suffix) {
+    core_buf_t buffer;
+    if (room == NULL || capacity == 0 || !core_buf_init(&buffer, room, capacity)) return false;
+    core_buf_put_str(&buffer, core_str_from_cstr(prefix));
+    for (uint32_t index = 0; index < 16385U; index++) core_buf_put_char(&buffer, '9');
+    core_buf_put_str(&buffer, core_str_from_cstr(suffix));
+    return !core_buf_overflow(&buffer);
+}
+
+bool telegram_in_bench_fill_long_text(char *room, size_t capacity, const char *prefix, const char *suffix) {
+    core_buf_t buffer;
+    if (room == NULL || capacity == 0 || !core_buf_init(&buffer, room, capacity)) return false;
+    core_buf_put_str(&buffer, core_str_from_cstr(prefix));
+    for (uint32_t index = 0; index < 16385U; index++) core_buf_put_char(&buffer, 'a');
+    core_buf_put_str(&buffer, core_str_from_cstr(suffix));
+    return !core_buf_overflow(&buffer);
+}
+
+bool telegram_in_bench_fill_many_updates(char *room, size_t capacity, uint32_t count) {
+    core_buf_t buffer;
+    if (room == NULL || capacity == 0 || !core_buf_init(&buffer, room, capacity)) return false;
+    core_buf_put_str(&buffer, core_str_from_cstr("{\"ok\":true,\"result\":["));
+    for (uint32_t index = 0; index < count; index++) {
+        if (index > 0) core_buf_put_char(&buffer, ',');
+        core_buf_put_str(&buffer, core_str_from_cstr("{\"update_id\":"));
+        core_buf_put_u64(&buffer, (uint64_t)index);
+        core_buf_put_char(&buffer, '}');
+    }
+    core_buf_put_str(&buffer, core_str_from_cstr("]}"));
+    return !core_buf_overflow(&buffer);
 }
 
 bool telegram_in_bench_answer_blob(uint16_t status, const char *json, uint8_t out_hash[SOURCES_HASH_BYTES]) {

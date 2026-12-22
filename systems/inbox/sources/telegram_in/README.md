@@ -92,3 +92,18 @@ plus payload rounded up to 8 bytes (for `{"ok":true,"result":[]}`):
 - `update_id` values are non-negative signed 64-bit integers and strictly below `INT64_MAX`.
 - Decoded message text/caption fits within `TELEGRAM_IN_TEXT_SCRATCH = 16384` bytes (4,096 UTF-8 chars * 4 B max).
 - `sources.message_ready` is routed to `mail.receive_message` in the future `systems/inbox` composition root.
+
+## Tests
+
+- `tests/telegram_in_poll_test.c` pins defaults, request shape, allow list, idle bytes, and replay.
+- `tests/telegram_in_parse_test.c` pins accepted updates, allow-list drops, threading, and text spans.
+- `tests/telegram_in_error_test.c` pins stop reasons, limited retries, malformed shapes, driver timeout, and settings.
+- `tests/telegram_in_privacy_test.c` pins that no token or message text reaches any emitted event.
+- `tests/telegram_in_refusal_envelope_test.c` pins envelope, root, error_code, and parameters refusals.
+- `tests/telegram_in_refusal_update_test.c` pins result array and update_id refusals, including the 64-update limit.
+- `tests/telegram_in_refusal_answer_test.c` pins answer body, handler, status, error_code, and driver outcome refusals.
+- `tests/telegram_in_refusal_message_test.c` pins message, chat, from, and reply shape refusals.
+- `tests/telegram_in_refusal_fields_test.c` pins scalar and text refusals plus overlong text and missing field behaviour.
+- `tests/telegram_in_refusal_settings_test.c` pins settings, enabled, chat, stopped, done, and offset refusals.
+- `tests/telegram_in_refusal_argument_test.c` pins outcall_go argument refusals and the accepted limits.
+- `tests/telegram_in_parse_fuzz.c` is the fuzz target for arbitrary answer bodies.

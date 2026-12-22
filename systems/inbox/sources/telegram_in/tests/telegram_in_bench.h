@@ -48,9 +48,17 @@ bool telegram_in_bench_set_settings(uint32_t period_s, uint16_t timeout_s, uint8
 bool telegram_in_bench_tick(uint32_t at_s);
 bool telegram_in_bench_go(const outcall_go *event);
 bool telegram_in_bench_done(uint8_t outcome, uint32_t retry_after_s);
+bool telegram_in_bench_done_service(uint16_t service, uint8_t outcome, uint32_t retry_after_s);
 bool telegram_in_bench_answer(const bench_answer_spec *spec);
 bool telegram_in_bench_answer_inline(uint16_t status, const char *json);
 bool telegram_in_bench_answer_blob(uint16_t status, const char *json, uint8_t out_hash[SOURCES_HASH_BYTES]);
+bool telegram_in_bench_answer_without_go(uint16_t status, const char *json);
+bool telegram_in_bench_answer_stale_go_seq(uint16_t status, const char *json);
+bool telegram_in_bench_answer_claimed_bytes(uint16_t status, const char *json, uint32_t claimed_bytes);
+bool telegram_in_bench_fold_raw(uint16_t kind, const void *payload, uint32_t length);
+bool telegram_in_bench_fill_long_number(char *room, size_t capacity, const char *prefix, const char *suffix);
+bool telegram_in_bench_fill_long_text(char *room, size_t capacity, const char *prefix, const char *suffix);
+bool telegram_in_bench_fill_many_updates(char *room, size_t capacity, uint32_t count);
 uint32_t telegram_in_bench_outputs(void);
 bool telegram_in_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
 uint32_t telegram_in_bench_count_kind(uint16_t kind);
