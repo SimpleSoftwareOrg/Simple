@@ -63,7 +63,7 @@ static const ev_field run_publish_failed_fields[] = {
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_publish_failed, step), .count = 1, .bounded = true,
      .low = 0, .high = RUN_PUBLISH_LAST_STEP},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_publish_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_WHY_BAD, .high = RUN_WHY_STORE},
+     .low = RUN_WHY_BAD, .high = RUN_WHY_DIFFERENT},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_publish_failed, reserved),
      .count = RUN_PUBLISH_FAILED_RESERVED},
 };

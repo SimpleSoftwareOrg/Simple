@@ -22,9 +22,10 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
-    TOOLS = 12,
-    TOOL_SCAN = 11,
+    TOOLS = 14,
     TOOL_CHECKS = 2,
+    TOOL_DIFF = 8,
+    TOOL_SCAN = 13,
     CHECKS_MS = 45000,
     LATER_MS = 90000,
     CHECKS_PASSED = 28,
@@ -58,6 +59,11 @@ static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
                             "--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n one\n+two\n";
 
+static const char MOVED[] = "diff --git a/README.md b/README.md\n"
+                            "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
+                            "--- a/README.md\n+++ b/README.md\n@@ -9 +9,2 @@\n one\n+two\n";
+
+static const simproc_chunk moved_chunk = {.at_ms = TOOL_MS, .bytes = MOVED, .len = sizeof MOVED - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk patch_chunk = {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk agent_chunk = {.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDERR};
 static const simproc_chunk view_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len = sizeof ISSUE - 1u, .stream = SIM_STDOUT};
@@ -84,6 +90,9 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .word = "diff-tree", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .word = "push", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
@@ -102,16 +111,17 @@ static void parent_died(void *context) {
     simproc_parent_died(context);
 }
 
-static bool add_tools(int32_t scan_code) {
+static bool add_tools(int32_t scan_code, const simproc_chunk *diff) {
     for (uint32_t index = 0; index < TOOLS; index++) {
         simproc_program tool = tools[index];
         if (index == TOOL_SCAN) tool.code = scan_code;
+        if (index == TOOL_DIFF) tool.chunks = diff;
         if (!simproc_program_add(&procs_world, &tool)) return false;
     }
     return simproc_program_add(&procs_world, &remover);
 }
 
-static bool start_factory(int32_t scan_code) {
+static bool start_with(int32_t scan_code, const simproc_chunk *diff) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
                             .process_ended = parent_died,
@@ -119,9 +129,13 @@ static bool start_factory(int32_t scan_code) {
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
-    if (!procs_twin_use(&procs_world, &sim_host.clock) || !add_tools(scan_code)) return false;
+    if (!procs_twin_use(&procs_world, &sim_host.clock) || !add_tools(scan_code, diff)) return false;
     if (hostsim_serve_keys(&sim_host) != 1 || hostsim_start(&sim_host) != HOSTSIM_RUNNING) return false;
     return hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING;
+}
+
+static bool start_factory(int32_t scan_code) {
+    return start_with(scan_code, &patch_chunk);
 }
 
 static core_str_t call_of(const char *arguments) {
@@ -212,6 +226,8 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_PUBLISHED);
     CHECK_EQ_U64(test, newest_row().pull, PULL_NUMBER);
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "diff-tree"), 1u);
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "push"), 1u);
     CHECK(test, says(ASK_DISCARD, "discarding", false));
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_DISCARDED);
@@ -219,6 +235,19 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
     memset(&report, 0, sizeof report);
     CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
+}
+
+static void t_a_commit_that_is_not_the_shown_patch_stays_here(ctest_t *test) {
+    CHECK(test, start_with(0, &moved_chunk));
+    CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
+    CHECK(test, says(ASK_PUBLISH, "publishing", false) && waited());
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "diff-tree"), 1u);
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "push"), 0u);
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/gh", "POST"), 0u);
+    CHECK_EQ_U64(test, newest_row().stage, RUN_STAGE_PUBLISH);
+    CHECK_EQ_U64(test, newest_row().reason, RUN_WHY_DIFFERENT);
+    CHECK_EQ_U64(test, newest_row().pull, 0u);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 
 static void t_the_checks_of_the_pull_request_are_followed(ctest_t *test) {
@@ -257,5 +286,6 @@ CTEST_SUITE("factory_orders",
             {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
             {"a_scan_that_cannot_check_fails_the_run", t_a_scan_that_cannot_check_fails_the_run},
             {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request},
+            {"a_commit_that_is_not_the_shown_patch_stays_here", t_a_commit_that_is_not_the_shown_patch_stays_here},
             {"the_checks_of_the_pull_request_are_followed", t_the_checks_of_the_pull_request_are_followed},
             {"a_merge_after_the_discard_is_still_told", t_a_merge_after_the_discard_is_still_told})
