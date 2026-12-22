@@ -27,11 +27,16 @@ stands. Empty lines and lines that start with `#` are skipped.
 ## Start and stop
 
 ```
-apps/factory/launch/launch --dir DIR --factory FACTORY --jui JUI --settings FILE [--port 18120] [--no-window] [--refresh 600] [--fetch-timeout 120]
+apps/factory/launch/launch --dir DIR --factory FACTORY --jui JUI --settings FILE [--port 18120] [--no-window] [--refresh 60] [--fetch-timeout 120]
 ```
 
 It checks everything first and names all that is wrong. The first start clones both repositories, which takes a while; later both
-are fetched at the start and every `--refresh` seconds. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
+are fetched at the start and every `--refresh` seconds.
+
+Each mirror holds `refs/heads/main` alone, with no tags: a run's clone takes every object its mirror holds, so a mirror with other
+branches or pull request heads would hand the agent commits that anyone may have written. A mirror with another fetch line (an older
+launcher made a full one) is set aside as `<name>.aside-<time>` and cloned again. A run does not fetch: it can start up to one
+refresh behind `main`. Each fetch of an existing mirror is limited to `--fetch-timeout` seconds
 (default 120, with a 10 s grace before `SIGKILL`); on timeout it warns and goes on. It then prints the socket, the MCP address and a command for agents, and
 starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there).
 
@@ -71,6 +76,7 @@ For an MCP client, give the header from an environment variable and do not write
 | `events.raw`, `blobs/`, `proc.key` | the factory's history | no: it is the factory |
 | `credentials` | the local token and the settings; the settings lines are rewritten at each start | yes: a new token is made |
 | `work/mirror`, `work/gate-mirror` | what runs are cloned from | yes: cloned again |
+| `work/*.aside-*` | mirrors an older launcher made | yes |
 | `work/runs/`, `work/briefs/` | each run's clone and brief | only those of ended runs |
 | `work/hooks`, `work/gh` | empty directories the factory uses | yes |
 | `factory.log`, `launch.lock`, `port`, `ui.sock` | this start | yes |
@@ -81,8 +87,8 @@ For an MCP client, give the header from an environment variable and do not write
 apps/factory/launch/tests/launch_test.sh
 ```
 
-Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. It needs `python3` for the stand-in's
-socket.
+Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. The mirror cases use the real `git`
+on repositories they make. It needs `python3` for the stand-in's socket.
 
 CI does not run it: the gate has no rule for a script's test. `BUCK` only gives each script a target, so that a change here selects
 this package and not the whole tree. Run the test before a change.

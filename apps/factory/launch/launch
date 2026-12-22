@@ -3,7 +3,8 @@ set -euo pipefail
 usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS] [--fetch-timeout SECONDS]"
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
-dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600 fetch_timeout=120
+dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
+mirror_line=+refs/heads/main:refs/heads/main
 factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
 declare -A given=()
 problems=()
@@ -123,9 +124,12 @@ check_all() {
 
 mirror() {
   local url="$1" path="$2" code=0
-  if [ ! -d "$path" ]; then
+  if [ ! -d "$path" ] || [ "$(git -C "$path" config --get-all remote.origin.fetch 2> /dev/null)" != "$mirror_line" ]; then
     rm -rf "$path.partial"
-    git clone --quiet --mirror -- "$url" "$path.partial" 9>&- || die "cannot clone $url"
+    git clone --quiet --bare --single-branch --branch main --no-tags --no-local -- "$url" "$path.partial" 9>&- \
+      || die "cannot clone $url"
+    git -C "$path.partial" config remote.origin.fetch "$mirror_line" || die "cannot set up the mirror of $url"
+    [ ! -d "$path" ] || mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
     mv "$path.partial" "$path"
   else
     timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune 9>&- &
