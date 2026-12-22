@@ -8,6 +8,7 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/run/said_page/said_page.h"
@@ -23,6 +24,15 @@ enum {
 };
 
 enum { RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
+
+enum {
+    RUN_SCREEN_AGE_NOW = 0,
+    RUN_SCREEN_AGE_MINUTE = 1,
+    RUN_SCREEN_AGE_FIVE = 2,
+    RUN_SCREEN_AGE_QUARTER = 3,
+    RUN_SCREEN_AGE_HOUR = 4,
+    RUN_SCREEN_AGES = 5
+};
 
 typedef struct run_screen_read {
     uint64_t run_id;
@@ -89,6 +99,9 @@ uint64_t run_screen_log_end(const run_view *screen);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);
 clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger);
+uint32_t run_screen_age(int64_t now_us, const run_issues_book *issues);
+clockwake_need run_screen_fresh_need(void);
+clockwake_need run_screen_age_need(int64_t now_us, const run_issues_book *issues);
 void run_screen_begin(run_view *screen, uint64_t run_id);
 void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len);
 void run_screen_merge(run_view *screen, const run_output_window *window, const unsigned char *text);

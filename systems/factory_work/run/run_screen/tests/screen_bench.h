@@ -9,6 +9,7 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_output/run_output.h"
@@ -20,6 +21,9 @@ bool screen_bench_open(void);
 evtest_rc screen_bench_step(uint16_t kind, const void *payload, uint32_t len);
 evtest_rc screen_bench_reply(const run_answered *event);
 evtest_rc screen_bench_run(uint64_t run_id);
+evtest_rc screen_bench_listed(void);
+void screen_bench_wait(uint32_t seconds);
+const run_issues_book *screen_bench_issues(void);
 evtest_rc screen_bench_begin(uint64_t run_id);
 evtest_rc screen_bench_started(uint64_t run_id);
 evtest_rc screen_bench_ended(uint64_t run_id);
@@ -32,6 +36,7 @@ evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, c
 evtest_rc screen_bench_tick(void);
 evtest_rc screen_bench_refold(void);
 uint32_t screen_bench_wakes(void);
+bool screen_bench_wakes_after(uint32_t seconds);
 evtest_rc screen_bench_restart(void);
 const run_ledger_book *screen_bench_ledger(void);
 const run_view *screen_bench_view(void);

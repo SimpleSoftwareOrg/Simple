@@ -8,11 +8,13 @@ tick, and the open part of a patch or of the agent's words.
 
 | Handles | Emits | When |
 |---|---|---|
-| `run.answered` | `clock.wake` | a start or a retry was taken |
+| `run.answered` | `clock.wake` | a start or a retry was taken, or the age of the issue list changes sooner than the pending wake |
+| `run.issues.listed` | `clock.wake` after 60 s | the list says how old it is |
 | `proc.output_stored` | `clock.wake {1, 0}` | a stderr chunk of the screen's run was stored |
 | `clock.tick` | `run.output.wanted` (at most 48 lines from the next unseen one, or the last 48), `clock.wake` 1 s after the tick | `run.output` knows more stderr lines than the screen holds |
 | `clock.tick` | `clock.wake` 10 s after the tick | nothing new, and the agent of a live run has not ended: the seconds move |
-| `rt.started` | `clock.wake` | one of the two above |
+| `clock.tick` | `clock.wake` when the list is 1, 5, 15 or 60 minutes old | the list is younger than an hour: at most four wakes for one reading, none after |
+| `rt.started` | `clock.wake` | one of the three above |
 | `run.show.asked` (`what` 2) | `run.show.read` with the hash and size of the run's ledger row, `source` 1 | the run has a stored patch |
 | `run.show.asked` (`what` 3) | `run.said.read` with the hashes of the stored words and the report, `source` 1 | the run has one of them |
 | `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |

@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "run_screen",
     srcs = [
+        "src/run_screen_age.c",
         "src/run_screen_fold.c",
         "src/run_screen_glue.c",
         "src/run_screen_log.c",
@@ -23,6 +24,7 @@ c_library(
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_output:run_output",
         "//systems/factory_work/run/said_page:said_page",
@@ -40,6 +42,7 @@ c_library(
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_output:run_output",

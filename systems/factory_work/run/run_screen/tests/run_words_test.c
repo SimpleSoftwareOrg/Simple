@@ -154,6 +154,22 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     CHECK(test, said(run_screen_say_listing, "The open issues come back here when the run has ended."));
 }
 
+static bool aged(int64_t seconds, const char *want) {
+    char line[128];
+    look_kit_issues.at_us = LOOK_KIT_SECOND;
+    look_kit_view.now_us = LOOK_KIT_SECOND + seconds * LOOK_KIT_SECOND;
+    (void)snprintf(line, sizeof line, "Open issues listed: 1. Read %s.", want);
+    return said(run_screen_say_listing, line);
+}
+
+static void t_the_issue_list_says_its_age(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_READY);
+    look_kit_list("576\tREADME\n", 1u);
+    CHECK(test, aged(-5, "just now") && aged(59, "just now") && aged(60, "more than a minute ago"));
+    CHECK(test, aged(300, "more than 5 minutes ago") && aged(900, "more than 15 minutes ago"));
+    CHECK(test, aged(3599, "more than 15 minutes ago") && aged(3600, "more than an hour ago"));
+}
+
 static void t_the_result_and_the_pull_request(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
     CHECK(test, said(run_screen_say_result, "") && said(run_screen_say_pull, ""));
@@ -340,6 +356,7 @@ CTEST_SUITE("run_words",
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
+            {"the_issue_list_says_its_age", t_the_issue_list_says_its_age},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
             {"the_answers_stand_beside_the_patch", t_the_answers_stand_beside_the_patch},

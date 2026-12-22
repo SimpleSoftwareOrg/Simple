@@ -196,6 +196,14 @@ static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     run_words_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
 }
 
+static void put_age(core_buf_t *into, const run_screen_sight *sight) {
+    static const char *const ages[RUN_SCREEN_AGES + 1u] = {
+        [RUN_SCREEN_AGE_NOW] = " Read just now.", [RUN_SCREEN_AGE_MINUTE] = " Read more than a minute ago.",
+        [RUN_SCREEN_AGE_FIVE] = " Read more than 5 minutes ago.", [RUN_SCREEN_AGE_QUARTER] = " Read more than 15 minutes ago.",
+        [RUN_SCREEN_AGE_HOUR] = " Read more than an hour ago.", [RUN_SCREEN_AGES] = ""};
+    run_words_put(into, ages[run_screen_age(sight->screen == NULL ? 0 : sight->screen->now_us, sight->issues)]);
+}
+
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
     const run_issues_book *book = sight == NULL ? NULL : sight->issues;
     if (book == NULL) return;
@@ -214,6 +222,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
         run_words_put(into, ". ");
     }
     put_listed(into, book->count, run_screen_issues_shown(sight));
+    put_age(into, sight);
 }
 
 static bool has_result(const run_ledger_row *row) {

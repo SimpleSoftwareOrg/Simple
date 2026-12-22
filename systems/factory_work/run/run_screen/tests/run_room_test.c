@@ -16,7 +16,7 @@ enum { JUI_LOG_TEXT_MOST = 6144, PARTS_MOST = 1000 };
 
 static const char log_own_words[] = "Jump to end" "4294967295 earlier lines dropped";
 
-enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
+enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000, QUARTER_S = 900 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -145,6 +145,8 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     fill_issues();
     fill_files();
     look_kit_issues.reason = RUN_WHY_CONTENT;
+    look_kit_issues.at_us = LOOK_KIT_SECOND;
+    look_kit_view.now_us = LOOK_KIT_SECOND + (int64_t)QUARTER_S * LOOK_KIT_SECOND;
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
     row->stage = stage;
@@ -195,7 +197,7 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
         look_kit_ledger.rows[0].said = said_at_most(state);
         CHECK(test, draw() && words_of_data() > 0u);
-        CHECK(test, (words_of_components() + words_of_data() + sizeof log_own_words - 1u) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST);
+        CHECK(test, (words_of_components() + words_of_data() + strlen(log_own_words)) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST);
     }
 }
 
