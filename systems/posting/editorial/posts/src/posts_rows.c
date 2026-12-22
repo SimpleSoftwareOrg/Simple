@@ -41,41 +41,35 @@ static bool posts_event_set_ok(const calendar_event_set *event) {
 static bool posts_apply_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event) {
     posting_event_fact fact = {.event_id = event->event_id, .time_us = head->time_us, .end_utc = event->end_utc,
                                .kind = POSTING_EVENT_CORE};
-    posts_event_images *row;
+    size_t slot;
     if (!posts_event_set_ok(event)) return false;
-    if (!posting_event_times_take(&state->times, &fact)) return true;
-    row = posts_row_for_event(state, &fact);
-    if (row == NULL) return posting_event_times_phase(&state->times, fact.event_id) == POSTING_EVENT_ENDED;
-    row->event_end_s = posts_known_end(event->end_utc);
+    if (!posting_event_times_is_news(&state->times, &fact)) return true;
+    if (!posting_event_times_take(&state->times, &fact)) return false;
+    slot = posts_find_event_images(state, event->event_id);
+    if (slot < POSTS_EVENTS_CAP) state->events[slot].event_end_s = posts_known_end(event->end_utc);
     return true;
-}
-
-static void posts_forget_images(posts_state *state, posts_event_images *row) {
-    row->order = 0;
-    row->count = 0;
-    memset(row->images, 0, sizeof row->images);
-    posts_refresh_event_hashes(state, row->event_id);
 }
 
 static void posts_apply_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event) {
     posting_event_fact fact = {.event_id = event->event_id, .time_us = head->time_us, .kind = POSTING_EVENT_REMOVED};
     size_t slot = posts_find_event_images(state, event->event_id);
-    bool has_core;
-    bool has_images;
     if (!posting_event_times_take(&state->times, &fact) || slot >= POSTS_EVENTS_CAP) return;
-    has_core = posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_CORE);
-    has_images = posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_IMAGES);
-    if (!has_core && !has_images) {
+    if (!posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_IMAGES)) {
         posts_clear_row(state, &state->events[slot]);
         return;
     }
-    if (!has_core) state->events[slot].event_end_s = 0;
-    if (!has_images) posts_forget_images(state, &state->events[slot]);
+    if (posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_CORE)) return;
+    state->events[slot].event_end_s = 0;
 }
 
 void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event) {
     if (state == NULL || head == NULL || event == NULL) return;
     posts_apply_event_removed(state, head, event);
+}
+
+void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_tick *event) {
+    (void)event;
+    if (state != NULL && head != NULL) posting_event_times_see(&state->times, head->time_us);
 }
 
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event) {

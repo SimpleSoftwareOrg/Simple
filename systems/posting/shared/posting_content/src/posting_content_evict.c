@@ -57,13 +57,13 @@ static uint32_t pc_slot_to_free(const posting_content_state *state, const postin
 
 uint32_t pc_alloc_event(posting_content_state *state, const posting_event_fact *fact) {
     bool ended = posting_event_times_phase(&state->times, fact->event_id) == POSTING_EVENT_ENDED;
-    bool late = posting_event_times_is_late(&state->times, fact->time_us);
     uint32_t slot = pc_find_event(state, fact->event_id);
     if (slot != PC_NO_SLOT) return slot;
     for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
         if (state->events[idx].used == 0 && !(ended && fact->kind != POSTING_EVENT_CORE)) return idx;
     }
     slot = pc_slot_to_free(state, fact);
-    if (slot == PC_NO_SLOT && !(late && ended) && state->events_dropped < UINT32_MAX) state->events_dropped++;
+    ended = ended && posting_event_times_is_late(&state->times, fact->time_us);
+    if (slot == PC_NO_SLOT && !ended && state->events_dropped < UINT32_MAX) state->events_dropped++;
     return slot;
 }

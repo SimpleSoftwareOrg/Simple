@@ -50,3 +50,10 @@ c_fuzz(
     srcs = ["tests/posting_event_times_fuzz.c"],
     deps = [":kit"],
 )
+
+c_library(
+    name = "dates_kit",
+    srcs = ["tests/posting_dates_kit.c"],
+    headers = ["tests/posting_dates_kit.h"],
+    visibility = ["PUBLIC"],
+)

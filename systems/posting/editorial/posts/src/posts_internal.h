@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 
@@ -40,6 +41,7 @@ bool posts_is_old_news(const posts_state *state, const posting_event_fact *fact)
 bool posts_fold_calendar(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event);
 void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event);
+void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_tick *event);
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);

@@ -98,7 +98,7 @@ Shared selector (`posting.content`):
   language, brand and kind.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
-- State size: `drafting_state` is 1,943,752 bytes; `drafting_scratch` is 34,624 bytes.
+- State size: `drafting_state` is 1,943,760 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
 - A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
@@ -120,7 +120,7 @@ The calendar facts arrive in any order, with the time of their first record (`po
 
 - `drafting_model_test` folds random facts with random times and compares with a newest-time model.
 - `drafting_history_test` pins that older facts of all seven kinds and a whole history without a route emit nothing, that
-  a history with a route drafts once and on the tick, and that one far future time stops nothing.
+  a history with a route drafts once and on the tick, and that one or two far future times stop nothing.
 - `drafting_hears_test` pins the cancellation, hiding and removal of a person's post: before it, at the same time, after it.
 
 - `drafting_route_test`, `drafting_content_test`, `drafting_change_test`, `drafting_window_test` and

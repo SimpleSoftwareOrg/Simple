@@ -88,23 +88,31 @@ the same state until the next draft resets `hash_version = 2`. New approvals via
 
 ## Image table eviction
 
-Each row holds one event: its images and `event_end_s`, the end of the event in whole seconds, 1 to 4,294,967,295
-(earlier and later ends are kept as the nearest of these). The end comes only from `calendar.event_set`, which also claims
-a row for an event without images. 0 means the end is not known, so the event may still be upcoming.
+The end of an event is held by `posting_event_times`, which has 512 rows. So a `calendar.event_set` claims no row here, and
+an event without images takes no room.
 
-A full table makes room for an unknown event in this order. "Now" is the newest record time seen, in whole
-seconds.
+Each row holds the images of one event and `event_end_s`, a copy of its end in whole seconds, 1 to 4,294,967,295 (earlier
+and later ends are kept as the nearest of these). A new row takes the end that is already known; a later
+`calendar.event_set` changes it. 0 means the end is not known, so the event may still be upcoming.
+
+A full table makes room for the images of an unknown event in this order. "Now" is the newest record time seen, in whole
+seconds. The module folds `clock.tick` only for this: old records may arrive long after they were made, and without the
+tick many events that are over would still look upcoming.
 1. The row with the earliest known end before now, ties by lowest event id. An event ending now has not ended. A post does
    not hold the row of an ended event. An arriving ended event takes it only when it ends no earlier.
 2. Unless the arriving event has ended, or the record is late and its event is not known to be upcoming: a row whose end is
    not known. First the
    oldest arrival with posts that are all `withdrawn`, `rejected`, or for an event that started before now, then the
    oldest arrival that no post refers to.
-3. Otherwise the arriving record is ignored. `unapplied` increments, except for a `calendar.event_set` of an ended event and
-   a late record of one. Images of an ended event take no row, not even a free one.
+3. Otherwise the arriving images are ignored. `unapplied` increments, except for a late record of an ended event. Images
+   of a removed event, or of an ended one whose end is no longer held, take no row, not even a free one.
 
-A row whose known end is not past is never evicted, with or without a post. `calendar.event_removed` clears
-the end and the images that are not newer than it, and frees the row when neither is left.
+A row whose known end is not past is never evicted, with or without a post. `calendar.event_removed` clears the end when
+it is not newer, and frees the row when the images are not newer. `unapplied` also counts a `calendar.event_set` that
+`posting_event_times` refuses because all its 512 rows hold upcoming events.
+
+`posts_dates_test` folds the history of 600 events, 25 of them upcoming, in log order and in random orders: all 25 dates
+are held. The images are held too when "now" is known first and each event's date comes before its images.
 
 The two facts and the removal may arrive in any order: `posting_event_times` keeps the newest time of each, and an older
 one changes nothing (`posts_history_test`).
@@ -139,5 +147,5 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 - `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
 - `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 18,921,520 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
-  `count`, `unapplied`, and `posting_event_times` of 69,664 B).
+- `posts_state`: 18,921,528 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+  `count`, `unapplied`, and `posting_event_times` of 69,672 B).

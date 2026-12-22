@@ -19,6 +19,8 @@ enum {
     PC_LAST_YEAR = 2199
 };
 
+void pc_bump_unapplied(posting_content_state *state);
+uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
 bool pc_valid_https_url(const char *url, size_t len, size_t max_len);
 bool pc_url_matches_base(const posting_content_state *state, const char *url, size_t url_len);

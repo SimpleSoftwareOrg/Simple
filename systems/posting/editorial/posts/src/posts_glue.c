@@ -147,6 +147,12 @@ static const ev_emit posts_stale_emits[] = {
     {.kind = EDITORIAL_REJECTED, .most = 1, .entry = &editorial_rejected_entry},
 };
 
+static void posts_posts_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    posts_posts_on_tick(state, head, &event);
+}
+
 static const ev_emit posts_schedule_emits[] = {
     {.kind = EDITORIAL_SCHEDULE_CHECKED, .most = 1, .entry = &editorial_schedule_checked_entry},
     {.kind = EDITORIAL_REJECTED, .most = 1, .entry = &editorial_rejected_entry},
@@ -208,6 +214,8 @@ static const ev_fold posts_posts_folds[] = {
      .entry = &calendar_event_set_entry, .fold = posts_posts_thunk_event_set},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event),
      .entry = &calendar_event_removed_entry, .fold = posts_posts_thunk_event_removed},
+    {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .fold = posts_posts_thunk_tick},
 };
 
 static const ev_selector posts_selectors[] = {

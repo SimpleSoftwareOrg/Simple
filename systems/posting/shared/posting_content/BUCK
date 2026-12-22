@@ -19,6 +19,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//systems/posting/foreign:foreign",
     ],
     exported_deps = [
@@ -63,6 +64,13 @@ c_test(
     name = "posting_content_year_test",
     srcs = ["tests/posting_content_year_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_dates_test",
+    srcs = ["tests/posting_content_dates_test.c"],
+    deps = _TEST_DEPS + ["//lib/mod/clock/catalog:catalog",
+                         "//systems/posting/shared/posting_event_times:dates_kit"],
 )
 
 c_test(

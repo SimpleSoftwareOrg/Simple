@@ -6,6 +6,8 @@
 
 enum { POSTING_EVENT_TIMES_SECOND = 1000000 };
 
+static const int64_t POSTING_EVENT_TIMES_LEAP_US = INT64_C(366) * 86400 * 1000000;
+
 static const uint8_t posting_event_times_bits[POSTING_EVENT_TIMES_KINDS] = {1u, 2u, 4u, 8u, 16u, 32u};
 
 uint32_t posting_event_times_find_row(const posting_event_times *times, const uint8_t *event_id) {
@@ -24,9 +26,23 @@ uint32_t posting_event_times_find_gone(const posting_event_times *times, const u
     return POSTING_EVENT_TIMES_NONE;
 }
 
+static bool posting_event_times_leaps(const posting_event_times *times, int64_t time_us) {
+    if (times->has_newest == 0 || times->newest_us < POSTING_EVENT_TIMES_LEAP_US) return false;
+    return time_us - times->newest_us > POSTING_EVENT_TIMES_LEAP_US;
+}
+
 void posting_event_times_see(posting_event_times *times, int64_t time_us) {
     if (times->has_newest != 0 && time_us <= times->newest_us) return;
+    if (posting_event_times_leaps(times, time_us)) {
+        if (times->leap_us == time_us) return;
+        if (times->leap_us == 0) {
+            times->leap_us = time_us;
+            return;
+        }
+        if (times->leap_us < time_us) time_us = times->leap_us;
+    }
     times->newest_us = time_us;
+    times->leap_us = 0;
     times->has_newest = 1u;
 }
 
@@ -56,6 +72,14 @@ posting_event_phase posting_event_times_phase(const posting_event_times *times, 
     if (index < POSTING_EVENT_TIMES_ROWS) return posting_event_times_row_phase(times, &times->rows[index]);
     if (posting_event_times_find_gone(times, event_id) < POSTING_EVENT_TIMES_GONE) return POSTING_EVENT_ENDED;
     return POSTING_EVENT_UNKNOWN;
+}
+
+bool posting_event_times_end(const posting_event_times *times, const uint8_t *event_id, int64_t *end_utc) {
+    uint32_t index = posting_event_times_find_row(times, event_id);
+    if (index >= POSTING_EVENT_TIMES_ROWS) return false;
+    if (!posting_event_times_row_has(&times->rows[index], POSTING_EVENT_CORE)) return false;
+    *end_utc = times->rows[index].end_utc;
+    return true;
 }
 
 bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind) {

@@ -170,8 +170,9 @@ static void t_an_upcoming_event_takes_the_row_of_one_without_a_set(ctest_t *test
     CHECK_EQ_U64(test, times_kit_phase(600), POSTING_EVENT_UPCOMING);
 }
 
-static void t_a_wrong_far_future_time_keeps_the_latest_ends(ctest_t *test) {
+static void t_two_wrong_far_future_times_keep_the_latest_ends(ctest_t *test) {
     full_fill(512, TIMES_KIT_NOW_S);
+    posting_event_times_see(&times_kit_state, INT64_MAX - 1);
     posting_event_times_see(&times_kit_state, INT64_MAX);
     CHECK(test, times_kit_set(600, full_now_us, TIMES_KIT_NOW_S + FULL_DAY_S));
     CHECK(test, times_kit_set(601, full_now_us, TIMES_KIT_NOW_S - FULL_DAY_S));
@@ -190,4 +191,4 @@ CTEST_SUITE("posting_event_times_full",
             {"an_ended_event_never_takes_the_row_of_an_upcoming_one", t_an_ended_event_never_takes_the_row_of_an_upcoming_one},
             {"a_refused_event_that_was_gone_stays_gone", t_a_refused_event_that_was_gone_stays_gone},
             {"an_upcoming_event_takes_the_row_of_one_without_a_set", t_an_upcoming_event_takes_the_row_of_one_without_a_set},
-            {"a_wrong_far_future_time_keeps_the_latest_ends", t_a_wrong_far_future_time_keeps_the_latest_ends})
+            {"two_wrong_far_future_times_keep_the_latest_ends", t_two_wrong_far_future_times_keep_the_latest_ends})

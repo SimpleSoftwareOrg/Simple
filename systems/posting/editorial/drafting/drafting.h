@@ -39,7 +39,7 @@ enum {
     DRAFTING_CHANNEL_BYTES = 40,
     DRAFTING_POST_BYTES = 88,
     DRAFTING_PUB_BYTES = 40,
-    DRAFTING_STATE_BYTES = 1943752
+    DRAFTING_STATE_BYTES = 1943760
 };
 
 typedef struct drafting_event {

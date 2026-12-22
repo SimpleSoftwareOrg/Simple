@@ -59,13 +59,13 @@ static size_t posts_find_ended_row(const posts_state *state, int64_t now_utc) {
     return best;
 }
 
-static size_t posts_find_evictable_row(const posts_state *state, const posting_event_fact *fact) {
+static size_t posts_find_evictable_row(const posts_state *state, const posting_event_fact *fact, uint32_t end_s) {
     posting_event_phase phase = posting_event_times_phase(&state->times, fact->event_id);
     bool late = posting_event_times_is_late(&state->times, fact->time_us);
     int64_t now_utc = posting_event_times_now(&state->times);
     size_t slot = posts_find_ended_row(state, now_utc);
     if (phase == POSTING_EVENT_ENDED) {
-        return slot < POSTS_EVENTS_CAP && state->events[slot].event_end_s <= posts_known_end(fact->end_utc) ? slot : POSTS_EVENTS_CAP;
+        return slot < POSTS_EVENTS_CAP && state->events[slot].event_end_s <= end_s ? slot : POSTS_EVENTS_CAP;
     }
     if (slot < POSTS_EVENTS_CAP || (late && phase != POSTING_EVENT_UPCOMING)) return slot;
     return posts_find_row_of_unknown_end(state, now_utc);
@@ -85,22 +85,24 @@ void posts_clear_row(posts_state *state, posts_event_images *row) {
     posts_refresh_event_hashes(state, evicted);
 }
 
-static bool posts_ends_without_row(const posts_state *state, const posting_event_fact *fact) {
-    if (fact->kind == POSTING_EVENT_CORE) return false;
-    return posting_event_times_phase(&state->times, fact->event_id) == POSTING_EVENT_ENDED;
+static uint32_t posts_end_from_times(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
+    int64_t end_utc = 0;
+    return posting_event_times_end(&state->times, event_id, &end_utc) ? posts_known_end(end_utc) : 0;
 }
 
 posts_event_images *posts_row_for_event(posts_state *state, const posting_event_fact *fact) {
     size_t slot = posts_find_event_images(state, fact->event_id);
+    uint32_t end_s = posts_end_from_times(state, fact->event_id);
     if (slot < POSTS_EVENTS_CAP) return &state->events[slot];
-    if (posts_ends_without_row(state, fact)) return NULL;
+    if (end_s == 0 && posting_event_times_phase(&state->times, fact->event_id) == POSTING_EVENT_ENDED) return NULL;
     slot = posts_find_free_row(state);
     if (slot >= POSTS_EVENTS_CAP) {
-        slot = posts_find_evictable_row(state, fact);
+        slot = posts_find_evictable_row(state, fact, end_s);
         if (slot >= POSTS_EVENTS_CAP) return NULL;
         posts_clear_row(state, &state->events[slot]);
     }
     memcpy(state->events[slot].event_id, fact->event_id, EDITORIAL_ID_BYTES);
+    state->events[slot].event_end_s = end_s;
     state->events[slot].used = 1u;
     return &state->events[slot];
 }

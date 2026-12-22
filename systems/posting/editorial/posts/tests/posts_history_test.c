@@ -28,12 +28,12 @@ static uint32_t posts_history_check(ctest_t *test, uint32_t event) {
     const posts_event_images *row;
     history_kit_id(event_id, event);
     row = posts_history_find(event_id);
-    CHECK_EQ_U64(test, row != NULL, core != 0 || images != 0);
+    CHECK_EQ_U64(test, row != NULL, images != 0);
     if (row == NULL) return 0;
     CHECK_EQ_I64(test, row->event_end_s, core != 0 ? history_kit_start_utc(core) + 60 : 0);
-    CHECK_EQ_U64(test, row->count, images != 0);
+    CHECK_EQ_U64(test, row->count, 1);
     history_kit_text(text, images);
-    if (images != 0) CHECK_EQ_MEM(test, row->images[0].url + 24, 8, text, 8);
+    CHECK_EQ_MEM(test, row->images[0].url + 24, 8, text, 8);
     return 1;
 }
 
@@ -68,6 +68,7 @@ static void t_posts_history_ended_events_push_out_nothing_known(ctest_t *test) {
     test_reset();
     for (uint32_t number = 1; number <= 64; number++) {
         CHECK(test, posts_rows_event_at(number, POSTS_HISTORY_NOW_S + 60, POSTS_HISTORY_NOW_S));
+        CHECK(test, posts_rows_image_at(number, POSTS_HISTORY_NOW_S));
     }
     for (uint32_t number = 100; number <= 700; number++) {
         int64_t end_utc = POSTS_HISTORY_NOW_S - 1000000 + (int64_t)number;
@@ -85,9 +86,9 @@ static void t_posts_history_removal_forgets_what_is_older(ctest_t *test) {
     CHECK(test, posts_rows_find(1) != NULL);
     CHECK(test, posts_history_remove(1, POSTS_HISTORY_NOW_S));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK(test, posts_rows_event_at(1, POSTS_HISTORY_NOW_S + 60, POSTS_HISTORY_NOW_S - 1));
+    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S - 1));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK(test, posts_rows_event_at(1, POSTS_HISTORY_NOW_S + 60, POSTS_HISTORY_NOW_S + 1));
+    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S + 1));
     CHECK(test, posts_rows_find(1) != NULL);
 }
 

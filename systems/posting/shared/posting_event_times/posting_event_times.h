@@ -55,6 +55,7 @@ typedef struct posting_event_times {
     posting_event_gone gone[POSTING_EVENT_TIMES_GONE];
     int64_t newest_us;
     int64_t floor_us;
+    int64_t leap_us;
     uint32_t gone_count;
     uint32_t refused;
     uint8_t has_newest;
@@ -67,6 +68,7 @@ bool posting_event_times_is_late(const posting_event_times *times, int64_t time_
 int64_t posting_event_times_now(const posting_event_times *times);
 bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact);
 bool posting_event_times_take(posting_event_times *times, const posting_event_fact *fact);
+bool posting_event_times_end(const posting_event_times *times, const uint8_t *event_id, int64_t *end_utc);
 posting_event_phase posting_event_times_phase(const posting_event_times *times, const uint8_t *event_id);
 bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind);
 

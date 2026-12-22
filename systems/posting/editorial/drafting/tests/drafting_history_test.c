@@ -144,9 +144,12 @@ static void t_ended_history_with_a_route_drafts_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, history_ticks(3), 0);
 }
 
-static void t_one_far_future_record_time_does_not_stop_drafts(ctest_t *test) {
+static void history_check_wrong_times(ctest_t *test, uint32_t wrong_times, uint32_t drafts) {
     CHECK(test, history_open(true));
-    CHECK_EQ_I64(test, history_set(1, HISTORY_NOW_S - 86400, DRAFTING_STATUS_PUBLISHED, 4000000000), EVTEST_OK);
+    for (uint32_t count = 0; count < wrong_times; count++) {
+        int64_t wrong_s = 4000000000 + (int64_t)count;
+        CHECK_EQ_I64(test, history_set(1, HISTORY_NOW_S - 86400, DRAFTING_STATUS_PUBLISHED, wrong_s), EVTEST_OK);
+    }
     CHECK_EQ_U64(test, history_ticks(1), 0);
     for (uint32_t number = 2; number <= 200; number++) {
         int64_t start_utc = HISTORY_NOW_S - 864000 * 200 + (int64_t)number * 3600;
@@ -155,7 +158,15 @@ static void t_one_far_future_record_time_does_not_stop_drafts(ctest_t *test) {
     CHECK_EQ_I64(test, history_set(300, HISTORY_NOW_S + 86400, DRAFTING_STATUS_PUBLISHED, HISTORY_NOW_S + 1), EVTEST_OK);
     CHECK_EQ_I64(test, history_details(300, "Evening", 20), EVTEST_OK);
     CHECK(test, drafting_evict_holds(drafting_bench_state(), 300));
-    CHECK_EQ_U64(test, history_ticks(3), 1);
+    CHECK_EQ_U64(test, history_ticks(3), drafts);
+}
+
+static void t_one_far_future_record_time_leaves_new_facts_new(ctest_t *test) {
+    history_check_wrong_times(test, 1, 3);
+}
+
+static void t_two_far_future_record_times_do_not_stop_drafts(ctest_t *test) {
+    history_check_wrong_times(test, 2, 1);
 }
 
 CTEST_SUITE("drafting_history",
@@ -163,4 +174,5 @@ CTEST_SUITE("drafting_history",
             {"whole_history_without_a_route_emits_nothing", t_whole_history_without_a_route_emits_nothing},
             {"history_with_a_route_waits_for_the_tick", t_history_with_a_route_waits_for_the_tick},
             {"ended_history_with_a_route_drafts_nothing", t_ended_history_with_a_route_drafts_nothing},
-            {"one_far_future_record_time_does_not_stop_drafts", t_one_far_future_record_time_does_not_stop_drafts})
+            {"one_far_future_record_time_leaves_new_facts_new", t_one_far_future_record_time_leaves_new_facts_new},
+            {"two_far_future_record_times_do_not_stop_drafts", t_two_far_future_record_times_do_not_stop_drafts})
