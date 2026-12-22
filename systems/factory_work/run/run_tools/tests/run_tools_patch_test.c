@@ -43,7 +43,7 @@ static void t_the_newest_patch_is_shown(ctest_t *test) {
     CHECK(test, open_run(PATCH) && answered("{}"));
     CHECK(test, asked.run_id == RUN && asked.part == 0u && asked.source == RUN_SOURCE_TOOL);
     CHECK(test, asked.bytes == sizeof PATCH - 1u && asked.conn == run_tools_bench_conn(1));
-    CHECK_EQ_MEM(test, asked.patch, sizeof asked.patch, book.rows[1].patch, sizeof book.rows[1].patch);
+    CHECK_EQ_MEM(test, asked.hash, sizeof asked.hash, book.rows[1].patch, sizeof book.rows[1].patch);
     CHECK(test, run_tools_bench_says(1, 0, SHOWN));
 }
 

@@ -11,7 +11,7 @@ _Static_assert(RUN_TOOLS_PART_BYTES + TOOLS_PATCH_HEAD < RUN_TOOLS_TEXT_BYTES, "
 
 static void say_head(core_buf_t *text, const run_show_read *event, const patch_page *page) {
     run_tools_put_number(text, "run ", event->run_id, ": patch ");
-    run_tools_put_hash(text, event->patch);
+    run_tools_put_hash(text, event->hash);
     run_tools_put_number(text, ", ", event->bytes, " bytes, part ");
     run_tools_put_number(text, "", (uint64_t)event->part + 1u, " of ");
     run_tools_put_number(text, "", page->parts, "");
@@ -41,7 +41,7 @@ static uint8_t say_part(core_buf_t *text, const run_show_read *event, core_str_t
 
 static uint8_t say_lost(core_buf_t *text, const run_show_read *event) {
     run_tools_put_number(text, "run ", event->run_id, ": the stored patch is missing or does not match the hash ");
-    run_tools_put_hash(text, event->patch);
+    run_tools_put_hash(text, event->hash);
     run_tools_put(text, ", so its text is not shown; do not publish it");
     return 1;
 }
@@ -54,9 +54,9 @@ void run_tools_on_show_read(const ev_view *view, const ev_head *head, const run_
     core_buf_t text;
     uint8_t is_error;
     (void)head;
-    if (event->source != RUN_SOURCE_TOOL || scratch == NULL || scratch_bytes < sizeof *scratch) return;
+    if (event->source != RUN_SOURCE_TOOL || event->what != RUN_SHOW_PATCH || scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
-    bytes = ev_view_blob(view, event->patch, &len);
+    bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || len != event->bytes) is_error = say_lost(&text, event);
     else is_error = say_part(&text, event, (core_str_t){(const char *)bytes, len}, (char *)scratch->arena);
     run_tools_reply(out, event->conn, core_buf_str(&text), is_error);

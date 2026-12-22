@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 
-enum { RUN = 1000, NEXT = 2000, FAR = 3, LINES = 300, LONG_BYTES = 8192 };
+enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LONG_BYTES = 8192 };
 
 static const char PATCH[] =
     "diff --git a/a.md b/a.md\nindex 1111111..2222222 100644\n--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-old\n+new\n+++ b/other.md\n";
@@ -82,6 +82,18 @@ static void t_a_run_without_a_patch_opens_nothing(ctest_t *test) {
     CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
 }
 
+static void t_an_unknown_text_opens_nothing(ctest_t *test) {
+    run_show_read read = {.run_id = RUN, .bytes = sizeof PATCH - 1u, .source = RUN_SOURCE_SCREEN, .what = OTHER};
+    run_show_part part = {.run_id = RUN, .parts = 1, .what = OTHER};
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, OTHER), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_READ, &read, sizeof read), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_SHOW_PART), 0u);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_PART, &part, sizeof part), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->open, 0u);
+}
+
 static void t_a_long_patch_has_parts(ctest_t *test) {
     size_t used = 0;
     for (uint32_t index = 0; index < LINES; index++, used += sizeof "+line\n" - 1u) memcpy(many + used, "+line\n", sizeof "+line\n");
@@ -98,4 +110,5 @@ CTEST_SUITE("run_show",
             {"the_log_comes_back", t_the_log_comes_back},
             {"a_patch_that_does_not_match_shows_no_text", t_a_patch_that_does_not_match_shows_no_text},
             {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
+            {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},
             {"a_long_patch_has_parts", t_a_long_patch_has_parts})
