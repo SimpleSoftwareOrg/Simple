@@ -42,7 +42,8 @@ Refusal answers set `isError: true` and put one code in `text`:
 
 The `text` value is decoded as a JSON string (escapes and UTF-16 surrogate pairs included). The decoded bytes must
 match the expected length and SHA-256 hash from the claim: length mismatch is `"blob length mismatch"`, hash mismatch is
-`"blob hash mismatch"`. Malformed envelope or decoded-string failures are `"blob fetch failed"`.
+`"blob hash mismatch"`. Reply blob bytes that do not hash to the answered blob hash fail `"blob hash mismatch"`.
+Malformed envelope or decoded-string failures are `"blob fetch failed"`.
 
 ## Checks and failure reasons
 
@@ -73,7 +74,8 @@ each target content hash to the verified reply
 envelope's blob hash: one text pair (`stored_text_hash` -> `stored_text_envelope`) and one image pair per slot
 (`stored_image_hash` -> `stored_image_envelope`), exposed as `cbind_stored_text_envelope` and
 `cbind_stored_image_envelope`. The application decodes the envelope on demand from the blob store when staging media
-or answering guest blob-key events, so decoded content never enters the event log.
+or answering guest blob-key events, so decoded content never enters the event log. Failed answers, failed media
+staging and failed jobs clear the stored pairs and their hashes.
 
 ## Media staging
 
@@ -87,3 +89,15 @@ After all blobs pass verification, if `image_count > 0`, `content_bind` emits `w
   `6293504` bytes.
 - Max images per job: `4`.
 - Max text fields per blob: `9`.
+- Decoded JSON string work buffer: at least `16384` bytes (first `8192` decoded text, rest scratch).
+
+## Tests
+
+- `tests/content_bind_test.c`, `tests/content_bind_reply_test.c`, `tests/content_bind_headers_test.c`: module flow,
+  reply parsing and request header tests.
+- `tests/content_bind_audit_kit.c`: shared event bench for the audit tests.
+- `tests/content_bind_audit_answer_test.c`: envelope and body refusal tests.
+- `tests/content_bind_audit_state_test.c`: transport, refusal code, state and stale reply tests.
+- `tests/content_bind_audit_flow_test.c`: precheck, job, config, request argument and media staging tests.
+- `tests/content_bind_audit_reply_test.c`, `tests/content_bind_audit_parse_test.c`: parser and helper refusal tests.
+- `tests/content_bind_fuzz.c`, `tests/content_bind_audit_fuzz_event.c`: parser and event fuzz target.

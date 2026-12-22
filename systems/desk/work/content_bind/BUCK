@@ -69,10 +69,68 @@ c_test(
     ],
 )
 
-c_fuzz(
-    name = "content_bind_fuzz",
-    srcs = ["tests/content_bind_fuzz.c"],
+c_test(
+    name = "content_bind_audit_answer_test",
+    srcs = ["tests/content_bind_audit_kit.c", "tests/content_bind_audit_answer_test.c"],
     deps = [
         ":content_bind",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+c_test(
+    name = "content_bind_audit_state_test",
+    srcs = ["tests/content_bind_audit_kit.c", "tests/content_bind_audit_state_test.c"],
+    deps = [
+        ":content_bind",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+c_test(
+    name = "content_bind_audit_flow_test",
+    srcs = ["tests/content_bind_audit_kit.c", "tests/content_bind_audit_flow_test.c"],
+    deps = [
+        ":content_bind",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+c_test(
+    name = "content_bind_audit_reply_test",
+    srcs = ["tests/content_bind_audit_reply_test.c"],
+    deps = [":content_bind"],
+)
+c_test(
+    name = "content_bind_audit_parse_test",
+    srcs = ["tests/content_bind_audit_parse_test.c"],
+    deps = [":content_bind"],
+)
+
+c_fuzz(
+    name = "content_bind_fuzz",
+    srcs = [
+        "tests/content_bind_fuzz.c",
+        "tests/content_bind_audit_fuzz_event.c",
+    ],
+    deps = [
+        ":content_bind",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
     ],
 )

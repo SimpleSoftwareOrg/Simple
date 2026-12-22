@@ -157,7 +157,7 @@ void content_bind_on_go(const ev_view *view, const ev_head *head, const outcall_
     uint32_t room_bytes = 0u;
     unsigned char *room = ev_scratch(out, &room_bytes);
     cbind_req_ctx ctx;
-    if (state == NULL || event->service != CBIND_SERVICE || room == NULL) return;
+    if (state == NULL || event->service != CBIND_SERVICE || event->operation != CBIND_OP_BLOB || room == NULL) return;
     if (room_bytes < (uint32_t)CBIND_REQ_ARENA_BYTES + CBIND_REQ_TAIL_MAX) return;
     ctx = (cbind_req_ctx){.state = state, .head = head, .event = event, .scratch = room};
     cbind_emit_go_req(&ctx, out);
@@ -257,11 +257,22 @@ static uint8_t cbind_parse_answer(const cbind_reply_ctx *ctx, cbind_reply_parsed
     return WORK_FAIL_NONE;
 }
 
+static uint8_t cbind_verify_answer_envelope_hash(const cbind_reply_ctx *ctx) {
+    uint8_t computed[32];
+    if (ctx->event->in_blob == 0u) return WORK_FAIL_NONE;
+    if (!sha256_of(ctx->body.ptr == NULL ? "" : ctx->body.ptr, ctx->body.len, computed)) {
+        return WORK_FAIL_BLOB_HASH_MISMATCH;
+    }
+    return memcmp(computed, ctx->event->blob_hash, 32u) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
+}
+
 static uint8_t cbind_verify_answer_head(cbind_reply_ctx *ctx, uint8_t expected_hash[32], uint32_t *expected_len) {
     uint8_t err_code = cbind_answer_outcome_fail(ctx->event);
     if (err_code != WORK_FAIL_NONE) return err_code;
     if (!cbind_expected_blob(ctx->state, ctx->state->fetch_slot, expected_hash, expected_len)) return WORK_FAIL_BLOB_FETCH;
-    return cbind_answer_body(ctx->view, ctx->event, &ctx->body);
+    err_code = cbind_answer_body(ctx->view, ctx->event, &ctx->body);
+    if (err_code != WORK_FAIL_NONE) return err_code;
+    return cbind_verify_answer_envelope_hash(ctx);
 }
 
 static uint8_t cbind_verify_blob_reply(cbind_reply_ctx *ctx) {
@@ -327,12 +338,17 @@ static void cbind_done_fail(const content_bind_state *state, const cbind_done_ar
                                state->wake_seconds);
 }
 
+static bool cbind_done_matches(const content_bind_state *state, const outcall_done *event) {
+    if (state == NULL || state->has_job == 0u || state->call_in_flight == 0u) return false;
+    return event->service == CBIND_SERVICE && event->operation == CBIND_OP_BLOB && event->call == state->active_call;
+}
+
 void content_bind_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     const content_bind_state *state = content_bind_read_state(view);
     cbind_done_arg arg;
     clockwake_need next_need = {.seconds = 0u, .data_time = false};
     (void)head;
-    if (state == NULL || event->service != CBIND_SERVICE || event->call != state->active_call) return;
+    if (!cbind_done_matches(state, event)) return;
     memcpy(&arg, event->done_arg, sizeof arg);
     if (event->outcome != OUTCALL_OUTCOME_OK || arg.verdict != CBIND_VERDICT_OK) {
         cbind_done_fail(state, &arg, out);
