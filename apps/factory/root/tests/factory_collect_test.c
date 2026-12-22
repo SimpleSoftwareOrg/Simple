@@ -93,30 +93,22 @@ static const simproc_program overrun[] = {
 
 static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1,
-     .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
+     .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1,
-     .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
+     .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "push", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "diff-tree", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/install", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/factory-scan", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}};
@@ -155,11 +147,16 @@ static bool add_from(const simproc_program *list, uint32_t first, uint32_t count
 
 static bool removals_fail;
 
-static const simproc_program failing_removal = {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .code = 1,
-                                                .end_ms = TOOL_END_MS};
+static const simproc_program failing_removal = {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .code = 1, .end_ms = TOOL_END_MS};
+
+static bool cache_stays;
+
+static const simproc_program failing_cache = {.path = "/usr/bin/rm", .word = "/srv/hostsim/work/cache/",
+                                              .end = SIMPROC_EXITS, .code = 1, .end_ms = TOOL_END_MS};
 
 static bool add_tools(void) {
     uint32_t overruns = sizeof overrun / sizeof overrun[0];
+    if (cache_stays) return add_from(&failing_cache, 0, 1u) && add_from(tools, 0, TOOLS);
     if (removals_fail) return add_from(tools, 0, TOOLS - 1) && add_from(&failing_removal, 0, 1u);
     if (!agent_overruns) return add_from(tools, 0, TOOLS);
     return add_from(overrun, 0, overruns) && add_from(tools, overruns, TOOLS);
@@ -443,15 +440,47 @@ static void t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim(ctest
     CHECK(test, replays());
 }
 
-static void t_a_failed_discard_still_publishes_from_the_stored_patch(ctest_t *test) {
-    removals_fail = true;
+static void fails_to_discard(ctest_t *test, bool *broken) {
+    *broken = true;
     CHECK(test, start_factory() && taken(ASK_START));
-    removals_fail = false;
+    *broken = false;
     CHECK(test, waited() && taken(ASK_DISCARD) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+}
+
+static uint32_t removals(void) {
+    return simproc_starts_with(&procs_world, "/usr/bin/rm", NULL);
+}
+
+static void discards_once_mended(ctest_t *test, uint32_t program) {
+    procs_world.programs[program].code = 0;
+    CHECK(test, taken(ASK_DISCARD) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_DISCARDED);
+    CHECK_EQ_U64(test, removals(), 8u);
+    CHECK(test, replays());
+}
+
+static void publishes(ctest_t *test) {
     CHECK(test, taken(ASK_PUBLISH) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
+}
+
+static void t_a_failed_discard_still_publishes_from_the_stored_patch(ctest_t *test) {
+    fails_to_discard(test, &removals_fail);
+    publishes(test);
     CHECK(test, replays());
+}
+
+static void t_a_discard_that_failed_halfway_can_be_published_and_discarded(ctest_t *test) {
+    fails_to_discard(test, &cache_stays);
+    CHECK_EQ_U64(test, removals(), 4u);
+    publishes(test);
+    discards_once_mended(test, 0u);
+}
+
+static void t_a_failed_discard_can_be_asked_again(ctest_t *test) {
+    fails_to_discard(test, &removals_fail);
+    discards_once_mended(test, TOOLS - 1);
 }
 
 CTEST_SUITE("factory_collect",
@@ -465,4 +494,7 @@ CTEST_SUITE("factory_collect",
              t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim},
             {"a_failed_discard_still_publishes_from_the_stored_patch",
              t_a_failed_discard_still_publishes_from_the_stored_patch},
+            {"a_discard_that_failed_halfway_can_be_published_and_discarded",
+             t_a_discard_that_failed_halfway_can_be_published_and_discarded},
+            {"a_failed_discard_can_be_asked_again", t_a_failed_discard_can_be_asked_again},
             {"two_restarts_during_the_collection_end_the_run", t_two_restarts_during_the_collection_end_the_run})

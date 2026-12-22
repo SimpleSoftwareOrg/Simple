@@ -284,6 +284,9 @@ jobs:
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
+      - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
+        if: env.TESTED != 'true'
+        run: timeout 300 apps/factory/launch/tests/launch_test.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}

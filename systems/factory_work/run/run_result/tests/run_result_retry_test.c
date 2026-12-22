@@ -39,6 +39,14 @@ static void removal_fails_twice(ctest_t *test) {
     CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR_AGAIN), 1), EVTEST_OK);
 }
 
+static void t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR)), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
+    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR_AGAIN)), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
+}
+
 static void t_a_container_that_stays_holds_the_run(ctest_t *test) {
     run_patch_failed failed = {0};
     removal_fails_twice(test);
@@ -174,6 +182,8 @@ static void t_a_held_container_is_removed_again_at_the_next_start(ctest_t *test)
 }
 
 CTEST_SUITE("run_result_retry",
+            {"a_removal_that_cannot_start_gets_a_second_try",
+             t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
             {"a_container_that_stays_holds_the_run", t_a_container_that_stays_holds_the_run},
             {"a_held_container_is_tried_again_by_the_clock", t_a_held_container_is_tried_again_by_the_clock},
             {"every_end_of_a_try_holds_again", t_every_end_of_a_try_holds_again},

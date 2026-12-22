@@ -35,7 +35,8 @@ static const char IDLE_DATA[] =
 static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576, "
-    "0 tokens\",\"why\":\"Publish, Discard and Retry come when the run has ended.\",\"answer\":\"\",\"listing\":\"The open issues come back here when the run has ended.\",\"issues\":[],\""
+    "0 tokens\",\"why\":\"Publish, Discard and Retry come when the run has ended.\",\"answer\":\"\",\"listing\":\"The open issues "
+    "come back here when the run has ended.\",\"issues\":[],\""
     "result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"

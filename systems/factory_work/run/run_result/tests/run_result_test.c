@@ -467,14 +467,6 @@ static void t_a_removal_without_a_place_is_sent_at_the_next_start(ctest_t *test)
     sent_again_and_harvested(test);
 }
 
-static void t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds(ctest_t *test) {
-    cut_short(test, RUN_AGENT_CAUSE_WALL);
-    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR)), EVTEST_OK);
-    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
-    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR_AGAIN)), EVTEST_OK);
-    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
-}
-
 CTEST_SUITE("run_result",
             {"every_agent_end_is_removed_before_it_is_harvested", t_every_agent_end_is_removed_before_it_is_harvested},
             {"a_restart_during_a_removal_sends_it_again", t_a_restart_during_a_removal_sends_it_again},
@@ -482,8 +474,6 @@ CTEST_SUITE("run_result",
             {"a_found_key_or_an_unchecked_patch_is_never_ready", t_a_found_key_or_an_unchecked_patch_is_never_ready},
             {"no_place_waits_for_the_next_end", t_no_place_waits_for_the_next_end_and_never_holds},
             {"a_removal_without_a_place_is_sent_at_start", t_a_removal_without_a_place_is_sent_at_the_next_start},
-            {"a_removal_that_cannot_start_gets_a_second_try",
-             t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
             {"a_harvest_that_did_not_leave_is_removed_first", t_a_harvest_that_did_not_leave_by_itself_is_removed_first},
             {"a_second_unknown_harvest_removes_its_own", t_a_second_unknown_harvest_removes_its_own_container},
             {"a_harvest_container_that_stays_holds_nothing",
