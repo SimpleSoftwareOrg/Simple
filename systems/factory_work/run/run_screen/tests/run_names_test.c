@@ -43,12 +43,12 @@ static const char *after(const char *from, const char *mark) {
     return place == NULL ? NULL : place + strlen(mark);
 }
 
-static const char *part_of(const char *id, const char *kind) {
+static const char *part_of(const char *node_id, const char *kind) {
     core_buf_t mark;
     char room[NAME_BYTES * 2];
     (void)core_buf_init(&mark, room, sizeof room);
     core_buf_put_str(&mark, core_str_from_cstr("{\"id\":\""));
-    core_buf_put_str(&mark, core_str_from_cstr(id));
+    core_buf_put_str(&mark, core_str_from_cstr(node_id));
     core_buf_put_str(&mark, core_str_from_cstr(kind));
     return after(page, core_buf_cstr(&mark));
 }
@@ -71,7 +71,7 @@ static void add_rows(const char *pattern, const char *before, const char *key, c
     for (const char *row = after(page, core_buf_cstr(&mark)); row != NULL; row = after(row, core_buf_cstr(&mark))) add_name(pattern, row);
 }
 
-static void add_button(const char *id, const char *child) {
+static void add_button(const char *node_id, const char *child) {
     static const char given[] = "\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
     static const char earlier[] = "earlier_";
     char label[NAME_BYTES];
@@ -80,20 +80,20 @@ static void add_button(const char *id, const char *child) {
     bool named = strncmp(rest, given, sizeof given - 1u) == 0;
     copy_until(label, child, "\"");
     copy_until(pattern, named ? rest + sizeof given - 1u : part_of(label, "\",\"component\":\"Text\",\"text\":\""), "\"");
-    if (strncmp(id, "patch_", strlen("patch_")) == 0) return;
-    if (strncmp(id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
-    else if (strncmp(id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", id + sizeof earlier - 1u, "\":[{\"run\":\"");
+    if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
+    if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
+    else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", node_id + sizeof earlier - 1u, "\":[{\"run\":\"");
     else add_name(pattern, "");
 }
 
 static void read_names(void) {
     static const char middle[] = "\",\"component\":\"Button\",\"child\":\"";
-    char id[NAME_BYTES];
+    char node_id[NAME_BYTES];
     used = 0;
     for (const char *place = after(page, "{\"id\":\""); place != NULL; place = after(place, "{\"id\":\"")) {
         const char *rest = place + strcspn(place, "\"");
-        copy_until(id, place, "\"");
-        if (strncmp(rest, middle, sizeof middle - 1u) == 0) add_button(id, rest + sizeof middle - 1u);
+        copy_until(node_id, place, "\"");
+        if (strncmp(rest, middle, sizeof middle - 1u) == 0) add_button(node_id, rest + sizeof middle - 1u);
     }
 }
 
