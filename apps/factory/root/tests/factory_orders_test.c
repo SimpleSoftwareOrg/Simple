@@ -40,6 +40,7 @@ static const char CALL_END[] = "}}}";
 static const char ASK_STATUS[] = "\"status\"";
 static const char ASK_RUNS[] = "\"runs\"";
 static const char ASK_ISSUES[] = "\"issues\"";
+static const char ASK_RUN[] = "\"run\"";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_PUBLISH[] = "\"publish\"";
 static const char ASK_DISCARD[] = "\"discard\"";
@@ -58,7 +59,11 @@ static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
                             "--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n one\n+two\n";
 
-static const simproc_chunk patch_chunk = {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT};
+static const char REPORT[] = "{\"checks\":[],\"done_when\":[{\"item\":\"it is said\",\"answer\":\"met\",\"note\":\"\"}]}\n";
+
+static const simproc_chunk harvest_chunks[] = {
+    {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT},
+    {.at_ms = TOOL_MS, .bytes = REPORT, .len = sizeof REPORT - 1u, .stream = SIM_STDERR}};
 static const simproc_chunk agent_chunk = {.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDERR};
 static const simproc_chunk view_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len = sizeof ISSUE - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk list_chunk = {.at_ms = TOOL_MS, .bytes = LIST, .len = sizeof LIST - 1u, .stream = SIM_STDOUT};
@@ -70,7 +75,7 @@ static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .l
 static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
 
 static const simproc_program tools[TOOLS] = {
-    {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+    {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = harvest_chunks, .chunk_count = 2, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
@@ -208,6 +213,7 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
     CHECK_EQ_U64(test, newest_row().verdict, RUN_PATCH_GOOD);
+    CHECK(test, says(ASK_RUN, "The agent says: 1 met, 0 not met, 0 not checked", false));
     CHECK(test, says(ASK_PUBLISH, "publishing", false));
     CHECK(test, waited());
     CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_PUBLISHED);

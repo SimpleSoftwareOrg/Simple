@@ -14,6 +14,7 @@ enum {
     RUN_PUBLISH_FAILED_BYTES = 16,
     RUN_PULL_SEEN_BYTES = 24,
     RUN_PULL_MERGE_BYTES = 16,
+    RUN_REPORT_READ_BYTES = 16,
     RUN_PATCH_CHECK_BYTES = 80,
     RUN_PUBLISH_FOUND_BYTES = 56,
     RUN_RESULT_HASH_BYTES = 32,
@@ -25,7 +26,8 @@ enum {
     RUN_PUBLISH_WANTED_RESERVED = 5,
     RUN_PUBLISH_FAILED_RESERVED = 6,
     RUN_PULL_SEEN_RESERVED = 3,
-    RUN_PULL_MERGE_RESERVED = 3
+    RUN_PULL_MERGE_RESERVED = 3,
+    RUN_REPORT_READ_RESERVED = 5
 };
 
 enum { RUN_PATCH_ROWS_MAX = 8192, RUN_PATCH_LAST_STEP = 0, RUN_PUBLISH_TITLE_MAX = 200, RUN_PUBLISH_LAST_STEP = 10 };
@@ -115,6 +117,14 @@ typedef struct run_pull_merge {
     uint8_t reserved[RUN_PULL_MERGE_RESERVED];
 } run_pull_merge;
 
+typedef struct run_report_read {
+    uint64_t run_id;
+    uint8_t met;
+    uint8_t not_met;
+    uint8_t not_checked;
+    uint8_t reserved[RUN_REPORT_READ_RESERVED];
+} run_report_read;
+
 typedef struct run_patch_check {
     uint64_t run_id;
     uint32_t bytes;
@@ -146,6 +156,8 @@ _Static_assert(sizeof(run_pull_seen) == RUN_PULL_SEEN_BYTES, "run.pull.seen is 2
 _Static_assert(offsetof(run_pull_seen, state) == 20, "run.pull.seen.state at 20");
 _Static_assert(sizeof(run_pull_merge) == RUN_PULL_MERGE_BYTES, "run.pull.merge is 16 bytes");
 _Static_assert(offsetof(run_pull_merge, merge) == 12, "run.pull.merge.merge at 12");
+_Static_assert(sizeof(run_report_read) == RUN_REPORT_READ_BYTES, "run.report.read is 16 bytes");
+_Static_assert(offsetof(run_report_read, met) == 8, "run.report.read.met at 8");
 _Static_assert(sizeof(run_patch_check) == RUN_PATCH_CHECK_BYTES, "run.patch.check is 80 bytes");
 _Static_assert(offsetof(run_patch_check, report) == 48, "run.patch.check.report at 48");
 _Static_assert(sizeof(run_publish_found) == RUN_PUBLISH_FOUND_BYTES, "run.publish.found is 56 bytes");
@@ -158,6 +170,7 @@ extern const ev_entry run_published_entry;
 extern const ev_entry run_publish_failed_entry;
 extern const ev_entry run_pull_seen_entry;
 extern const ev_entry run_pull_merge_entry;
+extern const ev_entry run_report_read_entry;
 extern const ev_entry run_patch_check_entry;
 extern const ev_entry run_publish_found_entry;
 

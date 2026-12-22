@@ -9,7 +9,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
+| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
 | state | `run_ledger_book`, 14,856 bytes: `used`, `evicted`, 64 rows of 232 bytes |
 | scratch | none |
 
@@ -17,7 +17,8 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 
 `run_ledger_row` is 232 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
-verdict, report flag, base and report hash, whether the pull conflicts with main, and 3 reserved bytes.
+verdict, report flag, base and report hash, whether the pull conflicts with main, and the counts of the
+agent's Done-when answers.
 
 The phases are free (0), preparing (1), running (2), harvesting (3), ready (4), publishing (5), published (6), failed
 (7), discarding (8) and discarded (9). The stages are none (0), brief (1), clone (2), run (3), harvest (4), publish (5)
@@ -40,6 +41,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.agent.usage` | 1, 2 | add `tokens[i]`, and `cost_micro` when `has_cost`; saturate at `UINT64_MAX` |
 | `run.agent.ended` | 1, 2 | `outcome`, `cause`, `exit_code`, `ended_us`, phase 3 |
 | `run.patch.ready` | 3 | `patch_bytes`, `files`, `added`, `removed`, `patch`, `report`, `verdict`, `has_report`, phase 4 |
+| `run.report.read` | 4 | `met`, `not_met`, `not_checked`: the agent's own answers to the Done-when items; all 0 without answers |
 | `run.patch.failed` | 3 | phase 7, stage 4, `reason` |
 | `run.publish.wanted` | 4 | phase 5, stage 0, reason 0 |
 | `run.published` | 5 | phase 6, `pull`, `pull_state` 1 |

@@ -148,6 +148,15 @@ void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, 
     row->phase = RUN_PHASE_READY;
 }
 
+void run_ledger_book_on_report_read(run_ledger_book *book, const ev_head *head, const run_report_read *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_READY);
+    (void)head;
+    if (row == NULL) return;
+    row->met = event->met;
+    row->not_met = event->not_met;
+    row->not_checked = event->not_checked;
+}
+
 void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head, const run_patch_failed *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_HARVESTING);
     (void)head;

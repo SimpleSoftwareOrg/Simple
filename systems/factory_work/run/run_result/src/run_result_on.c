@@ -112,6 +112,25 @@ void run_result_on_check(const ev_view *view, const ev_head *head, const run_pat
     run_result_send_read(out, event, &room->sum, patch_check(bytes, len, &room->sum));
 }
 
+static uint8_t at_most_a_byte(uint32_t count) {
+    return count > UINT8_MAX ? UINT8_MAX : (uint8_t)count;
+}
+
+void run_result_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out) {
+    run_result_room *room = room_of(out);
+    run_report_read told = {.run_id = event->run_id};
+    const unsigned char *bytes;
+    uint32_t len = 0;
+    (void)head;
+    if (room == NULL || event->has_report == 0u) return;
+    bytes = ev_view_blob(view, event->report, &len);
+    if (bytes == NULL || !report_read(&room->reader, bytes, len, &room->agent)) return;
+    told.met = at_most_a_byte(room->agent.met);
+    told.not_met = at_most_a_byte(room->agent.not_met);
+    told.not_checked = at_most_a_byte(room->agent.not_checked);
+    if ((told.met | told.not_met | told.not_checked) != 0u) (void)run_result_emit_read(out, &told);
+}
+
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {
     (void)head;
     fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);

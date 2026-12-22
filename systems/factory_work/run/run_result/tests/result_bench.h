@@ -29,6 +29,7 @@ void result_bench_forget(void);
 const run_result_table *result_bench_table(void);
 uint32_t result_bench_kinds(uint16_t kind);
 bool result_bench_ready(run_patch_ready *fixed, char *rows, size_t cap);
+bool result_bench_answers(run_report_read *told);
 bool result_bench_failed(run_patch_failed *failed);
 bool result_bench_wanted(run_wanted *fixed, char *tail, size_t cap);
 

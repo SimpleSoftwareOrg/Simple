@@ -27,16 +27,35 @@ static void t_the_example_is_read(ctest_t *test) {
     CHECK_EQ_MEM(test, got.rows[1].command, got.rows[1].len, "b2 test", 7u);
 }
 
-static void t_the_done_when_answers_change_nothing(ctest_t *test) {
-    static report plain;
-    CHECK(test, read_text("{\"checks\":[{\"command\":\"b2 test\",\"result\":\"passed\"}],\"open_questions\":[\"why\"]}", &plain));
+static bool answers_are(const char *text, uint32_t met, uint32_t not_met, uint32_t not_checked) {
+    if (!read_text(text, &got)) return false;
+    return got.met == met && got.not_met == not_met && got.not_checked == not_checked;
+}
+
+static void t_the_done_when_answers_are_counted(ctest_t *test) {
+    CHECK(test, answers_are("{\"done_when\":[{\"item\":\"One.\",\"answer\":\"met\"},{\"answer\":\"not met\"},"
+                            "{\"answer\":\"not checked\"},{\"note\":\"n\",\"answer\":\"met\"}]}", 2u, 1u, 1u));
+    CHECK(test, answers_are("{\"done_when\":[]}", 0u, 0u, 0u) && answers_are("{\"checks\":[]}", 0u, 0u, 0u));
+}
+
+static void t_an_odd_answer_counts_as_not_checked(ctest_t *test) {
+    CHECK(test, answers_are("{\"done_when\":[{},{\"answer\":\"Met\"},{\"answer\":true},{\"answer\":{\"answer\":\"met\"}},"
+                            "{\"answer\":\"met\",\"answer\":5}]}", 0u, 0u, 5u));
+    CHECK(test, answers_are("{\"done_when\":[{\"answer\":\"met\"},[\"met\"],\"met\",null,{\"item\":\"met\"}]}", 1u, 0u, 4u));
+    CHECK(test, answers_are("{\"done_when\":{\"a\":{\"answer\":\"met\"}}}", 0u, 0u, 0u));
+    CHECK(test, answers_are("{\"done_when\":\"met\",\"checks\":[{\"answer\":\"met\"}]}", 0u, 0u, 0u));
+    CHECK(test, !answers_are("{\"done_when\":[{\"answer\":\"met\"}]", 1u, 0u, 0u) && got.met == 0u);
+}
+
+static void t_the_done_when_answers_leave_the_checks_alone(ctest_t *test) {
     CHECK(test, read_text("{\"checks\":[{\"command\":\"b2 test\",\"result\":\"passed\"}],\"done_when\":[{\"item\":\"One.\","
                           "\"answer\":\"met\",\"note\":\"ran it\"},{\"command\":\"x\",\"result\":\"failed\"}],"
                           "\"open_questions\":[\"why\"]}",
                           &got));
     CHECK_EQ_U64(test, got.checks, 1u);
+    CHECK_EQ_U64(test, got.passed, 1u);
+    CHECK_EQ_U64(test, got.failed, 0u);
     CHECK_EQ_U64(test, got.questions, 1u);
-    CHECK_EQ_MEM(test, (const char *)&got, sizeof got, (const char *)&plain, sizeof plain);
 }
 
 static void t_unknown_and_missing_keys_are_empty(ctest_t *test) {
@@ -106,7 +125,9 @@ static void t_the_line_says_what_the_agent_reports(ctest_t *test) {
 
 CTEST_SUITE("report_read",
             {"the_example_is_read", t_the_example_is_read},
-            {"the_done_when_answers_change_nothing", t_the_done_when_answers_change_nothing},
+            {"the_done_when_answers_are_counted", t_the_done_when_answers_are_counted},
+            {"an_odd_answer_counts_as_not_checked", t_an_odd_answer_counts_as_not_checked},
+            {"the_done_when_answers_leave_the_checks_alone", t_the_done_when_answers_leave_the_checks_alone},
             {"unknown_and_missing_keys_are_empty", t_unknown_and_missing_keys_are_empty},
             {"the_ninth_check_is_only_counted", t_the_ninth_check_is_only_counted},
             {"hostile_command_bytes_become_marks", t_hostile_command_bytes_become_marks},

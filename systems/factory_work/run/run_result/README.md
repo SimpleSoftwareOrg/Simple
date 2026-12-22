@@ -13,4 +13,8 @@ scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the 
 could not check, or did not end with 0, with reason 11. An empty harvest without a report needs no scan. A patch over 262,144
 bytes is ready with verdict 9 and names no patch blob.
 
+When a run is ready, its handler reads the report once and sends `run.report.read` with the agent's own answers to the Done-when
+items: `met`, `not_met`, `not_checked`, each at most 255. A run without a report, without answers or with a report that cannot be
+read sends nothing. These are claims of the agent; nothing here checks them.
+
 The patch check needs a second step because a handler may open a blob only for a hash in the event it handles.
