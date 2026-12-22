@@ -8,13 +8,13 @@
 
 static report_reader reader;
 static char long_text[REPORT_BYTES_MAX + 2];
+static report got;
 
 static bool read_text(const char *text, report *into) {
     return report_read(&reader, (const unsigned char *)text, strlen(text), into);
 }
 
 static void t_the_example_is_read(ctest_t *test) {
-    report got;
     CHECK(test, read_text("{\"files_changed\":[\"a.c\"],\"checks\":[{\"command\":\"b2 build //core:core\",\"result\":\"passed\"},"
                           "{\"result\":\"failed\",\"command\":\"b2 test\"}],\"open_questions\":[\"why\",{\"a\":1}]}",
                           &got));
@@ -28,7 +28,6 @@ static void t_the_example_is_read(ctest_t *test) {
 }
 
 static void t_unknown_and_missing_keys_are_empty(ctest_t *test) {
-    report got;
     CHECK(test, read_text("{\"other\":{\"checks\":[1]},\"verdict\":\"fine\"}", &got));
     CHECK_EQ_U64(test, got.checks, 0u);
     CHECK_EQ_U64(test, got.questions, 0u);
@@ -40,7 +39,6 @@ static void t_unknown_and_missing_keys_are_empty(ctest_t *test) {
 }
 
 static void t_the_ninth_check_is_only_counted(ctest_t *test) {
-    report got;
     size_t used = 0;
     const char one[] = "{\"result\":\"passed\"},";
     memcpy(long_text, "{\"checks\":[", 11u);
@@ -54,7 +52,6 @@ static void t_the_ninth_check_is_only_counted(ctest_t *test) {
 }
 
 static void t_hostile_command_bytes_become_marks(ctest_t *test) {
-    report got;
     CHECK(test, read_text("{\"checks\":[{\"command\":\"a`~@#\\n\\u0000\\u00e9b\"}]}", &got));
     CHECK_EQ_MEM(test, got.rows[0].command, got.rows[0].len, "a????????b", 10u);
     CHECK(test, read_text("{\"checks\":[{\"command\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}]}",
@@ -65,7 +62,6 @@ static void t_hostile_command_bytes_become_marks(ctest_t *test) {
 static void t_what_is_not_one_plain_object_is_refused(ctest_t *test) {
     static const char *const bad[] = {"", "[]", "1", "{\"checks\":{}}", "{\"checks\":\"x\"}", "{\"checks\":[", "{} {}",
                                       "{\"a\":[[[[1]]]]}", "{\"a\":\"\xc3\"}"};
-    report got;
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
         got.checks = 7u;
         CHECK(test, !read_text(bad[index], &got));
@@ -75,7 +71,6 @@ static void t_what_is_not_one_plain_object_is_refused(ctest_t *test) {
 }
 
 static void t_the_size_is_bounded(ctest_t *test) {
-    report got;
     memset(long_text, ' ', sizeof long_text);
     memcpy(long_text, "{}", 2u);
     CHECK(test, report_read(&reader, (const unsigned char *)long_text, REPORT_BYTES_MAX, &got));
@@ -84,7 +79,7 @@ static void t_the_size_is_bounded(ctest_t *test) {
 }
 
 static void t_the_line_says_what_the_agent_reports(ctest_t *test) {
-    report got = {.checks = 2u, .passed = 1u, .failed = 1u};
+    got = (report){.checks = 2u, .passed = 1u, .failed = 1u};
     char text[REPORT_LINE];
     const char want[] = "agent reports 2 checks: 1 passed, 1 failed; 0 open questions";
     size_t len = report_line(&got, text, sizeof text);
