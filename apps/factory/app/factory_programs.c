@@ -82,6 +82,7 @@ static bool result_rows_of(factory_programs *programs, const factory_programs_sp
     programs->rows[FACTORY_PROGRAM_HARVEST] = programs->harvest.row;
     programs->rows[FACTORY_PROGRAM_HARVEST + 1] = programs->harvest.again;
     programs->rows[FACTORY_PROGRAM_HARVEST + 2] = programs->harvest.clear;
+    programs->rows[FACTORY_PROGRAM_HARVEST + 3] = programs->harvest.agent_clear;
     programs->rows[FACTORY_PROGRAM_SCAN] = programs->scan.row;
     return true;
 }

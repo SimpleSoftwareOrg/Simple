@@ -124,10 +124,12 @@ static const ev_emit run_result_check_emits[] = {
 };
 
 static const ev_emit run_result_killed_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 
 static const ev_emit run_result_timed_out_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 

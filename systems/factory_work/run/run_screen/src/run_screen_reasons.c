@@ -24,6 +24,7 @@ static const run_screen_reason run_screen_own[] = {
     {.words = "the model key is in the patch or in the report", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_SECRET},
     {.words = "the patch and the report could not be checked for the model key", .stage = RUN_STAGE_HARVEST,
      .reason = RUN_PATCH_WHY_UNCHECKED},
+    {.words = "the agent's container could not be removed", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_CONTAINER},
     {.words = "this is not the patch or the report that was checked, or it is not good any more",
      .stage = RUN_STAGE_PUBLISH, .reason = RUN_WHY_CONTENT},
 };

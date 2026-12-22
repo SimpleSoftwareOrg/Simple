@@ -44,7 +44,7 @@ static void t_the_run_seven_is_harvested_without_the_key(ctest_t *test) {
     size_t len;
     CHECK(test, harvest_rows_build(&spec, &rows));
     len = render();
-    CHECK_EQ_U64(test, container_policy_check(words, len, 7u), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, container_policy_check_harvest(words, len, 7u), CONTAINER_POLICY_OK);
     CHECK(test, holds(len, "--name=factory-harvest-7"));
     CHECK(test, holds(len, "/srv/work/runs/7:/work/repo"));
     CHECK(test, holds(len, "/srv/work/cache/7:/cache"));
@@ -75,7 +75,7 @@ static void t_a_run_without_the_key_mount_works(ctest_t *test) {
     spec.mounts = kept;
     spec.mount_count = 3;
     CHECK(test, harvest_rows_build(&spec, &rows));
-    CHECK_EQ_U64(test, container_policy_check(words, render(), 7u), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, container_policy_check_harvest(words, render(), 7u), CONTAINER_POLICY_OK);
 }
 
 static void t_another_count_of_ids_or_a_long_prefix_is_refused(ctest_t *test) {
@@ -105,9 +105,21 @@ static void t_the_second_harvest_and_the_removal_are_named_by_the_run(ctest_t *t
     CHECK_EQ_U64(test, rows.clear_templates[2].slot, PROCD_SLOT_UINT);
 }
 
+static void t_the_container_of_a_run_is_removed_by_its_name(ctest_t *test) {
+    container_spec spec = run_spec();
+    CHECK(test, harvest_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, rows.agent_clear.name, "docker-agent-clear");
+    CHECK_EQ_U64(test, rows.agent_clear.template_count, HARVEST_ROWS_CLEAR);
+    CHECK_EQ_STR(test, rows.agent_templates[0].prefix, "rm");
+    CHECK_EQ_STR(test, rows.agent_templates[1].prefix, "-f");
+    CHECK_EQ_STR(test, rows.agent_templates[2].prefix, "factory-");
+    CHECK_EQ_U64(test, rows.agent_templates[2].slot, PROCD_SLOT_UINT);
+}
+
 CTEST_SUITE("harvest_rows",
             {"the_second_harvest_and_the_removal_are_named_by_the_run", t_the_second_harvest_and_the_removal_are_named_by_the_run},
             {"the_run_seven_is_harvested_without_the_key", t_the_run_seven_is_harvested_without_the_key},
             {"the_row_takes_every_run_id_from_the_request", t_the_row_takes_every_run_id_from_the_request},
+            {"the_container_of_a_run_is_removed_by_its_name", t_the_container_of_a_run_is_removed_by_its_name},
             {"a_run_without_the_key_mount_works", t_a_run_without_the_key_mount_works},
             {"another_count_of_ids_or_a_long_prefix_is_refused", t_another_count_of_ids_or_a_long_prefix_is_refused})

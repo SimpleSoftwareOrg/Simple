@@ -160,10 +160,10 @@ static bool done(container_writer *writer) {
     return !writer->failed;
 }
 
-static void add_options(container_writer *writer, const container_spec *spec) {
+static void add_options(container_writer *writer, const container_spec *spec, bool harvest) {
     add_fixed(writer, spec->docker, NULL);
     add_fixed(writer, word_run, NULL);
-    add_fixed(writer, word_remove, NULL);
+    if (harvest) add_fixed(writer, word_remove, NULL);
     add_fixed(writer, word_init, NULL);
     add_name(writer, flag_name, spec->prefix, CONTAINER_RUN_ID);
     for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) add_fixed(writer, container_guards[index], NULL);
@@ -174,20 +174,30 @@ static void add_options(container_writer *writer, const container_spec *spec) {
     add_number(writer, flag_pids, spec->pids);
 }
 
-static bool policy_holds(container_list *list) {
+static bool policy_holds(container_list *list, bool harvest) {
     container_fill fill = {.run_id = CONTAINER_PROBE_ID};
     size_t used = container_render(list, fill, list->probe, sizeof list->probe);
-    return used > 0u && container_policy_check(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
+    if (used == 0u) return false;
+    if (harvest) return container_policy_check_harvest(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
+    return container_policy_check(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
+}
+
+static bool build_run(const container_spec *spec, container_list *list, bool harvest) {
+    container_writer writer;
+    if (list == NULL || !start(&writer, spec, list)) return false;
+    add_options(&writer, spec, harvest);
+    add_fixed(&writer, spec->image, NULL);
+    for (uint32_t index = 0; index < spec->command_count; index++) add_fixed(&writer, spec->command[index], NULL);
+    if (!writer.failed && !policy_holds(list, harvest)) writer.failed = true;
+    return done(&writer);
 }
 
 bool container_run_list(const container_spec *spec, container_list *list) {
-    container_writer writer;
-    if (list == NULL || !start(&writer, spec, list)) return false;
-    add_options(&writer, spec);
-    add_fixed(&writer, spec->image, NULL);
-    for (uint32_t index = 0; index < spec->command_count; index++) add_fixed(&writer, spec->command[index], NULL);
-    if (!writer.failed && !policy_holds(list)) writer.failed = true;
-    return done(&writer);
+    return build_run(spec, list, false);
+}
+
+bool container_harvest_list(const container_spec *spec, container_list *list) {
+    return build_run(spec, list, true);
 }
 
 bool container_kill_list(const container_spec *spec, container_list *list) {

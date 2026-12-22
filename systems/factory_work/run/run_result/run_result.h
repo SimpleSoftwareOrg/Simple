@@ -23,7 +23,14 @@ enum {
     RUN_RESULT_SCAN_FOUND = 1
 };
 
-enum { RUN_RESULT_SLOT_FREE = 0, RUN_RESULT_SLOT_WAITING = 1, RUN_RESULT_SLOT_CHECKING = 2, RUN_RESULT_SLOT_SCANNING = 3 };
+enum {
+    RUN_RESULT_SLOT_FREE = 0,
+    RUN_RESULT_SLOT_WAITING = 1,
+    RUN_RESULT_SLOT_CHECKING = 2,
+    RUN_RESULT_SLOT_SCANNING = 3,
+    RUN_RESULT_SLOT_REMOVING = 4,
+    RUN_RESULT_SLOT_HELD = 5
+};
 
 enum {
     RUN_RESULT_WHY_BAD = 1,
@@ -34,7 +41,8 @@ enum {
     RUN_RESULT_WHY_OUTPUT = 7,
     RUN_RESULT_WHY_STORE = 9,
     RUN_RESULT_WHY_SECRET = 10,
-    RUN_RESULT_WHY_UNCHECKED = 11
+    RUN_RESULT_WHY_UNCHECKED = 11,
+    RUN_RESULT_WHY_CONTAINER = 12
 };
 
 enum { RUN_RESULT_OUT = 0, RUN_RESULT_ERR = 1 };
@@ -44,6 +52,7 @@ enum { RUN_RESULT_AGAIN_HARVEST = 1, RUN_RESULT_AGAIN_SCAN = 2 };
 typedef struct run_result_slot {
     uint64_t run_id;
     uint64_t task_id;
+    uint64_t clear_id;
     uint32_t bytes[RUN_RESULT_STREAMS];
     uint32_t chunks[RUN_RESULT_STREAMS];
     uint8_t state;
@@ -52,7 +61,7 @@ typedef struct run_result_slot {
     uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
 } run_result_slot;
 
-_Static_assert(sizeof(run_result_slot) == 104, "a result slot is 104 bytes");
+_Static_assert(sizeof(run_result_slot) == 112, "a result slot is 112 bytes");
 
 typedef struct run_result_table {
     run_result_slot slots[RUN_RESULT_SLOTS];

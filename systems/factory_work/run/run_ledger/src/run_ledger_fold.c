@@ -149,13 +149,15 @@ void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, 
     row->verdict = event->verdict;
     row->has_report = event->has_report;
     row->phase = RUN_PHASE_READY;
+    row->stage = RUN_STAGE_NONE;
+    row->reason = 0;
 }
 
 void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head, const run_patch_failed *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_HARVESTING);
     (void)head;
     if (row == NULL) return;
-    row->phase = RUN_PHASE_FAILED;
+    row->phase = event->reason == RUN_PATCH_WHY_CONTAINER ? RUN_PHASE_HARVESTING : RUN_PHASE_FAILED;
     row->stage = RUN_STAGE_HARVEST;
     row->reason = event->reason;
 }

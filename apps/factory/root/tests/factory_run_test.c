@@ -34,7 +34,7 @@ enum {
     TOOL_MS = 10,
     ISSUE_NUMBER = 576,
     TOOL_END_MS = 20,
-    TOOLS = 7,
+    TOOLS = 8,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
@@ -84,6 +84,7 @@ static const simproc_chunk du_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = s
 
 static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = docker_chunks, .chunk_count = CHUNKS, .end = SIMPROC_HANGS},
     {.path = "/usr/bin/gh", .chunks = &gh_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &git_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},

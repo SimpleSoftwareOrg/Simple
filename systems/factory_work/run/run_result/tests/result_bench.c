@@ -91,9 +91,20 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return evtest_kit_step(&bench_kit, &event);
 }
 
-evtest_rc result_bench_ended(uint64_t run_id) {
-    run_agent_ended ended = {.run_id = run_id, .task_id = RESULT_BENCH_TASK, .outcome = 1u};
+evtest_rc result_bench_cut_short(uint64_t run_id, uint8_t cause) {
+    run_agent_ended ended = {.run_id = run_id, .task_id = RESULT_BENCH_TASK, .outcome = 1u, .cause = cause};
     return bench_step(RUN_AGENT_ENDED, &ended, sizeof ended);
+}
+
+evtest_rc result_bench_step_exit(uint64_t step_id, int32_t code) {
+    proc_exited exited = {.run_id = step_id, .exit_code = code, .term_kind = PROC_TERM_EXITED};
+    return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
+}
+
+evtest_rc result_bench_ended(uint64_t run_id) {
+    evtest_rc result = result_bench_cut_short(run_id, RUN_AGENT_CAUSE_EXIT);
+    if (result != EVTEST_OK) return result;
+    return result_bench_step_exit(steps_id(run_id, STEPS_AGENT_CLEAR), 0);
 }
 
 evtest_rc result_bench_output(uint64_t run_id, result_bench_piece piece) {

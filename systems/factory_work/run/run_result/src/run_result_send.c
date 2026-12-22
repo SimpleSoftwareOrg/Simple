@@ -18,6 +18,7 @@ typedef struct run_result_tail {
 static const char harvest_program[] = "docker-harvest";
 static const char harvest_again_program[] = "docker-harvest-again";
 static const char harvest_clear_program[] = "docker-harvest-clear";
+static const char agent_clear_program[] = "docker-agent-clear";
 static const char scan_program[] = "factory-scan";
 static const char step_dir[] = "hooks";
 static const char hex_digits[] = "0123456789abcdef";
@@ -81,6 +82,15 @@ void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id) {
     run_result_tail tail;
     tail_start(&tail, step.program);
     tail_number(&tail, run_id);
+    send_step(out, &step, &tail);
+}
+
+void run_result_send_removal(ev_out *out, const run_result_removal *removal) {
+    run_result_step step = {.program = agent_clear_program, .run_id = removal->seed, .task_id = removal->task_id,
+                            .wall_ms = RUN_RESULT_CLEAR_WALL_MS, .args = 1u, .field = removal->field};
+    run_result_tail tail;
+    tail_start(&tail, step.program);
+    tail_number(&tail, removal->run_id);
     send_step(out, &step, &tail);
 }
 

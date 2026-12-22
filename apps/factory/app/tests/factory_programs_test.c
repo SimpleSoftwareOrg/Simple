@@ -38,11 +38,11 @@ static factory_programs_spec small_spec(void) {
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     const procd_program *run = &programs.rows[FACTORY_PROGRAM_RUN];
-    const procd_template *name = &programs.templates[FACTORY_PROGRAM_RUN][3];
+    const procd_template *name = &programs.templates[FACTORY_PROGRAM_RUN][2];
     CHECK(test, factory_programs_build(&programs, &spec));
     CHECK_EQ_STR(test, run->name, "docker");
     CHECK_EQ_STR(test, run->path, "/usr/bin/docker");
-    CHECK_EQ_U64(test, run->template_count, 19u);
+    CHECK_EQ_U64(test, run->template_count, 18u);
     CHECK(test, run->templates == programs.templates[FACTORY_PROGRAM_RUN]);
     CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][0].prefix, "run");
     CHECK_EQ_U64(test, programs.templates[FACTORY_PROGRAM_RUN][0].slot, PROCD_SLOT_NONE);
@@ -50,7 +50,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     CHECK(test, name->suffix == NULL);
     CHECK_EQ_U64(test, name->slot, PROCD_SLOT_UINT);
     CHECK_EQ_U64(test, name->source, PROCD_FROM_RUN_ID);
-    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][18].prefix, "true");
+    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][17].prefix, "true");
     CHECK(test, !run->untrusted);
     CHECK_EQ_U64(test, run->env_count, 0u);
     CHECK_EQ_U64(test, run->nproc_limit, 0u);
@@ -134,6 +134,7 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 }
 
 static const char *const last_names[] = {"docker-harvest", "docker-harvest-again", "docker-harvest-clear",
+                                         "docker-agent-clear",
                                          "factory-scan", "git-remote-ref", "git-apply", "git-commit",
                                          "git-push", "gh-pull-find", "gh-pull-make", "rm-run", "rm-cache", "rm-brief",
                                          "rm-publish", "gh-pull"};
@@ -142,7 +143,7 @@ static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 29u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 30u);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);

@@ -18,6 +18,9 @@ container, where `--init` hands it to the command. `docker kill --signal=KILL <p
 child, ends the container even when the command ignores SIGTERM. The client then exits and the driver answers the
 run with `proc.killed`, so `run.keep` shows it killed. The container itself is removed by `--rm`.
 
+The module does nothing at a start. A run that ended any other way than by its container's own exit, which a restart
+is, has its container removed by name by `run.result`, before anything is collected.
+
 The helper is a stop helper of `run.keep`: it has its own room of four live helpers on top of the four ordinary
 runs, so a stop starts it even when four runs are live. Only a fifth helper at once is refused (`run.refused` reason
 1); the kill still goes, so then only the client's SIGTERM reaches the container. The app's process driver is sized
@@ -33,4 +36,4 @@ are built in `apps/factory/container`; a test of the app checks that the names a
 | File | Holds |
 |---|---|
 | `src/run_container_glue.c` | the glue of section 5.2: thunks, tables, the read accessor and the two emits |
-| `src/run_container_on.c` | the handlers: building the tail, the kill, the helper's `run.wanted`, and the helpers at a restart |
+| `src/run_container_on.c` | the handlers: building the tail, the kill and the helper's `run.wanted` |
