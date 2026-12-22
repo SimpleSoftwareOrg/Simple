@@ -76,7 +76,7 @@ const char look_golden_second[] =
     "s\",\"component\":\"Row\",\"children\":[\"patch_publish\",\"patch_close\"]},{\"id\":\"patch_publish\",\"componen"
     "t\":\"Button\",\"child\":\"patch_publish_label\",\"action\":{\"event\":{\"name\":\"publish\",\"context\":{\"run"
     "\":{\"@path\":\"/patch/run\"}}}},\"variant\":\"primary\",\"@checks\":[{\"condition\":{\"@path\":\"/patch/publish"
-    "\"},\"message\":\"Read all parts first; only a ready run with a good patch can be published\"}]},{\"id\":\"patch"
+    "\"},\"message\":\"Open all parts first; only a ready run with a good patch can be published\"}]},{\"id\":\"patch"
     "_publish_label\",\"component\":\"Text\",\"text\":\"Publish\"},{\"id\":\"patch_back\",\"component\":\"Button\",\""
     "child\":\"patch_back_label\",\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/"
     "run\"},\"part\":{\"@path\":\"/patch/back\"}}}},\"@checks\":[{\"condition\":{\"@path\":\"/patch/earlier\"},\"mess"

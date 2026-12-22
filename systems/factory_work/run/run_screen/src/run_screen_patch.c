@@ -68,7 +68,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
         run_screen_put_word(into, ".");
         return;
     }
-    run_screen_put_count(into, ", ", patch->read, " read. Publish needs all.");
+    run_screen_put_count(into, ", ", patch->read, " opened. Publish needs all parts opened.");
 }
 
 static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {

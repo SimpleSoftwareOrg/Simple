@@ -53,7 +53,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     CHECK(test, has("\"children\":[\"patch_publish\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, issue #576: Ready\","
-                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 read. Publish needs all.\",\"note\":\"\","
+                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 opened. Publish needs all parts opened.\",\"note\":\"\","
                     "\"back\":\"0\",\"next\":\"2\",\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true}"));
 }
 
@@ -91,11 +91,11 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
 static void t_publish_waits_for_the_last_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
-    CHECK(test, shows("Part 1 of 2, 1 read. Publish needs all.\"") && has("\"publish\":false,\"earlier\":false"));
+    CHECK(test, shows("Part 1 of 2, 1 opened. Publish needs all parts opened.\"") && has("\"publish\":false,\"earlier\":false"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read = 0;
-    CHECK(test, shows("Part 2 of 2, 0 read. Publish") && has("\"publish\":false,\"earlier\":true"));
+    CHECK(test, shows("Part 2 of 2, 0 opened. Publish") && has("\"publish\":false,\"earlier\":true"));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
