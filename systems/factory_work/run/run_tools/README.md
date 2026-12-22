@@ -7,12 +7,12 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 
 | Row | Tool | Arguments | Reply |
 |---|---|---|---|
-| 0 | `factory_issues` | none | the held list with its age; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
+| 0 | `factory_issues` | none | the held list with its age, never called complete when it holds 40; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
 | 1 | `factory_start` | `issue`, optional `minutes` 1 to 60 | `run 1234 started for issue 576` |
 | 2 | `factory_stop` | optional `run` | `run 1234: stop asked` |
 | 3 | `factory_runs` | none | newest first, at most 20 lines: `run 1234: issue 576, ready, success, 3 files +120 -4, 464 s, #812 open 28/31` |
-| 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, and the changed files of the newest result |
-| 5 | `factory_log` | none | the held lines of the run on the screen, and the state of that run |
+| 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, `still working: ask again in about 30 s` while it works, and the changed files of the newest result |
+| 5 | `factory_log` | optional `run` | the held lines of the newest run, and its state; for an earlier run an error, `only the log of the newest run is kept: run 1234` |
 | 6 | `factory_publish` | optional `run` | `run 1234: publishing` |
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |

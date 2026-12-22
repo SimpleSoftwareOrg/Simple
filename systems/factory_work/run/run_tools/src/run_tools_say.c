@@ -57,11 +57,17 @@ static void say_issue_rows(core_buf_t *text, core_str_t rows) {
     }
 }
 
+static void say_issue_count(core_buf_t *text, uint32_t count) {
+    const char *after = count == 1u ? " open issue with the label factory" : " open issues with the label factory";
+    run_tools_put_number(text, count < RUN_TOOLS_LIST_MOST ? "" : "the newest ", count, after);
+    if (count >= RUN_TOOLS_LIST_MOST) run_tools_put(text, " (there may be more)");
+}
+
 void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us) {
     if (never_read(book)) {
         run_tools_put(text, "the issues are not read yet");
     } else {
-        run_tools_put_number(text, "", book->count, book->count == 1u ? " open issue" : " open issues");
+        say_issue_count(text, book->count);
         run_tools_put_number(text, ", read ", age_s(book->at_us, now_us), " s ago");
         say_issue_rows(text, run_issues_text(book));
     }
@@ -80,7 +86,7 @@ static void say_state(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, run_tools_state_word(row));
     if (row->outcome == 0u) return;
     run_tools_put(text, ", the agent ");
-    run_tools_put(text, run_tools_outcome_word(row->outcome));
+    run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, ", exit code ");
     run_tools_put_signed(text, row->exit_code);
 }

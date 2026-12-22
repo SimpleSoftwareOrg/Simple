@@ -44,12 +44,12 @@ static void t_issues_are_listed_with_their_age(ctest_t *test) {
     memcpy(list.text, rows, sizeof rows - 1u);
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("2 open issues, read 300 s ago\nissue 576: README claims\nissue 618: Layout marker"));
+    CHECK(test, reads("2 open issues with the label factory, read 300 s ago\nissue 576: README claims\nissue 618: Layout marker"));
     list.at_us -= SECOND_US;
     list.reason = RUN_WHY_EXIT;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("2 open issues, read 301 s ago\nissue 576: README claims\nissue 618: Layout marker\n"
+    CHECK(test, reads("2 open issues with the label factory, read 301 s ago\nissue 576: README claims\nissue 618: Layout marker\n"
                       "the last reading failed: a step failed\nrefreshing, ask again"));
 }
 
@@ -61,7 +61,7 @@ static void t_no_issues_says_ask_again(ctest_t *test) {
     list.at_us = now_us;
     fresh();
     run_tools_say_issues(&text, &list, now_us);
-    CHECK(test, reads("0 open issues, read 0 s ago\nrefreshing, ask again"));
+    CHECK(test, reads("0 open issues with the label factory, read 0 s ago\nrefreshing, ask again"));
 }
 
 static void t_runs_are_one_line_each(ctest_t *test) {
@@ -156,7 +156,8 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
     run_tools_say_run(&text, &view);
     CHECK(test, reads("run: 9\nissue: 5\nstate: preparing\ntime: 2 s\n"
                       "tokens: input 0, output 0, reasoning 0, cache read 0, cache write 0\ncost: 0.000000 USD\n"
-                      "base: none yet\npatch: none\nreport: no\npull request: none\npossible now: nothing, wait"));
+                      "base: none yet\npatch: none\nreport: no\npull request: none\npossible now: nothing\n"
+                      "still working: ask again in about 30 s"));
 }
 
 static void t_files_of_another_run_are_not_shown(ctest_t *test) {
@@ -282,9 +283,10 @@ static void t_refusals_have_their_words(ctest_t *test) {
 }
 
 static void t_every_word_is_known(ctest_t *test) {
+    run_ledger_row crashed = {.outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_STOPPED};
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED), "discarded");
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED + 1), "unknown");
-    CHECK_EQ_STR(test, run_tools_outcome_word(RUN_AGENT_CRASHED), "crashed");
+    CHECK_EQ_STR(test, run_tools_outcome_word(&crashed), "crashed");
     CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT), "no result reported");
     CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_verdict_word(RUN_PATCH_BAD_MODE), "a bad file mode");
@@ -297,7 +299,54 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED + 1), "unknown");
 }
 
+static void t_a_full_list_does_not_claim_to_be_all(ctest_t *test) {
+    memset(&list, 0, sizeof list);
+    list.at_us = now_us;
+    list.count = RUN_TOOLS_LIST_MOST;
+    fresh();
+    run_tools_say_issues(&text, &list, now_us);
+    CHECK(test, reads("the newest 40 open issues with the label factory (there may be more), read 0 s ago"));
+    list.count = RUN_TOOLS_LIST_MOST - 1;
+    fresh();
+    run_tools_say_issues(&text, &list, now_us);
+    CHECK(test, reads("39 open issues with the label factory, read 0 s ago"));
+}
+
+static bool run_says(const run_ledger_row *row, const char *part) {
+    run_tools_row_view view = {.row = row, .patch = NULL, .now_us = now_us};
+    fresh();
+    run_tools_say_run(&text, &view);
+    return core_str_find(core_buf_str(&text), core_str_from_cstr(part)) != CORE_NPOS;
+}
+
+static void t_a_hand_stop_is_not_a_failed_agent(ctest_t *test) {
+    run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
+                          .cause = RUN_AGENT_CAUSE_STOPPED};
+    CHECK(test, run_says(&row, "\noutcome: stopped before the end\ncause: stopped by order\n"));
+    CHECK(test, !run_says(&row, "agent failed"));
+    row.cause = RUN_AGENT_CAUSE_ERROR;
+    CHECK(test, run_says(&row, "\noutcome: agent failed\n"));
+}
+
+static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
+    static const uint8_t at_work[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING, RUN_PHASE_PUBLISHING,
+                                      RUN_PHASE_DISCARDING};
+    static const uint8_t at_rest[] = {RUN_PHASE_READY, RUN_PHASE_PUBLISHED, RUN_PHASE_FAILED, RUN_PHASE_DISCARDED};
+    run_ledger_row row = {.run_id = 9, .issue = 5};
+    for (uint32_t index = 0; index < sizeof at_work; index++) {
+        row.phase = at_work[index];
+        CHECK(test, run_says(&row, "\nstill working: ask again in about 30 s"));
+    }
+    for (uint32_t index = 0; index < sizeof at_rest; index++) {
+        row.phase = at_rest[index];
+        CHECK(test, !run_says(&row, "ask again"));
+    }
+}
+
 CTEST_SUITE("run_tools_text",
+            {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},
+            {"a_hand_stop_is_not_a_failed_agent", t_a_hand_stop_is_not_a_failed_agent},
+            {"only_a_run_at_work_says_ask_again", t_only_a_run_at_work_says_ask_again},
             {"issues_are_listed_with_their_age", t_issues_are_listed_with_their_age},
             {"no_issues_says_ask_again", t_no_issues_says_ask_again},
             {"runs_are_one_line_each", t_runs_are_one_line_each},
