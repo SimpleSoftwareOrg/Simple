@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keybook",
+    srcs = glob(["src/*.c"]),
+    headers = ["keybook.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keybook_bench",
+    srcs = ["tests/keybook_bench.c"],
+    headers = ["tests/keybook_bench.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":keybook"],
+)
+
+_DEPS = [":keybook", ":keybook_bench"]
+
+c_test(name = "keybook_rules_test", srcs = ["tests/keybook_rules_test.c"], deps = _DEPS)
+
+c_test(name = "keybook_form_test", srcs = ["tests/keybook_form_test.c"], deps = _DEPS)
+
+c_test(name = "keybook_change_test", srcs = ["tests/keybook_change_test.c"], deps = _DEPS)
+
+c_test(name = "keybook_wipe_test", srcs = ["tests/keybook_wipe_test.c"], deps = _DEPS)
+
+c_test(name = "keybook_file_test", srcs = ["tests/keybook_file_test.c"], deps = _DEPS)
+
+c_test(
+    name = "keybook_credfile_test",
+    srcs = ["tests/keybook_credfile_test.c"],
+    deps = _DEPS + ["//lib/fmt/credfile:credfile"],
+)
+
+c_fuzz(name = "keybook_fuzz", srcs = ["tests/keybook_fuzz.c"], deps = _DEPS)
