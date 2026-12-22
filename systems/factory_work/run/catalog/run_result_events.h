@@ -42,6 +42,8 @@ enum {
     RUN_PATCH_BAD_MODE = 10
 };
 
+enum { RUN_PATCH_WHY_SECRET = 10, RUN_PATCH_WHY_UNCHECKED = 11 };
+
 enum { RUN_PULL_OPEN = 1, RUN_PULL_MERGED = 2, RUN_PULL_CLOSED = 3 };
 
 typedef struct run_patch_ready {
