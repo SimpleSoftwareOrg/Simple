@@ -19,9 +19,9 @@
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
-#include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_args_kit.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
@@ -207,10 +207,13 @@ static void desk_sys_drain_editorial(ctest_t *test, uint32_t count) {
     for (uint32_t idx = 0; idx < count; idx++) desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
 }
 
-static const publications_book *desk_sys_pubs(void) {
+static const void *desk_sys_view(const char *name) {
     uint32_t bytes = 0;
-    return evplan_state(&desk_sys_state.plan, 0,
-                        evplan_selector_named(&desk_sys_state.plan, 0, "editorial.publications"), &bytes);
+    return evplan_state(&desk_sys_state.plan, 0, evplan_selector_named(&desk_sys_state.plan, 0, name), &bytes);
+}
+
+static const publications_book *desk_sys_pubs(void) {
+    return desk_sys_view("editorial.publications");
 }
 
 static void desk_sys_setup_desk(ctest_t *test) {
@@ -230,13 +233,18 @@ static void desk_sys_setup_desk(ctest_t *test) {
     CHECK_EQ_I64(test, desk_sys_step(ASSIST_DESK_SITE_SET, &site_ev, sizeof site_ev, 0), EVSTEP_DONE);
 }
 
+static void desk_sys_approve(ctest_t *test, const editorial_draft_wanted *draft) {
+    calendar_event_set event = posting_content_kit_event_fact(draft->event_id, draft->event_start_utc);
+    CHECK_EQ_I64(test, desk_sys_step(POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event, 1), EVSTEP_DONE);
+    editorial_approve_wanted app = posting_content_kit_approve_wanted(desk_sys_view("posting.content"), draft->post_id);
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_APPROVE_WANTED, &app, sizeof app, 0), EVSTEP_DONE);
+}
+
 static void desk_sys_draft_and_approve(ctest_t *test, uint32_t num, const char *text, uint8_t post_id[16]) {
     uint16_t text_len = (uint16_t)strlen(text);
     editorial_draft_wanted draft = {.event_start_utc = DESK_SYS_START_UTC + 7200, .revision = 1u,
                                     .text_bytes = text_len, .channel = 7u, .brand = 1u,
                                     .lang = {'e', 'n'}, .origin = 1u, .actor = 1u};
-    editorial_approve_wanted app = {.revision = 1u, .person = 9u, .actor = 2u};
-    posts_content_ref ref = {.text = text, .text_bytes = text_len, .lang = {'e', 'n'}};
     desk_sys_id(post_id, 0x10u, num);
     memcpy(draft.post_id, post_id, 16);
     desk_sys_id(draft.event_id, 0x20u, num);
@@ -244,9 +252,7 @@ static void desk_sys_draft_and_approve(ctest_t *test, uint32_t num, const char *
     memcpy(desk_sys_buf + sizeof draft, text, text_len);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_DRAFT_WANTED, desk_sys_buf, (uint32_t)sizeof draft + text_len, 0),
                  EVSTEP_DONE);
-    memcpy(app.post_id, post_id, 16);
-    CHECK(test, posts_content_hash(&ref, app.content_hash));
-    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_APPROVE_WANTED, &app, sizeof app, 0), EVSTEP_DONE);
+    desk_sys_approve(test, &draft);
 }
 
 typedef struct desk_sys_job_ids {
@@ -296,7 +302,7 @@ static void t_desk_sys_tables_and_empty_claim(ctest_t *test) {
 
 static void desk_sys_verify_claim_and_renew(ctest_t *test, const char *job_hex) {
     desk_sys_ask_desk(test, 0u, "{}");
-    CHECK(test, strstr(desk_sys_state.reply_text, "\"text_bytes\":30") != NULL);
+    CHECK(test, strstr(desk_sys_state.reply_text, "\"text_bytes\":83") != NULL);
     CHECK(test, strstr(desk_sys_state.reply_text, "Desk live copy") == NULL);
     CHECK(test, strstr(desk_sys_state.reply_text, "\"images\":[]") != NULL);
     desk_sys_drain_editorial(test, 2u);
@@ -444,14 +450,11 @@ static void desk_sys_due_job_with_image(ctest_t *test, uint32_t num, const char 
     uint8_t post_id[16]; uint16_t text_len = (uint16_t)strlen(text);
     editorial_draft_wanted draft = {.event_start_utc = DESK_SYS_START_UTC + 7200, .revision = 1u, .text_bytes = text_len,
                                     .channel = 7u, .brand = 1u, .image_count = 1u, .lang = {'e', 'n'}, .origin = 1u, .actor = 1u};
-    editorial_approve_wanted app = {.revision = 1u, .person = 9u, .actor = 2u};
     editorial_schedule_wanted sched = {.due_utc = DESK_SYS_START_UTC + 50, .revision = 1u, .channel = 7u, .actor = 1u};
-    posts_content_ref ref = {.text = text, .text_bytes = text_len, .image_count = 1u, .images = draft.images, .lang = {'e', 'n'}};
     desk_sys_id(post_id, 0x10u, num); memcpy(draft.post_id, post_id, 16u); desk_sys_id(draft.event_id, 0x20u, num);
     memcpy(draft.images, "hero-1", 6u); memcpy(desk_sys_buf, &draft, sizeof draft); memcpy(desk_sys_buf + sizeof draft, text, text_len);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_DRAFT_WANTED, desk_sys_buf, (uint32_t)sizeof draft + text_len, 0), EVSTEP_DONE);
-    memcpy(app.post_id, post_id, 16u); CHECK(test, posts_content_hash(&ref, app.content_hash));
-    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_APPROVE_WANTED, &app, sizeof app, 0), EVSTEP_DONE);
+    desk_sys_approve(test, &draft);
     memcpy(sched.post_id, post_id, 16u); CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_SCHEDULE_WANTED, &sched, sizeof sched, 0), EVSTEP_DONE);
     desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 100u); desk_sys_tick(test, ASSIST_CLOCK_TICK, 1u);
     CHECK(test, desk_jobs_pub_key(post_id, 1u, 7u, ids->pub_id) && desk_jobs_job_key(ids->pub_id, ids->job_id));

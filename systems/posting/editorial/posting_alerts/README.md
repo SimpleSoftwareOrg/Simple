@@ -49,6 +49,8 @@ exists.
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
 reasons 7 ("story has no image") and 8 ("story has many images") with the publication link's `post_id` when known.
 Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table.
+`E.pub_attention_needed` reason 5 (the button's address changed) is kept as reason 9, because 1 to 8 are taken; its row ends with
+the old and the new address.
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.

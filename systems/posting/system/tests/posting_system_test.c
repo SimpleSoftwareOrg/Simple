@@ -11,6 +11,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench bench;
 static evwire_report wire_report;
@@ -230,7 +231,7 @@ static void t_refused_post_moves_emit_rejected(ctest_t *test) {
     cut_req.person = 9;
     cut_req.cut_mask = 1;
     cut_req.actor = 2;
-    (void)posting_bench_hash("Ok", "en", cut_req.content_hash);
+    CHECK(test, posting_bench_approval_hash(&bench, cut_req.post_id, cut_req.content_hash));
     CHECK_EQ_I64(test, posting_bench_approve_ex(&bench, &cut_req), EVSTEP_DONE);
     CHECK_EQ_U64(test, rejected_reason(&bench), 5);
     CHECK_EQ_I64(test, call_approve(1, 1, 1, 9), EVSTEP_DONE);

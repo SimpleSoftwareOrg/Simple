@@ -20,9 +20,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 
 ## Reactions
 
-- `editorial.pub_attention_needed` with `reason = EVENT_CHANGED` and a live publication whose post is approved or
+- `editorial.pub_attention_needed` with `reason = EVENT_CHANGED` or `ADDRESS_CHANGED` and a live publication whose post is approved or
   scheduled emits `editorial.post_stale` for that revision and, when the drafted content hash differs,
-  `editorial.edit_wanted` revision + 1 with the assembled text tail.
+  `editorial.edit_wanted` revision + 1 with the assembled text tail and the event's present start.
 - `editorial.post_approved` for revision > 1 with a live old publication finds the highest live old revision
   below it. With a non-empty `remote_id` within 128 B and the channel descriptor flag `CAN_EDIT` on an API
   channel it emits `editorial.pub_due` for the new publication key, `editorial.pub_follow_op` operation `EDIT`

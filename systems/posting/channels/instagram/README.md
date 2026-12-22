@@ -42,7 +42,7 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - Hashtags and mentions count `#` and `@` at word starts followed by an ASCII word byte or non-ASCII UTF-8 lead byte.
 - Text-only posts (empty `image_url`), non-`https://` image URLs, invalid UTF-8, invalid container ids (outside
   `[A-Za-z0-9_-]` or longer than 31 bytes), and encoded bodies above `CRED_BODY_MAX` (16,384 B) are refused before send.
-- `instagram_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
+- `instagram_module` reads `"posting.content"` (slot 0) for `SEND` and `PUBLISH_STEP` (requiring `approved == 1`, matching `pub_id`, `revision`,
   and `channel`, and the image URLs) and ignores `outcall.go` for other services.
 - Carousel posts carry 2..4 images. The first item uses an empty ref or `"0"`, later items use `"0".."3"` (the item
   index), and the carousel container uses `"carousel"` with `children` in item order. One image keeps the single-image

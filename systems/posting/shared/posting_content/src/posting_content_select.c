@@ -77,16 +77,12 @@ static bool route_matches_post(const posting_content_route_entry *route, const p
     return memcmp(route->lang, post->lang, EDITORIAL_LANG_BYTES) == 0;
 }
 
-static bool route_story_matches(const posting_content_route_entry *route, const posting_content_post *post) {
-    return route_matches_post(route, post);
-}
-
 static uint8_t post_story_flag(const posting_content_state *state, const posting_content_post *post,
                                uint8_t channel) {
     bool explicit_post = false;
     if (post != NULL) {
         for (uint32_t idx = 0; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-            if (!route_story_matches(&state->routes[idx], post)) continue;
+            if (!route_matches_post(&state->routes[idx], post)) continue;
             if (state->route_story[idx] == 2u) return 1u;
             if (state->route_story[idx] == 1u) explicit_post = true;
         }
@@ -121,35 +117,34 @@ uint8_t posting_content_route_story_of(const posting_content_state *state, uint1
     return state->channel_story[channel - 1u] == 2u ? 1u : 0u;
 }
 
-static void fill_route_ids(const posting_content_state *state, const posting_content_post *post,
-                           uint8_t channel, posting_content_view *dest) {
-    if (post != NULL) {
-        for (uint32_t idx = 0; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-            if (!route_matches_post(&state->routes[idx], post)) continue;
-            if (state->route_slot_ids[idx].present != 0) {
-                dest->route_ids = state->route_slot_ids[idx];
-                return;
-            }
-        }
+const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post,
+                                                  uint8_t channel) {
+    for (uint32_t idx = 0; idx < POSTING_CONTENT_ROUTES_CAP && post != NULL; idx++) {
+        if (state->route_slot_ids[idx].present == 0) continue;
+        if (route_matches_post(&state->routes[idx], post)) return &state->route_slot_ids[idx];
     }
-    if (channel >= 1 && channel <= POSTING_CONTENT_CHANNELS_CAP) {
-        dest->route_ids = state->channel_route_ids[channel - 1u];
-    }
+    return channel >= 1 && channel <= POSTING_CONTENT_CHANNELS_CAP ? &state->channel_route_ids[channel - 1u] : NULL;
 }
 
-static void fill_post_info(const posting_content_post *post, const posting_content_event *event,
+static void fill_route_ids(const posting_content_state *state, const posting_content_post *post,
+                           uint8_t channel, posting_content_view *dest) {
+    const posting_content_route_ids *ids = pc_route_ids_for(state, post, channel);
+    if (ids != NULL) dest->route_ids = *ids;
+}
+
+static void fill_post_info(const posting_content_state *state, const posting_content_post *post,
                            posting_content_view *dest) {
-    bool post_live_state = post->state == EDITORIAL_POST_APPROVED_STATE ||
-                           post->state == EDITORIAL_POST_SCHEDULED_STATE;
+    posting_content_approval found;
+    pc_check_approval(state, post, &found);
     memcpy(dest->post_id, post->post_id, EDITORIAL_ID_BYTES);
     dest->revision = post->revision;
     memcpy(dest->lang, post->lang, EDITORIAL_LANG_BYTES);
     if (post->text_bytes <= EDITORIAL_TEXT_MAX) {
         dest->text = (core_str_t){post->text, post->text_bytes};
     }
-    if (post->has_approval != 0 && post_live_state && pc_post_hash_ok(post, event)) {
-        dest->approved = 1;
-    }
+    dest->approved = found.send_why == POSTING_APPROVAL_OK ? 1u : 0u;
+    dest->approved_edit = found.edit_why == POSTING_APPROVAL_OK ? 1u : 0u;
+    dest->pictures_why = found.pictures_why;
 }
 
 static void fill_pub_header(const posting_content_state *state, const posting_content_pub *pub,
@@ -181,7 +176,7 @@ static const posting_content_post *fill_post_section(const posting_content_state
     post = &state->posts[post_slot];
     event_slot = pc_find_event(state, post->event_id);
     if (event_slot != PC_NO_SLOT) item = &state->events[event_slot];
-    fill_post_info(post, item, dest);
+    fill_post_info(state, post, dest);
     fill_images(state, post, item, dest);
     fill_event_info(state, item, dest);
     return post;
@@ -217,18 +212,19 @@ bool posting_content_post_hash(const posting_content_state *state, const uint8_t
     return true;
 }
 
-core_str_t posting_content_find_route_id(const posting_content_view *item, uint8_t kind) {
-    if (item == NULL || item->route_ids.present == 0 || kind == 0) return (core_str_t){NULL, 0};
-    uint8_t count = item->route_ids.count <= POSTING_CONTENT_ROUTE_IDS_MAX
-                        ? item->route_ids.count
-                        : POSTING_CONTENT_ROUTE_IDS_MAX;
-    for (uint8_t idx = 0; idx < count; idx++) {
-        const posting_content_route_id *entry = &item->route_ids.items[idx];
+core_str_t pc_route_id_of(const posting_content_route_ids *ids, uint8_t kind) {
+    if (ids == NULL || ids->present == 0 || kind == 0) return (core_str_t){NULL, 0};
+    for (uint8_t idx = 0; idx < ids->count && idx < POSTING_CONTENT_ROUTE_IDS_MAX; idx++) {
+        const posting_content_route_id *entry = &ids->items[idx];
         if (entry->kind == kind && entry->len > 0 && entry->len <= POSTING_CONTENT_ROUTE_ID_BYTES) {
             return (core_str_t){entry->value, entry->len};
         }
     }
     return (core_str_t){NULL, 0};
+}
+
+core_str_t posting_content_find_route_id(const posting_content_view *item, uint8_t kind) {
+    return item == NULL ? (core_str_t){NULL, 0} : pc_route_id_of(&item->route_ids, kind);
 }
 
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,

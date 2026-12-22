@@ -193,6 +193,7 @@ static const ev_handler posts_handlers[] = {
 static const ev_read posts_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 static const ev_fold posts_posts_folds[] = {
@@ -241,6 +242,10 @@ const posts_state *posts_read_posts(const ev_view *view) {
 
 const rules_state *posts_read_rules(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(rules_state));
+}
+
+const posting_content_state *posts_read_content(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(posting_content_state));
 }
 
 unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes) {

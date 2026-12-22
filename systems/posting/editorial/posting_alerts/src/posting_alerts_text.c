@@ -33,11 +33,12 @@ static const char *const CHANNEL_REASONS[4] = {
     "none", "authorization expired", "not configured", "repeated failure"
 };
 
-static const char *const ATTENTION_REASONS[9] = {
+static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ADDRESS + 1] = {
     "none", "old post remains live; remove it by hand", "old post remains live; remove it by hand",
     "old post remains live; remove it by hand", "old post remains live; remove it by hand",
     "old post remains live; remove it by hand", "old post remains live; automatic removal failed; remove by hand",
-    "story has no image", "story has many images"
+    "story has no image", "story has many images",
+    "the address behind the button of a live post changed; edit and approve it"
 };
 
 static const char *const DESK_STOP_REASONS[12] = {
@@ -87,7 +88,7 @@ static const char *ranged_reason(uint8_t reason, const char *const *table, uint8
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
-    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, 8u, "unknown");
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ADDRESS, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return FIXED_REASONS[kind];
@@ -115,6 +116,8 @@ posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool ha
     posting_alert_action action = {.name = "review", .arg = POSTING_ALERT_ARG_PUB};
     if (kind == POSTING_ALERT_PUB_WAIT) {
         wait_action(&action, reason);
+    } else if (kind == POSTING_ALERT_PUB_ATTENTION && reason == POSTING_ALERT_REASON_ADDRESS && has_post) {
+        action = (posting_alert_action){.name = "edit", .arg = POSTING_ALERT_ARG_POST};
     } else if (post_target_kind(kind) && !has_post) {
         action.name = "review";
         action.arg = POSTING_ALERT_ARG_PUB;

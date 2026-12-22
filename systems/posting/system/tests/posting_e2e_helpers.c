@@ -5,6 +5,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static _Alignas(8) unsigned char e2e_buf[4096];
 
@@ -125,37 +126,6 @@ evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *v
     return e2e_seed_event_images(bench, num, &row, 1u);
 }
 
-static const calendar_image_row *pick_e2e_image_row(const posting_content_event *item,
-                                                      const char *variant, size_t var_len) {
-    const calendar_image_row *best = NULL;
-    uint8_t count = item->images_count <= CALENDAR_IMAGES_MAX ? item->images_count : 0u;
-    for (uint8_t row_idx = 0; row_idx < count; row_idx++) {
-        const calendar_image_row *row = &item->images[row_idx];
-        if (row->var_len != var_len || memcmp(row->variant, variant, var_len) != 0) continue;
-        if (best == NULL || row->order < best->order) best = row;
-    }
-    return best;
-}
-
-static core_str_t find_e2e_image_url(const posting_bench *bench, uint32_t num, const char *variant) {
-    const posting_content_state *content = posting_bench_content(bench);
-    uint8_t event_id[CALENDAR_ID_BYTES];
-    size_t var_len = strlen(variant);
-    posting_bench_id(event_id, 0x20u, num);
-    for (uint32_t idx = 0; idx < POSTING_CONTENT_EVENTS_CAP; idx++) {
-        const posting_content_event *item = &content->events[idx];
-        const calendar_image_row *best;
-        if (item->used == 0 || item->has_images == 0) continue;
-        if (memcmp(item->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
-        best = pick_e2e_image_row(item, variant, var_len);
-        return best != NULL ? (core_str_t){best->url, best->url_len} : (core_str_t){NULL, 0};
-    }
-    return (core_str_t){NULL, 0};
-}
-
-static char e2e_hash_images[EDITORIAL_IMAGES_BYTES];
-static core_str_t e2e_hash_urls[EDITORIAL_IMAGES_MAX];
-
 static uint8_t image_total_of(const e2e_post_spec *spec) {
     if (spec->image_count > 0u && spec->variants != NULL) return spec->image_count;
     return spec->has_image != 0u && spec->variant != NULL ? 1u : 0u;
@@ -164,33 +134,6 @@ static uint8_t image_total_of(const e2e_post_spec *spec) {
 static const char *variant_at(const e2e_post_spec *spec, uint8_t index) {
     if (spec->image_count > 0u && spec->variants != NULL) return spec->variants[index];
     return spec->variant;
-}
-
-static void fill_hash_images(const posting_bench *bench, const e2e_post_spec *spec, posts_content_ref *ref) {
-    uint8_t total = image_total_of(spec);
-    memset(e2e_hash_images, 0, sizeof e2e_hash_images);
-    memset(e2e_hash_urls, 0, sizeof e2e_hash_urls);
-    for (uint8_t index = 0; index < total; index++) {
-        const char *variant = variant_at(spec, index);
-        size_t vlen = strlen(variant);
-        if (vlen > EDITORIAL_IMAGE_NAME_BYTES) vlen = EDITORIAL_IMAGE_NAME_BYTES;
-        memcpy(e2e_hash_images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES, variant, vlen);
-        e2e_hash_urls[index] = find_e2e_image_url(bench, spec->num, variant);
-    }
-    if (total == 0u) return;
-    ref->images = e2e_hash_images;
-    ref->image_urls = e2e_hash_urls;
-    ref->image_count = total;
-}
-
-static void fill_post_hash(const posting_bench *bench, const e2e_post_spec *spec,
-                           uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
-    uint16_t text_len = 0;
-    posts_content_ref ref;
-    if (!e2e_u16(strlen(spec->text), &text_len)) return;
-    ref = (posts_content_ref){.text = spec->text, .text_bytes = text_len, .lang = {'e', 'n'}};
-    fill_hash_images(bench, spec, &ref);
-    (void)posts_content_hash(&ref, out_hash);
 }
 
 static void fill_draft_images(const e2e_post_spec *spec, editorial_draft_wanted *req) {
@@ -220,7 +163,7 @@ static void fill_draft_req(const e2e_post_spec *spec, uint16_t text_len, editori
     fill_draft_images(spec, req);
 }
 
-static evstep_rc send_draft_spec(posting_bench *bench, const e2e_post_spec *spec) {
+evstep_rc e2e_send_draft(posting_bench *bench, const e2e_post_spec *spec) {
     editorial_draft_wanted req;
     uint16_t text_len = 0;
     uint32_t total = 0;
@@ -238,7 +181,7 @@ static evstep_rc approve_post_spec(posting_bench *bench, const e2e_post_spec *sp
     app.revision = 1u;
     app.person = 9u;
     app.actor = 2u;
-    fill_post_hash(bench, spec, app.content_hash);
+    if (!posting_bench_approval_hash(bench, app.post_id, app.content_hash)) return EVSTEP_ARG;
     return posting_bench_approve_ex(bench, &app);
 }
 
@@ -254,7 +197,7 @@ static evstep_rc schedule_post_spec(posting_bench *bench, const e2e_post_spec *s
 }
 
 evstep_rc e2e_schedule_to_due(posting_bench *bench, const e2e_post_spec *spec) {
-    evstep_rc res = send_draft_spec(bench, spec);
+    evstep_rc res = e2e_send_draft(bench, spec);
     if (res != EVSTEP_DONE) return res;
     res = approve_post_spec(bench, spec);
     if (res != EVSTEP_DONE) return res;
@@ -336,11 +279,15 @@ static bool bytes_contain(const unsigned char *hay, uint32_t hay_len, const char
     return false;
 }
 
+static bool is_request(uint16_t kind) {
+    return kind == CHANNELS_OUTCALL_REQUEST || kind == CHANNELS_OUTCALL_REQUEST_HEADERS;
+}
+
 bool e2e_area_has_request_text(const posting_bench *bench, const char *needle) {
     uint32_t offset = 0;
     rawfile_record rec;
     while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
-        if (rec.head.kind == CHANNELS_OUTCALL_REQUEST && bytes_contain(rec.payload, rec.head.len, needle)) return true;
+        if (is_request(rec.head.kind) && bytes_contain(rec.payload, rec.head.len, needle)) return true;
         offset += rec.size;
     }
     return false;

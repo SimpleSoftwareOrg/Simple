@@ -8,6 +8,8 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -27,6 +29,7 @@ c_library(
     headers = ["tests/posts_helpers.h"],
     exported_deps = [
         ":posts",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
 

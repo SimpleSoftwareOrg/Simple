@@ -95,6 +95,10 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
+    approval_words_post post = posting_ask_words_post(run, entry);
+    bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && approval_words_event_hidden(&post)) closed = false;
+    if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
     posting_when_say_state(&words, entry->state, entry->reason);
     posting_ask_refuse_saying(run, entry->post_id, run->scratch->rejected.reason, &words);
 }
@@ -130,7 +134,10 @@ static bool post_may_be_scheduled(const posting_ask_run *run, const posts_entry 
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
-    if (posting_ask_pictures_missing(&run->facts, entry, &least)) {
+    approval_words_post post = posting_ask_words_post(run, entry);
+    if (!approval_words_may_plan(&post, &run->scratch->approval)) {
+        (void)posting_ask_say_approval(run, entry, "Not planned: ");
+    } else if (posting_ask_pictures_missing(&run->facts, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         schedule_utc(run, entry, wish->due_utc);

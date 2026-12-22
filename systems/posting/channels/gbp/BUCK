@@ -101,10 +101,10 @@ c_library(
     srcs = ["tests/gbp_request_bench.c"],
     headers = ["tests/gbp_request_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",
@@ -128,6 +128,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",

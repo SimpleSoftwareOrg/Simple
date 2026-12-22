@@ -13,7 +13,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 ## What `posting_content_lookup` returns
 
 - `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`
-- `approved` (`1` only when post state is approved/scheduled and `post_approved.content_hash` matches the v2 hash over text, resolved image variant/URL rows, and lang, or the legacy v1 hash for old stored approvals)
+- `approved`: `1` only when this post may be sent now, see "The approval". `approved_edit`: `1` when an edit of the live post may go out
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary)
 - `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
@@ -21,6 +21,25 @@ content handoff by `pub_id` without per-codec stub selectors.
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
 - `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
+
+## The approval
+
+`posting_content_approval_of(state, post_id, &found)` is the one check. `show`, `approve`, `schedule`, the sweep in `drafting` and the
+channel codecs right before a call (`posting_content_lookup`) all use it. It computes the hash of `shared/posting_approval`
+(version 3) from the facts held now, compares it with the approved one and looks at the event.
+
+| Field | Meaning |
+|---|---|
+| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, and the approval was given for a send |
+| `edit_why` | 0: the hash is the approved one. The event need not be published |
+| `event_why` | 0: the event holds, or the post has the no-event mark. An unknown or removed event does not hold |
+| `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
+| `lost_why` | why the approval was lost when the post went stale |
+| `approved`, `current` | the button when it was approved and now |
+| `for_edit` | 1: approved while an older revision was live; 2: approved while the event did not hold. Neither opens a send |
+
+An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
+channel that can edit, is for the edit. `is_live` and `older_live` are cleared only when a person withdraws the post.
 
 ## The button's address
 
@@ -79,7 +98,7 @@ removal, and a fact with a lower number changes nothing, whatever its time (`pos
 
 A later lookup of a post whose event was evicted still shows its text, state, remote id and image names. `has_event` and
 `has_event_time` are 0, the title is empty and the images have no address. An approval that covered an image address no
-longer matches, so `approved` is 0 and channels refuse to send that post.
+longer matches, and an unknown event does not hold, so `approved` is 0 and channels refuse to send that post.
 
 `editorial.route_story_set` (8 B: `route_id` 0..64, `channel` 1..16, `story` 0..1, zero `reserved[4]`) sets a route
 override (`route_id` 1..64) or channel default (`0`). `posting_content_route_story_of` returns 1 for a story setting

@@ -501,6 +501,7 @@ c_test(
     name = "club_posting_test",
     srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        "//systems/posting/shared/posting_content:kit",
         ":sim_kit",
         ":six_kit",
         "//lib/mod/call/catalog:catalog",
@@ -634,6 +635,7 @@ c_test(
     name = "club_posting_follow_test",
     srcs = ["tests/club_posting_follow_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        "//systems/posting/shared/posting_content:kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -663,6 +665,7 @@ c_test(
     name = "club_posting_viber_test",
     srcs = ["tests/club_posting_viber_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        "//systems/posting/shared/posting_content:kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -692,6 +695,7 @@ c_test(
     name = "club_posting_alerts_test",
     srcs = ["tests/club_posting_alerts_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        "//systems/posting/shared/posting_approval:posting_approval",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",

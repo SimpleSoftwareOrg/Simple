@@ -31,7 +31,8 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
 
 ## Small answers and blob references
 
-- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `text_blob: <64-hex sha256>
+- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `button` (the address
+  behind the button, or `none` with the cause), why the post cannot go out if so, `text_blob: <64-hex sha256>
   bytes=<len>`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
   that looks like a field is part of the text. Line feeds stay; any other byte below 0x20 and 0x7F becomes a space;

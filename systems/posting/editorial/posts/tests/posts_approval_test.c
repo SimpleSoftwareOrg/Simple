@@ -17,12 +17,14 @@ static editorial_rejected out_rej;
 static void t_approve_records_person_and_content_hash(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t expected[EDITORIAL_HASH_BYTES];
+    uint8_t expected_v3[EDITORIAL_HASH_BYTES];
     posts_approve_req req;
     const posts_entry *entry;
     test_reset();
     draft_one = test_draft_req(1, 1, POSTS_ACTOR_SYSTEM, "Evening gathering");
     CHECK(test, test_fold_draft(&draft_one, 1000, 1));
     CHECK(test, test_draft_hash(&draft_one, expected));
+    CHECK(test, test_approval_hash(expected, expected_v3));
     req = test_approve_req(1, 1, 77, 0);
     CHECK(test, posts_approve(&test_state, &req, &out_app, &out_rej));
     CHECK(test, test_fold_fixed(EDITORIAL_POST_APPROVED, &out_app, sizeof out_app, 2));
@@ -31,7 +33,7 @@ static void t_approve_records_person_and_content_hash(ctest_t *test) {
     CHECK(test, entry != NULL);
     CHECK_EQ_U64(test, entry->state, 3);
     CHECK_EQ_U64(test, entry->approver, 77);
-    CHECK_EQ_MEM(test, entry->approved_hash, 32, expected, 32);
+    CHECK_EQ_MEM(test, entry->approved_hash, 32, expected_v3, 32);
 }
 
 static void t_approve_refuses_person_zero(ctest_t *test) {
@@ -211,27 +213,29 @@ static void t_image_url_change_invalidates_approval_and_blocks_schedule(ctest_t 
     CHECK_EQ_U64(test, out_rej.reason, 7);
 }
 
+static void approve_with_shown_hash(ctest_t *test, const uint8_t post_id[16]) {
+    uint8_t shown[32];
+    CHECK(test, posts_post_content_hash(&test_state, post_id, shown));
+    CHECK(test, test_approval_hash(shown, appr_req_room.fact.content_hash));
+    CHECK(test, posts_approve(&test_state, &appr_req_room, &out_app, &out_rej));
+}
+
 static void t_post_content_hash_matches_approve_check(ctest_t *test) {
     uint8_t post_id[16];
-    uint8_t shown[32];
     test_reset();
     test_make_id(post_id, 0xA0, 1);
     draft_one = test_draft_req(1, 1, POSTS_ACTOR_SYSTEM, "Show and approve");
     CHECK(test, fold_event_image(1, "square", "https://media.club.example/e/one.jpg", 1));
     CHECK(test, test_fold_draft(&draft_one, 1000, 2));
-    CHECK(test, posts_post_content_hash(&test_state, post_id, shown));
     memset(&appr_req_room, 0, sizeof appr_req_room);
     memcpy(appr_req_room.fact.post_id, post_id, 16);
     appr_req_room.fact.revision = 1u;
     appr_req_room.fact.person = 9u;
     appr_req_room.actor = POSTS_ACTOR_PERSON;
-    memcpy(appr_req_room.fact.content_hash, shown, 32);
-    CHECK(test, posts_approve(&test_state, &appr_req_room, &out_app, &out_rej));
+    approve_with_shown_hash(test, post_id);
     CHECK(test, fold_event_image(1, "square", "https://media.club.example/e/two.jpg", 3));
     CHECK(test, !posts_approve(&test_state, &appr_req_room, &out_app, &out_rej));
-    CHECK(test, posts_post_content_hash(&test_state, post_id, shown));
-    memcpy(appr_req_room.fact.content_hash, shown, 32);
-    CHECK(test, posts_approve(&test_state, &appr_req_room, &out_app, &out_rej));
+    approve_with_shown_hash(test, post_id);
 }
 
 static void t_legacy_v1_approval_log_folds_until_next_draft(ctest_t *test) {

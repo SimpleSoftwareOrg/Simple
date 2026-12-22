@@ -55,9 +55,11 @@ static void t_posting_compose_event_id_is_the_labelled_hash(ctest_t *test) {
     uint8_t event_id[16];
     CHECK(test, sha256_of(named, sizeof named, digest));
     CHECK(test, posting_compose_event_id(2, core_str_from_cstr("week-40"), event_id));
-    CHECK(test, memcmp(event_id, digest, 16) == 0);
+    CHECK_EQ_MEM(test, event_id, 8, "NOEVNT\0", 8);
+    CHECK_EQ_MEM(test, event_id + 8, 8, digest + 8, 8);
     CHECK(test, posting_compose_event_id(3, core_str_from_cstr("week-40"), event_id));
-    CHECK(test, memcmp(event_id, digest, 16) != 0);
+    CHECK_EQ_MEM(test, event_id, 8, "NOEVNT\0", 8);
+    CHECK(test, memcmp(event_id + 8, digest + 8, 8) != 0);
     CHECK(test, !posting_compose_event_id(2, core_str_from_cstr(""), event_id));
     CHECK(test, !posting_compose_event_id(2, core_str_from_cstr("week-40"), NULL));
 }

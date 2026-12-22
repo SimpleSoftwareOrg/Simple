@@ -40,12 +40,14 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - `summary`: at most 1,500 Unicode code points (strict UTF-8), sourced from approved `posting.content` text.
   An empty text sends no `summary` key, in `SEND` and `EDIT`. `EDIT` keeps `summary` in the mask, so the old text goes.
 - `event.title`: 1..58 Unicode code points (strict UTF-8), sourced from `posting.content` event title.
-- `media`: at most 1 picture, `https://` URL; omitted when 0.
+- `media`: at most 1 picture, `https://` URL; omitted when the post has none. A second picture is refused as over the limit, a
+  picture without a usable address as missing content, for `SEND` and `EDIT`.
 - `callToAction`: `LEARN_MORE` to the address `posting_content_button_of` gives from the route id of kind 8 (`other`)
   and the event's slug. No kind 8 id: no button. An id with no slug, a bad slug or a bad address: `CONTENT_MISSING`.
   `EDIT` names `callToAction` in the mask only when a button is sent.
 - `SEND` and `EDIT` of an event whose end is not after the step's time: `CONTENT_MISSING`.
-- The approval hash does not cover the button's address: see `docs/posting/operate.md` before setting a kind 8 id.
+- The approval covers the button's address: after a change of the kind 8 id or the slug the post needs a new approval.
+- `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`.
 - Pre-call refusals emit `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, and a

@@ -162,9 +162,36 @@ static void manual_ask_actions_t_skip_closes_and_rejects_repeat(ctest_t *test) {
     CHECK(test, manual_ask_bench_records_valid(&bench));
 }
 
+static void manual_ask_actions_pack_is_refused(ctest_t *test, const manual_ask_bench_pack_spec *spec, char first_letter) {
+    uint8_t pub_id[ASSIST_ID_BYTES], post_id[ASSIST_ID_BYTES];
+    char pub_hex[33], args[96];
+    manual_ask_bench_call call = {.tool = 9u, .caller = CALL_CALLER_PERSON, .person = MANUAL_ASK_BENCH_EDITOR};
+    CHECK(test, manual_ask_bench_open(&bench));
+    manual_ask_bench_seed_editor(MANUAL_ASK_BENCH_EDITOR, 2u);
+    CHECK(test, manual_ask_bench_seed_pack(spec, pub_id, post_id));
+    manual_ask_bench_content()->posts[0].text[0] = first_letter;
+    manual_ask_bench_hex(pub_id, ASSIST_ID_BYTES, pub_hex);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\"}", pub_hex);
+    call.args = args;
+    CHECK_EQ_I64(test, manual_ask_bench_ask(&bench, &call), EVTEST_OK);
+    CHECK_EQ_U64(test, bench.reply_error, 1u);
+    CHECK_EQ_STR(test, bench.reply_text, "bad_content");
+}
+
+static void manual_ask_actions_t_pack_is_only_given_for_an_approved_whole_post(ctest_t *test) {
+    manual_ask_bench_pack_spec spec = {.num = 7u, .channel = 6u, .due_utc = 1800000400, .text = "Body", .site_name = "board"};
+    manual_ask_actions_pack_is_refused(test, &spec, 'B');
+    spec.approved = 1u;
+    manual_ask_actions_pack_is_refused(test, &spec, 'C');
+    spec.image_count = 1u;
+    manual_ask_actions_pack_is_refused(test, &spec, 'B');
+}
+
 CTEST_SUITE("manual_ask_actions",
             {"list_oldest_first_and_small", manual_ask_actions_t_list_oldest_first_and_small},
             {"pack_returns_blob_ref_not_inline_text", manual_ask_actions_t_pack_returns_blob_ref_not_inline_text},
+            {"pack_is_only_given_for_an_approved_whole_post",
+             manual_ask_actions_t_pack_is_only_given_for_an_approved_whole_post},
             {"posted_emits_link_and_repeat_is_noop", manual_ask_actions_t_posted_emits_link_and_repeat_is_noop},
             {"posted_rejects_bad_url_unchecked_and_conflict",
              manual_ask_actions_t_posted_rejects_bad_url_unchecked_and_conflict},

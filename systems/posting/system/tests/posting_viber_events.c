@@ -6,6 +6,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/system/tests/posting_viber_app.h"
 #include "systems/posting/system/tests/posting_viber_events.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
@@ -123,6 +124,13 @@ bool posting_viber_events_seed_image(uint32_t number, const char *variant, const
     return posting_viber_app_push_venue(CALENDAR_EVENT_IMAGES_SET, event_buf, event_u32(sizeof head + sizeof row));
 }
 
+static bool event_hold(uint32_t number) {
+    calendar_event_set event = {.start_utc = POSTING_VIBER_EVENT_START_UTC + 7200,
+                                .end_utc = POSTING_VIBER_EVENT_START_UTC + 14400, .brand = 8u, .status = 1u};
+    event_id_of(event.event_id, 0x20u, number);
+    return posting_viber_app_push_venue(CALENDAR_EVENT_SET, &event, sizeof event);
+}
+
 static bool event_draft_fill(editorial_draft_wanted *draft, uint32_t number, const char *text) {
     size_t text_len = strlen(text);
     if (text_len > EDITORIAL_TEXT_MAX) return false;
@@ -155,6 +163,7 @@ static bool event_draft_variant(editorial_draft_wanted *draft, const char *varia
 bool posting_viber_events_draft(uint32_t number, const char *text, const char *variant) {
     editorial_draft_wanted draft;
     size_t text_len = strlen(text);
+    if (!event_hold(number)) return false;
     if (!event_draft_fill(&draft, number, text) || !event_draft_variant(&draft, variant)) return false;
     memcpy(event_buf, &draft, sizeof draft);
     memcpy(event_buf + sizeof draft, text, text_len);
@@ -179,6 +188,8 @@ static bool event_hash_images(posts_content_ref *ref, const char *variant, const
 static bool event_content_hash(const char *text, const char *variant, const char *url,
                                uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
     posts_content_ref ref;
+    uint8_t content[EDITORIAL_HASH_BYTES];
+    posting_approval_facts facts = {.content = content, .start_utc = POSTING_VIBER_EVENT_START_UTC + 7200, .has_event = 1u};
     size_t text_len = strlen(text);
     if (text_len > UINT16_MAX) return false;
     memset(&ref, 0, sizeof ref);
@@ -186,8 +197,8 @@ static bool event_content_hash(const char *text, const char *variant, const char
     ref.text_bytes = event_u16(text_len);
     ref.lang[0] = 'e';
     ref.lang[1] = 'n';
-    if (!event_hash_images(&ref, variant, url)) return false;
-    return posts_content_hash(&ref, out_hash);
+    if (!event_hash_images(&ref, variant, url) || !posts_content_hash(&ref, content)) return false;
+    return posting_approval_hash(&facts, out_hash);
 }
 
 bool posting_viber_events_approve(uint32_t number, const char *text, const char *variant, const char *url) {

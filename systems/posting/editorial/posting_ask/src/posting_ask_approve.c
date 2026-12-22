@@ -76,6 +76,11 @@ static uint8_t check_desk_for_post(const posting_ask_run *run, const posts_entry
     return POSTING_REASON_OK;
 }
 
+static uint8_t check_approval(const posting_ask_run *run, const posting_ask_pair *pair, const posts_entry *entry) {
+    approval_words_post post = posting_ask_words_post(run, entry);
+    return approval_words_check(&post, pair->content_hash, &run->scratch->approval);
+}
+
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
@@ -84,6 +89,8 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     if (entry == NULL) return POSTING_REASON_POST_NOT_FOUND;
     *out_rev = entry->revision;
     if (entry->state != EDITORIAL_POST_DRAFT) return POSTING_REASON_BAD_TRANSITION;
+    reason = check_approval(run, pair, entry);
+    if (reason != POSTING_REASON_OK) return reason;
     reason = check_approve_via_posts(run, pair, entry, wanted);
     if (reason != POSTING_REASON_OK) return reason;
     reason = check_rules_for_post(run, entry);
@@ -118,6 +125,8 @@ static void finish_single_approve(const posting_ask_run *run, const posting_ask_
         posting_ask_refuse_pictures(run, pair->post_id);
         return;
     }
+    if (reason == POSTING_REASON_APPROVAL_REFUSED &&
+        posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ")) return;
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
     if (!posting_ask_emit_approve_wanted(run->out, &wanted)) return;
     spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = rev,

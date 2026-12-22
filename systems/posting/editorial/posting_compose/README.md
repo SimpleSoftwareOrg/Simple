@@ -16,7 +16,9 @@ becomes a draft post that is tied to no calendar event. Text only.
 
 ## One key, one post
 
-`event_id` is the first 16 bytes of SHA-256 over `COMPOSE`, the byte 1, the brand byte and the key. `post_id` follows from
+`event_id` is the mark "no event" of `posting_approval` (8 bytes) and bytes 8 to 15 of the SHA-256 over `COMPOSE`, the byte 1,
+the brand byte and the key. No calendar id has the mark, so the check before sending knows that there is no event to look at,
+and a post whose event is unknown is never taken for one of these. A caller gives a key, never an id. `post_id` follows from
 it, the channel and the language by `drafting_post_id`. So the same key, brand, channel and language always name the same post.
 A post with that id, in any state, refuses the call and names the post id. `editorial.posts` refuses a second one as well.
 

@@ -13,11 +13,11 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 |---|---|
 | `posts_init` | Clears caller-owned `posts_state` to empty. |
 | `posts_content_hash` | Computes the v2 SHA-256 content hash over text, resolved image variant/URL rows, and language. |
-| `posts_post_content_hash` | Computes the v2 content hash for a stored post (used by both `approve` and `show`). |
+| `posts_post_content_hash` | Computes the v2 content hash for a stored post: the base of an approval of version 3. |
 | `posts_reason_text` | Maps each `editorial.rejected` reason code (and `0` for ok) to one plain sentence. |
 | `posts_create` | Checks creating a new draft (`revision == 1`). |
 | `posts_edit` | Checks replacing content on an existing post (`revision + 1`). |
-| `posts_approve` | Checks human approval, v2 hash match, and cut bits for fields used by the draft. |
+| `posts_approve` | Checks human approval, the content half of the v3 hash, and cut bits for fields used by the draft. |
 | `posts_reject` | Checks rejecting a draft with optional note. |
 | `posts_withdraw` | Checks withdrawing a draft, stale, approved, or scheduled post with optional note. |
 | `posts_mark_stale` | Checks marking a draft, approved, or scheduled post stale (system only). |
@@ -77,14 +77,19 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `content_hash = SHA-256("POSTHASH\x02" || text_digest || images_acc || image_count_u8 || text_bytes_le16 || lang[0..2))`
 
 `posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (64-event window,
-see "Image table eviction") and calls `posts_content_hash`. Both `posts_approve` and `posting_view`'s `show` use this
-function. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
+see "Image table eviction") and calls `posts_content_hash`. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
 `drafting` marks the post `stale` on the same event.
+
+**Approvals (version 3).** `approve` takes the hash of `shared/posting_approval`, which `show` prints. Its first half covers the
+content hash above: `posts_approve` and `posts_fold` check it. Its second half covers the event and the button:
+`posts` asks `posting.content` for it before it writes `post_approved` and `post_scheduled`. A v1 or v2 hash is refused.
+A stored v2 approval folds as before, and `posting.content` counts it as an older form that opens nothing.
+A draft from the system must have an event: only a person's draft may carry the no-event mark.
 
 Legacy v1 logs (recorded before v2 without `"POSTHASH\x02"` or image URLs):
 `v1_hash = SHA-256(SHA-256(text[0..text_bytes)) || SHA-256(images[0..image_count * 32)) || image_count_u8 || text_bytes_le16 || lang[0..2))`.
 `posts_fold` accepts v1 on stored `editorial.post_approved` events and records `hash_version = 1` so old logs fold to
-the same state until the next draft resets `hash_version = 2`. New approvals via `posts_approve` accept v2 only.
+the same state until the next draft. New approvals via `posts_approve` accept v3 only.
 
 ## Image table eviction
 

@@ -103,6 +103,46 @@ static void t_module_refuses_send_edit_without_time_or_approval(ctest_t *test) {
     gbp_bench_fill_pub(&call.outgoing);
     CHECK_EQ_I64(test, gbp_bench_step_go(&call.outgoing), EVTEST_OK);
     CHECK(test, gbp_bench_is_refused_code(gbp_bench_last_seq(), 2));
+    call = gbp_bench_call_of(CHANNELS_OP_EDIT, 0);
+    gbp_bench_fill_pub(&call.outgoing);
+    CHECK_EQ_I64(test, gbp_bench_step_go(&call.outgoing), EVTEST_OK);
+    CHECK(test, gbp_bench_is_refused_code(gbp_bench_last_seq(), 2));
+}
+
+static gbp_request_call module_call_with_ref(uint16_t operation) {
+    gbp_request_call call = gbp_bench_call_of(operation, 0);
+    channels_call_arg arg;
+    memcpy(&arg, call.outgoing.arg, sizeof arg);
+    arg.ref_bytes = 10;
+    memcpy(arg.ref, "post-abc_1", 10);
+    memcpy(call.outgoing.arg, &arg, sizeof arg);
+    gbp_bench_fill_pub(&call.outgoing);
+    return call;
+}
+
+static bool module_sent(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    return gbp_bench_outputs() == 1 && gbp_bench_output(0, &head, &payload) && head.kind == CHANNELS_OUTCALL_REQUEST;
+}
+
+static void module_pictures(ctest_t *test, uint8_t count, const char *url, uint32_t code) {
+    static const uint16_t operations[2] = {CHANNELS_OP_SEND, CHANNELS_OP_EDIT};
+    gbp_post_input post = gbp_bench_post();
+    for (uint32_t index = 0; index < 2; index++) {
+        gbp_request_call call = module_call_with_ref(operations[index]);
+        CHECK(test, gbp_bench_open());
+        gbp_bench_seed(&post, true, true);
+        gbp_bench_pictures(count, url);
+        CHECK_EQ_I64(test, gbp_bench_step_go(&call.outgoing), EVTEST_OK);
+        CHECK(test, code == 0 ? module_sent() : gbp_bench_is_refused_code(gbp_bench_last_seq(), code));
+    }
+}
+
+static void t_module_never_drops_a_picture(ctest_t *test) {
+    module_pictures(test, 1, "https://media.example.test/poster.jpg", 0);
+    module_pictures(test, 1, "https://other.example.test/poster.jpg", 2);
+    module_pictures(test, 2, "https://media.example.test/poster.jpg", 3);
 }
 
 static void t_module_refuses_unsupported_op_and_ignores_other_service(ctest_t *test) {
@@ -127,5 +167,6 @@ CTEST_SUITE("gbp_request_module",
              t_module_builds_delete_with_safe_ref_and_refuses_bad_ref},
             {"module_refuses_send_edit_without_time_or_approval",
              t_module_refuses_send_edit_without_time_or_approval},
+            {"module_never_drops_a_picture", t_module_never_drops_a_picture},
             {"module_refuses_unsupported_op_and_ignores_other_service",
              t_module_refuses_unsupported_op_and_ignores_other_service})

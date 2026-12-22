@@ -37,9 +37,10 @@ Shared selector (`posting.content`):
 
 - `editorial.draft_wanted` (revision 1, system actor, at most 16 per step or tick)
 - `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step)
-- `editorial.stale_wanted` (reason `EVENT_CHANGED` 1 or `CHANNEL_DISABLED` 5, at most 64 per step)
+- `editorial.stale_wanted` (reasons `EVENT_CHANGED` 1, `CHANNEL_DISABLED` 5, and in a tick 1 to 4, at most 64 per step)
 - `editorial.withdraw_wanted` (reason `EVENT_REMOVED` 2 or `EVENT_CANCELLED` 3, at most 64 per step)
-- `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, at most 64 per step)
+- `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, `ADDRESS_CHANGED` 5,
+  at most 64 per step)
 - `clock.wake` (immediate follow-up when more than 16 drafts are ready, or next planning-window opening)
 
 ## Identity, content, and change rules
@@ -62,6 +63,9 @@ Shared selector (`posting.content`):
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).
+- After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
+  every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
+  longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.
 - Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
 
 ## Selectors

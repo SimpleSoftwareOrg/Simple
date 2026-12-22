@@ -125,9 +125,13 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 51 | `POSTING_REASON_DESK_TOO_LONG` | `Refused: desk field object exceeds 8192 bytes.` |
 | 52 | `POSTING_REASON_TIME_REFUSED` | `Refused: the post cannot go out at this time.` (the tail names the cause) |
 | 53 | `POSTING_REASON_TOO_FEW_PICTURES` | `Refused: the post has fewer pictures than its channel needs.` (with both numbers) |
+| 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
+
+`approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
+approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
 
 ## Limits
 

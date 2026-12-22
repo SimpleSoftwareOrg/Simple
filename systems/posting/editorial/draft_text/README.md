@@ -6,6 +6,9 @@ and reads no clock. Each slice in `draft_text_input` carries its bytes, length a
 clamped to the caller's field limits before use. Ticket and image rows are read through the caller's `ticket_of`
 and `image_of` callbacks, alongside the row byte sizes in the view.
 
+`draft_event_checks.h` holds the bounds checks of the editorial events that `drafting` folds (drafted, stale, scheduled,
+rejected, withdrawn, due, live). They read one event and its tail and change nothing.
+
 ## Text assembly
 
 `draft_text_assemble` builds the draft text for `en` or `bg` from name, teaser, description, lineup, dress code

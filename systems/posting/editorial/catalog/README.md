@@ -118,7 +118,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`.
 - `editorial.planning_window_set` is 8 B (`days_before` 1..365, `reserved[6]`); default in `drafting` is 30 days.
 - `editorial.pub_attention_needed` is 40 B (`pub_id[16]`, `post_id[16]`, `revision` 1..`UINT32_MAX`, `channel` 1..16,
-  `reason` 1..4, `reserved[2]`): 1 event changed, 2 event removed, 3 event cancelled, 4 event hidden.
+  `reason` 1..5, `reserved[2]`): 1 event changed, 2 event removed, 3 event cancelled, 4 event hidden, 5 the button's address
+  changed. A program from before reason 5 counts such an entry as unapplied and keeps the rest.
   Added because `editorial.pub_live` is terminal in `publications`, and `pub_waits_person` has no reason for a changed,
   cancelled, hidden, or removed event.
 - `editorial.route_ids_set` is 16 B fixed (`route_id` 0..64, `channel` 1..16, `id_count` 0..4, `kinds[4]` 0..8,

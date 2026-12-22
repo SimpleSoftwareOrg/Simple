@@ -136,14 +136,14 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
                                    .reason = event->reason};
     if (!fixed_len(head, EDITORIAL_PUB_ATTENTION_BYTES) || !nonzero_id(event->pub_id) ||
         !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_EVENT_HIDDEN ||
+        event->reason < EDITORIAL_ATTENTION_EVENT_CHANGED || event->reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    if (event->reason == EDITORIAL_ATTENTION_ADDRESS_CHANGED) req.reason = POSTING_ALERT_REASON_ADDRESS;
     posting_alerts_raise(state, &req);
 }
-
 
 static bool week_batch_released_valid(const ev_head *head, const editorial_week_batch_released *event) {
     if (head->len != sizeof *event) return false;

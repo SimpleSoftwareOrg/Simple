@@ -122,6 +122,7 @@ static bool post_follow_held(const ev_view *view, const posts_entry *own) {
 
 static bool attention_live_valid(const publications_book *book, const editorial_pub_attention *event) {
     const publications_record *record = publications_by_id(book, event->pub_id);
+    if (event->reason != EDITORIAL_ATTENTION_EVENT_CHANGED && event->reason != EDITORIAL_ATTENTION_ADDRESS_CHANGED) return false;
     if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE || record->channel != event->channel)
         return false;
     return true;
@@ -142,9 +143,10 @@ static bool attention_edit_prepared(const ev_view *view, const posts_entry *post
     if (drafting == NULL || content == NULL) return false;
     if (posting_content_post_story_of(content, post->post_id, post->channel) != 0u) return false;
     draft_event = drafting_event_find(drafting, post->event_id);
-    if (draft_event == NULL) return false;
+    if (draft_event == NULL || draft_event->has_core == 0) return false;
     pub_follow_fill_edit_identity(&scratch->request, post);
     scratch->request.revision = revision + 1u;
+    scratch->request.event_start_utc = draft_event->core.start_utc;
     if (!pub_follow_fill_edit_content(scratch, post, draft_event, &scratch->request)) return false;
     return memcmp(scratch->request.source_hash, post->source_hash, EDITORIAL_HASH_BYTES) != 0;
 }
@@ -167,7 +169,6 @@ void pub_follow_on_attention(const ev_view *view, const ev_head *head, const edi
     pub_follow_scratch *scratch;
     bool edited;
     if (book == NULL || posts == NULL || event == NULL) return;
-    if (event->reason != EDITORIAL_ATTENTION_EVENT_CHANGED) return;
     if (!attention_live_valid(book, event)) return;
     post = attention_post_for(posts, event);
     if (post == NULL || event->revision == UINT32_MAX) return;

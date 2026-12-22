@@ -136,7 +136,7 @@ static uint32_t fill_go_input(const outcall_go *event, const channels_call_arg *
     if (arg->step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
     if (event->operation == CHANNELS_OP_SEND) return check_send_view(item, arg);
     if (event->operation == CHANNELS_OP_EDIT &&
-        (item == NULL || !content_matches(item, arg) || item->approved == 0)) {
+        (item == NULL || !content_matches(item, arg) || item->approved_edit == 0)) {
         return CHANNELS_REFUSE_CONTENT_MISSING;
     }
     return CHANNELS_REFUSE_NONE;

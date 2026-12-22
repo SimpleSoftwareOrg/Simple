@@ -40,6 +40,7 @@ typedef struct posting_ask_scratch {
     posting_ask_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
+    posting_content_approval approval;
     char note_buf[EDITORIAL_NOTE_MAX];
     char desk_work[POSTING_DESK_JSON_TEXT_MAX];
     posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 typedef struct posting_view_alert_cursor {
@@ -116,6 +117,7 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_alerts_put_times(buf, record);
     posting_alerts_put_action(buf, record);
     format_alert_names(buf, ctx, record);
+    if (record->kind == POSTING_ALERT_PUB_ATTENTION) approval_words_moved_button(buf, ctx->facts.content, record->post_id);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 

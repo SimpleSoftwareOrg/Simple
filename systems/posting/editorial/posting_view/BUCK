@@ -10,6 +10,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_setup:posting_setup",

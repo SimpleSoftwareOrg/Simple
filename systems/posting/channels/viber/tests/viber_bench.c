@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "lib/fmt/cred/cred.h"
-#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/channels/viber/tests/viber_bench.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 typedef struct viber_fake_out {
     viber_capture_out *captured;
@@ -228,23 +228,6 @@ bool viber_bench_fill_tpl(core_str_t tpl, core_str_t secret, core_buf_t *out_buf
     return cred_fill(tpl, &src, &filled) == CRED_OK;
 }
 
-static void viber_fill_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 static void viber_seed_photo(const posting_content_view *item) {
     static const char base[] = "https://media.example.test/";
     static const char variant[] = "poster";
@@ -294,8 +277,8 @@ static void viber_load_pc(const posting_content_view *item) {
     post->text_bytes = text_len;
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     if (item->image_count > 0) viber_seed_photo(item);
-    viber_fill_hash(post);
     viber_seed_pub(item);
+    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
 void viber_bench_run_request(const posting_content_view *item, const outcall_go *req,

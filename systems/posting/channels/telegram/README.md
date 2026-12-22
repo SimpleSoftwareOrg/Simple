@@ -41,7 +41,8 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 - Escaped JSON body limit: 16,384 bytes (`CRED_BODY_MAX`).
 - When `posting_content_view.has_desc != 0` and `desc.text_max_chars > 0` (or `desc.caption_max_chars > 0` for photos)
   is lower than 4,096 (or 1,024 for captions), the descriptor limit applies.
-- For `SEND` and `EDIT`, `posting_content_view.approved` must be `1`. `DELETE` ignores approval state.
+- `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`. `DELETE` ignores approval state.
+- One picture at most. A post with more is refused as over the limit; it never goes out with the first one only.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
 - `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer within

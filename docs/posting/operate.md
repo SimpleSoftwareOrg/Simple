@@ -96,8 +96,8 @@ Do steps 1 through 10 in order.
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
 
-   **Google event button (`gbp`, kind `8`). Do not set a kind `8` id for a live channel before task g50 is live.**
-   An approval does not yet cover the button's address, and the text shown before approving does not print it.
+   **Google event button (`gbp`, kind `8`).** An approval covers the button's address and `show` prints it. After a change
+   of this id every approved post of the channel needs a new approval, and a live post gets an alert with both addresses.
    Without the id there is no button. The value is the address the event pages stand under, ending in `/`, for
    example `https://www.example.test/events/`. The button is that value, the event's slug, `/`.
    No slug, or a value that is not such an address (no user part, `?` or `#`), refuses the post as content missing.
@@ -215,9 +215,9 @@ Post text and event text are always treated as data and never parsed as commands
 | Action (tool) | Right | Arguments | What it does |
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Drafts, stale, failed, unknown, waiting pubs; upcoming events first (see "Long lists") |
-| `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
+| `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `button` address, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
 | `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
-| `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves exact v2 hash; checks cuts and rules |
+| `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves the exact hash `show` prints; checks the event, cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
@@ -299,6 +299,8 @@ A post that was already handed over for sending cannot be planned again. For a p
 `edit`, `approve` and `schedule`.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
+They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
+post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.
 
 ### Long lists
 
@@ -318,11 +320,20 @@ and `oldest_age_s` come from the last `mail.waiting_for_posting`, and its action
 `waiting`). For any other caller the `messages` line is absent, not zero, so the answer is byte-identical to one
 written without any summary.
 
+**What an approval covers.** A post goes out only as the person saw it, and only while its event is published and starts at the
+time the post was written for. This is checked when a post is approved, planned, and again right before the call. A moved,
+cancelled, hidden or removed event, or another address behind the button, stops the post, and `show` says which it was. Then call
+`edit`, `approve` and `schedule`. A post written by hand without an event has no event to check.
+A live post is never changed by itself for this: a moved event or a new address gives an alert. A new revision of a
+live post can be approved also when its event was cancelled or moved; that approval changes the live post and never sends a
+new one. Approvals from before this check (version 2) ask for a new approval once.
+
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
-when an image URL changes under the same variant name, or when its route or channel is disabled.
-The v2 `content_hash` covers `"POSTHASH\x02"`, the text digest, every image variant name and resolved URL digest,
-image count, text byte length, and language.
-Any change to text or resolved image URL produces a new hash and causes `approve` to refuse an old hash.
+when the address behind its button changes, when an image URL changes under the same variant name, or when its route or
+channel is disabled.
+The `content_hash` (version 3) covers text, every image variant name and resolved URL, language, the button's address or that there
+is none, whether the post has an event, the event's start, and on Google also the event's title and end.
+Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
 

@@ -7,6 +7,7 @@
 
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_approval/posting_content_digest.h"
 
 enum {
     POSTS_NO_REASON = 0,
@@ -14,19 +15,11 @@ enum {
     POSTS_ACTOR_PERSON = 2,
     POSTS_ACTOR_WORKER = 3,
     POSTS_HASH_V1 = 1,
-    POSTS_HASH_V2 = 2
+    POSTS_HASH_V2 = 2,
+    POSTS_HASH_V3 = 3
 };
 
-typedef struct posts_content_ref {
-    const char *text;
-    uint16_t text_bytes;
-    uint8_t image_count;
-    uint8_t reserved;
-    const char *images;
-    const core_str_t *image_urls;
-    char lang[EDITORIAL_LANG_BYTES];
-    uint8_t pad[6];
-} posts_content_ref;
+typedef posting_approval_content posts_content_ref;
 
 bool posts_is_zero(const void *bytes, size_t len);
 bool posts_valid_state(uint8_t state);
