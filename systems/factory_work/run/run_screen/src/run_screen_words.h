@@ -1,0 +1,26 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_SRC_RUN_SCREEN_WORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_SRC_RUN_SCREEN_WORDS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "systems/factory_work/run/run_screen/run_screen_look.h"
+
+const run_ledger_row *run_screen_row(const run_screen_sight *sight);
+bool run_screen_stopping(const run_screen_sight *sight);
+void run_screen_put_word(core_buf_t *into, const char *word);
+void run_screen_put_reason(core_buf_t *into, uint8_t stage, uint8_t reason);
+void run_screen_put_verdict(core_buf_t *into, uint8_t verdict);
+void run_screen_put_agent(core_buf_t *into, const run_ledger_row *row);
+void run_screen_say_status(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_report(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_say_file(core_buf_t *into, core_str_t row);
+
+#endif

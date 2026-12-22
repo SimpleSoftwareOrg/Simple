@@ -5,10 +5,10 @@
 
 #include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
 
-static void run_screen_thunk_pressed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    run_screen_pressed event;
+static void run_screen_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_answered event;
     memcpy(&event, payload, sizeof event);
-    run_screen_on_pressed(view, head, &event, out);
+    run_screen_on_answered(view, head, &event, out);
 }
 
 static void run_screen_thunk_stored(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -29,76 +29,18 @@ static void run_screen_thunk_boot(const ev_view *view, const ev_head *head, cons
     run_screen_on_boot(view, head, &event, out);
 }
 
-static void run_screen_view_thunk_pressed(void *state, const ev_head *head, const unsigned char *payload) {
-    run_screen_pressed event;
+static void run_screen_view_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
+    run_answered event;
     memcpy(&event, payload, sizeof event);
-    run_screen_view_on_pressed(state, head, &event);
+    run_screen_view_on_answered(state, head, &event);
 }
 
-static void run_screen_view_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_started event;
+static void run_screen_view_thunk_patch_ready(void *state, const ev_head *head, const unsigned char *payload) {
+    run_patch_ready event;
     memcpy(&event, payload, sizeof event);
-    run_screen_view_on_started(state, head, &event);
-}
-
-static void run_screen_view_thunk_exited(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_exited event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_exited(state, head, &event);
-}
-
-static void run_screen_view_thunk_killed(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_killed event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_killed(state, head, &event);
-}
-
-static void run_screen_view_thunk_timed_out(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_timed_out event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_timed_out(state, head, &event);
-}
-
-static void run_screen_view_thunk_unknown(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_unknown event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_unknown(state, head, &event);
-}
-
-static void run_screen_view_thunk_start_refused(void *state, const ev_head *head, const unsigned char *payload) {
-    proc_start_refused event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_start_refused(state, head, &event);
-}
-
-static void run_screen_view_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
-    run_refused event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_refused(state, head, &event);
-}
-
-static void run_screen_view_thunk_lost(void *state, const ev_head *head, const unsigned char *payload) {
-    run_lost event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_lost(state, head, &event);
-}
-
-static void run_screen_view_thunk_briefed(void *state, const ev_head *head, const unsigned char *payload) {
-    run_brief_ready event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_briefed(state, head, &event);
-}
-
-static void run_screen_view_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
-    run_brief_failed event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_brief_failed(state, head, &event);
-}
-
-static void run_screen_view_thunk_clone_failed(void *state, const ev_head *head, const unsigned char *payload) {
-    run_clone_failed event;
-    memcpy(&event, payload, sizeof event);
-    run_screen_view_on_clone_failed(state, head, &event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_screen_view_on_patch_ready(state, head, &event, tail);
 }
 
 static void run_screen_view_thunk_window(void *state, const ev_head *head, const unsigned char *payload) {
@@ -127,9 +69,8 @@ static void run_screen_view_thunk_boot(void *state, const ev_head *head, const u
     run_screen_view_on_boot(state, head, &event);
 }
 
-static const ev_emit run_screen_pressed_emits[] = {
-    {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
-    {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
+static const ev_emit run_screen_answered_emits[] = {
+    {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_screen_stored_emits[] = {
@@ -146,9 +87,9 @@ static const ev_emit run_screen_boot_emits[] = {
 };
 
 static const ev_handler run_screen_handlers[] = {
-    {.kind = RUN_SCREEN_PRESSED, .least = sizeof(run_screen_pressed), .entry = &run_screen_pressed_entry,
-     .handle = run_screen_thunk_pressed, .emits = run_screen_pressed_emits,
-     .emit_count = sizeof run_screen_pressed_emits / sizeof run_screen_pressed_emits[0]},
+    {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
+     .handle = run_screen_thunk_answered, .emits = run_screen_answered_emits,
+     .emit_count = sizeof run_screen_answered_emits / sizeof run_screen_answered_emits[0]},
     {.kind = RUN_PROC_OUTPUT_STORED, .least = sizeof(proc_output_stored), .entry = &proc_output_stored_entry,
      .handle = run_screen_thunk_stored, .emits = run_screen_stored_emits,
      .emit_count = sizeof run_screen_stored_emits / sizeof run_screen_stored_emits[0]},
@@ -161,29 +102,10 @@ static const ev_handler run_screen_handlers[] = {
 };
 
 static const ev_fold run_screen_view_folds[] = {
-    {.kind = RUN_SCREEN_PRESSED, .least = sizeof(run_screen_pressed), .entry = &run_screen_pressed_entry,
-     .fold = run_screen_view_thunk_pressed},
-    {.kind = RUN_PROC_STARTED, .least = sizeof(proc_started), .entry = &proc_started_entry,
-     .fold = run_screen_view_thunk_started},
-    {.kind = RUN_PROC_EXITED, .least = sizeof(proc_exited), .entry = &proc_exited_entry,
-     .fold = run_screen_view_thunk_exited},
-    {.kind = RUN_PROC_KILLED, .least = sizeof(proc_killed), .entry = &proc_killed_entry,
-     .fold = run_screen_view_thunk_killed},
-    {.kind = RUN_PROC_TIMED_OUT, .least = sizeof(proc_timed_out), .entry = &proc_timed_out_entry,
-     .fold = run_screen_view_thunk_timed_out},
-    {.kind = RUN_PROC_UNKNOWN, .least = sizeof(proc_unknown), .entry = &proc_unknown_entry,
-     .fold = run_screen_view_thunk_unknown},
-    {.kind = RUN_PROC_START_REFUSED, .least = sizeof(proc_start_refused), .entry = &proc_start_refused_entry,
-     .fold = run_screen_view_thunk_start_refused},
-    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
-     .fold = run_screen_view_thunk_refused},
-    {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry, .fold = run_screen_view_thunk_lost},
-    {.kind = RUN_BRIEF_READY, .least = sizeof(run_brief_ready), .entry = &run_brief_ready_entry,
-     .fold = run_screen_view_thunk_briefed},
-    {.kind = RUN_BRIEF_FAILED, .least = sizeof(run_brief_failed), .entry = &run_brief_failed_entry,
-     .fold = run_screen_view_thunk_brief_failed},
-    {.kind = RUN_CLONE_FAILED, .least = sizeof(run_clone_failed), .entry = &run_clone_failed_entry,
-     .fold = run_screen_view_thunk_clone_failed},
+    {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
+     .fold = run_screen_view_thunk_answered},
+    {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
+     .fold = run_screen_view_thunk_patch_ready},
     {.kind = RUN_OUTPUT_WINDOW, .least = sizeof(run_output_window), .entry = &run_output_window_entry,
      .fold = run_screen_view_thunk_window},
     {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = run_screen_view_thunk_tick},
@@ -200,6 +122,7 @@ static const ev_selector run_screen_selectors[] = {
 static const ev_read run_screen_reads[] = {
     {.selector = "run.screen", .bytes = sizeof(run_view)},
     {.selector = "run.output", .bytes = sizeof(run_output_index)},
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
 };
 
 const ev_module run_screen_module = {
@@ -221,20 +144,8 @@ const run_output_index *run_screen_read_outputs(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(run_output_index));
 }
 
-bool run_screen_emit_wanted(ev_out *out, const run_brief_wanted *event) {
-    unsigned char *payload = ev_reserve(out, RUN_BRIEF_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
-}
-
-bool run_screen_emit_stop(ev_out *out, const run_container_stop *event) {
-    unsigned char *payload = ev_reserve(out, RUN_CONTAINER_STOP, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+const run_ledger_book *run_screen_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(run_ledger_book));
 }
 
 bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {

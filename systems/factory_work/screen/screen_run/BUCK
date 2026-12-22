@@ -11,12 +11,13 @@ c_library(
         "src/screen_run_glue.h",
     ],
     deps = [
-        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
         "//lib/mod/ui/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/screen/catalog:catalog",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/fmt/a2uiwire:a2uiwire",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
