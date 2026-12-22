@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/desk/work/verify_client/verify_client.h"
 #include "tools/e2e/desk/src/scene_internal.h"
 
 static const char desk_scene_live_url[] = "https://form.test.example/p/41";
@@ -50,6 +51,16 @@ static uint8_t desk_scene_choose_answer(const desk_scene *scene, const desk_app_
     return desk_scene_choose_step(scene, wait, screen);
 }
 
+static void desk_scene_note_answer(desk_scene *scene, const desk_app_verifier_wait *wait, bool landmark) {
+    if (landmark) {
+        scene->landmark_replies++;
+        return;
+    }
+    if (wait->question_kind == WORK_QKIND_STEP) scene->step_answers++;
+    else if (wait->question_kind == WORK_QKIND_PREVIEW) scene->preview_answers++;
+    else if (wait->question_kind == WORK_QKIND_READBACK) scene->readback_answers++;
+}
+
 static bool desk_scene_push_reply(desk_scene *scene, const desk_app_verifier_wait *wait, uint8_t answer) {
     work_verify_replied reply = {0};
     bool landmark = wait->run_id == WORK_LANDMARK_RUN_ID;
@@ -62,7 +73,7 @@ static bool desk_scene_push_reply(desk_scene *scene, const desk_app_verifier_wai
     if (desk_app_push_input(&scene->app, WORK_VERIFY_REPLIED, &reply, sizeof reply) != DESK_APP_OK) {
         return false;
     }
-    if (landmark) scene->landmark_replies++;
+    desk_scene_note_answer(scene, wait, landmark);
     return true;
 }
 
@@ -167,10 +178,29 @@ static bool desk_scene_answer_preview_wait(desk_scene *scene) {
     return desk_scene_push_reply(scene, &wait, desk_scene_choose_answer(scene, &wait));
 }
 
+static bool desk_scene_local_pending(const desk_scene *scene) {
+    uint32_t bytes = 0u;
+    uint16_t selector = evhost_selector(&scene->app.host, DESK_APP_SYSTEM, "work.verify_client");
+    const verify_client_state *state = desk_app_selector_state(&scene->app, selector, &bytes);
+    return state != NULL && bytes == sizeof *state && state->pending.active != 0u;
+}
+
+static bool desk_scene_step_wait_current(const desk_scene *scene, const desk_app_verifier_wait *wait) {
+    uint32_t bytes = 0u;
+    const run_state *run = desk_scene_selector(scene, scene->app.sel_run, &bytes);
+    if (run == NULL || bytes != sizeof *run || !run_is_active(run)) return false;
+    if (run_current_step(run) != wait->step_index) return false;
+    return run_current_phase(run) == WORK_PHASE_CHECK;
+}
+
 static bool desk_scene_answer_verify_wait(desk_scene *scene) {
     desk_app_verifier_wait wait;
     uint8_t answer;
     if (!desk_app_pending_verify(&scene->app, &wait)) return true;
+    if (wait.question_kind == WORK_QKIND_STEP && wait.run_id != WORK_LANDMARK_RUN_ID) {
+        if (desk_scene_local_pending(scene)) return true;
+        if (!desk_scene_step_wait_current(scene, &wait)) return true;
+    }
     answer = desk_scene_choose_answer(scene, &wait);
     if (wait.question_kind == WORK_QKIND_READBACK && answer == WORK_VERIFY_PRESENT &&
         !desk_scene_push_readback_address(scene, wait.run_id)) return false;

@@ -34,12 +34,15 @@ uint8_t desk_scene_screen_from_name(core_str_t name) {
     return DESK_SCENE_SCREEN_NONE;
 }
 
-bool desk_scene_init_screens(desk_scene *scene) {
+bool desk_scene_init_screens(desk_scene *scene, uint32_t case_id) {
+    if (desk_scene_local_case(case_id)) return desk_scene_init_local_screens(scene, case_id);
     for (uint32_t screen_id = 1u; screen_id < DESK_SCENE_SCREEN_COUNT; screen_id++) {
-        for (uint32_t idx = 0u; idx < DESK_SCENE_IMAGE_BYTES; idx++) {
-            uint32_t value = screen_id * 29u + idx * 11u + 7u;
-            scene->screen_images[screen_id][idx] = desk_scene_char_of(desk_scene_u8_of(value));
+        for (uint32_t index = 0u; index < DESK_SCENE_IMAGE_BYTES; index++) {
+            uint32_t value = screen_id * 29u + index * 11u + 7u;
+            scene->screen_images[screen_id][index] = desk_scene_char_of(desk_scene_u8_of(value));
         }
+        scene->screen_data[screen_id] = scene->screen_images[screen_id];
+        scene->screen_data_len[screen_id] = DESK_SCENE_IMAGE_BYTES;
         if (!sha256_of(scene->screen_images[screen_id], DESK_SCENE_IMAGE_BYTES,
                        scene->screen_hashes[screen_id])) return false;
     }
@@ -86,8 +89,9 @@ static void desk_scene_write_shot(desk_scene *scene, const char *command, size_t
     if (!desk_scene_extract_shot_name(command, length, shot_name)) return;
     screen_id = desk_scene_current_screen(scene);
     if (screen_id == DESK_SCENE_SCREEN_NONE || screen_id >= DESK_SCENE_SCREEN_COUNT) return;
+    if (scene->screen_data[screen_id] == NULL) return;
     (void)desk_scene_put_file(&scene->shots_fs, shot_name,
-                              (core_str_t){scene->screen_images[screen_id], DESK_SCENE_IMAGE_BYTES}, 0600u);
+                              (core_str_t){scene->screen_data[screen_id], scene->screen_data_len[screen_id]}, 0600u);
 }
 
 static uint64_t desk_scene_parse_cmd_id(const char *command, size_t length) {
