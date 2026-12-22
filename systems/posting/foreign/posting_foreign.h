@@ -4,6 +4,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -21,10 +22,11 @@ enum {
     POSTING_FOREIGN_PEOPLE_ADDED = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 9,
     POSTING_FOREIGN_PEOPLE_EMAIL_SET = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 10,
     POSTING_FOREIGN_PEOPLE_REMOVED = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 11,
-    POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 12
+    POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 12,
+    POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + 13
 };
 
-enum { POSTING_FOREIGN_COUNT = 13 };
+enum { POSTING_FOREIGN_COUNT = 14 };
 
 extern const ev_catalog posting_foreign;
 

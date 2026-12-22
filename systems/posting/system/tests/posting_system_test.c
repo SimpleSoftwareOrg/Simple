@@ -268,6 +268,40 @@ static void t_refused_pub_moves_emit_rejected(ctest_t *test) {
     CHECK_EQ_U64(test, rejected_reason(&bench), 6);
 }
 
+static void t_old_log_replays_to_same_state(ctest_t *test) {
+    static posts_state posts_before;
+    static publications_book pubs_before;
+    static posting_alerts_state alerts_before;
+    static posting_view_state view_before;
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "Old log draft"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(1, 1, 2, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    memcpy(&posts_before, posting_bench_posts(&bench), sizeof posts_before);
+    memcpy(&pubs_before, posting_bench_pubs(&bench), sizeof pubs_before);
+    memcpy(&alerts_before, posting_bench_alerts(&bench), sizeof alerts_before);
+    memcpy(&view_before, posting_bench_view_messages(&bench), sizeof view_before);
+    CHECK_EQ_U64(test, view_before.summary.waiting_count, 0u);
+    CHECK(test, posting_bench_restart(&bench));
+    CHECK_EQ_MEM(test, &posts_before, sizeof posts_before, posting_bench_posts(&bench), sizeof posts_before);
+    CHECK_EQ_MEM(test, &pubs_before, sizeof pubs_before, posting_bench_pubs(&bench), sizeof pubs_before);
+    CHECK_EQ_MEM(test, &alerts_before, sizeof alerts_before, posting_bench_alerts(&bench), sizeof alerts_before);
+    CHECK_EQ_MEM(test, &view_before, sizeof view_before, posting_bench_view_messages(&bench), sizeof view_before);
+}
+
+static void t_summary_replays_from_log(ctest_t *test) {
+    mail_waiting_for_posting summary = {.oldest_received_utc = POSTING_BENCH_START_UTC - 40,
+                                    .waiting_count = 5u, .replies_pending_count = 2u};
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, posting_bench_routed(&bench, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, &summary,
+                                            sizeof summary), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_view_messages(&bench)->summary.waiting_count, 5u);
+    CHECK(test, posting_bench_restart(&bench));
+    CHECK_EQ_U64(test, posting_bench_view_messages(&bench)->summary.waiting_count, 5u);
+    CHECK_EQ_I64(test, posting_bench_view_messages(&bench)->summary.oldest_received_utc,
+                 POSTING_BENCH_START_UTC - 40);
+}
+
 static void t_manual_and_non_retryable_pub_refusals(ctest_t *test) {
     CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
     CHECK_EQ_I64(test, call_draft(1, 1, 1, "Manual"), EVSTEP_DONE);
@@ -293,5 +327,7 @@ CTEST_SUITE("posting_system",
             {"every_pub_move_runs_by_event", t_every_pub_move_runs_by_event},
             {"refused_post_moves_emit_rejected", t_refused_post_moves_emit_rejected},
             {"refused_pub_moves_emit_rejected", t_refused_pub_moves_emit_rejected},
+            {"old_log_replays_to_same_state", t_old_log_replays_to_same_state},
+            {"summary_replays_from_log", t_summary_replays_from_log},
             {"manual_and_non_retryable_pub_refusals", t_manual_and_non_retryable_pub_refusals})
 

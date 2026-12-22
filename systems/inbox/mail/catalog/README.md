@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 61 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 62 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -72,12 +72,14 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 58 | 4154 | `mail.send_wanted_page` | 168 | Outlet: matches `sources.send_wanted_page`; adds `window_closes_utc` |
 | 59 | 4155 | `io.blob_stored` | 56 | From `io_library`; reply of the blob driver for long-list answers |
 | 60 | 4156 | `mail.waiting_summary` | 16 | Outlet: `oldest_received_utc` (`int64_t`), `waiting_count` (`0..1024`), `replies_pending_count` (`0..256`) |
+| 61 | 4157 | `mail.waiting_for_posting` | 16 | Outlet: same fields as `mail.waiting_summary`; routed to posting |
 
 ## Limits and codes
 
 - Channels: `1..16`. Text size bound: `0..1048576` bytes. Retention bounds: `1..365` days (defaults 30 open, 7 closed).
 - Answer window bound: `0..31536000` seconds (`0` means no limit).
-- Waiting summary counts: `waiting_count` `0..1024`, `replies_pending_count` `0..256`, oldest arrival `0` when none.
+- Waiting summary and posting counts: `waiting_count` `0..1024`, `replies_pending_count` `0..256`, oldest arrival `0`
+  when none.
 - Message states: `0` empty, `1` new, `2` seen, `3` answered, `4` dropped (`dismissed` in `reading.md`), `5` removed (`expired` in `reading.md`).
 - Reply author kinds: `1` person, `2` model.
 - Reply states: `0` empty, `1` drafted, `2` approved, `3` ready, `4` sent, `5` failed, `6` unknown, `7` withdrawn.

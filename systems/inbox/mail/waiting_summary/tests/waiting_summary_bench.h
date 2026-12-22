@@ -50,6 +50,10 @@ uint32_t waiting_summary_bench_output_count(const waiting_summary_bench *bench, 
 bool waiting_summary_bench_output_summary(const waiting_summary_bench *bench, mail_waiting_summary *out_summary);
 bool waiting_summary_bench_output_bytes(const waiting_summary_bench *bench,
                                         unsigned char out_bytes[MAIL_WAITING_SUMMARY_BYTES]);
+bool waiting_summary_bench_posted_summary(const waiting_summary_bench *bench,
+                                          mail_waiting_for_posting *out_posting);
+bool waiting_summary_bench_posted_raw(const waiting_summary_bench *bench,
+                                                 unsigned char out_bytes[MAIL_WAITING_FOR_POSTING_BYTES]);
 const waiting_summary_book *waiting_summary_bench_book(const waiting_summary_bench *bench);
 
 #endif

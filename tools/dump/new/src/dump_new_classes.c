@@ -110,6 +110,8 @@ const dump_new_row dump_new_rows[] = {
      "//systems/posting/editorial/posting_alerts:posting_alerts_raise_test"},
     {"editorial.setup_owners", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/editorial/posting_setup:posting_setup_access_test"},
+    {"editorial.posting_view_messages", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
+     "//systems/posting/editorial/posting_view:posting_view_messages_test"},
     {"channels.sync", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_sync:chan_sync_flow_test"},
     {"channels.watch", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_watch:chan_watch_schedule_test"},
     {"channels.setup_owners", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",

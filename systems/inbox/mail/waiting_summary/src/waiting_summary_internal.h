@@ -27,5 +27,6 @@ void waiting_summary_on_tick(const ev_view *view, const ev_head *head, const clo
 void waiting_summary_book_on_summary(void *state, const ev_head *head, const mail_waiting_summary *event);
 void waiting_summary_book_on_started(void *state, const ev_head *head, const ev_started *event);
 bool waiting_summary_emit_mail_waiting_summary(ev_out *out, const mail_waiting_summary *event);
+bool waiting_summary_emit_for_posting(ev_out *out, const mail_waiting_for_posting *event);
 
 #endif

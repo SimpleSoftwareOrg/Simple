@@ -231,6 +231,21 @@ static void t_waiting_summary_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&mail_waiting_summary_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_waiting_for_posting_bounds(ctest_t *test) {
+    mail_waiting_for_posting item = {.oldest_received_utc = 1769940005, .waiting_count = 1024,
+                                     .replies_pending_count = 256};
+    unsigned char buffer[MAIL_WAITING_FOR_POSTING_BYTES];
+    memcpy(buffer, &item, sizeof item);
+    CHECK_EQ_I64(test, evcat_values(&mail_waiting_for_posting_entry, buffer, sizeof buffer), EVCAT_VALID);
+    item.waiting_count = 1025;
+    memcpy(buffer, &item, sizeof item);
+    CHECK_EQ_I64(test, evcat_values(&mail_waiting_for_posting_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
+    item.waiting_count = 0;
+    item.replies_pending_count = 257;
+    memcpy(buffer, &item, sizeof item);
+    CHECK_EQ_I64(test, evcat_values(&mail_waiting_for_posting_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("mail_values",
             {"receive_message_bounds", t_receive_message_bounds},
             {"retention_bounds", t_retention_bounds},
@@ -243,4 +258,5 @@ CTEST_SUITE("mail_values",
             {"receive_window_bounds", t_receive_window_bounds},
             {"inbox_access_and_audit_bounds", t_inbox_access_and_audit_bounds},
             {"mail_link_bounds", t_mail_link_bounds},
-            {"waiting_summary_bounds", t_waiting_summary_bounds})
+            {"waiting_summary_bounds", t_waiting_summary_bounds},
+            {"waiting_for_posting_bounds", t_waiting_for_posting_bounds})

@@ -208,4 +208,7 @@ range field outcome 0 4
 60 mail.waiting_summary fe8dbaa6e02464beed262f23be6cbdf296b7ea86f27f0a6b4fae1ac97f70c50e
 range field waiting_count 0 1024
 range field replies_pending_count 0 256
-head 61 1e7ae52bc0bba04c4f38e5c6a30547e472dbb57207cdd9a72d213fa3be011085
+61 mail.waiting_for_posting eb49eaf533b7df836b9c51c91de27ab6abdf1095c2673da6c69d66a21035d58b
+range field waiting_count 0 1024
+range field replies_pending_count 0 256
+head 62 ef51b953f75600ebe1845098d368beae830f08ec23ab46a4c234308717fcf830

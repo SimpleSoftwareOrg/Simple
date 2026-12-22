@@ -71,6 +71,25 @@ static const ev_system postshadow_front_stub = {
     .name = "frontstub", .subsystems = postshadow_front_sub, .subsystem_count = 1,
     .step_bytes = 262144, .inbox_bytes = 0, .inbox_inputs = 0};
 
+static const ev_subsystem postshadow_inbox_subsystems[] = {
+    {.name = "mail", .catalog = &mail_catalog, .instances = NULL, .instance_count = 0},
+};
+
+static const ev_kind_ref postshadow_inbox_inputs[] = {
+    {MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry},
+};
+
+static const ev_system postshadow_inbox_stub = {
+    .name = "inbox",
+    .subsystems = postshadow_inbox_subsystems,
+    .subsystem_count = 1,
+    .inputs = postshadow_inbox_inputs,
+    .input_count = 1,
+    .step_bytes = POSTSHADOW_VENUE_STEP_BYTES,
+    .inbox_bytes = POSTSHADOW_VENUE_INBOX_BYTES,
+    .inbox_inputs = 1,
+};
+
 static const ev_route postshadow_routes[] = {
     {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
     {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
@@ -94,10 +113,11 @@ static const ev_route postshadow_routes[] = {
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
     {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
+    {3, MAIL_WAITING_FOR_POSTING, 0, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry, false},
 };
 
 static const ev_system *const postshadow_systems[POSTSHADOW_SYSTEM_COUNT] = {
-    &posting_system, &postshadow_venue_stub, &postshadow_front_stub};
+    &posting_system, &postshadow_venue_stub, &postshadow_front_stub, &postshadow_inbox_stub};
 
 static const ev_application postshadow_app = {
     .name = "posting",

@@ -30,6 +30,7 @@
     {.system = CLUB_INBOX, .kind = MAIL_SEND_WANTED_LONG, .driver = ROOT_DRIVER_DROP},
     {.system = CLUB_INBOX, .kind = MAIL_SEND_WANTED_PAGE, .driver = ROOT_DRIVER_DROP},
     {.system = CLUB_INBOX, .kind = MAIL_WAITING_SUMMARY, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_INBOX, .kind = MAIL_WAITING_FOR_POSTING, .driver = ROOT_DRIVER_DROP},
     {.system = CLUB_INBOX, .kind = SOURCES_HOOKS_RECEIVED, .driver = ROOT_DRIVER_HOOKS},
 
 #endif

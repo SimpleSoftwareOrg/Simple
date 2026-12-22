@@ -17,15 +17,17 @@ It reads selectors `mail.waiting_summary`, `mail.messages`, and `mail.replies`.
 
 - On `clock.tick`, the summary reflects the state after that tick's retention sweep: due message and reply removals
   up to `MAIL_SWEEP_MAX` (32) and `MAIL_REPLIES_SWEEP_MAX` (32) are excluded.
-- It emits `mail.waiting_summary` only when `waiting_count`, `oldest_received_utc`, or `replies_pending_count`
-  differs from the last emitted summary, and once on the first tick after `rt.started` (a restart), even unchanged.
-- At most one `mail.waiting_summary` is emitted per tick.
+- It emits `mail.waiting_summary` and `mail.waiting_for_posting` together only when `waiting_count`,
+  `oldest_received_utc`, or `replies_pending_count` differs from the last emitted summary, and once on the first tick
+  after `rt.started` (a restart), even unchanged.
+- At most one `mail.waiting_summary` and one `mail.waiting_for_posting` are emitted per tick.
 - Folding `mail.waiting_summary` records the last emitted values and marks one emitted; folding `rt.started` clears
   the emitted flag. An old log without summary entries folds to the same message and reply state and emits once.
 
 ## Entry layout
 
-`mail.waiting_summary` (kind 4156, external, fixed 16 B, no tail):
+`mail.waiting_summary` (kind 4156, external, fixed 16 B, no tail) and `mail.waiting_for_posting`
+(kind 4157, external, fixed 16 B, no tail) have the same layout:
 
 | Offset | Field | Type | Bounds |
 |---:|---|---|---|

@@ -57,4 +57,7 @@ range field email_1_bytes 0 64
 range field email_2_bytes 0 64
 range field email_3_bytes 0 64
 range field email_4_bytes 0 64
-head 13 dc704a229df4d12a24de810dd2ef3c31099dc7e1d723aca20b8227eda66b1004
+13 mail.waiting_for_posting eb49eaf533b7df836b9c51c91de27ab6abdf1095c2673da6c69d66a21035d58b
+range field waiting_count 0 1024
+range field replies_pending_count 0 256
+head 14 3b7f45f17c8fc615e008a112da44dd14f0f556fea058dd50184da5f5bab27e05

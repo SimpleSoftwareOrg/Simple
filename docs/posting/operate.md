@@ -177,7 +177,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts newest first with kind, subject, reason, times, action |
-| `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of drafts, waiting pubs, unknowns, manual packs, desk stops, halted channels and per-site open stops |
+| `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
@@ -186,6 +186,11 @@ Long answers from `waiting`, `where`, and `approve_period` (> 16 rows or > 4,096
 `alerts` pages the same way; `waiting_all` stays inline. An open desk stop keeps one alert per `(site, reason)`; `alerts`
 shows `site=`, `event=` and `action=clear site_id=... reason=...`, and `waiting_all` adds up to 16 `needs_person` lines
 with site, plain reason, `since_utc`, event id, the clear action and one plain sentence per reason.
+`waiting_all` shows a `messages` group only to an active owner (`CALL_CALLER_PERSON`, person `1..128`, active in
+`people`, email matching `people.owners_seeded` case-insensitively, the same rule as posting setup actions). Its count
+and `oldest_age_s` come from the last `mail.waiting_for_posting`, and its action is `inbox_waiting` (inbox family, action
+`waiting`). For any other caller the `messages` line is absent, not zero, so the answer is byte-identical to one
+written without any summary.
 
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
 when an image URL changes under the same variant name, or when its route or channel is disabled.

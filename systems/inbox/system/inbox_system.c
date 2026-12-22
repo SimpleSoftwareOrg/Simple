@@ -189,6 +189,7 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
     {MAIL_SEND_WANTED_PAGE, &mail_send_wanted_page_entry},
     {MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry},
+    {MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry},
 };
 
 const ev_system inbox_system = {

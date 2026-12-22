@@ -24,6 +24,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_inbox_stub.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -34,7 +35,7 @@ typedef struct desk_sys_ask_spec {
     uint16_t slot; uint16_t tool; uint8_t caller; uint8_t reserved[3]; uint32_t person; uint32_t pad; const char *args;
 } desk_sys_ask_spec;
 typedef struct desk_sys_env {
-    const ev_system *systems[3]; ev_application app; evplan plan;
+    const ev_system *systems[4]; ev_application app; evplan plan;
     evplan_kind kinds[DESK_SYS_KINDS]; evplan_ref refs[DESK_SYS_REFS]; evplan_instance instances[DESK_SYS_INSTANCES];
     evstep_area area; uint64_t next_seq; uint64_t origin_seq; uint32_t tick_sec; uint32_t rec_count;
     desk_sys_rec recs[DESK_SYS_RECS]; char reply_text[2048]; uint8_t reply_err; uint8_t has_reply; uint8_t reserved[6];
@@ -110,6 +111,7 @@ static const ev_route desk_sys_routes[] = {
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
     {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
+    {3, MAIL_WAITING_FOR_POSTING, 0, POSTING_FOREIGN_MAIL_WAITING_FOR_POSTING, &mail_waiting_for_posting_entry, false},
 };
 static void desk_sys_hex(const uint8_t *bytes, size_t len, char *out) {
     static const char digits[16] = "0123456789abcdef";
@@ -180,9 +182,10 @@ static evstep_rc desk_sys_step(uint16_t kind, const void *payload, uint32_t len,
 static bool desk_sys_open(void) {
     evwire_report report; evplan_args args; ev_started started = {.starts = 1};
     memset(&desk_sys_state, 0, sizeof desk_sys_state); memset(desk_sys_area, 0, sizeof desk_sys_area); memset(desk_sys_scratch, 0, sizeof desk_sys_scratch);
-    desk_sys_state.systems[0] = &posting_system; desk_sys_state.systems[1] = &desk_sys_venue; desk_sys_state.systems[2] = &desk_sys_front;
+    desk_sys_state.systems[0] = &posting_system; desk_sys_state.systems[1] = &desk_sys_venue;
+    desk_sys_state.systems[2] = &desk_sys_front; desk_sys_state.systems[3] = &posting_inbox_stub;
     desk_sys_state.app = (ev_application){.name = "posting_desk_test", .systems = desk_sys_state.systems,
-                                          .system_count = 3, .routes = desk_sys_routes, .route_count = 19};
+                                          .system_count = 4, .routes = desk_sys_routes, .route_count = 20};
     args = (evplan_args){.application = &desk_sys_state.app, .mode = EVWIRE_STRICT,
                          .tables = {.kinds = desk_sys_state.kinds, .kind_cap = DESK_SYS_KINDS, .refs = desk_sys_state.refs,
                                     .ref_cap = DESK_SYS_REFS, .instances = desk_sys_state.instances, .instance_cap = DESK_SYS_INSTANCES}};
