@@ -181,11 +181,12 @@ static bool verify_client_test_expected_tail(const outcall_request_blobs *fixed,
 }
 
 static void t_verify_client_pins_limits_and_state_size(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(verify_client_state), 13712);
-    CHECK_EQ_U64(test, sizeof(verify_client_item), 104);
-    CHECK_EQ_U64(test, sizeof(verify_client_pending), 56);
+    CHECK_EQ_U64(test, sizeof(verify_client_state), 28712);
+    CHECK_EQ_U64(test, sizeof(verify_client_item), 168);
+    CHECK_EQ_U64(test, sizeof(verify_client_pending), 128);
     CHECK_EQ_U64(test, sizeof(verify_client_run), 56);
     CHECK_EQ_U64(test, sizeof(verify_client_checks), 12328);
+    CHECK_EQ_U64(test, sizeof(verify_client_controls), 14416);
     CHECK_EQ_U64(test, sizeof(verify_client_frame), 40);
     CHECK_EQ_U64(test, sizeof(verify_client_landmark_playbook), 40);
     CHECK_EQ_U64(test, sizeof(verify_client_landmark_request), 40);

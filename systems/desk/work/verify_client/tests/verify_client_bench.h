@@ -86,6 +86,8 @@ bool verify_client_bench_restart(verify_client_bench *bench, uint64_t starts);
 bool verify_client_bench_refold(verify_client_bench *bench);
 bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
                                        const work_screen_check *records, uint16_t count);
+bool verify_client_bench_control_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                        const work_control_check *records, uint16_t count);
 bool verify_client_bench_playbook_loaded(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
                                          const work_step *steps, uint16_t count);
 bool verify_client_bench_landmark_wanted(verify_client_bench *bench, uint64_t check_id, uint16_t site_id,

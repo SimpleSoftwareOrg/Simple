@@ -246,6 +246,7 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {GUEST_CONSOLELOCK_UNLOCKED, &consolelock_unlocked_entry},
     {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
     {WORK_SCREEN_CHECKS_LOADED, &work_screen_checks_loaded_entry},
+    {WORK_CONTROL_CHECKS_LOADED, &work_control_checks_loaded_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {

@@ -114,6 +114,15 @@ static void verify_client_state_thunk_screen_checks(void *state, const ev_head *
     verify_client_state_on_screen_checks(state, head, &event, tail);
 }
 
+static void verify_client_state_thunk_control_checks(void *state, const ev_head *head,
+                                                     const unsigned char *payload) {
+    work_control_checks_loaded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    verify_client_state_on_control_checks(state, head, &event, tail);
+}
+
 static void verify_client_state_thunk_screen_frame(void *state, const ev_head *head,
                                                    const unsigned char *payload) {
     work_guest_screen_frame event;
@@ -238,6 +247,8 @@ static const ev_fold verify_client_state_folds[] = {
      .entry = &work_run_started_entry, .fold = verify_client_state_thunk_run_started},
     {.kind = WORK_SCREEN_CHECKS_LOADED, .least = sizeof(work_screen_checks_loaded),
      .entry = &work_screen_checks_loaded_entry, .fold = verify_client_state_thunk_screen_checks},
+    {.kind = WORK_CONTROL_CHECKS_LOADED, .least = sizeof(work_control_checks_loaded),
+     .entry = &work_control_checks_loaded_entry, .fold = verify_client_state_thunk_control_checks},
     {.kind = WORK_GUEST_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame),
      .entry = &work_guest_screen_frame_entry, .fold = verify_client_state_thunk_screen_frame},
     {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded),

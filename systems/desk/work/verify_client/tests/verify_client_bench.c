@@ -32,6 +32,7 @@ static const ev_kind_ref verify_client_bench_inputs[] = {
     {WORK_CLOCK_TICK, &clock_tick_entry},
     {WORK_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
     {WORK_SCREEN_CHECKS_LOADED, &work_screen_checks_loaded_entry},
+    {WORK_CONTROL_CHECKS_LOADED, &work_control_checks_loaded_entry},
     {WORK_RUN_STARTED, &work_run_started_entry},
     {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
     {WORK_GUEST_SCREEN_FRAME, &work_guest_screen_frame_entry},
@@ -195,6 +196,21 @@ bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t
     memcpy(bench->pack, &header, sizeof header);
     memcpy(bench->pack + sizeof header, records, (size_t)count * WORK_SCREEN_CHECK_BYTES);
     return verify_client_bench_step(bench, WORK_SCREEN_CHECKS_LOADED, bench->pack, bytes);
+}
+
+bool verify_client_bench_control_checks(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                        const work_control_check *records, uint16_t count) {
+    work_control_checks_loaded header = {0};
+    uint32_t bytes;
+    if (bench == NULL || playbook_hash == NULL || records == NULL) return false;
+    if (count == 0u || count > WORK_CONTROL_CHECKS_MAX) return false;
+    memcpy(header.playbook_hash, playbook_hash, WORK_HASH_BYTES);
+    header.record_count = count;
+    bytes = WORK_CONTROL_CHECKS_LOADED_BYTES + (uint32_t)count * WORK_CONTROL_CHECK_BYTES;
+    if (bytes > sizeof bench->pack) return false;
+    memcpy(bench->pack, &header, sizeof header);
+    memcpy(bench->pack + sizeof header, records, (size_t)count * WORK_CONTROL_CHECK_BYTES);
+    return verify_client_bench_step(bench, WORK_CONTROL_CHECKS_LOADED, bench->pack, bytes);
 }
 
 bool verify_client_bench_playbook_loaded(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],

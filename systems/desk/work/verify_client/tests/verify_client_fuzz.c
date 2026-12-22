@@ -18,6 +18,7 @@ static unsigned char verify_client_fuzz_frame[] = {0x89u, 0x50u, 0x4Eu, 0x47u, 0
 static char verify_client_fuzz_field[] = "Field";
 static char verify_client_fuzz_body[VERIFY_CLIENT_FUZZ_BODY_MAX];
 static work_screen_check verify_client_fuzz_records[4];
+static work_control_check verify_client_fuzz_controls[4];
 
 static uint8_t verify_client_fuzz_byte(const uint8_t *data, size_t size, size_t index) {
     if (size == 0u) return 0u;
@@ -25,10 +26,11 @@ static uint8_t verify_client_fuzz_byte(const uint8_t *data, size_t size, size_t 
 }
 
 static uint8_t verify_client_fuzz_qid(uint8_t selector) {
-    static const uint8_t choices[7] = {WORK_QID_NONE, WORK_QID_SESSION_ALIVE, WORK_QID_NO_BLOCKER,
-                                       WORK_QID_SCREEN_MATCHES, WORK_QID_PREVIEW_MATCHES,
-                                       WORK_QID_SUBMIT_READY, WORK_QID_READBACK_OUTCOME};
-    return choices[selector % 7u];
+    static const uint8_t choices[8] = {WORK_QID_NONE, WORK_QID_SESSION_ALIVE, WORK_QID_NO_BLOCKER,
+                                       WORK_QID_SCREEN_MATCHES, WORK_QID_LOCATE_CONTROL,
+                                       WORK_QID_PREVIEW_MATCHES, WORK_QID_SUBMIT_READY,
+                                       WORK_QID_READBACK_OUTCOME};
+    return choices[selector % 8u];
 }
 
 static void verify_client_fuzz_check_reply(const unsigned char *payload, uint32_t *replies) {
@@ -102,6 +104,36 @@ static void verify_client_fuzz_landmark_setup(const uint8_t *data, size_t size) 
                                              verify_client_fuzz_playbook_hash)) abort();
 }
 
+static void verify_client_fuzz_build_controls(const uint8_t *data, size_t size, uint16_t *out_count) {
+    uint16_t count = (uint16_t)(1u + verify_client_fuzz_byte(data, size, 0u) % 4u);
+    for (uint16_t index = 0u; index < count; index++) {
+        work_control_check *record = &verify_client_fuzz_controls[index];
+        uint8_t selector = verify_client_fuzz_byte(data, size, 12u + index);
+        memset(record, 0, sizeof *record);
+        record->step_index = index;
+        record->left = (uint16_t)(verify_client_fuzz_byte(data, size, 2u + index) % 8u);
+        record->top = (uint16_t)(verify_client_fuzz_byte(data, size, 3u + index) % 8u);
+        record->width = (uint16_t)(1u + verify_client_fuzz_byte(data, size, 6u + index) % 64u);
+        record->height = (uint16_t)(1u + verify_client_fuzz_byte(data, size, 7u + index) % 64u);
+        record->has_crop = (selector & 1u) != 0u ? 1u : 0u;
+        if ((selector & 2u) != 0u || record->has_crop == 0u) record->fallback_qid = WORK_QID_LOCATE_CONTROL;
+        if (record->has_crop != 0u) {
+            record->tol_pct = (uint8_t)(verify_client_fuzz_byte(data, size, 4u + index) % 101u);
+            record->delta = verify_client_fuzz_byte(data, size, 8u + index);
+            verify_client_bench_fill(record->crop_hash, WORK_HASH_BYTES,
+                                     verify_client_fuzz_byte(data, size, 9u + index));
+        }
+        if (record->fallback_qid == WORK_QID_LOCATE_CONTROL) {
+            record->label_len = (uint8_t)(1u + verify_client_fuzz_byte(data, size, 10u + index) % 64u);
+            for (uint8_t label_index = 0u; label_index < record->label_len; label_index++) {
+                record->label[label_index] =
+                    (uint8_t)(0x20u + verify_client_fuzz_byte(data, size, 14u + index + label_index) % 0x5Eu);
+            }
+        }
+    }
+    *out_count = count;
+}
+
 static void verify_client_fuzz_prepare(const uint8_t *data, size_t size, uint32_t *out_run_id) {
     uint16_t count = 0u;
     uint32_t run_id = 1u + verify_client_fuzz_byte(data, size, 1u) % 5u;
@@ -110,6 +142,9 @@ static void verify_client_fuzz_prepare(const uint8_t *data, size_t size, uint32_
     verify_client_fuzz_build_records(data, size, &count);
     if (!verify_client_bench_screen_checks(&verify_client_fuzz_bench, verify_client_fuzz_playbook_hash,
                                            verify_client_fuzz_records, count)) abort();
+    verify_client_fuzz_build_controls(data, size, &count);
+    if (!verify_client_bench_control_checks(&verify_client_fuzz_bench, verify_client_fuzz_playbook_hash,
+                                            verify_client_fuzz_controls, count)) abort();
     if (!verify_client_bench_run_started(&verify_client_fuzz_bench, run_id, verify_client_fuzz_playbook_hash)) abort();
     if (!verify_client_bench_screen_frame(&verify_client_fuzz_bench, verify_client_fuzz_frame_hash,
                                           (uint32_t)sizeof verify_client_fuzz_frame)) abort();
