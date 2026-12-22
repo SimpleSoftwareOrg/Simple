@@ -73,6 +73,16 @@ static void t_a_live_run_ticks_until_the_agent_ends(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
+static void t_a_second_run_still_beats_while_the_first_is_harvested(ctest_t *test) {
+    static run_ledger_book book;
+    book.used = 2;
+    book.rows[0] = (run_ledger_row){.run_id = 1, .phase = RUN_PHASE_HARVESTING, .ended_us = 5};
+    book.rows[1] = (run_ledger_row){.run_id = 2, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, run_screen_beats(&book));
+    book.rows[1].ended_us = 9;
+    CHECK(test, !run_screen_beats(&book));
+}
+
 static void t_the_rows_of_the_patch_are_kept(ctest_t *test) {
     static const char rows[] = "M 1 2 README.md\n";
     uint64_t run_id = started_run(test);
@@ -157,6 +167,7 @@ CTEST_SUITE("run_screen",
             {"a_taken_start_opens_the_run", t_a_taken_start_opens_the_run},
             {"only_answers_to_the_screen_are_shown", t_only_answers_to_the_screen_are_shown},
             {"a_live_run_ticks_until_the_agent_ends", t_a_live_run_ticks_until_the_agent_ends},
+            {"a_second_run_still_beats_while_the_first_is_harvested", t_a_second_run_still_beats_while_the_first_is_harvested},
             {"the_rows_of_the_patch_are_kept", t_the_rows_of_the_patch_are_kept},
             {"long_rows_are_cut_at_a_line", t_long_rows_are_cut_at_a_line},
             {"output_is_asked_on_the_next_tick", t_output_is_asked_on_the_next_tick},
