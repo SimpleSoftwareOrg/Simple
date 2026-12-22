@@ -4,6 +4,7 @@
 
 #include "apps/factory/app/factory_programs.h"
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
 static const char *const true_word[] = {"true"};
@@ -19,7 +20,9 @@ static factory_programs_spec small_spec(void) {
         .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
                   .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"},
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
-                  .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"}};
+                  .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"},
+        .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
+                   .label = issue_rows_label}};
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
@@ -96,18 +99,29 @@ static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
     CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_GATE].name, "git-gate");
 }
 
-static void t_the_brief_rows_are_the_last(ctest_t *test) {
+static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     const procd_program *issue = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_ISSUE];
     const procd_program *put = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_PUT];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 13u);
     CHECK_EQ_STR(test, issue->name, "gh-issue");
     CHECK_EQ_STR(test, issue->path, "/usr/bin/gh");
     CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_RULES].path, "/usr/bin/git");
     CHECK_EQ_STR(test, put->name, "install-brief");
     CHECK_EQ_STR(test, put->templates[2].prefix, "/data/factory/blobs/");
     CHECK(test, put->templates == programs.brief.put);
+}
+
+static void t_the_issue_list_is_the_last_row(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    const procd_program *list = &programs.rows[FACTORY_PROGRAM_ISSUES];
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 14u);
+    CHECK_EQ_STR(test, list->name, run_issues_program);
+    CHECK_EQ_STR(test, list->path, "/usr/bin/gh");
+    CHECK(test, list->templates == programs.issues.templates);
+    spec.issues.github = NULL;
+    CHECK(test, !factory_programs_build(&programs, &spec));
 }
 
 static void t_the_driver_has_room_for_every_helper(ctest_t *test) {
@@ -128,5 +142,6 @@ CTEST_SUITE("factory_programs",
             {"the_kill_row_takes_the_run_id_from_the_request", t_the_kill_row_takes_the_run_id_from_the_request},
             {"a_bad_spec_gives_no_rows", t_a_bad_spec_gives_no_rows},
             {"the_clone_rows_follow_the_container_rows", t_the_clone_rows_follow_the_container_rows},
-            {"the_brief_rows_are_the_last", t_the_brief_rows_are_the_last},
+            {"the_brief_rows_follow_the_clone_rows", t_the_brief_rows_follow_the_clone_rows},
+            {"the_issue_list_is_the_last_row", t_the_issue_list_is_the_last_row},
             {"the_driver_has_room_for_every_helper", t_the_driver_has_room_for_every_helper})

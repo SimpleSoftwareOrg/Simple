@@ -8,7 +8,7 @@ Sign-in uses today's `issuer_kind` (`FACTORY_MCP_SIGNIN_ISSUER`) and `keys_selec
 The binary adds the UI stream driver (`lib/drv/uistream`, #275) as a ninth root driver row: id 9, slot 7 (the
 socket driver moves to slot 8). It listens on `<--dir>/ui.sock` with mode `0600`, pushes `ui.opened`,
 `ui.action` and `ui.closed` into the `factory` system's `screen` subsystem, and draws the `screen.count`
-selector with `screen_press_look` through `lib/view/uiscreens` (`factory_screens.c`, one surface).
+selector with `screen_press_render` through `lib/view/uiscreens` (`factory_screens.c`, one surface).
 `main` builds the row table with `factory_drivers_ready()` before `root_main`; tests do the same before
 `hostsim_init`, and use the Unix twin (`factory_stream_use(hostsim_unix_table(), &twin)`), calling
 `hostsim_unix_crash` between a stop and the next start. `tests/factory_screen_test.c` is the skeleton screen
@@ -17,7 +17,7 @@ end to end (#280): three presses, restart, two clients.
 ## The run screen (#294)
 
 The binary adds the process driver (`lib/drv/proc`) as a tenth root driver row: id 10, slot 8 (the socket driver
-moves to slot 9, the last). It runs the thirteen rows of `apps/factory/app/factory_programs.c` (two `docker` rows,
+moves to slot 9, the last). It runs the fourteen rows of `apps/factory/app/factory_programs.c` (two `docker` rows,
 seven clone rows, four brief rows) with the work root `<--dir>/work`; each run's directory is made there
 (`factory_dirs_open`, mode `0700`). The instance key is the file `proc.key` in the data directory (16 letters or
 digits, made once), so a restart sweeps the children of the earlier start (#291).

@@ -5,7 +5,10 @@
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/run_order/run_order.h"
 #include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
@@ -34,7 +37,7 @@ static void t_factory_system_shape(ctest_t *test) {
 
 static const ev_module *const run_modules[] = {
     &run_keep_module, &run_container_module, &run_output_module, &run_clone_module, &run_brief_module, &run_agent_module,
-    &run_screen_module};
+    &run_screen_module, &run_ledger_module, &run_issues_module, &run_order_module};
 
 static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[2];

@@ -8,7 +8,7 @@ enum {
     FACTORY_TASK_SLOT = 1,
     FACTORY_INSTANCES = 4,
     FACTORY_SCREEN_INSTANCES = 2,
-    FACTORY_RUN_INSTANCES = 7
+    FACTORY_RUN_INSTANCES = 10
 };
 
 extern const ev_system factory_system;

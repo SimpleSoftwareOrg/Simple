@@ -12,7 +12,10 @@
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/run_order/run_order.h"
 #include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
@@ -34,6 +37,8 @@ static run_clone_table factory_run_clones;
 static run_brief_state factory_run_briefs;
 static run_agent_state factory_run_agents;
 static run_screen_state factory_run_screen;
+static run_ledger_state factory_run_ledger;
+static run_issues_state factory_run_issues;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -63,6 +68,9 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_brief_module, .state = &factory_run_briefs, .state_bytes = sizeof factory_run_briefs},
     {.module = &run_agent_module, .state = &factory_run_agents, .state_bytes = sizeof factory_run_agents},
     {.module = &run_screen_module, .state = &factory_run_screen, .state_bytes = sizeof factory_run_screen},
+    {.module = &run_ledger_module, .state = &factory_run_ledger, .state_bytes = sizeof factory_run_ledger},
+    {.module = &run_issues_module, .state = &factory_run_issues, .state_bytes = sizeof factory_run_issues},
+    {.module = &run_order_module},
 };
 
 static const ev_subsystem factory_subsystems[] = {

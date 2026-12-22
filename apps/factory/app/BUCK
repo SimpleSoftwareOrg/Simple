@@ -88,6 +88,7 @@ c_library(
         "//apps/factory/brief_rows:brief_rows",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
+        "//apps/factory/issue_rows:issue_rows",
         "//lib/drv/proc:proc",
         "//systems/factory_work/run/run_keep:run_keep",
     ],
@@ -99,6 +100,7 @@ c_test(
     srcs = ["tests/factory_programs_test.c"],
     deps = [
         ":programs",
+        "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_names:run_names",
     ],
 )

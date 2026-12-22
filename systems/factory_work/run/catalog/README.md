@@ -45,19 +45,19 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 36 | `run.brief.failed` | 24 bytes | none | `run.brief` | `run.brief` folds it |
 | 37 | `io.blob_part` | 24 bytes | the bytes, at most 65,480 | `run.brief` | the blob driver |
 | 38 | `io.blob_close` | 32 bytes | none | `run.brief` | the blob driver |
-| 39 | `run.asked` | 32 bytes | none | the run screen, the run tools (#302) | nobody yet (recorded only) |
-| 40 | `run.answered` | 24 bytes | none | the run order module (#302) | nobody yet (recorded only) |
-| 41 | `run.patch.ready` | 96 bytes | text: one line per file, at most 8,192 bytes | the harvest (#303) | nobody yet (recorded only) |
-| 42 | `run.patch.failed` | 16 bytes | none | the harvest (#303) | nobody yet (recorded only) |
-| 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | nobody yet (recorded only) |
-| 44 | `run.published` | 56 bytes | none | the publisher | nobody yet (recorded only) |
-| 45 | `run.publish.failed` | 16 bytes | none | the publisher | nobody yet (recorded only) |
-| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | nobody yet (recorded only) |
-| 47 | `run.discard.wanted` | 8 bytes | none | the run order module | nobody yet (recorded only) |
-| 48 | `run.discarded` | 16 bytes | none | the discarder | nobody yet (recorded only) |
-| 49 | `run.issues.wanted` | 8 bytes | none | the run order module | nobody yet (recorded only) |
-| 50 | `run.issues.listed` | 8 bytes | text: the issue lines, at most 8,192 bytes | the issue lister | nobody yet (recorded only) |
-| 51 | `run.issues.failed` | 8 bytes | none | the issue lister | nobody yet (recorded only) |
+| 39 | `run.asked` | 32 bytes | none | the run screen, the run tools (#302) | `run.order` |
+| 40 | `run.answered` | 24 bytes | none | the run order module (#302) | `run.ledger` |
+| 41 | `run.patch.ready` | 96 bytes | text: one line per file, at most 8,192 bytes | the harvest (#303) | `run.ledger` |
+| 42 | `run.patch.failed` | 16 bytes | none | the harvest (#303) | `run.ledger` |
+| 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | `run.ledger` |
+| 44 | `run.published` | 56 bytes | none | the publisher | `run.ledger` |
+| 45 | `run.publish.failed` | 16 bytes | none | the publisher | `run.ledger` |
+| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger` |
+| 47 | `run.discard.wanted` | 8 bytes | none | the run order module | `run.ledger` |
+| 48 | `run.discarded` | 16 bytes | none | the discarder | `run.ledger` |
+| 49 | `run.issues.wanted` | 8 bytes | none | the run order module | `run.issues` |
+| 50 | `run.issues.listed` | 8 bytes | text: the issue lines, at most 8,192 bytes | the issue lister | `run.issues` |
+| 51 | `run.issues.failed` | 8 bytes | none | the issue lister | `run.issues` |
 | 52 | `call.asked` | 32 bytes | text: the arguments | `call` | the run tools (#302 will) |
 | 53 | `call.reply` | 16 bytes | text: the reply | the run tools (#302 will) | the caller |
 | 54 | `declare.row` | 48 bytes | text: the declaration | `declare` | `call` |
@@ -174,7 +174,7 @@ and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, repor
 step has ended well, so that the harvest can read and judge it. `run.publish.found {run_id, pull, step, head}` keeps what
 the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
 
-Entries 39 to 51, 55 and 56 are `EV_RECORDED_ONLY` in this version, because no module of the wired system reads them yet and the
+Entries 55 and 56 are `EV_RECORDED_ONLY` in this version, because no module of the wired system reads them yet and the
 plan check refuses an emitted event without a reader. The change that wires an entry's reader sets it to `EV_CONSUMED`;
 `use` is not part of the lock. Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.

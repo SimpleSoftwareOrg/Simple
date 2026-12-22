@@ -7,9 +7,11 @@ The system declaration of `factory`, system 1 of the `factory` application. It d
 - `screen` (catalog `factory.screen`, scope 2) with two instances: `screen.press`, whose `screen.count` selector
   is the skeleton screen's count (#280), and `screen.run`, which turns presses on the run screen into
   `run.screen.pressed` (#294);
-- `run` (catalog `factory.run`, scope 3) with seven instances: `run.keep` (the run table, #290), `run.container`
+- `run` (catalog `factory.run`, scope 3) with ten instances: `run.keep` (the run table, #290), `run.container`
   (#292), `run.output` (#293), `run.clone` (each run's own clone, #301), `run.brief` (each run's brief, #300),
-  `run.agent` (the agent's stream as events, #299) and `run.screen` (the run screen's state, #294).
+  `run.agent` (the agent's stream as events, #299), `run.screen` (the run screen's state, #294), `run.ledger` (one row
+  per run, #303), `run.issues` (the open issues of the factory's label, #302) and `run.order` (the only module that
+  answers `run.asked`, #302).
 
 Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick` (scopes 1 and 3), the three `ui` events that
 the root's stream driver pushes, the process driver's answers (`proc.started`, `proc.output_stored`,

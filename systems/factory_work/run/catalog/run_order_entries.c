@@ -61,37 +61,37 @@ static const ev_field run_issues_failed_fields[] = {
 };
 
 const ev_entry run_asked_entry = {
-    .name = "run.asked", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_asked),
+    .name = "run.asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_asked),
     .fields = run_asked_fields,
     .field_count = sizeof run_asked_fields / sizeof run_asked_fields[0]};
 
 const ev_entry run_answered_entry = {
-    .name = "run.answered", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_answered),
+    .name = "run.answered", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_answered),
     .fields = run_answered_fields,
     .field_count = sizeof run_answered_fields / sizeof run_answered_fields[0]};
 
 const ev_entry run_discard_wanted_entry = {
-    .name = "run.discard.wanted", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_discard_wanted),
+    .name = "run.discard.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_discard_wanted),
     .fields = run_discard_wanted_fields,
     .field_count = sizeof run_discard_wanted_fields / sizeof run_discard_wanted_fields[0]};
 
 const ev_entry run_discarded_entry = {
-    .name = "run.discarded", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_discarded),
+    .name = "run.discarded", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_discarded),
     .fields = run_discarded_fields,
     .field_count = sizeof run_discarded_fields / sizeof run_discarded_fields[0]};
 
 const ev_entry run_issues_wanted_entry = {
-    .name = "run.issues.wanted", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_issues_wanted),
+    .name = "run.issues.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_issues_wanted),
     .fields = run_issues_wanted_fields,
     .field_count = sizeof run_issues_wanted_fields / sizeof run_issues_wanted_fields[0]};
 
 const ev_entry run_issues_listed_entry = {
-    .name = "run.issues.listed", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_issues_listed),
+    .name = "run.issues.listed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_issues_listed),
     .fields = run_issues_listed_fields,
     .field_count = sizeof run_issues_listed_fields / sizeof run_issues_listed_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = RUN_ISSUES_TEXT_MAX};
 
 const ev_entry run_issues_failed_entry = {
-    .name = "run.issues.failed", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_issues_failed),
+    .name = "run.issues.failed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_issues_failed),
     .fields = run_issues_failed_fields,
     .field_count = sizeof run_issues_failed_fields / sizeof run_issues_failed_fields[0]};

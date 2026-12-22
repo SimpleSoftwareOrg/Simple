@@ -165,7 +165,8 @@ static bool factory_procs_rows(void) {
         .clone = {.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                   .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
         .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = places[FACTORY_PLACE_GH],
-                  .config = config, .blobs = places[FACTORY_PLACE_BLOBS]}};
+                  .config = config, .blobs = places[FACTORY_PLACE_BLOBS]},
+        .issues = {.github = FACTORY_GH, .home = places[FACTORY_PLACE_GH], .config = config, .label = issue_rows_label}};
     return factory_programs_build(&factory_procs.programs, &spec);
 }
 
