@@ -557,6 +557,7 @@ HTTP answer and nothing is stored.
 | `landmark_failed` / `signin` | Landmark check failed or session expired | Take console, sign in, close, `clear` |
 | `unexpected_screen` | Blocker, popup, or warning seen | Take console, resolve, wait rest, `clear` |
 | `preview_differs` | Preview check failed before submit | Inspect evidence hash, fix content/playbook |
+| `control_missing` | Crop missed, model missed, or no fallback | Console: evidence frame, `deskcrop` crop, new hash |
 | `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |
 | `submit_gate_closed` | Submit step reached with gate closed | Inspect run/playbook; do not force submit |
 | `settings_symlink` / `settings_bad_owner` / `settings_writable_by_others` | Unsafe settings metadata | Fix owner, mode `0600`, no symlink |
@@ -569,6 +570,9 @@ HTTP answer and nothing is stored.
 | `refused: slow down.` | Worker over `rate_per_hour` (sliding 3600 s) | Wait for window or raise setting (<= 256) |
 | `The channel answer window for this thread has already closed` | Past channel `window_s` (`reason = 12`) | Cannot approve; withdraw or handle outside |
 | `The far-side answer window for this record has already closed` | Past webhook close (`reason = 17`) | Cannot approve; withdraw or answer outside |
+
+On `control_missing`, take the console, look at the evidence frame, make a new crop with `tools/deskcrop` for a
+changed layout, and load the playbook under its new hash.
 
 Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_setup/src/posting_setup_chan.c`,
 `systems/posting/channels/chan_setup/src/chan_setup_actions.c`, `systems/posting/assist/desk_ask/src/desk_ask_claim.c`,
@@ -586,7 +590,6 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `channels.md` §2: Viber cap 768; no mention cap | Viber falls back to 7,000 without descriptor; Instagram caps 20 mentions |
 | `channels.md` §2: Viber JPEG 1 MB cap | Checks `.jpg`/`.jpeg` suffix and URL bytes only; no image byte size |
 | `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live and `UNKNOWN_LOST` (2) on unknown |
-| `playbooks.md` §6: 11 stop reasons | `desk.work` has 10 `WORK_STOP_*`; club/assist keep 11 stop codes |
 | `playbooks.md` §1: guest types post text up to 8,192 B | `guest.input_type_wanted` caps text at 2,048 B (`GUEST_TEXT_MAX`) |
 | `reading.md` §8: approved reply swept 90 d after send | Code sweeps 90 d after `approved_utc` (earlier safe anchor) |
 | `reading.md` §3: `thread.linked`; `link_thread_person` | `mail.thread_linked`; `inbox_link_thread_person`/`inbox_unlink_thread_person` |
