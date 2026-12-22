@@ -17,5 +17,6 @@ bool run_order_emit_discard(ev_out *out, const run_discard_wanted *event);
 bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event);
 
 void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out);
+void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out);
 
 #endif

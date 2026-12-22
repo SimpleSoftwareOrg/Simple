@@ -131,6 +131,18 @@ static void t_a_good_patch_or_another_phase_is_no_ending(ctest_t *test) {
     CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_GOOD), RUN_ENDING_NONE);
 }
 
+static bool freed(uint8_t phase, uint8_t pull_state, uint8_t by_hand) {
+    run_ledger_row row = {.phase = phase, .pull_state = pull_state, .by_hand = by_hand};
+    return run_ledger_freed(&row);
+}
+
+static void t_freed_means_by_the_factory_after_a_merge(ctest_t *test) {
+    CHECK(test, freed(RUN_PHASE_DISCARDING, RUN_PULL_MERGED, 0) && freed(RUN_PHASE_DISCARDED, RUN_PULL_MERGED, 0));
+    CHECK(test, !freed(RUN_PHASE_DISCARDED, RUN_PULL_MERGED, 1) && !freed(RUN_PHASE_DISCARDED, RUN_PULL_OPEN, 0));
+    CHECK(test, !freed(RUN_PHASE_PUBLISHED, RUN_PULL_MERGED, 0) && !freed(RUN_PHASE_FAILED, RUN_PULL_MERGED, 0));
+    CHECK(test, !run_ledger_freed(NULL));
+}
+
 CTEST_SUITE("run_ledger_rules",
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
@@ -138,4 +150,5 @@ CTEST_SUITE("run_ledger_rules",
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
             {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},
             {"an_ending_without_a_good_patch_has_its_kind", t_an_ending_without_a_good_patch_has_its_kind},
-            {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending})
+            {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending},
+            {"freed_means_by_the_factory_after_a_merge", t_freed_means_by_the_factory_after_a_merge})

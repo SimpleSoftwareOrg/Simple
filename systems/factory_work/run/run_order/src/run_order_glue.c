@@ -11,6 +11,12 @@ static void run_order_thunk_asked(const ev_view *view, const ev_head *head, cons
     run_order_on_asked(view, head, &event, out);
 }
 
+static void run_order_thunk_pull_seen(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_pull_seen event;
+    memcpy(&event, payload, sizeof event);
+    run_order_on_pull_seen(view, head, &event, out);
+}
+
 static const ev_emit run_order_asked_emits[] = {
     {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
@@ -20,10 +26,17 @@ static const ev_emit run_order_asked_emits[] = {
     {.kind = RUN_ISSUES_WANTED, .most = 1, .entry = &run_issues_wanted_entry},
 };
 
+static const ev_emit run_order_pull_seen_emits[] = {
+    {.kind = RUN_DISCARD_WANTED, .most = 1, .entry = &run_discard_wanted_entry},
+};
+
 static const ev_handler run_order_handlers[] = {
     {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry,
      .handle = run_order_thunk_asked, .emits = run_order_asked_emits,
      .emit_count = sizeof run_order_asked_emits / sizeof run_order_asked_emits[0]},
+    {.kind = RUN_PULL_SEEN, .least = sizeof(run_pull_seen), .entry = &run_pull_seen_entry,
+     .handle = run_order_thunk_pull_seen, .emits = run_order_pull_seen_emits,
+     .emit_count = sizeof run_order_pull_seen_emits / sizeof run_order_pull_seen_emits[0]},
 };
 
 static const ev_read run_order_reads[] = {

@@ -27,6 +27,10 @@ static const run_screen_reason run_screen_own[] = {
      .stage = RUN_STAGE_PUBLISH, .reason = RUN_WHY_CONTENT},
     {.words = "the change does not equal the patch that was shown", .stage = RUN_STAGE_PUBLISH,
      .reason = RUN_WHY_DIFFERENT},
+    {.words = "the comparison with the patch was cut short, publish again", .stage = RUN_STAGE_PUBLISH,
+     .reason = RUN_WHY_PIECES},
+    {.words = "the branch on the server was moved or does not stand on the base of the run", .stage = RUN_STAGE_PUBLISH,
+     .reason = RUN_WHY_BRANCH},
 };
 
 static const char *const run_screen_common[] = {

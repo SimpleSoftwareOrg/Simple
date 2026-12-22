@@ -17,7 +17,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 
 `run_ledger_row` is 232 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
-verdict, report flag, base and report hash, whether the pull conflicts with main, and 3 reserved bytes.
+verdict, report flag, base and report hash, whether the pull conflicts with main, whether a person asked for the discard, and 2 reserved bytes.
 
 The phases are free (0), preparing (1), running (2), harvesting (3), ready (4), publishing (5), published (6), failed
 (7), discarding (8) and discarded (9). The stages are none (0), brief (1), clone (2), run (3), harvest (4), publish (5)
@@ -44,10 +44,14 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.publish.wanted` | 4 | phase 5, stage 0, reason 0 |
 | `run.published` | 5 | phase 6, `pull`, `pull_state` 1 |
 | `run.publish.failed` | 5 | phase 4, stage 5, `reason` (it may be published again) |
-| `run.pull.seen` | 6 | `total`, `passed`, `failed`, `pull_state` |
-| `run.pull.merge` | 6 | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
+| `run.pull.seen` | any, same `pull` | `total`, `passed`, `failed`, `pull_state` |
+| `run.pull.merge` | any, same `pull` | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
+| `run.answered` (40), taken, discard | any | `by_hand` 1 |
 | `run.discard.wanted` | 4, 6, 7 | phase 8 |
-| `run.discarded` | 8 | reason 0: phase 9; else phase 7, stage 6, `reason` |
+| `run.discarded` | 8 | reason 0: phase 9; else phase 7, stage 6, `reason`, `by_hand` 0 |
+
+The pull request outlives the run: `run.pull` keeps asking after a discard, so its answers change the row in every phase as
+long as they name the row's own pull request. They never change the phase.
 
 A 65th row removes the oldest row in phase 4, 6, 7 or 9, or, if there is none, the oldest row. The remaining rows
 move up and `evicted` counts the removal.
@@ -62,6 +66,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_newest(book)` | the last row, or NULL when the book is empty |
 | `run_ledger_live(book)` | the first row in phase 1, 2 or 3, else NULL |
 | `run_ledger_can(row, verb)` | whether a verb (2 stop, 3 publish, 4 discard, 5 retry; any other false) is allowed |
+| `run_ledger_freed(row)` | whether the factory, and no person, discards or discarded the run after its merge: phase 8 or 9, `pull_state` 2, `by_hand` 0 |
 | `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 out of quota, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
 | `run_ledger_seconds(row, now_us)` | `(ended_us or now_us) - asked_us` in whole seconds, 0 for a zero time or negative difference, at most `UINT32_MAX` |
 
