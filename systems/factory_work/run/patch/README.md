@@ -55,14 +55,16 @@ count `+` and `-` body lines.
 `patch_path_ok` accepts 1 to 240 bytes over `A-Z`, `a-z`, `0-9`, `.`, `_`, `/`, `+`, `@`, `-`, with no
 leading `/` and no empty, `.` or `..` segment. `patch_path_denied` compares without regard to ASCII case:
 any segment `.git`, `.claude`, `.agent`, `.agents`, `.opencode`, `.gemini`, `.cursor`, `.codex` or
-`.buckconfig.d`; a first segment `.github` or `gate`; the whole path `.gitmodules`; or a last segment `AGENTS.md`, `AGENTS.override.md`,
-`CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`, `opencode.json`, `opencode.jsonc`,
-`.gitattributes`, `.lfsconfig`, `.buckconfig` or `.buckconfig.local`.
+`.buckconfig.d`; a first segment `.github` or `gate`; the whole path `.gitmodules`; or a last segment
+`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`,
+`opencode.json`, `opencode.jsonc`, `.gitattributes`, `.lfsconfig`, `.buckconfig` or `.buckconfig.local`.
 
 ## Rows
 
 For each accepted file, in patch order, one row `<S> <added> <removed> <path>\n` is placed in `sum.rows`,
-where `S` is `A` for a new file, `D` for a deleted file and `M` otherwise. A row that does not fit in the
+where `S` is `A` for a new file, `D` for a deleted file and `M` otherwise. `+x` follows the letter when the patch
+makes the file executable (a new file or a `new mode` of `100755`), `-x` when its `new mode` is `100644`:
+`A+x 12 0 tools/run.sh`. No blank stands between them, so a row always has four fields. A row that does not fit in the
 remaining `PATCH_ROWS_BYTES` is left out whole and all later rows are omitted. `rows` is not NUL-terminated;
 `rows_bytes` is its length.
 
@@ -74,5 +76,8 @@ remaining `PATCH_ROWS_BYTES` is left out whole and all later rows are omitted. `
 - `src/patch_rows.c`: verdict shape checks, row formatting and the row buffer.
 - `src/patch_check.c`: the top-level verdict order, limits and `patch_check`.
 - `tests/patch_check_test.c`, `tests/patch_path_test.c`: the numbered tests of the design.
-- `tests/patch_fuzz.c` (`c_fuzz`): any input keeps the verdict range, the row and file caps, gives the same
-  `sum` twice, and every row of a good patch has an allowed, non-denied path.
+- `tests/patch_shape_test.c`: shapes that `git diff` never prints, each with its verdict, and good shapes with their
+  rows, `+x` and `-x` included.
+- `tests/patch_fuzz.c` (`c_fuzz`): the input as it is, and as a choice of patch lines, keeps the verdict range, the
+  row and file caps, gives the same `sum` twice, and every row of a good patch has a known letter and mark and an
+  allowed, non-denied path.

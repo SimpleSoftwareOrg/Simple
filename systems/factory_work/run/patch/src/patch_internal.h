@@ -30,6 +30,7 @@ typedef struct patch_file {
     bool old_mode;
     bool new_mode;
     bool index_mode;
+    bool runnable;
     bool markers;
 } patch_file;
 

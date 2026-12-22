@@ -143,11 +143,23 @@ static bool parse_index_line(const patch_line *line, patch_file *file, patch_ver
     return true;
 }
 
-static bool mode_header_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
+static bool mode_runs(const patch_line *line) {
+    return line->len >= 6 && memcmp(line->ptr + line->len - 6, "100755", 6) == 0;
+}
+
+static bool new_mode_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
     if (take_mode_line(line, "new file mode ", 14, verdict)) {
         file->new_file = true;
-        return true;
+    } else if (take_mode_line(line, "new mode ", 9, verdict)) {
+        file->new_mode = true;
+    } else {
+        return false;
     }
+    file->runnable = mode_runs(line);
+    return true;
+}
+
+static bool mode_header_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
     if (take_mode_line(line, "deleted file mode ", 18, verdict)) {
         file->deleted = true;
         return true;
@@ -156,11 +168,7 @@ static bool mode_header_line(const patch_line *line, patch_file *file, patch_ver
         file->old_mode = true;
         return true;
     }
-    if (take_mode_line(line, "new mode ", 9, verdict)) {
-        file->new_mode = true;
-        return true;
-    }
-    return false;
+    return new_mode_line(line, file, verdict);
 }
 
 static bool header_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {

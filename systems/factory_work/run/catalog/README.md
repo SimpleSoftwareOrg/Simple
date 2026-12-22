@@ -162,7 +162,8 @@ Every failure reason of entries 42, 45, 48 and 51 is one of: 1 bad, 2 taken, 3 f
 
 `run.patch.ready {run_id, bytes, added, removed, files, verdict, has_report, patch, report, rows_bytes}` names the
 stored patch and report. Its tail is one line per file in patch order, `<A|M|D> <added> <removed> <path>`, whole lines
-only. Verdicts: 0 good, 1 empty, 2 malformed, 3 too many files, 4 denied path, 5 link, 6 submodule, 7 binary, 8 odd
+only; `+x` or `-x` follows the letter when the patch changes who may execute the file (`../patch`).
+Verdicts: 0 good, 1 empty, 2 malformed, 3 too many files, 4 denied path, 5 link, 6 submodule, 7 binary, 8 odd
 path, 9 too large, 10 bad mode. `run.patch.failed {run_id, step, reason}` ends a harvest; its step is 0.
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
 request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 10)

@@ -19,4 +19,6 @@ c_test(name = "patch_check_test", srcs = ["tests/patch_check_test.c"], deps = ["
 
 c_test(name = "patch_path_test", srcs = ["tests/patch_path_test.c"], deps = [":patch"])
 
+c_test(name = "patch_shape_test", srcs = ["tests/patch_shape_test.c"], deps = [":patch"])
+
 c_fuzz(name = "patch_fuzz", srcs = ["tests/patch_fuzz.c"], deps = [":patch"])

@@ -6,7 +6,7 @@
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
-enum { PATCH_ROW_MAX = 1 + 1 + 10 + 1 + 10 + 1 + PATCH_PATH_MAX + 1 };
+enum { PATCH_ROW_MAX = 1 + 2 + 1 + 10 + 1 + 10 + 1 + PATCH_PATH_MAX + 1 };
 
 static const char decimal_digits[] = "0123456789";
 
@@ -48,6 +48,15 @@ static char row_kind(const patch_file *file) {
     return 'M';
 }
 
+static size_t put_mode(char *out, const patch_file *file) {
+    if (!file->runnable && !file->new_mode) {
+        return 0;
+    }
+    out[0] = file->runnable ? '+' : '-';
+    out[1] = 'x';
+    return 2;
+}
+
 static size_t put_decimal(char *out, uint32_t value) {
     char digits[10];
     size_t count = 0;
@@ -66,6 +75,7 @@ static size_t build_row(const patch_file *file, char *row) {
     size_t offset = 0;
     row[offset] = row_kind(file);
     offset += 1u;
+    offset += put_mode(row + offset, file);
     row[offset] = ' ';
     offset += 1u;
     offset += put_decimal(row + offset, file->added);
