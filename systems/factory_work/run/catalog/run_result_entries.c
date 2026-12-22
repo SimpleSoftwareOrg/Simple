@@ -63,7 +63,7 @@ static const ev_field run_publish_failed_fields[] = {
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_publish_failed, step), .count = 1, .bounded = true,
      .low = 0, .high = RUN_PUBLISH_LAST_STEP},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_publish_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_WHY_BAD, .high = RUN_WHY_DIFFERENT},
+     .low = RUN_WHY_BAD, .high = RUN_WHY_BRANCH},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_publish_failed, reserved),
      .count = RUN_PUBLISH_FAILED_RESERVED},
 };
@@ -90,6 +90,15 @@ static const ev_field run_pull_merge_fields[] = {
      .low = RUN_MERGE_CLEAR, .high = RUN_MERGE_UNKNOWN},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_pull_merge, reserved),
      .count = RUN_PULL_MERGE_RESERVED},
+};
+
+static const ev_field run_report_read_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_report_read, run_id), .count = 1},
+    {.name = "met", .scalar = EV_U8, .offset = offsetof(run_report_read, met), .count = 1},
+    {.name = "not_met", .scalar = EV_U8, .offset = offsetof(run_report_read, not_met), .count = 1},
+    {.name = "not_checked", .scalar = EV_U8, .offset = offsetof(run_report_read, not_checked), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_report_read, reserved),
+     .count = RUN_REPORT_READ_RESERVED},
 };
 
 static const ev_field run_patch_check_fields[] = {
@@ -149,6 +158,11 @@ const ev_entry run_pull_merge_entry = {
     .name = "run.pull.merge", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_pull_merge),
     .fields = run_pull_merge_fields,
     .field_count = sizeof run_pull_merge_fields / sizeof run_pull_merge_fields[0]};
+
+const ev_entry run_report_read_entry = {
+    .name = "run.report.read", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_report_read),
+    .fields = run_report_read_fields,
+    .field_count = sizeof run_report_read_fields / sizeof run_report_read_fields[0]};
 
 const ev_entry run_patch_check_entry = {
     .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_check),

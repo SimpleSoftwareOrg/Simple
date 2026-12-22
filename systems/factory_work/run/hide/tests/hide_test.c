@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/hide/hide.h"
 
 enum { ROOM = 1024, STARS_AT = 4 };
 
@@ -22,6 +22,10 @@ static const hide_case hidden[] = {
     {"file:///home/someone/x", "file:*****************"},
     {"line\\n/home/someone/x", "line\\n***************"},
     {"cc -I/home/someone/inc -o out", "cc -I***************** -o out"},
+    {"-I/srv/x", "-I******"},
+    {"/root/.ssh/id", "*************"},
+    {"\\n/srv/x", "\\n******"},
+    {"\x01" "a\x1F" "b\x7F" "c ", " a b c "},
 };
 
 static const char *const shown[] = {
@@ -40,7 +44,7 @@ static bool gives(const char *line, const char *want) {
     static char room[ROOM];
     core_buf_t text;
     if (!core_buf_init(&text, room, sizeof room)) return false;
-    run_tools_put_line(&text, core_str_from_cstr(line));
+    hide_put_line(&text, core_str_from_cstr(line));
     return core_str_eq(core_buf_str(&text), core_str_from_cstr(want));
 }
 
@@ -59,12 +63,12 @@ static void t_ordinary_lines_stay_as_they_are(ctest_t *test) {
 
 static void t_a_place_outside_the_line_hides_nothing(ctest_t *test) {
     core_str_t line = core_str_from_cstr("key sk-abcdefghijklmnop");
-    CHECK_EQ_U64(test, run_tools_hidden(line, STARS_AT), 19);
-    CHECK_EQ_U64(test, run_tools_hidden(line, line.len), 0);
-    CHECK_EQ_U64(test, run_tools_hidden((core_str_t){.ptr = NULL, .len = 0}, 0), 0);
+    CHECK_EQ_U64(test, hide_bytes(line, STARS_AT), 19);
+    CHECK_EQ_U64(test, hide_bytes(line, line.len), 0);
+    CHECK_EQ_U64(test, hide_bytes((core_str_t){.ptr = NULL, .len = 0}, 0), 0);
 }
 
-CTEST_SUITE("run_tools_hide",
+CTEST_SUITE("hide",
             {"keys_and_machine_paths_become_stars", t_keys_and_machine_paths_become_stars},
             {"ordinary_lines_stay_as_they_are", t_ordinary_lines_stay_as_they_are},
             {"a_place_outside_the_line_hides_nothing", t_a_place_outside_the_line_hides_nothing})

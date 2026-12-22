@@ -65,6 +65,12 @@ static void run_ledger_book_thunk_patch_ready(void *state, const ev_head *head, 
     run_ledger_book_on_patch_ready(state, head, &event);
 }
 
+static void run_ledger_book_thunk_report_read(void *state, const ev_head *head, const unsigned char *payload) {
+    run_report_read event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_report_read(state, head, &event);
+}
+
 static void run_ledger_book_thunk_patch_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_failed event;
     memcpy(&event, payload, sizeof event);
@@ -134,6 +140,8 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_agent_ended},
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
      .fold = run_ledger_book_thunk_patch_ready},
+    {.kind = RUN_REPORT_READ, .least = sizeof(run_report_read), .entry = &run_report_read_entry,
+     .fold = run_ledger_book_thunk_report_read},
     {.kind = RUN_PATCH_FAILED, .least = sizeof(run_patch_failed), .entry = &run_patch_failed_entry,
      .fold = run_ledger_book_thunk_patch_failed},
     {.kind = RUN_PUBLISH_WANTED, .least = sizeof(run_publish_wanted), .entry = &run_publish_wanted_entry,

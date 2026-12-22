@@ -14,11 +14,13 @@ const run_result_table *run_result_read_table(const ev_view *view);
 unsigned char *run_result_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
 unsigned char *run_result_emit_ready(ev_out *out, const run_patch_ready *event, uint32_t tail_bytes);
 bool run_result_emit_failed(ev_out *out, const run_patch_failed *event);
+bool run_result_emit_read(ev_out *out, const run_report_read *event);
 bool run_result_emit_check(ev_out *out, const run_patch_check *event);
 
 void run_result_on_ended(const ev_view *view, const ev_head *head, const run_agent_ended *event, ev_out *out);
 void run_result_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);
 void run_result_on_check(const ev_view *view, const ev_head *head, const run_patch_check *event, ev_out *out);
+void run_result_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out);
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out);
 void run_result_on_timed_out(const ev_view *view, const ev_head *head, const proc_timed_out *event, ev_out *out);
 void run_result_on_unknown(const ev_view *view, const ev_head *head, const proc_unknown *event, ev_out *out);

@@ -58,11 +58,11 @@ static void take_scanned(const run_result_slot *slot, ev_out *out) {
 
 static void take_harvest(const run_result_slot *slot, const proc_exited *event, uint64_t task_id, ev_out *out) {
     if (event->output_truncated != 0u) {
-        run_result_send_unread(out, slot, RUN_PATCH_TOO_LARGE);
+        run_result_send_unscanned(out, slot, RUN_PATCH_TOO_LARGE);
     } else if (slot->chunks[RUN_RESULT_OUT] > 1u && !too_large(slot)) {
         run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_OUTPUT);
     } else if (slot->chunks[RUN_RESULT_OUT] == 0u && !run_result_report_kept(slot)) {
-        run_result_send_unread(out, slot, RUN_PATCH_EMPTY);
+        run_result_send_unscanned(out, slot, RUN_PATCH_EMPTY);
     } else {
         run_result_send_scan(out, slot, task_id);
     }
@@ -110,6 +110,26 @@ void run_result_on_check(const ev_view *view, const ev_head *head, const run_pat
         return;
     }
     run_result_send_read(out, event, &room->sum, patch_check(bytes, len, &room->sum));
+}
+
+static uint8_t at_most_a_byte(uint32_t count) {
+    uint32_t kept = count > UINT8_MAX ? UINT8_MAX : count;
+    return kept & UINT8_MAX;
+}
+
+void run_result_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out) {
+    run_result_room *room = room_of(out);
+    run_report_read told = {.run_id = event->run_id};
+    const unsigned char *bytes;
+    uint32_t len = 0;
+    (void)head;
+    if (room == NULL || event->has_report == 0u) return;
+    bytes = ev_view_blob(view, event->report, &len);
+    if (bytes == NULL || !report_read(&room->reader, bytes, len, &room->agent)) return;
+    told.met = at_most_a_byte(room->agent.met);
+    told.not_met = at_most_a_byte(room->agent.not_met);
+    told.not_checked = at_most_a_byte(room->agent.not_checked);
+    if ((told.met | told.not_met | told.not_checked) != 0u) (void)run_result_emit_read(out, &told);
 }
 
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {

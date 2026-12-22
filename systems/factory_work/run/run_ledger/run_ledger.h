@@ -7,7 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 232, RUN_LEDGER_BOOK_BYTES = 14856, RUN_LEDGER_RESERVED = 3 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 240, RUN_LEDGER_BOOK_BYTES = 15368, RUN_LEDGER_RESERVED = 7 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -54,6 +54,10 @@ typedef struct run_ledger_row {
     uint8_t patch[RUN_OUTPUT_HASH_BYTES];
     uint8_t report[RUN_OUTPUT_HASH_BYTES];
     uint8_t merge;
+    uint8_t by_hand;
+    uint8_t met;
+    uint8_t not_met;
+    uint8_t not_checked;
     uint8_t reserved[RUN_LEDGER_RESERVED];
 } run_ledger_row;
 
@@ -67,9 +71,9 @@ typedef struct run_ledger_state {
     run_ledger_book book;
 } run_ledger_state;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 232 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 14,856 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 14,856 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 240 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 15,368 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 15,368 bytes");
 
 extern const ev_module run_ledger_module;
 
@@ -77,6 +81,8 @@ const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_
 const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+bool run_ledger_freed(const run_ledger_row *row);
+bool run_ledger_has_patch(const run_ledger_row *row);
 uint8_t run_ledger_ending(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 

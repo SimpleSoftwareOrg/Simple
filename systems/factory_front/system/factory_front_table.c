@@ -7,7 +7,8 @@ const declare_server factory_front_server = {
     .version = "0.1.0",
     .instructions = "Factory server. Call the factory family with action issues to list open issues, start with an "
                     "issue number to run an agent on it, runs and run to follow it, log for its last lines, stop to "
-                    "end it, publish to open a pull request, retry to run again and discard to delete its files. "
+                    "end it, patch with a run number to read what it changed, part by part, publish with a run number to open "
+                    "a public pull request, retry to run again and discard to delete its files. "
                     "Actions status and add list and add tasks.",
     .has_directory = 1,
 };
@@ -30,11 +31,11 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_add"},
     {.family = "factory",
      .name = "issues",
-     .summary = "Lists the open issues with the factory's label.",
+     .summary = "Lists the newest 40 open issues with the label factory.",
      .tool = "factory_issues"},
     {.family = "factory",
      .name = "start",
-     .summary = "Starts an agent run on a JUI issue (issue number, optional minutes).",
+     .summary = "Starts an agent run on a JUI issue (issue number, optional minutes). It takes minutes, up to an hour.",
      .tool = "factory_start"},
     {.family = "factory",
      .name = "stop",
@@ -46,15 +47,15 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_runs"},
     {.family = "factory",
      .name = "run",
-     .summary = "Shows one run: state, usage, changed files and what is possible now.",
+     .summary = "Shows one run: state, usage, changed files and what is possible now. While it works, ask about every 30 s.",
      .tool = "factory_run"},
     {.family = "factory",
      .name = "log",
-     .summary = "Shows the last log lines of the run on the screen.",
+     .summary = "Shows the last log lines of the newest run.",
      .tool = "factory_log"},
     {.family = "factory",
      .name = "publish",
-     .summary = "Makes a pull request from a checked patch.",
+     .summary = "Opens a public pull request from a run's patch, under the GitHub login of the factory (run number). Read all parts of the patch first.",
      .tool = "factory_publish"},
     {.family = "factory",
      .name = "discard",
@@ -64,6 +65,10 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .name = "retry",
      .summary = "Starts a new run on the same issue.",
      .tool = "factory_retry"},
+    {.family = "factory",
+     .name = "patch",
+     .summary = "Shows a run's patch before it is published (run number, optional part).",
+     .tool = "factory_patch"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {

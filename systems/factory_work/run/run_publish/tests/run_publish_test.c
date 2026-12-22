@@ -26,6 +26,7 @@ static const char ref_line[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/h
 static const char message_hex[] = "abababababababababababababababababababababababababababababababab";
 static const char request_hex[] = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd";
 static const char patch_hex[] = "0000000055555555555555555555555555555555555555555555555555555555";
+static const char other_name[] = "89abcdef0123456789abcdef0123456789abcdef";
 static const char name[] = "576-1000-00000000";
 
 static uint32_t last_wall;
@@ -34,21 +35,38 @@ static uint64_t id_of(uint8_t step) {
     return steps_id(publish_bench_seq(), (STEPS_PUBLISH_FIRST + step) & UINT8_MAX);
 }
 
-static bool asked(uint8_t step, const char *cwd, const char *word) {
+typedef struct asked_words {
+    const char *first;
+    const char *second;
+} asked_words;
+
+static size_t put_word(char *tail, size_t len, const char *word) {
+    if (word == NULL) return len;
+    memcpy(tail + len, word, strlen(word));
+    return len + strlen(word) + 1u;
+}
+
+static bool asked_with(uint8_t step, const char *cwd, asked_words words) {
     char tail[TAIL_ROOM] = {0};
+    uint32_t count = (words.first != NULL ? 1u : 0u) + (words.second != NULL ? 1u : 0u);
     run_wanted fixed = {0};
     size_t program = strlen(publish_programs[step]);
     size_t len = program + strlen(cwd);
     memcpy(tail, publish_programs[step], program);
     memcpy(tail + program, cwd, strlen(cwd));
-    if (word != NULL) {
-        memcpy(tail + len, word, strlen(word));
-        len += strlen(word) + 1u;
-    }
+    len = put_word(tail, put_word(tail, len, words.first), words.second);
     if (publish_bench_kinds(RUN_WANTED) != 1u || !publish_bench_wanted(tail, len & UINT32_MAX, &fixed)) return false;
     last_wall = fixed.wall_limit_ms;
     if (fixed.run_id != id_of(step) || fixed.task_id != RUN || fixed.stream_mask != RUN_PUBLISH_STREAMS) return false;
-    return fixed.program_bytes == program && fixed.cwd_bytes == strlen(cwd) && fixed.arg_count == (word != NULL ? 1u : 0u);
+    return fixed.program_bytes == program && fixed.cwd_bytes == strlen(cwd) && fixed.arg_count == count;
+}
+
+static bool asked(uint8_t step, const char *cwd, const char *word) {
+    return asked_with(step, cwd, (asked_words){.first = word});
+}
+
+static bool asked_diff(uint8_t step, const char *cwd) {
+    return asked_with(step, cwd, (asked_words){.first = publish_bench_base, .second = other_name});
 }
 
 static const char *dir_of(char *text) {
@@ -84,9 +102,23 @@ static bool said(uint8_t step, const char *text) {
     return publish_bench_exit(id_of(step), 0, 1u) == EVTEST_OK;
 }
 
-static bool same(void) {
-    if (publish_bench_same(id_of(PUBLISH_STEP_DIFF)) != EVTEST_OK) return false;
-    return publish_bench_exit(id_of(PUBLISH_STEP_DIFF), 0, 1u) == EVTEST_OK;
+static bool same(uint8_t step) {
+    if (publish_bench_same(id_of(step)) != EVTEST_OK) return false;
+    return publish_bench_exit(id_of(step), 0, 1u) == EVTEST_OK;
+}
+
+static bool on_the_base(void) {
+    char lines[PUBLISH_BENCH_TIP_ROOM];
+    return said(PUBLISH_STEP_FETCHED, publish_bench_tip(lines, head_line, publish_bench_base));
+}
+
+static bool fetched(void) {
+    if (!said(PUBLISH_STEP_REF, ref_line) || publish_bench_exit(id_of(PUBLISH_STEP_COPY), 0, 0u) != EVTEST_OK) return false;
+    return publish_bench_exit(id_of(PUBLISH_STEP_FETCH), 0, 0u) == EVTEST_OK;
+}
+
+static bool there(void) {
+    return fetched() && on_the_base() && same(PUBLISH_STEP_THERE);
 }
 
 static bool published(uint32_t pull) {
@@ -108,7 +140,7 @@ static bool until_push(void) {
     for (uint8_t step = PUBLISH_STEP_COPY; step < PUBLISH_STEP_HEAD; step++) {
         if (publish_bench_exit(id_of(step), 0, 0u) != EVTEST_OK) return false;
     }
-    return said(PUBLISH_STEP_HEAD, head_line) && same();
+    return said(PUBLISH_STEP_HEAD, head_line) && same(PUBLISH_STEP_DIFF);
 }
 
 static void t_the_texts_are_stored_first(ctest_t *test) {
@@ -143,8 +175,8 @@ static void t_the_commit_is_pushed(ctest_t *test) {
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_COMMIT), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_HEAD, cwd, NULL));
     CHECK(test, said(PUBLISH_STEP_HEAD, head_line));
-    CHECK(test, asked(PUBLISH_STEP_DIFF, cwd, publish_bench_base));
-    CHECK(test, same());
+    CHECK(test, asked_diff(PUBLISH_STEP_DIFF, cwd));
+    CHECK(test, same(PUBLISH_STEP_DIFF));
     CHECK(test, asked(PUBLISH_STEP_PUSH, cwd, name));
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_PUSH), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_FIND, "gh", name));
@@ -168,9 +200,29 @@ static void t_a_known_pull_request_is_kept(ctest_t *test) {
     CHECK(test, published(PULL));
 }
 
-static void t_a_known_branch_is_not_pushed_again(ctest_t *test) {
+static void t_a_known_branch_is_fetched(ctest_t *test) {
+    char cwd[CWD_ROOM];
     CHECK(test, order() && stored());
     CHECK(test, said(PUBLISH_STEP_REF, ref_line));
+    CHECK(test, asked(PUBLISH_STEP_COPY, dir_of(cwd), NULL));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_COPY), 0, 0u), EVTEST_OK);
+    CHECK(test, asked(PUBLISH_STEP_FETCH, cwd, name));
+    CHECK_EQ_U64(test, last_wall, RUN_PUBLISH_LONG_WALL_MS);
+}
+
+static void t_a_known_branch_is_compared(ctest_t *test) {
+    char cwd[CWD_ROOM];
+    CHECK(test, order() && stored() && fetched());
+    CHECK(test, asked(PUBLISH_STEP_FETCHED, dir_of(cwd), NULL));
+    CHECK(test, on_the_base());
+    CHECK(test, asked_diff(PUBLISH_STEP_THERE, cwd));
+    CHECK(test, same(PUBLISH_STEP_THERE));
+    CHECK(test, asked(PUBLISH_STEP_FIND, "gh", name));
+}
+
+static void t_a_known_branch_is_not_pushed_again(ctest_t *test) {
+    CHECK(test, order() && stored());
+    CHECK(test, there());
     CHECK(test, asked(PUBLISH_STEP_FIND, "gh", name));
     CHECK(test, said(PUBLISH_STEP_FIND, "0\n"));
     CHECK(test, asked(PUBLISH_STEP_MAKE, "gh", request_hex));
@@ -189,7 +241,7 @@ static void t_a_restart_after_the_push_makes_one_request(ctest_t *test) {
     CHECK_EQ_I64(test, publish_bench_want(&again), EVTEST_OK);
     CHECK_EQ_U64(test, publish_bench_table()->claims, 2u);
     CHECK(test, stored());
-    CHECK(test, said(PUBLISH_STEP_REF, ref_line));
+    CHECK(test, there());
     CHECK(test, asked(PUBLISH_STEP_FIND, "gh", name));
     CHECK(test, said(PUBLISH_STEP_FIND, "77\n"));
     CHECK(test, published(PULL));
@@ -220,6 +272,8 @@ CTEST_SUITE("run_publish",
             {"the_commit_is_pushed", t_the_commit_is_pushed},
             {"the_pull_request_is_made_once", t_the_pull_request_is_made_once},
             {"a_known_pull_request_is_kept", t_a_known_pull_request_is_kept},
+            {"a_known_branch_is_fetched", t_a_known_branch_is_fetched},
+            {"a_known_branch_is_compared", t_a_known_branch_is_compared},
             {"a_known_branch_is_not_pushed_again", t_a_known_branch_is_not_pushed_again},
             {"a_restart_after_the_push_makes_one_request", t_a_restart_after_the_push_makes_one_request},
             {"two_at_once_and_a_third_is_refused", t_two_at_once_and_a_third_is_refused})

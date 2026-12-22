@@ -188,6 +188,8 @@ static const refused_shape refused[] = {
     {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
      "@@ -1,2 +1,3 @@\n old\n\\ No newline at end of file\n same\n+new\n", PATCH_MALFORMED, {0}},
     {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1,2 @@\n old\n\\ No newline at end of file\n+new\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
      "@@ -1 +1 @@\n\\ No newline at end of file\n-old\n+new\n", PATCH_MALFORMED, {0}},
     {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
      "@@ -1 +1 @@\n-old\n\\ No newline at end of file\n\\ No newline at end of file\n+new\n", PATCH_MALFORMED, {0}},

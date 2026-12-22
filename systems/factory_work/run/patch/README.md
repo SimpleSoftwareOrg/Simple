@@ -17,6 +17,7 @@ and owns both.
 | `patch_check(bytes, len, sum)` | Clears `sum`, checks the patch and returns its verdict |
 | `patch_path_ok(path, len)` | Whether a path has an allowed length, alphabet and segments |
 | `patch_path_denied(path, len)` | Whether a path is denied |
+| `patch_hunk(line, len, old_lines, new_lines)` | Whether a line is a hunk header, and how many old and new lines its body has; for a reader that shows a patch |
 
 `patch_check` clears all of `sum` first and sets `bad_file` to `PATCH_NO_FILE`. A NULL `sum`, or NULL
 `bytes` with `len > 0`, is `PATCH_MALFORMED`. `len == 0` is `PATCH_EMPTY`. `len > PATCH_BYTES_MAX` is

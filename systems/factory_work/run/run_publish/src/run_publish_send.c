@@ -12,6 +12,7 @@ typedef struct run_publish_tail {
     size_t program;
     size_t cwd;
     size_t args;
+    size_t count;
     unsigned char bytes[RUN_PUBLISH_TAIL_MAX];
 } run_publish_tail;
 
@@ -58,7 +59,7 @@ static void tail_name(run_publish_tail *tail, const run_publish_slot *slot) {
 }
 
 static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
-    if (step == PUBLISH_STEP_SWITCH || step == PUBLISH_STEP_DIFF) tail_put(tail, slot->base, sizeof slot->base);
+    if (step == PUBLISH_STEP_SWITCH || run_publish_compares(step)) tail_put(tail, slot->base, sizeof slot->base);
     else if (step == PUBLISH_STEP_APPLY) tail_hash(tail, slot->patch);
     else if (step == PUBLISH_STEP_COMMIT) tail_hash(tail, slot->message);
     else if (step == PUBLISH_STEP_MAKE) tail_hash(tail, slot->request);
@@ -66,7 +67,7 @@ static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint
 }
 
 static bool has_word(uint8_t step) {
-    return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD;
+    return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD && step != PUBLISH_STEP_FETCHED;
 }
 
 static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
@@ -78,11 +79,18 @@ static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uin
     if (!has_word(step)) return;
     tail_word(tail, slot, step);
     tail_put(tail, run_publish_end, sizeof run_publish_end);
+    tail->count = 1;
+    if (run_publish_compares(step)) {
+        tail_put(tail, slot->head, sizeof slot->head);
+        tail_put(tail, run_publish_end, sizeof run_publish_end);
+        tail->count++;
+    }
     tail->args = tail->used - tail->program - tail->cwd;
 }
 
 static uint32_t wall_of(uint8_t step) {
-    return step == PUBLISH_STEP_COPY || step == PUBLISH_STEP_PUSH ? RUN_PUBLISH_LONG_WALL_MS : RUN_PUBLISH_STEP_WALL_MS;
+    if (step == PUBLISH_STEP_COPY || step == PUBLISH_STEP_PUSH || step == PUBLISH_STEP_FETCH) return RUN_PUBLISH_LONG_WALL_MS;
+    return RUN_PUBLISH_STEP_WALL_MS;
 }
 
 void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t step) {
@@ -92,7 +100,7 @@ void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t st
     unsigned char *rest;
     if (step >= PUBLISH_PROGRAMS || publish_programs[step] == NULL) return;
     tail_build(&tail, slot, step);
-    want.arg_count = tail.args > 0u ? 1u : 0u;
+    want.arg_count = tail.count & UINT16_MAX;
     want.program_bytes = tail.program & UINT16_MAX;
     want.cwd_bytes = tail.cwd & UINT16_MAX;
     want.args_bytes = tail.args & UINT32_MAX;

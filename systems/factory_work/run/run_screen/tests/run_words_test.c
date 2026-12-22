@@ -36,6 +36,17 @@ static void t_the_status(ctest_t *test) {
     CHECK(test, said(run_screen_say_phase, "Collecting the result"));
 }
 
+static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_DISCARDED);
+    CHECK(test, said(run_screen_say_phase, "Discarded"));
+    row->pull_state = RUN_PULL_MERGED;
+    CHECK(test, said(run_screen_say_phase, "Discarded after the merge"));
+    row->phase = RUN_PHASE_DISCARDING;
+    CHECK(test, said(run_screen_say_phase, "Discarding after the merge"));
+    row->by_hand = 1;
+    CHECK(test, said(run_screen_say_phase, "Discarding"));
+}
+
 static void t_how_the_agent_ended(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
     row->tokens[0] = TOKENS;
@@ -84,6 +95,10 @@ static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
                           "more."));
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_DIFFERENT,
                           "Publishing failed: the change does not equal the patch that was shown."));
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_PIECES,
+                          "Publishing failed: the comparison with the patch was cut short, publish again."));
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_BRANCH,
+                          "Publishing failed: the branch on the server was moved or does not stand on the base of the run."));
     CHECK(test, failed_by(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE,
                           "Publish is off, writing the brief failed: the issue has no \"Done when\" list."
                           " Retry starts the issue again, Discard removes the files of this run."));
@@ -248,6 +263,7 @@ static void t_an_earlier_run_in_one_line(ctest_t *test) {
 }
 
 CTEST_SUITE("run_words",
+            {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"the_status", t_the_status},
             {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},

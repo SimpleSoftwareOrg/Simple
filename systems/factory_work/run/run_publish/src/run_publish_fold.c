@@ -26,7 +26,7 @@ void run_publish_table_on_found(run_publish_table *table, const ev_head *head, c
     (void)head;
     if (slot == NULL || slot->step != event->step) return;
     slot->has = (slot->has | RUN_PUBLISH_HAS_FOUND) & UINT8_MAX;
-    if (slot->step == PUBLISH_STEP_DIFF) return;
+    if (run_publish_proves(slot->step)) return;
     if (slot->step == PUBLISH_STEP_FIND || slot->step == PUBLISH_STEP_MAKE) slot->pull = event->pull;
     else memcpy(slot->head, event->head, sizeof slot->head);
 }
