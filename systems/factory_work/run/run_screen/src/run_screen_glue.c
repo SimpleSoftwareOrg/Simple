@@ -41,6 +41,12 @@ static void run_screen_thunk_show_read(const ev_view *view, const ev_head *head,
     run_screen_on_show_read(view, head, &event, out);
 }
 
+static void run_screen_thunk_said_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_said_read event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_on_said_read(view, head, &event, out);
+}
+
 static void run_screen_view_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
     run_answered event;
     memcpy(&event, payload, sizeof event);
@@ -114,6 +120,7 @@ static const ev_emit run_screen_boot_emits[] = {
 
 static const ev_emit run_screen_show_asked_emits[] = {
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
+    {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
 };
 
 static const ev_emit run_screen_show_read_emits[] = {
@@ -138,6 +145,9 @@ static const ev_handler run_screen_handlers[] = {
      .emit_count = sizeof run_screen_show_asked_emits / sizeof run_screen_show_asked_emits[0]},
     {.kind = RUN_SHOW_READ, .least = sizeof(run_show_read), .entry = &run_show_read_entry,
      .handle = run_screen_thunk_show_read, .emits = run_screen_show_read_emits,
+     .emit_count = sizeof run_screen_show_read_emits / sizeof run_screen_show_read_emits[0]},
+    {.kind = RUN_SAID_READ, .least = sizeof(run_said_read), .entry = &run_said_read_entry,
+     .handle = run_screen_thunk_said_read, .emits = run_screen_show_read_emits,
      .emit_count = sizeof run_screen_show_read_emits / sizeof run_screen_show_read_emits[0]},
 };
 
@@ -203,6 +213,14 @@ bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {
 
 bool run_screen_emit_read(ev_out *out, const run_show_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_SHOW_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_screen_emit_said(ev_out *out, const run_said_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SAID_READ, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_OP_COUNT = 19, FUZZ_OPS_MAX = 96, FUZZ_CHUNK = 8, FUZZ_RUNS = 6 };
+enum { FUZZ_OP_COUNT = 20, FUZZ_OPS_MAX = 96, FUZZ_CHUNK = 8, FUZZ_RUNS = 6 };
 
 typedef evtest_rc (*fuzz_op)(const uint8_t *code);
 
@@ -111,6 +111,12 @@ static evtest_rc op_pull_merge(const uint8_t *code) {
     return ledger_bench_fold_stored(RUN_PULL_MERGE, &event, sizeof event, time_of(code));
 }
 
+static evtest_rc op_said(const uint8_t *code) {
+    run_said_ready event = {.run_id = run_of(code), .bytes = code[2], .commands = code[3], .failed = code[4], .status = code[5] % 7u,
+                            .message = code[7] % 4u};
+    return ledger_bench_fold_stored(RUN_SAID_READY, &event, sizeof event, time_of(code));
+}
+
 static evtest_rc op_discard_wanted(const uint8_t *code) {
     run_discard_wanted event = {.run_id = run_of(code)};
     return ledger_bench_fold_stored(RUN_DISCARD_WANTED, &event, sizeof event, time_of(code));
@@ -131,7 +137,7 @@ static const fuzz_op fuzz_ops[FUZZ_OP_COUNT] = {
     op_answered, op_brief_wanted, op_clone_based, op_proc_started, op_brief_failed, op_clone_failed,
     op_usage, op_ended, op_patch_ready, op_patch_failed, op_publish_wanted, op_published,
     op_publish_failed, op_pull_seen, op_discard_wanted, op_discarded, op_asked,
-    op_pull_merge, op_report_read,
+    op_pull_merge, op_report_read, op_said,
 };
 
 static bool book_holds(const run_ledger_book *book) {

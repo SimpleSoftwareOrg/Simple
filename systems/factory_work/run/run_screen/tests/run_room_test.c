@@ -10,7 +10,9 @@
 
 enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
-enum { ROWS_DRAWN = 46, JUMP = 64, PARTS_MOST = 1000 };
+enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1 };
+
+enum { ROWS_DRAWN = 44, JUMP = 64, PARTS_MOST = 1000 };
 
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
 
@@ -146,6 +148,11 @@ static void leaves_room_for_the_log(ctest_t *test) {
     CHECK(test, words_of_components() + words_of_data() + LOG_SHARE <= FRAME_TEXT_BYTES);
 }
 
+static run_ledger_said said_at_most(uint32_t state) {
+    return (run_ledger_said){.bytes = 1, .commands = UINT16_MAX, .failed = UINT16_MAX,
+                             .status = (state / SAID_MESSAGES) & UINT8_MAX, .message = (state % SAID_MESSAGES) & UINT8_MAX};
+}
+
 static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     run_screen_patch *patch;
     (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
@@ -155,8 +162,11 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     patch->bytes = UINT32_MAX;
     patch->marked = UINT32_MAX;
     memset(patch->lines, UINT8_MAX, sizeof patch->lines);
-    CHECK(test, draw() && words_of_data() > 0u);
-    CHECK(test, words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH * COPIES + JUMP <= FRAME_TEXT_BYTES);
+    for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
+        look_kit_ledger.rows[0].said = said_at_most(state);
+        CHECK(test, draw() && words_of_data() > 0u);
+        CHECK(test, words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH * COPIES + JUMP <= FRAME_TEXT_BYTES);
+    }
 }
 
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {

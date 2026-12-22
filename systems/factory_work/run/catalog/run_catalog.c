@@ -251,6 +251,8 @@ static const ev_entry *const run_entries[] = {
     &run_show_read_entry,
     &run_show_part_entry,
     &run_report_read_entry,
+    &run_said_ready_entry,
+    &run_said_read_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

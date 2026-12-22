@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
+#include "systems/factory_work/run/steps/steps.h"
 
 static run_ledger_row *row_of(run_ledger_book *book, uint64_t run_id) {
     uint32_t index = run_ledger_index(book, run_id);
@@ -170,6 +171,25 @@ void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head,
     row->phase = RUN_PHASE_FAILED;
     row->stage = RUN_STAGE_HARVEST;
     row->reason = event->reason;
+}
+
+static uint16_t sat_short(uint32_t value) {
+    return value > UINT16_MAX ? UINT16_MAX : value & UINT16_MAX;
+}
+
+void run_ledger_book_on_blob_close(run_ledger_book *book, const ev_head *head, const io_blob_close *event) {
+    run_ledger_row *row = steps_is(event->stream, STEPS_SAID, STEPS_SAID) ? row_of(book, steps_run(event->stream)) : NULL;
+    (void)head;
+    if (row != NULL && row->said.status == 0u) row->said.status = RUN_SAID_READING;
+}
+
+void run_ledger_book_on_said(run_ledger_book *book, const ev_head *head, const run_said_ready *event) {
+    run_ledger_row *row = row_of(book, event->run_id);
+    (void)head;
+    if (row == NULL) return;
+    row->said = (run_ledger_said){.bytes = sat_short(event->bytes), .commands = sat_short(event->commands),
+                                  .failed = sat_short(event->failed), .status = event->status, .message = event->message};
+    memcpy(row->said.hash, event->hash, sizeof row->said.hash);
 }
 
 void run_ledger_book_on_publish_wanted(run_ledger_book *book, const ev_head *head, const run_publish_wanted *event) {

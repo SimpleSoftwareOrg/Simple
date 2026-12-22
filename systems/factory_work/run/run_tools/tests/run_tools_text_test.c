@@ -171,6 +171,7 @@ static void t_a_run_is_shown_in_full(ctest_t *test) {
                       "tokens: input 1, output 22, reasoning 333, cache read 4444, cache write 55555\n"
                       "cost: 1.020304 USD\nbase: 0123456789abcdef0123456789abcdef01234567\n"
                       "patch: 3 files +120 -4, 5321 bytes\nreport: yes\nThe agent says: 5 met, 1 not met, 2 not checked\n"
+                      "The agent's output was not read: an older version made the run, or too many were open\n"
                       "pull request: #812 open, checks: 28 of 31 passed, 1 failed\npossible now: discard, retry\n"
                       "changed files (A added, M modified, D deleted; lines added, lines removed, path):\n"
                       "M 100 4 README.md\nA 20 0 docs/new file.md\n(1 more files not shown)"));
@@ -184,7 +185,8 @@ static void t_a_run_without_answers_says_so(ctest_t *test) {
     row.not_checked = 0;
     fresh();
     run_tools_say_run(&text, &view);
-    CHECK(test, holds("\nreport: yes\nNo answers to the Done-when items were read from the agent's report\npull request: "));
+    CHECK(test, holds("\nreport: yes\nNo answers to the Done-when items were read from the agent's report\n"
+                       "The agent's output was not read: an older version made the run, or too many were open\npull request: "));
 }
 
 static void t_a_young_run_has_little_to_show(ctest_t *test) {

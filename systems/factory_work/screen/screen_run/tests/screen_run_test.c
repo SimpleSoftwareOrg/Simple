@@ -114,6 +114,11 @@ static void t_a_press_opens_a_part_of_the_patch(ctest_t *test) {
     CHECK(test, shows("patch", "run", "{\"run\":\"715\"}", &want) && shows("patch", "run", "{\"run\":715,\"part\":\"x\"}", &want));
     want.run_id = 0;
     CHECK(test, shows("patch", "run", "{}", &want));
+    want = (run_show_asked){.run_id = 715, .part = 1, .what = RUN_SHOW_SAID};
+    CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"part\":\"1\",\"what\":\"3\"}", &want));
+    want = (run_show_asked){.run_id = 715, .what = RUN_SHOW_PATCH};
+    CHECK(test, shows("patch", "run", "{\"run\":715,\"what\":4}", &want));
+    want.run_id = 0;
     want.what = RUN_SHOW_LOG;
     CHECK(test, shows("log", "run", "{}", &want));
     CHECK(test, !shows("log", "runs", "{}", &want) && !shows("retry", "run", "{}", &want));

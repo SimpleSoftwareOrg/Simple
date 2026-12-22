@@ -6,6 +6,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 #include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/said_page/said_page.h"
 
 enum {
     RUN_TOOLS_ISSUES = 0,
@@ -18,7 +19,8 @@ enum {
     RUN_TOOLS_DISCARD = 7,
     RUN_TOOLS_RETRY = 8,
     RUN_TOOLS_PATCH = 9,
-    RUN_TOOLS_COUNT = 10
+    RUN_TOOLS_SAID = 10,
+    RUN_TOOLS_COUNT = 11
 };
 
 enum {
@@ -31,7 +33,7 @@ enum {
     RUN_TOOLS_ARENA_BYTES = 65536,
     RUN_TOOLS_WAITS_BYTES = 144,
     RUN_TOOLS_STATE_BYTES = RUN_TOOLS_WAITS_BYTES + RUN_TOOLS_PATCH_BYTES,
-    RUN_TOOLS_SCRATCH_BYTES = RUN_TOOLS_ARENA_BYTES + RUN_TOOLS_TEXT_BYTES
+    RUN_TOOLS_SCRATCH_BYTES = 115552
 };
 
 typedef struct run_tools_wait {
@@ -52,11 +54,12 @@ typedef struct run_tools_state {
 typedef struct run_tools_scratch {
     _Alignas(16) unsigned char arena[RUN_TOOLS_ARENA_BYTES];
     char text[RUN_TOOLS_TEXT_BYTES];
+    said_page_room words;
 } run_tools_scratch;
 
 _Static_assert(sizeof(run_tools_waits) == RUN_TOOLS_WAITS_BYTES, "the waits are 144 bytes");
 _Static_assert(sizeof(run_tools_state) == RUN_TOOLS_STATE_BYTES, "the tools state is 8,352 bytes");
-_Static_assert(sizeof(run_tools_scratch) == RUN_TOOLS_SCRATCH_BYTES, "the tools scratch is 98,304 bytes");
+_Static_assert(sizeof(run_tools_scratch) == RUN_TOOLS_SCRATCH_BYTES, "the tools scratch is 115,552 bytes");
 
 extern const declare_tool run_tools_rows[];
 extern const declare_table run_tools_table;

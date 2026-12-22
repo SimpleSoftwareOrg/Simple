@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evtest/evtest.h"
@@ -24,6 +25,7 @@ evtest_rc screen_bench_started(uint64_t run_id);
 evtest_rc screen_bench_ended(uint64_t run_id);
 evtest_rc screen_bench_ready(uint64_t run_id, const char *rows);
 evtest_rc screen_bench_patch(uint64_t run_id, const char *text);
+evtest_rc screen_bench_said(uint64_t run_id, core_str_t text);
 void screen_bench_tamper(const char *text);
 evtest_rc screen_bench_show(uint64_t run_id, uint32_t part, uint8_t what);
 evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, const char *text);

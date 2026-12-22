@@ -54,6 +54,7 @@ static void patch_children(run_screen_children *list, const run_screen_sight *si
     add(list, "patch_name", run_screen_patch_named(sight));
     add(list, "patch_facts", true);
     add(list, "patch_note", run_screen_patch_noted(sight));
+    add(list, "patch_words", run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH);
     add(list, "run_answer", answered);
     add(list, "patch_buttons", true);
     add(list, "run_log_area", true);
@@ -62,7 +63,10 @@ static void patch_children(run_screen_children *list, const run_screen_sight *si
 static void part_children(run_screen_children *list, const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
-    add(list, "patch_publish", true);
+    bool said = patch != NULL && patch->what == RUN_SHOW_SAID;
+    add(list, "patch_publish", !said);
+    add(list, "patch_show", said);
+    add(list, "patch_said", !said);
     add(list, "patch_back", many);
     add(list, "patch_next", many);
     add(list, "patch_close", true);

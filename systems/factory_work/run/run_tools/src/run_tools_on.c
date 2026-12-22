@@ -72,32 +72,51 @@ static const run_ledger_row *row_of(const tools_turn *turn, uint64_t run_id) {
     return run_id == 0u ? run_ledger_newest(book) : run_ledger_find(book, run_id);
 }
 
-static void refuse_patch(tools_turn *turn, const run_ledger_row *row) {
+static void refuse_text(tools_turn *turn, const run_ledger_row *row, const char *words) {
     if (row == NULL) {
         refuse(turn, "no such run");
         return;
     }
-    run_tools_put_number(&turn->text, "run ", row->run_id, " has no stored patch: ");
+    run_tools_put_number(&turn->text, "run ", row->run_id, words);
     run_tools_put(&turn->text, run_tools_state_word(row));
     refuse(turn, core_buf_cstr(&turn->text));
 }
 
-static void answer_patch(tools_turn *turn) {
-    run_show_read asked = {.conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL, .what = RUN_SHOW_PATCH};
-    const run_ledger_row *row;
-    if (!run_tools_read_part(&turn->reader, &asked)) {
-        refuse(turn, core_buf_cstr(&turn->text));
-        return;
-    }
-    row = row_of(turn, asked.run_id);
+static void answer_patch(tools_turn *turn, const run_ledger_row *row, uint32_t part) {
+    run_show_read asked = {.part = part, .conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL, .what = RUN_SHOW_PATCH};
     if (!run_ledger_has_patch(row)) {
-        refuse_patch(turn, row);
+        refuse_text(turn, row, " has no stored patch: ");
         return;
     }
     asked.run_id = row->run_id;
     asked.bytes = row->patch_bytes;
     memcpy(asked.hash, row->patch, sizeof asked.hash);
     (void)run_tools_emit_show(turn->out, &asked);
+}
+
+static void answer_said(tools_turn *turn, const run_ledger_row *row, uint32_t part) {
+    run_said_read asked = {.part = part, .conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL};
+    if (!run_ledger_has_words(row)) {
+        refuse_text(turn, row, " has no stored words of its agent: ");
+        return;
+    }
+    asked.run_id = row->run_id;
+    asked.bytes = row->said.bytes;
+    memcpy(asked.hash, row->said.hash, sizeof asked.hash);
+    memcpy(asked.report, row->report, sizeof asked.report);
+    (void)run_tools_emit_said(turn->out, &asked);
+}
+
+static void answer_part(tools_turn *turn) {
+    run_show_read asked = {0};
+    const run_ledger_row *row;
+    if (!run_tools_read_part(&turn->reader, &asked)) {
+        refuse(turn, core_buf_cstr(&turn->text));
+        return;
+    }
+    row = run_ledger_find(run_tools_read_ledger(turn->view), asked.run_id);
+    if (turn->call->ticket.tool == RUN_TOOLS_PATCH) answer_patch(turn, row, asked.part);
+    else answer_said(turn, row, asked.part);
 }
 
 static uint8_t say_run(tools_turn *turn) {
@@ -143,7 +162,7 @@ void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const cal
     if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
     else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
     else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");
-    else if (tool == RUN_TOOLS_PATCH) answer_patch(&turn);
+    else if (tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID) answer_part(&turn);
     else if (!run_tools_read_order(&turn.reader, tool, &turn.order)) refuse(&turn, core_buf_cstr(&turn.text));
     else if (run_tools_is_order(tool)) send_order(&turn);
     else answer_reading(&turn);

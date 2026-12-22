@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
+#include "lib/fmt/said/said.h"
 
 enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LONG_BYTES = 8192 };
 
@@ -15,6 +16,7 @@ static const char SHOWN[] =
     "+++ b/other.md\n";
 
 static char many[LONG_BYTES];
+static char stored[LONG_BYTES];
 
 static const run_screen_patch *shown(void) {
     return &screen_bench_view()->patch;
@@ -43,7 +45,7 @@ static void t_a_press_opens_the_stored_patch(ctest_t *test) {
     CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_WHOLE && is_ledger_hash());
     CHECK_EQ_U64(test, shown()->run_id, RUN);
     CHECK_EQ_U64(test, shown()->bytes, sizeof PATCH - 1u);
-    CHECK(test, shown()->parts == 1u && shown()->rows == 8u && shown()->marked == 0u && shown()->read == 1u);
+    CHECK(test, shown()->parts == 1u && shown()->rows == 8u && shown()->marked == 0u && shown()->read.parts == 1u);
     CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, SHOWN, sizeof SHOWN - 1u);
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
@@ -111,7 +113,7 @@ static void t_a_long_patch_has_parts(ctest_t *test) {
 
 static void check_read(ctest_t *test, uint32_t part, uint32_t read) {
     CHECK_EQ_I64(test, screen_bench_show(RUN, part, RUN_SHOW_PATCH), EVTEST_OK);
-    CHECK(test, shown()->part == part && shown()->read == read);
+    CHECK(test, shown()->part == part && shown()->read.parts == read);
 }
 
 static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
@@ -125,6 +127,37 @@ static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
     check_read(test, 0, 2);
     screen_bench_tamper(NULL);
     check_read(test, 0, 0);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static core_str_t words(const char *message) {
+    said_facts facts = {.mark = said_facts_mark, .message = SAID_MESSAGE, .whole = 1};
+    core_buf_t into;
+    facts.message_bytes = strlen(message) & UINT32_MAX;
+    facts.message_shown = facts.message_bytes;
+    (void)core_buf_init(&into, stored, sizeof stored);
+    said_put_facts(&into, &facts, message);
+    return core_buf_str(&into);
+}
+
+static void t_a_run_without_words_opens_no_page(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SAID_READ) == 0u);
+}
+
+static void t_the_words_of_the_agent_leave_the_patch_read(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_said(RUN, words("All done.")), EVTEST_OK);
+    check_read(test, 0, 1);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
+    CHECK(test, screen_bench_kinds(RUN_SAID_READ) == 1u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
+    CHECK_EQ_U64(test, shown()->what, RUN_SHOW_SAID);
+    CHECK(test, shown()->status == RUN_SHOW_WHOLE && shown()->read.parts == 1u);
+    CHECK(test, strstr(shown()->text, "# The agent's last message, 9 bytes\n All done.\n") != NULL);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->what, RUN_SHOW_PATCH);
+    CHECK(test, shown()->read.parts == 1u && shown()->read.run_id == RUN);
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
@@ -142,4 +175,6 @@ CTEST_SUITE("run_show",
             {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},
             {"a_long_patch_has_parts", t_a_long_patch_has_parts},
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
+            {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
+            {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},
             {"the_places_to_look_at_reach_the_page", t_the_places_to_look_at_reach_the_page})

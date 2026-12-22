@@ -69,6 +69,10 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .name = "patch",
      .summary = "Shows a run's patch before it is published (run number, optional part).",
      .tool = "factory_patch"},
+    {.family = "factory",
+     .name = "said",
+     .summary = "Shows what a run's agent says: its claimed checks, last message and commands (run number, optional part).",
+     .tool = "factory_said"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {

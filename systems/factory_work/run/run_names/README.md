@@ -10,5 +10,7 @@ tests depend on it.
 | `run_names_work_dir` | `runs` | a run's work tree is `runs/<run_id>` under the driver's work root (#301) |
 | `run_names_decimal(value, out)` | the decimal digits of `value`, at most 20, no NUL | run ids in work trees and arguments |
 
+`RUN_STAGE_*` are the steps of a run's life in which it can fail: `run.ledger` keeps one with the reason, `../run_words` says it in words.
+
 The app's process-driver rows carry the same program names (`apps/factory/container`); a test of the app checks that
 they agree.

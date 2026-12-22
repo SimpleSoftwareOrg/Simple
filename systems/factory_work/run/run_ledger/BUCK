@@ -12,12 +12,15 @@ c_library(
         "src/run_ledger_glue.h",
     ],
     deps = [
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/steps:steps",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_names:run_names",
     ],
     visibility = ["PUBLIC"],
 )
@@ -45,6 +48,7 @@ c_test(
     srcs = ["tests/run_ledger_test.c"],
     deps = [
         ":bench",
+        "//lib/mod/io/catalog:catalog",
         "//systems/factory_work/run/steps:steps",
     ],
 )

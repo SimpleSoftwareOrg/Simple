@@ -107,6 +107,7 @@ static a2ui_view_rc_t data_can(const uiscreens_draw *draw, const run_screen_sigh
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/discard", can(sight, RUN_VERB_DISCARD));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/retry", can(sight, RUN_VERB_RETRY));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/patch", run_ledger_has_patch(run_screen_row(sight)));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/said", run_ledger_has_words(run_screen_row(sight)));
     return step_rc;
 }
 
@@ -155,9 +156,9 @@ static void put_file(json_writer_t *writer, core_str_t row, core_buf_t *words) {
 
 static void put_more(json_writer_t *writer, uint32_t left, core_buf_t *words) {
     core_buf_truncate(words, 0);
-    run_screen_put_word(words, "(");
+    run_words_put(words, "(");
     core_buf_put_u64(words, left);
-    run_screen_put_word(words, " more)");
+    run_words_put(words, " more)");
     json_w_begin_object(writer);
     run_screen_put_member(writer, "t", core_buf_str(words));
     json_w_end_object(writer);

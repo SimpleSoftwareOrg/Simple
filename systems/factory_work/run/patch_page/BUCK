@@ -4,12 +4,11 @@ c_library(
     name = "patch_page",
     srcs = ["src/patch_page.c"],
     headers = ["patch_page.h"],
-    deps = [
-        "//lib/fmt/jutf8:jutf8",
-        "//systems/factory_work/run/hide:hide",
-        "//systems/factory_work/run/patch:patch",
+    deps = ["//systems/factory_work/run/patch:patch"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/page_rows:page_rows",
     ],
-    exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

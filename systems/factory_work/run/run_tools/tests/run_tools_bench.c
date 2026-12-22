@@ -51,14 +51,28 @@ static const ev_kind_ref bench_inputs[] = {
 
 static const char *bench_blob;
 
+static core_str_t bench_words;
+static const char *bench_report;
+
+static bool is_filled(const unsigned char *hash, uint8_t fill) {
+    unsigned char want[PROC_HASH_BYTES];
+    memset(want, fill, sizeof want);
+    return memcmp(want, hash, sizeof want) == 0;
+}
+
 static const unsigned char *bench_blob_of(void *context, const unsigned char *hash, uint32_t *bytes) {
-    uint8_t want[RUN_SHOW_HASH_BYTES];
+    core_str_t found = {NULL, 0};
     (void)context;
-    memset(want, RUN_TOOLS_BENCH_FILL, sizeof want);
-    *bytes = 0;
-    if (bench_blob == NULL || memcmp(want, hash, sizeof want) != 0) return NULL;
-    *bytes = strlen(bench_blob) & UINT32_MAX;
-    return (const unsigned char *)bench_blob;
+    if (is_filled(hash, RUN_TOOLS_BENCH_FILL) && bench_blob != NULL) found = core_str_from_cstr(bench_blob);
+    if (is_filled(hash, RUN_TOOLS_BENCH_WORDS)) found = bench_words;
+    if (is_filled(hash, RUN_TOOLS_BENCH_REPORT) && bench_report != NULL) found = core_str_from_cstr(bench_report);
+    *bytes = found.len & UINT32_MAX;
+    return (const unsigned char *)found.ptr;
+}
+
+void run_tools_bench_said_blobs(core_str_t words, const char *report) {
+    bench_words = words;
+    bench_report = report;
 }
 
 void run_tools_bench_blob(const char *text) {
@@ -198,6 +212,14 @@ bool run_tools_bench_shown(run_show_read *event) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!find_output(RUN_SHOW_READ, &head, &payload) || head.len != sizeof *event) return false;
+    memcpy(event, payload, sizeof *event);
+    return true;
+}
+
+bool run_tools_bench_words(run_said_read *event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_SAID_READ, &head, &payload) || head.len != sizeof *event) return false;
     memcpy(event, payload, sizeof *event);
     return true;
 }

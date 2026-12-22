@@ -26,6 +26,7 @@ static const char agent_bad_path[] =
 
 static const char FACTORY_DOCKER[] = "/usr/bin/docker";
 static const char FACTORY_NO_SCAN[] = "/usr/bin/factory-scan";
+static const char FACTORY_NO_SAID[] = "/usr/bin/factory-said";
 static const char FACTORY_NO_KEY[] = "/dev/null";
 static const char FACTORY_PREFIX[] = "factory";
 static const char FACTORY_PLACEHOLDER[] =
@@ -62,7 +63,8 @@ static void agent_mounts(factory_agent *agent, const factory_agent_places *place
 static const char *agent_paths(factory_agent *agent, const factory_agent_settings *given) {
     if (!agent_keep(agent->toolchains, sizeof agent->toolchains, given->toolchains)) return agent_bad_path;
     if (!agent_keep(agent->scan, sizeof agent->scan, given->scan)) return agent_no_scan;
-    return clone_rows_path_ok(agent->scan) ? NULL : agent_no_scan;
+    if (!clone_rows_path_ok(agent->scan)) return agent_no_scan;
+    return said_rows_beside(agent->scan, agent->said, sizeof agent->said) ? NULL : agent_no_scan;
 }
 
 static const char *agent_values(factory_agent *agent, const factory_agent_settings *given) {
@@ -103,5 +105,11 @@ container_spec factory_agent_spec(const factory_agent *agent) {
 scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs) {
     scan_rows_spec spec = {.scan = FACTORY_NO_SCAN, .key_file = FACTORY_NO_KEY, .blobs = blobs};
     if (agent->real) spec = (scan_rows_spec){.scan = agent->scan, .key_file = agent->key, .blobs = blobs};
+    return spec;
+}
+
+said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs) {
+    said_rows_spec spec = {.said = FACTORY_NO_SAID, .key_file = FACTORY_NO_KEY, .blobs = blobs};
+    if (agent->real) spec = (said_rows_spec){.said = agent->said, .key_file = agent->key, .blobs = blobs};
     return spec;
 }

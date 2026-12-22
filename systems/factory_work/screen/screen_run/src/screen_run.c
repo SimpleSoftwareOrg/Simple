@@ -93,6 +93,11 @@ uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context) {
     return screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "run", SCREEN_RUN_ID_DIGITS) : 0u;
 }
 
+static uint8_t screen_run_what(a2ui_scratch_t *scratch, core_str_t context) {
+    bool said = screen_run_open(scratch, context) && screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) == RUN_SHOW_SAID;
+    return said ? RUN_SHOW_SAID : RUN_SHOW_PATCH;
+}
+
 static bool screen_run_decode(screen_run_scratch *scratch, core_str_t line) {
     memset(&scratch->event, 0, sizeof scratch->event);
     return a2ui_decode_line(&scratch->wire, line, &scratch->event) && scratch->event.kind == A2UI_IN_ACTION;
@@ -124,8 +129,8 @@ bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show
     if (screen_run_same(action->name, action->name_len, "log")) return true;
     if (!screen_run_same(action->name, action->name_len, "patch")) return false;
     context = screen_run_context(action, line);
-    asked->what = RUN_SHOW_PATCH;
     asked->run_id = screen_run_id(&scratch->wire, context);
+    asked->what = screen_run_what(&scratch->wire, context);
     if (screen_run_open(&scratch->wire, context)) asked->part = screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS) & UINT32_MAX;
     return true;
 }
