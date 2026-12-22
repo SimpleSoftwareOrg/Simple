@@ -1,0 +1,91 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_keep/tests/run_bench.h"
+#include "systems/factory_work/run/steps/steps.h"
+
+enum { HALF = RUN_KEEP_ACTIVE_MAX / 2, FIRST_STEP_RUN = 100, LOST_AT_ONCE = 4, HELPED = 1 };
+
+static uint64_t step_of(uint32_t number) {
+    return steps_id(FIRST_STEP_RUN + number, STEPS_HARVEST);
+}
+
+static bool ten_live_with_a_helper(void) {
+    proc_kill_wanted kill = {.starts = 1u, .run_id = HELPED, .grace_ms = 1000u, .reason = PROC_KILL_CANCEL};
+    bool opened = run_bench_open();
+    for (uint32_t number = 1u; number <= HALF; number++) opened = opened && run_bench_want(step_of(number), 7u) == EVTEST_OK;
+    for (uint32_t number = 1u; number <= HALF; number++) opened = opened && run_bench_want(number, 7u) == EVTEST_OK;
+    opened = opened && run_bench_fold_stored(RUN_PROC_KILL_WANTED, &kill, sizeof kill) == EVTEST_OK;
+    return opened && run_bench_want(run_keep_helper_id(HELPED), 7u) == EVTEST_OK;
+}
+
+static uint32_t lost_ids(uint64_t *ids) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < run_bench_count(); index++) {
+        const unsigned char *payload = NULL;
+        run_lost lost;
+        ev_head head;
+        if (!evtest_output(&run_bench_kit.bench, index, &head, &payload) || head.kind != RUN_LOST) continue;
+        memcpy(&lost, payload, sizeof lost);
+        ids[found++] = lost.run_id;
+    }
+    return found;
+}
+
+static bool lost_are(const uint64_t *expected, uint32_t count) {
+    uint64_t ids[RUN_KEEP_SLOTS];
+    return lost_ids(ids) == count && memcmp(ids, expected, count * sizeof *ids) == 0;
+}
+
+static void t_a_restart_loses_four_runs_a_step_and_agents_first(ctest_t *test) {
+    uint64_t boot[] = {1u, 2u, 3u, 4u};
+    uint64_t next[] = {5u, step_of(1u), step_of(2u), step_of(3u)};
+    uint64_t last[] = {step_of(4u), step_of(5u), run_keep_helper_id(HELPED)};
+    CHECK(test, ten_live_with_a_helper());
+    CHECK_EQ_I64(test, run_bench_restart(2u), EVTEST_OK);
+    CHECK(test, lost_are(boot, LOST_AT_ONCE));
+    CHECK_EQ_U64(test, run_keep_active(run_bench_table()), 0u);
+    CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 1u);
+    CHECK_EQ_I64(test, run_bench_tick(1u, 100u), EVTEST_OK);
+    CHECK(test, lost_are(next, LOST_AT_ONCE));
+    CHECK_EQ_I64(test, run_bench_tick(0u, 101u), EVTEST_OK);
+    CHECK(test, lost_are(last, 3u));
+    CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 0u);
+    CHECK_EQ_I64(test, run_bench_tick(0u, 102u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_count(), 0u);
+}
+
+static void t_a_second_restart_before_the_first_tick_loses_each_run_once(ctest_t *test) {
+    uint64_t second[] = {5u, 11u, step_of(1u), step_of(2u)};
+    uint64_t rest[] = {step_of(3u), step_of(4u), step_of(5u), run_keep_helper_id(HELPED)};
+    CHECK(test, ten_live_with_a_helper());
+    CHECK_EQ_I64(test, run_bench_restart(2u), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(11u, 8u), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_restart(3u), EVTEST_OK);
+    CHECK(test, lost_are(second, LOST_AT_ONCE));
+    CHECK_EQ_I64(test, run_bench_tick(1u, 100u), EVTEST_OK);
+    CHECK(test, lost_are(rest, LOST_AT_ONCE));
+    CHECK_EQ_I64(test, run_bench_tick(0u, 101u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_count(), 0u);
+}
+
+static void t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot(ctest_t *test) {
+    CHECK(test, ten_live_with_a_helper());
+    CHECK_EQ_I64(test, run_bench_restart(2u), EVTEST_OK);
+    for (uint64_t run_id = 20u; run_id < 20u + RUN_KEEP_ACTIVE_MAX; run_id++) {
+        CHECK_EQ_I64(test, run_bench_want(run_id, 9u), EVTEST_OK);
+    }
+    CHECK_EQ_U64(test, run_keep_active(run_bench_table()), RUN_KEEP_ACTIVE_MAX);
+    CHECK_EQ_U64(test, run_bench_table()->refused, 0u);
+    CHECK(test, run_keep_find(run_bench_table(), step_of(5u)) != NULL);
+    CHECK_EQ_I64(test, run_bench_want(step_of(5u), 9u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_table()->refused, 1u);
+}
+
+CTEST_SUITE("run_keep_restart",
+            {"a_restart_loses_four_runs_a_step_and_agents_first", t_a_restart_loses_four_runs_a_step_and_agents_first},
+            {"a_second_restart_before_the_first_tick_loses_each_run_once",
+             t_a_second_restart_before_the_first_tick_loses_each_run_once},
+            {"a_run_not_yet_lost_takes_no_place_and_keeps_its_slot", t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot})

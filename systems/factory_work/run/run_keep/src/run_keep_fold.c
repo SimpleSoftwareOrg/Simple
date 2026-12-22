@@ -25,7 +25,7 @@ static run_slot *room_of(run_table *table) {
     for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
         run_slot *slot = &table->slots[index];
         if (slot->state == RUN_STATE_FREE) return slot;
-        if (run_keep_live(slot->state)) continue;
+        if (run_keep_live(slot->state) || slot->unreported != 0u) continue;
         if (oldest == NULL || slot->request_seq < oldest->request_seq) oldest = slot;
     }
     return oldest;
@@ -61,11 +61,12 @@ void run_keep_table_on_refused(run_table *table, const ev_head *head, const run_
 void run_keep_table_on_lost(run_table *table, const ev_head *head, const run_lost *event) {
     run_slot *slot = run_keep_slot(table, event->run_id);
     (void)head;
-    if (slot == NULL || !run_keep_live(slot->state)) {
+    if (slot == NULL || (!run_keep_live(slot->state) && slot->unreported == 0u)) {
         stray(table);
         return;
     }
     slot->left_s = 0;
+    slot->unreported = 0;
     move_to(table, slot, RUN_STATE_UNKNOWN);
 }
 
@@ -153,8 +154,16 @@ void run_keep_table_on_wake(run_table *table, const ev_head *head, const clock_w
     table->wake_s = clockwake_fold(table->wake_s, event);
 }
 
+static void orphan(run_table *table, run_slot *slot) {
+    if (!run_keep_live(slot->state)) return;
+    slot->left_s = 0;
+    slot->unreported = 1;
+    move_to(table, slot, RUN_STATE_UNKNOWN);
+}
+
 void run_keep_table_on_boot(run_table *table, const ev_head *head, const ev_started *event) {
     (void)head;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) orphan(table, &table->slots[index]);
     table->starts = event->starts;
     table->wake_s = 0;
 }

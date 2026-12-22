@@ -120,7 +120,7 @@ static const ev_emit run_keep_tick_emits[] = {
 };
 
 static const ev_emit run_keep_boot_emits[] = {
-    {.kind = RUN_LOST, .most = RUN_KEEP_LIVE_MAX, .entry = &run_lost_entry},
+    {.kind = RUN_LOST, .most = RUN_KEEP_LOSS_MAX, .entry = &run_lost_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

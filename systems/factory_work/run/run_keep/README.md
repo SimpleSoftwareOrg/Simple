@@ -68,9 +68,14 @@ The wake follows `lib/mod/clock/catalog/README.md`:
 
 ## A restart
 
-`rt.started` marks every requested run lost (restarted), because its start request may or may not have reached the
-driver. A started run is not lost at the restart: the driver reports it as `proc.unknown` (lost child, #291), or
-its deadline ends it.
+The driver of an older start is gone, so no requested or started run can be working any more. The fold of
+`rt.started` shows each of them as unknown at once and marks it `unreported`: its `run.lost {restarted}` is still
+to be sent. A marked run takes none of the places of a live run, and its slot is not given to another run.
+
+The start sends at most 4 `run.lost`, and every later `clock.tick` sends at most 4 more, so that the records of one
+step stay inside its budget. The wake is 1 second while a run is marked. The order is agent containers first (ids
+without step bits), then the other steps, then stop helpers; inside each, the older request first. A second start
+before all are sent marks the newer runs too and goes on in the same order.
 
 ## Capacities
 
@@ -78,11 +83,12 @@ its deadline ends it.
 |---|---|---|
 | `RUN_KEEP_ACTIVE_MAX` | 10 live ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_HELPERS_MAX` | 4 live stop helpers, on top of the ordinary runs | `run.refused {at_capacity}` |
+| `RUN_KEEP_LOSS_MAX` | 4 runs reported lost in one step after a restart | the next tick |
 | `RUN_KEEP_SLOTS` | 32 runs kept, live and ended | the oldest ended run gives up its slot |
 
 **Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
 run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
-(the id without bit 63) is live and being killed, or was lost at a restart (live or unknown, from an older start),
+(the id without bit 63) is live and being killed, or was lost at a restart (unknown, from an older start),
 and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 10 ordinary runs are live. At most 14 runs are live
 at once, so an app that starts helpers sets the process driver's `run_limit` to 14.
 
@@ -110,7 +116,7 @@ works, two publishes, four discards, one question about a pull request and one r
 - Ranges. Every index is bounded, counters saturate at `UINT32_MAX`, and `1 + missed` is summed in 64 bits. A
   stream outside 1 to 2 is a stray. The deadline of a stored wall limit of `UINT32_MAX` is 4,294,976 seconds.
 - A stored start that is dropped. This happens when the start's `run_id` is already in the table, or when all 32
-  slots are live; it adds 1 to `dropped`.
+  slots are live or marked; it adds 1 to `dropped`.
 
 ## Files
 

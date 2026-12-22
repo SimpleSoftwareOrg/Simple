@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "systems/factory_work/run/run_keep/src/run_keep_internal.h"
+#include "systems/factory_work/run/steps/steps.h"
 
 bool run_keep_live(uint8_t state) {
     return state == RUN_STATE_REQUESTED || state == RUN_STATE_STARTED;
@@ -90,8 +91,31 @@ uint32_t run_keep_helpers(const run_table *table) {
 }
 
 static uint32_t slot_need(const run_slot *slot) {
+    if (slot->unreported != 0u) return 1;
     if (!run_keep_live(slot->state)) return 0;
     return slot->fresh == 0u && slot->left_s > 0u ? slot->left_s : 1u;
+}
+
+static uint8_t loss_class(uint64_t run_id) {
+    if (run_keep_is_helper(run_id)) return 2;
+    return steps_run(run_id) == 0u ? 0 : 1;
+}
+
+static bool lost_before(const run_slot *slot, const run_slot *other) {
+    uint8_t first = loss_class(slot->run_id);
+    uint8_t second = loss_class(other->run_id);
+    if (first != second) return first < second;
+    return slot->request_seq < other->request_seq;
+}
+
+const run_slot *run_keep_next_unreported(const run_table *table) {
+    const run_slot *next = NULL;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &table->slots[index];
+        if (slot->unreported == 0u) continue;
+        if (next == NULL || lost_before(slot, next)) next = slot;
+    }
+    return next;
 }
 
 clockwake_need run_keep_need(const run_table *table) {
