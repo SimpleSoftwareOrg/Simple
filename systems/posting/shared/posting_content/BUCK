@@ -33,6 +33,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_roles:posting_roles",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

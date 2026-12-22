@@ -81,7 +81,7 @@ static void t_chan_setup_audit_status_reader_allowed(ctest_t *test) {
     chan_setup_audit_open(test, &chan_setup_audit_gate_bench);
     CHECK_EQ_I64(test, chan_setup_bench_add_person(&chan_setup_audit_gate_bench, 2u, "Staff",
                                                    "staff@venue-example.test"), EVTEST_OK);
-    chan_setup_bench_content()->roles[0] = (posting_content_role){.person = 2u, .role = 1u, .used = 1u};
+    chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 2u, .role = 1u, .used = 1u};
     CHECK_EQ_I64(test, chan_setup_audit_ask_person(&chan_setup_audit_gate_bench, 3u, 2u, "{}"), EVTEST_OK);
     chan_setup_audit_expect_allowed(test, &chan_setup_audit_gate_bench, 6u);
 }
@@ -90,7 +90,7 @@ static void t_chan_setup_audit_status_below_reader_refused(ctest_t *test) {
     chan_setup_audit_open(test, &chan_setup_audit_gate_bench);
     CHECK_EQ_I64(test, chan_setup_bench_add_person(&chan_setup_audit_gate_bench, 2u, "Staff",
                                                    "staff@venue-example.test"), EVTEST_OK);
-    chan_setup_bench_content()->roles[0] = (posting_content_role){.person = 2u, .role = 0u, .used = 1u};
+    chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 2u, .role = 0u, .used = 1u};
     chan_setup_audit_mark(&chan_setup_audit_gate_before);
     CHECK_EQ_I64(test, chan_setup_audit_ask_person(&chan_setup_audit_gate_bench, 3u, 2u, "{}"), EVTEST_OK);
     chan_setup_audit_expect_refusal(test, &chan_setup_audit_gate_bench, &chan_setup_audit_gate_before, 2u);
@@ -100,7 +100,7 @@ static void t_chan_setup_audit_status_removed_reader_refused(ctest_t *test) {
     chan_setup_audit_open(test, &chan_setup_audit_gate_bench);
     CHECK_EQ_I64(test, chan_setup_bench_add_person(&chan_setup_audit_gate_bench, 2u, "Staff",
                                                    "staff@venue-example.test"), EVTEST_OK);
-    chan_setup_bench_content()->roles[0] = (posting_content_role){.person = 2u, .role = 1u, .used = 1u};
+    chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 2u, .role = 1u, .used = 1u};
     CHECK_EQ_I64(test, chan_setup_bench_remove_person(&chan_setup_audit_gate_bench, 2u, 200), EVTEST_OK);
     chan_setup_audit_mark(&chan_setup_audit_gate_before);
     CHECK_EQ_I64(test, chan_setup_audit_ask_person(&chan_setup_audit_gate_bench, 3u, 2u, "{}"), EVTEST_OK);
@@ -109,7 +109,7 @@ static void t_chan_setup_audit_status_removed_reader_refused(ctest_t *test) {
 
 static void t_chan_setup_audit_status_person_above_cap_reader_refused(ctest_t *test) {
     chan_setup_audit_open(test, &chan_setup_audit_gate_bench);
-    chan_setup_bench_content()->roles[0] = (posting_content_role){.person = 129u, .role = 1u, .used = 1u};
+    chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 129u, .role = 1u, .used = 1u};
     chan_setup_audit_mark(&chan_setup_audit_gate_before);
     CHECK_EQ_I64(test, chan_setup_audit_ask_person(&chan_setup_audit_gate_bench, 3u, 129u, "{}"), EVTEST_OK);
     chan_setup_audit_expect_refusal(test, &chan_setup_audit_gate_bench, &chan_setup_audit_gate_before, 2u);

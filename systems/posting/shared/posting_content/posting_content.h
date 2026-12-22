@@ -11,6 +11,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
+#include "systems/posting/shared/posting_roles/posting_roles.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -23,7 +24,6 @@ enum {
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
-    POSTING_CONTENT_ROLES_CAP = 128,
     POSTING_CONTENT_SLUG_BYTES = 56,
     POSTING_CONTENT_BUTTON_BYTES = POSTING_CONTENT_ROUTE_ID_BYTES + POSTING_CONTENT_SLUG_BYTES + 1
 };
@@ -160,13 +160,6 @@ typedef struct posting_content_event {
     calendar_image_row images[CALENDAR_IMAGES_MAX];
 } posting_content_event;
 
-typedef struct posting_content_role {
-    uint32_t person;
-    uint8_t role;
-    uint8_t used;
-    uint8_t reserved[2];
-} posting_content_role;
-
 typedef struct posting_content_state {
     posting_content_post posts[POSTING_CONTENT_POSTS_CAP];
     posting_content_pub pubs[POSTING_CONTENT_PUBS_CAP];
@@ -188,7 +181,7 @@ typedef struct posting_content_state {
     uint8_t has_zone;
     uint8_t reserved[4];
     char image_base[POSTING_CONTENT_IMAGE_BASE_MAX];
-    posting_content_role roles[POSTING_CONTENT_ROLES_CAP];
+    posting_roles_row roles[POSTING_ROLES_CAP];
     posting_event_times times;
 } posting_content_state;
 

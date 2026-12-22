@@ -434,6 +434,14 @@ static void t_role_fold_sets_updates_clears_and_caps(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 2u);
 }
 
+static void t_role_fact_with_reserved_bytes_changes_nothing(ctest_t *test) {
+    editorial_posting_editor_set event = {.person = 12u, .role = POSTING_ROLE_EDITOR, .reserved = {0u, 0u, 1u}};
+    memset(&state, 0, sizeof state);
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 0u);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+}
+
 static void t_follow_op_copies_remote_id_to_publication(ctest_t *test) {
     editorial_pub_follow_op operation;
     uint8_t pub_id[16];
@@ -477,5 +485,6 @@ CTEST_SUITE("posting_content",
             {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
             {"desk_facts_resolves_lang_zone_and_absent_event",
              t_desk_facts_resolves_lang_zone_and_absent_event},
+            {"role_fact_with_reserved_bytes_changes_nothing", t_role_fact_with_reserved_bytes_changes_nothing},
             {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps},
             {"follow_op_copies_remote_id_to_publication", t_follow_op_copies_remote_id_to_publication})

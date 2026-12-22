@@ -81,6 +81,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
+| `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/system` | `posting_system` composition root (system 7): `editorial`, `channels`, `assist`, shared content, tests |
 | `systems/desk/guest/catalog` | 55-entry `desk.guest` catalog (kinds 4096..4150), lock file, and tests |
