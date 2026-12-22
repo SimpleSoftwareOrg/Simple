@@ -38,6 +38,7 @@ static uint8_t helper_refusal(const run_table *table, uint64_t run_id) {
 
 static uint8_t refusal_of(const run_table *table, uint64_t run_id) {
     if (run_keep_find(table, run_id) != NULL) return RUN_REFUSED_DUPLICATE;
+    if (!run_keep_has_room(table)) return RUN_REFUSED_AT_CAPACITY;
     if (run_keep_is_helper(run_id)) return helper_refusal(table, run_id);
     if (run_keep_active(table) - run_keep_helpers(table) >= RUN_KEEP_ACTIVE_MAX) return RUN_REFUSED_AT_CAPACITY;
     return 0;

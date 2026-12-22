@@ -91,7 +91,7 @@ off: the run has been reported, so no `run.lost` follows. It stays unknown.
 **Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
 run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
 (the id without bit 63) is live and being killed, or was lost at a restart (unknown, from an older start),
-and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 10 ordinary runs are live. At most 14 runs are live
+and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 10 ordinary runs are live, and any want, a helper's too, when no slot is free: a slot is free when it holds no run, or an ended one whose loss is not still to be reported. At most 14 runs are live
 at once, so an app that starts helpers sets the process driver's `run_limit` to 14.
 
 **Why 10.** It is the most the factory can ask for at one time with two runs: one step of each run that is prepared or

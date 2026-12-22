@@ -25,7 +25,7 @@ static run_slot *room_of(run_table *table) {
     for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
         run_slot *slot = &table->slots[index];
         if (slot->state == RUN_STATE_FREE) return slot;
-        if (run_keep_live(slot->state) || slot->unreported != 0u) continue;
+        if (!run_keep_reusable(slot)) continue;
         if (oldest == NULL || slot->request_seq < oldest->request_seq) oldest = slot;
     }
     return oldest;

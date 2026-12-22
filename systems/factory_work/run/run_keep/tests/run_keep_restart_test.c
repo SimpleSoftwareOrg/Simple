@@ -100,10 +100,45 @@ static void t_an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report(ctes
     CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 0u);
 }
 
+static bool wanted(uint64_t first, uint32_t count) {
+    bool sent = true;
+    for (uint32_t number = 0u; number < count; number++) sent = sent && run_bench_want(first + number, 9u) == EVTEST_OK;
+    return sent;
+}
+
+static bool refused_for_place(uint64_t run_id) {
+    run_refused refused = {.run_id = run_id, .task_id = 9u, .reason = RUN_REFUSED_AT_CAPACITY};
+    return run_bench_count() == 1u && run_bench_is(0u, RUN_REFUSED, &refused, sizeof refused);
+}
+
+static void fills_the_table(ctest_t *test) {
+    CHECK(test, run_bench_open());
+    for (uint32_t round = 1u; round <= 4u; round++) {
+        CHECK(test, wanted(100u * round, RUN_KEEP_ACTIVE_MAX));
+        CHECK_EQ_I64(test, run_bench_restart(round + 1u), EVTEST_OK);
+    }
+    CHECK(test, wanted(500u, RUN_KEEP_SLOTS - 4u * (RUN_KEEP_ACTIVE_MAX - LOST_AT_ONCE)));
+}
+
+static void t_a_want_with_no_slot_left_is_refused_and_not_dropped(ctest_t *test) {
+    fills_the_table(test);
+    CHECK_EQ_I64(test, run_bench_want(600u, 9u), EVTEST_OK);
+    CHECK(test, refused_for_place(600u));
+    CHECK_EQ_I64(test, run_bench_want(run_keep_helper_id(500u), 9u), EVTEST_OK);
+    CHECK(test, refused_for_place(run_keep_helper_id(500u)));
+    CHECK_EQ_U64(test, run_bench_table()->dropped, 0u);
+    CHECK_EQ_I64(test, run_bench_tick(1u, 100u), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(600u, 9u), EVTEST_OK);
+    CHECK(test, run_bench_start_is(0u, 600u, 9u));
+    CHECK(test, run_bench_slot(600u) != NULL);
+    CHECK_EQ_U64(test, run_bench_table()->dropped, 0u);
+}
+
 CTEST_SUITE("run_keep_restart",
             {"a_restart_loses_four_runs_a_step_and_agents_first", t_a_restart_loses_four_runs_a_step_and_agents_first},
             {"a_second_restart_before_the_first_tick_loses_each_run_once",
              t_a_second_restart_before_the_first_tick_loses_each_run_once},
             {"a_run_not_yet_lost_takes_no_place_and_keeps_its_slot", t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot},
             {"an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report",
-             t_an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report})
+             t_an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report},
+            {"a_want_with_no_slot_left_is_refused_and_not_dropped", t_a_want_with_no_slot_left_is_refused_and_not_dropped})

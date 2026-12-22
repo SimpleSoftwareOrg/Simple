@@ -62,6 +62,17 @@ uint32_t run_keep_count(const run_table *table, uint8_t state) {
     return table->counts[state];
 }
 
+bool run_keep_reusable(const run_slot *slot) {
+    return !run_keep_live(slot->state) && slot->unreported == 0u;
+}
+
+bool run_keep_has_room(const run_table *table) {
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        if (run_keep_reusable(&table->slots[index])) return true;
+    }
+    return false;
+}
+
 uint32_t run_keep_active(const run_table *table) {
     return run_keep_count(table, RUN_STATE_REQUESTED) + run_keep_count(table, RUN_STATE_STARTED);
 }
