@@ -36,6 +36,7 @@ void run_publish_on_blob(const ev_view *view, const ev_head *head, const io_blob
 void run_publish_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 void run_publish_table_on_wanted(run_publish_table *table, const ev_head *head, const run_publish_wanted *event);
+void run_publish_table_on_asked(run_publish_table *table, const ev_head *head, const run_wanted *event);
 void run_publish_table_on_found(run_publish_table *table, const ev_head *head, const run_publish_found *event);
 void run_publish_table_on_failed(run_publish_table *table, const ev_head *head, const run_publish_failed *event);
 void run_publish_table_on_exited(run_publish_table *table, const ev_head *head, const proc_exited *event);
