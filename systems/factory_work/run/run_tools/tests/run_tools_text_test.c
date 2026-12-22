@@ -307,6 +307,15 @@ static void t_refusals_have_their_words(ctest_t *test) {
     CHECK(test, answers(answer, NULL, "refused: a run takes at most 60 minutes"));
 }
 
+static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
+    run_ledger_row row = {.run_id = 1200, .phase = RUN_PHASE_DISCARDED, .pull = 812, .pull_state = RUN_PULL_MERGED};
+    CHECK_EQ_STR(test, run_tools_state_word(&row), "discarded after the merge");
+    row.phase = RUN_PHASE_DISCARDING;
+    CHECK_EQ_STR(test, run_tools_state_word(&row), "discarding after the merge");
+    row.by_hand = 1;
+    CHECK_EQ_STR(test, run_tools_state_word(&row), "discarding");
+}
+
 static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED), "discarded");
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED + 1), "unknown");
@@ -330,6 +339,7 @@ static void t_every_word_is_known(ctest_t *test) {
 }
 
 CTEST_SUITE("run_tools_text",
+            {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"issues_are_listed_with_their_age", t_issues_are_listed_with_their_age},
             {"no_issues_says_ask_again", t_no_issues_says_ask_again},
             {"runs_are_one_line_each", t_runs_are_one_line_each},

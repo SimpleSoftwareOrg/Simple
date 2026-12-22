@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_RUN_ORDER_H
 #define SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_RUN_ORDER_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -24,5 +25,6 @@ _Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)LISTING_NUMBER_MAX, "an issue nu
 extern const ev_module run_order_module;
 
 run_order_choice run_order_choose(const run_ledger_book *book, const run_asked *asked, uint64_t new_id);
+bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event);
 
 #endif

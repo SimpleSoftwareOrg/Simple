@@ -47,3 +47,10 @@ void run_order_on_asked(const ev_view *view, const ev_head *head, const run_aske
     else if (event->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
     else send_small(out, event->verb, choice.run_id, head->seq);
 }
+
+void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out) {
+    const run_ledger_row *row = run_ledger_find(run_order_read_ledger(view), event->run_id);
+    run_discard_wanted discard = {.run_id = event->run_id};
+    (void)head;
+    if (run_order_frees(row, event)) (void)run_order_emit_discard(out, &discard);
+}

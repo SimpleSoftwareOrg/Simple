@@ -23,8 +23,15 @@ enum {
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
     TOOLS = 14,
+    TOOL_AGENT = 1,
     TOOL_CHECKS = 2,
+    LONG_MS = 600000,
+    PLACES = 4,
+    WORD_BYTES = 64,
+    TOOL_MAKE = 6,
+    TOOL_REMOTE = 7,
     TOOL_DIFF = 8,
+    TOOL_PUSH = 9,
     TOOL_SCAN = 13,
     CHECKS_MS = 45000,
     LATER_MS = 90000,
@@ -42,6 +49,7 @@ static const char ASK_STATUS[] = "\"status\"";
 static const char ASK_RUNS[] = "\"runs\"";
 static const char ASK_ISSUES[] = "\"issues\"";
 static const char ASK_START[] = "\"start\",\"issue\":576";
+static const char ASK_ANOTHER[] = "\"start\",\"issue\":648";
 static const char ASK_PUBLISH[] = "\"publish\"";
 static const char ASK_DISCARD[] = "\"discard\"";
 
@@ -105,6 +113,7 @@ static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
 static char call_room[CALL_BYTES];
+static char removed_words[PLACES][WORD_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 static void parent_died(void *context) {
@@ -170,6 +179,36 @@ static run_ledger_row newest_row(void) {
     const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
     const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
     return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
+}
+
+static const run_ledger_row *row_at(uint32_t index) {
+    static const run_ledger_row none = {.phase = RUN_PHASE_FREE};
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    return book == NULL || bytes != sizeof *book || index >= book->used ? &none : &book->rows[index];
+}
+
+static void only_removes(uint64_t run_id) {
+    static const char *const places[PLACES] = {"runs/", "cache/", "briefs/", "publish/"};
+    static const uint32_t done_tools[PLACES] = {TOOLS, TOOL_MAKE, TOOL_REMOTE, TOOL_PUSH};
+    for (uint32_t index = 0; index < PLACES; index++) {
+        core_buf_t text;
+        (void)core_buf_init(&text, removed_words[index], sizeof removed_words[index]);
+        core_buf_put_str(&text, core_str_from_cstr("/srv/hostsim/work/"));
+        core_buf_put_str(&text, core_str_from_cstr(places[index]));
+        core_buf_put_u64(&text, run_id);
+        procs_world.programs[done_tools[index]] = remover;
+        procs_world.programs[done_tools[index]].word = core_buf_cstr(&text);
+        procs_world.starts[done_tools[index]] = 0;
+    }
+}
+
+static uint32_t removed_places(void) {
+    uint32_t removed = 0;
+    for (uint32_t index = 0; index < PLACES; index++) {
+        if (simproc_starts_with(&procs_world, "/usr/bin/rm", removed_words[index]) == 1u) removed++;
+    }
+    return removed;
 }
 
 static uint32_t starts_of(const char *path) {
@@ -281,6 +320,30 @@ static void t_a_merge_after_the_discard_is_still_told(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
 }
 
+static void t_a_merge_frees_its_own_run_while_another_works(ctest_t *test) {
+    static evreplay_report report;
+    static run_ledger_row before;
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
+    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
+    before = *row_at(0);
+    procs_world.programs[TOOL_AGENT].end_ms = LONG_MS;
+    only_removes(before.run_id);
+    CHECK(test, says(ASK_ANOTHER, "started for issue 648", false) && waited());
+    procs_world.programs[TOOL_CHECKS].chunks = &merged_chunk;
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, LATER_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, row_at(0)->phase, RUN_PHASE_DISCARDED);
+    CHECK_EQ_MEM(test, row_at(0)->patch, sizeof before.patch, before.patch, sizeof before.patch);
+    CHECK_EQ_U64(test, row_at(0)->pull, PULL_NUMBER);
+    CHECK_EQ_U64(test, row_at(1)->phase, RUN_PHASE_RUNNING);
+    CHECK_EQ_U64(test, removed_places(), PLACES);
+    CHECK(test, says(ASK_RUNS, "issue 576, discarded after the merge", false));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+    memset(&report, 0, sizeof report);
+    CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
+}
+
 CTEST_SUITE("factory_orders",
             {"each_subsystem_answers_only_its_own_tools", t_each_subsystem_answers_only_its_own_tools},
             {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
@@ -288,4 +351,5 @@ CTEST_SUITE("factory_orders",
             {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request},
             {"a_commit_that_is_not_the_shown_patch_stays_here", t_a_commit_that_is_not_the_shown_patch_stays_here},
             {"the_checks_of_the_pull_request_are_followed", t_the_checks_of_the_pull_request_are_followed},
-            {"a_merge_after_the_discard_is_still_told", t_a_merge_after_the_discard_is_still_told})
+            {"a_merge_after_the_discard_is_still_told", t_a_merge_after_the_discard_is_still_told},
+            {"a_merge_frees_its_own_run_while_another_works", t_a_merge_frees_its_own_run_while_another_works})

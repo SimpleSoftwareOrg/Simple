@@ -76,10 +76,15 @@ static uint64_t tokens_of(const run_ledger_row *row) {
     return total;
 }
 
+static const char *freed_words(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_DISCARDED ? "Discarded after the merge" : "Discarding after the merge";
+}
+
 static const char *phase_words(const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
     if (row->phase > RUN_PHASE_DISCARDED) return "";
     if (ending != RUN_ENDING_NONE) return run_screen_endings[ending];
+    if (run_ledger_freed(row)) return freed_words(row);
     return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
 }
 

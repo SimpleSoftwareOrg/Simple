@@ -52,7 +52,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | `run.ledger`, `run.publish` |
 | 44 | `run.published` | 56 bytes | none | the publisher | `run.ledger` |
 | 45 | `run.publish.failed` | 16 bytes | none | the publisher | `run.ledger` |
-| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger` |
+| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger`, `run.order` |
 | 47 | `run.discard.wanted` | 8 bytes | none | the run order module | `run.ledger`, `run.discard` |
 | 48 | `run.discarded` | 16 bytes | none | the discarder | `run.ledger` |
 | 49 | `run.issues.wanted` | 8 bytes | none | the run order module | `run.issues` |

@@ -62,6 +62,11 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
     return false;
 }
 
+bool run_ledger_freed(const run_ledger_row *row) {
+    if (row == NULL || row->by_hand != 0u || row->pull_state != RUN_PULL_MERGED) return false;
+    return row->phase == RUN_PHASE_DISCARDING || row->phase == RUN_PHASE_DISCARDED;
+}
+
 static uint8_t ending_of_success(uint8_t verdict) {
     return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
 }

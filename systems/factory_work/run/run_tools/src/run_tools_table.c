@@ -56,7 +56,8 @@ const declare_tool run_tools_rows[] = {
              "3 files +120 -4, 464 s, #812 open 28/31', which is the run, its issue, its state, how the agent ended, the "
              "size of its patch, its time, and its pull request with passed and all checks. States: preparing, running, "
              "harvesting (the patch is being collected), ready (it can be published), publishing, published, failed, "
-             "discarding, discarded. Next: factory_run with a run's number for everything about it.",
+             "discarding, discarded; 'after the merge' behind the last two means that the factory did it by itself. Next: "
+             "factory_run with a run's number for everything about it.",
          .schema = no_arguments,
          .annotations = DECLARE_READ_ONLY},
     [RUN_TOOLS_RUN] =

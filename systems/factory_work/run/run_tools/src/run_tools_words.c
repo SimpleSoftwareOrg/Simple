@@ -64,8 +64,13 @@ const char *run_tools_phase_word(uint8_t phase) {
     return word_of((word_list){phase_words, sizeof phase_words / sizeof phase_words[0]}, phase);
 }
 
+static const char *freed_word(uint8_t phase) {
+    return phase == RUN_PHASE_DISCARDED ? "discarded after the merge" : "discarding after the merge";
+}
+
 const char *run_tools_state_word(const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
+    if (run_ledger_freed(row)) return freed_word(row->phase);
     if (ending == RUN_ENDING_NONE) return run_tools_phase_word(row->phase);
     return word_of((word_list){ending_words, sizeof ending_words / sizeof ending_words[0]}, ending);
 }

@@ -65,8 +65,14 @@ static uint64_t sat_add(uint64_t total, uint64_t more) {
     return more > UINT64_MAX - total ? UINT64_MAX : total + more;
 }
 
+static void mark_by_hand(run_ledger_book *book, uint64_t run_id) {
+    run_ledger_row *row = row_of(book, run_id);
+    if (row != NULL) row->by_hand = 1;
+}
+
 void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, const run_answered *event) {
     if (event->answer != RUN_ANSWER_TAKEN) return;
+    if (event->verb == RUN_VERB_DISCARD) mark_by_hand(book, event->run_id);
     if (event->verb != RUN_VERB_START && event->verb != RUN_VERB_RETRY) return;
     if (run_ledger_index(book, event->run_id) < RUN_LEDGER_ROWS) return;
     append_row(book, event, head);
@@ -218,6 +224,7 @@ void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, co
         return;
     }
     row->phase = RUN_PHASE_FAILED;
+    row->by_hand = 0;
     row->stage = RUN_STAGE_DISCARD;
     row->reason = event->reason;
 }
