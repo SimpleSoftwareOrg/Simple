@@ -2,7 +2,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -21,21 +20,21 @@ static const factory_model_port port = {.sys = &factory_model_sys_libc};
 
 static bool made(void) {
     FILE *login;
-    (void)snprintf(room, sizeof room, "%s", "login-test-XXXXXX");
-    if (mkdtemp(room) == NULL || chmod(room, OPEN_DIR) != 0) return false;
+    (void)snprintf(room, sizeof room, "/tmp/factory-login-%lld", (long long)getpid());
+    if (mkdir(room, OPEN_DIR) != 0 || chmod(room, OPEN_DIR) != 0) return false;
     (void)snprintf(file, sizeof file, "%s/hosts.yml", room);
     login = fopen(file, "w");
     return login != NULL && fclose(login) == 0;
 }
 
-static bool refused(mode_t mode) {
+static bool refused(uint32_t mode) {
     (void)core_buf_init(&said, words, sizeof words);
     (void)snprintf(want, sizeof want, "; close it with: chmod 600 '%s'\n", file);
     if (chmod(file, mode) != 0 || !factory_login_refused(&port, file, &said)) return false;
     return strstr(core_buf_cstr(&said), want) != NULL;
 }
 
-static bool taken(mode_t mode) {
+static bool taken(uint32_t mode) {
     (void)core_buf_init(&said, words, sizeof words);
     return chmod(file, mode) == 0 && !factory_login_refused(&port, file, &said) && core_buf_cstr(&said)[0] == 0;
 }
