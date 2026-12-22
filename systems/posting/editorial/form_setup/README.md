@@ -18,6 +18,7 @@ says in words what the next draft will look like. `posting_setup` prints both se
 
 - Not an active owner.
 - A route that is not set, or set for another channel. A removal asks only that this form exists.
+- A text limit under `draft_form_text_min` (`draft_form`): the longest title with its date line must fit.
 - `lang_two` that adds no language: one of the two must be `bg` and the other not.
 - When the channel is described: more pictures than it sends, fewer than it needs, or a text limit above its own (the caption limit when the
   form has a picture). A channel that is not described is not checked here; `approve` checks again.

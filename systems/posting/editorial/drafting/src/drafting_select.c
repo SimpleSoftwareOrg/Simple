@@ -70,22 +70,23 @@ uint32_t drafting_waiting_count(const drafting_state *state) {
     return count;
 }
 
-static bool post_is_live_and_changed(const drafting_state *state, const drafting_post *post) {
+static bool post_is_live_and_changed(const drafting_state *state, const posting_content_state *content, const drafting_post *post) {
+    draft_form_aim aim = {.content = content, .channel = post->channel, .lang = {post->lang[0], post->lang[1]}};
     drafting_slot event_slot;
     uint8_t current_hash[EDITORIAL_HASH_BYTES];
     if (post->used == 0 || !drafting_post_has_live(state, post->post_id, post->revision)) return false;
     event_slot = drafting_find_event_slot(state, post->event_id);
     if (!event_slot.found || state->events[event_slot.index].has_core == 0) return false;
     if (state->events[event_slot.index].core.status != DRAFTING_STATUS_PUBLISHED) return false;
-    if (!drafting_source_hash(&state->events[event_slot.index], post->lang, current_hash)) return false;
+    if (!drafting_source_hash(&state->events[event_slot.index], aim, current_hash)) return false;
     return memcmp(current_hash, post->source_hash, EDITORIAL_HASH_BYTES) != 0;
 }
 
-uint32_t drafting_live_changed_count(const drafting_state *state) {
+uint32_t drafting_live_changed_count(const drafting_state *state, const posting_content_state *content) {
     uint32_t count = 0;
     if (state == NULL) return 0;
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
-        if (post_is_live_and_changed(state, &state->posts[index])) count += 1u;
+        if (post_is_live_and_changed(state, content, &state->posts[index])) count += 1u;
     }
     return count;
 }

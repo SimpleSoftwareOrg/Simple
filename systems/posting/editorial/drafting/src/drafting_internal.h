@@ -30,6 +30,9 @@ typedef struct drafting_emit_ctx {
     bool late;
     bool need_wake;
     const posting_content_state *content;
+    const posting_zone_setting *zone;
+    posting_route_change change;
+    bool by_setting;
 } drafting_emit_ctx;
 
 typedef struct drafting_content_parts {
@@ -72,7 +75,6 @@ bool drafting_apply_content(drafting_event *target, const calendar_event_content
 bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
 bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
 
-bool drafting_route_matches(const drafting_state *state, const drafting_route *route, const drafting_event *event);
 bool drafting_route_matches_with(const drafting_state *state, const drafting_route *route,
                                  const drafting_event *event, const drafting_channel *override_channel);
 bool drafting_in_window(int64_t now_utc, int64_t start_utc, uint16_t window_days);
@@ -116,6 +118,8 @@ void drafting_on_cal_img(const ev_view *view, const ev_head *head, const calenda
 void drafting_on_route(const ev_view *view, const ev_head *head, const editorial_route_set *event, ev_out *out);
 void drafting_on_channel(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out);
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out);
+void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_route_form_set *event, ev_out *out);
+void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
 void drafting_on_route_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 

@@ -11,13 +11,14 @@ c_library(
         "//systems/posting/editorial/approval_watch:approval_watch",
         "//systems/posting/editorial/draft_text:draft_text",
         "//systems/posting/foreign:foreign",
-        "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/draft_form:draft_form",
+        "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_route:posting_route",
         "//systems/venue/calendar/catalog:catalog",
@@ -40,6 +41,12 @@ c_library(
 c_test(
     name = "drafting_route_test",
     srcs = ["tests/drafting_route_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_form_test",
+    srcs = ["tests/drafting_form_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

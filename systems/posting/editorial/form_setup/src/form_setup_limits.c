@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
 
 static const posting_route_row *form_setup_route_row(const form_setup_run *run, uint16_t route_id) {
@@ -52,7 +53,7 @@ static const char *form_setup_language(form_setup_run *run, const editorial_rout
 
 static const char *form_setup_shortest(form_setup_run *run, const editorial_route_form_set *form) {
     bool two = form->lang_two[0] != 0;
-    uint32_t least = two ? FORM_SETUP_TEXT_MIN_TWO : FORM_SETUP_TEXT_MIN;
+    uint32_t least = draft_form_text_min(form);
     if (form->text_max_chars == 0u || form->text_max_chars >= least) return NULL;
     form_setup_say_number(run, "Refused: text_max_chars ", form->text_max_chars);
     form_setup_say_number(run, two ? ": with two languages the smallest is " : ": the smallest is ", least);

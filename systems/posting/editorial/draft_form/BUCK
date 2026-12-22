@@ -1,0 +1,84 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "draft_form",
+    srcs = glob(["src/*.c"]),
+    headers = ["draft_form.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/post:post",
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/draft_text:draft_text",
+        "//systems/posting/editorial/editorial_inputs:editorial_inputs",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_route:posting_route",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/draft_form_kit.c"],
+    headers = ["tests/draft_form_check.h", "tests/draft_form_kit.h"],
+    exported_deps = [
+        ":draft_form",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "draft_form_text_test",
+    srcs = ["tests/draft_form_text_test.c", "tests/draft_form_check.c"],
+    deps = [
+        ":testkit",
+        "//lib/fmt/post:post",
+    ],
+)
+
+c_test(
+    name = "draft_form_time_test",
+    srcs = ["tests/draft_form_time_test.c", "tests/draft_form_check.c"],
+    deps = [
+        ":testkit",
+    ],
+)
+
+c_test(
+    name = "draft_form_limit_test",
+    srcs = ["tests/draft_form_limit_test.c", "tests/draft_form_check.c"],
+    deps = [
+        ":testkit",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "draft_form_source_test",
+    srcs = ["tests/draft_form_source_test.c", "tests/draft_form_check.c"],
+    deps = [
+        ":testkit",
+    ],
+)
+
+c_test(
+    name = "draft_form_place_test",
+    srcs = ["tests/draft_form_place_test.c", "tests/draft_form_check.c"],
+    deps = [
+        ":testkit",
+    ],
+)
+
+c_fuzz(
+    name = "draft_form_fuzz",
+    srcs = ["tests/draft_form_fuzz.c"],
+    deps = [
+        ":testkit",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+)

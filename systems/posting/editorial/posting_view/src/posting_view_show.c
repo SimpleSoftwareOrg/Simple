@@ -27,31 +27,29 @@ static const char *cut_reason_of(uint16_t bit) {
     return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
 }
 
-static uint16_t effective_cut_mask(const drafting_state *drafting, const posts_entry *entry) {
-    const drafting_event *event = drafting_event_find(drafting, entry->event_id);
+static uint16_t effective_cut_mask(const posting_view_facts *facts, const posts_entry *entry) {
+    draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    const drafting_event *event = drafting_event_find(facts->drafting, entry->event_id);
     uint16_t mask;
-    uint16_t used;
+    uint16_t used = entry->used_fields;
     uint16_t out = 0u;
     uint32_t masked;
     if (event == NULL) return 0u;
-    mask = drafting_cut_mask_for_lang(event, entry->lang);
-    if (entry->has_used_fields != 0) {
-        masked = (uint32_t)mask & (uint32_t)entry->used_fields;
-        memcpy(&out, &masked, sizeof out);
-        return out;
+    mask = drafting_has_field_lengths(event) ? drafting_event_cut_mask(event) : drafting_cut_mask_for_lang(event, entry->lang);
+    if (entry->has_used_fields == 0) {
+        if (!drafting_has_field_lengths(event)) return mask;
+        used = drafting_used_fields(event, aim, entry->image_count);
     }
-    if (!drafting_has_field_lengths(event)) return mask;
-    used = drafting_used_fields(event, entry->lang, entry->image_count);
     masked = (uint32_t)mask & (uint32_t)used;
     memcpy(&out, &masked, sizeof out);
     return out;
 }
 
-static void append_cuts(posting_view_buf *buf, const drafting_state *drafting, const posts_entry *entry) {
+static void append_cuts(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     static const char *const names[9] = {
         "djs", "description_en", "description_bg", "short_description_en",
         "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
-    uint16_t mask = effective_cut_mask(drafting, entry);
+    uint16_t mask = effective_cut_mask(facts, entry);
     bool first = true;
     posting_view_buf_cstr(buf, "cut: ");
     if (mask == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
@@ -166,7 +164,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
     append_show_pictures(ctx, entry, reply);
-    append_cuts(reply, ctx->facts.drafting, entry);
+    append_cuts(reply, &ctx->facts, entry);
     append_show_pubs(ctx, reply, entry);
     append_show_text(reply, text, text_len);
     posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);

@@ -245,9 +245,59 @@ static void t_where_shows_follow_mark_and_manual_action(ctest_t *test) {
     CHECK(test, strstr(posting_view_where_bench.rendered, "follow=manual_remove") != NULL);
 }
 
+static void posting_view_where_seed_route(const uint8_t event_id[EDITORIAL_ID_BYTES]) {
+    drafting_state *drafting = posting_view_bench_drafting();
+    drafting_event *event = &drafting->events[0];
+    drafting->channels[2] = (drafting_channel){.channel = 3u, .mode = 1u, .enabled = 1u, .used = 1u};
+    drafting->routes[0] = (drafting_route){.route_id = 1u, .channel = 3u, .brand = 1u, .kind_mask = 1u, .enabled = 1u,
+                                           .used = 1u, .lang = {'e', 'n'}};
+    posting_view_bench_content()->places.routes[0] = drafting->routes[0];
+    posting_view_bench_content()->places.forms[0] = (posting_route_form){.route_id = 1u, .channel = 3u, .enabled = 1u,
+                                                                         .parts = EDITORIAL_FORM_PART_DATE};
+    memcpy(event->event_id, event_id, EDITORIAL_ID_BYTES);
+    memcpy(event->core.event_id, event_id, EDITORIAL_ID_BYTES);
+    event->used = 1u;
+    event->has_core = 1u;
+    event->core.start_utc = 1800381600;
+    event->core.brand = 1u;
+    event->core.status = 1u;
+}
+
+static void t_where_says_why_there_is_no_draft(ctest_t *test) {
+    const editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    posting_content_state *content = posting_view_bench_content();
+    editorial_posting_answered ans;
+    posting_view_where_open(test, &ans, 70u);
+    posting_view_where_seed_route(ans.event_id);
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_view_where_count_text("ch=3 lang=en post=none, no draft: the venue's time zone is not set\n"), 1u);
+    memcpy(&content->zone, &zone, sizeof content->zone);
+    content->has_zone = 1u;
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_view_where_count_text("no draft"), 0u);
+    content->places.forms[0].text_max_chars = 5u;
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_view_where_count_text("no draft: its name and date do not fit the text limit\n"), 1u);
+}
+
+static void t_a_long_where_list_says_it_too(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_open(test, &ans, 71u);
+    posting_view_where_seed_route(ans.event_id);
+    for (uint32_t num = 1u; num <= 40u; num++) {
+        posting_view_where_seed_post(num, 1u, 3u, ans.event_id);
+        posting_view_where_seed_pub(num, 1u, 6u, NULL);
+    }
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_view_where_count_text("list_blob: "), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("no draft: the venue's time zone is not set\n"), 1u);
+}
+
 CTEST_SUITE("posting_view_where",
             {"where_shows_gone_and_unwatched", t_where_shows_gone_and_unwatched},
             {"where_shows_wait_reasons_in_plain_words", t_where_shows_wait_reasons_in_plain_words},
             {"where_stays_small_with_every_table_full", t_where_stays_small_with_every_table_full},
             {"where_shows_desk_stop_wait_with_reason", t_where_shows_desk_stop_wait_with_reason},
-            {"where_shows_follow_mark_and_manual_action", t_where_shows_follow_mark_and_manual_action})
+            {"where_shows_follow_mark_and_manual_action", t_where_shows_follow_mark_and_manual_action},
+            {"where_says_why_there_is_no_draft", t_where_says_why_there_is_no_draft},
+            {"a_long_where_list_says_it_too", t_a_long_where_list_says_it_too})

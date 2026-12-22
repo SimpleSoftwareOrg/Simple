@@ -228,6 +228,19 @@ c_library(
     exported_deps = _TEST_DEPS,
 )
 
+c_library(
+    name = "week_texts",
+    srcs = ["tests/posting_week_texts.c"],
+    headers = ["tests/posting_week_texts.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_week_system_test",
+    srcs = ["tests/posting_week_system_test.c"],
+    deps = [":e2e_helpers", ":week_texts"] + _TEST_DEPS,
+)
+
 c_test(
     name = "posting_follow_system_test",
     srcs = ["tests/posting_follow_system_test.c"],

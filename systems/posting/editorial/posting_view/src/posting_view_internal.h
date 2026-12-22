@@ -112,6 +112,8 @@ void posting_view_put_blob_ref(posting_view_buf *buf, const char *label, const u
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
+void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
+                                   const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);

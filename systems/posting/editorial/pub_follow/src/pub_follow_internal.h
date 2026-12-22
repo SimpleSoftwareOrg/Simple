@@ -16,11 +16,9 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct pub_follow_scratch {
-    char text[EDITORIAL_TEXT_MAX];
-    char suffix[256];
-    char images[EDITORIAL_IMAGES_BYTES];
+    draft_form_room room;
+    draft_form_draft draft;
     editorial_draft_wanted request;
-    uint8_t order[CALENDAR_IMAGES_MAX];
 } pub_follow_scratch;
 
 const publications_book *pub_follow_read_publications(const ev_view *view);

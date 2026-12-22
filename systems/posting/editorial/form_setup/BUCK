@@ -31,6 +31,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/editorial_inputs:editorial_inputs",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_values:posting_values",

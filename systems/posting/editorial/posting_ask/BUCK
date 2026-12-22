@@ -71,6 +71,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_ask_form_test",
+    srcs = ["tests/posting_ask_form_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "posting_ask_schedule_test",
     srcs = ["tests/posting_ask_schedule_test.c"],
     deps = [":bench"],

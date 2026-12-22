@@ -110,6 +110,12 @@ static void drafting_thunk_window(const ev_view *view, const ev_head *head, cons
 static void drafting_thunk_route_ids(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_route_ids_set event; memcpy(&event, payload, sizeof event); drafting_on_route_ids(view, head, &event, out);
 }
+static void drafting_thunk_form(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_route_form_set event; memcpy(&event, payload, sizeof event); drafting_on_form(view, head, &event, out);
+}
+static void drafting_thunk_zone(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_rule_zone_set event; memcpy(&event, payload, sizeof event); drafting_on_zone(view, head, &event, out);
+}
 static void drafting_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     clock_tick event; memcpy(&event, payload, sizeof event); drafting_on_tick(view, head, &event, out);
 }
@@ -135,6 +141,11 @@ static const ev_emit drafting_change_emits[] = {
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX,
      .entry = &editorial_pub_attention_needed_entry},
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+static const ev_emit drafting_form_emits[] = {
+    {.kind = EDITORIAL_EDIT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_edit_wanted_entry},
+    {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit drafting_drop_emits[] = {
@@ -182,6 +193,10 @@ static const ev_handler drafting_handlers[] = {
      .handle = drafting_thunk_tick, .emits = drafting_tick_emits, .emit_count = 4},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set), .entry = &editorial_route_ids_set_entry,
      .handle = drafting_thunk_route_ids, .emits = drafting_route_ids_emits, .emit_count = 1},
+    {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set), .entry = &editorial_route_form_set_entry,
+     .handle = drafting_thunk_form, .emits = drafting_form_emits, .emit_count = 3},
+    {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set), .entry = &editorial_rule_zone_set_entry,
+     .handle = drafting_thunk_zone, .emits = drafting_form_emits, .emit_count = 3},
 };
 
 static const ev_read drafting_reads[] = {

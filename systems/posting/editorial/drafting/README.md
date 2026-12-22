@@ -9,7 +9,9 @@ Design sources: [docs/posting/content.md](../../../../docs/posting/content.md),
 [docs/posting/records.md](../../../../docs/posting/records.md), and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
 
-Text, image selection, source hash and value helpers moved to the helper `systems/posting/editorial/draft_text` (`draft_text.h`).
+Text, pictures, used fields and source hash come from the helper `systems/posting/editorial/draft_form` with one call,
+`drafting_build`. It looks up the form of the event's route, the time zone and the channel in `posting.content`. A route
+without a form keeps the draft of `systems/posting/editorial/draft_text`, byte for byte.
 
 ## Inputs folded
 
@@ -24,6 +26,7 @@ Foreign Venue calendar facts (`posting.foreign`):
 
 Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
+- `editorial.route_form_set`, `editorial.rule_zone_set` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
@@ -60,6 +63,12 @@ Shared selector (`posting.content`):
 - On a story route (`posting_content_route_story_of` from `posting.content`), a changed post never gets
   `edit_wanted`: it emits `editorial.pub_attention_needed` with reason `EVENT_CHANGED` for the derived
   publication id, or notifies live publications of that post, and marks approved/scheduled non-live posts stale.
+- A form that is set, changed or removed, and a changed time zone, refresh the drafts of all upcoming events they touch in
+  the same step, the nearest 16 first. Approved and scheduled posts go stale and ask again. A live post stays as it is and raises no
+  alert. A draft that can no longer be built, a story draft and a draft past the 16 go stale (at most 64). A draft edited by a
+  person is replaced, as after a change in the calendar.
+- With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
+  form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).
@@ -105,7 +114,7 @@ Shared selector (`posting.content`):
 - An event that is set or named outside the window, a channel or window that is set while events are held, and a route that
   is switched on, ask for a tick after 1 second. While a route is switched on every tick asks for the next one within 3,600
   seconds, so a wrong clock cannot end the chain of ticks. With no route on, no such chain runs. Every tick clears `wake_s`.
-- State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,624 bytes.
+- State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,800 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
 - A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
@@ -146,6 +155,7 @@ and `posting_event_times` keeps the one with the highest number. A record's time
 - `drafting_audit_handlers_calendar_test` and `drafting_audit_handlers_config_test` pin handler refusals and silence.
 - `drafting_audit_change_test` and `drafting_audit_withdraw_test` pin change, removal, cancellation, hiding and
   idempotent repeats with and without live publications and disabled channels.
+- `drafting_form_test` pins a changed form and time zone for drafts, approved, live, story and past posts.
 - `drafting_audit_caps_test` pins sizes, batch caps, window boundary and saturation.
 - `drafting_evict_test` pins which event a full table frees; `drafting_evict_history_test` pins 200 past events followed
   by 10 upcoming ones, and equal states after a second fold of the same records.
