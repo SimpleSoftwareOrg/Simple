@@ -2,6 +2,12 @@
 
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
+static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
+    if (event != NULL && event->has_core != 0) return event->start_utc;
+    return entry->event_start_utc;
+}
+
 static const rules_zone_set NAMES_UTC = {0};
 
 static core_str_t names_channel(const posting_view_facts *facts, uint8_t channel) {
@@ -32,10 +38,16 @@ static core_str_t names_title(const posting_view_facts *facts, const posts_entry
     return core_str_from_cstr("(event not known)");
 }
 
-int64_t posting_names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
-    if (event != NULL && event->has_core != 0) return event->start_utc;
-    return entry->event_start_utc;
+int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc) {
+    const posting_content_event *event;
+    int64_t start;
+    int64_t end;
+    if (entry == NULL) return POSTING_VIEW_RANK_UNDATED;
+    start = names_start_utc(facts, entry);
+    if (start <= 0 || start >= POSTING_VIEW_RANK_UNDATED) return POSTING_VIEW_RANK_UNDATED;
+    event = posting_lines_event(facts->content, entry->event_id);
+    end = event != NULL && event->has_core != 0 ? event->end_utc : start;
+    return end >= now_utc ? start : POSTING_VIEW_RANK_ENDED - start;
 }
 
 static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {
@@ -49,7 +61,7 @@ static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {
 static bool names_date(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                        const char *label) {
     rules_local_time when;
-    int64_t start = posting_names_start_utc(facts, entry);
+    int64_t start = names_start_utc(facts, entry);
     bool local = facts->rules->zone_set != 0;
     if (start <= 0) return false;
     if (!rules_utc_to_local(local ? &facts->rules->zone : &NAMES_UTC, start, &when)) return false;

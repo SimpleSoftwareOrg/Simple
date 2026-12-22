@@ -42,7 +42,7 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
-- `waiting`: earliest event date first, then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
+- `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
@@ -61,7 +61,7 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
   weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
-- `alerts`: open alerts, rows without an event first, then earliest event date; within one date newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
+- `alerts`: open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
@@ -91,6 +91,13 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
 When rows are left, the answer also has a `list_blob` line (up to 512 rows / 65,480 bytes from `offset`) under the
 header, and ends with `more=<n> offset=<next>`. Asking with that offset gives the next rows; over an unchanged state no
 row is lost or shown twice. An offset past the end answers `no rows at offset=<n>; the list has <total>`.
+
+Order of `waiting` and `alerts`: events that have not ended, nearest start first; then rows without an event date; then
+ended events, latest start first. "Now" is the time of the request's record. The end is the one `posting.content` holds
+for the event; when it holds none, the start stands for the end.
+
+When an event ends between two pages, its rows move to the ended group and the rows that were behind them move up: the
+next page can skip as many rows as moved, and show a moved row a second time. Asking again from offset 0 shows all.
 
 `where` and `approve_period` take no offset. Above 16 rows or 4,096 bytes they still answer with the `list_blob` line
 alone.

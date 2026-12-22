@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
-enum { PAGING_MOST = 200, PAGING_START_UTC = 1800043200 };
+enum { PAGING_MOST = 200, PAGING_START_UTC = 1800043200, PAGING_NOW_UTC = 1800000000 };
 
 static posting_view_bench paging_bench;
 static uint8_t paging_seen[PAGING_MOST + 1];
@@ -144,6 +144,61 @@ static void t_alerts_start_with_the_earliest_event(ctest_t *test) {
     CHECK(test, first != NULL && paging_number(first + 9 + 24) == 200u);
 }
 
+static void paging_seed_dated(ctest_t *test, uint32_t ended, uint32_t upcoming) {
+    CHECK(test, posting_view_bench_open(&paging_bench));
+    for (uint32_t num = 1u; num <= ended + upcoming; num++) {
+        int64_t days = num <= ended ? -(int64_t)num : (int64_t)(num - ended);
+        posting_view_bench_post_spec spec = {.num = num, .channel = 1u, .state = EDITORIAL_POST_DRAFT, .text = "Post",
+                                             .stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)(100u - num),
+                                             .event_start_utc = PAGING_NOW_UTC + days * 86400};
+        posting_view_bench_seed_post(&spec);
+        paging_seed_alert(num);
+    }
+}
+
+static void paging_expect_order(ctest_t *test, uint8_t action, const uint32_t *nums, size_t count) {
+    const char *label = action == POSTING_TOOL_WAITING ? "\npost " : " post_id=";
+    const char *cursor;
+    paging_page(test, action, 0u);
+    cursor = paging_bench.rendered;
+    for (size_t index = 0; index < count; index++) {
+        cursor = strstr(cursor, label);
+        CHECK(test, cursor != NULL);
+        if (cursor == NULL) return;
+        cursor += strlen(label);
+        CHECK_EQ_U64(test, paging_number(cursor + 24), nums[index]);
+    }
+}
+
+static void t_upcoming_events_come_before_ended_ones(ctest_t *test) {
+    static const uint32_t FIRST[7] = {41u, 42u, 43u, 44u, 45u, 1u, 2u};
+    paging_seed_dated(test, 40u, 5u);
+    paging_expect_order(test, POSTING_TOOL_WAITING, FIRST, 7u);
+    paging_expect_order(test, POSTING_TOOL_ALERTS, FIRST, 7u);
+    paging_walk(test, POSTING_TOOL_WAITING, "\npost ", 45u);
+    paging_walk(test, POSTING_TOOL_ALERTS, " post_id=", 45u);
+}
+
+static void t_rows_without_a_date_stand_between(ctest_t *test) {
+    static const uint32_t ORDER[3] = {3u, 2u, 1u};
+    paging_seed_dated(test, 1u, 2u);
+    posting_view_bench_posts()->entries[1].event_start_utc = 0;
+    paging_expect_order(test, POSTING_TOOL_WAITING, ORDER, 3u);
+}
+
+static void t_an_event_that_has_not_ended_stays_in_front(ctest_t *test) {
+    static const uint32_t ORDER[2] = {1u, 2u};
+    posting_content_event *event;
+    paging_seed_dated(test, 1u, 1u);
+    event = &posting_view_bench_content()->events[0];
+    memcpy(event->event_id, posting_view_bench_posts()->entries[0].event_id, sizeof event->event_id);
+    event->used = 1u;
+    event->has_core = 1u;
+    event->start_utc = PAGING_NOW_UTC - 86400;
+    event->end_utc = PAGING_NOW_UTC + 60;
+    paging_expect_order(test, POSTING_TOOL_WAITING, ORDER, 2u);
+}
+
 static void t_an_offset_past_the_end_says_so(ctest_t *test) {
     paging_seed(test, 17u);
     paging_page(test, POSTING_TOOL_WAITING, 17u);
@@ -161,4 +216,7 @@ CTEST_SUITE("posting_view_paging",
             {"two_hundred_rows", t_two_hundred_rows},
             {"waiting_starts_with_the_earliest_event", t_waiting_starts_with_the_earliest_event},
             {"alerts_start_with_the_earliest_event", t_alerts_start_with_the_earliest_event},
+            {"upcoming_events_come_before_ended_ones", t_upcoming_events_come_before_ended_ones},
+            {"rows_without_a_date_stand_between", t_rows_without_a_date_stand_between},
+            {"an_event_that_has_not_ended_stays_in_front", t_an_event_that_has_not_ended_stays_in_front},
             {"an_offset_past_the_end_says_so", t_an_offset_past_the_end_says_so})

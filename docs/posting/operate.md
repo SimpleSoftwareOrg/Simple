@@ -169,7 +169,7 @@ Post text and event text are always treated as data and never parsed as commands
 
 | Action (tool) | Right | Arguments | What it does |
 |---|---|---|---|
-| `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Oldest-first drafts, stale, failed, unknown, waiting pubs |
+| `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Drafts, stale, failed, unknown, waiting pubs; upcoming events first (see "Long lists") |
 | `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
 | `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves exact v2 hash; checks cuts and rules |
@@ -178,7 +178,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
-| `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts newest first with kind, subject, reason, times, action |
+| `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
 | `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`; all required | Creates a draft from the given text, tied to no event |
@@ -208,8 +208,18 @@ scheduled post does not change.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
-Long answers from `waiting`, `where`, and `approve_period` (> 16 rows or > 4,096 B) return `list_blob: <sha256> bytes=<len>`.
-`alerts` pages the same way; `waiting_all` stays inline. An open desk stop keeps one alert per `(site, reason)`; `alerts`
+`waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
+
+### Long lists
+
+`waiting` and `alerts` answer with the rows from `offset` that fit (at most `limit`, 16 rows and 4,096 B). When rows are
+left, the answer ends with `more=<n> offset=<next>` and has a `list_blob: <sha256> bytes=<len>` line; ask again with that
+offset. Order: events that have not ended, nearest first; then rows without an event date; then ended events, latest
+first; within one date `waiting` is oldest first and `alerts` newest first.
+
+`where` and `approve_period` take no offset: above 16 rows or 4,096 B they answer with the `list_blob` line alone.
+
+`waiting_all` stays inline. An open desk stop keeps one alert per `(site, reason)`; `alerts`
 shows `site=`, `event=` and `action=clear site_id=... reason=...`, and `waiting_all` adds up to 16 `needs_person` lines
 with site, plain reason, `since_utc`, event id, the clear action and one plain sentence per reason.
 `waiting_all` shows a `messages` group only to an active owner (`CALL_CALLER_PERSON`, person `1..128`, active in

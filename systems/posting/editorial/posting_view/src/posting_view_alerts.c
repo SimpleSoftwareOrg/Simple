@@ -3,7 +3,7 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 typedef struct posting_view_alert_cursor {
-    int64_t event_utc;
+    int64_t rank;
     int64_t last_us;
     uint8_t kind;
     uint8_t subject[EDITORIAL_ID_BYTES];
@@ -18,20 +18,20 @@ static bool alert_post_present(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return false;
 }
 
-static void order_alerts(const posting_view_facts *facts) {
+static void order_alerts(const posting_view_facts *facts, int64_t now_utc) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = NULL;
         if (record->active != 0 && alert_post_present(record->post_id)) {
             entry = posts_find(facts->posts, record->post_id);
         }
-        facts->order->alert_utc[slot] = entry == NULL ? 0 : posting_names_start_utc(facts, entry);
+        facts->order->alert_rank[slot] = posting_names_rank(facts, entry, now_utc);
     }
 }
 
-static int compare_alert(int64_t event_utc, const posting_alert_record *record,
+static int compare_alert(int64_t rank, const posting_alert_record *record,
                          const posting_view_alert_cursor *other) {
-    if (event_utc != other->event_utc) return event_utc < other->event_utc ? -1 : 1;
+    if (rank != other->rank) return rank < other->rank ? -1 : 1;
     if (record->last_us != other->last_us) return record->last_us > other->last_us ? -1 : 1;
     if (record->kind != other->kind) return record->kind < other->kind ? -1 : 1;
     return memcmp(record->subject, other->subject, EDITORIAL_ID_BYTES);
@@ -44,12 +44,12 @@ static const posting_alert_record *next_alert(const posting_view_facts *facts,
     memset(next, 0, sizeof *next);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
-        int64_t event_utc = facts->order->alert_utc[slot];
+        int64_t rank = facts->order->alert_rank[slot];
         if (record->active == 0) continue;
-        if (cursor->active != 0 && compare_alert(event_utc, record, cursor) <= 0) continue;
-        if (best != NULL && compare_alert(event_utc, record, next) >= 0) continue;
+        if (cursor->active != 0 && compare_alert(rank, record, cursor) <= 0) continue;
+        if (best != NULL && compare_alert(rank, record, next) >= 0) continue;
         best = record;
-        *next = (posting_view_alert_cursor){.event_utc = event_utc, .last_us = record->last_us,
+        *next = (posting_view_alert_cursor){.rank = rank, .last_us = record->last_us,
                                             .kind = record->kind, .active = 1u};
         memcpy(next->subject, record->subject, EDITORIAL_ID_BYTES);
     }
@@ -224,7 +224,7 @@ void posting_view_render_alerts(const posting_view_ctx *ctx) {
     size_t shown;
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     if (limit == 0 || limit > POSTING_VIEW_INLINE_MAX) limit = POSTING_VIEW_INLINE_MAX;
-    order_alerts(&ctx->facts);
+    order_alerts(&ctx->facts, posting_view_utc(ctx->now_us));
     append_alerts_header(&reply, ctx, total);
     if (offset > 0 && offset >= total) posting_view_put_past_end(&reply, offset, total);
     shown = collect_alert_rows(ctx, offset, limit, &reply);

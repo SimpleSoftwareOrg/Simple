@@ -26,9 +26,9 @@ typedef struct posting_view_state {
 } posting_view_state;
 
 typedef struct posting_view_order {
-    int64_t post_utc[POSTS_CAP];
-    int64_t pub_utc[PUBLICATIONS_CAP];
-    int64_t alert_utc[POSTING_ALERTS_CAP];
+    int64_t post_rank[POSTS_CAP];
+    int64_t pub_rank[PUBLICATIONS_CAP];
+    int64_t alert_rank[POSTING_ALERTS_CAP];
 } posting_view_order;
 
 typedef struct posting_view_scratch {

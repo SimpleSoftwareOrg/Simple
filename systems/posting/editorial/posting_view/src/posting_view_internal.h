@@ -25,6 +25,9 @@
 
 enum { POSTING_VIEW_MORE_ROOM = 64 };
 
+static const int64_t POSTING_VIEW_RANK_UNDATED = 1LL << 41;
+static const int64_t POSTING_VIEW_RANK_ENDED = 1LL << 42;
+
 typedef struct posting_view_facts {
     const posts_state *posts;
     const publications_book *pubs;
@@ -56,7 +59,7 @@ typedef struct posting_view_wait_key {
     uint8_t active;
     uint8_t reserved[2];
     uint8_t item_id[EDITORIAL_ID_BYTES];
-    int64_t event_utc;
+    int64_t rank;
 } posting_view_wait_key;
 
 typedef struct posting_view_where_key {
@@ -97,7 +100,7 @@ void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offse
 
 
 int64_t posting_view_utc(int64_t time_us);
-int64_t posting_names_start_utc(const posting_view_facts *facts, const posts_entry *entry);
+int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc);
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                const char *channel_label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
