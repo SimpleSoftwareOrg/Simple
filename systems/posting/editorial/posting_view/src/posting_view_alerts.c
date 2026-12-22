@@ -11,18 +11,11 @@ typedef struct posting_view_alert_cursor {
     uint8_t reserved[5];
 } posting_view_alert_cursor;
 
-static bool alert_post_present(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
-        if (post_id[index] != 0) return true;
-    }
-    return false;
-}
-
 static void order_alerts(const posting_view_facts *facts, int64_t now_utc) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = NULL;
-        if (record->active != 0 && alert_post_present(record->post_id)) {
+        if (record->active != 0 && posting_alerts_has_post(record)) {
             entry = posts_find(facts->posts, record->post_id);
         }
         facts->order->alert_rank[slot] = posting_names_rank(facts, entry, now_utc);
@@ -89,44 +82,6 @@ static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx 
     posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
 }
 
-static void format_alert_times(posting_view_buf *buf, const posting_alert_record *record) {
-    posting_view_buf_cstr(buf, " first_utc=");
-    posting_view_buf_i64(buf, posting_view_utc(record->first_us));
-    posting_view_buf_cstr(buf, " last_utc=");
-    posting_view_buf_i64(buf, posting_view_utc(record->last_us));
-    posting_view_buf_cstr(buf, " count=");
-    posting_view_buf_u64(buf, record->count);
-}
-
-static void format_alert_action_arg(posting_view_buf *buf, const posting_alert_record *record, uint8_t arg) {
-    if (arg == POSTING_ALERT_ARG_POST) {
-        posting_view_buf_id(buf, " post_id=", record->post_id);
-    } else if (arg == POSTING_ALERT_ARG_PUB) {
-        posting_view_buf_id(buf, " pub_id=", record->subject);
-    } else if (arg == POSTING_ALERT_ARG_CHANNEL) {
-        posting_view_buf_cstr(buf, " channel=");
-        posting_view_buf_u64(buf, record->channel);
-    } else if (arg == POSTING_ALERT_ARG_JOB) {
-        posting_view_buf_id(buf, " job_id=", record->subject);
-    } else if (arg == POSTING_ALERT_ARG_SITE) {
-        posting_view_buf_cstr(buf, " site_id=");
-        posting_view_buf_u64(buf, record->site_id);
-        posting_view_buf_cstr(buf, " reason=");
-        posting_view_buf_u64(buf, record->reason);
-    }
-}
-
-static void format_alert_action(posting_view_buf *buf, const posting_alert_record *record) {
-    posting_alert_action action = posting_alerts_action(record->kind, record->reason,
-                                                         alert_post_present(record->post_id));
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, action.name);
-    format_alert_action_arg(buf, record, action.arg);
-    if (posting_alerts_advice(record->kind, record->reason) == NULL) return;
-    posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_cstr(buf, posting_alerts_advice(record->kind, record->reason));
-}
-
 static void format_alert_week(posting_view_buf *buf, const posting_alert_record *record) {
     int32_t year = 0;
     uint8_t month = 0;
@@ -147,9 +102,9 @@ static void format_alert_week(posting_view_buf *buf, const posting_alert_record 
 static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ctx,
                                const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
-                                                         alert_post_present(record->post_id));
+                                                         posting_alerts_has_post(record));
     bool numbered = record->kind == POSTING_ALERT_PUB_ATTENTION || action.arg == POSTING_ALERT_ARG_CHANNEL;
-    if (!alert_post_present(record->post_id)) return;
+    if (!posting_alerts_has_post(record)) return;
     posting_names_append_tail(buf, &ctx->facts, posts_find(ctx->facts.posts, record->post_id),
                                   numbered ? " channel_name=" : " channel=");
 }
@@ -158,8 +113,8 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                              const posting_alert_record *record) {
     format_alert_identity(buf, ctx, record);
     format_alert_week(buf, record);
-    format_alert_times(buf, record);
-    format_alert_action(buf, record);
+    posting_alerts_put_times(buf, record);
+    posting_alerts_put_action(buf, record);
     format_alert_names(buf, ctx, record);
     posting_view_buf_raw(buf, "\n", 1u);
 }

@@ -97,6 +97,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_glue.c` | selector and fold table, slot list |
 | `src/posting_alerts_core.c` | raise, close, link, drop policy, counts |
 | `src/posting_alerts_text.c` | kind names, plain reason words, resolving actions |
+| `src/posting_alerts_lines.c` | the times and the action of one alert as text, into a `posting_lines` buffer |
+| `src/posting_alerts_needs.c` | the desk stops that wait for a person, oldest first |
 | `src/posting_alerts_on.c` | event dispatch and public fold |
 | `src/posting_alerts_fold_editorial.c` | editorial event folds |
 | `src/posting_alerts_fold_channels.c` | channel event folds |

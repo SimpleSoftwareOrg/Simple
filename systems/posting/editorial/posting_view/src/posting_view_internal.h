@@ -97,13 +97,6 @@ unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 
-bool posting_view_narrow_u32(size_t value, uint32_t *out);
-bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
-
-void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
-void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
-
-int64_t posting_view_utc(int64_t time_us);
 int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc);
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                const char *channel_label);

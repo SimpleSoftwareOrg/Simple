@@ -9,6 +9,7 @@
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 enum {
     POSTING_ALERTS_CAP = 512,
@@ -87,6 +88,13 @@ typedef struct posting_alert_action {
     uint8_t reserved[7];
 } posting_alert_action;
 
+typedef struct posting_alerts_need_cursor {
+    int64_t first_us;
+    uint16_t site_id;
+    uint8_t reason;
+    uint8_t active;
+} posting_alerts_need_cursor;
+
 typedef struct posting_alerts_state {
     posting_alert_record records[POSTING_ALERTS_CAP];
     posting_alert_link links[POSTING_ALERTS_LINKS];
@@ -127,5 +135,12 @@ const char *posting_alerts_advice(uint8_t kind, uint8_t reason);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
+size_t posting_alerts_needs(const posting_alerts_state *state);
+const posting_alert_record *posting_alerts_next_need(const posting_alerts_state *state,
+                                                     const posting_alerts_need_cursor *cursor,
+                                                     posting_alerts_need_cursor *next);
+bool posting_alerts_has_post(const posting_alert_record *record);
+void posting_alerts_put_times(posting_view_buf *buf, const posting_alert_record *record);
+void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record);
 
 #endif
