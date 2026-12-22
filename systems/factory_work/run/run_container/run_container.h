@@ -1,0 +1,15 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_CONTAINER_RUN_CONTAINER_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_CONTAINER_RUN_CONTAINER_H
+
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    RUN_CONTAINER_GRACE_MS = 5000,
+    RUN_CONTAINER_KILL_WALL_MS = 30000,
+    RUN_CONTAINER_STREAMS = 3,
+    RUN_CONTAINER_TAIL_MAX = 128
+};
+
+extern const ev_module run_container_module;
+
+#endif

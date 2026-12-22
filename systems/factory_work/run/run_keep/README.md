@@ -72,8 +72,15 @@ its deadline ends it.
 
 | Constant | Value | Past it |
 |---|---|---|
-| `RUN_KEEP_ACTIVE_MAX` | 4 live runs (the driver's default `run_limit`) | `run.refused {at_capacity}` |
+| `RUN_KEEP_ACTIVE_MAX` | 4 live ordinary runs | `run.refused {at_capacity}` |
+| `RUN_KEEP_HELPERS_MAX` | 4 live stop helpers, on top of the ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_SLOTS` | 32 runs kept, live and ended | the oldest ended run gives up its slot |
+
+**Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
+run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
+(the id without bit 63) is live and being killed and fewer than 4 helpers are live, whatever the number of ordinary
+runs, so a stop always has room. An ordinary want is refused once 4 ordinary runs are live. At most 8 runs are live
+at once, so an app that starts helpers sets the process driver's `run_limit` to 8.
 
 ## Selectors
 
@@ -85,7 +92,9 @@ its deadline ends it.
 | `run_keep_of_task(table, task_id, ids, capacity)` | how many runs the task has, writing at most `capacity` ids in slot order |
 | `run_keep_last_output(slot, stream, &index)` | true and the last `proc.output_stored` index of stream 1 or 2, false when none was stored |
 | `run_keep_count(table, state)` | runs in that state; 0 for free and past 7 |
-| `run_keep_active(table)` | live runs |
+| `run_keep_active(table)` | live runs, helpers included |
+| `run_keep_helpers(table)` | live stop helpers |
+| `run_keep_helper_id(run_id)`, `run_keep_target_of(id)`, `run_keep_is_helper(id)` | the helper id of a run (bit 63 set), the run a helper id stops, whether an id is a helper id |
 | `run_keep_need(table)` | the wake need |
 
 ## Values from stored records (ruling T1)

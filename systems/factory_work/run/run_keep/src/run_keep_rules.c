@@ -65,6 +65,30 @@ uint32_t run_keep_active(const run_table *table) {
     return run_keep_count(table, RUN_STATE_REQUESTED) + run_keep_count(table, RUN_STATE_STARTED);
 }
 
+static const uint64_t run_keep_helper_bit = ~(UINT64_MAX >> 1);
+
+uint64_t run_keep_helper_id(uint64_t run_id) {
+    return run_id | run_keep_helper_bit;
+}
+
+uint64_t run_keep_target_of(uint64_t run_id) {
+    return run_id & ~run_keep_helper_bit;
+}
+
+bool run_keep_is_helper(uint64_t run_id) {
+    return (run_id & run_keep_helper_bit) != 0u;
+}
+
+uint32_t run_keep_helpers(const run_table *table) {
+    uint32_t found = 0;
+    if (table == NULL) return 0;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &table->slots[index];
+        if (run_keep_live(slot->state) && run_keep_is_helper(slot->run_id)) found++;
+    }
+    return found;
+}
+
 static uint32_t slot_need(const run_slot *slot) {
     if (!run_keep_live(slot->state)) return 0;
     return slot->left_s > 0u ? slot->left_s : 1u;
