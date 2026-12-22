@@ -136,6 +136,25 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_library(
+    name = "evict_kit",
+    srcs = ["tests/drafting_evict_kit.c"],
+    headers = ["tests/drafting_evict_kit.h"],
+    exported_deps = [":drafting", "//systems/posting/foreign:foreign"],
+)
+
+c_test(
+    name = "drafting_evict_test",
+    srcs = ["tests/drafting_evict_test.c"],
+    deps = [":evict_kit"],
+)
+
+c_test(
+    name = "drafting_evict_history_test",
+    srcs = ["tests/drafting_evict_history_test.c"],
+    deps = [":bench", ":evict_kit"],
+)
+
 c_fuzz(
     name = "drafting_fuzz",
     srcs = ["tests/drafting_fuzz.c", "tests/drafting_audit_fuzz_cases.c",
