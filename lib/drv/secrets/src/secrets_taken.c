@@ -42,7 +42,7 @@ static bool printable(core_str_t text) {
     return true;
 }
 
-static bool outside(const secrets *store, core_str_t view) {
+bool secrets_outside(const secrets *store, core_str_t view) {
     uintptr_t start = (uintptr_t)view.ptr;
     uintptr_t first = (uintptr_t)store;
     return start + view.len <= first || start >= first + sizeof *store;
@@ -55,7 +55,7 @@ static secrets_rc check_views(const secrets *store, core_str_t name, core_str_t 
     if (name.len == 0 || host.len == 0 || value.len == 0) {
         return SECRETS_E_ARG;
     }
-    if (!outside(store, name) || !outside(store, host) || !outside(store, value)) {
+    if (!secrets_outside(store, name) || !secrets_outside(store, host) || !secrets_outside(store, value)) {
         return SECRETS_E_ARG;
     }
     return SECRETS_OK;
@@ -138,4 +138,14 @@ core_str_t secrets_taken_at(const secrets *store, core_str_t host, uint32_t posi
         left--;
     }
     return secrets_none();
+}
+
+void secrets_drop_taken(secrets *store, const keybook_rule *rule) {
+    for (size_t position = 0; position < SECRETS_TAKEN; position++) {
+        secrets_slot *slot = &store->slots[position];
+        core_str_t from = {slot->host, slot->host_len};
+        if (slot_sound(slot) && secrets_rule_sends(rule, from)) {
+            secrets_wipe(slot, sizeof *slot);
+        }
+    }
 }
