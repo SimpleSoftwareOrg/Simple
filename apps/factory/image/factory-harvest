@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+brief=/work/brief/brief.md
+repo=/work/repo
+report="$repo/.git/factory/result.json"
+patch_max=262144
+report_max=16384
+fail() {
+  echo "factory-harvest: $2" >&2
+  exit "$1"
+}
+[ -r "$brief" ] || fail 66 "no brief at $brief"
+base="$(sed -n '3p' "$brief" | grep -o -m 1 -E '\b[0-9a-f]{40}\b' | head -n 1)" || fail 65 "no base commit on line 3 of the brief"
+mkdir -p "$HOME"
+cd "$repo"
+cp .git/index /tmp/index
+export GIT_INDEX_FILE=/tmp/index
+safe_git() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.allow=never "$@" 2>> /tmp/git.err; }
+collect() {
+  safe_git add -A --sparse \
+    && safe_git diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index "$base" \
+    | { head -c "$((patch_max + 1))"; cat > /dev/null; } > /tmp/patch
+}
+if ! collect; then
+  tail -n 5 /tmp/git.err >&2
+  fail 70 "git failed"
+fi
+dd if=/tmp/patch bs="$((patch_max + 1))" iflag=fullblock status=none
+if [ -f "$report" ] && [ ! -L "$report" ] && [ ! -L "${report%/*}" ] && [ "$(stat -c %s "$report")" -le "$report_max" ]; then
+  cat "$report" >&2
+fi

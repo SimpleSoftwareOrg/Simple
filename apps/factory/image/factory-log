@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+exec jq -Rr --unbuffered '
+def secret: env.OPENCODE_API_KEY // "";
+def hidden: if secret == "" then . else split(secret) | join("[key]") end;
+def short: tostring | gsub("[\u0000-\u001f\u007f]+"; " ") | hidden | .[0:200];
+def subject: .part.state.input
+  | if type == "object" then (.command // .path // .filePath // .pattern // .description // tojson) else . // "" end;
+def failure: if .part.state.status == "error" then " -> " + (.part.state.error | .message? // . // "" | tostring) else "" end;
+def line:
+  if .type == "tool_use" then "\(.part.tool // "tool") \(.part.state.status // "?"): \(subject)\(failure)"
+  elif .type == "text" then "agent: \(.part.text // "")"
+  elif .type == "step_finish" then
+    "step done (\(.part.reason // "?")): \(.part.tokens.input // 0) tokens in, \(.part.tokens.output // 0) out"
+  elif .type == "error" then "error: \(.error.data.message? // .error.message? // .error // "unknown")"
+  elif .type == "step_start" then empty
+  else "event: \(.type // "?")" end;
+. as $raw
+| (fromjson? | objects | line | short + "\n" | stderr | empty), $raw
+'

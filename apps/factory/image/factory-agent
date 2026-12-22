@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+model="${1:-opencode-go/deepseek-v4.1-flash}"
+brief=/work/brief/brief.md
+keyfile=/run/factory/model.key
+fail() {
+  echo "factory-agent: $2" >&2
+  exit "$1"
+}
+[ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
+[ -r "$brief" ] || fail 66 "no brief at $brief"
+[ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
+secret=""
+IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
+secret="${secret#OPENCODE_API_KEY=}"
+[ -n "$secret" ] || fail 66 "the model key file is empty"
+mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
+chmod 700 /cache/buck2-client
+export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
+export OPENCODE_CONFIG=/etc/factory/opencode.json
+cd /work/repo
+set +e
+OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" \
+  "Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says." < /dev/null \
+  | OPENCODE_API_KEY="$secret" factory-log
+exit "${PIPESTATUS[0]}"

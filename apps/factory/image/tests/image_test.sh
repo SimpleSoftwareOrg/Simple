@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tag="${1:?usage: image_test.sh TAG}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/repo" "$work/cache" "$work/brief" "$work/empty"
+printf '%s\n' 'OPENCODE_API_KEY=fake-key-for-tests' > "$work/key"
+printf '%s\n' 'fake-key-for-tests' > "$work/raw-key"
+cp "$here/stub_opencode.sh" "$work/opencode"
+chmod 755 "$work/opencode"
+chmod 644 "$work/key" "$work/raw-key"
+inside() {
+  docker run --rm --init --name "factory-image-test-$$" --user=1000:1000 --cap-drop=ALL --security-opt=no-new-privileges \
+    --read-only --tmpfs=/tmp:rw,nosuid,nodev,size=1073741824 --network=none --env=HOME=/tmp/home \
+    --memory=2147483648 --cpus=2.000 --pids-limit=512 \
+    --volume="$work/repo:/work/repo" --volume="$work/cache:/cache" --volume="$work/brief:/work/brief:ro" "$@"
+}
+check() {
+  local name="$1" want="$2" have="$3"
+  [ "$have" = "$want" ] || { echo "image_test: $name is \"$have\", not \"$want\"" >&2; exit 1; }
+  echo "image_test: $name ok"
+}
+status() {
+  local code=0
+  "$@" > "$work/out" 2> "$work/err" || code=$?
+  echo "$code"
+}
+
+inside "$tag" bash -euc '
+  cd /work/repo
+  git init --quiet .
+  git config user.name test
+  git config user.email test@factory.invalid
+  printf "%s\n" one > kept.txt
+  printf "%s\n" gone > gone.txt
+  printf "%s\n" rules > AGENTS.md
+  git add -A
+  git commit --quiet -m base
+  git sparse-checkout set --no-cone "*" "!AGENTS.md"
+  git rev-parse HEAD' > "$work/base"
+base="$(cat "$work/base")"
+
+check "a second argument is refused" 64 "$(status inside "$tag" factory-agent opencode-go/a b)"
+check "another provider is refused" 64 "$(status inside "$tag" factory-agent other/model)"
+check "no brief is refused" 66 "$(status inside "$tag" factory-agent)"
+printf '# task\n\nBase: %s\n' "$base" > "$work/brief/brief.md"
+check "no key is refused" 66 "$(status inside "$tag" factory-agent)"
+: > "$work/empty/key"
+check "an empty key is refused" 66 "$(status inside --volume="$work/empty/key:/run/factory/model.key:ro" "$tag" factory-agent)"
+
+for keyfile in key raw-key; do
+  code="$(status inside --volume="$work/$keyfile:/run/factory/model.key:ro" \
+    --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+  check "the exit code is OpenCode's ($keyfile)" 7 "$code"
+  check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
+  check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
+done
+
+inside "$tag" bash -euc '
+  cd /work/repo
+  printf "%s\n" two >> kept.txt
+  rm gone.txt
+  printf "%s\n" new > new.txt
+  printf "%s\n" planted > AGENTS.md
+  mkdir -p .git/factory
+  printf "%s\n" "{\"checks\":[]}" > .git/factory/result.json'
+check "harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"
+check "harvest names the files" "AGENTS.md gone.txt kept.txt new.txt " \
+  "$(sed -n 's/^diff --git a\/\([^ ]*\) .*/\1/p' "$work/out" | tr '\n' ' ')"
+check "a rewritten hidden file is in the patch, not dropped" 1 "$(grep -c '^+planted$' "$work/out")"
+check "stderr is the report" '{"checks":[]}' "$(cat "$work/err")"
+cp "$work/out" "$work/patch"
+check "the clone's own index is untouched" "" "$(inside "$tag" git -C /work/repo diff --cached --name-only)"
+
+inside "$tag" bash -euc 'cd /work/repo; ln -sf /etc/hostname .git/factory/result.json; head -c 600000 /dev/zero | tr "\0" a > big.txt'
+check "a large harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"
+check "a large patch is cut one byte over the limit" 262145 "$(stat -c %s "$work/out")"
+check "a linked report is not read" "" "$(cat "$work/err")"
+
+: > "$work/brief/brief.md"
+check "a brief without a base is refused" 65 "$(status inside "$tag" factory-harvest)"
+echo "image_test: ok"
