@@ -34,6 +34,9 @@ Done-when item: `met`, `not met` or `not checked`. `../report` counts the answer
 for every test that covers the change by name, because a run once ran its test and proved the fault, but its report named only the
 two fixed checks.
 
+Two of its rules answer to faults seen in real runs. An added test must have been red once on a broken line, because a test once
+passed for the wrong reason. Code changes only for a cause that was seen, because a run once changed code for a guessed one.
+
 - A quote line is `> ` and the line without its trailing blanks; an empty line is `>`. Control bytes but tab become
   spaces. In the title, the labels and every quoted line the characters that show as nothing or turn the reading
   direction are left out (`json_utf8_hidden`).
