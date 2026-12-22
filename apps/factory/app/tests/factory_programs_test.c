@@ -168,6 +168,8 @@ static void t_no_container_row_holds_the_gh_settings(ctest_t *test) {
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "settings"));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_KILL], "settings"));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_HARVEST], "settings"));
+    for (uint32_t index = 0; index < FACTORY_CONTAINER_PROGRAMS; index++) CHECK(test, !row_holds(&programs.rows[index], "/work/gh"));
+    CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_HARVEST], "/work/gh"));
     CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_PUBLISH + PUBLISH_ROWS_PUSH], "/srv/settings/gh"));
 }
 
