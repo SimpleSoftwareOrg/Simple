@@ -9,7 +9,7 @@
 #include "apps/factory/root/factory_login.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
-enum { FACTORY_KEY_ALPHABET = 62 };
+enum { FACTORY_KEY_ALPHABET = 62, FACTORY_LOGIN_WORDS = 128 };
 
 typedef enum {
     FACTORY_PLACE_RUNS = 0,
@@ -34,6 +34,7 @@ typedef struct factory_procs_room {
     char gh_setting[CLONE_ROWS_PATH_MAX + 1];
     char work_root[ROOT_PATH_BYTES];
     char login[ROOT_PATH_BYTES];
+    char login_said[ROOT_PATH_BYTES + FACTORY_LOGIN_WORDS];
     char places[FACTORY_PLACES][ROOT_PATH_BYTES];
 } factory_procs_room;
 
@@ -167,10 +168,11 @@ static const char *factory_procs_hub_config(void) {
 }
 
 static bool factory_procs_login(const root_crew *crew) {
-    const char *refusal;
+    core_buf_t said;
     if (!root_path_with(factory_procs.login, factory_procs_hub_config(), FACTORY_GH_LOGIN)) return false;
-    refusal = factory_login_refusal(&factory_procs.dirs.model, factory_procs.login);
-    return refusal == NULL || factory_procs_refuse(crew, refusal);
+    (void)core_buf_init(&said, factory_procs.login_said, sizeof factory_procs.login_said);
+    if (!factory_login_refused(&factory_procs.dirs.model, factory_procs.login, &said)) return true;
+    return factory_procs_refuse(crew, core_buf_cstr(&said));
 }
 
 static void factory_procs_code_rows(factory_programs_spec *spec) {

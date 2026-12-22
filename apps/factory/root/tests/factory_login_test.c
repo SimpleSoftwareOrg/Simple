@@ -10,10 +10,13 @@
 #include "apps/factory/root/factory_login.h"
 #include "ctest/ctest.h"
 
-enum { NAME_ROOM = 64, OPEN_DIR = 0775 };
+enum { NAME_ROOM = 64, SAID_ROOM = 256, OPEN_DIR = 0775 };
 
 static char room[NAME_ROOM];
 static char file[NAME_ROOM];
+static char want[SAID_ROOM];
+static char words[SAID_ROOM];
+static core_buf_t said;
 static const factory_model_port port = {.sys = &factory_model_sys_libc};
 
 static bool made(void) {
@@ -26,14 +29,15 @@ static bool made(void) {
 }
 
 static bool refused(mode_t mode) {
-    const char *said;
-    if (chmod(file, mode) != 0) return false;
-    said = factory_login_refusal(&port, file);
-    return said != NULL && strstr(said, "hosts.yml") != NULL && strstr(said, "0600") != NULL;
+    (void)core_buf_init(&said, words, sizeof words);
+    (void)snprintf(want, sizeof want, "; close it with: chmod 600 '%s'\n", file);
+    if (chmod(file, mode) != 0 || !factory_login_refused(&port, file, &said)) return false;
+    return strstr(core_buf_cstr(&said), want) != NULL;
 }
 
 static bool taken(mode_t mode) {
-    return chmod(file, mode) == 0 && factory_login_refusal(&port, file) == NULL;
+    (void)core_buf_init(&said, words, sizeof words);
+    return chmod(file, mode) == 0 && !factory_login_refused(&port, file, &said) && core_buf_cstr(&said)[0] == 0;
 }
 
 static void gone(void) {
@@ -50,8 +54,9 @@ static void t_only_the_mode_of_the_login_file_counts(ctest_t *test) {
 }
 
 static void t_no_login_file_is_no_refusal(ctest_t *test) {
-    CHECK(test, factory_login_refusal(&port, "no-such-directory/hosts.yml") == NULL);
-    CHECK(test, factory_login_refusal(NULL, "hosts.yml") != NULL);
+    (void)core_buf_init(&said, words, sizeof words);
+    CHECK(test, !factory_login_refused(&port, "no-such-directory/hosts.yml", &said));
+    CHECK_EQ_STR(test, core_buf_cstr(&said), "");
 }
 
 CTEST_SUITE("factory_login",

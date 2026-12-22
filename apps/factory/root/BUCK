@@ -88,7 +88,10 @@ c_test(
 c_test(
     name = "factory_login_test",
     srcs = ["tests/factory_login_test.c"],
-    deps = [":root"],
+    deps = [
+        ":root",
+        "//lib/base/core:core",
+    ],
 )
 
 c_test(
