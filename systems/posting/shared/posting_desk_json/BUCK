@@ -17,6 +17,48 @@ c_test(
     deps = [":posting_desk_json"],
 )
 
+c_test(
+    name = "posting_desk_json_audit_bound_test",
+    srcs = ["tests/posting_desk_json_audit_bound_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_utf8_test",
+    srcs = ["tests/posting_desk_json_audit_utf8_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_escape_test",
+    srcs = ["tests/posting_desk_json_audit_escape_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_tickets_test",
+    srcs = ["tests/posting_desk_json_audit_tickets_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_dates_test",
+    srcs = ["tests/posting_desk_json_audit_dates_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_format_test",
+    srcs = ["tests/posting_desk_json_audit_format_test.c"],
+    deps = [":posting_desk_json"],
+)
+
+c_test(
+    name = "posting_desk_json_audit_api_test",
+    srcs = ["tests/posting_desk_json_audit_api_test.c"],
+    deps = [":posting_desk_json"],
+)
+
 c_fuzz(
     name = "posting_desk_json_fuzz",
     srcs = ["tests/posting_desk_json_fuzz.c"],
