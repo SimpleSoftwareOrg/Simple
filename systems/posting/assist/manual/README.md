@@ -83,3 +83,14 @@ No credential, token, secret, or network fetch exists in this module.
 - State size: `manual_state` is `2,270,568` bytes (`<= EV_MAX_STATE_BYTES`).
 - `manual_fold` checks every stored field, reserved byte, tail length sum, URL shape, and state transition; invalid
   records are ignored and increment `unapplied` (saturating at `UINT32_MAX`).
+
+## Tests
+
+- `manual_open_test`, `manual_pack_test`, `manual_link_test`, `manual_select_test`: public requests, pack formatting,
+  and selector behaviour.
+- `manual_refusal_key`, `manual_refusal_open`, `manual_refusal_link_close`, `manual_refusal_pack_input`,
+  `manual_refusal_pack_images`, `manual_refusal_pack_text`, `manual_refusal_fold_shape`,
+  `manual_refusal_fold_opened`, `manual_refusal_fold_alerted`, `manual_refusal_fold_link`,
+  `manual_refusal_fold_closed`, `manual_refusal_on`, `manual_refusal_select`: one case for each refusal, with guards
+  that show nothing is written past the refusal or past the caller's buffer.
+- `manual_fuzz`: stored-event and request fuzzer.

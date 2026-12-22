@@ -149,6 +149,7 @@ bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
 void desk_ctl_settings_record_error(desk_ctl_state *ctl, const desk_ctl_parse_err *err);
 bool desk_ctl_playbook_crops_ok(desk_app *app, desk_ctl_state *ctl, desk_ctl_parse_err *err);
 bool desk_ctl_playbook_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
+bool desk_ctl_control_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 
 bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);

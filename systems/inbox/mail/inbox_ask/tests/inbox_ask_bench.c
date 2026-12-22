@@ -16,9 +16,35 @@ static call_reply inbox_ask_bench_reply_fixed;
 static char inbox_ask_bench_reply_text[65536];
 static bool inbox_ask_bench_has_viewed;
 static mail_inbox_viewed inbox_ask_bench_viewed_rec;
-static uint32_t inbox_ask_bench_viewed_seen;
-static uint32_t inbox_ask_bench_replies_seen;
-static uint32_t inbox_ask_bench_ready_seen;
+static bool inbox_ask_bench_has_answered;
+static mail_inbox_answered inbox_ask_bench_answered_rec;
+
+typedef struct inbox_ask_bench_tally {
+    uint16_t kind;
+    uint32_t count;
+} inbox_ask_bench_tally;
+
+static inbox_ask_bench_tally inbox_ask_bench_tallies[] = {
+    {.kind = MAIL_INBOX_VIEWED},
+    {.kind = MAIL_CALL_REPLY},
+    {.kind = MAIL_INBOX_ANSWERED},
+    {.kind = MAIL_MARK_SEEN},
+    {.kind = MAIL_MARK_DROPPED},
+    {.kind = MAIL_MESSAGE_SEEN},
+    {.kind = MAIL_MESSAGE_DROPPED},
+    {.kind = MAIL_REPLY_DRAFT},
+    {.kind = MAIL_REPLY_DRAFTED},
+    {.kind = MAIL_REPLY_REWRITE},
+    {.kind = MAIL_REPLY_REWRITTEN},
+    {.kind = MAIL_REPLY_APPROVE},
+    {.kind = MAIL_REPLY_APPROVED},
+    {.kind = MAIL_REPLY_READY},
+    {.kind = MAIL_REPLY_WITHDRAW},
+    {.kind = MAIL_REPLY_WITHDRAWN},
+    {.kind = MAIL_REPLY_RESOLVE_UNKNOWN},
+    {.kind = MAIL_REPLY_RESOLVED},
+    {.kind = MAIL_REPLY_REJECTED},
+};
 
 static const ev_instance inbox_ask_bench_insts[] = {
     {.module = &messages_module, .state = &inbox_ask_bench_msg_state,
@@ -58,11 +84,19 @@ static bool inbox_ask_bench_u32_of(size_t value, uint32_t *result) {
 static void inbox_ask_bench_clear_obs(void) {
     inbox_ask_bench_has_reply = false;
     inbox_ask_bench_has_viewed = false;
+    inbox_ask_bench_has_answered = false;
     memset(&inbox_ask_bench_reply_fixed, 0, sizeof inbox_ask_bench_reply_fixed);
     memset(&inbox_ask_bench_viewed_rec, 0, sizeof inbox_ask_bench_viewed_rec);
-    inbox_ask_bench_viewed_seen = 0U;
-    inbox_ask_bench_replies_seen = 0U;
-    inbox_ask_bench_ready_seen = 0U;
+    memset(&inbox_ask_bench_answered_rec, 0, sizeof inbox_ask_bench_answered_rec);
+    for (size_t index = 0; index < sizeof inbox_ask_bench_tallies / sizeof inbox_ask_bench_tallies[0]; index++) {
+        inbox_ask_bench_tallies[index].count = 0U;
+    }
+}
+
+static void inbox_ask_bench_tally_kind(uint16_t kind) {
+    for (size_t index = 0; index < sizeof inbox_ask_bench_tallies / sizeof inbox_ask_bench_tallies[0]; index++) {
+        if (inbox_ask_bench_tallies[index].kind == kind) inbox_ask_bench_tallies[index].count += 1U;
+    }
 }
 
 static void inbox_ask_bench_zero_states(inbox_ask_bench *bench) {
@@ -116,7 +150,6 @@ static void inbox_ask_bench_record_reply(const ev_head *head, const unsigned cha
     if (!inbox_ask_bench_reply_bytes(&render, &bytes32)) return;
     fixed.bytes = bytes32;
     inbox_ask_bench_reply_fixed = fixed;
-    inbox_ask_bench_replies_seen += 1U;
     inbox_ask_bench_has_reply = true;
 }
 
@@ -126,13 +159,14 @@ static void inbox_ask_bench_collect(const inbox_ask_bench *bench) {
         ev_head head;
         const unsigned char *payload = NULL;
         if (!evtest_output(&bench->kit.bench, index, &head, &payload)) continue;
+        inbox_ask_bench_tally_kind(head.kind);
         if (head.kind == MAIL_CALL_REPLY) inbox_ask_bench_record_reply(&head, payload);
         else if (head.kind == MAIL_INBOX_VIEWED && head.len == sizeof inbox_ask_bench_viewed_rec) {
             memcpy(&inbox_ask_bench_viewed_rec, payload, sizeof inbox_ask_bench_viewed_rec);
             inbox_ask_bench_has_viewed = true;
-            inbox_ask_bench_viewed_seen += 1U;
-        } else if (head.kind == MAIL_REPLY_READY) {
-            inbox_ask_bench_ready_seen += 1U;
+        } else if (head.kind == MAIL_INBOX_ANSWERED && head.len == sizeof inbox_ask_bench_answered_rec) {
+            memcpy(&inbox_ask_bench_answered_rec, payload, sizeof inbox_ask_bench_answered_rec);
+            inbox_ask_bench_has_answered = true;
         }
     }
 }
@@ -149,6 +183,10 @@ static bool inbox_ask_bench_fold(inbox_ask_bench *bench, uint16_t kind, const vo
     evtest_event event = {.kind = kind, .len = len, .payload = payload,
                           .time_us = bench->time_us, .stored = true};
     return evtest_kit_fold(&bench->kit, &event) == EVTEST_OK;
+}
+
+bool inbox_ask_bench_fold_stored(inbox_ask_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    return inbox_ask_bench_fold(bench, kind, payload, len);
 }
 
 bool inbox_ask_bench_add_person(inbox_ask_bench *bench, uint32_t person, const char *name, const char *email) {
@@ -212,19 +250,25 @@ bool inbox_ask_bench_receive(inbox_ask_bench *bench, uint8_t channel, uint8_t ta
     return inbox_ask_bench_step(bench, MAIL_RECEIVE_MESSAGE, &req, sizeof req);
 }
 
-bool inbox_ask_bench_call(uint8_t caller, uint32_t person, uint16_t tool, const char *args_json) {
-    inbox_ask_bench *bench = inbox_ask_bench_active;
+bool inbox_ask_bench_call_with(inbox_ask_bench *bench, const inbox_ask_bench_call_spec *spec) {
     uint32_t len_u32 = 0;
     uint32_t req_u32 = 0;
     call_request req;
-    if (bench == NULL || !inbox_ask_bench_u32_of(strlen(args_json), &len_u32)) return false;
+    if (bench == NULL || spec == NULL || !inbox_ask_bench_u32_of(strlen(spec->args_json), &len_u32)) return false;
     if (!inbox_ask_bench_u32_of(sizeof req, &req_u32) || req_u32 + len_u32 > sizeof inbox_ask_bench_buf) return false;
-    req = (call_request){.ticket = {.conn = bench->next_conn, .person = person, .tool = tool, .caller = caller},
-                         .starts = 1, .address = {.system = 8, .slot = MAIL_SCOPE}, .args_bytes = len_u32};
+    req = (call_request){.ticket = {.conn = bench->next_conn, .person = spec->person, .tool = spec->tool,
+                                    .caller = spec->caller},
+                         .starts = 1, .address = {.system = spec->system, .slot = spec->slot}, .args_bytes = len_u32};
     bench->next_conn += 1U;
     memcpy(inbox_ask_bench_buf, &req, sizeof req);
-    if (len_u32 > 0U) memcpy(inbox_ask_bench_buf + sizeof req, args_json, len_u32);
+    if (len_u32 > 0U) memcpy(inbox_ask_bench_buf + sizeof req, spec->args_json, len_u32);
     return inbox_ask_bench_step(bench, MAIL_CALL_ASKED, inbox_ask_bench_buf, req_u32 + len_u32);
+}
+
+bool inbox_ask_bench_call(uint8_t caller, uint32_t person, uint16_t tool, const char *args_json) {
+    inbox_ask_bench_call_spec spec = {.caller = caller, .person = person, .tool = tool,
+                                      .system = 8, .slot = MAIL_SCOPE, .args_json = args_json};
+    return inbox_ask_bench_call_with(inbox_ask_bench_active, &spec);
 }
 
 bool inbox_ask_bench_last_reply(call_reply *fixed, char *text, size_t cap) {
@@ -241,11 +285,27 @@ bool inbox_ask_bench_last_viewed(mail_inbox_viewed *viewed) {
     return true;
 }
 
+bool inbox_ask_bench_last_answered(mail_inbox_answered *answered) {
+    if (!inbox_ask_bench_has_answered) return false;
+    *answered = inbox_ask_bench_answered_rec;
+    return true;
+}
+
 uint32_t inbox_ask_bench_count_kind(uint16_t kind) {
-    if (kind == MAIL_INBOX_VIEWED) return inbox_ask_bench_viewed_seen;
-    if (kind == MAIL_CALL_REPLY) return inbox_ask_bench_replies_seen;
-    if (kind == MAIL_REPLY_READY) return inbox_ask_bench_ready_seen;
+    for (size_t index = 0; index < sizeof inbox_ask_bench_tallies / sizeof inbox_ask_bench_tallies[0]; index++) {
+        if (inbox_ask_bench_tallies[index].kind == kind) return inbox_ask_bench_tallies[index].count;
+    }
     return 0U;
+}
+
+uint32_t inbox_ask_bench_action_count(void) {
+    uint32_t total = 0U;
+    for (size_t index = 0; index < sizeof inbox_ask_bench_tallies / sizeof inbox_ask_bench_tallies[0]; index++) {
+        uint16_t kind = inbox_ask_bench_tallies[index].kind;
+        if (kind == MAIL_INBOX_VIEWED || kind == MAIL_CALL_REPLY || kind == MAIL_INBOX_ANSWERED) continue;
+        total += inbox_ask_bench_tallies[index].count;
+    }
+    return total;
 }
 
 void inbox_ask_bench_hex(const uint8_t *bytes, size_t count, char *result) {

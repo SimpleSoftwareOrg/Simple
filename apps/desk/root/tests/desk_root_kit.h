@@ -104,6 +104,8 @@ typedef struct desk_root_kit {
     uint32_t qmp_cmds_before_close;
     uint32_t qmp_close_armed;
     uint32_t qmp_shot_seq;
+    const unsigned char *shot_bytes;
+    uint32_t shot_bytes_len;
     uint32_t qmp_after_greeting;
     uint32_t qmp_send_seen;
     uint32_t qmp_recv_seen;

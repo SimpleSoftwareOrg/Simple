@@ -35,6 +35,7 @@ static const ev_kind_ref hooks_send_inputs[] = {
     {SOURCES_SEND_WANTED_PAGE, &sources_send_wanted_page_entry},
     {SOURCES_SEND_CANCEL, &sources_send_cancel_entry},
     {SOURCES_CLOCK_TICK, &clock_tick_entry},
+    {SOURCES_OUTCALL_WANT, &outcall_want_entry},
     {SOURCES_OUTCALL_GO, &outcall_go_entry},
     {SOURCES_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
     {SOURCES_OUTCALL_DONE, &outcall_done_entry},
@@ -144,6 +145,18 @@ bool hooks_send_bench_send_cancel(const uint8_t reply_id[16], uint8_t reason) {
     return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
 }
 
+bool hooks_send_bench_cancel_event(const sources_send_cancel *event) {
+    evtest_event wrapped = {.kind = SOURCES_SEND_CANCEL, .len = sizeof *event, .payload = event,
+                            .time_us = (int64_t)HOOKS_SEND_BENCH_BASE_S * 1000000LL, .stored = true};
+    return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
+}
+
+bool hooks_send_bench_want_event(const outcall_want *event) {
+    evtest_event wrapped = {.kind = SOURCES_OUTCALL_WANT, .len = sizeof *event, .payload = event,
+                            .time_us = (int64_t)HOOKS_SEND_BENCH_BASE_S * 1000000LL, .stored = false};
+    return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
+}
+
 bool hooks_send_bench_tick(uint32_t at_s) {
     clock_tick event = {.at_s = at_s, .asked_s = at_s};
     evtest_event wrapped = {.kind = SOURCES_CLOCK_TICK, .len = sizeof event, .payload = &event,
@@ -213,6 +226,22 @@ bool hooks_send_bench_answer(const hooks_send_answer_spec *spec, uint64_t go_seq
     return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
 }
 
+bool hooks_send_bench_answer_raw(const outcall_answered_blobs *event, const unsigned char *tail,
+                                 uint32_t tail_bytes) {
+    size_t total = sizeof *event;
+    uint32_t total32 = 0U;
+    evtest_event wrapped;
+    if (tail_bytes > sizeof hooks_send_answer_buf - total) return false;
+    memcpy(hooks_send_answer_buf, event, sizeof *event);
+    if (tail_bytes > 0U && tail != NULL) memcpy(hooks_send_answer_buf + total, tail, tail_bytes);
+    total += tail_bytes;
+    memcpy(&total32, &total, sizeof total32);
+    wrapped = (evtest_event){.kind = SOURCES_OUTCALL_ANSWERED_BLOBS, .len = total32,
+                             .payload = hooks_send_answer_buf,
+                             .time_us = (int64_t)HOOKS_SEND_BENCH_BASE_S * 1000000LL, .stored = false};
+    return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
+}
+
 bool hooks_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq) {
     size_t len = strlen(json);
     uint32_t body_len = 0U;
@@ -235,8 +264,18 @@ bool hooks_send_bench_done(const hooks_send_done_spec *spec) {
     return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
 }
 
+bool hooks_send_bench_done_event(const outcall_done *event) {
+    evtest_event wrapped = {.kind = SOURCES_OUTCALL_DONE, .len = sizeof *event, .payload = event,
+                            .time_us = (int64_t)HOOKS_SEND_BENCH_BASE_S * 1000000LL, .stored = false};
+    return evtest_kit_step(&hooks_send_kit, &wrapped) == EVTEST_OK;
+}
+
 bool hooks_send_bench_started(void) {
     return evtest_kit_start(&hooks_send_kit, 2U, (int64_t)HOOKS_SEND_BENCH_BASE_S * 1000000LL) == EVTEST_OK;
+}
+
+uint32_t hooks_send_bench_output_count(void) {
+    return evtest_output_count(&hooks_send_kit.bench);
 }
 
 uint32_t hooks_send_bench_count_kind(uint16_t kind) {

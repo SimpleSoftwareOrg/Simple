@@ -63,3 +63,85 @@ c_fuzz(
     srcs = ["tests/manual_fuzz.c"],
     deps = [":manual"],
 )
+
+c_test(
+    name = "manual_refusal_key_test",
+    srcs = ["tests/manual_refusal_key_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_open_test",
+    srcs = ["tests/manual_refusal_open_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_link_close_test",
+    srcs = ["tests/manual_refusal_link_close_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_pack_input_test",
+    srcs = ["tests/manual_refusal_pack_input_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_pack_images_test",
+    srcs = ["tests/manual_refusal_pack_images_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_pack_text_test",
+    srcs = ["tests/manual_refusal_pack_text_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_fold_shape_test",
+    srcs = ["tests/manual_refusal_fold_shape_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_fold_opened_test",
+    srcs = ["tests/manual_refusal_fold_opened_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_fold_alerted_test",
+    srcs = ["tests/manual_refusal_fold_alerted_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_fold_link_test",
+    srcs = ["tests/manual_refusal_fold_link_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_fold_closed_test",
+    srcs = ["tests/manual_refusal_fold_closed_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_refusal_on_test",
+    srcs = ["tests/manual_refusal_on_test.c"],
+    deps = [
+        ":helpers",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+)
+
+c_test(
+    name = "manual_refusal_select_test",
+    srcs = ["tests/manual_refusal_select_test.c"],
+    deps = [":helpers"],
+)

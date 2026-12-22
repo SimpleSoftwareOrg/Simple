@@ -119,4 +119,12 @@ reply to it ends `failed` before any call.
 - `tests/hooks_send_page_test.c` pins the Page message request, path, auth, body, answer form, and window close check.
 - `tests/hooks_send_instagram_test.c` pins the Instagram comment and message requests, auth template, answer forms,
   unauthorized refusal, and window close check.
+- `tests/hooks_send_refusal_test.c` pins the wanted and page send input refusals.
+- `tests/hooks_send_cancel_refusal_test.c` pins the cancel and public helper input refusals.
+- `tests/hooks_send_event_refusal_test.c` pins the outcall want and go event refusals.
+- `tests/hooks_send_done_refusal_test.c` pins the outcall done and answer sequence refusals.
+- `tests/hooks_send_answer_refusal_test.c` pins the HTTP answer refusals.
+- `tests/hooks_send_driver_refusal_test.c` pins the driver outcome and answer body refusals.
+- `tests/hooks_send_json_refusal_test.c` pins the answer JSON parser refusals for comment forms.
+- `tests/hooks_send_message_json_refusal_test.c` pins the answer JSON parser refusals for message forms.
 - `tests/hooks_send_parse_fuzz.c` is the answer parser fuzz target for all four reply forms.

@@ -55,6 +55,7 @@ static bool desk_pb_add_control_check(const playbook_control_t *control, uint16_
         return false;
     }
     target.out->control_checks_hdr.record_count = desk_ctl_u16_from_u32(count + 1u);
+    target.out->playbook_steps[step_index].flags |= WORK_STEP_FLAG_LOCATE;
     return true;
 }
 

@@ -48,6 +48,15 @@ static work_screen_check screen_rules_wanted_crop_record(void) {
     return record;
 }
 
+static void screen_rules_wanted_check_refusal(ctest_t *test, const work_screen_check *record) {
+    framecheck_wanted wanted;
+    unsigned char expected[88];
+    memset(&wanted, 0xa5, sizeof wanted);
+    memset(expected, 0xa5, sizeof expected);
+    CHECK_EQ_U64(test, !screen_rules_wanted(record, screen_rules_wanted_frame_hash, 1u, &wanted), 1);
+    CHECK_EQ_MEM(test, &wanted, sizeof wanted, expected, sizeof expected);
+}
+
 static void t_screen_rules_wanted_pins_request_bytes(ctest_t *test) {
     work_screen_check record = screen_rules_wanted_crop_record();
     framecheck_wanted wanted;
@@ -94,6 +103,60 @@ static void t_screen_rules_wanted_refuses_invalid_record(ctest_t *test) {
     CHECK_EQ_U64(test, !screen_rules_wanted(&record, screen_rules_wanted_frame_hash, 1u, &wanted), 1);
 }
 
+static void t_screen_rules_wanted_refuses_zero_height(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.height = 0u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
+static void t_screen_rules_wanted_refuses_left_at_frame_edge(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.left = 1280u;
+    record.top = 0u;
+    record.width = 1u;
+    record.height = 1u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
+static void t_screen_rules_wanted_refuses_top_at_frame_edge(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.left = 0u;
+    record.top = 800u;
+    record.width = 1u;
+    record.height = 1u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
+static void t_screen_rules_wanted_refuses_right_past_frame(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.left = 1279u;
+    record.top = 0u;
+    record.width = 2u;
+    record.height = 1u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
+static void t_screen_rules_wanted_refuses_bottom_past_frame(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.left = 0u;
+    record.top = 799u;
+    record.width = 1u;
+    record.height = 2u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
+static void t_screen_rules_wanted_refuses_hash_delta(ctest_t *test) {
+    work_screen_check record = screen_rules_wanted_crop_record();
+    record.kind = WORK_SCREEN_KIND_HASH;
+    record.tol_pct = 0u;
+    record.delta = 1u;
+    record.left = 0u;
+    record.top = 0u;
+    record.width = 1u;
+    record.height = 1u;
+    screen_rules_wanted_check_refusal(test, &record);
+}
+
 static void t_screen_rules_wanted_sets_hash_kind(ctest_t *test) {
     work_screen_check record = screen_rules_wanted_crop_record();
     framecheck_wanted wanted;
@@ -113,4 +176,10 @@ CTEST_SUITE("screen_rules_wanted",
     {"screen_rules_wanted_pins_request_bytes", t_screen_rules_wanted_pins_request_bytes},
     {"screen_rules_wanted_refuses_bad_arguments", t_screen_rules_wanted_refuses_bad_arguments},
     {"screen_rules_wanted_refuses_invalid_record", t_screen_rules_wanted_refuses_invalid_record},
+    {"screen_rules_wanted_refuses_zero_height", t_screen_rules_wanted_refuses_zero_height},
+    {"screen_rules_wanted_refuses_left_at_frame_edge", t_screen_rules_wanted_refuses_left_at_frame_edge},
+    {"screen_rules_wanted_refuses_top_at_frame_edge", t_screen_rules_wanted_refuses_top_at_frame_edge},
+    {"screen_rules_wanted_refuses_right_past_frame", t_screen_rules_wanted_refuses_right_past_frame},
+    {"screen_rules_wanted_refuses_bottom_past_frame", t_screen_rules_wanted_refuses_bottom_past_frame},
+    {"screen_rules_wanted_refuses_hash_delta", t_screen_rules_wanted_refuses_hash_delta},
     {"screen_rules_wanted_sets_hash_kind", t_screen_rules_wanted_sets_hash_kind})

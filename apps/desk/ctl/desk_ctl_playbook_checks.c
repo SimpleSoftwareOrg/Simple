@@ -187,6 +187,12 @@ static bool desk_ctl_books_playbook_pending(const run_state *run, const desk_ctl
     return memcmp(run->step_mods, cfg->playbook_mods, cfg->playbook_hdr.step_count) != 0;
 }
 
+static bool desk_ctl_playbook_checks_sync_pair(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
+    if (!desk_ctl_playbook_checks_sync(app, ctl, emitted)) return false;
+    if (*emitted) return true;
+    return desk_ctl_control_checks_sync(app, ctl, emitted);
+}
+
 bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
     const run_state *run = desk_app_selector_state(app, app->sel_run, NULL);
     const verify_state *ver = desk_app_selector_state(app, app->sel_verify, NULL);
@@ -195,7 +201,7 @@ bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
         return desk_ctl_books_playbook_or_mods(app, ctl, run, emitted);
     }
     if (run != NULL && cfg->has_playbook != 0u) {
-        if (!desk_ctl_playbook_checks_sync(app, ctl, emitted)) return false;
+        if (!desk_ctl_playbook_checks_sync_pair(app, ctl, emitted)) return false;
         if (*emitted) return true;
     }
     if (ver != NULL && cfg->has_readback != 0u && !desk_ctl_books_readback_same(ver, cfg)) {

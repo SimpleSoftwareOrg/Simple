@@ -168,6 +168,16 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_control_checks_test",
+    srcs = ["tests/desk_root_control_checks_test.c"],
+    deps = _TEST_DEPS + [
+        ":desk_test_site",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/desk/work/verify_client:verify_client",
+    ],
+)
+
+c_test(
     name = "desk_root_sites_test",
     srcs = ["tests/desk_root_sites_test.c"],
     deps = _TEST_DEPS,
