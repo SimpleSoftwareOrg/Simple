@@ -6,6 +6,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
@@ -23,8 +24,6 @@ typedef struct run_screen_part {
 } run_screen_part;
 
 static const char RUN_SCREEN_CATALOG[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
-
-enum { RUN_SCREEN_DIGITS = 24, RUN_SCREEN_JSON_MAX = A2UI_MAX_OUTBOUND_LINE - RUN_SCREEN_WORDS_MAX };
 
 static const run_screen_prop root_props[] = {
     {"child", "\"run_page\""},
@@ -63,6 +62,10 @@ static const run_screen_prop run_listing_props[] = {
     {"text", "{\"@path\":\"/listing\"}"},
     {"variant", "\"caption\""},
 };
+static const run_screen_prop run_lists_props[] = {
+    {"align", "\"stretch\""},
+    {"weight", "1"},
+};
 static const run_screen_prop run_issues_props[] = {
     {"children", "{\"path\":\"/issues\",\"componentId\":\"issue_row\"}"},
     {"weight", "1"},
@@ -84,6 +87,56 @@ static const run_screen_prop issue_start_label_props[] = {
 };
 static const run_screen_prop issue_end_props[] = {
     {"text", "\" \""},
+};
+static const run_screen_prop run_earlier_props[] = {
+    {"children", "[\"earlier_title\",\"earlier_list\"]"},
+    {"weight", "1"},
+};
+static const run_screen_prop earlier_title_props[] = {
+    {"text", "\"Earlier runs\""},
+    {"variant", "\"caption\""},
+};
+static const run_screen_prop earlier_list_props[] = {
+    {"children", "{\"path\":\"/earlier\",\"componentId\":\"earlier_row\"}"},
+    {"weight", "1"},
+};
+static const run_screen_prop earlier_row_props[] = {
+    {"align", "\"center\""},
+    {"children", "[\"earlier_text\",\"earlier_publishes\",\"earlier_discards\",\"earlier_retries\",\"issue_end\"]"},
+};
+static const run_screen_prop earlier_text_props[] = {
+    {"text", "{\"@path\":\"t\"}"},
+    {"weight", "1"},
+};
+static const run_screen_prop earlier_publishes_props[] = {
+    {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_publish\"}"},
+};
+static const run_screen_prop earlier_publish_props[] = {
+    {"child", "\"earlier_publish_label\""},
+    {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+};
+static const run_screen_prop earlier_publish_label_props[] = {
+    {"text", "\"Publish\""},
+};
+static const run_screen_prop earlier_discards_props[] = {
+    {"children", "{\"path\":\"discard\",\"componentId\":\"earlier_discard\"}"},
+};
+static const run_screen_prop earlier_discard_props[] = {
+    {"child", "\"earlier_discard_label\""},
+    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+};
+static const run_screen_prop earlier_discard_label_props[] = {
+    {"text", "\"Discard\""},
+};
+static const run_screen_prop earlier_retries_props[] = {
+    {"children", "{\"path\":\"retry\",\"componentId\":\"earlier_retry\"}"},
+};
+static const run_screen_prop earlier_retry_props[] = {
+    {"child", "\"earlier_retry_label\""},
+    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+};
+static const run_screen_prop earlier_retry_label_props[] = {
+    {"text", "\"Retry\""},
 };
 static const run_screen_prop run_card_props[] = {
     {"child", "\"run_run\""},
@@ -196,12 +249,29 @@ static const run_screen_part run_screen_parts[] = {
     {"run_reload", "Button", run_reload_props, sizeof run_reload_props / sizeof run_reload_props[0], RUN_SCREEN_FIXED},
     {"run_reload_label", "Text", run_reload_label_props, sizeof run_reload_label_props / sizeof run_reload_label_props[0], RUN_SCREEN_FIXED},
     {"run_listing", "Text", run_listing_props, sizeof run_listing_props / sizeof run_listing_props[0], RUN_SCREEN_FIXED},
+    {"run_lists", "Row", run_lists_props, sizeof run_lists_props / sizeof run_lists_props[0], RUN_SCREEN_LIVE_LISTS},
     {"run_issues", "List", run_issues_props, sizeof run_issues_props / sizeof run_issues_props[0], RUN_SCREEN_FIXED},
     {"issue_row", "Row", issue_row_props, sizeof issue_row_props / sizeof issue_row_props[0], RUN_SCREEN_FIXED},
     {"issue_text", "Text", issue_text_props, sizeof issue_text_props / sizeof issue_text_props[0], RUN_SCREEN_FIXED},
     {"issue_start", "Button", issue_start_props, sizeof issue_start_props / sizeof issue_start_props[0], RUN_SCREEN_FIXED},
     {"issue_start_label", "Text", issue_start_label_props, sizeof issue_start_label_props / sizeof issue_start_label_props[0], RUN_SCREEN_FIXED},
     {"issue_end", "Text", issue_end_props, sizeof issue_end_props / sizeof issue_end_props[0], RUN_SCREEN_FIXED},
+    {"run_earlier", "Column", run_earlier_props, sizeof run_earlier_props / sizeof run_earlier_props[0], RUN_SCREEN_FIXED},
+    {"earlier_title", "Text", earlier_title_props, sizeof earlier_title_props / sizeof earlier_title_props[0], RUN_SCREEN_FIXED},
+    {"earlier_list", "List", earlier_list_props, sizeof earlier_list_props / sizeof earlier_list_props[0], RUN_SCREEN_FIXED},
+    {"earlier_row", "Row", earlier_row_props, sizeof earlier_row_props / sizeof earlier_row_props[0], RUN_SCREEN_FIXED},
+    {"earlier_text", "Text", earlier_text_props, sizeof earlier_text_props / sizeof earlier_text_props[0], RUN_SCREEN_FIXED},
+    {"earlier_publishes", "Row", earlier_publishes_props, sizeof earlier_publishes_props / sizeof earlier_publishes_props[0], RUN_SCREEN_FIXED},
+    {"earlier_publish", "Button", earlier_publish_props, sizeof earlier_publish_props / sizeof earlier_publish_props[0], RUN_SCREEN_FIXED},
+    {"earlier_publish_label", "Text", earlier_publish_label_props,
+     sizeof earlier_publish_label_props / sizeof earlier_publish_label_props[0], RUN_SCREEN_FIXED},
+    {"earlier_discards", "Row", earlier_discards_props, sizeof earlier_discards_props / sizeof earlier_discards_props[0], RUN_SCREEN_FIXED},
+    {"earlier_discard", "Button", earlier_discard_props, sizeof earlier_discard_props / sizeof earlier_discard_props[0], RUN_SCREEN_FIXED},
+    {"earlier_discard_label", "Text", earlier_discard_label_props,
+     sizeof earlier_discard_label_props / sizeof earlier_discard_label_props[0], RUN_SCREEN_FIXED},
+    {"earlier_retries", "Row", earlier_retries_props, sizeof earlier_retries_props / sizeof earlier_retries_props[0], RUN_SCREEN_FIXED},
+    {"earlier_retry", "Button", earlier_retry_props, sizeof earlier_retry_props / sizeof earlier_retry_props[0], RUN_SCREEN_FIXED},
+    {"earlier_retry_label", "Text", earlier_retry_label_props, sizeof earlier_retry_label_props / sizeof earlier_retry_label_props[0], RUN_SCREEN_FIXED},
     {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_FIXED},
     {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
     {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
@@ -242,195 +312,6 @@ static a2ui_view_rc_t run_screen_put_part(const uiscreens_draw *draw, const run_
     }
     if (step_rc != A2UI_VIEW_OK || part->live == RUN_SCREEN_FIXED) return step_rc;
     return run_screen_put_live(draw, draw->state, part->live);
-}
-
-static json_writer_t *json_open(const uiscreens_draw *draw, core_buf_t *json) {
-    json_writer_t *writer = &draw->scratch->wire.writer;
-    (void)core_buf_init(json, (char *)draw->scratch->wire.room, RUN_SCREEN_JSON_MAX);
-    (void)json_w_init(writer, json);
-    return writer;
-}
-
-static a2ui_view_rc_t json_close(const uiscreens_draw *draw, const char *path, const core_buf_t *json) {
-    if (!json_w_done(&draw->scratch->wire.writer)) return A2UI_VIEW_OVERFLOW;
-    return a2ui_view_set_data_json(draw->out, draw->scratch, core_str_from_cstr(path), core_buf_str(json));
-}
-
-static a2ui_view_rc_t put_words(const uiscreens_draw *draw, const char *path, const core_buf_t *words) {
-    core_buf_t json;
-    json_w_string(json_open(draw, &json), core_buf_str(words));
-    return json_close(draw, path, &json);
-}
-
-static a2ui_view_rc_t put_flag(const uiscreens_draw *draw, const char *path, bool lit) {
-    core_buf_t json;
-    json_w_bool(json_open(draw, &json), lit);
-    return json_close(draw, path, &json);
-}
-
-static a2ui_view_rc_t put_empty(const uiscreens_draw *draw, const char *path) {
-    core_buf_t json;
-    json_w_string(json_open(draw, &json), (core_str_t){NULL, 0});
-    return json_close(draw, path, &json);
-}
-
-static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    a2ui_view_rc_t step_rc;
-    core_buf_truncate(words, 0);
-    run_screen_say_run(words, sight);
-    step_rc = put_words(draw, "/run", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_phase(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/phase", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_time(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/time", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_facts(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/facts", words);
-    return step_rc;
-}
-
-static a2ui_view_rc_t data_run(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    a2ui_view_rc_t step_rc;
-    core_buf_truncate(words, 0);
-    run_screen_say_why(words, sight);
-    step_rc = put_words(draw, "/why", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_answer(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/answer", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_listing(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/listing", words);
-    return step_rc;
-}
-
-static a2ui_view_rc_t data_result(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    a2ui_view_rc_t step_rc;
-    core_buf_truncate(words, 0);
-    run_screen_say_result(words, sight);
-    step_rc = put_words(draw, "/result", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_pull(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/pull", words);
-    return step_rc;
-}
-
-static bool is_asking(const run_screen_sight *sight) {
-    return sight != NULL && sight->issues != NULL && sight->issues->asking != 0u;
-}
-
-static a2ui_view_rc_t data_flags(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    a2ui_view_rc_t step_rc = put_flag(draw, "/active", run_screen_active(sight));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/stopping", run_screen_stopping(sight));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/asking", is_asking(sight));
-    return step_rc;
-}
-
-static bool can(const run_screen_sight *sight, uint8_t verb) {
-    if (verb == RUN_VERB_STOP && run_screen_stopping(sight)) return false;
-    if (verb == RUN_VERB_RETRY && run_screen_active(sight)) return false;
-    return run_ledger_can(run_screen_row(sight), verb);
-}
-
-static a2ui_view_rc_t data_can(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    a2ui_view_rc_t step_rc = put_flag(draw, "/can/stop", can(sight, RUN_VERB_STOP));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/publish", can(sight, RUN_VERB_PUBLISH));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/discard", can(sight, RUN_VERB_DISCARD));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/retry", can(sight, RUN_VERB_RETRY));
-    return step_rc;
-}
-
-static void put_member(json_writer_t *writer, const char *key, core_str_t value) {
-    json_w_key(writer, core_str_from_cstr(key));
-    json_w_string(writer, value);
-}
-
-static void put_issue(json_writer_t *writer, const listing_row *row, uint32_t rows, core_buf_t *words) {
-    char digits[RUN_SCREEN_DIGITS];
-    core_buf_t number;
-    (void)core_buf_init(&number, digits, sizeof digits);
-    core_buf_put_u64(&number, row->number);
-    json_w_begin_object(writer);
-    put_member(writer, "n", core_buf_str(&number));
-    core_buf_truncate(words, 0);
-    run_screen_say_title(words, row->title, rows);
-    put_member(writer, "t", core_buf_str(words));
-    json_w_end_object(writer);
-}
-
-static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    const run_issues_book *book = sight == NULL || run_screen_active(sight) ? NULL : sight->issues;
-    core_str_t text = run_issues_text(book);
-    core_buf_t json;
-    json_writer_t *writer = json_open(draw, &json);
-    listing_row row;
-    size_t from = 0;
-    json_w_begin_array(writer);
-    for (uint32_t shown = 0; shown < RUN_SCREEN_ISSUES_MAX && from < text.len; shown++) {
-        from = listing_next(text, from, &row);
-        if (from == 0u) break;
-        put_issue(writer, &row, book->count, words);
-    }
-    json_w_end_array(writer);
-    return json_close(draw, "/issues", &json);
-}
-
-static void put_file(json_writer_t *writer, core_str_t row, core_buf_t *words) {
-    core_buf_truncate(words, 0);
-    run_screen_say_file(words, row);
-    json_w_begin_object(writer);
-    put_member(writer, "t", core_buf_str(words));
-    json_w_end_object(writer);
-}
-
-static void put_more(json_writer_t *writer, uint32_t left, core_buf_t *words) {
-    core_buf_truncate(words, 0);
-    run_screen_put_word(words, "(");
-    core_buf_put_u64(words, left);
-    run_screen_put_word(words, " more)");
-    json_w_begin_object(writer);
-    put_member(writer, "t", core_buf_str(words));
-    json_w_end_object(writer);
-}
-
-static core_str_t rows_of(const run_screen_sight *sight, const run_ledger_row *row) {
-    const run_view *screen = sight == NULL ? NULL : sight->screen;
-    if (screen == NULL || row == NULL || screen->run_id != row->run_id) return (core_str_t){NULL, 0};
-    if (screen->rows_bytes > RUN_SCREEN_ROWS_MAX) return (core_str_t){NULL, 0};
-    return (core_str_t){screen->rows, screen->rows_bytes};
-}
-
-static a2ui_view_rc_t data_files(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    const run_ledger_row *row = run_screen_row(sight);
-    core_str_t rest = rows_of(sight, row);
-    core_buf_t json;
-    json_writer_t *writer = json_open(draw, &json);
-    uint32_t shown = 0;
-    json_w_begin_array(writer);
-    while (shown < RUN_SCREEN_FILES_MAX && rest.len > 0u) {
-        core_str_t line;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
-        put_file(writer, line, words);
-        shown++;
-    }
-    if (row != NULL && row->files > shown) put_more(writer, row->files - shown, words);
-    json_w_end_array(writer);
-    return json_close(draw, "/files", &json);
-}
-
-static a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    core_buf_t words;
-    a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
-    (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_status(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_run(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_issues(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_result(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_files(draw, sight, &words);
-    return step_rc;
 }
 
 a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw) {

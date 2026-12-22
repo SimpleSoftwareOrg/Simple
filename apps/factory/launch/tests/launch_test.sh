@@ -6,7 +6,10 @@ call="$here/../factory-call"
 work="$(mktemp -d "${TMPDIR:-/tmp}/launch-test.XXXXXX")"
 started=()
 cleanup() {
-  local pid
+  local pid file
+  for file in "$work/fetch.pid" "$work/fetch.helper.pid"; do
+    [ ! -s "$file" ] || kill -KILL "$(cat "$file")" 2> /dev/null || true
+  done
   for pid in "${started[@]}"; do kill -KILL "$pid" 2> /dev/null || true; done
   rm -rf -- "$work"
 }
@@ -116,6 +119,49 @@ check "a factory that dies before its socket is an error" 1 "$code"
 grep -q 'ended before' "$work/out" || fail "it does not say that the factory ended"
 grep -q 'stand-in factory: broken' "$work/out" || fail "the log's last lines are not shown"
 unset STAND_IN_FACTORY
+
+rm -f "$work/fetch.count" "$work/fetch.pid" "$work/fetch.helper.pid" "$work/fetch.held_lock"
+export STAND_IN_FETCH=hang STAND_IN_FETCH_LOCK_FD=1
+run --refresh 1 --fetch-timeout 1
+await test -s "$work/jui.pid"
+grep -q 'took longer than 1 s' "$work/out" || fail "the warning does not name the fetch timeout"
+[ ! -e "$work/fetch.held_lock" ] || fail "a fetch child inherited lock descriptor 9"
+gone fetch || fail "the hung fetch is still running"
+gone fetch.helper || fail "the hung fetch's helper is still running"
+await bash -c "[ \"\$(cat '$work/fetch.count' 2>/dev/null || echo 0)\" -ge 3 ]"
+kill -TERM "$runner"
+ended
+echo "launch_test: hung fetch timed out and refreshed ok"
+
+rm -f "$work/fetch.count" "$work/fetch.pid" "$work/fetch.helper.pid" "$work/fetch.held_lock"
+export STAND_IN_FETCH=hang_always
+run --refresh 1 --fetch-timeout 30
+await test -s "$work/fetch.helper.pid"
+kill -TERM "$runner"
+ended
+gone fetch || fail "the startup fetch is still running after SIGTERM"
+gone fetch.helper || fail "the startup fetch's helper is still running after SIGTERM"
+[ ! -e "$work/fetch.held_lock" ] || fail "a fetch child inherited lock descriptor 9"
+echo "launch_test: stop during startup fetch ok"
+
+rm -f "$work/fetch.count" "$work/fetch.pid" "$work/fetch.helper.pid" "$work/fetch.held_lock"
+export STAND_IN_FETCH=hang_after_two
+run --refresh 1 --fetch-timeout 30
+await test -s "$work/jui.pid"
+await test -s "$work/fetch.helper.pid"
+kill -TERM "$runner"
+ended
+gone fetch || fail "the refresh fetch is still running after SIGTERM"
+gone fetch.helper || fail "the refresh fetch's helper is still running after SIGTERM"
+echo "launch_test: stop during refresh fetch ok"
+unset STAND_IN_FETCH STAND_IN_FETCH_LOCK_FD
+
+for bad_limit in 0 -5 abc; do
+  bad=0
+  "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" --no-window \
+    --fetch-timeout "$bad_limit" > "$work/bad" 2>&1 || bad=$?
+  check "bad fetch-timeout ($bad_limit) is refused" 2 "$bad"
+done
 
 : > "$work/settings"
 rm -rf "$work/dir"

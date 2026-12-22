@@ -51,6 +51,8 @@ c_library(
     name = "look",
     srcs = [
         "src/run_screen_append.c",
+        "src/run_screen_data.c",
+        "src/run_screen_earlier.c",
         "src/run_screen_look.c",
         "src/run_screen_page.c",
         "src/run_screen_piece.c",
@@ -59,6 +61,7 @@ c_library(
     ],
     headers = [
         "run_screen_look.h",
+        "src/run_screen_data.h",
         "src/run_screen_page.h",
         "src/run_screen_words.h",
     ],

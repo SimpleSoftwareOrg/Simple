@@ -6,6 +6,29 @@ case "${0##*/}" in
   git)
     case "$*" in
       *" clone "* | clone*) mkdir -p "${*: -1}" ;;
+      *" fetch "*)
+        count_file="$STAND_IN/fetch.count"
+        count=0
+        [ ! -f "$count_file" ] || count="$(cat "$count_file")"
+        count=$((count + 1))
+        printf '%s\n' "$count" > "$count_file"
+        if [ -n "${STAND_IN_FETCH_LOCK_FD:-}" ] && [ -e /proc/self/fd/9 ]; then
+          touch "$STAND_IN/fetch.held_lock"
+        fi
+        hang=0
+        case "${STAND_IN_FETCH:-}" in
+          hang) [ "$count" != 1 ] || hang=1 ;;
+          hang_always) hang=1 ;;
+          hang_after_two) [ "$count" -le 2 ] || hang=1 ;;
+        esac
+        if [ "$hang" = 1 ]; then
+          echo "$$" > "$STAND_IN/fetch.pid"
+          sleep 60 &
+          helper=$!
+          echo "$helper" > "$STAND_IN/fetch.helper.pid"
+          wait "$helper"
+        fi
+        ;;
     esac
     ;;
   curl)

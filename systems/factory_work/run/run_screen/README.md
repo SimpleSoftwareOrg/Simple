@@ -44,6 +44,7 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
+| Earlier runs: the last 5 before the one in the card, newest first, a line and its buttons | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
 | Result | `/result` (with whether there is a report), `/pull` (with its address: JUI opens no links), `/files` (8 rows, then how many more) |
 
@@ -54,11 +55,16 @@ A run that ended without a usable patch is never "Ready": its heading says how i
 Retry and Discard do. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
+**Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
+property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
+whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
+
 **Room on the page.** JUI keeps the text of one frame in 8 KiB, most of it twice (drawn and announced), and builds every row of a
 list, in view or not. Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and
 buttons go first. Therefore:
 
-- at most 20 issues are listed, and their titles share 1,000 bytes (a cut title ends in "..."); any other issue is started by its
+- at most 20 issues are listed, and their titles share 1,000 bytes; beside earlier runs 12 issues and 600 bytes (a cut title ends in
+  "..."); any other issue is started by its
   number, and `/listing` says so;
 - the issue list is empty while a run is going: no run can be started then, and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;

@@ -7,6 +7,8 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
+enum { SHORT_TITLE = 50 };
+
 enum { SECONDS = 95, TOKENS = 45678, PULL = 812, TOTAL = 31, PASSED = 28 };
 
 typedef void (*say)(core_buf_t *into, const run_screen_sight *sight);
@@ -128,7 +130,7 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     look_kit_list("576\tREADME\n", 1u);
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 1."));
     look_kit_issues.count = LISTING_ROWS_MAX;
-    CHECK(test, said(run_screen_say_listing, "The first 20 of 40 open issues. Type the number of another one."));
+    CHECK(test, said(run_screen_say_listing, "Open issues listed: 20, and 20 more. To start one of those, type its number."));
     look_kit_issues.count = 1u;
     look_kit_issues.reason = RUN_WHY_EXIT;
     CHECK(test, said(run_screen_say_listing, "The open issues could not be read: a program failed. Open issues listed: 1."));
@@ -205,20 +207,58 @@ static void t_a_file_row(ctest_t *test) {
     CHECK(test, file_is("M 1 1 \x1b[2J\xff", "M +1 -1 ?[2J?"));
 }
 
-static bool title_is(const char *title, uint32_t rows, const char *want) {
+static bool title_is(const char *title, size_t most, const char *want) {
     core_buf_t text;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_title(&text, core_str_from_cstr(title), rows);
+    run_screen_say_title(&text, core_str_from_cstr(title), most);
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
 static void t_a_long_title_is_cut_between_letters(ctest_t *test) {
     static const char LONG[] = "Factory screen: say why a button is off, in plain words";
-    CHECK(test, title_is(LONG, 1u, LONG) && title_is(LONG, 18u, LONG));
-    CHECK(test, title_is(LONG, RUN_SCREEN_ISSUES_MAX, "Factory screen: say why a button is off, in pla..."));
-    CHECK(test, title_is(LONG, UINT32_MAX, "Factory screen: say why a button is off, in pla..."));
-    CHECK(test, title_is("Factory screen: say why a button is off, in pl\xd0\xb9\xd0\xb9\xd0\xb9", RUN_SCREEN_ISSUES_MAX,
+    CHECK(test, title_is(LONG, RUN_SCREEN_TITLES_BYTES, LONG) && title_is(LONG, 55u, LONG));
+    CHECK(test, title_is(LONG, SHORT_TITLE, "Factory screen: say why a button is off, in pla..."));
+    CHECK(test, title_is("Factory screen: say why a button is off, in pl\xd0\xb9\xd0\xb9\xd0\xb9", SHORT_TITLE,
                          "Factory screen: say why a button is off, in pl..."));
+}
+
+static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_PUBLISHED);
+    look_kit_list("576\tREADME\n", LISTING_ROWS_MAX);
+    CHECK_EQ_U64(test, run_screen_issues_shown(&look_kit_sight), RUN_SCREEN_ISSUES_MAX);
+    CHECK_EQ_U64(test, run_screen_title_most(&look_kit_sight), SHORT_TITLE);
+    look_kit_ledger.rows[1] = look_kit_ledger.rows[0];
+    look_kit_ledger.used = 2;
+    CHECK_EQ_U64(test, run_screen_issues_shown(&look_kit_sight), RUN_SCREEN_ISSUES_FEW);
+    CHECK_EQ_U64(test, run_screen_title_most(&look_kit_sight), SHORT_TITLE);
+    CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
+}
+
+static void t_an_earlier_run_says_why(ctest_t *test) {
+    run_ledger_row row = {.issue = 566, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_BINARY, .files = 3, .added = 9};
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, &row);
+    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
+    row = (run_ledger_row){.issue = 566, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE, .reason = RUN_WHY_EXIT};
+    core_buf_truncate(&text, 0);
+    run_screen_say_earlier(&text, &row);
+    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
+}
+
+static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
+    run_ledger_row row = {.issue = 570, .phase = phase, .files = 3, .added = 12, .removed = 4, .pull = pull};
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, &row);
+    return strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_an_earlier_run_in_one_line(ctest_t *test) {
+    CHECK(test, earlier_is(RUN_PHASE_READY, 0, "#570, Ready, 3 files, +12 -4"));
+    CHECK(test, earlier_is(RUN_PHASE_PUBLISHED, 809, "#570, Published, pull request #809"));
+    CHECK(test, earlier_is(RUN_PHASE_FAILED, 0, "#570, Failed: unknown reason, 3 files, +12 -4"));
+    CHECK(test, earlier_is(UINT8_MAX, 0, "#570, , 3 files, +12 -4"));
 }
 
 CTEST_SUITE("run_words",
@@ -232,5 +272,8 @@ CTEST_SUITE("run_words",
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
+            {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
+            {"an_earlier_run_says_why", t_an_earlier_run_says_why},
+            {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},
             {"a_file_row", t_a_file_row},
             {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})
