@@ -81,6 +81,48 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "evidence_audit_pack_test",
+    srcs = ["tests/evidence_audit_pack_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_input_test",
+    srcs = ["tests/evidence_audit_input_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_limits_test",
+    srcs = ["tests/evidence_audit_limits_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_sweep_test",
+    srcs = ["tests/evidence_audit_sweep_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_frames_test",
+    srcs = ["tests/evidence_audit_frames_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_retention_test",
+    srcs = ["tests/evidence_audit_retention_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_audit_exchanges_test",
+    srcs = ["tests/evidence_audit_exchanges_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "evidence_fuzz",
     srcs = ["tests/evidence_fuzz.c"],

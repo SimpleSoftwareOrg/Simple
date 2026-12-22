@@ -46,6 +46,25 @@ static void t_inbox_view_audit_next_day_starts_fresh_rows(ctest_t *test) {
     CHECK_EQ_U64(test, inbox_view_audit_newest(audit, true, 1)->calls, 2);
 }
 
+static void t_inbox_view_audit_cap_is_per_person_and_day(ctest_t *test) {
+    mail_inbox_viewed refused = {.conn = 4, .person = 3, .action = 2, .outcome = 2, .caller = 1};
+    const inbox_view_audit_book *audit;
+    const inbox_view_audit_row *folded;
+    CHECK(test, inbox_view_bench_open(&inbox_view_audit_b));
+    for (uint32_t index = 0; index < 64; index++) {
+        CHECK(test, inbox_view_bench_step(&inbox_view_audit_b, MAIL_INBOX_VIEWED, &refused, sizeof refused));
+    }
+    refused.caller = 2;
+    CHECK(test, inbox_view_bench_step(&inbox_view_audit_b, MAIL_INBOX_VIEWED, &refused, sizeof refused));
+    audit = inbox_view_bench_audit(&inbox_view_audit_b);
+    CHECK_EQ_U64(test, inbox_view_audit_held(audit, true), 65);
+    folded = inbox_view_audit_newest(audit, true, 0);
+    CHECK(test, folded != NULL);
+    CHECK_EQ_U64(test, folded->rest, 1);
+    CHECK_EQ_U64(test, folded->calls, 1);
+    CHECK_EQ_U64(test, folded->caller, 2);
+}
+
 static void t_inbox_view_audit_refusal_flood_never_evicts_allowed(ctest_t *test) {
     mail_inbox_viewed allowed = {.conn = 1, .person = 1, .items = 1, .action = 1, .outcome = 1, .caller = 1};
     mail_inbox_viewed refused = {.conn = 2, .person = 5, .action = 2, .outcome = 2, .caller = 1};
@@ -66,5 +85,6 @@ static void t_inbox_view_audit_refusal_flood_never_evicts_allowed(ctest_t *test)
 CTEST_SUITE("inbox_view_audit",
             {"inbox_view_audit_windows_split_and_64_cap", t_inbox_view_audit_windows_split_and_64_cap},
             {"inbox_view_audit_next_day_starts_fresh_rows", t_inbox_view_audit_next_day_starts_fresh_rows},
+            {"inbox_view_audit_cap_is_per_person_and_day", t_inbox_view_audit_cap_is_per_person_and_day},
             {"inbox_view_audit_refusal_flood_never_evicts_allowed",
              t_inbox_view_audit_refusal_flood_never_evicts_allowed})

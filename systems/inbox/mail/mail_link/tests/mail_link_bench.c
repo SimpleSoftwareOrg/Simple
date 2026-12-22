@@ -234,6 +234,21 @@ bool mail_link_bench_call(mail_link_bench *bench, const mail_link_call_spec *spe
     return mail_link_bench_step(bench, MAIL_CALL_ASKED, mail_link_bench_buf, total);
 }
 
+bool mail_link_audit_bench_call_raw(mail_link_bench *bench, const call_request *request,
+                                    const char *args_json, uint32_t tail_bytes) {
+    call_request local;
+    uint32_t total = 0;
+    if (bench == NULL || request == NULL) return false;
+    if (args_json == NULL && tail_bytes > 0U) return false;
+    if (tail_bytes > sizeof mail_link_bench_buf - sizeof local) return false;
+    local = *request;
+    mail_link_bench_clear_obs();
+    if (!mail_link_bench_u32(sizeof local + (size_t)tail_bytes, &total)) return false;
+    memcpy(mail_link_bench_buf, &local, sizeof local);
+    if (tail_bytes > 0U) memcpy(mail_link_bench_buf + sizeof local, args_json, tail_bytes);
+    return mail_link_bench_step(bench, MAIL_CALL_ASKED, mail_link_bench_buf, total);
+}
+
 bool mail_link_bench_last_reply(call_reply *fixed, char *text, size_t cap) {
     size_t len = strlen(mail_link_bench_reply_text);
     if (!mail_link_bench_has_reply || len >= cap) return false;
@@ -265,6 +280,8 @@ uint32_t mail_link_bench_linked_count(void) { return mail_link_bench_linked_seen
 uint32_t mail_link_bench_unlinked_count(void) { return mail_link_bench_unlinked_seen; }
 const mail_messages_book *mail_link_bench_messages(void) { return &mail_link_bench_msg_state.book; }
 const mail_link_audit_book *mail_link_bench_audit(void) { return &mail_link_bench_mod_state.audit; }
+const inbox_view_roles_book *mail_link_audit_bench_roles(void) { return &mail_link_bench_view_state.roles; }
+const inbox_view_access_book *mail_link_audit_bench_access(void) { return &mail_link_bench_view_state.access; }
 
 void mail_link_bench_hex(const uint8_t *bytes, size_t count, char *out) {
     static const char digits[] = "0123456789abcdef";

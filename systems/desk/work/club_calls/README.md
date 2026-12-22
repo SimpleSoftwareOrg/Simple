@@ -56,17 +56,20 @@ Inner JSON inside `content[0].text`:
 - `desk_renew` ack: `{"status":"ok","lease_end_utc":<positive integer>}`.
 - Refusals (status JSON, `isError: true`, or JSON-RPC error): `lease_lost`, `job_unknown`, `not_allowed`.
 
-Any claim job answer with missing, out-of-range, duplicate, mixed text, or unknown fields is rejected as `bad job`.
-It is never started. If `job_id` and `lease_seq` were valid and unduplicated, a `failed` report with `reason: "bad job"`
-and zeroed `pub_id` is queued.
+Any claim job answer that parses with a missing, out-of-range, duplicate, mixed text, or unknown field is rejected
+as `bad job`. It is never started. If `job_id` and `lease_seq` were valid and unduplicated, a `failed` report with
+`reason: "bad job"` and zeroed `pub_id` is queued.
+An answer the parser refuses, for example inline `text` longer than 8,192 B, is a bad answer, not a bad job:
+it is never started and no report is queued.
 
 ## Flow, gating, and recovery
 
 - **Claim gating:** claims only on `clock.tick` when configured, idle, console unlocked, no run active, no call in
   flight, no pending report, and UTC working hours allow.
 - **No free text to input:** only hashes and approved refs enter `work.run_wanted`.
-- **Site refusal:** `work.site_start_refused` queues a `stopped` report with the refusal reason so the club does not
-  immediately re-offer the job.
+- **Site refusal:** `work.site_start_refused` queues a `stopped` report with the mapped refusal reason (waits
+  person, resting, outside hours, too soon, other active) so the club does not immediately re-offer the job.
+  A disabled site (`WORK_START_DISABLED`, 6) has no club reason detail and reports `precond` with detail 0.
 - **Run end mapping:**
   - `DRY_RUN` + `DONE` -> `stopped` (`dry run`).
   - `DONE` + confirmed `readback_live` -> `live` (`submitted: true`, URL and evidence hashes).
@@ -93,3 +96,9 @@ and zeroed `pub_id` is queued.
 - Lease renew interval: 0..7,200 s (0 disables).
 - Backoff base: default 5 s (max 600 s); backoff max: default 300 s (max 3,600 s).
 - Inline text: max 8,192 B; images: max 4 (1..16,777,216 B each); evidence hashes: max 8; URL: max 512 B.
+
+## Tests
+
+`tests/club_calls_req_test.c`, `tests/club_calls_parse_test.c`, `tests/club_calls_flow_test.c`,
+`tests/club_calls_secret_test.c`, the refusal audit tests `tests/club_calls_audit_*_test.c`,
+and fuzz target `tests/club_calls_fuzz.c`.

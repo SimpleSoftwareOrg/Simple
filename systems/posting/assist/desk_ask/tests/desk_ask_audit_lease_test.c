@@ -204,26 +204,16 @@ static void t_desk_ask_audit_lease_expired_reserved_nonzero(ctest_t *test) {
     desk_ask_audit_lease_expect(test, ASSIST_LEASE_EXPIRED, &item, false);
 }
 
-static void t_desk_ask_audit_lease_expired_seq_over_int64_accepted(ctest_t *test) {
+static void t_desk_ask_audit_lease_expired_seq_over_int64_refused(ctest_t *test) {
     assist_lease_expired item = desk_ask_audit_lease_expired_base();
-    ev_head head = {.kind = ASSIST_LEASE_EXPIRED, .len = sizeof item, .seq = 1u};
     item.lease_seq = (uint64_t)INT64_MAX + 1u;
-    desk_ask_init(&desk_ask_audit_lease_state);
-    CHECK(test, desk_ask_fold(&desk_ask_audit_lease_state, &head, &item));
-    CHECK_EQ_U64(test, desk_ask_audit_lease_state.unapplied, 0u);
-    CHECK_EQ_U64(test, desk_ask_audit_lease_state.history[0].lease_seq, item.lease_seq);
+    desk_ask_audit_lease_expect(test, ASSIST_LEASE_EXPIRED, &item, false);
 }
 
-static void t_desk_ask_audit_lease_expired_job_zero_accepted(ctest_t *test) {
-    static const uint8_t zero_id[ASSIST_ID_BYTES] = {0};
+static void t_desk_ask_audit_lease_expired_job_zero_refused(ctest_t *test) {
     assist_lease_expired item = desk_ask_audit_lease_expired_base();
-    ev_head head = {.kind = ASSIST_LEASE_EXPIRED, .len = sizeof item, .seq = 1u};
     memset(item.job_id, 0, sizeof item.job_id);
-    desk_ask_init(&desk_ask_audit_lease_state);
-    CHECK(test, desk_ask_fold(&desk_ask_audit_lease_state, &head, &item));
-    CHECK_EQ_U64(test, desk_ask_audit_lease_state.unapplied, 0u);
-    CHECK_EQ_MEM(test, desk_ask_audit_lease_state.history[0].job_id, ASSIST_ID_BYTES,
-                 zero_id, ASSIST_ID_BYTES);
+    desk_ask_audit_lease_expect(test, ASSIST_LEASE_EXPIRED, &item, false);
 }
 
 CTEST_SUITE("desk_ask_audit_lease",
@@ -247,6 +237,6 @@ CTEST_SUITE("desk_ask_audit_lease",
             {"lease_expired_channel_zero", t_desk_ask_audit_lease_expired_channel_zero},
             {"lease_expired_channel_seventeen", t_desk_ask_audit_lease_expired_channel_seventeen},
             {"lease_expired_reserved_nonzero", t_desk_ask_audit_lease_expired_reserved_nonzero},
-            {"lease_expired_seq_over_int64_accepted",
-             t_desk_ask_audit_lease_expired_seq_over_int64_accepted},
-            {"lease_expired_job_zero_accepted", t_desk_ask_audit_lease_expired_job_zero_accepted})
+            {"lease_expired_seq_over_int64_refused",
+             t_desk_ask_audit_lease_expired_seq_over_int64_refused},
+            {"lease_expired_job_zero_refused", t_desk_ask_audit_lease_expired_job_zero_refused})

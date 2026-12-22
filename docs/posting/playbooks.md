@@ -181,8 +181,13 @@ The runtime tries deterministic lookup before asking the vision model.
 
 Lookup order on `move`:
 1. If `crop_hash` is set, compare the stored crop inside `region` (exact size match, within `crop_tol` and
-   optional delta). Control crop lookup on `move` is not built yet; settings load still checks the control's crop
-   blob exists with length `width * height * 3` (`apps/desk/ctl`, `apps/desk/ctl_cfg`).
+   optional delta). This lookup is built: `apps/desk/ctl_cfg` builds `work.control_checks_loaded` for `move`
+   steps with a crop or a `locate_control` fallback and sets `WORK_STEP_FLAG_LOCATE` on those steps.
+   `apps/desk/ctl` checks each control crop blob has length `width * height * 3` at settings load and pushes
+   `work.control_checks_loaded` at desk start (`systems/desk/work/catalog`). `systems/desk/work/verify_client`
+   answers `WORK_QID_LOCATE_CONTROL` from the crop through `framecheck.wanted` and `framecheck.done`, then the
+   `locate_control` label fallback. `systems/desk/work/run` asks `WORK_QID_LOCATE_CONTROL` before each flagged
+   `move`.
 2. If the crop fails (for example after a minor layout shift) and `fallback_qid` is `locate_control`, ask the model
    to locate `label` within the full frame (`point` answer).
 3. If the model returns a point inside the frame, `run` records `control_relocated` with the frame hash and moves there.
@@ -214,8 +219,10 @@ the step's `hash` then `crop` record. `systems/desk/work/verify_client` asks `li
 `framecheck.wanted` and `framecheck.done` (`lib/mod/framecheck/catalog`) before the model, and the fallback rule is
 the `systems/desk/work/screen_rules` decision table: `MATCH` passes; any other outcome goes to the step's next
 local check when one exists, otherwise asks the model when the question code is not `WORK_QID_NONE`, and otherwise
-answers no. Read-back questions and landmark questions still use the model
-(`systems/desk/work/verify_client`, `systems/desk/work/verify`, `systems/desk/work/landmark_check`).
+answers no. Landmark local checks are built: `systems/desk/work/landmark_check` asks the landmark question and
+`systems/desk/work/verify_client` answers it from local records with `WORK_QKIND_LANDMARK` before falling back
+to the model. Read-back questions still use the model (`systems/desk/work/verify_client`,
+`systems/desk/work/verify`).
 
 ## 5. The model contract
 
@@ -424,12 +431,18 @@ The loader fails closed: any single violation rejects the entire playbook and em
   `apps/desk/ctl` checks crop blobs at settings load and pushes it, and `apps/desk/app` binds the driver.
   `lib/fmt/playbook` carries crop `tol_pct` and per-channel `delta`; `tools/deskcrop` writes it and
   `tools/deskimage` accepts it.
-- §3: still open: control crop lookup on `move` (`systems/desk/work/run`), `locate_control`
-  (`systems/desk/work/verify_client`), and local checks on the landmark (`systems/desk/work/landmark_check`,
-  `systems/desk/work/verify_client`) and read-back screens (`systems/desk/work/verify`,
-  `systems/desk/work/verify_client`), which still use the model.
-- §6: `desk.work` has 10 stop reasons (`WORK_STOP_*` 1..10), fewer than the 11 reasons in §6 and the club/assist stop
-  codes (`WORK_CLUB_STOP_*` 1..11, `ASSIST_STOP_*` 1..11) (`systems/desk/work/catalog`).
+- §3: control lookup and landmark checks are built. `apps/desk/ctl_cfg` builds `work.control_checks_loaded` and
+  sets `WORK_STEP_FLAG_LOCATE` on `move` steps. `apps/desk/ctl` checks control crop blobs at settings load and
+  pushes the records at desk start. `systems/desk/work/run` asks `WORK_QID_LOCATE_CONTROL` before each flagged
+  `move` and stops with `WORK_STOP_CONTROL_MISSING` (11), mapped to `WORK_CLUB_STOP_CONTROL` by
+  `systems/desk/work/club_calls`. `systems/desk/work/verify_client` answers the crop then the `locate_control`
+  label fallback and the landmark question from local records (`systems/desk/work/landmark_check`,
+  `systems/desk/work/catalog`).
+- §3: still open: read-back screens (`systems/desk/work/verify`, `systems/desk/work/verify_client`), which still
+  use the model.
+- §6: `desk.work` has 11 stop reasons (`WORK_STOP_*` 1..11), matching the 11 reasons in §6 and the
+  club/assist stop codes (`WORK_CLUB_STOP_*` 1..11, `ASSIST_STOP_*` 1..11)
+  (`systems/desk/work/catalog`, `systems/posting/assist/catalog`).
 - §6: `work.verify` preview checks one field hash at a time; `readback` emits `LIVE` (1) or `UNKNOWN` (2) only, never `failed` (`systems/desk/work/verify`).
 - §7: `work.playbook_loaded` stores `work_step` records (max 7,680 B) and omits `name`, `format_ver`, `host_count`, and raw text;
   `apps/desk/ctl_cfg` converts playbook text to `work_step` records (`systems/desk/work/catalog`, `apps/desk/ctl_cfg`).

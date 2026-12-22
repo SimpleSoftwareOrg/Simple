@@ -52,6 +52,54 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "mail_link_audit_gate_test",
+    srcs = ["tests/mail_link_audit_gate_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_link_args_test",
+    srcs = ["tests/mail_link_audit_link_args_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_confirm_link_test",
+    srcs = ["tests/mail_link_audit_confirm_link_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_unlink_args_test",
+    srcs = ["tests/mail_link_audit_unlink_args_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_state_test",
+    srcs = ["tests/mail_link_audit_state_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_audit_test",
+    srcs = ["tests/mail_link_audit_audit_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_privacy_test",
+    srcs = ["tests/mail_link_audit_privacy_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "mail_link_audit_direct_test",
+    srcs = ["tests/mail_link_audit_direct_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "mail_link_fuzz",
     srcs = ["tests/mail_link_fuzz.c"],

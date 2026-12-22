@@ -70,11 +70,7 @@ static void evidence_deactivate_others(evidence_state *state, uint32_t active_ru
 void evidence_state_on_run_started(evidence_state *state, const ev_head *head, const work_run_started *event) {
     evidence_run *run = evidence_alloc_run(state, event->run_id);
     const evidence_playbook *book;
-    if (run == NULL) {
-        evidence_deactivate_others(state, UINT32_MAX);
-        state->has_active_run = 0u;
-        return;
-    }
+    if (run == NULL) return;
     evidence_deactivate_others(state, event->run_id);
     memcpy(run->playbook_hash, event->playbook_hash, WORK_HASH_BYTES);
     memcpy(run->approval_hash, event->content_hash, WORK_HASH_BYTES);
@@ -90,8 +86,9 @@ void evidence_state_on_run_started(evidence_state *state, const ev_head *head, c
 
 void evidence_state_on_step_started(evidence_state *state, const ev_head *head, const work_step_started *event) {
     evidence_run *run = evidence_find_run(state, event->run_id);
+    if (run == NULL) return;
     if (event->step_index <= WORK_STEP_INDEX_MAX) state->current_step_index = event->step_index;
-    if (run != NULL) evidence_touch_run_seq(run, head->seq);
+    evidence_touch_run_seq(run, head->seq);
 }
 
 void evidence_state_on_step_ended(evidence_state *state, const ev_head *head, const work_step_ended *event) {
@@ -118,7 +115,7 @@ void evidence_state_on_verify_asked(evidence_state *state, const ev_head *head, 
     if (event->run_id == WORK_LANDMARK_RUN_ID) return;
     if (run == NULL || event->step_index > WORK_STEP_INDEX_MAX) return;
     evidence_touch_run_seq(run, head->seq);
-    item = evidence_alloc_exchange(state);
+    item = evidence_alloc_exchange(state, run);
     if (item == NULL) return;
     memcpy(item->frame_hash, event->frame_hash, WORK_HASH_BYTES);
     item->order_seq = head->seq;
@@ -133,7 +130,7 @@ static evidence_exchange *evidence_get_or_add_exchange(evidence_state *state, ev
                                                         const uint8_t hash[WORK_HASH_BYTES], uint16_t step_index) {
     evidence_exchange *item = evidence_find_pending_exchange(state, run->run_id, step_index, hash);
     if (item != NULL) return item;
-    item = evidence_alloc_exchange(state);
+    item = evidence_alloc_exchange(state, run);
     if (item == NULL) return NULL;
     memcpy(item->frame_hash, hash, WORK_HASH_BYTES);
     item->run_id = run->run_id;
@@ -189,6 +186,7 @@ void evidence_state_on_readback_ended(evidence_state *state, const ev_head *head
 void evidence_state_on_verify_usage(evidence_state *state, const ev_head *head, const work_verify_usage *event) {
     evidence_run *run = evidence_find_run(state, event->run_id);
     evidence_exchange *item;
+    if (event->run_id == WORK_LANDMARK_RUN_ID) return;
     if (run == NULL || event->step_index > WORK_STEP_INDEX_MAX) return;
     evidence_touch_run_seq(run, head->seq);
     item = evidence_get_or_add_exchange(state, run, event->frame_hash, event->step_index);

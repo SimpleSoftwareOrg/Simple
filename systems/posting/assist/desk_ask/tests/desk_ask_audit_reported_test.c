@@ -135,30 +135,16 @@ static void t_desk_ask_audit_reported_tail_len_mismatch(ctest_t *test) {
     desk_ask_audit_reported_expect(test, &item, 1u);
 }
 
-static void desk_ask_audit_reported_accept(ctest_t *test, const assist_job_reported *item) {
-    ev_head head = {.kind = ASSIST_JOB_REPORTED, .len = ASSIST_JOB_REPORTED_BYTES, .seq = 1u};
-    desk_ask_init(&desk_ask_audit_reported_state);
-    memset(desk_ask_audit_reported_payload, 0, sizeof desk_ask_audit_reported_payload);
-    memcpy(desk_ask_audit_reported_payload, item, sizeof *item);
-    CHECK(test, desk_ask_fold(&desk_ask_audit_reported_state, &head,
-                              desk_ask_audit_reported_payload));
-    CHECK_EQ_U64(test, desk_ask_audit_reported_state.unapplied, 0u);
-    CHECK_EQ_U64(test, desk_ask_audit_reported_state.history[0].state, DESK_ASK_HIST_REPORTED);
-    CHECK_EQ_U64(test, desk_ask_audit_reported_state.history[0].lease_seq, item->lease_seq);
-    CHECK_EQ_MEM(test, desk_ask_audit_reported_state.history[0].job_id, ASSIST_ID_BYTES,
-                 item->job_id, ASSIST_ID_BYTES);
-}
-
-static void t_desk_ask_audit_reported_seq_over_int64_accepted(ctest_t *test) {
+static void t_desk_ask_audit_reported_seq_over_int64_refused(ctest_t *test) {
     assist_job_reported item = desk_ask_audit_reported_base();
     item.lease_seq = (uint64_t)INT64_MAX + 1u;
-    desk_ask_audit_reported_accept(test, &item);
+    desk_ask_audit_reported_expect(test, &item, 0u);
 }
 
-static void t_desk_ask_audit_reported_job_zero_accepted(ctest_t *test) {
+static void t_desk_ask_audit_reported_job_zero_refused(ctest_t *test) {
     assist_job_reported item = desk_ask_audit_reported_base();
     memset(item.job_id, 0, sizeof item.job_id);
-    desk_ask_audit_reported_accept(test, &item);
+    desk_ask_audit_reported_expect(test, &item, 0u);
 }
 
 CTEST_SUITE("desk_ask_audit_reported",
@@ -177,5 +163,5 @@ CTEST_SUITE("desk_ask_audit_reported",
             {"reported_evidence_bytes_mismatch", t_desk_ask_audit_reported_evidence_bytes_mismatch},
             {"reported_url_513", t_desk_ask_audit_reported_url_513},
             {"reported_tail_len_mismatch", t_desk_ask_audit_reported_tail_len_mismatch},
-            {"reported_seq_over_int64_accepted", t_desk_ask_audit_reported_seq_over_int64_accepted},
-            {"reported_job_zero_accepted", t_desk_ask_audit_reported_job_zero_accepted})
+            {"reported_seq_over_int64_refused", t_desk_ask_audit_reported_seq_over_int64_refused},
+            {"reported_job_zero_refused", t_desk_ask_audit_reported_job_zero_refused})

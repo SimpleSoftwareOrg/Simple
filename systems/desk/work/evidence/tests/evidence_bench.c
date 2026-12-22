@@ -55,7 +55,10 @@ static const ev_kind_ref bench_inputs[] = {
     {WORK_STEP_ENDED, &work_step_ended_entry},
     {WORK_VERIFY_ASKED, &work_verify_asked_entry},
     {WORK_VERIFY_ANSWERED, &work_verify_answered_entry},
+    {WORK_VERIFY_REPLIED, &work_verify_replied_entry},
     {WORK_VERIFY_USAGE, &work_verify_usage_entry},
+    {WORK_READBACK_STARTED, &work_readback_started_entry},
+    {WORK_READBACK_ENDED, &work_readback_ended_entry},
     {WORK_RUN_ENDED, &work_run_ended_entry},
     {WORK_FRAME_REMOVED, &work_frame_removed_entry},
     {WORK_TICK, &work_tick_entry},
@@ -244,4 +247,46 @@ bool evidence_bench_get_removed_output(uint32_t match_index, work_frame_removed 
         }
     }
     return false;
+}
+
+evtest_rc evidence_audit_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase, int64_t time_us) {
+    work_step_started event = {.run_id = run_id, .step_index = step_index, .step_kind = WORK_STEP_MOVE,
+                              .phase = phase, .attempt = 1};
+    return evidence_bench_step_raw(WORK_STEP_STARTED, &event, sizeof event, time_us);
+}
+
+evtest_rc evidence_audit_step_ended(uint32_t run_id, uint16_t step_index, int64_t time_us) {
+    work_step_ended event = {.run_id = run_id, .step_index = step_index, .result = WORK_STEP_RES_OK,
+                             .stop_reason = WORK_STOP_NONE};
+    return evidence_bench_step_raw(WORK_STEP_ENDED, &event, sizeof event, time_us);
+}
+
+evtest_rc evidence_audit_verify_replied(const evidence_audit_replied_args *args) {
+    work_verify_replied event = {0};
+    evidence_bench_fill(event.frame_hash, WORK_HASH_BYTES, args->hash_seed);
+    event.run_id = args->run_id;
+    event.step_index = args->step_index;
+    event.question_code = WORK_QID_SESSION_ALIVE;
+    event.answer_code = WORK_VERIFY_YES;
+    event.question_kind = args->question_kind;
+    return evidence_bench_step_raw(WORK_VERIFY_REPLIED, &event, sizeof event, args->time_us);
+}
+
+evtest_rc evidence_audit_readback_started(uint32_t run_id, int64_t time_us) {
+    work_readback_started event = {.run_id = run_id, .try_index = 1, .max_tries = 3,
+                                   .trigger = WORK_RB_TRIGGER_SUBMIT};
+    return evidence_bench_step_raw(WORK_READBACK_STARTED, &event, sizeof event, time_us);
+}
+
+evtest_rc evidence_audit_readback_ended(uint32_t run_id, int64_t time_us) {
+    work_readback_ended event = {.run_id = run_id, .result = WORK_RB_RES_LIVE, .next_action = WORK_NEXT_NONE,
+                                 .stop_reason = WORK_STOP_NONE};
+    return evidence_bench_step_raw(WORK_READBACK_ENDED, &event, sizeof event, time_us);
+}
+
+evtest_rc evidence_audit_frame_removed(const evidence_audit_removed_args *args) {
+    work_frame_removed event = {.removed_time_us = args->removed_time_us, .run_id = args->run_id,
+                                .step_index = args->step_index, .retention_class = args->retention_class};
+    evidence_bench_fill(event.frame_hash, WORK_HASH_BYTES, args->hash_seed);
+    return evidence_bench_step_raw(WORK_FRAME_REMOVED, &event, sizeof event, args->time_us);
 }

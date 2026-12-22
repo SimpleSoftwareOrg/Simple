@@ -217,10 +217,11 @@ static evidence_exchange *evidence_free_exchange_slot(evidence_state *state) {
     return NULL;
 }
 
-evidence_exchange *evidence_alloc_exchange(evidence_state *state) {
+evidence_exchange *evidence_alloc_exchange(evidence_state *state, const evidence_run *target) {
     evidence_exchange *slot = evidence_free_exchange_slot(state);
     if (slot == NULL) {
         if (!evidence_evict_one_run(state, false, true)) return NULL;
+        if (target->used == 0u) return NULL;
         slot = evidence_free_exchange_slot(state);
     }
     if (slot == NULL) return NULL;

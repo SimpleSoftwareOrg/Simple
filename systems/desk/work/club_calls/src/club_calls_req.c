@@ -193,8 +193,15 @@ static bool club_calls_pack_req(const club_calls_req_in *input, const club_calls
     return true;
 }
 
+static uint32_t club_calls_req_config_check(const club_calls_config *config) {
+    if (config->configured == 0u) return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    if (config->host_bytes == 0u || config->host_bytes > WORK_CLUB_HOST_MAX) return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    return OUTCALL_OUTCOME_OK;
+}
+
 static uint32_t club_calls_req_precheck(const club_calls_req_in *input) {
-    if (input->state->config.configured == 0u) return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    uint32_t config_check = club_calls_req_config_check(&input->state->config);
+    if (config_check != OUTCALL_OUTCOME_OK) return config_check;
     if (input->event->service != CLUB_SERVICE || input->event->operation < CLUB_OP_CLAIM || input->event->operation > CLUB_OP_MAX) {
         return OUTCALL_OUTCOME_REFUSED;
     }
