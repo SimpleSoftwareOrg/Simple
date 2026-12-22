@@ -56,6 +56,46 @@ c_test(
     deps = [":helpers"],
 )
 
+c_test(
+    name = "desk_jobs_arg_refusal_test",
+    srcs = ["tests/desk_jobs_arg_refusal_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_request_refusal_test",
+    srcs = ["tests/desk_jobs_request_refusal_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_report_refusal_test",
+    srcs = ["tests/desk_jobs_report_refusal_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_fold_refusal_test",
+    srcs = ["tests/desk_jobs_fold_refusal_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_fold_event_refusal_test",
+    srcs = ["tests/desk_jobs_fold_event_refusal_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_module_refusal_test",
+    srcs = ["tests/desk_jobs_module_refusal_test.c"],
+    deps = [
+        ":helpers",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+)
+
 c_fuzz(
     name = "desk_jobs_fuzz",
     srcs = ["tests/desk_jobs_fuzz.c"],

@@ -256,7 +256,9 @@ static bool report_tail_valid(const assist_job_reported *event, ev_bytes tail) {
     if (event->result != ASSIST_RESULT_LIVE && event->url_bytes != 0) return false;
     if (event->evidence_bytes != expected_evidence || event->url_bytes > ASSIST_URL_MAX) return false;
     if (tail.len != expected_evidence + (uint32_t)event->url_bytes) return false;
-    return tail.len == 0 || tail.bytes != NULL;
+    if (tail.len == 0) return true;
+    if (tail.bytes == NULL) return false;
+    return desk_url_valid((const char *)(tail.bytes + expected_evidence), event->url_bytes);
 }
 
 static bool report_event_valid(const assist_job_reported *event, ev_bytes tail) {

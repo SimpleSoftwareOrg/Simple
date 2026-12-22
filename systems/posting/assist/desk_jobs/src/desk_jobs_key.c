@@ -95,7 +95,7 @@ bool desk_url_valid(const char *url, uint16_t url_bytes) {
     for (uint16_t index = 0; index < url_bytes; index++) {
         unsigned char byte;
         memcpy(&byte, &url[index], 1);
-        if (byte < 0x20u || byte == 0x7Fu) return false;
+        if (byte < 0x20u || byte >= 0x7Fu) return false;
     }
     return true;
 }
