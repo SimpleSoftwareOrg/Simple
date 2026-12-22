@@ -43,7 +43,7 @@ static void t_instagram_carousel_first_item_post_body(ctest_t *test) {
     CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
-    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v21.0/17840000000000001/media")));
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/17840000000000001/media")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
         "image_url=https%3A%2F%2Fcdn.example.invalid%2Fevents%2Fposter-01.jpg&is_carousel_item=true")));
@@ -69,7 +69,7 @@ static void t_instagram_carousel_container_post_body(ctest_t *test) {
     carousel_seed("ctr_1", "ctr_2", "ctr_3");
     CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
-    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v21.0/17840000000000001/media")));
+    CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/17840000000000001/media")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
         "media_type=CAROUSEL&children=ctr_1%2Cctr_2%2Cctr_3&caption=Carousel%20caption")));
@@ -106,7 +106,7 @@ static void t_instagram_quota_request_is_get(ctest_t *test) {
     CHECK_EQ_U64(test, req.fixed.type_bytes, 0);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr(
-        "/v21.0/17840000000000001/content_publishing_limit?fields=quota_usage,config")));
+        "/v26.0/17840000000000001/content_publishing_limit?fields=quota_usage,config")));
 }
 
 static void instagram_fold_carousel_ready(instagram_state *state, uint8_t slot, uint8_t total, const char *cid) {

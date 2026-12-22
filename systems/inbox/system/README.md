@@ -95,9 +95,9 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   (`channel = 4` Page, `channel = 6` Instagram) and each accepted direct message with a lawful sender id
   (`channel = 3` Page, `channel = 5` Instagram); `blob_hash = SHA-256(id)`, `blob_bytes` `1..128`. Unlawful ids get
   none and the thread stays readable.
-- `hooks_send` handles service 5 operations 6 and 7 for Page (`POST /v21.0/<comment id>/comments` and assumed
-  `POST /v21.0/me/messages`, `FACEBOOK_PAGE_TOKEN` bearer) and service 6 operations 8 and 9 for Instagram
-  (`POST /v21.0/<comment id>/replies` and assumed `POST /v21.0/me/messages`, `IG_ACCESS_TOKEN` bearer). Both message
+- `hooks_send` handles service 5 operations 6 and 7 for Page (`POST /v26.0/<comment id>/comments` and assumed
+  `POST /v26.0/me/messages`, `FACEBOOK_PAGE_TOKEN` bearer) and service 6 operations 8 and 9 for Instagram
+  (`POST /v26.0/<comment id>/replies` and assumed `POST /v26.0/me/messages`, `IG_ACCESS_TOKEN` bearer). Both message
   forms recheck `window_closes_utc` and fail with the window-closed class after it closes. Reply text over `8192`
   bytes fails with the too-long class before any call.
 - `inbox_blob_fate(context, hash)` combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if

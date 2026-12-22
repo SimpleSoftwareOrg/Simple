@@ -70,7 +70,7 @@ static void inbox_dm_actor_check_sent_wire(ctest_t *test) {
     CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
     CHECK_EQ_STR(test, actor_bench_twin()->last_reply_method, "POST");
     CHECK_EQ_STR(test, actor_bench_twin()->last_reply_host, "graph.facebook.com");
-    CHECK_EQ_STR(test, actor_bench_twin()->last_reply_path, "/v21.0/me/messages");
+    CHECK_EQ_STR(test, actor_bench_twin()->last_reply_path, "/v26.0/me/messages");
     CHECK_EQ_STR(test, actor_bench_twin()->last_reply_type, "application/x-www-form-urlencoded");
     CHECK_EQ_STR(test, actor_bench_twin()->last_reply_body, inbox_dm_actor_expect_body);
 }

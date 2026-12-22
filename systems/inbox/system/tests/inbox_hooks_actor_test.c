@@ -14,7 +14,7 @@ static const char inbox_page_actor_body[] =
 static const char inbox_page_actor_text[] = "Hi \"team\" \\ line1\r\n{{FACEBOOK_PAGE_TOKEN}} <PAGE>";
 static const char inbox_page_actor_expect_body[] =
     "message=Hi%20%22team%22%20%5C%20line1%0D%0A%7B%7BFACEBOOK_PAGE_TOKEN%7D%7D%20%3CPAGE%3E";
-static const char inbox_page_actor_expect_path[] = "/v21.0/cmt_page_actor_001/comments";
+static const char inbox_page_actor_expect_path[] = "/v26.0/cmt_page_actor_001/comments";
 
 static bool inbox_page_actor_set_hook_settings(void) {
     unsigned char room[sizeof(sources_hook_settings) + sizeof(sources_hook_account)];

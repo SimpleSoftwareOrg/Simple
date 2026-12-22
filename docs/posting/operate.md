@@ -20,8 +20,8 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | API channel `telegram` (`service` 1) | works in tests with twins | Text or one photo; edit/delete; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
 | API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
-| API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; send/edit/delete/check; max 1 image per send; no token refresh |
-| API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; carousel/story/quota; image required; 20-mention cap |
+| API channel `facebook` (`service` 4) | works in tests with twins | Graph `v26.0`; send/edit/delete/check; max 1 image per send; no token refresh |
+| API channel `instagram` (`service` 5) | works in tests with twins | Graph `v26.0` two-step; carousel/story/quota; image required; 20-mention cap |
 | Auto token refresh on HTTP 401 in `chan_sync` | works in tests with twins | Refresh via `CHANNELS_DONE_FLAG_REFRESH`, 600 s floor; restart keeps halt |
 | Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` uses `CAN_EDIT`/`CAN_DELETE` with `remote_id`; `unknown` is not repeated |
 | Alerts (`posting_alerts`) | works in tests with twins | 512-entry list; desk stop per `(site, reason)`; `clear` closes; `notify.raise` not emitted |

@@ -4,6 +4,7 @@
 
 static const char hooks_send_method[] = "POST";
 static const char hooks_send_host[] = "graph.facebook.com";
+static const char hooks_send_version_root[] = "/v26.0/";
 static const char hooks_send_type[] = "application/x-www-form-urlencoded";
 
 static uint16_t hooks_send_u16(size_t value) {
@@ -32,10 +33,11 @@ static bool hooks_send_build_path(hooks_send_req_work *work, uint16_t operation,
     if (!core_buf_init(&work->path, work->path_room, sizeof work->path_room)) return false;
     work->writer.out = &work->path;
     if (hooks_send_operation_is_message(operation)) {
-        cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/me/messages"));
+        cred_put_literal(&work->writer, core_str_from_cstr(hooks_send_version_root));
+        cred_put_literal(&work->writer, core_str_from_cstr("me/messages"));
         *out_place = 0U;
     } else {
-        cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/"));
+        cred_put_literal(&work->writer, core_str_from_cstr(hooks_send_version_root));
         *out_place = hooks_send_u32(core_buf_len(&work->path));
         cred_put_literal(&work->writer, hooks_send_comment_suffix(operation));
     }

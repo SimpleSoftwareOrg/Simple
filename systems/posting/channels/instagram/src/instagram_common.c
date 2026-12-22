@@ -3,8 +3,8 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/instagram/src/instagram_part.h"
 
-static const char api_host_text[] = "graph.facebook.com";
-static const char api_version_text[] = "/v21.0";
+static const char api_host_text[] = "graph.instagram.com";
+static const char api_version_text[] = "/v26.0";
 static const char secret_token_text[] = "IG_ACCESS_TOKEN";
 static const char identity_user_text[] = "IG_USER_ID";
 static const char hex_upper_digits[] = "0123456789ABCDEF";

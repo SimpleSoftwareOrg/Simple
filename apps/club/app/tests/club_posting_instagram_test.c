@@ -43,8 +43,8 @@ static const char club_ig_creds_extra[] =
     "D1_TOKEN=fake-d1-token-001\nD1_TOKEN_HOSTS=api.cloudflare.com\n"
     "D1_MANAGE_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n"
     "D1_MANAGE_KEY_HOSTS=api.cloudflare.com\n"
-    "IG_ACCESS_TOKEN=fake-ig-token-not-real-0001\nIG_ACCESS_TOKEN_HOSTS=graph.facebook.com\n"
-    "IG_USER_ID=17841400000000001\nIG_USER_ID_HOSTS=graph.facebook.com\n";
+    "IG_ACCESS_TOKEN=fake-ig-token-not-real-0001\nIG_ACCESS_TOKEN_HOSTS=graph.instagram.com\n"
+    "IG_USER_ID=17841400000000001\nIG_USER_ID_HOSTS=graph.instagram.com\n";
 
 static club_ig_capture club_ig_net;
 static ev_system club_ig_venue;
@@ -134,7 +134,7 @@ static https_outcome club_ig_serve(void *context, const https_exchange *call, ht
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
         return club_ig_answer_d1(call, reply, capture);
     }
-    if (core_str_eq(call->wire->host, core_str_from_cstr("graph.facebook.com"))) {
+    if (core_str_eq(call->wire->host, core_str_from_cstr("graph.instagram.com"))) {
         return club_ig_answer_graph(call, reply, capture);
     }
     capture->other_calls++;
