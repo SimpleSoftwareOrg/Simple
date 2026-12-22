@@ -37,6 +37,7 @@ static void posting_ask_thunk_posting_edit_blob(const ev_view *view, const ev_he
 
 static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_POSTING_EDIT_BLOB, .most = 1, .entry = &editorial_posting_edit_blob_entry},
+    {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_APPROVE_WANTED, .most = POSTING_APPROVE_PERIOD_MAX, .entry = &editorial_approve_wanted_entry},
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = 1, .entry = &editorial_withdraw_wanted_entry},
