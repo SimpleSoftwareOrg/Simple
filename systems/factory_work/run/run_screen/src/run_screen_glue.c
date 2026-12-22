@@ -83,6 +83,24 @@ static void run_screen_view_thunk_lost(void *state, const ev_head *head, const u
     run_screen_view_on_lost(state, head, &event);
 }
 
+static void run_screen_view_thunk_briefed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_ready event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_briefed(state, head, &event);
+}
+
+static void run_screen_view_thunk_brief_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_failed event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_brief_failed(state, head, &event);
+}
+
+static void run_screen_view_thunk_clone_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    run_clone_failed event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_clone_failed(state, head, &event);
+}
+
 static void run_screen_view_thunk_window(void *state, const ev_head *head, const unsigned char *payload) {
     run_output_window event;
     memcpy(&event, payload, sizeof event);
@@ -110,7 +128,7 @@ static void run_screen_view_thunk_boot(void *state, const ev_head *head, const u
 }
 
 static const ev_emit run_screen_pressed_emits[] = {
-    {.kind = RUN_CONTAINER_WANTED, .most = 1, .entry = &run_container_wanted_entry},
+    {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
     {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
 };
 
@@ -160,6 +178,12 @@ static const ev_fold run_screen_view_folds[] = {
     {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
      .fold = run_screen_view_thunk_refused},
     {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry, .fold = run_screen_view_thunk_lost},
+    {.kind = RUN_BRIEF_READY, .least = sizeof(run_brief_ready), .entry = &run_brief_ready_entry,
+     .fold = run_screen_view_thunk_briefed},
+    {.kind = RUN_BRIEF_FAILED, .least = sizeof(run_brief_failed), .entry = &run_brief_failed_entry,
+     .fold = run_screen_view_thunk_brief_failed},
+    {.kind = RUN_CLONE_FAILED, .least = sizeof(run_clone_failed), .entry = &run_clone_failed_entry,
+     .fold = run_screen_view_thunk_clone_failed},
     {.kind = RUN_OUTPUT_WINDOW, .least = sizeof(run_output_window), .entry = &run_output_window_entry,
      .fold = run_screen_view_thunk_window},
     {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = run_screen_view_thunk_tick},
@@ -197,8 +221,8 @@ const run_output_index *run_screen_read_outputs(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(run_output_index));
 }
 
-bool run_screen_emit_wanted(ev_out *out, const run_container_wanted *event) {
-    unsigned char *payload = ev_reserve(out, RUN_CONTAINER_WANTED, sizeof *event);
+bool run_screen_emit_wanted(ev_out *out, const run_brief_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_BRIEF_WANTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

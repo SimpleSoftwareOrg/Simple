@@ -15,7 +15,7 @@ const clockwake_probe run_screen_clock_probe = {
 
 void run_screen_on_pressed(const ev_view *view, const ev_head *head, const run_screen_pressed *event, ev_out *out) {
     const run_view *screen = run_screen_read_view(view);
-    run_container_wanted want = {.run_id = head->seq, .wall_limit_ms = RUN_SCREEN_WALL_MS};
+    run_brief_wanted want = {.run_id = head->seq, .wall_limit_ms = RUN_SCREEN_WALL_MS, .issue = RUN_SCREEN_ISSUE};
     run_container_stop stop = {.run_id = 0};
     if (screen == NULL) return;
     if (event->button == RUN_BUTTON_START && !run_screen_live(screen)) (void)run_screen_emit_wanted(out, &want);
@@ -29,13 +29,13 @@ void run_screen_on_stored(const ev_view *view, const ev_head *head, const proc_o
     clockwake_need need = {.seconds = RUN_SCREEN_ASK_S, .data_time = false};
     (void)head;
     if (screen == NULL || screen->phase == RUN_SCREEN_IDLE || event->run_id != screen->run_id) return;
-    if (event->stream != PROC_STREAM_STDOUT) return;
+    if (event->stream != RUN_SCREEN_STREAM) return;
     (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
 }
 
 static void run_screen_ask(ev_out *out, uint64_t run_id, uint64_t first, uint64_t left) {
     run_output_wanted ask = {.run_id = run_id, .first = first, .count = RUN_OUTPUT_LINES_MAX,
-                             .stream = PROC_STREAM_STDOUT};
+                             .stream = RUN_SCREEN_STREAM};
     if (left < RUN_OUTPUT_LINES_MAX) ask.count = left & UINT32_MAX;
     (void)run_screen_emit_ask(out, &ask);
 }
