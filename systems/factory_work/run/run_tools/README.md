@@ -16,7 +16,7 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 | 6 | `factory_publish` | optional `run` | `run 1234: publishing` |
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
-| 9 | `factory_patch` | optional `run`, optional `part` from 1 | `run 1234: patch 1a2b3c4d, 81234 bytes, part 1 of 3`, how many places are hidden, and the rows of `../patch_page` |
+| 9 | `factory_patch` | `run`, optional `part` from 1 | `run 1234: patch 1a2b3c4d, 81234 bytes, part 1 of 3`, the title of the pull request, the lines that look like a key or a path of this machine, and the rows of `../patch_page` |
 
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.

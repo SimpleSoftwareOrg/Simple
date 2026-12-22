@@ -65,7 +65,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
 | 57 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
 | 58 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
-| 59 | `run.show.part` | 72 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
+| 59 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
 
 ### `run.wanted`
 
@@ -182,7 +182,8 @@ the publisher read in a step's output: the commit of the branch, or the number o
 back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
 only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
 sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
-part, parts, rows, hidden, text_bytes, status, what}` carries the rows for the screen (`../patch_page`); status 1 means that the store
+part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say
+which lines of the patch look like a key or a path of this machine; status 1 means that the store
 has no blob with that hash and size, and then there is no text. `what` has no bound in the catalog, so that another text of a run can be
 added; a reader drops what it does not know. The three were appended as entries 57 to 59.
 

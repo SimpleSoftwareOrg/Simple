@@ -22,6 +22,10 @@ static const hide_case hidden[] = {
     {"file:///home/someone/x", "file:*****************"},
     {"line\\n/home/someone/x", "line\\n***************"},
     {"cc -I/home/someone/inc -o out", "cc -I***************** -o out"},
+    {"-I/srv/x", "-I******"},
+    {"/root/.ssh/id", "*************"},
+    {"\\n/srv/x", "\\n******"},
+    {"\x01" "a\x1F" "b\x7F" "c ", " a b c "},
 };
 
 static const char *const shown[] = {

@@ -43,7 +43,7 @@ static void t_a_press_opens_the_stored_patch(ctest_t *test) {
     CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_WHOLE && is_ledger_hash());
     CHECK_EQ_U64(test, shown()->run_id, RUN);
     CHECK_EQ_U64(test, shown()->bytes, sizeof PATCH - 1u);
-    CHECK(test, shown()->parts == 1u && shown()->rows == 8u && shown()->hidden == 0u);
+    CHECK(test, shown()->parts == 1u && shown()->rows == 8u && shown()->marked == 0u && shown()->read == 1u);
     CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, SHOWN, sizeof SHOWN - 1u);
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
@@ -94,15 +94,44 @@ static void t_an_unknown_text_opens_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, shown()->open, 0u);
 }
 
-static void t_a_long_patch_has_parts(ctest_t *test) {
+static void open_long(ctest_t *test) {
     size_t used = 0;
     for (uint32_t index = 0; index < LINES; index++, used += sizeof "+line\n" - 1u) memcpy(many + used, "+line\n", sizeof "+line\n");
     ready_run(test, many);
+}
+
+static void t_a_long_patch_has_parts(ctest_t *test) {
+    open_long(test);
     CHECK_EQ_I64(test, screen_bench_show(RUN, 1, RUN_SHOW_PATCH), EVTEST_OK);
     CHECK(test, shown()->part == 1u && shown()->parts == 2u);
     CHECK_EQ_U64(test, shown()->rows, LINES - RUN_SHOW_ROWS_MAX);
     CHECK_EQ_I64(test, screen_bench_show(RUN, FAR, RUN_SHOW_PATCH), EVTEST_OK);
     CHECK_EQ_U64(test, shown()->part, 1u);
+}
+
+static void check_read(ctest_t *test, uint32_t part, uint32_t read) {
+    CHECK_EQ_I64(test, screen_bench_show(RUN, part, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->part == part && shown()->read == read);
+}
+
+static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
+    open_long(test);
+    check_read(test, 1, 0);
+    check_read(test, 0, 1);
+    check_read(test, 0, 1);
+    check_read(test, 1, 2);
+    check_read(test, 0, 2);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
+    check_read(test, 0, 2);
+    screen_bench_tamper(NULL);
+    check_read(test, 0, 0);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
+    ready_run(test, "@@ -0,0 +1,2 @@\n+fine\n+/srv/factory\n");
+    check_read(test, 0, 1);
+    CHECK(test, shown()->marked == 1u && shown()->lines[0] == 3u && shown()->rows == 4u);
 }
 
 CTEST_SUITE("run_show",
@@ -111,4 +140,6 @@ CTEST_SUITE("run_show",
             {"a_patch_that_does_not_match_shows_no_text", t_a_patch_that_does_not_match_shows_no_text},
             {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
             {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},
-            {"a_long_patch_has_parts", t_a_long_patch_has_parts})
+            {"a_long_patch_has_parts", t_a_long_patch_has_parts},
+            {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
+            {"the_places_to_look_at_reach_the_page", t_the_places_to_look_at_reach_the_page})

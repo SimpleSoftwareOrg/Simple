@@ -66,7 +66,7 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_retry"},
     {.family = "factory",
      .name = "patch",
-     .summary = "Shows a run's patch before it is published (optional run number and part).",
+     .summary = "Shows a run's patch before it is published (run number, optional part).",
      .tool = "factory_patch"},
 };
 

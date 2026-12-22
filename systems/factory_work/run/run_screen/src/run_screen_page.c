@@ -51,6 +51,7 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
 static void patch_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
     if (run_screen_shown_patch(sight) == NULL) return;
     add(list, "patch_title", true);
+    add(list, "patch_name", run_screen_patch_named(sight));
     add(list, "patch_facts", true);
     add(list, "patch_note", run_screen_patch_noted(sight));
     add(list, "run_answer", answered);

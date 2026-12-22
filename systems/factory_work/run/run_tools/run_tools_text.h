@@ -50,6 +50,8 @@ void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number,
 void run_tools_put_hash(core_buf_t *text, const uint8_t *hash);
 void run_tools_put_signed(core_buf_t *text, int32_t number);
 
+void run_tools_say_marked(core_buf_t *text, uint32_t marked, const uint32_t *lines);
+void run_tools_say_title(core_buf_t *text, const run_issues_book *book, uint32_t issue);
 bool run_tools_issues_stale(const run_issues_book *book, int64_t now_us);
 void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us);
 void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t now_us);

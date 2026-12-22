@@ -268,7 +268,7 @@ static run_ledger_row *open_two(uint8_t older, uint8_t newer) {
 static void t_earlier_runs_have_only_the_buttons_that_make_sense(ctest_t *test) {
     run_ledger_row *row = open_two(RUN_PHASE_READY, RUN_PHASE_PUBLISHED);
     CHECK(test, emits(&look_kit_sight) && has("[\"run_issues\",\"run_earlier\"]"));
-    CHECK(test, has("\"earlier\":[{\"t\":\"#576, Ready\",\"patch\":[{\"run\":\"990\"}],\"publish\":[{\"run\":\"990\"}],\"discard\":[{\"run\":\"990\"}],"
+    CHECK(test, has("\"earlier\":[{\"t\":\"#576, Ready\",\"publish\":[{\"run\":\"990\"}],\"discard\":[{\"run\":\"990\"}],"
                     "\"retry\":[{\"run\":\"990\"}]}]"));
     row->verdict = RUN_PATCH_EMPTY;
     CHECK(test, emits(&look_kit_sight) && has("\"publish\":[],\"discard\":[{\"run\":\"990\"}],\"retry\":[{\"run\":\"990\"}]"));

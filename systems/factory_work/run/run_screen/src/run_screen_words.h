@@ -33,6 +33,7 @@ void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row);
 void run_screen_put_count(core_buf_t *into, const char *before, uint64_t count, const char *after);
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
 const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
+bool run_screen_patch_named(const run_screen_sight *sight);
 bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_active(const run_screen_sight *sight);
 

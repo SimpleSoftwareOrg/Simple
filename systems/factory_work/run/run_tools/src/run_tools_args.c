@@ -29,6 +29,8 @@ static const args_field run_field = {.name = "run", .missing = NULL,
                                      .wrong = "run must be a run number, a positive integer; leave it out for the newest run",
                                      .bad = NULL, .low = 1, .high = INT64_MAX};
 
+static const args_field named_field = {.name = "run", .missing = "run is required: the number of the run, as in runs",
+                                       .wrong = "run must be a run number, a positive integer", .bad = NULL, .low = 1, .high = INT64_MAX};
 static const args_field part_field = {.name = "part", .missing = NULL, .wrong = "part must be an integer from 1 to 1000", .bad = NULL,
                                       .low = 1, .high = RUN_TOOLS_PARTS_MAX};
 
@@ -53,7 +55,7 @@ static void read_start(args_reader *reader, run_asked *order) {
 bool run_tools_read_part(args_reader *reader, run_show_read *asked) {
     uint64_t part = 1;
     (void)args_known(reader, &part_keys);
-    (void)args_u64(reader, &run_field, &asked->run_id);
+    (void)args_u64(reader, &named_field, &asked->run_id);
     (void)args_u64(reader, &part_field, &part);
     asked->part = (part - 1u) & UINT32_MAX;
     return !args_failing(reader);

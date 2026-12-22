@@ -102,31 +102,21 @@ static const run_screen_prop earlier_list_props[] = {
 };
 static const run_screen_prop earlier_row_props[] = {
     {"align", "\"center\""},
-    {"children", "[\"earlier_text\",\"earlier_patches\",\"earlier_publishes\",\"earlier_discards\",\"earlier_retries\",\"issue_end\"]"},
+    {"children", "[\"earlier_text\",\"earlier_publishes\",\"earlier_discards\",\"earlier_retries\",\"issue_end\"]"},
 };
 static const run_screen_prop earlier_text_props[] = {
     {"text", "{\"@path\":\"t\"}"},
     {"weight", "1"},
-};
-static const run_screen_prop earlier_patches_props[] = {
-    {"children", "{\"path\":\"patch\",\"componentId\":\"earlier_patch\"}"},
-};
-static const run_screen_prop earlier_patch_props[] = {
-    {"child", "\"earlier_patch_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
-};
-static const run_screen_prop earlier_patch_label_props[] = {
-    {"text", "\"Patch\""},
 };
 static const run_screen_prop earlier_publishes_props[] = {
     {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_publish\"}"},
 };
 static const run_screen_prop earlier_publish_props[] = {
     {"child", "\"earlier_publish_label\""},
-    {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
 };
 static const run_screen_prop earlier_publish_label_props[] = {
-    {"text", "\"Publish\""},
+    {"text", "\"Publish\xE2\x80\xA6\""},
 };
 static const run_screen_prop earlier_discards_props[] = {
     {"children", "{\"path\":\"discard\",\"componentId\":\"earlier_discard\"}"},
@@ -191,12 +181,12 @@ static const run_screen_prop run_stop_label_props[] = {
 };
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
-    {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
     {"variant", "\"primary\""},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch can be published\"}]"},
 };
 static const run_screen_prop run_publish_label_props[] = {
-    {"text", "\"Publish\""},
+    {"text", "\"Publish\xE2\x80\xA6\""},
 };
 static const run_screen_prop run_discard_props[] = {
     {"child", "\"run_discard_label\""},
@@ -234,6 +224,9 @@ static const run_screen_prop patch_title_props[] = {
     {"title", "{\"@path\":\"/patch/title\"}"},
     {"children", "[]"},
 };
+static const run_screen_prop patch_name_props[] = {
+    {"text", "{\"@path\":\"/patch/name\"}"},
+};
 static const run_screen_prop patch_facts_props[] = {
     {"text", "{\"@path\":\"/patch/facts\"}"},
 };
@@ -244,7 +237,7 @@ static const run_screen_prop patch_publish_props[] = {
     {"child", "\"patch_publish_label\""},
     {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
     {"variant", "\"primary\""},
-    {"@checks", "[{\"condition\":{\"@path\":\"/patch/publish\"},\"message\":\"Only a ready run with a good patch can be published\"}]"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/patch/publish\"},\"message\":\"Read all parts first; only a ready run with a good patch can be published\"}]"},
 };
 static const run_screen_prop patch_publish_label_props[] = {
     {"text", "\"Publish\""},
@@ -325,9 +318,6 @@ static const run_screen_part run_screen_parts[] = {
     {"earlier_list", "List", earlier_list_props, sizeof earlier_list_props / sizeof earlier_list_props[0], RUN_SCREEN_FIXED},
     {"earlier_row", "Row", earlier_row_props, sizeof earlier_row_props / sizeof earlier_row_props[0], RUN_SCREEN_FIXED},
     {"earlier_text", "Text", earlier_text_props, sizeof earlier_text_props / sizeof earlier_text_props[0], RUN_SCREEN_FIXED},
-    {"earlier_patches", "Row", earlier_patches_props, sizeof earlier_patches_props / sizeof earlier_patches_props[0], RUN_SCREEN_FIXED},
-    {"earlier_patch", "Button", earlier_patch_props, sizeof earlier_patch_props / sizeof earlier_patch_props[0], RUN_SCREEN_FIXED},
-    {"earlier_patch_label", "Text", earlier_patch_label_props, sizeof earlier_patch_label_props / sizeof earlier_patch_label_props[0], RUN_SCREEN_FIXED},
     {"earlier_publishes", "Row", earlier_publishes_props, sizeof earlier_publishes_props / sizeof earlier_publishes_props[0], RUN_SCREEN_FIXED},
     {"earlier_publish", "Button", earlier_publish_props, sizeof earlier_publish_props / sizeof earlier_publish_props[0], RUN_SCREEN_FIXED},
     {"earlier_publish_label", "Text", earlier_publish_label_props,
@@ -363,6 +353,7 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_card", "Card", patch_card_props, sizeof patch_card_props / sizeof patch_card_props[0], RUN_SCREEN_FIXED},
     {"patch_page", "Column", NULL, 0, RUN_SCREEN_LIVE_PATCH},
     {"patch_title", "Descriptions", patch_title_props, sizeof patch_title_props / sizeof patch_title_props[0], RUN_SCREEN_FIXED},
+    {"patch_name", "Text", patch_name_props, sizeof patch_name_props / sizeof patch_name_props[0], RUN_SCREEN_FIXED},
     {"patch_facts", "Text", patch_facts_props, sizeof patch_facts_props / sizeof patch_facts_props[0], RUN_SCREEN_FIXED},
     {"patch_note", "Text", patch_note_props, sizeof patch_note_props / sizeof patch_note_props[0], RUN_SCREEN_FIXED},
     {"patch_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_PARTS},

@@ -9,6 +9,7 @@ c_library(
         "src/run_tools_words.c",
     ],
     headers = ["run_tools_text.h"],
+    deps = ["//systems/factory_work/run/publish:publish"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/factory_work/run/catalog:catalog",
