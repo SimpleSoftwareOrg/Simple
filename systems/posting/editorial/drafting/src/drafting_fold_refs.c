@@ -15,22 +15,34 @@ static void update_post_state(drafting_state *data, const uint8_t post_id[EDITOR
     if (!slot.found || data->posts[slot.index].revision != revision) { drafting_bump_unapplied(data); return; }
     data->posts[slot.index].state = next_state;
 }
+static bool drafting_refused(void *state, bool valid) {
+    if (!valid) drafting_bump_unapplied(state);
+    return !valid;
+}
 void drafting_state_on_post_stale(void *state, const ev_head *head, const editorial_post_stale *event) {
-    (void)head; if (state != NULL && event != NULL) update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_STALE_STATE);
+    (void)head;
+    if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_stale(event))) return;
+    update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_STALE_STATE);
 }
 void drafting_state_on_post_appr(void *state, const ev_head *head, const editorial_post_approved *event) {
-    (void)head; if (state != NULL && event != NULL) update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_APPROVED_STATE);
+    (void)head;
+    if (state == NULL || event == NULL || drafting_refused(state, event->person != 0)) return;
+    update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_APPROVED_STATE);
 }
 void drafting_state_on_post_sched(void *state, const ev_head *head, const editorial_post_scheduled *event) {
-    (void)head; if (state != NULL && event != NULL) update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_SCHEDULED_STATE);
+    (void)head;
+    if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_scheduled(event))) return;
+    update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_SCHEDULED_STATE);
 }
 void drafting_state_on_post_rej(void *state, const ev_head *head, const editorial_post_rejected *event, ev_bytes tail) {
-    (void)head; (void)tail;
-    if (state != NULL && event != NULL) update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
+    (void)head;
+    if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_rejected(event, tail))) return;
+    update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
 }
 void drafting_state_on_post_wdr(void *state, const ev_head *head, const editorial_post_withdrawn *event, ev_bytes tail) {
-    (void)head; (void)tail;
-    if (state != NULL && event != NULL) update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
+    (void)head;
+    if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_withdrawn(event, tail))) return;
+    update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
 }
 
 static drafting_slot find_free_pub(const drafting_state *state) {
@@ -64,16 +76,16 @@ static void init_live_entry(const drafting_state *data, const editorial_pub_live
 void drafting_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event) {
     drafting_state *data = state; drafting_pub entry; (void)head;
     if (data == NULL || event == NULL) return;
-    if (event->revision == 0 || event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) { drafting_bump_unapplied(data); return; }
+    if (!drafting_valid_due(event)) { drafting_bump_unapplied(data); return; }
     if (drafting_find_pub_slot(data, event->pub_id).found) return;
     entry = (drafting_pub){.revision = event->revision, .channel = event->channel, .state = EDITORIAL_PUB_DUE_STATE, .used = 1u};
     memcpy(entry.pub_id, event->pub_id, EDITORIAL_ID_BYTES); memcpy(entry.post_id, event->post_id, EDITORIAL_ID_BYTES);
     insert_pub(data, &entry);
 }
 void drafting_state_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail) {
-    drafting_state *data = state; drafting_slot slot; drafting_pub entry; (void)head; (void)tail;
+    drafting_state *data = state; drafting_slot slot; drafting_pub entry; (void)head;
     if (data == NULL || event == NULL) return;
-    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) { drafting_bump_unapplied(data); return; }
+    if (!drafting_valid_live(event, tail)) { drafting_bump_unapplied(data); return; }
     slot = drafting_find_pub_slot(data, event->pub_id);
     if (slot.found) { data->pubs[slot.index].state = EDITORIAL_PUB_LIVE_STATE; return; }
     init_live_entry(data, event, &entry); insert_pub(data, &entry);
