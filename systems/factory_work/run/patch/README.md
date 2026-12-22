@@ -1,0 +1,74 @@
+# patch: check whether an untrusted agent's patch may be applied
+
+`patch` reads the text of `git diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color
+--full-index BASE` and says whether the patch may be applied and what it changes. It is pure: no allocation,
+no I/O, no events, no recursion and no writable static data. The caller passes the bytes and a `patch_sum`
+and owns both.
+
+## Interface
+
+`patch.h` declares:
+
+| Declaration | Meaning |
+|---|---|
+| `PATCH_FILES_MAX` 64, `PATCH_BYTES_MAX` 262144, `PATCH_PATH_MAX` 240, `PATCH_ROWS_BYTES` 8192, `PATCH_NO_FILE` 65535 | Caps and the no-bad-file marker |
+| `patch_verdict` | `PATCH_GOOD` 0, `PATCH_EMPTY` 1, `PATCH_MALFORMED` 2, `PATCH_MANY_FILES` 3, `PATCH_DENIED` 4, `PATCH_LINK` 5, `PATCH_SUBMODULE` 6, `PATCH_BINARY` 7, `PATCH_ODD_PATH` 8, `PATCH_TOO_LARGE` 9, `PATCH_BAD_MODE` 10 |
+| `patch_sum` | `added`, `removed`, `rows_bytes`, `files`, `bad_file` and the row buffer `rows[PATCH_ROWS_BYTES]` |
+| `patch_check(bytes, len, sum)` | Clears `sum`, checks the patch and returns its verdict |
+| `patch_path_ok(path, len)` | Whether a path has an allowed length, alphabet and segments |
+| `patch_path_denied(path, len)` | Whether a path is denied |
+
+`patch_check` clears all of `sum` first and sets `bad_file` to `PATCH_NO_FILE`. A NULL `sum`, or NULL
+`bytes` with `len > 0`, is `PATCH_MALFORMED`. `len == 0` is `PATCH_EMPTY`. `len > PATCH_BYTES_MAX` is
+`PATCH_TOO_LARGE` before any parsing. `bad_file` is the zero-based file number of the first file that caused
+a per-file verdict; it stays `PATCH_NO_FILE` for `PATCH_GOOD`, `PATCH_EMPTY` and `PATCH_TOO_LARGE`.
+
+## Verdicts in order
+
+For one file the first verdict that applies wins: `PATCH_MANY_FILES` when it would be file 65; `PATCH_ODD_PATH`
+when its path fails `patch_path_ok` (which includes a quoted `diff --git` path); `PATCH_DENIED` when
+`patch_path_denied` holds; `PATCH_LINK`, `PATCH_SUBMODULE` or `PATCH_BAD_MODE` for a mode line or the mode of
+an index line whose mode is `120000`, `160000`, or anything other than `100644` and `100755`; `PATCH_BINARY`
+for a header line `GIT binary patch` or starting `Binary files `; `PATCH_MALFORMED` for anything else that
+does not fit the grammar, a NUL in a body line, or a body that ends early. Parsing stops at the first verdict;
+counts and rows already recorded stay in `sum`.
+
+## Input grammar
+
+Each file starts with `diff --git a/P b/P`, whose two halves are equal (the remainder after `diff --git ` is
+`a/P b/P` with length `2n + 5`). Optional header lines are `new file mode MODE`, `deleted file mode MODE`,
+`old mode MODE` followed by `new mode MODE`, and `index HEX..HEX [MODE]`. A non-empty file has `---` and
+`+++` lines naming its path or `/dev/null`: `--- /dev/null` only for a new file, `+++ /dev/null` only for a
+deleted file, and otherwise the names must match the path. It then has one or more hunks
+`@@ -START[,COUNT] +START[,COUNT] @@ anything` (a missing COUNT is 1). An empty new or deleted file and a
+pure mode change have no `---`/`+++` and no hunks. Lines end in `\n` except that the last line may omit it.
+
+A hunk body has exactly `old_count` old lines and `new_count` new lines: a ` ` line counts on both sides,
+`-` counts old, `+` counts new. A `\` line counts for nothing and may appear between body lines or once
+after the counts are used up. A body line is never read as a header, whatever its text. `added` and `removed`
+count `+` and `-` body lines.
+
+## Paths
+
+`patch_path_ok` accepts 1 to 240 bytes over `A-Z`, `a-z`, `0-9`, `.`, `_`, `/`, `+`, `@`, `-`, with no
+leading `/` and no empty, `.` or `..` segment. `patch_path_denied` compares without regard to ASCII case:
+any segment `.git`; a first segment `.github`, `.claude`, `.agents`, `.opencode` or `gate`; the whole path
+`.gitmodules`; or a last segment `AGENTS.md`, `CLAUDE.md`, `opencode.json` or `opencode.jsonc`.
+
+## Rows
+
+For each accepted file, in patch order, one row `<S> <added> <removed> <path>\n` is placed in `sum.rows`,
+where `S` is `A` for a new file, `D` for a deleted file and `M` otherwise. A row that does not fit in the
+remaining `PATCH_ROWS_BYTES` is left out whole and all later rows are omitted. `rows` is not NUL-terminated;
+`rows_bytes` is its length.
+
+## Files
+
+- `patch.h`: the public contract.
+- `src/patch_path.c`: `patch_path_ok` and `patch_path_denied`.
+- `src/patch_parse.c`: line reading, diff headers, metadata, hunks and bodies.
+- `src/patch_rows.c`: verdict shape checks, row formatting and the row buffer.
+- `src/patch_check.c`: the top-level verdict order, limits and `patch_check`.
+- `tests/patch_check_test.c`, `tests/patch_path_test.c`: the numbered tests of the design.
+- `tests/patch_fuzz.c` (`c_fuzz`): any input keeps the verdict range, the row and file caps, gives the same
+  `sum` twice, and every row of a good patch has an allowed, non-denied path.
