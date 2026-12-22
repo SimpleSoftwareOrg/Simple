@@ -61,6 +61,7 @@ static void t_a_second_run_of_a_task_is_refused(ctest_t *test) {
         CHECK_EQ_U64(test, failed.run_id, SECOND);
         CHECK_EQ_U64(test, failed.reason, RUN_RESULT_WHY_BAD);
         CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+        CHECK_EQ_U64(test, result_bench_table()->slots[1].state, RUN_RESULT_SLOT_FREE);
     }
 }
 

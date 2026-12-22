@@ -34,6 +34,7 @@ void run_result_table_on_ended(run_result_table *table, const ev_head *head, con
     (void)head;
     if (steps_id(event->run_id, STEPS_HARVEST) == 0u) return;
     if (run_result_index(table, event->run_id) < RUN_RESULT_SLOTS || place >= RUN_RESULT_SLOTS) return;
+    if (run_result_task_held(table, event->task_id)) return;
     table->slots[place] = (run_result_slot){.run_id = event->run_id, .task_id = event->task_id,
                                              .state = RUN_RESULT_SLOT_REMOVING};
 }

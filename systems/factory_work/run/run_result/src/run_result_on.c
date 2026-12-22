@@ -139,19 +139,11 @@ static run_result_room *room_of(ev_out *out) {
     return room == NULL || bytes < sizeof *room ? NULL : room;
 }
 
-static bool task_held(const run_result_table *table, uint64_t task_id) {
-    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
-        const run_result_slot *slot = &table->slots[index];
-        if (slot->state != RUN_RESULT_SLOT_FREE && slot->task_id == task_id) return true;
-    }
-    return false;
-}
-
 void run_result_on_ended(const ev_view *view, const ev_head *head, const run_agent_ended *event, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
     (void)head;
     if (run_result_index(table, event->run_id) < RUN_RESULT_SLOTS) return;
-    if (steps_id(event->run_id, STEPS_HARVEST) == 0u || task_held(table, event->task_id)) {
+    if (steps_id(event->run_id, STEPS_HARVEST) == 0u || run_result_task_held(table, event->task_id)) {
         run_result_send_failed(out, event->run_id, RUN_RESULT_WHY_BAD);
         return;
     }

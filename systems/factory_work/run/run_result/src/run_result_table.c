@@ -36,6 +36,14 @@ uint32_t run_result_free_slot(const run_result_table *table) {
     return RUN_RESULT_SLOTS;
 }
 
+bool run_result_task_held(const run_result_table *table, uint64_t task_id) {
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        const run_result_slot *slot = &table->slots[index];
+        if (slot->state != RUN_RESULT_SLOT_FREE && slot->task_id == task_id) return true;
+    }
+    return false;
+}
+
 uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick) {
     if (slot->fresh != 0u) return slot->left_s;
     if (tick->missed >= slot->left_s) return 0;
