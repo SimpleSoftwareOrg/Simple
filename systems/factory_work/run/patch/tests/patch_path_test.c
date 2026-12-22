@@ -41,6 +41,21 @@ static void t_agent_files_are_denied_in_any_directory(ctest_t *test) {
     }
 }
 
+static void t_tool_settings_are_denied_in_any_directory(ctest_t *test) {
+    static const char *const denied[] = {
+        ".gitattributes", "docs/.gitattributes", "docs/.GitAttributes", ".lfsconfig", "a/.LFSConfig",
+        ".buckconfig", "lib/base/.buckconfig", ".BuckConfig", ".buckconfig.local", ".buckconfig.d/extra"};
+    static const char *const allowed[] = {"docs/gitattributes", ".gitattributes.md", "lfsconfig", "tools/buckconfig.c",
+                                          ".gitignore"};
+    for (size_t index = 0; index < sizeof denied / sizeof denied[0]; index++) {
+        CHECK(test, patch_path_ok(denied[index], strlen(denied[index])));
+        CHECK(test, patch_path_denied(denied[index], strlen(denied[index])));
+    }
+    for (size_t index = 0; index < sizeof allowed / sizeof allowed[0]; index++) {
+        CHECK(test, !patch_path_denied(allowed[index], strlen(allowed[index])));
+    }
+}
+
 static void t_odd_paths_are_rejected(ctest_t *test) {
     static const char *const bad[] = {"/a", "a//b", "a/../b", "./a", "a b", "\"a\303\""};
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
@@ -66,5 +81,6 @@ static void t_path_length_bounds_and_alphabet(ctest_t *test) {
 CTEST_SUITE("patch_path",
             {"denied_paths_and_allowed_paths", t_denied_paths_and_allowed_paths},
             {"agent_files_are_denied_in_any_directory", t_agent_files_are_denied_in_any_directory},
+            {"tool_settings_are_denied_in_any_directory", t_tool_settings_are_denied_in_any_directory},
             {"odd_paths_are_rejected", t_odd_paths_are_rejected},
             {"path_length_bounds_and_alphabet", t_path_length_bounds_and_alphabet})

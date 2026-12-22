@@ -6,11 +6,12 @@
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
 static const char *const any_words[] = {".git",    ".claude", ".agent", ".agents", ".opencode",
-                                        ".gemini", ".cursor", ".codex"};
+                                        ".gemini", ".cursor", ".codex", ".buckconfig.d"};
 static const char *const first_words[] = {".github", "gate"};
-static const char *const last_words[] = {"agents.md", "agents.override.md", "claude.md",     "claude.local.md",
-                                         "gemini.md", ".cursorrules",       ".mcp.json",     "opencode.json",
-                                         "opencode.jsonc"};
+static const char *const last_words[] = {"agents.md",      "agents.override.md", "claude.md",  "claude.local.md",
+                                         "gemini.md",      ".cursorrules",       ".mcp.json",  "opencode.json",
+                                         "opencode.jsonc", ".gitattributes",     ".lfsconfig", ".buckconfig",
+                                         ".buckconfig.local"};
 
 static bool path_alpha(unsigned char byte) {
     bool lower = byte >= 'a' && byte <= 'z';
