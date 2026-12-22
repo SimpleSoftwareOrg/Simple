@@ -674,7 +674,7 @@ case listed
  \\u000a- approve_period (posting_approve_period): Approve listed draft posts in a UTC period whose hashes still match. Arguments: from_utc (required), to_utc (required), items (required).
  \\u000a- reject (posting_reject): Reject a draft post with an optional reason code and short note. Arguments: post_id (required), reason_code, note.
  \\u000a- withdraw (posting_withdraw): Withdraw a post before publication with an optional reason code and note. Arguments: post_id (required), reason_code, note.
- \\u000a- schedule (posting_schedule): Schedule or reschedule an approved post at a UTC timestamp. Arguments: post_id (required), due_utc (required).
+ \\u000a- schedule (posting_schedule): Plan or move an approved post: by the channel's rhythm, at a venue time, or now. Arguments: post_id (required), at, due_utc.
  \\u000a- where (posting_where): Show every channel, publication state and live address for an event. Arguments: event_id (required).
  \\u000a- desk_claim (posting_desk_claim): Claim the next due desk job, or return the job currently held by this desk. No arguments.
  \\u000a- desk_report (posting_desk_report): Report the outcome and evidence hashes of the leased desk job. Arguments: job_id (required), pub_id (required), lease_seq (required), result (required), reason, stop_reason (required), submitted (required), url, evidence_hashes (required).
@@ -727,6 +727,7 @@ case listed
  "description":"approve_period."},
  "reason_code":{"type":"integer","minimum":1,"maximum":4,"description":"reject, withdraw."},
  "note":{"type":"string","maxLength":512,"description":"reject, withdraw."},
+ "at":{"type":"string","maxLength":16,"description":"schedule."},
  "due_utc":{"type":"integer","description":"schedule, rule_set."},
  "event_id":{"type":"string","minLength":32,"maxLength":32,"pattern":"^[0-9a-f]{32}$","description":"where, rule_set."},
  "job_id":{"type":"string","minLength":32,"maxLength":32,"description":"desk_report, desk_renew, desk_blob."},

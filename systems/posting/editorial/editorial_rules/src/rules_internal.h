@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
 
 typedef struct rules_span {
     const uint8_t *bytes;
@@ -19,6 +20,7 @@ typedef struct rules_match_pos {
 } rules_match_pos;
 
 bool rules_all_zero(const uint8_t *bytes, size_t count);
+posting_zone_setting rules_zone_setting(const rules_zone_set *zone);
 bool rules_is_dst_at(const rules_zone_set *zone, int64_t utc);
 int64_t rules_floor_div(int64_t numerator, int64_t denominator);
 bool rules_add_i64_checked(int64_t left, int64_t right, int64_t *out);

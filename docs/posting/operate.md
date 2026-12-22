@@ -7,8 +7,7 @@ Design background lives in [records.md](records.md), [content.md](content.md), [
 [token-refresh.md](token-refresh.md).
 
 The `posting` tool actions are reachable through the club endpoint: `apps/club` links and serves `systems/posting`.
-The `inbox` tool actions are not reachable through the club endpoint yet because `apps/club/app/BUCK` does not link
-`systems/inbox`; they become reachable only when the application links that system and routes its tool table.
+The `inbox` tool actions are served there too. Every inbox source is off until an owner switches it on.
 
 ## 1. What exists and what does not
 
@@ -90,10 +89,18 @@ Do steps 1 through 10 in order.
 
 4. **Set far-side destination ids (`posting_route_ids_set`).**
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
-   `items` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
+   `destinations` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
    Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
-   Example: `{"route_id":1,"channel":1,"items":[{"kind":1,"value":"@example_channel"}]}`.
+   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"@example_channel"}]}`.
+   A private Telegram channel has a numeric id that starts with `-100`. Copy the link of one of its messages,
+   `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+
+   **Google event button (`gbp`, kind `8`). Do not set a kind `8` id for a live channel before task g50 is live.**
+   An approval does not yet cover the button's address, and the text shown before approving does not print it.
+   Without the id there is no button. The value is the address the event pages stand under, ending in `/`, for
+   example `https://www.example.test/events/`. The button is that value, the event's slug, `/`.
+   No slug, or a value that is not such an address (no user part, `?` or `#`), refuses the post as content missing.
 
 5. **Set the public HTTPS image base (`posting_image_base_set`).**
    Arguments: `base_url` (`""` to clear, or printable `https://` URL of `9..256` B).
@@ -163,6 +170,16 @@ A call already in flight finishes and settles normally (`live`, `failed`, or `un
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
+**When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
+then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
+posts wait.
+1. Remove the cause: put the key in place, renew it, or look at the last failure.
+2. Withdraw the waiting posts that should no longer go out.
+3. Call `posting_switch_set` with `enabled` `true` again, also when the switch already reads on. The answer says why the
+   channel was stopped and that it runs again.
+Posts that waited go out then, one at a time; there is no age limit yet. If the cause is still there, the channel stops
+again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
+
 Checked against: `systems/posting/editorial/posting_setup/README.md`, `posting_setup_chan.c`, `posting_setup_limits.c`,
 `posting_setup_rules.c`, `posting_setup_table.c`, `systems/posting/channels/chan_setup/README.md`,
 `chan_setup_actions.c`, `chan_setup_table.c`, `systems/posting/editorial/catalog/editorial_inputs.h`,
@@ -183,7 +200,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
-| `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
+| `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
@@ -201,7 +218,8 @@ Use it for a message that no single calendar event makes, for example a weekly r
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
-The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`.
+The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`. The post has the
+start its author gave; when the channel's rhythm finds no time before it, `schedule` asks for `at`.
 One key makes one post for a brand, channel and language, for good. To change the text, use `edit`, not a new key:
 a new key is a new post and is sent as well.
 
@@ -214,8 +232,52 @@ and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with
 scheduled post does not change.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
+After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 `waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
+
+### When a post goes out (`schedule`)
+
+Approving a post plans nothing, except on a channel with the weekly batch (see below). A person calls `schedule`, in one
+of these forms:
+
+| Call | When the post goes out |
+|---|---|
+| `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
+| `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
+| `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below |
+
+The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
+`This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
+
+The first three forms are refused, with the cause and the nearest time that works, when the time is over, is after the
+event's start, is on a quiet day, or is on a day that already has the channel's daily limit of posts. Planned and sent posts
+count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
+when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
+They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+
+**Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
+goes out only when a person then calls `schedule` with `at`.
+
+**Weekly batch:** with `rule_set`, kind `week_batch_add`, the approved posts of one channel and week wait for each other:
+
+- They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
+- The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
+  unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
+  unplanned, and the alert `week_batch_incomplete` counts it.
+- A post approved after the batch gets the next free time of the rhythm before its event. If there is none it stays
+  approved and unplanned. It never goes out at once by itself.
+- `approve` and `approve_period` say for each post which of these happens, with the day and the time.
+- `schedule` without a time leaves a waiting post waiting and says how many are approved and the latest time. With `at` or
+  `due_utc` that one post leaves the batch; the others still wait.
+- A post that has a planned time keeps it when the rule is switched on or off. A waiting post stays approved when the rule
+  is switched off: call `schedule` for it.
+
+A post that was already handed over for sending cannot be planned again. For a post that missed its time, call `withdraw`,
+`edit`, `approve` and `schedule`.
+
+`approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 
 ### Long lists
 
@@ -249,6 +311,7 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 |---|---|---|
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
+| `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
 | `failed` | Did not publish (retryable only if nothing left the host) | `retry` |
 | `unknown` | May have published; never auto-repeated | `check_or_resolve` |

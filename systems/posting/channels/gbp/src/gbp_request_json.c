@@ -36,6 +36,12 @@ static void write_media(json_writer_t *writer, core_str_t url) {
     json_w_end_array(writer);
 }
 
+static void write_summary(json_writer_t *writer, core_str_t summary) {
+    if (summary.len == 0) return;
+    json_w_key(writer, core_str_from_cstr("summary"));
+    json_w_string(writer, summary);
+}
+
 static void write_cta(json_writer_t *writer, core_str_t url) {
     json_w_key(writer, core_str_from_cstr("callToAction")); json_w_begin_object(writer);
     json_w_key(writer, core_str_from_cstr("actionType")); json_w_string(writer, core_str_from_cstr("LEARN_MORE"));
@@ -48,7 +54,7 @@ gbp_req_reason gbp_req_write_post_json(const gbp_post_input *input, const gbp_ci
     json_writer_t writer; core_str_t lang = input->lang.len > 0 ? input->lang : core_str_from_cstr("en");
     if (!json_w_init(&writer, out)) return GBP_REQ_BAD_ARG; json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("languageCode")); json_w_string(&writer, lang);
-    json_w_key(&writer, core_str_from_cstr("summary")); json_w_string(&writer, input->summary);
+    write_summary(&writer, input->summary);
     json_w_key(&writer, core_str_from_cstr("topicType")); json_w_string(&writer, core_str_from_cstr("EVENT"));
     write_event(&writer, input->title, start_local, end_local); if (input->media_count == 1) write_media(&writer, input->media_url);
     if (input->cta_url.len > 0) write_cta(&writer, input->cta_url); json_w_end_object(&writer);

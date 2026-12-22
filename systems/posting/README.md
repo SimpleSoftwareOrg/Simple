@@ -31,7 +31,7 @@ Subsystems and shared instances in `posting_system`:
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
 - shared packages — `posting_content`, `posting_desk_json`, `posting_keys`, `posting_media`, `posting_pub_derive`,
-  `posting_pub_rules`, `posting_utf8`.
+  `posting_pub_rules`, `posting_utf8`, `posting_zone`.
 
 ## Built so far
 

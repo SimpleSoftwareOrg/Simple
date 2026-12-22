@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_fields",
+    srcs = ["src/posting_fields.c"],
+    headers = ["posting_fields.h"],
+    deps = [
+        "//systems/posting/editorial/posting_values:posting_values",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_fields_test",
+    srcs = ["tests/posting_fields_test.c"],
+    deps = [":posting_fields"],
+)
+
+c_fuzz(
+    name = "posting_fields_fuzz",
+    srcs = ["tests/posting_fields_fuzz.c"],
+    deps = [":posting_fields"],
+)

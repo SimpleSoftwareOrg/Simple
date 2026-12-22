@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "factory_agent.c",
         "factory_dirs.c",
+        "factory_login.c",
         "factory_model.c",
         "factory_model_libc.c",
         "factory_procs.c",
@@ -15,6 +16,7 @@ c_library(
     headers = [
         "factory_agent.h",
         "factory_dirs.h",
+        "factory_login.h",
         "factory_model.h",
         "factory_procs.h",
         "factory_root.h",
@@ -81,6 +83,15 @@ c_test(
     name = "factory_dirs_test",
     srcs = ["tests/factory_dirs_test.c"],
     deps = [":root"],
+)
+
+c_test(
+    name = "factory_login_test",
+    srcs = ["tests/factory_login_test.c"],
+    deps = [
+        ":root",
+        "//lib/base/core:core",
+    ],
 )
 
 c_test(

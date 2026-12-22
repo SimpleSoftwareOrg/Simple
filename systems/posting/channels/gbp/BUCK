@@ -22,6 +22,7 @@ c_library(
         "src/gbp_request_build.c",
         "src/gbp_request_check.c",
         "src/gbp_request_json.c",
+        "src/gbp_request_link.c",
         "src/gbp_request_wire.c",
     ],
     headers = [
@@ -149,6 +150,12 @@ c_test(
 c_test(
     name = "gbp_request_build_test",
     srcs = ["tests/gbp_request_build_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_request_button_test",
+    srcs = ["tests/gbp_request_button_test.c"],
     deps = [":req_bench"],
 )
 

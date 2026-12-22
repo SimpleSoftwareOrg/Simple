@@ -48,6 +48,9 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
+  A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
+  action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
+  changed` when its post no longer wants it. The stop is read from the open `channel_halted` alert.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
@@ -103,10 +106,14 @@ next page can skip as many rows as moved, and show a moved row a second time. As
 alone.
 - `show` reply buffer: `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
-- Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
+- Reason codes: `0..53` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..53` own
   plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
-  include the untypeable character count and first field name, never post text. Code `6` on `approve` of a stale post
-  is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
+  include the untypeable character count and first field name, never post text. A refusal with any other code and a tail
+  prints the tail: `posting_ask` writes the whole sentence there (`schedule` times, missing pictures); without a tail the
+  table's sentence is used. An accepted `schedule` prints the tail's words above its `Scheduled post`
+  line. With the weekly batch on, `approve` and each approved line of `approve_period` end with what happens next (held with
+  counts and latest time, planned time, or no free time), and `schedule` says that a post stays held or leaves the batch
+  (`src/posting_view_week.c`). Code `6` on `approve` of a stale post is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.

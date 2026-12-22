@@ -98,7 +98,7 @@ Shared selector (`posting.content`):
   language, brand and kind.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
-- State size: `drafting_state` is 1,943,760 bytes; `drafting_scratch` is 34,624 bytes.
+- State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
 - A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
@@ -108,20 +108,25 @@ Shared selector (`posting.content`):
 
 ## Route history
 
-The calendar facts arrive in any order, with the time of their first record (`posting_event_times`).
-- A fact older than the held one of its kind, or older than the event's removal, changes no event and emits nothing.
-- A late fact (older than the newest record time seen) never makes a draft by itself. With a matching route it asks for a
+The calendar facts arrive in any order. Each carries its source number, the number of its first record (`ev_source_seq`),
+and `posting_event_times` keeps the one with the highest number. A record's time never decides which fact holds.
+- A fact with a lower number than the held one of its kind, or than the event's removal, changes no event and emits nothing.
+- A late fact (its time is before the newest record time seen) never makes a draft by itself. With a matching route it asks for a
   wake, and the tick drafts from the final state. With no matching route it emits nothing.
-- A post hears a cancellation, a hiding, a removal or a change that is as new as the post or newer. It also hears an older
-  one when posting knew the event when the post was made (`event_known`). Else the post stays: its maker saw the event
-  after that fact. This holds for posts of people too.
+- A post keeps `made_seq`, the highest calendar number drafting had taken when the post was made. It hears a cancellation,
+  a hiding, a removal or a change with a higher number. It also hears a lower one when posting knew the event when the post
+  was made (`event_known`). Else the post stays: its maker saw the event after that fact. This holds for posts of people too.
+- A post made before any calendar fact (`made_seq` 0) hears every fact: it is rather withdrawn than wrongly published.
 
 ## Tests
 
-- `drafting_model_test` folds random facts with random times and compares with a newest-time model.
+- `drafting_model_test` folds random facts with random numbers and wrong times and compares with a highest-number model.
 - `drafting_history_test` pins that older facts of all seven kinds and a whole history without a route emit nothing, that
   a history with a route drafts once and on the tick, and that one or two far future times stop nothing.
-- `drafting_hears_test` pins the cancellation, hiding and removal of a person's post: before it, at the same time, after it.
+- `drafting_hears_test` pins the cancellation, hiding and removal of a person's post: numbers below, equal to and above `made_seq`, and a
+  post made before any calendar fact.
+- `drafting_order_test` pins an approved post whose event moves, is cancelled or is removed: older after newer, one time 50
+  years ahead, the clock set back a year, imported facts without a time, and equal times. The highest number decides.
 
 - `drafting_route_test`, `drafting_content_test`, `drafting_change_test`, `drafting_window_test` and
   `drafting_stored_test` cover routing, text, change rules, windows and stored records.

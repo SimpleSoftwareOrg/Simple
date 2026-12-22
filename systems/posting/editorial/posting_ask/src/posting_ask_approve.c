@@ -79,6 +79,7 @@ static uint8_t check_desk_for_post(const posting_ask_run *run, const posts_entry
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
+    uint8_t least = 0u;
     uint8_t reason;
     if (entry == NULL) return POSTING_REASON_POST_NOT_FOUND;
     *out_rev = entry->revision;
@@ -87,6 +88,7 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     if (reason != POSTING_REASON_OK) return reason;
     reason = check_rules_for_post(run, entry);
     if (reason != POSTING_REASON_OK) return reason;
+    if (posting_ask_pictures_missing(&run->facts, entry, &least)) return POSTING_REASON_TOO_FEW_PICTURES;
     return check_desk_for_post(run, entry);
 }
 
@@ -98,7 +100,7 @@ static void refuse_desk_untypeable(const posting_ask_run *run, const uint8_t pos
     uint16_t count_u16 = 0u;
     uint16_t tail_len = 0u;
     posting_ask_answer_spec spec;
-    if (!posting_ask_narrow_u16(clamped, &count_u16) || !posting_ask_narrow_u16(flen, &tail_len)) return;
+    if (!posting_values_narrow_u16(clamped, &count_u16) || !posting_values_narrow_u16(flen, &tail_len)) return;
     spec = (posting_ask_answer_spec){.post_id = post_id, .revision = res->untypeable_count, .count = count_u16,
                                      .outcome = POSTING_OUTCOME_REFUSED, .audit_outcome = POSTING_AUDIT_REFUSED,
                                      .reason = POSTING_REASON_DESK_UNTYPEABLE, .tail = field, .tail_bytes = tail_len};
@@ -112,6 +114,10 @@ static void finish_single_approve(const posting_ask_run *run, const posting_ask_
     uint8_t outcome = reason == POSTING_REASON_POST_NOT_FOUND ? POSTING_OUTCOME_NOT_FOUND : POSTING_OUTCOME_REFUSED;
     posting_ask_answer_spec spec;
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) { refuse_desk_untypeable(run, pair->post_id); return; }
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES) {
+        posting_ask_refuse_pictures(run, pair->post_id);
+        return;
+    }
     if (reason != POSTING_REASON_OK) { posting_ask_refuse(run, pair->post_id, outcome, reason); return; }
     if (!posting_ask_emit_approve_wanted(run->out, &wanted)) return;
     spec = (posting_ask_answer_spec){.post_id = pair->post_id, .revision = rev,
@@ -125,8 +131,8 @@ void posting_ask_do_approve(const posting_ask_run *run) {
     posting_ask_pair pair;
     if (!args_known(run->reader, &APPROVE_KEYS) || args_string(run->reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
         args_string(run->reader, &HASH_FIELD, &hash_raw) != ARGS_GIVEN ||
-        !posting_ask_parse_hex(post_raw, pair.post_id, EDITORIAL_ID_BYTES) ||
-        !posting_ask_parse_hex(hash_raw, pair.content_hash, EDITORIAL_HASH_BYTES)) {
+        !posting_fields_parse_hex(post_raw, pair.post_id, EDITORIAL_ID_BYTES) ||
+        !posting_fields_parse_hex(hash_raw, pair.content_hash, EDITORIAL_HASH_BYTES)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
         return;
     }
@@ -151,8 +157,8 @@ static bool parse_one_pair(const posting_ask_run *run, const json_value_t *item,
         !json_get_str(json_obj_get(item, core_str_from_cstr("content_hash")), &hash_raw)) {
         return false;
     }
-    if (!posting_ask_parse_hex(post_raw, dst->post_id, EDITORIAL_ID_BYTES) ||
-        !posting_ask_parse_hex(hash_raw, dst->content_hash, EDITORIAL_HASH_BYTES)) {
+    if (!posting_fields_parse_hex(post_raw, dst->post_id, EDITORIAL_ID_BYTES) ||
+        !posting_fields_parse_hex(hash_raw, dst->content_hash, EDITORIAL_HASH_BYTES)) {
         return false;
     }
     return !pair_seen_before(run->scratch->pairs, index, dst->post_id);
@@ -194,7 +200,7 @@ static bool parse_period_args(const posting_ask_run *run, posting_ask_period_spe
 static void put_batch_byte(char *dst, uint16_t *used, char value) {
     size_t next = (size_t)*used + 1u;
     dst[*used] = value;
-    (void)posting_ask_narrow_u16(next, used);
+    (void)posting_values_narrow_u16(next, used);
 }
 
 static void put_batch_digit(char *dst, uint16_t *used, uint32_t digit) {
@@ -224,20 +230,32 @@ static void append_batch_desk_info(char *dst, uint16_t *used, const posting_desk
     for (size_t idx = 0u; idx < flen; idx++) put_batch_byte(dst, used, field[idx]);
 }
 
+static void append_batch_pictures(const posting_ask_run *run, char *dst, uint16_t *used,
+                                  const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_entry *entry = posts_find(run->facts.posts, post_id);
+    uint8_t least = 0u;
+    if (entry == NULL || !posting_ask_pictures_missing(&run->facts, entry, &least)) return;
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, entry->image_count);
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, least);
+}
+
 static void append_batch_line(const posting_ask_run *run, posting_ask_batch_counts *counts,
                               const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
     char *dst = run->scratch->answer_tail;
     uint16_t used = counts->tail_used;
     size_t next_used = (size_t)used + 32u;
     if ((size_t)used + 64u > EDITORIAL_POSTING_TAIL_MAX) return;
-    posting_ask_format_hex(post_id, EDITORIAL_ID_BYTES, dst + used);
-    if (!posting_ask_narrow_u16(next_used, &used)) return;
+    posting_fields_format_hex(post_id, EDITORIAL_ID_BYTES, dst + used);
+    if (!posting_values_narrow_u16(next_used, &used)) return;
     put_batch_byte(dst, &used, ' ');
     put_batch_byte(dst, &used, reason == POSTING_REASON_OK ? '1' : '0');
     put_batch_byte(dst, &used, ' ');
     if (reason >= 10u) put_batch_digit(dst, &used, reason / 10u);
     put_batch_digit(dst, &used, reason % 10u);
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) append_batch_desk_info(dst, &used, &run->scratch->desk_result);
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(run, dst, &used, post_id);
     put_batch_byte(dst, &used, '\n');
     counts->tail_used = used;
 }
@@ -255,7 +273,7 @@ static uint32_t count_unlisted_in_period(const posting_ask_run *run, int64_t fro
 
 static void bump_count(uint16_t *slot) {
     size_t next = (size_t)*slot + 1u;
-    (void)posting_ask_narrow_u16(next, slot);
+    (void)posting_values_narrow_u16(next, slot);
 }
 
 static void process_batch_item(const posting_ask_run *run, const posting_ask_pair *pair,

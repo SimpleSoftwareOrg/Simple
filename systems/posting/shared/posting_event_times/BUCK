@@ -45,6 +45,20 @@ c_test(
     deps = [":kit"],
 )
 
+c_library(
+    name = "order_kit",
+    srcs = ["tests/posting_order_kit.c"],
+    headers = ["tests/posting_order_kit.h"],
+    exported_deps = ["//systems/venue/calendar/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_event_times_order_test",
+    srcs = ["tests/posting_event_times_order_test.c"],
+    deps = [":kit"],
+)
+
 c_fuzz(
     name = "posting_event_times_fuzz",
     srcs = ["tests/posting_event_times_fuzz.c"],

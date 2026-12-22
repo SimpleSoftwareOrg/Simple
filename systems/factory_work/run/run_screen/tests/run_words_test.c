@@ -240,7 +240,7 @@ static void t_a_patch_that_was_not_good(ctest_t *test) {
     CHECK(test, said(run_screen_say_result, "1 file, +0 -0, patch check failed, without a report"));
     (void)look_kit_open(RUN_PHASE_PUBLISHED);
     CHECK(test, said(run_screen_say_why, "This run has its pull request. Discard removes its local files only; the pull "
-                                         "request stays."));
+                                         "request and its branch stay."));
 }
 
 static bool ends_as(uint8_t outcome, uint8_t cause, const char *want) {

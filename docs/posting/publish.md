@@ -130,8 +130,8 @@ Outside Simple, channels fall into three wire-deduplication tiers:
 | Queue full / bad service | `LIMITED` (7), `attempts = 0` | 0 | Nothing sent; stay `pub_due`, wake next tick | `queued_busy`, waiting for slot |
 | 400, 403 policy, 404, 406, 415, 422 | `REFUSED` (1) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, reason, edit needed |
 | 413 or answer over buffer | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
-| 401 / 403 auth | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else `reason = 4` | `auth_failed`, halted |
-| Missing secret (`HTTPS_NO_SECRET`) | `NOT_CONFIGURED` (8) | 0 | Halt channel only; `pub_failed` (`retryable = 0`) + alert | `not_configured`, secret name |
+| 401 / 403 auth | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else the post waits | `waiting, the channel is stopped` |
+| Missing secret (`HTTPS_NO_SECRET`) | `NOT_CONFIGURED` (8) | 0 | Halt channel only + alert; the post waits | `waiting, the channel is stopped` |
 | Pre-write connect/TLS/start-by | `UNREACHABLE` (2), `TIMEOUT` (3) | 0 | Backoff 60..900 s; `retryable = 1` -> `pub_due` | `retrying`, next time |
 | 500, 502, 503, 504 | `REFUSED`/`TIMEOUT`/`UNKNOWN` | 1 | Outage: `pub_unknown` (`reason = 3`/`4`); honor `Retry-After` | `unknown`, outage, next check |
 | Restart, `AGAIN`, `LOST`, echo hit | `UNKNOWN`/`LOST`/`BAD_ANSWER` | 1 | Never repeat; `pub_unknown` (`1`/`2`/`4`), see §2 | `unknown`, check status |
@@ -247,8 +247,9 @@ The first call hits HTTP 401 (`OUTCALL_OUTCOME_UNAUTHORIZED (6)`), `chan_sync` h
 `pub_due` posts, and submits one refresh exchange if configured ([token-refresh.md](token-refresh.md)).
 If refresh returns `captured = 1`, the in-memory token slot is replaced in place and the channel resumes;
 the failed HTTP 401 call still follows §2 if ambiguous, or requeues safely only when confirmed absent.
-If refresh fails (`captured = 0`, HTTP 400, or `BAD_ANSWER`), the channel stays halted, `publications` moves the
-affected post to `pub_waits_person` (`reason = 4`), `notify.raise` fires, and other channels continue unaffected.
+If refresh fails (`captured = 0`, HTTP 400, or `BAD_ANSWER`), the channel stays halted and other channels continue
+unaffected. A post whose call was refused without a refresh stays queued. After a person renews the key and switches the
+channel on again, the queued posts leave.
 
 **Person withdraws the post while its publication is in flight.** `posts` accepts `editorial.post_withdrawn`
 (`reason = 1`, `actor = 2`), because `scheduled -> withdrawn` is allowed ([records.md](records.md) §3).

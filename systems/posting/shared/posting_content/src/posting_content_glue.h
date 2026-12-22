@@ -39,6 +39,8 @@ void posting_content_book_on_tick(void *state, const ev_head *head, const clock_
 void posting_content_book_on_eset(void *state, const ev_head *head, const calendar_event_set *event);
 void posting_content_book_on_ename(void *state, const ev_head *head, const calendar_put_name *event,
                                    ev_bytes tail);
+void posting_content_book_on_eslug(void *state, const ev_head *head, const calendar_put_name *event,
+                                   ev_bytes tail);
 void posting_content_book_on_edrop(void *state, const ev_head *head, const calendar_drop_event *event);
 void posting_content_book_on_ebody(void *state, const ev_head *head, const calendar_event_content_set *event,
                                    ev_bytes tail);

@@ -370,7 +370,7 @@ static void t_chan_sync_fold_ended_terminal_auth_stops_channel(ctest_t *test) {
                             (ev_bytes){.bytes = NULL, .len = 0});
     CHECK_EQ_U64(test, chan_sync_fold_test_book.channels[0].halted, 1);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.channels[0].halt_reason, CHANNELS_ALERT_AUTH_EXPIRED);
-    CHECK_EQ_U64(test, item->phase, CHAN_PHASE_FREE);
+    CHECK_EQ_U64(test, item->phase, CHAN_PHASE_DUE);
 }
 
 static void t_chan_sync_fold_ended_not_configured_keeps_due_item(ctest_t *test) {

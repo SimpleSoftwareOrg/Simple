@@ -38,6 +38,8 @@ typedef struct drafting_bench_content {
 
 bool drafting_bench_open(void);
 void drafting_bench_set_time(int64_t utc_s);
+void drafting_bench_set_time_us(int64_t time_us);
+void drafting_bench_set_source(uint64_t source_seq);
 void drafting_bench_advance(int64_t seconds);
 void drafting_bench_forget(void);
 const drafting_state *drafting_bench_state(void);

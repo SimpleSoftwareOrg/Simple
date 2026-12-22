@@ -9,8 +9,8 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
 
 ## What it folds
 
-- `chan_sync_book_on_switch_set`: person and channel bounds, `enabled` 0 or 1; clears refresh flags and an
-  auth-expired halt when switched on.
+- `chan_sync_book_on_switch_set`: person and channel bounds, `enabled` 0 or 1; when switched on, clears
+  the halt whatever its reason, the failure streak and the refresh flags. The wait and the last refresh time stay.
 - `chan_sync_book_on_started`: validates channel, service and operation; quota checks (zero pub id) set
   `quota.call`; other calls find or allocate an item and record call, operation, attempt, step and flight phase;
   token refresh sets `refresh_used`, clears `refresh_pending` and records the head time.
@@ -20,7 +20,8 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
 - `chan_sync_book_on_ended`: records success or failure, re-arms `refresh_used` on an authorized answer, records a
   live post in the quota ring, and applies the result to the item: live/refreshed free it, container ready keeps
   its id up to 31 bytes and moves to publish, wait results schedule a retry or hold, unknown halts an
-  unauthorized channel and schedules a listing check, auth/terminal results halt or free the item.
+  unauthorized channel and schedules a listing check, a refused key halts the channel and
+  keeps the item queued, other terminal results free it.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 
 ## Limits and failure cases

@@ -3,14 +3,17 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_content",
     srcs = [
+        "src/posting_content_button.c",
         "src/posting_content_evict.c",
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_hash.c",
         "src/posting_content_role.c",
         "src/posting_content_select.c",
-        "src/posting_content_time.c",
+        "src/posting_content_text.c",
+        "src/posting_content_zone.c",
     ],
     headers = [
         "posting_content.h",
@@ -21,6 +24,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -49,6 +53,18 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_button_test",
+    srcs = ["tests/posting_content_button_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_zone_test",
+    srcs = ["tests/posting_content_zone_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_zone:posting_zone"],
+)
+
+c_test(
     name = "posting_content_evict_test",
     srcs = ["tests/posting_content_evict_test.c"],
     deps = _TEST_DEPS,
@@ -71,6 +87,12 @@ c_test(
     srcs = ["tests/posting_content_dates_test.c"],
     deps = _TEST_DEPS + ["//lib/mod/clock/catalog:catalog",
                          "//systems/posting/shared/posting_event_times:dates_kit"],
+)
+
+c_test(
+    name = "posting_content_order_test",
+    srcs = ["tests/posting_content_order_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_event_times:order_kit"],
 )
 
 c_test(

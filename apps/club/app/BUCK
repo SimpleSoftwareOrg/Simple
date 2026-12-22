@@ -367,6 +367,12 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_unhalt_test",
+    srcs = ["tests/club_posting_unhalt_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_venue_start_test",
     srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -683,6 +689,25 @@ c_test(
         "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
     ],
+)
+
+c_test(
+    name = "club_posting_step0_test",
+    srcs = ["tests/club_posting_step0_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/system:system",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
+    name = "club_rights_order_test",
+    srcs = ["tests/club_rights_order_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
 )
 
 c_test(

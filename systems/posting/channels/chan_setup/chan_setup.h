@@ -53,15 +53,15 @@ typedef struct chan_setup_person {
     uint8_t email_bytes;
     uint8_t held;
     uint8_t pad;
-    int64_t email_us;
-    int64_t active_us;
+    uint64_t email_seq;
+    uint64_t active_seq;
     char email[CHAN_SETUP_EMAIL_MAX];
 } chan_setup_person;
 
 typedef struct chan_setup_state {
     chan_setup_person people[CHAN_SETUP_PEOPLE_CAP];
     char owner_emails[CHAN_SETUP_OWNERS_CAP * CHAN_SETUP_EMAIL_MAX];
-    int64_t owners_us;
+    uint64_t owners_seq;
     uint8_t owner_bytes[CHAN_SETUP_OWNERS_CAP];
     uint32_t owner_count;
     uint32_t owners_held;

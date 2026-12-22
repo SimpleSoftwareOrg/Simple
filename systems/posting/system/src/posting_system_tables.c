@@ -44,10 +44,13 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_schedule", .title = "Schedule or reschedule an approved post", .annotations = 0,
-     .description = "Schedules an approved post or reschedules a scheduled post at due_utc (UTC seconds).",
+     .description = "Plans when an approved post goes out, or moves a planned one. With post_id alone it takes the time of the "
+                    "channel's rhythm. at is a time of the venue, \"YYYY-MM-DD HH:MM\", or \"now\" to send right away. "
+                    "due_utc gives the exact UTC second instead of at. The answer names the week day and the venue time.",
      .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\",\"due_utc\"],\"additionalProperties\":false}"},
+               "\"at\":{\"type\":\"string\",\"maxLength\":16},"
+               "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_where", .title = "Show where an event is live", .annotations = DECLARE_READ_ONLY,
      .description = "Lists every channel, post state, publication state and live address for one event id.",
      .schema = "{\"type\":\"object\",\"properties\":{\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"

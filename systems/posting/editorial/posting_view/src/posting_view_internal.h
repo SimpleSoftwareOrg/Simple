@@ -62,6 +62,12 @@ typedef struct posting_view_wait_key {
     int64_t rank;
 } posting_view_wait_key;
 
+typedef struct posting_view_pages {
+    void (*head)(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total);
+    size_t (*rows)(const posting_view_ctx *ctx, size_t offset, size_t cap, posting_view_buf *buf);
+    size_t total;
+} posting_view_pages;
+
 typedef struct posting_view_where_key {
     uint32_t slot;
     uint8_t channel;
@@ -97,8 +103,6 @@ bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
 void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
 void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
 
-
-
 int64_t posting_view_utc(int64_t time_us);
 int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc);
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
@@ -115,6 +119,8 @@ void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
+void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
+void posting_view_put_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 void posting_view_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
@@ -124,6 +130,11 @@ void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *bu
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts);
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
+bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
+                                 const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts);
+void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
+bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 
 #endif

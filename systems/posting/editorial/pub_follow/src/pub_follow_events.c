@@ -78,7 +78,7 @@ static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_
                               const channels_ended *event) {
     pub_follow_action *item = &book->actions[index];
     if (event->result == CHANNELS_RESULT_LIVE) { finish_ended_success(book, index, head); return; }
-    if (event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->result == CHANNELS_RESULT_AUTH_REFUSED) {
+    if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
         item->status = PUB_FOLLOW_STATUS_FAILED;
         item->reason = event->result;
         item->changed_us = head->time_us;

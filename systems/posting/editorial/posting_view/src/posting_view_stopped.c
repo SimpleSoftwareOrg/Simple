@@ -1,0 +1,42 @@
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+static const posting_alert_record *stop_of_channel(const posting_view_facts *facts, uint8_t channel) {
+    if (facts->alerts == NULL) return NULL;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &facts->alerts->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_CHANNEL_HALTED) continue;
+        if (record->channel == channel) return record;
+    }
+    return NULL;
+}
+
+static const posting_alert_record *stop_of_pub(const posting_view_facts *facts, const publications_record *rec) {
+    if (rec == NULL || rec->mode != EDITORIAL_MODE_API) return NULL;
+    if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return NULL;
+    return stop_of_channel(facts, rec->channel);
+}
+
+static bool still_wanted(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
+    if (entry == NULL || entry->revision != rec->revision) return false;
+    return entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *rec = publications_by_id(facts->pubs, pub_id);
+    return stop_of_pub(facts, rec) != NULL && still_wanted(facts, rec);
+}
+
+bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
+                                 const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *rec = publications_by_id(facts->pubs, pub_id);
+    const posting_alert_record *stop = stop_of_pub(facts, rec);
+    if (stop == NULL) return false;
+    if (!still_wanted(facts, rec)) {
+        posting_view_buf_cstr(buf, "never sent, the post was withdrawn or changed");
+        return true;
+    }
+    posting_view_buf_cstr(buf, "waiting, the channel is stopped: ");
+    posting_view_buf_cstr(buf, posting_alerts_reason_text(stop->kind, stop->reason));
+    return true;
+}

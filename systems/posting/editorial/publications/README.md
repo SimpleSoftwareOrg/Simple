@@ -50,6 +50,9 @@ Every transition matches the Publication state table in `docs/posting/records.md
 | `waits_person` | `live`, `failed`, `due` | `person` | `system` and `worker` refused |
 
 A worker can never move any publication to `due` or `waits_person` (`PUB_REASON_WORKER_FORBIDDEN`).
+`channels.ended` with `AUTH_REFUSED` (key missing or refused) changes nothing here: the publication stays `in_flight`,
+because `chan_sync` keeps it queued and sends it after a person switches the channel on. A later `LIVE` or
+`CONTENT_REFUSED` also settles an `unknown` publication.
 Any refused or ignored `pub_*` fold event clears its matching pending slot so no request is re-emitted without bound.
 Nothing leaves `live` for any other state (`PUB_REASON_LIVE_TERMINAL`).
 Nothing moves `unknown` to `due`, `in_flight`, or `unknown` (`PUB_REASON_UNKNOWN_LOCKED`).

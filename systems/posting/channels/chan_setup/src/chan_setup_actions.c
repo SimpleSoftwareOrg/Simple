@@ -108,12 +108,30 @@ static bool chan_setup_switch_ready(chan_setup_run *run, uint8_t channel, bool o
     return true;
 }
 
+static const char *chan_setup_switch_text(chan_setup_run *run, const channels_switch_set *item) {
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    const chan_sync_channel *sync = chan_sync_channel_of(run->facts.sync, item->channel);
+    if (item->enabled == 0u || sync == NULL || sync->halted == 0u) return "Updated publish switch.\n";
+    chan_setup_buf_kv(&buf, "Channel ", item->channel);
+    chan_setup_buf_cstr(&buf, " was stopped (");
+    chan_setup_buf_cstr(&buf, chan_setup_halt_word(sync->halt_reason));
+    chan_setup_buf_cstr(&buf, ") and runs again now; it stops again with a new alert if the cause is still there.\n");
+    buf.data[buf.used] = '\0';
+    return run->scratch->reply_buf;
+}
+
+static void chan_setup_apply_switch(chan_setup_run *run, const channels_switch_set *item) {
+    chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED};
+    spec.text = chan_setup_switch_text(run, item);
+    if (!chan_setup_emit_switch_set(run->out, item)) return;
+    chan_setup_finish(run, &spec);
+}
+
 void chan_setup_do_switch(chan_setup_run *run) {
     args_keys keys = {.names = SWITCH_KEYS, .count = 3u};
     uint64_t raw_ch = 0u;
     bool enabled = false, old_stopped = false;
     channels_switch_set item = {.person = run->call->ticket.person};
-    chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = "Updated publish switch.\n"};
     (void)args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_ch);
     (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
@@ -125,8 +143,7 @@ void chan_setup_do_switch(chan_setup_run *run) {
     }
     if (enabled && !chan_setup_switch_ready(run, item.channel, old_stopped)) return;
     item.enabled = enabled ? 1u : 0u;
-    if (!chan_setup_emit_switch_set(run->out, &item)) return;
-    chan_setup_finish(run, &spec);
+    chan_setup_apply_switch(run, &item);
 }
 
 static uint32_t chan_setup_watch_links_used(const chan_watch_book *watch) {

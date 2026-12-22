@@ -15,11 +15,16 @@ static bool history_open(bool with_route) {
     return drafting_bench_enable_channel(1, 1, "one") == EVTEST_OK && drafting_bench_set_route(&route) == EVTEST_OK;
 }
 
+static void history_at(int64_t time_s) {
+    drafting_bench_set_time(time_s);
+    drafting_bench_set_source((uint64_t)time_s);
+}
+
 static evtest_rc history_set(uint32_t number, int64_t start_utc, uint8_t status, int64_t time_s) {
     calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 3600, .brand = 1};
     event.status = status;
     drafting_evict_id(event.event_id, number);
-    drafting_bench_set_time(time_s);
+    history_at(time_s);
     return drafting_bench_put_event(&event);
 }
 
@@ -94,6 +99,7 @@ static void t_whole_history_without_a_route_emits_nothing(ctest_t *test) {
     CHECK(test, history_open(false));
     drafting_bench_set_time(HISTORY_NOW_S);
     CHECK_EQ_I64(test, drafting_bench_tick(HISTORY_NOW_S), EVTEST_OK);
+    CHECK_EQ_I64(test, history_set(700, HISTORY_NOW_S - 86400 * 900, DRAFTING_STATUS_PUBLISHED, HISTORY_NOW_S), EVTEST_OK);
     drafting_bench_forget();
     CHECK(test, history_posts_of_a_person());
     CHECK(test, history_deliver_all());
