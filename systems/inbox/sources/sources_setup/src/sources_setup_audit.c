@@ -40,7 +40,7 @@ const sources_setup_audit_row *sources_setup_audit_newest(const sources_setup_au
 }
 
 static bool sources_setup_same_day(const sources_setup_audit_row *kept, const sources_setup_audit_row *row) {
-    return kept->person == row->person && kept->caller == row->caller && kept->day == row->day;
+    return kept->person == row->person && kept->day == row->day;
 }
 
 static sources_setup_audit_row *sources_setup_find_rest(sources_setup_audit_book *audit,
