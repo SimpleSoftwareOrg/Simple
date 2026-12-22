@@ -15,7 +15,7 @@ static void send_brief(ev_out *out, const run_order_choice *choice) {
 }
 
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
-    core_str_t title = listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
+    core_str_t title = run_ledger_title(row, run_issues_text(run_order_read_issues(view)));
     uint32_t title_bytes = title.len & UINT16_MAX;
     run_publish_wanted want = {.run_id = row->run_id, .issue = row->issue, .patch_bytes = row->patch_bytes,
                                .title_bytes = title_bytes & UINT16_MAX, .has_report = row->has_report};

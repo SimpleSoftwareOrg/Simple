@@ -4,11 +4,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 280, RUN_LEDGER_BOOK_BYTES = 17928, RUN_LEDGER_RESERVED = 6 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30728, RUN_LEDGER_RESERVED = 4 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -65,7 +66,9 @@ typedef struct run_ledger_row {
     uint8_t not_checked;
     uint8_t refused;
     uint8_t reserved[RUN_LEDGER_RESERVED];
+    uint16_t title_bytes;
     run_ledger_said said;
+    char title[RUN_BRIEF_TITLE_KEPT];
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -78,9 +81,9 @@ typedef struct run_ledger_state {
     run_ledger_book book;
 } run_ledger_state;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 280 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 17,928 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 17,928 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 480 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 30,728 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 30,728 bytes");
 
 extern const ev_module run_ledger_module;
 
@@ -89,6 +92,7 @@ const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_freed(const run_ledger_row *row);
+core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
 bool run_ledger_has_patch(const run_ledger_row *row);
 bool run_ledger_has_said(const run_ledger_row *row);
 bool run_ledger_has_words(const run_ledger_row *row);

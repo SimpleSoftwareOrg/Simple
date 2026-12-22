@@ -14,7 +14,7 @@ enum {
 
 typedef enum { CONTAINER_EXACT = 0, CONTAINER_PREFIX } container_match;
 
-typedef enum { CONTAINER_REQUIRED = 0, CONTAINER_ALLOWED, CONTAINER_NEVER } container_need;
+typedef enum { CONTAINER_REQUIRED = 0, CONTAINER_ALLOWED, CONTAINER_NEVER, CONTAINER_HARVEST } container_need;
 
 typedef enum {
     CONTAINER_POLICY_OK = 0,
@@ -46,5 +46,6 @@ extern const container_place container_places[CONTAINER_PLACES];
 extern const char *const container_denied[CONTAINER_DENIED];
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id);
+container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id);
 
 #endif

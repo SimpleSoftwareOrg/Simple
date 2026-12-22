@@ -50,6 +50,7 @@ typedef struct publish_card {
     const uint8_t *hash;
     const patch_sum *sum;
     const report *agent;
+    const char *unfinished;
 } publish_card;
 
 typedef struct publish_room {
@@ -59,7 +60,7 @@ typedef struct publish_room {
     char head[PUBLISH_HEAD_MAX];
 } publish_room;
 
-_Static_assert(sizeof(publish_card) == 48, "a publish card is 48 bytes");
+_Static_assert(sizeof(publish_card) == 56, "a publish card is 56 bytes");
 _Static_assert(sizeof(publish_room) == PUBLISH_BODY_MAX + PUBLISH_REQUEST_MAX + PUBLISH_TITLE_ROOM + PUBLISH_HEAD_MAX,
                "the publish room has no padding");
 _Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + 1024 < PUBLISH_BODY_MAX, "every body fits");
@@ -67,6 +68,7 @@ _Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + 1024 < 
 extern const char publish_branch_prefix[];
 extern const char *const publish_programs[PUBLISH_PROGRAMS];
 
+const char *publish_unfinished(uint8_t outcome, uint8_t cause);
 size_t publish_name(const publish_card *card, char *text, size_t cap);
 size_t publish_title(const publish_card *card, char *text, size_t cap);
 size_t publish_message(const publish_card *card, char *text, size_t cap);

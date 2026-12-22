@@ -32,6 +32,7 @@ evtest_rc ledger_bench_refold(void);
 evtest_rc ledger_bench_answered(uint64_t run_id, uint32_t issue, uint8_t verb, int64_t time_us);
 evtest_rc ledger_bench_reply(uint64_t run_id, uint8_t verb, uint8_t answer, int64_t time_us);
 evtest_rc ledger_bench_brief_wanted(uint64_t run_id, uint32_t wall_limit_ms, int64_t time_us);
+evtest_rc ledger_bench_titled(uint64_t run_id, const char *title, int64_t time_us);
 evtest_rc ledger_bench_clone_based(uint64_t run_id, const char *base, int64_t time_us);
 evtest_rc ledger_bench_proc_started(uint64_t run_id, int64_t time_us);
 evtest_rc ledger_bench_brief_failed(uint64_t run_id, uint8_t reason, int64_t time_us);

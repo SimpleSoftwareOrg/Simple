@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "steps",
@@ -14,5 +14,16 @@ c_test(
         ":steps",
         "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/run/clone:clone",
+    ],
+)
+
+c_embed(name = "steps_source", src = "steps.h", symbol = "steps_source", max_bytes = 65536)
+
+c_test(
+    name = "steps_ranges_test",
+    srcs = ["tests/steps_ranges_test.c"],
+    deps = [
+        ":steps",
+        ":steps_source",
     ],
 )

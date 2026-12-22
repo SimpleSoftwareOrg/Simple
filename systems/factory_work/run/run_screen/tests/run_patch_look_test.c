@@ -111,6 +111,36 @@ static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
     CHECK(test, shows("\"name\":\"\"") && has("\"children\":[\"patch_title\",\"patch_facts\""));
 }
 
+static void titled(run_ledger_row *row, const char *title) {
+    row->title_bytes = strlen(title) & UINT16_MAX;
+    memcpy(row->title, title, row->title_bytes);
+}
+
+static void t_the_title_read_at_the_start_stays(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    look_kit_list("576\tRenamed since\n", 1);
+    titled(row, "At start");
+    CHECK(test, shows("\"name\":\"Pull request title: At start\""));
+    row->title_bytes = 0;
+    CHECK(test, shows("\"name\":\"Pull request title: Renamed since\""));
+}
+
+static void t_a_title_of_200_bytes_is_shown_whole(ctest_t *test) {
+    static char title[RUN_BRIEF_TITLE_KEPT + 1];
+    static char wanted[RUN_BRIEF_TITLE_KEPT + 64];
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    memset(title, 'w', RUN_BRIEF_TITLE_KEPT);
+    titled(row, title);
+    core_buf_t part;
+    (void)core_buf_init(&part, wanted, sizeof wanted);
+    core_buf_put_str(&part, core_str_from_cstr("\"name\":\"Pull request title: "));
+    core_buf_put_str(&part, core_str_from_cstr(title));
+    core_buf_put(&part, "\"", 1u);
+    CHECK(test, shows(core_buf_cstr(&part)));
+}
+
 static void t_every_other_publish_opens_the_page(ctest_t *test) {
     size_t presses = 0;
     (void)open_ready();
@@ -255,6 +285,8 @@ CTEST_SUITE("run_patch_look",
             {"the_places_to_look_at_are_named_above_the_part", t_the_places_to_look_at_are_named_above_the_part},
             {"publish_waits_for_the_last_part", t_publish_waits_for_the_last_part},
             {"the_title_is_the_one_a_publish_sends", t_the_title_is_the_one_a_publish_sends},
+            {"the_title_read_at_the_start_stays", t_the_title_read_at_the_start_stays},
+            {"a_title_of_200_bytes_is_shown_whole", t_a_title_of_200_bytes_is_shown_whole},
             {"every_other_publish_opens_the_page", t_every_other_publish_opens_the_page},
             {"a_lost_patch_shows_no_text_and_no_publish", t_a_lost_patch_shows_no_text_and_no_publish},
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
