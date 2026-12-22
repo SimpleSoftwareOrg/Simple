@@ -26,6 +26,7 @@ void run_ledger_book_on_publish_wanted(run_ledger_book *book, const ev_head *hea
 void run_ledger_book_on_published(run_ledger_book *book, const ev_head *head, const run_published *event);
 void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *head, const run_publish_failed *event);
 void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, const run_pull_seen *event);
+void run_ledger_book_on_pull_merge(run_ledger_book *book, const ev_head *head, const run_pull_merge *event);
 void run_ledger_book_on_discard_wanted(run_ledger_book *book, const ev_head *head, const run_discard_wanted *event);
 void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, const run_discarded *event);
 

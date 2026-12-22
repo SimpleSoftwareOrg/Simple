@@ -188,6 +188,13 @@ void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, co
     row->pull_state = event->state;
 }
 
+void run_ledger_book_on_pull_merge(run_ledger_book *book, const ev_head *head, const run_pull_merge *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHED);
+    (void)head;
+    if (row == NULL || event->merge == RUN_MERGE_UNKNOWN) return;
+    row->merge = event->merge;
+}
+
 void run_ledger_book_on_discard_wanted(run_ledger_book *book, const ev_head *head, const run_discard_wanted *event) {
     run_ledger_row *row = row_of(book, event->run_id);
     (void)head;

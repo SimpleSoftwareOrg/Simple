@@ -25,6 +25,10 @@ static bool reads(const char *want) {
     return !core_buf_overflow(&text) && core_str_eq(core_buf_str(&text), core_str_from_cstr(want));
 }
 
+static bool holds(const char *part) {
+    return !core_buf_overflow(&text) && core_str_find(core_buf_str(&text), core_str_from_cstr(part)) != CORE_NPOS;
+}
+
 static run_ledger_row full_row(void) {
     run_ledger_row row = {.run_id = 1234, .asked_us = now_us - 900ll * SECOND_US, .ended_us = now_us - 436ll * SECOND_US,
                           .tokens = {1, 22, 333, 4444, 55555}, .cost_micro = 1020304, .issue = 576,
@@ -80,6 +84,28 @@ static void t_runs_are_one_line_each(ctest_t *test) {
     CHECK(test, reads("run 1400: issue 8, ready, agent failed, 1 file +1 -0, patch refused (a denied path), 1 s\n"
                       "run 1300: issue 7, failed at clone (stopped by order), 1 s\n"
                       "run 1234: issue 576, published, success, 3 files +120 -4, 464 s, #812 open 28/31"));
+}
+
+static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
+    run_tools_row_view view = {.row = &book.rows[0], .patch = NULL, .now_us = now_us};
+    memset(&book, 0, sizeof book);
+    book.used = 1;
+    book.rows[0] = full_row();
+    book.rows[0].merge = RUN_MERGE_CONFLICT;
+    fresh();
+    run_tools_say_runs(&text, &book, now_us);
+    CHECK(test, holds("464 s, #812 open, conflicts with main, 28/31"));
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("\npull request: #812 open, conflicts with main, checks: 28 of 31 passed, 1 failed\n"));
+    book.rows[0].total = 0;
+    fresh();
+    run_tools_say_runs(&text, &book, now_us);
+    CHECK(test, holds("#812 open, conflicts with main"));
+    book.rows[0].pull_state = RUN_PULL_MERGED;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("#812 merged, checks:") && !holds("conflicts"));
 }
 
 static void t_only_twenty_runs_are_shown(ctest_t *test) {
@@ -267,6 +293,7 @@ CTEST_SUITE("run_tools_text",
             {"issues_are_listed_with_their_age", t_issues_are_listed_with_their_age},
             {"no_issues_says_ask_again", t_no_issues_says_ask_again},
             {"runs_are_one_line_each", t_runs_are_one_line_each},
+            {"a_conflict_is_told_while_the_pull_is_open", t_a_conflict_is_told_while_the_pull_is_open},
             {"only_twenty_runs_are_shown", t_only_twenty_runs_are_shown},
             {"a_run_is_shown_in_full", t_a_run_is_shown_in_full},
             {"a_young_run_has_little_to_show", t_a_young_run_has_little_to_show},

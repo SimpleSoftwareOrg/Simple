@@ -63,6 +63,12 @@ c_test(
 )
 
 c_test(
+    name = "run_pull_merge_test",
+    srcs = ["tests/run_pull_merge_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "run_pull_odd_test",
     srcs = ["tests/run_pull_odd_test.c"],
     deps = [":bench"],

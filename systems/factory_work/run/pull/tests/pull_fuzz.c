@@ -10,6 +10,8 @@ enum { FORMAT_MAX = 48 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
+static const char *const merges[] = {"", " MERGEABLE", " CONFLICTING", " UNKNOWN"};
+
 static void require(bool holds) {
     if (!holds) abort();
 }
@@ -37,7 +39,8 @@ static size_t format_state(const pull_state *state, unsigned char *out) {
     used = put_number(state->passed, out, used);
     out[used++] = ' ';
     used = put_number(state->pending, out, used);
-    return used;
+    memcpy(out + used, merges[state->merge], strlen(merges[state->merge]));
+    return used + strlen(merges[state->merge]);
 }
 
 static bool state_all_zero(const pull_state *state) {
@@ -49,7 +52,7 @@ static void check_accepted(const uint8_t *data, size_t size, const pull_state *s
     unsigned char text[FORMAT_MAX];
     size_t raw = size;
     size_t printed;
-    require(state->state >= PULL_OPEN && state->state <= PULL_CLOSED);
+    require(state->state >= PULL_OPEN && state->state <= PULL_CLOSED && state->merge <= PULL_MERGE_UNKNOWN);
     uint32_t used = state->passed;
     used += state->pending;
     require(state->total <= PULL_COUNT_MAX && state->passed <= PULL_COUNT_MAX);
@@ -63,7 +66,7 @@ static void check_accepted(const uint8_t *data, size_t size, const pull_state *s
     text[printed] = '\n';
     pull_state again;
     require(pull_read(text, printed + 1u, &again));
-    require(pull_same(state, &again));
+    require(pull_same(state, &again) && state->merge == again.merge);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

@@ -279,6 +279,7 @@ static const run_published unknown_published = {.run_id = LEDGER_OTHER, .issue =
 static const run_publish_failed unknown_publish_failed = {.run_id = LEDGER_OTHER, .step = 0u, .reason = RUN_WHY_BAD};
 static const run_pull_seen unknown_pull = {.run_id = LEDGER_OTHER, .pull = 1u, .total = 1u, .passed = 1u,
                                            .failed = 0u, .state = RUN_PULL_OPEN};
+static const run_pull_merge unknown_merge = {.run_id = LEDGER_OTHER, .pull = 1u, .merge = RUN_MERGE_CONFLICT};
 static const run_discard_wanted unknown_discard = {.run_id = LEDGER_OTHER};
 static const run_discarded unknown_discarded = {.run_id = LEDGER_OTHER, .reason = RUN_WHY_BAD};
 
@@ -299,8 +300,23 @@ static void t_unknown_ids_keep_the_book_second(ctest_t *test) {
     check_unknown_keeps_book(test, RUN_PUBLISHED, &unknown_published, sizeof unknown_published);
     check_unknown_keeps_book(test, RUN_PUBLISH_FAILED, &unknown_publish_failed, sizeof unknown_publish_failed);
     check_unknown_keeps_book(test, RUN_PULL_SEEN, &unknown_pull, sizeof unknown_pull);
+    check_unknown_keeps_book(test, RUN_PULL_MERGE, &unknown_merge, sizeof unknown_merge);
     check_unknown_keeps_book(test, RUN_DISCARD_WANTED, &unknown_discard, sizeof unknown_discard);
     check_unknown_keeps_book(test, RUN_DISCARDED, &unknown_discarded, sizeof unknown_discarded);
+}
+
+static void t_an_unknown_merge_keeps_what_was_known(ctest_t *test) {
+    const run_ledger_row *row = whole_life_row(test);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->merge, 0u);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_UNKNOWN, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->merge, 0u);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_CONFLICT, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_UNKNOWN, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->merge, RUN_MERGE_CONFLICT);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_CLEAR, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->merge, RUN_MERGE_CLEAR);
 }
 
 static void t_wrong_phase_changes_nothing(ctest_t *test) {
@@ -417,6 +433,7 @@ CTEST_SUITE("run_ledger",
             {"step_id_start_changes_nothing", t_step_id_start_changes_nothing},
             {"unknown_ids_keep_the_book_first", t_unknown_ids_keep_the_book_first},
             {"unknown_ids_keep_the_book_second", t_unknown_ids_keep_the_book_second},
+            {"an_unknown_merge_keeps_what_was_known", t_an_unknown_merge_keeps_what_was_known},
             {"wrong_phase_changes_nothing", t_wrong_phase_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},
