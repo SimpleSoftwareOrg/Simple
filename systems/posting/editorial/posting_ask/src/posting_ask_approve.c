@@ -1,23 +1,6 @@
 #include <string.h>
 
-#include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-
-static const char *const APPROVE_NAMES[] = {"post_id", "content_hash"};
-static const char *const PERIOD_NAMES[] = {"from_utc", "to_utc", "items"};
-static const char *const PAIR_NAMES[] = {"post_id", "content_hash"};
-
-static const args_keys APPROVE_KEYS = {.names = APPROVE_NAMES, .count = 2, .echo = ARGS_ECHO_NONE};
-static const args_keys PERIOD_KEYS = {.names = PERIOD_NAMES, .count = 3, .echo = ARGS_ECHO_NONE};
-static const args_keys PAIR_KEYS = {.names = PAIR_NAMES, .count = 2, .echo = ARGS_ECHO_NONE};
-
-static const args_field POST_ID_FIELD = {.name = "post_id", .missing = "bad", .wrong = "bad"};
-static const args_field HASH_FIELD = {.name = "content_hash", .missing = "bad", .wrong = "bad"};
-static const args_field FROM_FIELD = {.name = "from_utc", .missing = "bad", .wrong = "bad",
-                                      .low = INT64_MIN, .high = INT64_MAX};
-static const args_field TO_FIELD = {.name = "to_utc", .missing = "bad", .wrong = "bad",
-                                    .low = INT64_MIN, .high = INT64_MAX};
-static const args_field ITEMS_FIELD = {.name = "items", .missing = "bad", .wrong = "bad"};
 
 static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entry *entry) {
     core_str_t text = posts_text_of(run->facts.posts, entry->post_id);
@@ -40,7 +23,7 @@ static void copy_approve_wanted(editorial_approve_wanted *wanted, const editoria
     wanted->actor = POSTS_ACTOR_PERSON;
 }
 
-static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_ask_pair *pair,
+static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_request_pair *pair,
                                        const posts_entry *entry, editorial_approve_wanted *wanted) {
     uint8_t has_used = 0u;
     uint16_t used = posting_ask_used_fields_of(&run->facts, entry, &has_used);
@@ -76,12 +59,12 @@ static uint8_t check_desk_for_post(const posting_ask_run *run, const posts_entry
     return POSTING_REASON_OK;
 }
 
-static uint8_t check_approval(const posting_ask_run *run, const posting_ask_pair *pair, const posts_entry *entry) {
+static uint8_t check_approval(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry) {
     approval_words_post post = posting_ask_words_post(run, entry);
     return approval_words_check(&post, pair->content_hash, &run->scratch->approval);
 }
 
-uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
+uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
     uint8_t least = 0u;
@@ -114,7 +97,7 @@ static void refuse_desk_untypeable(const posting_ask_run *run, const uint8_t pos
     posting_ask_emit_reply(run, &spec);
 }
 
-static void finish_single_approve(const posting_ask_run *run, const posting_ask_pair *pair) {
+static void finish_single_approve(const posting_ask_run *run, const posting_request_pair *pair) {
     editorial_approve_wanted wanted;
     uint32_t rev = 0;
     uint8_t reason = posting_ask_check_approve_one(run, pair, &wanted, &rev);
@@ -135,75 +118,12 @@ static void finish_single_approve(const posting_ask_run *run, const posting_ask_
 }
 
 void posting_ask_do_approve(const posting_ask_run *run) {
-    core_str_t post_raw = {NULL, 0};
-    core_str_t hash_raw = {NULL, 0};
-    posting_ask_pair pair;
-    if (!args_known(run->reader, &APPROVE_KEYS) || args_string(run->reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
-        args_string(run->reader, &HASH_FIELD, &hash_raw) != ARGS_GIVEN ||
-        !posting_fields_parse_hex(post_raw, pair.post_id, EDITORIAL_ID_BYTES) ||
-        !posting_fields_parse_hex(hash_raw, pair.content_hash, EDITORIAL_HASH_BYTES)) {
+    posting_request_pair pair;
+    if (!posting_request_read_pair(run->reader, &pair)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
         return;
     }
     finish_single_approve(run, &pair);
-}
-
-static bool pair_seen_before(const posting_ask_pair *pairs, size_t count, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (size_t idx = 0; idx < count; idx++) {
-        if (memcmp(pairs[idx].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
-    }
-    return false;
-}
-
-static bool parse_one_pair(const posting_ask_run *run, const json_value_t *item, size_t index) {
-    core_str_t post_raw = {NULL, 0};
-    core_str_t hash_raw = {NULL, 0};
-    posting_ask_pair *dst = &run->scratch->pairs[index];
-    if (json_type(item) != JSON_OBJECT || !args_known_in(run->reader, item, &PAIR_KEYS, (core_str_t){NULL, 0})) {
-        return false;
-    }
-    if (!json_get_str(json_obj_get(item, core_str_from_cstr("post_id")), &post_raw) ||
-        !json_get_str(json_obj_get(item, core_str_from_cstr("content_hash")), &hash_raw)) {
-        return false;
-    }
-    if (!posting_fields_parse_hex(post_raw, dst->post_id, EDITORIAL_ID_BYTES) ||
-        !posting_fields_parse_hex(hash_raw, dst->content_hash, EDITORIAL_HASH_BYTES)) {
-        return false;
-    }
-    return !pair_seen_before(run->scratch->pairs, index, dst->post_id);
-}
-
-static bool parse_period_items(const posting_ask_run *run, size_t *out_count, uint8_t *out_reason) {
-    const json_value_t *items = NULL;
-    size_t count;
-    if (args_presence(run->reader, &ITEMS_FIELD, &items) != ARGS_GIVEN || json_type(items) != JSON_ARRAY) {
-        *out_reason = POSTING_REASON_BAD_ARGS;
-        return false;
-    }
-    count = json_len(items);
-    if (count > POSTING_APPROVE_PERIOD_MAX) { *out_reason = POSTING_REASON_TOO_MANY_PAIRS; return false; }
-    for (size_t idx = 0; idx < count; idx++) {
-        if (!parse_one_pair(run, json_at(items, idx), idx)) { *out_reason = POSTING_REASON_BAD_ARGS; return false; }
-    }
-    *out_count = count;
-    return true;
-}
-
-typedef struct posting_ask_period_spec {
-    int64_t from_utc;
-    int64_t to_utc;
-    size_t count;
-} posting_ask_period_spec;
-
-static bool parse_period_args(const posting_ask_run *run, posting_ask_period_spec *period, uint8_t *out_reason) {
-    if (!args_known(run->reader, &PERIOD_KEYS) ||
-        args_i64(run->reader, &FROM_FIELD, &period->from_utc) != ARGS_GIVEN ||
-        args_i64(run->reader, &TO_FIELD, &period->to_utc) != ARGS_GIVEN ||
-        period->to_utc < period->from_utc) {
-        *out_reason = POSTING_REASON_BAD_PERIOD;
-        return false;
-    }
-    return parse_period_items(run, &period->count, out_reason);
 }
 
 static void put_batch_byte(char *dst, uint16_t *used, char value) {
@@ -275,7 +195,7 @@ static uint32_t count_unlisted_in_period(const posting_ask_run *run, int64_t fro
         const posts_entry *entry = &run->facts.posts->entries[idx];
         if (entry->state != EDITORIAL_POST_DRAFT) continue;
         if (entry->event_start_utc < from_utc || entry->event_start_utc > to_utc) continue;
-        if (!pair_seen_before(run->scratch->pairs, count, entry->post_id)) unlisted += 1u;
+        if (!posting_request_has_post(run->scratch->pairs, count, entry->post_id)) unlisted += 1u;
     }
     return unlisted;
 }
@@ -285,8 +205,8 @@ static void bump_count(uint16_t *slot) {
     (void)posting_values_narrow_u16(next, slot);
 }
 
-static void process_batch_item(const posting_ask_run *run, const posting_ask_pair *pair,
-                               const posting_ask_period_spec *period, posting_ask_batch_counts *counts) {
+static void process_batch_item(const posting_ask_run *run, const posting_request_pair *pair,
+                               const posting_request_period *period, posting_ask_batch_counts *counts) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
     editorial_approve_wanted wanted;
     uint32_t rev = 0;
@@ -307,7 +227,7 @@ static void process_batch_item(const posting_ask_run *run, const posting_ask_pai
     append_batch_line(run, counts, pair->post_id, reason);
 }
 
-static void emit_period_reply(const posting_ask_run *run, const posting_ask_period_spec *period,
+static void emit_period_reply(const posting_ask_run *run, const posting_request_period *period,
                               const posting_ask_batch_counts *counts) {
     bool all_refused = counts->approved == 0 && counts->refused > 0;
     posting_ask_answer_spec spec = {
@@ -327,11 +247,11 @@ static void emit_period_reply(const posting_ask_run *run, const posting_ask_peri
 }
 
 void posting_ask_do_approve_period(const posting_ask_run *run) {
-    posting_ask_period_spec period = {0};
+    posting_request_period period = {0};
     uint8_t reason = POSTING_REASON_BAD_ARGS;
     posting_ask_batch_counts counts = {0};
     uint8_t outcome;
-    if (!parse_period_args(run, &period, &reason)) {
+    if (!posting_request_read_period(run->reader, run->scratch->pairs, &period, &reason)) {
         outcome = reason == POSTING_REASON_TOO_MANY_PAIRS ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_INVALID;
         posting_ask_refuse(run, NULL, outcome, reason);
         return;

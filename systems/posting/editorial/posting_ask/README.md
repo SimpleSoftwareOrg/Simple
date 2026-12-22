@@ -6,7 +6,8 @@ then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered`
 metadata-only `editorial.posting_audited` entry per call.
 
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
-picture names in `../posting_fields`, and reading and wording a time in `../posting_when`.
+picture names in `../posting_fields`, the arguments of `edit`, `approve`, `approve_period`, `reject` and `withdraw` in
+`../posting_request`, and reading and wording a time in `../posting_when`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
 and `clear`).

@@ -102,7 +102,7 @@ static void refuse_unread(const ev_view *view, const posting_ask_run *run, posti
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     core_str_t args = {.ptr = (const char *)tail, .len = tail_bytes};
     if (run->action == POSTING_TOOL_EDIT && tail != NULL && tail_bytes == run->call->args_bytes &&
-        posting_ask_edit_text_not_utf8(args, &work->arena)) {
+        posting_request_text_not_utf8(args, &work->arena)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, POSTING_REASON_INVALID_UTF8);
         return;
     }
