@@ -136,7 +136,8 @@ static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
 }
 
 static void t_a_lost_run_in_both_tools(ctest_t *test) {
-    run_ledger_row row = {.run_id = 715, .issue = 576, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED,
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 715, .issue = 576, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED,
                           .cause = RUN_AGENT_CAUSE_LOST, .verdict = RUN_PATCH_EMPTY, .asked_us = now_us};
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
     memset(&book, 0, sizeof book);
@@ -167,7 +168,8 @@ static void t_only_twenty_runs_are_shown(ctest_t *test) {
 
 static void t_a_run_is_shown_in_full(ctest_t *test) {
     static const char rows[] = "M 100 4 README.md\nA 20 0 docs/new file.md\n";
-    run_ledger_row row = full_row();
+    static run_ledger_row row;
+    put_full_row(&row);
     run_tools_row_view view = {.row = &row, .patch = &patch, .now_us = now_us};
     memset(&patch, 0, sizeof patch);
     patch.run_id = row.run_id;
@@ -187,7 +189,8 @@ static void t_a_run_is_shown_in_full(ctest_t *test) {
 }
 
 static void t_a_run_without_answers_says_so(ctest_t *test) {
-    run_ledger_row row = full_row();
+    static run_ledger_row row;
+    put_full_row(&row);
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
     row.met = 0;
     row.not_met = 0;
@@ -199,7 +202,8 @@ static void t_a_run_without_answers_says_so(ctest_t *test) {
 }
 
 static void t_a_young_run_has_little_to_show(ctest_t *test) {
-    run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_PREPARING, .asked_us = now_us};
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 9, .issue = 5, .phase = RUN_PHASE_PREPARING, .asked_us = now_us};
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us + 2ll * SECOND_US};
     fresh();
     run_tools_say_run(&text, &view);
@@ -240,7 +244,8 @@ static void t_tokens_without_a_cost_are_not_called_free(ctest_t *test) {
 }
 
 static void t_files_of_another_run_are_not_shown(ctest_t *test) {
-    run_ledger_row row = full_row();
+    static run_ledger_row row;
+    put_full_row(&row);
     run_tools_row_view view = {.row = &row, .patch = &patch, .now_us = now_us};
     memset(&patch, 0, sizeof patch);
     patch.run_id = 1;
@@ -255,7 +260,8 @@ static void t_files_of_another_run_are_not_shown(ctest_t *test) {
 }
 
 static void t_a_patch_with_the_key_is_named_in_words(ctest_t *test) {
-    run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_HARVEST,
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 9, .issue = 5, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_HARVEST,
                           .reason = PATCH_HOLDS_KEY};
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
     fresh();
@@ -345,7 +351,8 @@ static void t_taken_orders_have_their_words(ctest_t *test) {
 }
 
 static void t_refusals_have_their_words(ctest_t *test) {
-    run_ledger_row row = {.run_id = 1200, .phase = RUN_PHASE_PREPARING};
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 1200, .phase = RUN_PHASE_PREPARING};
     run_answered answer = {.run_id = 1200, .verb = RUN_VERB_PUBLISH, .answer = RUN_ANSWER_BUSY};
     CHECK(test, answers(answer, &row, "busy: run 1200 is working"));
     answer.answer = RUN_ANSWER_UNKNOWN_RUN;
@@ -364,7 +371,8 @@ static void t_refusals_have_their_words(ctest_t *test) {
 }
 
 static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
-    run_ledger_row row = {.run_id = 1200, .phase = RUN_PHASE_DISCARDED, .pull = 812, .pull_state = RUN_PULL_MERGED};
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 1200, .phase = RUN_PHASE_DISCARDED, .pull = 812, .pull_state = RUN_PULL_MERGED};
     CHECK_EQ_STR(test, run_tools_state_word(&row), "discarded after the merge");
     row.phase = RUN_PHASE_DISCARDING;
     CHECK_EQ_STR(test, run_tools_state_word(&row), "discarding after the merge");
@@ -373,7 +381,8 @@ static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
 }
 
 static void t_every_word_is_known(ctest_t *test) {
-    run_ledger_row crashed = {.outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_STOPPED};
+    static run_ledger_row crashed;
+    crashed = (run_ledger_row){.outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_STOPPED};
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED), "discarded");
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_outcome_word(&crashed), "crashed");
@@ -421,7 +430,7 @@ static bool run_says(const run_ledger_row *row, const char *part) {
 }
 
 static void t_a_hand_stop_is_not_a_failed_agent(ctest_t *test) {
-    run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
+    static run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
                           .cause = RUN_AGENT_CAUSE_STOPPED};
     CHECK(test, run_says(&row, "\noutcome: stopped before the end\ncause: stopped by order\n"));
     CHECK(test, !run_says(&row, "agent failed"));
@@ -433,7 +442,7 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
     static const uint8_t at_work[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING, RUN_PHASE_PUBLISHING,
                                       RUN_PHASE_DISCARDING};
     static const uint8_t at_rest[] = {RUN_PHASE_READY, RUN_PHASE_PUBLISHED, RUN_PHASE_FAILED, RUN_PHASE_DISCARDED};
-    run_ledger_row row = {.run_id = 9, .issue = 5};
+    static run_ledger_row row = {.run_id = 9, .issue = 5};
     for (uint32_t index = 0; index < sizeof at_work; index++) {
         row.phase = at_work[index];
         CHECK(test, run_says(&row, "\nstill working: ask again in about 30 s"));

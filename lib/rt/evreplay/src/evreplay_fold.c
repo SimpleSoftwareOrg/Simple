@@ -5,7 +5,7 @@
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
 static void fold_record(evreplay *replay, uint16_t system, const rawfile_record *record) {
-    evstep_input input = {.system = system, .stored = true, .origin = NULL, .head = record->head,
+    evstep_input input = {.system = system, .stored = true, .origin = NULL, .head = evstep_head_of(record),
                           .payload = record->payload};
     evstep_fold_watched(&replay->plan, evreplay_near(replay), &input);
 }

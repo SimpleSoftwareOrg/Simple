@@ -22,6 +22,7 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
   `fail_class`, `fail_reason`, and `fail_status`, in plain words. Never prints post text, tokens or secret lengths.
   Reply buffer is 8,192 bytes, enough for 16 channels with a 128-byte far-side id each. It is a separate action
   because `show` is owner-only while `status` also admits a posting reader, the role that may call `waiting`.
+- 4 `keys` (`posting_keys`): the row stands in this table; `chan_keys` answers it and this module stays silent.
 
 ## Switch rule (`docs/posting/publish.md` section 7)
 

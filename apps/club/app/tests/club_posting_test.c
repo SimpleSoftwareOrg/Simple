@@ -206,8 +206,7 @@ static void club_posting_test_call_as(const char *token_name, const char *tool, 
 
 static bool club_posting_test_call_ok(const char *token_name, const char *tool, const char *arguments) {
     club_posting_test_call_as(token_name, tool, arguments);
-    return club_posting_test_reply[0] != '\0' && strstr(club_posting_test_reply, "\"isError\":true") == NULL &&
-           strstr(club_posting_test_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_posting_test_reply));
 }
 
 static bool club_posting_test_call_refused(const char *token_name, const char *tool, const char *arguments) {

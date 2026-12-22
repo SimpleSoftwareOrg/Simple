@@ -146,7 +146,7 @@ static void say_held_container(core_buf_t *into, const run_ledger_row *row) {
     if (row->stage != RUN_STAGE_HARVEST) return;
     run_words_put(into, " Nothing is collected and nothing new starts: ");
     run_words_reason(into, row->stage, row->reason);
-    run_words_put(into, ". The factory tries again at its next start.");
+    run_words_put(into, ". The factory tries again every 30 seconds.");
 }
 
 static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {

@@ -210,6 +210,10 @@ static void t_a_kept_container_leaves_the_run_collecting(ctest_t *test) {
     CHECK(test, row != NULL && run_ledger_live(ledger_bench_book()) == row);
     CHECK_EQ_U64(test, row == NULL ? 0u : row->phase, RUN_PHASE_HARVESTING);
     CHECK_EQ_U64(test, row == NULL ? 0u : row->reason, RUN_PATCH_WHY_CONTAINER);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(steps_id(LEDGER_RUN, STEPS_HARVEST), LEDGER_PATCH_US), EVTEST_OK);
+    CHECK_EQ_U64(test, row == NULL ? 1u : row->stage, RUN_STAGE_NONE);
+    CHECK_EQ_U64(test, row == NULL ? 1u : row->reason, 0u);
+    CHECK_EQ_U64(test, row == NULL ? 0u : row->phase, RUN_PHASE_HARVESTING);
 }
 
 static void t_publish_failure_allows_second_publish(ctest_t *test) {

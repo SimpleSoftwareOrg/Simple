@@ -11,7 +11,7 @@ evtest_rc evtest_fold(evtest *bench, const evtest_event *event) {
     ev_head head;
     if (checked != EVTEST_OK) return checked;
     if (!evtest_seq_has_room(bench)) return EVTEST_ARG;
-    head = evtest_head_of(event, bench->next_seq);
+    head = evtest_head_of(bench, event, bench->next_seq);
     evstep_fold(&bench->plan, EVTEST_SYSTEM, &head, event->payload == NULL ? none : event->payload);
     bench->next_seq++;
     return EVTEST_OK;

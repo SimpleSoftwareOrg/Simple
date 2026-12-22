@@ -157,6 +157,7 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept = &walk->records[walk->count++];
     memset(kept, 0, sizeof *kept);
     kept->type = record->type;
+    kept->source = record->type == RAWFILE_RECEIVED ? record->origin.seq : 0;
     kept->head = record->head;
     if (record->head.len > 0) memcpy(kept->payload, record->payload, record->head.len);
     return true;

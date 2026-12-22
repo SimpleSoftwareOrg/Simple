@@ -189,8 +189,7 @@ static void club_psetup_call_as(const char *token_name, const char *tool, const 
 
 static bool club_psetup_call_ok(const char *token_name, const char *tool, const char *arguments) {
     club_psetup_call_as(token_name, tool, arguments);
-    return club_psetup_reply[0] != '\0' && strstr(club_psetup_reply, "\"isError\":true") == NULL &&
-           strstr(club_psetup_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_psetup_reply));
 }
 
 static bool club_psetup_call_refused(const char *token_name, const char *tool, const char *arguments) {

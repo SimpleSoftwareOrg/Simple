@@ -314,7 +314,10 @@ static clockwake_need retry_due(const run_result_table *table, const ev_head *he
         const run_result_slot *slot = &table->slots[index];
         clockwake_need left = {.seconds = run_result_left_after(slot, tick), .data_time = false};
         if (slot->state != RUN_RESULT_SLOT_HELD) continue;
-        if (left.seconds == 0u) remove_container(out, slot, head->seq + sent++, STEPS_AGENT_CLEAR_AGAIN);
+        if (left.seconds == 0u) {
+            remove_container(out, slot, head->seq + sent, STEPS_AGENT_CLEAR_AGAIN);
+            sent++;
+        }
         need = clockwake_least(need, left);
     }
     return need;

@@ -17,6 +17,7 @@ c_library(
         "//systems/posting/assist/manual:manual",
         "//systems/posting/assist/manual_ask:manual_ask",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_keys:chan_keys",
         "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",
@@ -44,7 +45,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/view/declare:declare"],
+    exported_deps = ["//lib/base/core:core", "//lib/rt/evdecl:evdecl", "//lib/view/declare:declare"],
     visibility = ["PUBLIC"],
 )
 
@@ -343,6 +344,18 @@ c_test(
         "//systems/posting/channels/chan_setup:chan_setup",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_keys_system_test",
+    srcs = ["tests/posting_keys_system_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/fmt/keybook:keybook",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/venue/people/catalog:catalog",
     ],
 )

@@ -129,8 +129,7 @@ static void club_mdb_call_as(const char *token_name, const char *tool, const cha
 
 static bool club_mdb_ok(const char *token_name, const char *tool, const char *arguments) {
     club_mdb_call_as(token_name, tool, arguments);
-    return club_mdb_reply[0] != '\0' && strstr(club_mdb_reply, "\"isError\":true") == NULL &&
-           strstr(club_mdb_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_mdb_reply));
 }
 
 static bool club_mdb_refused(const char *token_name, const char *tool, const char *arguments) {

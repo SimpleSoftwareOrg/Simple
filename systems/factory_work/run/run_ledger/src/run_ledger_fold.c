@@ -119,7 +119,16 @@ void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, 
     (void)memcpy(row->base, event->base, sizeof row->base);
 }
 
+static void forget_harvest_failure(run_ledger_book *book, uint64_t step) {
+    run_ledger_row *row = row_in(book, steps_run(step), RUN_PHASE_HARVESTING);
+    if (row == NULL || row->stage != RUN_STAGE_HARVEST) return;
+    row->stage = RUN_STAGE_NONE;
+    row->reason = 0;
+}
+
 void run_ledger_book_on_proc_started(run_ledger_book *book, const ev_head *head, const proc_started *event) {
+    if (steps_is(event->run_id, STEPS_HARVEST, STEPS_HARVEST) ||
+        steps_is(event->run_id, STEPS_HARVEST_AGAIN, STEPS_HARVEST_AGAIN)) forget_harvest_failure(book, event->run_id);
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
     if (row == NULL) return;
     row->phase = RUN_PHASE_RUNNING;
