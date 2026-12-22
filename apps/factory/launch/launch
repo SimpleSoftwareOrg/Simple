@@ -238,7 +238,9 @@ start_window() {
   echo "mcp: http://127.0.0.1:$port/mcp"
   echo "agents: $here/factory-call --dir $dir status"
   [ "$window" = 1 ] || return 0
-  "$jui" --connect "unix:$dir/ui.sock" 9>&- &
+  local title=()
+  ! grep -q -a -F -e '--title TEXT' "$jui" || title=(--title Factory)
+  "$jui" --connect "unix:$dir/ui.sock" "${title[@]}" 9>&- &
   jui_pid=$!
 }
 

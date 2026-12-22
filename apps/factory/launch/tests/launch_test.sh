@@ -105,8 +105,12 @@ check "SIGTERM ends the launcher with the factory's code" 0 "$code"
 gone factory || fail "the factory is still running"
 gone jui || fail "the window is still running"
 
+rm "$work/bin/jui"
+{ cat "$here/stand_in"; echo ': "[--title TEXT]"'; } > "$work/bin/jui"
+chmod +x "$work/bin/jui"
 run
 await test -s "$work/jui.pid"
+check "a window that takes a title is called Factory" "--connect unix:$work/dir/ui.sock --title Factory" "$(cat "$work/jui.words")"
 kill -TERM "$(cat "$work/factory.pid")"
 ended
 check "a factory that ends first is an error" 1 "$code"
