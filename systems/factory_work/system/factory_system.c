@@ -8,6 +8,7 @@
 #include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
@@ -31,6 +32,7 @@ static run_table factory_run_table;
 static run_output_state factory_run_outputs;
 static run_clone_table factory_run_clones;
 static run_brief_state factory_run_briefs;
+static run_agent_state factory_run_agents;
 static run_screen_state factory_run_screen;
 
 static const declare_state factory_declare_initial = {
@@ -59,6 +61,7 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_output_module, .state = &factory_run_outputs, .state_bytes = sizeof factory_run_outputs},
     {.module = &run_clone_module, .state = &factory_run_clones, .state_bytes = sizeof factory_run_clones},
     {.module = &run_brief_module, .state = &factory_run_briefs, .state_bytes = sizeof factory_run_briefs},
+    {.module = &run_agent_module, .state = &factory_run_agents, .state_bytes = sizeof factory_run_agents},
     {.module = &run_screen_module, .state = &factory_run_screen, .state_bytes = sizeof factory_run_screen},
 };
 

@@ -1,6 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
+#include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
@@ -21,14 +22,6 @@ static void t_factory_system_shape(ctest_t *test) {
     CHECK_EQ_U64(test, factory_system.subsystems[1].instance_count, 2u);
     CHECK(test, factory_system.subsystems[1].instances[0].module == &screen_press_module);
     CHECK(test, factory_system.subsystems[1].instances[1].module == &screen_run_module);
-    CHECK_EQ_STR(test, factory_system.subsystems[2].name, "run");
-    CHECK_EQ_U64(test, factory_system.subsystems[2].instance_count, 6u);
-    CHECK(test, factory_system.subsystems[2].instances[0].module == &run_keep_module);
-    CHECK(test, factory_system.subsystems[2].instances[1].module == &run_container_module);
-    CHECK(test, factory_system.subsystems[2].instances[2].module == &run_output_module);
-    CHECK(test, factory_system.subsystems[2].instances[3].module == &run_clone_module);
-    CHECK(test, factory_system.subsystems[2].instances[4].module == &run_brief_module);
-    CHECK(test, factory_system.subsystems[2].instances[5].module == &run_screen_module);
     CHECK_EQ_STR(test, subsystem->name, "task");
     CHECK_EQ_U64(test, subsystem->instance_count, FACTORY_INSTANCES);
     CHECK_EQ_U64(test, subsystem->instances[0].state_bytes, sizeof(call_state));
@@ -39,4 +32,19 @@ static void t_factory_system_shape(ctest_t *test) {
     CHECK(test, subsystem->instances[3].module == &task_keep_module);
 }
 
-CTEST_SUITE("factory_instances", {"factory_system_shape", t_factory_system_shape})
+static const ev_module *const run_modules[] = {
+    &run_keep_module, &run_container_module, &run_output_module, &run_clone_module, &run_brief_module, &run_agent_module,
+    &run_screen_module};
+
+static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
+    const ev_subsystem *subsystem = &factory_system.subsystems[2];
+    CHECK_EQ_STR(test, subsystem->name, "run");
+    CHECK_EQ_U64(test, subsystem->instance_count, sizeof run_modules / sizeof run_modules[0]);
+    for (uint32_t index = 0; index < sizeof run_modules / sizeof run_modules[0]; index++) {
+        CHECK(test, subsystem->instances[index].module == run_modules[index]);
+    }
+}
+
+CTEST_SUITE("factory_instances",
+            {"factory_system_shape", t_factory_system_shape},
+            {"the_run_subsystem_has_its_modules_in_order", t_the_run_subsystem_has_its_modules_in_order})
