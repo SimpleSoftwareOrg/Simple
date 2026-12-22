@@ -85,8 +85,10 @@ c_library(
     srcs = ["factory_programs.c"],
     headers = ["factory_programs.h"],
     exported_deps = [
-        "//lib/drv/proc:proc",
+        "//apps/factory/brief_rows:brief_rows",
+        "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
+        "//lib/drv/proc:proc",
         "//systems/factory_work/run/run_keep:run_keep",
     ],
     visibility = ["PUBLIC"],

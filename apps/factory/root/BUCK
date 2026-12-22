@@ -4,6 +4,7 @@ c_library(
     name = "root",
     srcs = [
         "factory_agent.c",
+        "factory_dirs.c",
         "factory_model.c",
         "factory_model_libc.c",
         "factory_procs.c",
@@ -13,6 +14,7 @@ c_library(
     ],
     headers = [
         "factory_agent.h",
+        "factory_dirs.h",
         "factory_model.h",
         "factory_procs.h",
         "factory_root.h",
@@ -21,6 +23,7 @@ c_library(
     deps = [
         "//apps/factory/app:app",
         "//apps/factory/app:programs",
+        "//apps/factory/clone_rows:clone_rows",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
         "//lib/io/posix_proc:posix_proc",
@@ -73,6 +76,12 @@ c_test(
 )
 
 c_test(
+    name = "factory_dirs_test",
+    srcs = ["tests/factory_dirs_test.c"],
+    deps = [":root"],
+)
+
+c_test(
     name = "factory_model_test",
     srcs = ["tests/factory_model_test.c"],
     deps = [
@@ -114,6 +123,7 @@ c_test(
         ":root",
         "//apps/factory/app:app",
         "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
         "//systems/factory_work/run/catalog:catalog",
     ],
 )

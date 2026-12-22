@@ -3,23 +3,42 @@
 
 #include <stdbool.h>
 
-#include "lib/drv/proc/proc.h"
+#include "apps/factory/brief_rows/brief_rows.h"
+#include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/container/container.h"
+#include "lib/drv/proc/proc.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 
-enum { FACTORY_PROGRAMS = 2, FACTORY_PROGRAM_RUN = 0, FACTORY_PROGRAM_KILL = 1 };
+enum {
+    FACTORY_CONTAINER_PROGRAMS = 2,
+    FACTORY_PROGRAMS = FACTORY_CONTAINER_PROGRAMS + CLONE_ROWS_STEPS + BRIEF_ROWS_COUNT,
+    FACTORY_PROGRAM_RUN = 0,
+    FACTORY_PROGRAM_KILL = 1,
+    FACTORY_PROGRAM_CLONE = 2,
+    FACTORY_PROGRAM_BRIEF = FACTORY_PROGRAM_CLONE + CLONE_ROWS_STEPS
+};
 
 enum { FACTORY_RUN_LIMIT = RUN_KEEP_ACTIVE_MAX + RUN_KEEP_HELPERS_MAX };
 
 _Static_assert(FACTORY_RUN_LIMIT > RUN_KEEP_ACTIVE_MAX, "the driver has a child slot for a stop helper");
 _Static_assert(FACTORY_RUN_LIMIT <= PROCD_RUNS_MAX, "the driver can hold every run the factory keeps");
+_Static_assert(FACTORY_PROGRAMS <= PROCD_PROGRAMS_MAX, "the driver holds every row");
+_Static_assert(FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_COUNT == FACTORY_PROGRAMS, "the brief rows are the last rows");
 
 typedef struct factory_programs {
-    container_list lists[FACTORY_PROGRAMS];
-    procd_template templates[FACTORY_PROGRAMS][PROCD_TEMPLATES_MAX];
+    container_list lists[FACTORY_CONTAINER_PROGRAMS];
+    clone_rows_list steps[CLONE_ROWS_STEPS];
+    brief_rows brief;
+    procd_template templates[FACTORY_PROGRAM_BRIEF][PROCD_TEMPLATES_MAX];
     procd_program rows[FACTORY_PROGRAMS];
 } factory_programs;
 
-bool factory_programs_build(factory_programs *programs, const container_spec *spec);
+typedef struct factory_programs_spec {
+    container_spec container;
+    clone_rows_spec clone;
+    brief_rows_spec brief;
+} factory_programs_spec;
+
+bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec);
 
 #endif

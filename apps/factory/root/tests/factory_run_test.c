@@ -28,6 +28,10 @@ enum {
     HALF = 2,
     VARIANTS = 4,
     SIM_STDOUT = 0,
+    SIM_STDERR = 1,
+    TOOL_MS = 10,
+    TOOL_END_MS = 20,
+    TOOLS = 5,
     BLOB_DATA_BYTES = 33554432,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
@@ -121,13 +125,27 @@ static const run_lines STOPS[HALF] = {{STOP_SLOW, sizeof STOP_SLOW / sizeof STOP
                                       {STOP_FAST, sizeof STOP_FAST / sizeof STOP_FAST[0]}};
 
 static const simproc_chunk docker_chunks[CHUNKS] = {
-    {.at_ms = FIRST_MS, .bytes = "one\n", .len = 4, .stream = SIM_STDOUT},
-    {.at_ms = SECOND_MS, .bytes = "two\n", .len = 4, .stream = SIM_STDOUT},
-    {.at_ms = THIRD_MS, .bytes = "three\n", .len = 6, .stream = SIM_STDOUT},
+    {.at_ms = FIRST_MS, .bytes = "one\n", .len = 4, .stream = SIM_STDERR},
+    {.at_ms = SECOND_MS, .bytes = "two\n", .len = 4, .stream = SIM_STDERR},
+    {.at_ms = THIRD_MS, .bytes = "three\n", .len = 6, .stream = SIM_STDERR},
 };
 
-static const simproc_program docker = {
-    .path = "/usr/bin/docker", .chunks = docker_chunks, .chunk_count = CHUNKS, .end = SIMPROC_HANGS};
+static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
+                            "\"title\":\"Say it\"}\n";
+static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
+static const char SIZE[] = "4096\t.\n";
+
+static const simproc_chunk gh_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len = sizeof ISSUE - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk git_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .len = sizeof COMMIT - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk du_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
+
+static const simproc_program tools[TOOLS] = {
+    {.path = "/usr/bin/docker", .chunks = docker_chunks, .chunk_count = CHUNKS, .end = SIMPROC_HANGS},
+    {.path = "/usr/bin/gh", .chunks = &gh_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .chunks = &git_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/du", .chunks = &du_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/install", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+};
 
 static hostsim sim_host;
 static hostsim_unix twin;
@@ -140,6 +158,13 @@ static void parent_died(void *context) {
     simproc_parent_died(context);
 }
 
+static bool add_tools(void) {
+    for (uint32_t index = 0; index < TOOLS; index++) {
+        if (!simproc_program_add(&procs_world, &tools[index])) return false;
+    }
+    return true;
+}
+
 static bool start_factory(void) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
@@ -148,7 +173,7 @@ static bool start_factory(void) {
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
-    if (!procs_twin_use(&procs_world, &sim_host.clock) || !simproc_program_add(&procs_world, &docker)) return false;
+    if (!procs_twin_use(&procs_world, &sim_host.clock) || !add_tools()) return false;
     return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 

@@ -1,14 +1,26 @@
 #include "apps/factory/root/factory_procs.h"
 
-#include <limits.h>
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/app/factory_programs.h"
 #include "apps/factory/root/factory_agent.h"
+#include "apps/factory/root/factory_dirs.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
 enum { FACTORY_KEY_ALPHABET = 62 };
+
+typedef enum {
+    FACTORY_PLACE_RUNS = 0,
+    FACTORY_PLACE_CACHES,
+    FACTORY_PLACE_BRIEFS,
+    FACTORY_PLACE_MIRROR,
+    FACTORY_PLACE_GATE,
+    FACTORY_PLACE_HOOKS,
+    FACTORY_PLACE_GH,
+    FACTORY_PLACE_BLOBS,
+    FACTORY_PLACES
+} factory_place;
 
 typedef struct factory_procs_room {
     procd driver;
@@ -18,57 +30,28 @@ typedef struct factory_procs_room {
     factory_agent agent;
     bool ported;
     char key[FACTORY_KEY_BYTES + 1];
+    char gh_setting[CLONE_ROWS_PATH_MAX + 1];
     char work_root[ROOT_PATH_BYTES];
+    char places[FACTORY_PLACES][ROOT_PATH_BYTES];
 } factory_procs_room;
 
 static const char FACTORY_PROCS_FAILURE[] = "factory: the process driver did not start";
 static const char FACTORY_WORK_DIR[] = "/work";
+static const char *const factory_place_dirs[FACTORY_PLACES] = {
+    "/work/runs", "/work/cache", "/work/briefs", "/work/mirror", "/work/gate-mirror", "/work/hooks", "/work/gh", "/blobs"};
+static const char FACTORY_HOOKS_HANDLE[] = "hooks";
+static const char FACTORY_GH_SETTING[] = "FACTORY_GH_CONFIG_DIR";
+static const char FACTORY_GH_REFUSED[] = "factory: FACTORY_GH_CONFIG_DIR must be a plain absolute path of at most 256 bytes\n";
+static const char FACTORY_GIT[] = "/usr/bin/git";
+static const char FACTORY_USAGE[] = "/usr/bin/du";
+static const char FACTORY_GH[] = "/usr/bin/gh";
+static const char FACTORY_INSTALL[] = "/usr/bin/install";
 static const char FACTORY_KEY_FILE[] = "proc.key";
 static const char FACTORY_KEY_LETTERS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 _Static_assert(sizeof FACTORY_KEY_LETTERS - 1u == FACTORY_KEY_ALPHABET, "the key alphabet has 62 letters");
 
 static factory_procs_room factory_procs;
-
-static bool factory_dirs_path(factory_dirs *dirs, const char *handle, size_t len) {
-    size_t root_len;
-    char *path;
-    if (dirs == NULL || dirs->sys == NULL || dirs->root == NULL || handle == NULL || len == 0u) return false;
-    if (handle[0] == '/') return false;
-    root_len = strlen(dirs->root);
-    if (root_len + len + 2u > FACTORY_DIRS_PATH) return false;
-    path = dirs->path;
-    memcpy(path, dirs->root, root_len);
-    path[root_len] = '/';
-    memcpy(path + root_len + 1u, handle, len);
-    path[root_len + 1u + len] = 0;
-    return true;
-}
-
-static void factory_dirs_make(factory_dirs *dirs, size_t from) {
-    char *path = dirs->path;
-    for (size_t index = from; path[index] != 0; index++) {
-        if (path[index] != '/') continue;
-        path[index] = 0;
-        (void)dirs->sys->mkdir(dirs->sys_ctx, path, FACTORY_DIRS_MODE);
-        path[index] = '/';
-    }
-    (void)dirs->sys->mkdir(dirs->sys_ctx, path, FACTORY_DIRS_MODE);
-}
-
-int64_t factory_dirs_open(void *ctx, const char *handle, size_t len) {
-    factory_dirs *dirs = ctx;
-    if (!factory_dirs_path(dirs, handle, len)) return FACTORY_DIRS_FAILED;
-    (void)dirs->sys->mkdir(dirs->sys_ctx, dirs->root, FACTORY_DIRS_MODE);
-    factory_dirs_make(dirs, strlen(dirs->root) + 1u);
-    return dirs->sys->open_dir(dirs->sys_ctx, dirs->path);
-}
-
-void factory_dirs_close(void *ctx, int64_t descriptor) {
-    const factory_dirs *dirs = ctx;
-    if (dirs == NULL || dirs->sys == NULL || descriptor < 0 || descriptor > INT_MAX) return;
-    (void)dirs->sys->close(dirs->sys_ctx, descriptor & INT_MAX);
-}
 
 static bool factory_key_sound(const char *key, size_t len) {
     if (len != FACTORY_KEY_BYTES) return false;
@@ -104,8 +87,10 @@ void factory_procs_use(const factory_procs_ports *ports) {
 }
 
 static void factory_procs_ports_of(void) {
+    factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
+                                        .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
+                                        .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
-    factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .sys_ctx = NULL, .root = factory_procs.work_root};
     factory_procs.ports = (factory_procs_ports){
         .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = pproc_scan_libc,
         .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs}};
@@ -131,22 +116,73 @@ static procd_config factory_procs_config(const root_crew *crew) {
     return config;
 }
 
-static bool factory_procs_agent(const root_crew *crew) {
-    core_str_t image = secrets_local(&crew->memory->store, core_str_from_cstr(factory_agent_image_setting));
-    if (factory_agent_image(&factory_procs.agent, image)) return true;
-    root_say_lines(crew, core_str_from_cstr(factory_agent_image_failure));
+static bool factory_procs_refuse(const root_crew *crew, const char *refusal) {
+    root_say_lines(crew, core_str_from_cstr(refusal));
     return false;
 }
 
-static bool factory_procs_start(const root_crew *crew) {
-    container_spec spec;
-    procd_config config;
-    if (!root_path_with(factory_procs.work_root, crew->memory->args.dir, FACTORY_WORK_DIR)) return false;
+static core_str_t factory_procs_setting(const root_crew *crew, const char *name) {
+    return secrets_local(&crew->memory->store, core_str_from_cstr(name));
+}
+
+static bool factory_procs_places(const char *dir) {
+    if (!root_path_with(factory_procs.work_root, dir, FACTORY_WORK_DIR)) return false;
+    for (uint32_t place = 0; place < FACTORY_PLACES; place++) {
+        if (!root_path_with(factory_procs.places[place], dir, factory_place_dirs[place])) return false;
+    }
+    return true;
+}
+
+static bool factory_procs_gh(const root_crew *crew) {
+    core_str_t value = factory_procs_setting(crew, FACTORY_GH_SETTING);
+    factory_procs.gh_setting[0] = 0;
+    if (value.len == 0u) return true;
+    if (value.len > CLONE_ROWS_PATH_MAX) return factory_procs_refuse(crew, FACTORY_GH_REFUSED);
+    memcpy(factory_procs.gh_setting, value.ptr, value.len);
+    factory_procs.gh_setting[value.len] = 0;
+    return clone_rows_path_ok(factory_procs.gh_setting) || factory_procs_refuse(crew, FACTORY_GH_REFUSED);
+}
+
+static bool factory_procs_agent(const root_crew *crew) {
+    factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
+                                    .key = factory_procs_setting(crew, factory_agent_key_setting),
+                                    .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting)};
+    factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
+                                   .caches = factory_procs.places[FACTORY_PLACE_CACHES],
+                                   .briefs = factory_procs.places[FACTORY_PLACE_BRIEFS]};
+    const char *refusal = factory_agent_refusal(&factory_procs.agent, &given, &places);
+    if (refusal != NULL) return factory_procs_refuse(crew, refusal);
     factory_procs_ports_of();
+    refusal = factory_dirs_refusal(&factory_procs.dirs);
+    return refusal == NULL || factory_procs_refuse(crew, refusal);
+}
+
+static bool factory_procs_rows(void) {
+    char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
+    const char *gh_home = factory_procs.gh_setting[0] == 0 ? places[FACTORY_PLACE_GH] : factory_procs.gh_setting;
+    factory_programs_spec spec = {
+        .container = factory_agent_spec(&factory_procs.agent),
+        .clone = {.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
+                  .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
+        .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .gh_home = gh_home,
+                  .blobs = places[FACTORY_PLACE_BLOBS]}};
+    return factory_programs_build(&factory_procs.programs, &spec);
+}
+
+static bool factory_procs_hooks(void) {
+    procd_dirs dirs = factory_procs.ports.dirs;
+    int64_t descriptor = dirs.open_dir(dirs.ctx, FACTORY_HOOKS_HANDLE, sizeof FACTORY_HOOKS_HANDLE - 1u);
+    if (descriptor < 0) return false;
+    dirs.close_dir(dirs.ctx, descriptor);
+    return true;
+}
+
+static bool factory_procs_start(const root_crew *crew) {
+    procd_config config;
+    if (!factory_procs_places(crew->memory->args.dir)) return false;
     if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
-    if (!factory_procs_agent(crew)) return false;
-    spec = factory_agent_spec(&factory_procs.agent);
-    if (!factory_programs_build(&factory_procs.programs, &spec)) return false;
+    if (!factory_procs_gh(crew) || !factory_procs_agent(crew)) return false;
+    if (!factory_procs_rows() || !factory_procs_hooks()) return false;
     config = factory_procs_config(crew);
     return procd_init(&factory_procs.driver, &config);
 }
