@@ -56,8 +56,8 @@ Retry and Discard do. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
-property that hides a component, so each button comes from a template over an array of one run or none. The list is beside the issue
-list, so the log loses no height. Files and log are those of the run in the card only.
+property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
+whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
 **Room on the page.** JUI keeps the text of one frame in 8 KiB, most of it twice (drawn and announced), and builds every row of a
 list, in view or not. Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and

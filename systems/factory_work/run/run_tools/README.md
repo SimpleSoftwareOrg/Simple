@@ -19,10 +19,11 @@ seq of its `call.asked`; `run.order` decides, and the reply is made from its `ru
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.
 
-No `run` means the newest run. Rows 0, 3, 4 and 5 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
+No `run` means the newest run; but `factory_publish` refuses a call without `run` when more than one run is ready, and otherwise sends the
+newest run's number, so that a run which ends in between is never the one published. Rows 0, 3, 4 and 5 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 
-Refusals have `is_error` set: `busy: run 1200 is working`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
+Refusals have `is_error` set: `busy: run 1200 is working`, `more than one run is ready: name the run`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
 for a bad argument, and `busy, ask again` when eight orders wait for their answer.
 
 ## State, 8,352 bytes

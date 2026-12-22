@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_tools/run_tools_text.h"
 
 enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
@@ -279,9 +280,19 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
     put_path(into, rest);
 }
 
+static void put_short(core_buf_t *into, const run_ledger_row *row) {
+    const char *why = NULL;
+    if (row->phase == RUN_PHASE_FAILED) why = run_tools_reason_word(row->stage, row->reason);
+    if (run_ledger_ending(row) == RUN_ENDING_REFUSED) why = run_tools_verdict_word(row->verdict);
+    if (why == NULL) return;
+    run_screen_put_word(into, ": ");
+    run_screen_put_word(into, why);
+}
+
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row) {
     put_count(into, "#", row->issue, ", ");
     run_screen_put_word(into, phase_words(NULL, row));
+    put_short(into, row);
     if (row->pull != 0u) {
         put_count(into, ", pull request #", row->pull, "");
         return;

@@ -218,6 +218,18 @@ static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
 }
 
+static void t_an_earlier_run_says_why(ctest_t *test) {
+    run_ledger_row row = {.issue = 566, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_BINARY, .files = 3, .added = 9};
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, &row);
+    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
+    row = (run_ledger_row){.issue = 566, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE, .reason = RUN_WHY_EXIT};
+    core_buf_truncate(&text, 0);
+    run_screen_say_earlier(&text, &row);
+    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
+}
+
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
     run_ledger_row row = {.issue = 570, .phase = phase, .files = 3, .added = 12, .removed = 4, .pull = pull};
     core_buf_t text;
@@ -229,7 +241,7 @@ static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
 static void t_an_earlier_run_in_one_line(ctest_t *test) {
     CHECK(test, earlier_is(RUN_PHASE_READY, 0, "#570, Ready, 3 files, +12 -4"));
     CHECK(test, earlier_is(RUN_PHASE_PUBLISHED, 809, "#570, Published, pull request #809"));
-    CHECK(test, earlier_is(RUN_PHASE_FAILED, 0, "#570, Failed, 3 files, +12 -4"));
+    CHECK(test, earlier_is(RUN_PHASE_FAILED, 0, "#570, Failed: unknown reason, 3 files, +12 -4"));
     CHECK(test, earlier_is(UINT8_MAX, 0, "#570, , 3 files, +12 -4"));
 }
 
@@ -244,6 +256,7 @@ CTEST_SUITE("run_words",
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
+            {"an_earlier_run_says_why", t_an_earlier_run_says_why},
             {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},
             {"a_file_row", t_a_file_row},
             {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})

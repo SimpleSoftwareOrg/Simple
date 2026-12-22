@@ -83,7 +83,8 @@ const declare_tool run_tools_rows[] = {
         {.name = "factory_publish",
          .title = "Publish a run",
          .description =
-             "Pushes the patch of a run that is ready as a new branch and opens a public pull request for it. Look at "
+             "Pushes the patch of a run that is ready as a new branch and opens a public pull request for it. When more than "
+             "one run is ready, the run's number is required. Look at "
              "factory_run first. Returns 'run 1234: publishing'. A run whose patch was refused cannot be published. "
              "Nothing is merged. Next: factory_run, which shows the pull request's number and its checks after a minute.",
          .schema = run_arguments,
