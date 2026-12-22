@@ -7,13 +7,22 @@
 typedef struct book_disk_fault {
     simfs_fault_t fault;
     bool lands;
+    secrets_key_rc told;
 } book_disk_fault;
 
 static const book_disk_fault faults[] = {
-    {{SIMFS_FAULT_NO_SPACE, 1}, false}, {{SIMFS_FAULT_FSYNC_IO, 1}, false}, {{SIMFS_FAULT_FSYNC_IO, 2}, false},
-    {{SIMFS_FAULT_RENAME_IO, 1}, false}, {{SIMFS_FAULT_CRASH, 1}, false},   {{SIMFS_FAULT_CRASH, 2}, false},
-    {{SIMFS_FAULT_CRASH, 3}, false},     {{SIMFS_FAULT_CRASH, 4}, true},    {{SIMFS_FAULT_DIE, 1}, false},
-    {{SIMFS_FAULT_DIE, 2}, false},       {{SIMFS_FAULT_DIE, 3}, false},     {{SIMFS_FAULT_DIE, 4}, true},
+    {{SIMFS_FAULT_NO_SPACE, 1}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_FSYNC_IO, 1}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_FSYNC_IO, 2}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_RENAME_IO, 1}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_CRASH, 1}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_CRASH, 2}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_CRASH, 3}, false, SECRETS_KEY_E_FILE},
+    {{SIMFS_FAULT_CRASH, 4}, true, SECRETS_KEY_OK},
+    {{SIMFS_FAULT_DIE, 1}, false, SECRETS_KEY_E_UNSURE},
+    {{SIMFS_FAULT_DIE, 2}, false, SECRETS_KEY_E_UNSURE},
+    {{SIMFS_FAULT_DIE, 3}, false, SECRETS_KEY_E_UNSURE},
+    {{SIMFS_FAULT_DIE, 4}, true, SECRETS_KEY_E_UNSURE},
 };
 
 enum { FAULT_COUNT = sizeof faults / sizeof faults[0] };
@@ -52,6 +61,29 @@ static void check_memory_is_unchanged(ctest_t *test, const char *before) {
     CHECK_EQ_U64(test, book_kit_facts()->change, 0);
 }
 
+static void check_key_is_out_of_use(ctest_t *test, const char *before) {
+    CHECK(test, kit_empty(kit_for_host("ALPHA_TOKEN", api)));
+    CHECK_EQ_I64(test, kit_store()->keys.state, SECRETS_BOOK_UNSURE);
+    CHECK_EQ_U64(test, book_kit_count(new_value), 0);
+    CHECK(test, before == file_value || !kit_store_holds(before));
+    CHECK(test, book_kit_scratch_zero());
+    CHECK(test, kit_empty(kit_taken("access_token", api)));
+    CHECK_EQ_U64(test, book_kit_facts()->change, 0);
+    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_E_FILE);
+}
+
+static void check_memory(ctest_t *test, const book_disk_fault *row, const char *before) {
+    if (row->told == SECRETS_KEY_E_FILE) {
+        check_memory_is_unchanged(test, before);
+    }
+    if (row->told == SECRETS_KEY_E_UNSURE) {
+        check_key_is_out_of_use(test, before);
+    }
+    if (row->told == SECRETS_KEY_OK) {
+        CHECK(test, alpha_is(new_value) && memory_is_the_disk() && book_kit_scratch_zero());
+    }
+}
+
 static void check_disk_has(ctest_t *test, const char *value, bool has_book) {
     CHECK(test, simfs_revive(book_kit_disk()));
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
@@ -63,8 +95,8 @@ static void check_one_fault(ctest_t *test, const book_disk_fault *row, bool had_
     const char *before = had_book ? old_value : file_value;
     CHECK(test, start_with(had_book));
     CHECK(test, simfs_fault(book_kit_disk(), &row->fault));
-    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
-    check_memory_is_unchanged(test, before);
+    CHECK_EQ_I64(test, book_kit_set(7, new_value), row->told);
+    check_memory(test, row, before);
     check_disk_has(test, row->lands ? new_value : before, had_book || row->lands);
 }
 
@@ -80,8 +112,8 @@ static void check_dying_change(ctest_t *test, secrets_key_kind kind, uint64_t st
     CHECK(test, start_with(true));
     CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_OK);
     CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
-    CHECK_EQ_I64(test, book_kit_apply(kind, 7, ""), SECRETS_KEY_E_FILE);
-    CHECK(test, alpha_is(new_value));
+    CHECK_EQ_I64(test, book_kit_apply(kind, 7, ""), SECRETS_KEY_E_UNSURE);
+    CHECK(test, kit_empty(kit_for_host("ALPHA_TOKEN", api)));
     CHECK(test, simfs_revive(book_kit_disk()));
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
     CHECK(test, memory_is_the_disk());
@@ -98,7 +130,7 @@ static void t_every_kind_of_change_survives_a_crash_at_each_step(ctest_t *test) 
 
 static void t_a_change_works_after_a_failed_one(ctest_t *test) {
     CHECK(test, book_kit_fresh() && book_kit_set(7, old_value) == SECRETS_KEY_OK);
-    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_CRASH, 4}));
+    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_CRASH, 3}));
     CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
     CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
     CHECK(test, alpha_is(old_value) && memory_is_the_disk());
@@ -183,7 +215,7 @@ static void t_a_repaired_file_is_read_before_the_next_change(ctest_t *test) {
 static void t_an_unreadable_file_closes_no_other_secret(ctest_t *test) {
     CHECK(test, start_with(true));
     CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
-    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_FILE);
+    CHECK_EQ_I64(test, book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_E_FILE);
     CHECK(test, kit_why_is("cannot read the key book") && alpha_is(file_value));
 }

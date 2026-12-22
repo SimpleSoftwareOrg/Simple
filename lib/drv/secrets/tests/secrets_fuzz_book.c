@@ -29,6 +29,8 @@ typedef struct fuzz_book_model {
     size_t broken_at;
     size_t steps;
     fuzz_book_key keys[FUZZ_BOOK_RULES];
+    size_t parked_at;
+    fuzz_book_key parked;
 } fuzz_book_model;
 
 static const char fuzz_book_name[] = "keys.book";
@@ -69,7 +71,8 @@ static size_t fuzz_book_named(core_str_t name) {
 
 bool fuzz_book_covers(core_str_t name) {
     size_t index = fuzz_book_named(name);
-    return book_model.state == SECRETS_BOOK_READY && index < FUZZ_BOOK_RULES && book_model.keys[index].held;
+    bool in_use = book_model.state == SECRETS_BOOK_READY || book_model.state == SECRETS_BOOK_UNSURE;
+    return in_use && index < FUZZ_BOOK_RULES && book_model.keys[index].held;
 }
 
 static core_str_t fuzz_book_current(size_t index) {
@@ -108,6 +111,9 @@ core_str_t fuzz_book_at(core_str_t host, size_t *left) {
 }
 
 static secrets_rc fuzz_book_model_open(void) {
+    if (book_model.state == SECRETS_BOOK_UNSURE && book_model.disk != FUZZ_BOOK_ABSENT) {
+        book_model.keys[book_model.parked_at] = book_model.parked;
+    }
     if (book_model.disk == FUZZ_BOOK_BROKEN) {
         book_model.state = SECRETS_BOOK_UNUSABLE;
         return SECRETS_E_FILE;
@@ -194,10 +200,36 @@ static secrets_key_rc fuzz_book_model_refusal(size_t index, const secrets_change
     if (fuzz_book_brings(change->kind) && !keybook_form_ok(&fuzz_book_rules[index], change->value)) {
         return SECRETS_KEY_E_FORM;
     }
+    if (book_model.state == SECRETS_BOOK_UNSURE) {
+        return SECRETS_KEY_E_FILE;
+    }
     if (book_model.state != SECRETS_BOOK_READY && fuzz_book_model_open() != SECRETS_OK) {
         return SECRETS_KEY_E_FILE;
     }
     return SECRETS_KEY_OK;
+}
+
+static bool fuzz_book_never_written(void) {
+    for (size_t index = 0; index < FUZZ_BOOK_RULES; index++) {
+        if (book_model.keys[index].held) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static secrets_key_rc fuzz_book_model_fail(size_t index, const fuzz_book_key *kept) {
+    book_model.keys[index] = *kept;
+    if (book_model.disk == FUZZ_BOOK_GOOD || (book_model.disk == FUZZ_BOOK_ABSENT && fuzz_book_never_written())) {
+        return SECRETS_KEY_E_FILE;
+    }
+    book_model.parked_at = index;
+    book_model.parked = *kept;
+    memset(&book_model.keys[index], 0, sizeof book_model.keys[index]);
+    book_model.keys[index].held = true;
+    book_model.state = SECRETS_BOOK_UNSURE;
+    model_drop_taken(&fuzz_book_rules[index]);
+    return SECRETS_KEY_E_UNSURE;
 }
 
 static secrets_key_rc fuzz_book_model_change(size_t index, const secrets_change *change, bool fails) {
@@ -209,8 +241,7 @@ static secrets_key_rc fuzz_book_model_change(size_t index, const secrets_change 
     kept = book_model.keys[index];
     result = fuzz_book_model_apply(index, change);
     if (result == SECRETS_KEY_OK && fails) {
-        book_model.keys[index] = kept;
-        return SECRETS_KEY_E_FILE;
+        return fuzz_book_model_fail(index, &kept);
     }
     if (result == SECRETS_KEY_OK) {
         book_model.disk = FUZZ_BOOK_GOOD;
@@ -349,7 +380,8 @@ void fuzz_book_scenario(secrets *store) {
     static const unsigned char steps[][3] = {
         {18, 1, 0}, {9, 2, 0},  {18, 1, 0}, {28, 16, 0}, {28, 1, 0}, {8, 2, 0},  {28, 4, 0},  {9, 0, 40},
         {38, 1, 1}, {9, 2, 0},  {9, 0, 9},  {9, 2, 0},   {18, 1, 0}, {9, 0, 0},  {18, 1, 0},  {48, 1, 5},
-        {9, 0, 7},  {9, 2, 0},  {9, 1, 0},  {18, 1, 0},  {68, 1, 0}, {78, 1, 0}, {18, 1, 6},  {8, 3, 0},
+        {9, 0, 7},  {9, 2, 0},  {9, 1, 0},  {18, 1, 0},  {68, 1, 0}, {78, 1, 0}, {18, 1, 6},  {9, 0, 7},
+        {28, 16, 0}, {18, 1, 0}, {9, 0, 7}, {9, 2, 0},  {28, 1, 0}, {8, 3, 0},
     };
     fuzz_book_begin();
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
