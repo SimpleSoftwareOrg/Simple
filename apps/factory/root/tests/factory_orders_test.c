@@ -23,9 +23,11 @@ enum {
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
     TOOLS = 14,
+    TOOL_CHECKS = 2,
     TOOL_DIFF = 8,
     TOOL_SCAN = 13,
     CHECKS_MS = 45000,
+    LATER_MS = 90000,
     CHECKS_PASSED = 28,
     PULL_NUMBER = 812,
     CALL_BYTES = 512,
@@ -51,6 +53,7 @@ static const char SIZE[] = "4096\t.\n";
 static const char NO_PULL[] = "0\n";
 static const char PULL[] = "812\n";
 static const char CHECKS[] = "OPEN 31 28 3 CONFLICTING\n";
+static const char MERGED[] = "MERGED 31 31 0 UNKNOWN\n";
 static const char LINES[] = "working\n";
 static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
@@ -68,6 +71,7 @@ static const simproc_chunk list_chunk = {.at_ms = TOOL_MS, .bytes = LIST, .len =
 static const simproc_chunk find_chunk = {.at_ms = TOOL_MS, .bytes = NO_PULL, .len = sizeof NO_PULL - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk make_chunk = {.at_ms = TOOL_MS, .bytes = PULL, .len = sizeof PULL - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk checks_chunk = {.at_ms = TOOL_MS, .bytes = CHECKS, .len = sizeof CHECKS - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk merged_chunk = {.at_ms = TOOL_MS, .bytes = MERGED, .len = sizeof MERGED - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .len = sizeof COMMIT - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
 
@@ -258,10 +262,30 @@ static void t_the_checks_of_the_pull_request_are_followed(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 
+static void t_a_merge_after_the_discard_is_still_told(ctest_t *test) {
+    evreplay_report report;
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
+    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
+    CHECK(test, says(ASK_DISCARD, "discarding", false) && waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_DISCARDED);
+    CHECK_EQ_U64(test, newest_row().pull_state, RUN_PULL_OPEN);
+    procs_world.programs[TOOL_CHECKS].chunks = &merged_chunk;
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, LATER_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_DISCARDED);
+    CHECK_EQ_U64(test, newest_row().pull_state, RUN_PULL_MERGED);
+    CHECK(test, says(ASK_RUNS, "#812 merged 31/31", false));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+    memset(&report, 0, sizeof report);
+    CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
+}
+
 CTEST_SUITE("factory_orders",
             {"each_subsystem_answers_only_its_own_tools", t_each_subsystem_answers_only_its_own_tools},
             {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
             {"a_scan_that_cannot_check_fails_the_run", t_a_scan_that_cannot_check_fails_the_run},
             {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request},
             {"a_commit_that_is_not_the_shown_patch_stays_here", t_a_commit_that_is_not_the_shown_patch_stays_here},
-            {"the_checks_of_the_pull_request_are_followed", t_the_checks_of_the_pull_request_are_followed})
+            {"the_checks_of_the_pull_request_are_followed", t_the_checks_of_the_pull_request_are_followed},
+            {"a_merge_after_the_discard_is_still_told", t_a_merge_after_the_discard_is_still_told})
