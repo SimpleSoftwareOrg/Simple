@@ -47,7 +47,7 @@ static bool posts_images_tail_ok(const calendar_event_images_set *event, ev_byte
 static bool posts_apply_event_images(posts_state *state, const ev_head *head, const calendar_event_images_set *event,
                                      ev_bytes tail) {
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
-    posting_event_fact fact = {.event_id = event->event_id, .time_us = head->time_us, .kind = POSTING_EVENT_IMAGES};
+    posting_event_fact fact = posts_event_fact(head, event->event_id, POSTING_EVENT_IMAGES);
     posts_event_images *row;
     if (!posts_images_tail_ok(event, tail)) return false;
     if (!posting_event_times_take(&state->times, &fact)) return true;

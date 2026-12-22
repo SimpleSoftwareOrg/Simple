@@ -39,7 +39,7 @@ enum {
     DRAFTING_CHANNEL_BYTES = 40,
     DRAFTING_POST_BYTES = 88,
     DRAFTING_PUB_BYTES = 40,
-    DRAFTING_STATE_BYTES = 1943760
+    DRAFTING_STATE_BYTES = 1943768
 };
 
 typedef struct drafting_event {
@@ -103,7 +103,7 @@ typedef struct drafting_channel {
 } drafting_channel;
 
 typedef struct drafting_post {
-    int64_t made_us;
+    uint64_t made_seq;
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t source_hash[EDITORIAL_HASH_BYTES];

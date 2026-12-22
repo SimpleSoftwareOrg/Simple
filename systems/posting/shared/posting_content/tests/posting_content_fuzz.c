@@ -7,6 +7,14 @@
 static posting_content_state state;
 static posting_content_view fuzz_view;
 static posting_content_desk_data fuzz_desk;
+static posting_content_button fuzz_button;
+
+static void posting_content_fuzz_button(const uint8_t *data, size_t size) {
+    size_t split = size > 0 ? data[0] : 0;
+    if (split + 1u > size) return;
+    posting_content_button_of((core_str_t){(const char *)data + 1u, split},
+                              (core_str_t){(const char *)data + 1u + split, size - 1u - split}, &fuzz_button);
+}
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const ev_selector *sel = &posting_content_module.selectors[0];
@@ -34,5 +42,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     (void)posting_content_lookup(&state, pub_id, &fuzz_view);
     (void)posting_content_desk_facts(&state, pub_id, &fuzz_desk);
     (void)posting_content_counts_of(&state);
+    posting_content_fuzz_button(data, size);
     return 0;
 }

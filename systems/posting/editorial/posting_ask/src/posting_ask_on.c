@@ -47,10 +47,14 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .pubs = posting_ask_read_pubs(view),
         .drafting = posting_ask_read_drafting(view),
         .rules = posting_ask_read_rules(view),
+        .content = posting_ask_read_content(view),
+        .schedule = posting_ask_read_schedule(view),
+        .week_batch = posting_ask_read_week_batch(view),
     };
     if (run->scratch == NULL || bytes < sizeof *run->scratch) return false;
     if (run->facts.access == NULL || run->facts.posts == NULL || run->facts.pubs == NULL) return false;
-    return run->facts.drafting != NULL && run->facts.rules != NULL;
+    if (run->facts.content == NULL || run->facts.schedule == NULL) return false;
+    return run->facts.drafting != NULL && run->facts.rules != NULL && run->facts.week_batch != NULL;
 }
 
 static bool is_read_action(uint8_t action) {
@@ -120,17 +124,20 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
     run_known_tool(run);
 }
 
+static bool answered_elsewhere(uint16_t tool) {
+    if (tool >= EDITORIAL_SETUP_TOOL_FIRST && tool <= EDITORIAL_SETUP_TOOL_LAST) return true;
+    return tool == POSTING_ASK_COMPOSE_TOOL;
+}
+
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     posting_ask_work work;
     uint8_t action = POSTING_TOOL_UNKNOWN;
     posting_ask_run run;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL) return;
+    if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!ticket_valid(event) || !address_own(view, event)) return;
-    if (event->ticket.tool >= EDITORIAL_SETUP_TOOL_FIRST && event->ticket.tool <= EDITORIAL_SETUP_TOOL_LAST) return;
-    if (event->ticket.tool == POSTING_ASK_COMPOSE_TOOL) return;
-    if (tool_known(event->ticket.tool)) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
-    run = (posting_ask_run){.call = event, .out = out, .action = action};
+    if (answered_elsewhere(event->ticket.tool)) return;
+    if (tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
+    run = (posting_ask_run){.call = event, .now_us = head->time_us, .out = out, .action = action};
     dispatch_call(view, &run, &work);
 }
 
@@ -201,7 +208,7 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
     ev_commit(run->out);
-    posting_ask_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
+    posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
     spec = (posting_ask_answer_spec){.post_id = event->post_id, .event_id = entry->event_id,
                                      .revision = event->revision, .count = event->text_bytes,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,

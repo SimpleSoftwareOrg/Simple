@@ -373,7 +373,44 @@ static void test_confirmed_live_without_address_keeps_stored_address(ctest_t *te
     CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr(address)));
 }
 
+static uint8_t pubfold_state_after_end(ctest_t *test, uint8_t from_state, uint8_t result) {
+    editorial_pub_due due = bench_make_due(34, 1, 1, EDITORIAL_MODE_API);
+    channels_ended ended = {.call = 1u, .operation = 1u, .channel = 1u, .result = result};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, from_state, 0));
+    memcpy(ended.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_event(CHANNELS_ENDED, &ended, sizeof ended));
+    pubfold_drain_tick(test);
+    record = publications_by_id(bench_book(), due.pub_id);
+    return record == NULL ? 0u : record->state;
+}
+
+static void test_refused_key_leaves_the_publication_waiting(ctest_t *test) {
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_AUTH_REFUSED),
+                 EDITORIAL_PUB_IN_FLIGHT_STATE);
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_QUEUE_BUSY),
+                 EDITORIAL_PUB_IN_FLIGHT_STATE);
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_IN_FLIGHT_STATE, CHANNELS_RESULT_CONTENT_REFUSED),
+                 EDITORIAL_PUB_FAILED_STATE);
+}
+
+static void test_check_settles_an_unknown_publication(ctest_t *test) {
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_AUTH_REFUSED),
+                 EDITORIAL_PUB_UNKNOWN_STATE);
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_CONTENT_REFUSED),
+                 EDITORIAL_PUB_FAILED_STATE);
+}
+
+static void test_old_log_with_a_failed_refused_key_folds(ctest_t *test) {
+    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_FAILED_STATE, CHANNELS_RESULT_AUTH_REFUSED),
+                 EDITORIAL_PUB_FAILED_STATE);
+}
+
 CTEST_SUITE("publications_fold",
+            {"refused_key_leaves_the_publication_waiting", test_refused_key_leaves_the_publication_waiting},
+            {"check_settles_an_unknown_publication", test_check_settles_an_unknown_publication},
+            {"old_log_with_a_failed_refused_key_folds", test_old_log_with_a_failed_refused_key_folds},
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
             {"due_desk_content_wait_allowed_and_wrong_reason_ignored",
              test_due_desk_content_wait_allowed_and_wrong_reason_ignored},

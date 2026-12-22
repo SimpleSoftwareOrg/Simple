@@ -1,0 +1,141 @@
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_when_bench.h"
+
+static const rules_cadence_set WHEN_LOCAL_DAILY = {.lead_s = 86400, .max_per_day = 1,
+                                                   .channel = POSTING_ASK_WHEN_BENCH_CHANNEL, .pref_hour = 18};
+
+static void open_with_rhythm(ctest_t *test) {
+    posting_ask_when_bench_open();
+    CHECK(test, posting_ask_when_bench_rhythm(&WHEN_LOCAL_DAILY));
+}
+
+static void t_only_a_real_date_is_taken(ctest_t *test) {
+    static const char *const BAD[] = {"2026-02-29 18:00", "2026-13-01 18:00", "2026-00-10 18:00", "2026-06-31 18:00",
+                                      "2026-06-00 18:00", "1969-12-31 18:00", "2200-01-01 18:00", "tomorrow"};
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    for (size_t index = 0; index < sizeof BAD / sizeof BAD[0]; index++) {
+        answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, BAD[index]);
+        CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_BAD_TEXT);
+    }
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2028-02-29 23:59");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_AFTER_START);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2028, 2, 29, 2159u));
+}
+
+static void t_local_time_is_the_venue_time(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-11 20:15");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 6, 11, 1715u));
+}
+
+static void t_skipped_hour_names_both_choices(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    posting_ask_when_bench_entry()->event_start_utc = posting_ask_when_bench_utc(2026, 3, 30, 1800u);
+    posting_ask_when_bench_set_now(posting_ask_when_bench_utc(2026, 3, 27, 900u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-03-29 03:30");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_SKIPPED_HOUR);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 3, 29, 30u));
+    CHECK_EQ_I64(test, answer.other.utc, posting_ask_when_bench_utc(2026, 3, 29, 130u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-03-29 02:59");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 3, 29, 59u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-03-29 04:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 3, 29, 100u));
+}
+
+static void t_double_hour_names_both_choices(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    posting_ask_when_bench_entry()->event_start_utc = posting_ask_when_bench_utc(2026, 10, 26, 1800u);
+    posting_ask_when_bench_set_now(posting_ask_when_bench_utc(2026, 10, 23, 900u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-10-25 03:30");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_DOUBLE_HOUR);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 10, 25, 30u));
+    CHECK_EQ_I64(test, answer.other.utc, posting_ask_when_bench_utc(2026, 10, 25, 130u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-10-25 04:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 10, 25, 200u));
+}
+
+static void t_double_hour_that_is_over_is_past(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    posting_ask_when_bench_entry()->event_start_utc = posting_ask_when_bench_utc(2026, 10, 26, 1800u);
+    posting_ask_when_bench_set_now(posting_ask_when_bench_utc(2026, 10, 25, 900u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-10-25 03:30");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_PAST);
+}
+
+static void t_past_and_after_the_start_are_refused(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-10 11:59");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_PAST);
+    CHECK_EQ_U64(test, answer.now_works, 1);
+    CHECK_EQ_U64(test, answer.has_next, 1);
+    CHECK_EQ_I64(test, answer.next.utc, posting_ask_when_bench_utc(2026, 6, 10, 1500u));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-10 12:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-12 22:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-12 22:01");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_AFTER_START);
+    CHECK_EQ_I64(test, answer.next.utc, posting_ask_when_bench_utc(2026, 6, 12, 1500u));
+}
+
+static void t_quiet_day_ends_at_local_midnight(ctest_t *test) {
+    posting_when_answer answer;
+    open_with_rhythm(test);
+    CHECK(test, posting_ask_when_bench_quiet_date(2026, 6, 11));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-10 23:59");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-11 00:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_QUIET_DAY);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-11 23:59");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_QUIET_DAY);
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-12 00:00");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+    CHECK_EQ_I64(test, answer.due.utc, posting_ask_when_bench_utc(2026, 6, 11, 2100u));
+}
+
+static void t_quiet_weekday_refuses_now(ctest_t *test) {
+    rules_cadence_set rhythm = WHEN_LOCAL_DAILY;
+    posting_when_answer answer;
+    posting_ask_when_bench_open();
+    rhythm.quiet_weekdays = 1u << 2;
+    CHECK(test, posting_ask_when_bench_rhythm(&rhythm));
+    answer = posting_ask_when_bench_choose(POSTING_WHEN_FORM_NOW, "");
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_QUIET_DAY);
+    CHECK_EQ_U64(test, answer.now_works, 0);
+    CHECK_EQ_I64(test, answer.next.utc, posting_ask_when_bench_utc(2026, 6, 11, 1500u));
+}
+
+static void t_no_zone_and_no_clock_are_refused(ctest_t *test) {
+    static const uint8_t FORMS[] = {POSTING_WHEN_FORM_RHYTHM, POSTING_WHEN_FORM_LOCAL, POSTING_WHEN_FORM_NOW};
+    posting_when_answer answer;
+    for (size_t index = 0; index < sizeof FORMS / sizeof FORMS[0]; index++) {
+        open_with_rhythm(test);
+        posting_ask_when_bench_forget_now();
+        answer = posting_ask_when_bench_choose(FORMS[index], "2026-06-11 20:15");
+        CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_NO_CLOCK);
+        posting_ask_when_bench_rules()->zone_set = 0u;
+        answer = posting_ask_when_bench_choose(FORMS[index], "2026-06-11 20:15");
+        CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_NO_ZONE);
+    }
+}
+
+CTEST_SUITE("posting_ask_when_local",
+            {"only_a_real_date_is_taken", t_only_a_real_date_is_taken},
+            {"local_time_is_the_venue_time", t_local_time_is_the_venue_time},
+            {"skipped_hour_names_both_choices", t_skipped_hour_names_both_choices},
+            {"double_hour_names_both_choices", t_double_hour_names_both_choices},
+            {"double_hour_that_is_over_is_past", t_double_hour_that_is_over_is_past},
+            {"past_and_after_the_start_are_refused", t_past_and_after_the_start_are_refused},
+            {"quiet_day_ends_at_local_midnight", t_quiet_day_ends_at_local_midnight},
+            {"quiet_weekday_refuses_now", t_quiet_weekday_refuses_now},
+            {"no_zone_and_no_clock_are_refused", t_no_zone_and_no_clock_are_refused})

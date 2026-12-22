@@ -62,12 +62,15 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     with code 5 (no image) or 6 (many images) also emits `channels.story_refused` with reason 1 or 2 after
     `channels.ended`; far-side HTTP error codes do not emit it.
   - `UNAUTHORIZED` / `NOT_CONFIGURED`: `AUTH_REFUSED` (`retryable = 0`); halts only that channel and emits
-    `channels.alert` (`stopped = 1`). A codec that can refresh also sets `done_arg.flags`
+    `channels.alert` (`stopped = 1`). The item stays queued and leaves after a person switches the channel on; an
+    unknown item that was being checked is checked again. A codec that can refresh also sets `done_arg.flags`
     `CHANNELS_DONE_FLAG_REFRESH` (8) on its unauthorized answer (`gbp` on HTTP 401, not 403).
   - **Token refresh:** when an unauthorized answer carries `CHANNELS_DONE_FLAG_REFRESH`, the channel has not
     spent its current refresh (`refresh_used = 0`), and at least `CHAN_SYNC_REFRESH_FLOOR_S` (600) seconds of
     stored entry-head time have passed since the last refresh started, the channel halts, the answered call ends
-    `UNKNOWN` (`BAD_ANSWER`, so a send is never repeated), and the channel marks `refresh_pending`. The next
+    `UNKNOWN` (`BAD_ANSWER`, so a send is never repeated), and the channel marks `refresh_pending`. On a `listing`
+    channel the send is checked later; on any other channel, and for an edit or a delete, it emits
+    `channels.alert(UNKNOWN_GAVE_UP)`, so the publication waits for a person. The next
     `clock.tick` emits one `channels.started` and `outcall.want` with `operation = CHANNELS_OP_TOKEN_REFRESH`
     (5) through `outcall.queue`; the refresh item has a zero `pub_id`, so `publications` ignores its events.
     Starting the refresh sets `refresh_used = 1`, clears `refresh_pending`, and records the tick entry's head time
@@ -98,6 +101,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   - `UNKNOWN` / `LOST` / `BAD_ANSWER` / exchanged timeout / 5xx / ambiguous flags: `UNKNOWN` (`retryable = 0`).
 - **Repeated failure:** 5 consecutive failures on a channel halt that channel and emit
   `channels.alert(REPEATED_FAILURE, stopped = 1)`. Any success resets the streak.
+- **Starting a stopped channel:** `channels.switch_set` with `enabled = 1` clears the halt whatever its reason, also when
+  the switch already reads on, and resets the failure streak and the spent refresh. The refresh floor and a wait set by
+  the far side stay. If the cause is still there, the next call stops the channel again with one new alert. A restart,
+  a timer and a replay never clear a halt; only a captured refresh does, for an expired authorization.
 - **Live follow operations:** `editorial.pub_follow_op` queues `EDIT` or `DELETE` for one channel with the old
   remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
   publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a

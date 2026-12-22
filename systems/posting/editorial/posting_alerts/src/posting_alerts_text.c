@@ -93,6 +93,14 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     return FIXED_REASONS[kind];
 }
 
+const char *posting_alerts_advice(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_REFRESH_FAILED) return "renew the key, then switch the channel on again";
+    if (kind != POSTING_ALERT_CHANNEL_HALTED) return NULL;
+    if (reason == CHANNELS_ALERT_NOT_CONFIGURED) return "put the key in place, then switch the channel on again";
+    if (reason == CHANNELS_ALERT_AUTH_EXPIRED) return "renew the key, then switch the channel on again";
+    return "look at the last failure, then switch the channel on again";
+}
+
 static void wait_action(posting_alert_action *action, uint8_t reason) {
     action->name = reason <= 5u ? WAIT_ACTION_NAMES[reason] : "review";
     action->arg = POSTING_ALERT_ARG_PUB;

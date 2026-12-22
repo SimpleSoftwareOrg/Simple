@@ -157,8 +157,7 @@ static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_
                                     const channels_ended *event) {
     if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
         pub_follow_emit_ended_closed(out, action, event);
-    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED ||
-               event->result == CHANNELS_RESULT_AUTH_REFUSED) {
+    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
         pub_follow_emit_failed_alert(view, out, action, event);
     }
 }

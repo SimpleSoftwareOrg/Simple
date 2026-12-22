@@ -286,6 +286,66 @@ static void t_stop_alert_views_and_clear_through_endpoint(ctest_t *test) {
     CHECK(test, club_sim_stopped());
 }
 
+static void cp_describe_channel(ctest_t *test, const char *pictures) {
+    (void)snprintf(cp_args, sizeof cp_args,
+                   "\"action\":\"channel_desc_set\",\"channel\":3,\"mode\":3,\"outcome_class\":3,\"service\":0,"
+                   "\"enabled\":true,\"text_max_chars\":2200,%s,\"langs\":[\"en\"],\"name\":\"site_desk\"", pictures);
+    CHECK(test, cp_ok("caller01", "posting", cp_args));
+}
+
+static void cp_show_post(ctest_t *test, char post_hex[33], char hash_hex[65]) {
+    CHECK(test, cp_ok("caller01", "posting", "\"action\":\"waiting\""));
+    CHECK(test, cp_extract_hex("post ", post_hex, 32u));
+    (void)snprintf(cp_args, sizeof cp_args, "\"action\":\"show\",\"post_id\":\"%s\"", post_hex);
+    CHECK(test, cp_ok("caller01", "posting", cp_args));
+    CHECK(test, cp_extract_hex("content_hash: ", hash_hex, 64u));
+}
+
+static bool cp_schedule(const char *post_hex, const char *more) {
+    (void)snprintf(cp_args, sizeof cp_args, "\"action\":\"schedule\",\"post_id\":\"%s\"%s", post_hex, more);
+    return cp_ok("caller01", "posting", cp_args);
+}
+
+static void cp_check_missing_settings(ctest_t *test, const char *post_hex) {
+    CHECK(test, !cp_schedule(post_hex, ""));
+    CHECK(test, strstr(cp_reply, "the venue's time zone is not set") != NULL);
+    CHECK(test, cp_ok("caller01", "posting",
+                      "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":7200,\"dst_offset_s\":10800,"
+                      "\"dst_start_month\":3,\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1"));
+    CHECK(test, !cp_schedule(post_hex, ""));
+    CHECK(test, strstr(cp_reply, "site_desk has no rhythm, so say when") != NULL);
+}
+
+static void cp_check_plan_words(ctest_t *test, const char *post_hex) {
+    CHECK(test, !cp_schedule(post_hex, ",\"at\":\"2027-01-16 21:31\""));
+    CHECK(test, strstr(cp_reply, "starts before that, on Saturday, 16 January 2027 at 21:30") != NULL);
+    CHECK(test, cp_schedule(post_hex, ",\"at\":\"2027-01-16 20:30\""));
+    CHECK(test, strstr(cp_reply, "Desk stop concert") != NULL);
+    CHECK(test, strstr(cp_reply, "Saturday, 16 January 2027 at 20:30 venue time (due_utc 1800124200)") != NULL);
+}
+
+static void t_pictures_and_time_in_words_through_endpoint(ctest_t *test) {
+    char post_hex[33];
+    char hash_hex[65];
+    char approve[192];
+    CHECK(test, cp_start());
+    cp_setup_people(test);
+    cp_setup_channel(test);
+    cp_describe_channel(test, "\"image_rule\":1,\"image_min\":1,\"image_max\":4");
+    CHECK(test, cp_publish_event());
+    cp_show_post(test, post_hex, hash_hex);
+    (void)snprintf(approve, sizeof approve, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", post_hex,
+                   hash_hex);
+    CHECK(test, cp_refused("caller01", "posting", approve));
+    CHECK(test, strstr(cp_reply, "this post has 0 pictures, but site_desk needs at least 1") != NULL);
+    cp_describe_channel(test, "\"image_rule\":0");
+    CHECK(test, cp_ok("caller01", "posting", approve));
+    cp_check_missing_settings(test, post_hex);
+    cp_check_plan_words(test, post_hex);
+    CHECK(test, club_sim_stopped());
+}
+
 CTEST_SUITE("club_posting_person",
+            {"pictures_and_time_in_words_through_endpoint", t_pictures_and_time_in_words_through_endpoint},
             {"stop_alert_views_and_clear_through_endpoint",
              t_stop_alert_views_and_clear_through_endpoint})

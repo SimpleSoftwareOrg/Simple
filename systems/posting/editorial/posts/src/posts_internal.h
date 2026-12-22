@@ -34,6 +34,8 @@ void posts_resolve_image_urls(const posts_state *state, const posts_entry *entry
                               core_str_t urls[EDITORIAL_IMAGES_MAX]);
 size_t posts_find_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+posting_event_fact posts_event_fact(const ev_head *head, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                    posting_event_fact_kind kind);
 posts_event_images *posts_row_for_event(posts_state *state, const posting_event_fact *fact);
 uint32_t posts_known_end(int64_t end_utc);
 void posts_clear_row(posts_state *state, posts_event_images *row);

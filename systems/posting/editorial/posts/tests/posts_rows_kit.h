@@ -6,6 +6,7 @@
 
 #include "systems/posting/editorial/posts/tests/posts_helpers.h"
 
+void posts_rows_set_source(uint64_t source_seq);
 calendar_event_set posts_rows_event(uint32_t number, int64_t end_utc);
 bool posts_rows_fold_event(const calendar_event_set *event, int64_t now_utc);
 bool posts_rows_event_at(uint32_t number, int64_t end_utc, int64_t now_utc);

@@ -167,9 +167,27 @@ c_test(
 )
 
 c_test(
+    name = "posting_batch_hold_test",
+    srcs = ["tests/posting_batch_hold_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_flow_test",
     srcs = ["tests/posting_flow_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_schedule_system_test",
+    srcs = ["tests/posting_schedule_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
 )
 
 c_test(
@@ -226,12 +244,30 @@ c_test(
 
 
 c_test(
+    name = "posting_ends_system_test",
+    srcs = ["tests/posting_ends_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_unhalt_system_test",
+    srcs = ["tests/posting_unhalt_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
     name = "posting_address_system_test",
     srcs = ["tests/posting_address_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//systems/posting/editorial/posting_ask:posting_ask",
     ],
+)
+
+c_test(
+    name = "posting_gbp_system_test",
+    srcs = ["tests/posting_gbp_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
 )
 
 c_test(
@@ -403,5 +439,15 @@ c_test(
         "//lib/io/httpsx:httpsx",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_rights_order_test",
+    srcs = ["tests/posting_rights_order_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
     ],
 )

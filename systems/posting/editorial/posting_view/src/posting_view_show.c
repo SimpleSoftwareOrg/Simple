@@ -64,7 +64,8 @@ static void append_cuts(posting_view_buf *buf, const drafting_state *drafting, c
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void append_pub_row(posting_view_buf *buf, const publications_channel_view *item) {
+static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
+                           const publications_channel_view *item) {
     posting_view_buf_cstr(buf, "pub ");
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " rev=");
@@ -72,7 +73,9 @@ static void append_pub_row(posting_view_buf *buf, const publications_channel_vie
     posting_view_buf_cstr(buf, " ch=");
     posting_view_buf_u64(buf, item->channel);
     posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
+    if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
+        posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
+    }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
     if (item->url.len > 0 && item->url.ptr != NULL) {
@@ -88,7 +91,7 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
     if (total == 0) { posting_view_buf_cstr(buf, "publications: none\n"); return; }
     posting_view_buf_cstr(buf, "publications:\n");
-    for (size_t idx = 0; idx < shown; idx++) append_pub_row(buf, &ctx->scratch->pub_views[idx]);
+    for (size_t idx = 0; idx < shown; idx++) append_pub_row(buf, &ctx->facts, &ctx->scratch->pub_views[idx]);
     if (total > shown) {
         posting_view_buf_cstr(buf, "more_publications=");
         posting_view_buf_u64(buf, total - shown);

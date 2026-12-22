@@ -6,6 +6,7 @@ c_library(
     headers = ["posting_content_shape.h"],
     deps = [
         "//lib/fmt/post:post",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//systems/posting/shared/posting_content:posting_content",

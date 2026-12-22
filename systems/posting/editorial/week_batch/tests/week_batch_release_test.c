@@ -153,7 +153,61 @@ static void t_week_batch_rule_off_keeps_today_behavior(ctest_t *test) {
     }
 }
 
+static void t_week_batch_second_week_has_its_own_time(ctest_t *test) {
+    int64_t approval = week_batch_test_monday(20619, 0);
+    int64_t second = week_batch_test_monday(20628, 17);
+    week_batch_test_configure(test, 3600u, 9u);
+    CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(1u, 1u, week_batch_test_monday(20621, 18), "This week"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(2u, 1u, week_batch_test_monday(20628, 18), "Next week"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(3u, 1u, week_batch_test_monday(20628, 18), "Next blocker"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 1);
+    CHECK_EQ_I64(test, week_batch_bench_approve(2u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_tick(second * 1000000, (uint32_t)second), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 1);
+    CHECK(test, week_batch_test_has_due(test, 2u, second));
+    CHECK(test, week_batch_test_released(test, 20626, 1u, 2u));
+}
+
+static void t_week_batch_unplanned_post_wakes_nobody(ctest_t *test) {
+    int64_t approval = week_batch_test_monday(20621, 10);
+    week_batch_test_configure(test, 3600u, 9u);
+    CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_draft(1u, 1u, week_batch_test_monday(20621, 11), "Too late"), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval * 1000000), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_WEEK_BATCH_RELEASED), 1);
+    CHECK_EQ_I64(test, week_batch_bench_tick((approval + 1) * 1000000, (uint32_t)(approval + 1)), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 0);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_CLOCK_WAKE), 0);
+}
+
+static void t_week_batch_more_than_sixteen_go_at_one_time(ctest_t *test) {
+    int64_t approval = week_batch_test_monday(20619, 0);
+    int64_t deadline = week_batch_test_monday(20621, 17);
+    week_batch_test_configure(test, 3600u, 9u);
+    CHECK_EQ_I64(test, week_batch_bench_cadence(&(editorial_rule_cadence_set){.lead_s = 3600u, .max_per_day = 24,
+                                                                              .channel = 1, .pref_hour = 9}), EVTEST_OK);
+    CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval * 1000000), EVTEST_OK);
+    for (uint32_t num = 1u; num <= 19u; num++) {
+        CHECK_EQ_I64(test, week_batch_bench_draft(num, 1u, week_batch_test_monday(20621, 18), "Many"), EVTEST_OK);
+    }
+    for (uint32_t num = 1u; num <= 18u; num++) {
+        CHECK_EQ_I64(test, week_batch_bench_approve(num, approval * 1000000), EVTEST_OK);
+    }
+    CHECK_EQ_I64(test, week_batch_bench_tick(deadline * 1000000, (uint32_t)deadline), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 16);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_WEEK_BATCH_RELEASED), 0);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK_EQ_I64(test, week_batch_bench_tick((deadline + 1) * 1000000, (uint32_t)(deadline + 1)), EVTEST_OK);
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 2);
+    CHECK(test, week_batch_test_released(test, 20619, 1u, 19u));
+}
+
 CTEST_SUITE("week_batch_release",
+            {"second_week_has_its_own_time", t_week_batch_second_week_has_its_own_time},
+            {"unplanned_post_wakes_nobody", t_week_batch_unplanned_post_wakes_nobody},
+            {"more_than_sixteen_go_at_one_time", t_week_batch_more_than_sixteen_go_at_one_time},
             {"releases_three_in_any_order", t_week_batch_releases_three_in_any_order},
             {"withdrawn_draft_does_not_block", t_week_batch_withdrawn_draft_does_not_block},
             {"liveness_releases_approved_and_alerts", t_week_batch_liveness_releases_approved_and_alerts},

@@ -77,6 +77,7 @@ bool drafting_bench_open(void) {
     drafting_init(&bench_initial);
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     if (!opened) return false;
+    drafting_bench_set_source(0);
     kit.journal_used = 0;
     drafting_bench_forget();
     bench_clock_us = (int64_t)DRAFTING_BENCH_START_UTC * DRAFTING_BENCH_SECOND;
@@ -84,6 +85,8 @@ bool drafting_bench_open(void) {
 }
 
 void drafting_bench_set_time(int64_t utc_s) { bench_clock_us = utc_s * DRAFTING_BENCH_SECOND; }
+void drafting_bench_set_time_us(int64_t time_us) { bench_clock_us = time_us; }
+void drafting_bench_set_source(uint64_t source_seq) { evtest_set_source(&kit.bench, source_seq); }
 void drafting_bench_advance(int64_t seconds) { bench_clock_us += seconds * DRAFTING_BENCH_SECOND; }
 void drafting_bench_forget(void) { taken_count = 0; log_used = 0; }
 const drafting_state *drafting_bench_state(void) { return evtest_state(&kit.bench, "editorial.drafting", NULL); }

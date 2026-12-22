@@ -1,6 +1,8 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "systems/posting/editorial/posting_rights/posting_rights.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
 
 void posting_ask_init(posting_ask_access *access) {
     if (access == NULL) return;
@@ -44,7 +46,7 @@ void posting_ask_access_on_approver_set(posting_ask_access *access, const ev_hea
                                         const editorial_posting_approver_set *event) {
     (void)head;
     if (access == NULL || event == NULL) return;
-    if (event->person == 0 || event->enabled > 1u || !posting_ask_all_zero(event->reserved, sizeof event->reserved)) {
+    if (event->person == 0 || event->enabled > 1u || !posting_values_all_zero(event->reserved, sizeof event->reserved)) {
         bump_unapplied(access);
         return;
     }
@@ -86,7 +88,7 @@ void posting_ask_access_on_editor_set(posting_ask_access *access, const ev_head 
     (void)head;
     if (access == NULL || event == NULL) return;
     if (event->person == 0 || event->role > POSTING_ROLE_EDITOR ||
-        !posting_ask_all_zero(event->reserved, sizeof event->reserved)) {
+        !posting_values_all_zero(event->reserved, sizeof event->reserved)) {
         bump_unapplied(access);
         return;
     }

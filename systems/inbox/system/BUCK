@@ -262,3 +262,13 @@ c_test(
     srcs = ["tests/inbox_instagram_actor_test.c"],
     deps = [":actor_bench"],
 )
+
+c_test(
+    name = "inbox_rights_order_test",
+    srcs = ["tests/inbox_rights_order_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/sim/simclock:simclock",
+    ],
+)

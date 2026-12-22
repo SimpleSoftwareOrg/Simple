@@ -34,8 +34,8 @@ exists.
 | `draft_wait` | 1 | person | post id | `E.post_drafted` | `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn` |
 | `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_live`, `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn` |
-| `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `E.channel_set` on, `C.ended` 9 |
-| `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on, `E.channel_set` on |
+| `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `C.ended` 9 |
+| `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on |
 | `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `rejected_after` | 7 | person | publication id | `C.alert` 6 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
@@ -57,9 +57,12 @@ with the 16-bit `site_id` little-endian in bytes `0..1`, the stop reason in byte
 stop is folded from `assist.desk_site_set` per channel, defaulting to the channel number when unset. A repeat of the
 same cause updates `last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record.
 Closing a desk stop records the clearing `person` on the inactive record. An alert carries no post text and no
-message text.
+message text. `E.channel_set` closes no channel alert, because it does not start a stopped channel.
 
 ## Actions and reasons
+
+`posting_alerts_advice` gives the step before the action for `channel_halted` and `refresh_failed`, for example
+`put the key in place, then switch the channel on again`; an `alerts` row prints it as `do=...`.
 
 `alerts` lists open alerts newest first (`last_us`, then kind, then subject), with paging (`offset`, `limit` 1..16),
 the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row gives kind, subject, severity,

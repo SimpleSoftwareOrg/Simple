@@ -12,16 +12,16 @@ static void chan_setup_audit_fold_reset(void) {
     memset(chan_setup_audit_fold_buf, 0, sizeof chan_setup_audit_fold_buf);
 }
 
-static bool chan_setup_audit_fold_event(uint16_t kind, const void *payload, uint32_t len, int64_t time_us) {
+static bool chan_setup_audit_fold_event(uint16_t kind, const void *payload, uint32_t len, uint64_t source_seq) {
     ev_head head = {0};
     head.kind = kind;
     head.len = len;
-    head.time_us = time_us;
+    head.cause = source_seq;
     return chan_setup_fold(&chan_setup_audit_fold_state, &head, payload);
 }
 
 static bool chan_setup_audit_fold_add_person(uint32_t person, const char *name, const char *email,
-                                             int64_t time_us) {
+                                             uint64_t source_seq) {
     people_added event = {0};
     size_t name_len = name == NULL ? 0u : strlen(name);
     size_t email_len = email == NULL ? 0u : strlen(email);
@@ -32,10 +32,10 @@ static bool chan_setup_audit_fold_add_person(uint32_t person, const char *name, 
     if (name_len > 0u) memcpy(chan_setup_audit_fold_buf + sizeof event, name, name_len);
     if (email_len > 0u) memcpy(chan_setup_audit_fold_buf + sizeof event + name_len, email, email_len);
     return chan_setup_audit_fold_event(POSTING_FOREIGN_PEOPLE_ADDED, chan_setup_audit_fold_buf,
-                                       (uint32_t)(sizeof event + name_len + email_len), time_us);
+                                       (uint32_t)(sizeof event + name_len + email_len), source_seq);
 }
 
-static bool chan_setup_audit_fold_email_set(uint32_t person, const char *email, int64_t time_us) {
+static bool chan_setup_audit_fold_email_set(uint32_t person, const char *email, uint64_t source_seq) {
     people_email_set event = {0};
     size_t email_len = email == NULL ? 0u : strlen(email);
     event.person = person;
@@ -43,10 +43,10 @@ static bool chan_setup_audit_fold_email_set(uint32_t person, const char *email, 
     memcpy(chan_setup_audit_fold_buf, &event, sizeof event);
     if (email_len > 0u) memcpy(chan_setup_audit_fold_buf + sizeof event, email, email_len);
     return chan_setup_audit_fold_event(POSTING_FOREIGN_PEOPLE_EMAIL_SET, chan_setup_audit_fold_buf,
-                                       (uint32_t)(sizeof event + email_len), time_us);
+                                       (uint32_t)(sizeof event + email_len), source_seq);
 }
 
-static bool chan_setup_audit_fold_seed_one(const char *email, int64_t time_us) {
+static bool chan_setup_audit_fold_seed_one(const char *email, uint64_t source_seq) {
     people_owners_seeded event = {0};
     size_t email_len = strlen(email);
     event.count = 1u;
@@ -54,14 +54,14 @@ static bool chan_setup_audit_fold_seed_one(const char *email, int64_t time_us) {
     memcpy(chan_setup_audit_fold_buf, &event, sizeof event);
     memcpy(chan_setup_audit_fold_buf + sizeof event, email, email_len);
     return chan_setup_audit_fold_event(POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, chan_setup_audit_fold_buf,
-                                       (uint32_t)(sizeof event + email_len), time_us);
+                                       (uint32_t)(sizeof event + email_len), source_seq);
 }
 
-static bool chan_setup_audit_fold_owners(const people_owners_seeded *event, uint32_t tail_len, int64_t time_us) {
+static bool chan_setup_audit_fold_owners(const people_owners_seeded *event, uint32_t tail_len, uint64_t source_seq) {
     memcpy(chan_setup_audit_fold_buf, event, sizeof *event);
     if (tail_len > 0u) memset(chan_setup_audit_fold_buf + sizeof *event, 0, tail_len);
     return chan_setup_audit_fold_event(POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, chan_setup_audit_fold_buf,
-                                       (uint32_t)(sizeof *event + tail_len), time_us);
+                                       (uint32_t)(sizeof *event + tail_len), source_seq);
 }
 
 static void t_chan_setup_audit_fold_unknown_kind_dropped(ctest_t *test) {

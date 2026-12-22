@@ -94,7 +94,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_internal.h` — internal declarations shared by `src/*.c`.
 - `src/editorial_rules_glue.c` — `editorial_rules_module` and selector fold thunks.
 - `src/rules_on.c` — fold handlers and `rules_fold`.
-- `src/rules_time.c` — Gregorian calendar and DST zone conversions.
+- `src/rules_time.c` — local time and wall-time matches; the calendar arithmetic is `shared/posting_zone`.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.
 - `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
