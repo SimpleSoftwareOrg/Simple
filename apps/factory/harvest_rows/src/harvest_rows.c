@@ -94,8 +94,10 @@ static void take_clear(harvest_rows *rows, uint32_t name) {
     }
     rows->clear_templates[HARVEST_ROWS_CLEAR - 1] = rows->templates[name];
     rows->clear_templates[HARVEST_ROWS_CLEAR - 1].prefix += sizeof harvest_name_flag - 1u;
+    rows->clear_templates[HARVEST_ROWS_CLEAR] = rows->clear_templates[HARVEST_ROWS_CLEAR - 1];
+    rows->clear_templates[HARVEST_ROWS_CLEAR].suffix = harvest_second;
     rows->clear = (procd_program){.name = harvest_rows_clear_program, .path = rows->row.path,
-                                  .templates = rows->clear_templates, .template_count = HARVEST_ROWS_CLEAR};
+                                  .templates = rows->clear_templates, .template_count = HARVEST_ROWS_CLEAR_BOTH};
 }
 
 static void take_agent_clear(const char *prefix, harvest_rows *rows) {
@@ -107,6 +109,7 @@ static void take_agent_clear(const char *prefix, harvest_rows *rows) {
     rows->agent_clear = rows->clear;
     rows->agent_clear.name = harvest_rows_agent_program;
     rows->agent_clear.templates = rows->agent_templates;
+    rows->agent_clear.template_count = HARVEST_ROWS_CLEAR;
 }
 
 static bool take_second_rows(harvest_rows *rows) {

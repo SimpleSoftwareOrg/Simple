@@ -39,9 +39,20 @@ static const run_result_slot *removing(const ev_view *view, uint64_t step_id) {
     return NULL;
 }
 
+static uint8_t target_of(const run_result_slot *slot) {
+    if (slot->state != RUN_RESULT_SLOT_WAITING && slot->harvest_left == 0u) return RUN_RESULT_TARGET_AGENT;
+    return RUN_RESULT_TARGET_HARVEST;
+}
+
 static void remove_container(ev_out *out, const run_result_slot *slot, uint64_t seed, uint8_t field) {
-    run_result_removal removal = {.run_id = slot->run_id, .task_id = slot->task_id, .seed = seed, .field = field};
+    run_result_removal removal = {.run_id = slot->run_id, .task_id = slot->task_id, .seed = seed, .field = field,
+                                  .target = target_of(slot)};
     run_result_send_removal(out, &removal);
+}
+
+static void removal_given_up(const run_result_slot *slot, ev_out *out) {
+    uint8_t why = slot->harvest_left != 0u ? RUN_RESULT_WHY_ENDED : RUN_RESULT_WHY_CONTAINER;
+    run_result_send_failed(out, slot->run_id, why);
 }
 
 static void removal_failed(const run_result_slot *slot, ev_out *out) {
@@ -49,13 +60,18 @@ static void removal_failed(const run_result_slot *slot, ev_out *out) {
         remove_container(out, slot, steps_run(slot->clear_id), STEPS_AGENT_CLEAR_AGAIN);
         return;
     }
-    run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_CONTAINER);
+    removal_given_up(slot, out);
 }
 
-static void end_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out *out) {
+static void end_step(const ev_view *view, const ev_head *head, uint64_t step_id, ev_out *out) {
     const run_result_slot *slot = removing(view, step_id);
-    if (slot != NULL) removal_failed(slot, out);
-    else fail_step(view, step_id, why, out);
+    if (slot != NULL) {
+        removal_failed(slot, out);
+        return;
+    }
+    slot = slot_in(view, step_id, RUN_RESULT_SLOT_WAITING);
+    if (slot != NULL) remove_container(out, slot, head->seq, STEPS_AGENT_CLEAR);
+    else fail_step(view, step_id, RUN_RESULT_WHY_ENDED, out);
 }
 
 static void retry_queued(const ev_view *view, const ev_head *head, uint64_t ended_id, ev_out *out) {
@@ -80,8 +96,12 @@ static void try_again(const run_result_slot *slot, ev_out *out) {
     }
 }
 
+static bool harvest_given_up(const run_result_slot *slot) {
+    return slot->state == RUN_RESULT_SLOT_WAITING && !first_try(slot, RUN_RESULT_AGAIN_HARVEST);
+}
+
 static void resume(const run_result_slot *slot, uint64_t seed, ev_out *out) {
-    if (slot->state >= RUN_RESULT_SLOT_REMOVING) {
+    if (slot->state >= RUN_RESULT_SLOT_REMOVING || harvest_given_up(slot)) {
         remove_container(out, slot, seed, STEPS_AGENT_CLEAR);
         return;
     }
@@ -177,8 +197,9 @@ static void clear_exited(const run_result_slot *slot, const proc_exited *event, 
 }
 
 static void removal_exited(const run_result_slot *slot, const proc_exited *event, ev_out *out) {
-    if (ended_well(event, 0)) run_result_send_harvest(out, slot->run_id, slot->task_id, STEPS_HARVEST);
-    else removal_failed(slot, out);
+    if (!ended_well(event, 0)) removal_failed(slot, out);
+    else if (slot->harvest_left != 0u) run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_ENDED);
+    else run_result_send_harvest(out, slot->run_id, slot->task_id, STEPS_HARVEST);
 }
 
 static void step_exited(const ev_view *view, const proc_exited *event, ev_out *out) {
@@ -216,24 +237,26 @@ void run_result_on_check(const ev_view *view, const ev_head *head, const run_pat
 }
 
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {
-    end_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
+    end_step(view, head, event->run_id, out);
     retry_queued(view, head, event->run_id, out);
 }
 
 void run_result_on_timed_out(const ev_view *view, const ev_head *head, const proc_timed_out *event, ev_out *out) {
-    end_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
+    end_step(view, head, event->run_id, out);
     retry_queued(view, head, event->run_id, out);
 }
 
 void run_result_on_unknown(const ev_view *view, const ev_head *head, const proc_unknown *event, ev_out *out) {
     const run_result_slot *slot = untried(view, event->run_id);
     if (slot != NULL) try_again(slot, out);
-    else end_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
+    else end_step(view, head, event->run_id, out);
     retry_queued(view, head, event->run_id, out);
 }
 
 void run_result_on_start_refused(const ev_view *view, const ev_head *head, const proc_start_refused *event, ev_out *out) {
-    end_step(view, event->run_id, RUN_RESULT_WHY_REFUSED, out);
+    const run_result_slot *slot = removing(view, event->run_id);
+    if (slot != NULL) removal_failed(slot, out);
+    else fail_step(view, event->run_id, RUN_RESULT_WHY_REFUSED, out);
     retry_queued(view, head, event->run_id, out);
 }
 
@@ -241,13 +264,14 @@ void run_result_on_refused(const ev_view *view, const ev_head *head, const run_r
     const run_result_slot *slot = removing(view, event->run_id);
     (void)head;
     if (slot == NULL) fail_step(view, event->run_id, RUN_RESULT_WHY_REFUSED, out);
-    else if (event->reason != RUN_REFUSED_AT_CAPACITY) run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_CONTAINER);
+    else if (event->reason != RUN_REFUSED_AT_CAPACITY) removal_given_up(slot, out);
 }
 
 void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
     const run_result_slot *slot = removing(view, event->run_id);
     (void)head;
     if (event->reason == RUN_LOST_RESTARTED && (slot != NULL || untried(view, event->run_id) != NULL)) return;
-    if (slot != NULL) run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_CONTAINER);
+    if (event->reason == RUN_LOST_RESTARTED && slot_in(view, event->run_id, RUN_RESULT_SLOT_WAITING) != NULL) return;
+    if (slot != NULL) removal_given_up(slot, out);
     else fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
 }

@@ -20,8 +20,10 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
+    PAST_HARVEST_MS = 200000,
     TURNS = 100000,
     TOOLS = 9,
+    TOOL_HARVEST = 0,
     TOOL_REMOVAL = 1,
     TOOL_AGENT = 2,
     AGENT_OWN_EXIT = 7,
@@ -35,6 +37,8 @@ static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tool
 static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_RUN[] = "\"run\"";
+static const char ASK_DISCARD[] = "\"discard\"";
+static const char ASK_RETRY[] = "\"retry\"";
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
@@ -206,6 +210,32 @@ static void t_a_kept_container_holds_the_factory(ctest_t *test) {
     CHECK(test, replays());
 }
 
+static bool harvest_ends_at_its_limit_and_stays(void) {
+    if (!start_factory()) return false;
+    procs_world.programs[TOOL_HARVEST].end = SIMPROC_HANGS;
+    if (!taken(ASK_START) || !waited()) return false;
+    procs_world.programs[TOOL_REMOVAL].code = 1;
+    return hostsim_run_for(&sim_host, PAST_HARVEST_MS) == HOSTSIM_RUNNING;
+}
+
+static void discard_and_retry_work(ctest_t *test) {
+    procs_world.programs[TOOL_HARVEST].end = SIMPROC_EXITS;
+    CHECK(test, taken(ASK_DISCARD) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_DISCARDED);
+    procs_world.programs[TOOL_REMOVAL].code = 0;
+    CHECK(test, taken(ASK_RETRY) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+}
+
+static void t_a_kept_harvest_container_holds_nothing(ctest_t *test) {
+    CHECK(test, harvest_ends_at_its_limit_and_stays());
+    CHECK_EQ_U64(test, removals(), 3u);
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_FAILED);
+    discard_and_retry_work(test);
+    CHECK(test, replays());
+}
+
 CTEST_SUITE("factory_removal",
             {"a_kill_before_the_removal_is_made_good", t_a_kill_before_the_removal_is_made_good_at_the_next_start},
-            {"a_kept_container_holds_the_factory", t_a_kept_container_holds_the_factory})
+            {"a_kept_container_holds_the_factory", t_a_kept_container_holds_the_factory},
+            {"a_kept_harvest_container_holds_nothing", t_a_kept_harvest_container_holds_nothing})

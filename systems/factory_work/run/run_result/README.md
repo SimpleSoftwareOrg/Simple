@@ -34,9 +34,17 @@ A harvest or a scan open when the server restarts, or one whose end the process 
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's
 own start handler, not from `run.lost`: one more command in every `run.lost` step would not fit the step budget. The
 first harvest's container may still run, so a second harvest is preceded by step 20, `docker rm -f
-factory-harvest-<R>` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
+factory-harvest-<R> factory-harvest-<R>-2` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
 no second harvest and the run fails. The second container is `factory-harvest-<R>-2`. The scan is a plain process and
 has no container. A second loss fails the run, and so does a step lost to its deadline.
+
+**The container of the harvest.** A harvest that did not leave by itself (killed, past its limit, or unknown or lost a
+second time) may leave its container running, so it is removed by name before the run is recorded as failed:
+by the row `docker-harvest-clear`, which names both `factory-harvest-<R>` and `factory-harvest-<R>-2`. It is the
+same removal as the agent's, with the same second try and the same wait for a place, but it never holds: the harvest
+container has no model key and no agent, and its `--rm` is usually taking it away already (which makes the removal end
+with 1), so when both tries fail the run is recorded as failed, as ended. A second harvest
+open at a restart gets it from the start handler. A harvest lost to its own deadline sends nothing, as above.
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
 scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the patch contains the model key"), and a scan that

@@ -92,7 +92,8 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
 }
 
 evtest_rc result_bench_cut_short(uint64_t run_id, uint8_t cause) {
-    run_agent_ended ended = {.run_id = run_id, .task_id = RESULT_BENCH_TASK, .outcome = 1u, .cause = cause};
+    uint64_t task_id = run_id - RESULT_BENCH_RUN_PAST_TASK;
+    run_agent_ended ended = {.run_id = run_id, .task_id = task_id, .outcome = 1u, .cause = cause};
     return bench_step(RUN_AGENT_ENDED, &ended, sizeof ended);
 }
 

@@ -10,7 +10,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_result/run_result.h"
 
-enum { RESULT_BENCH_BLOBS = 16, RESULT_BENCH_TASK = 3 };
+enum { RESULT_BENCH_BLOBS = 16, RESULT_BENCH_TASK = 3, RESULT_BENCH_RUN_PAST_TASK = 4 };
 
 typedef struct result_bench_piece {
     uint8_t stream;

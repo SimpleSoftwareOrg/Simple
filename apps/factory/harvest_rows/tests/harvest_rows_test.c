@@ -98,11 +98,14 @@ static void t_the_second_harvest_and_the_removal_are_named_by_the_run(ctest_t *t
     CHECK_EQ_STR(test, rows.again_templates[3].prefix, "--name=factory-harvest-");
     CHECK_EQ_STR(test, rows.again_templates[3].suffix, "-2");
     CHECK_EQ_STR(test, rows.clear.name, "docker-harvest-clear");
-    CHECK_EQ_U64(test, rows.clear.template_count, HARVEST_ROWS_CLEAR);
+    CHECK_EQ_U64(test, rows.clear.template_count, HARVEST_ROWS_CLEAR_BOTH);
     CHECK_EQ_STR(test, rows.clear_templates[0].prefix, "rm");
     CHECK_EQ_STR(test, rows.clear_templates[1].prefix, "-f");
     CHECK_EQ_STR(test, rows.clear_templates[2].prefix, "factory-harvest-");
     CHECK_EQ_U64(test, rows.clear_templates[2].slot, PROCD_SLOT_UINT);
+    CHECK_EQ_STR(test, rows.clear_templates[3].prefix, "factory-harvest-");
+    CHECK_EQ_STR(test, rows.clear_templates[3].suffix, "-2");
+    CHECK_EQ_U64(test, rows.clear_templates[3].slot, PROCD_SLOT_UINT);
 }
 
 static void t_the_container_of_a_run_is_removed_by_its_name(ctest_t *test) {

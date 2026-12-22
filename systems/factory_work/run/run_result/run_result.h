@@ -10,11 +10,12 @@ enum {
     RUN_RESULT_SLOTS = 4,
     RUN_RESULT_IDS = 4,
     RUN_RESULT_HASH = 32,
-    RUN_RESULT_PAD = 6,
+    RUN_RESULT_PAD = 5,
     RUN_RESULT_STREAMS = 2,
     RUN_RESULT_STREAM_MASK = 3,
     RUN_RESULT_WALL_MS = 120000,
     RUN_RESULT_CLEAR_WALL_MS = 60000,
+    RUN_RESULT_HARVEST_NAMES = 2,
     RUN_RESULT_PATCH_MAX = 262144,
     RUN_RESULT_REPORT_MAX = 16384,
     RUN_RESULT_TAIL_MAX = 256,
@@ -58,6 +59,7 @@ typedef struct run_result_slot {
     uint32_t chunks[RUN_RESULT_STREAMS];
     uint8_t state;
     uint8_t again;
+    uint8_t harvest_left;
     uint8_t pad[RUN_RESULT_PAD];
     uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
 } run_result_slot;

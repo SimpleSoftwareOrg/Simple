@@ -51,6 +51,7 @@ static void take_removal(run_result_table *table, const run_wanted *event) {
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
         if (slot->state == RUN_RESULT_SLOT_FREE || slot->task_id != event->task_id) continue;
+        if (slot->state == RUN_RESULT_SLOT_WAITING) slot->harvest_left = 1;
         slot->clear_id = event->run_id;
         slot->state = RUN_RESULT_SLOT_REMOVING;
     }
