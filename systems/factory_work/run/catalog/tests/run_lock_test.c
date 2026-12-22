@@ -246,7 +246,7 @@ static void t_order_values_hold(ctest_t *test) {
 
 static void t_result_values_hold(ctest_t *test) {
     run_patch_ready ready = {.run_id = 7u, .verdict = RUN_PATCH_BAD_MODE, .has_report = 1u};
-    run_publish_failed failed = {.run_id = 7u, .step = RUN_PUBLISH_LAST_STEP, .reason = RUN_WHY_DIFFERENT};
+    run_publish_failed failed = {.run_id = 7u, .step = RUN_PUBLISH_LAST_STEP, .reason = RUN_WHY_PIECES};
     run_pull_seen seen = {.run_id = 7u, .pull = 1u, .state = RUN_PULL_CLOSED};
     CHECK_EQ_I64(test, agent_values(&run_patch_ready_entry, &ready, sizeof ready), EVCAT_VALID);
     ready.verdict = RUN_PATCH_BAD_MODE + 1u;

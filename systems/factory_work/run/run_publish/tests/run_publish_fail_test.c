@@ -15,6 +15,7 @@ static const char moved_patch[] = "diff --git a/README.md b/README.md\nindex 111
                                   "2222222222222222222222222222222222222222 100644\n--- a/README.md\n+++ b/README.md\n"
                                   "@@ -9 +9 @@\n-one\n+two\n";
 static const char head_line[] = "89abcdef0123456789abcdef0123456789abcdef\n";
+static const char ref_line[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n";
 static const char two_refs[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n"
                                "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n";
 static const char other_ref[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1001-00000000\n";
@@ -63,6 +64,54 @@ static bool until(uint8_t last) {
         if (!pass(steps[index])) return false;
     }
     return publish_bench_kinds(RUN_WANTED) == 1u;
+}
+
+static bool until_there(uint8_t last) {
+    static const uint8_t before[] = {PUBLISH_STEP_COPY, PUBLISH_STEP_FETCH, PUBLISH_STEP_PARENT};
+    char line[RUN_RESULT_HEX + 2] = {0};
+    memcpy(line, publish_bench_base, RUN_RESULT_HEX);
+    line[RUN_RESULT_HEX] = '\n';
+    if (!order() || !stored() || !said(PUBLISH_STEP_REF, ref_line)) return false;
+    for (size_t index = 0; index < sizeof before && before[index] != last; index++) {
+        if (before[index] == PUBLISH_STEP_PARENT ? !said(PUBLISH_STEP_PARENT, line) : !pass(before[index])) return false;
+    }
+    return publish_bench_kinds(RUN_WANTED) == 1u;
+}
+
+static void t_a_branch_on_another_commit_gets_no_request(ctest_t *test) {
+    char lines[2 * (RUN_RESULT_HEX + 1) + 1] = {0};
+    CHECK(test, until_there(PUBLISH_STEP_PARENT));
+    CHECK(test, said(PUBLISH_STEP_PARENT, head_line));
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_PARENT, RUN_WHY_DIFFERENT));
+    memcpy(lines, publish_bench_base, RUN_RESULT_HEX);
+    lines[RUN_RESULT_HEX] = '\n';
+    memcpy(lines + RUN_RESULT_HEX + 1, head_line, sizeof head_line);
+    CHECK(test, until_there(PUBLISH_STEP_PARENT));
+    CHECK(test, said(PUBLISH_STEP_PARENT, lines));
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_PARENT, RUN_WHY_DIFFERENT));
+    CHECK(test, until_there(PUBLISH_STEP_PARENT));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_PARENT), 0, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_PARENT, RUN_WHY_DIFFERENT));
+}
+
+static void t_a_branch_with_another_change_gets_no_request(ctest_t *test) {
+    CHECK(test, until_there(PUBLISH_STEP_THERE));
+    CHECK(test, said(PUBLISH_STEP_THERE, moved_patch));
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_THERE, RUN_WHY_DIFFERENT));
+    CHECK(test, until_there(PUBLISH_STEP_THERE));
+    CHECK_EQ_I64(test, publish_bench_same(id_of(PUBLISH_STEP_THERE)), EVTEST_OK);
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_THERE), 0, 2u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_THERE, RUN_WHY_PIECES));
+    CHECK(test, until_there(PUBLISH_STEP_FETCH));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_FETCH), 1, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_FETCH, RUN_WHY_EXIT));
+}
+
+static void t_an_old_log_goes_on_without_the_comparison(ctest_t *test) {
+    CHECK(test, until_there(PUBLISH_STEP_COPY));
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].step, PUBLISH_STEP_COPY);
+    CHECK_EQ_I64(test, publish_bench_asked(PUBLISH_STEP_FIND), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].step, PUBLISH_STEP_FIND);
 }
 
 static void t_bad_orders_are_refused(ctest_t *test) {
@@ -177,7 +226,7 @@ static void t_a_comparison_in_two_parts_is_none(ctest_t *test) {
     CHECK(test, until(PUBLISH_STEP_DIFF));
     CHECK_EQ_I64(test, publish_bench_same(id_of(PUBLISH_STEP_DIFF)), EVTEST_OK);
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_DIFF), 0, 2u), EVTEST_OK);
-    CHECK(test, failed_with(RUN, PUBLISH_STEP_DIFF, RUN_WHY_OUTPUT));
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_DIFF, RUN_WHY_PIECES));
 }
 
 static void t_a_push_of_an_older_build_ends_after_a_restart(ctest_t *test) {
@@ -225,6 +274,9 @@ static void t_other_steps_are_ignored(ctest_t *test) {
 }
 
 CTEST_SUITE("run_publish_fail",
+            {"a_branch_on_another_commit_gets_no_request", t_a_branch_on_another_commit_gets_no_request},
+            {"a_branch_with_another_change_gets_no_request", t_a_branch_with_another_change_gets_no_request},
+            {"an_old_log_goes_on_without_the_comparison", t_an_old_log_goes_on_without_the_comparison},
             {"bad_orders_are_refused", t_bad_orders_are_refused},
             {"the_patch_is_judged_again", t_the_patch_is_judged_again},
             {"only_the_scanned_patch_is_taken", t_only_the_scanned_patch_is_taken},

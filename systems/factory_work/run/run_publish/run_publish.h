@@ -18,7 +18,7 @@ enum {
     RUN_PUBLISH_LONG_WALL_MS = 300000,
     RUN_PUBLISH_STREAMS = 3,
     RUN_PUBLISH_TAIL_MAX = 160,
-    RUN_PUBLISH_ENDED = 12,
+    RUN_PUBLISH_ENDED = 15,
     RUN_PUBLISH_SLOT_RESERVED = 4,
     RUN_PUBLISH_SLOT_BYTES = 216,
     RUN_PUBLISH_TABLE_BYTES = 448
@@ -75,8 +75,8 @@ enum { RUN_PUBLISH_SCRATCH_BYTES = sizeof(run_publish_room) };
 _Static_assert(RUN_RESULT_HEX == PUBLISH_HEAD_HEX, "a commit is one sha1 in hex");
 _Static_assert(RUN_RESULT_HASH_BYTES == PUBLISH_HASH_BYTES, "a patch hash is one sha256");
 _Static_assert(RUN_RESULT_HASH_BYTES == IO_HASH_BYTES, "a blob hash is one sha256");
-_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_DIFF, "the last step number is the comparison");
-_Static_assert(STEPS_PUBLISH_FIRST + PUBLISH_STEP_DIFF == STEPS_PUBLISH_LAST, "every step has a field");
+_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_THERE, "the last step number compares a branch that is there");
+_Static_assert(STEPS_PUBLISH_FIRST + PUBLISH_STEP_THERE == STEPS_PUBLISH_LAST, "every step has a field");
 _Static_assert(PUBLISH_REQUEST_MAX <= IO_BLOB_PART_MAX, "a request fits one blob part");
 _Static_assert(sizeof(run_publish_slot) == RUN_PUBLISH_SLOT_BYTES, "a publish slot is 216 bytes");
 _Static_assert(offsetof(run_publish_slot, head) == 176, "run_publish_slot.head at 176");
@@ -95,5 +95,7 @@ uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exi
 uint8_t run_publish_next(const run_publish_slot *slot);
 uint8_t run_publish_flag(uint8_t step);
 bool run_publish_stores(uint8_t step);
+bool run_publish_compares(uint8_t step);
+bool run_publish_proves(uint8_t step);
 
 #endif

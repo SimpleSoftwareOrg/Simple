@@ -7,14 +7,17 @@ writes them) and then takes these steps, each a run of its own:
 | Step | Row | cwd | What |
 |---|---|---|---|
 | 9, 10 | none | | the message and the request as blobs, before anything else |
-| 0 | `git-remote-ref` | `mirror` | is the branch there? One line: keep its commit, go to 7. Nothing: go to 1 |
-| 1 | `git-clone` | the attempt's | 300 s |
+| 0 | `git-remote-ref` | `mirror` | is the branch there? One line: keep its commit. Always go to 1 |
+| 1 | `git-clone` | the attempt's | 300 s; with a branch that is there go to 12, else to 2 |
 | 2 | `git-switch` | the attempt's | the run's base |
 | 3 | `git-apply` | the attempt's | the patch blob |
 | 4 | `git-commit` | the attempt's | the message blob |
 | 5 | `git-head` | the attempt's | the new commit |
 | 11 | `git-diff` | the attempt's | the commit's own diff against the base; it must be the scanned patch |
-| 6 | `git-push` | the attempt's | no force, 300 s |
+| 6 | `git-push` | the attempt's | no force, 300 s; then 7 |
+| 12 | `git-fetch` | the attempt's | the branch that is there, 300 s |
+| 13 | `git-parent` | the attempt's | its commit must have one parent, the run's base |
+| 14 | `git-diff` | the attempt's | its diff against the base; it must be the scanned patch; then 7 |
 | 7 | `gh-pull-find` | `gh` | the number of the branch's pull request; over 0: done |
 | 8 | `gh-pull-make` | `gh` | makes it; its number: done |
 
@@ -31,15 +34,21 @@ push the clone prints the diff of its own commit, and that output must be one st
 patch: the same bytes. Any difference ends with step 11, reason 10, and nothing leaves the machine. The output stays in the
 store, so the two can be compared. Steps keep the numbers they have in old logs, so the comparison is number 11 and stands
 between 5 and 6; `run.wanted` moves a slot to the step that was asked for, so a log of a build without the comparison still
-folds to its end. A branch that is already there (step 0) is not compared again.
+folds to its end.
+
+A branch that is already there may come from an earlier attempt, from a build without the comparison, or from somebody else.
+So it is fetched and held to the same: its commit stands directly on the base and changes what the patch shows. Only then is
+a request looked for or made. The request names the branch, not the commit: who can push to `agent/` can still move it later.
 
 ## Failures
 
-`run.publish.failed {run_id, step, reason}`: 1 bad (run id, issue 0, no patch, base), 2 taken, 3 full (two at work),
-4 refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given length), 9 store
-(a blob is gone or was not stored), 10 different (the commit does not change what the patch shows). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were
-being stored (step 9, reason 6). Nothing is retried here. Asking again is safe at any point: the name of the branch is
-the same, so step 0 finds a branch that was pushed and step 7 a pull request that was made.
+`run.publish.failed {run_id, step, reason}`: 1 bad (run id, issue 0, no patch, base), 2 taken, 3 full (two at work), 4
+refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given
+length), 9 store (a blob is gone or was not stored), 10 different (the commit does not change what the patch shows, or does
+not stand on the base), 11 pieces (the diff came in more than one piece, because git paused for over 2 s; asking again
+helps). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were being stored (step 9, reason 6).
+Nothing is retried here. Asking again is safe at any point: the name of the branch is the same, so step 0 finds a branch that
+was pushed and step 7 a pull request that was made.
 
 ## State
 

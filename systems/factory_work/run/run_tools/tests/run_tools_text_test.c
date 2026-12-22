@@ -319,6 +319,8 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_STORE), "lost from the store");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_DIFFERENT),
                  "the change does not equal the patch that was shown");
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_PIECES),
+                 "the comparison with the patch was cut short, publish again");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE), "the issue has no Done-when list");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STORE), "the brief cannot be stored");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED), "stopped by order");

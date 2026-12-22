@@ -134,14 +134,14 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 }
 
 static const char *const last_names[] = {"docker-harvest", "factory-scan", "git-remote-ref", "git-apply", "git-commit",
-                                         "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "rm-run", "rm-cache",
-                                         "rm-brief", "rm-publish", "gh-pull"};
+                                         "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "git-fetch", "git-parent",
+                                         "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 28u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 30u);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);

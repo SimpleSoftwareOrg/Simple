@@ -35,9 +35,15 @@ static bool read_ref(const run_publish_slot *slot, const unsigned char *bytes, u
     return publish_read_ref(bytes, len, name, head);
 }
 
+static bool on_the_base(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len) {
+    char parent[RUN_RESULT_HEX];
+    return publish_read_head(bytes, len, parent) && memcmp(parent, slot->base, sizeof parent) == 0;
+}
+
 static bool read_step(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len, run_publish_found *found) {
     if (slot->step == PUBLISH_STEP_REF) return read_ref(slot, bytes, len, found->head);
     if (slot->step == PUBLISH_STEP_HEAD) return publish_read_head(bytes, len, found->head);
+    if (slot->step == PUBLISH_STEP_PARENT) return on_the_base(slot, bytes, len);
     if (slot->step != PUBLISH_STEP_FIND && slot->step != PUBLISH_STEP_MAKE) return false;
     return publish_read_number(bytes, len, &found->pull);
 }
@@ -52,7 +58,7 @@ void run_publish_on_stored(const ev_view *view, const ev_head *head, const proc_
     if (index >= RUN_PUBLISH_SLOTS || event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
     found.run_id = table->slots[index].run_id;
     found.step = table->slots[index].step;
-    if (found.step == PUBLISH_STEP_DIFF) {
+    if (run_publish_compares(found.step)) {
         if (memcmp(event->hash, table->slots[index].patch, sizeof event->hash) == 0) (void)run_publish_emit_found(out, &found);
         return;
     }
