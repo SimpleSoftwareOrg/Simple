@@ -84,7 +84,7 @@ ranges are those of `proc.start_wanted`:
 
 ### `run.refused` and `run.lost`
 
-`run.refused` reasons: 1 `at_capacity` (four runs are live), 2 `duplicate` (the `run_id` is still in the table).
+`run.refused` reasons: 1 `at_capacity` (ten runs are live), 2 `duplicate` (the `run_id` is still in the table).
 
 `run.lost` reasons: 1 `restarted` (a start with no `proc.started` at `rt.started`), 2 `deadline` (no answer by the
 deadline after the kill request).

@@ -36,7 +36,7 @@ static const ev_emit run_container_stop_emits[] = {
 };
 
 static const ev_emit run_container_boot_emits[] = {
-    {.kind = RUN_WANTED, .most = RUN_KEEP_ACTIVE_MAX, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_KEEP_HELPERS_MAX, .entry = &run_wanted_entry},
 };
 
 static const ev_handler run_container_handlers[] = {

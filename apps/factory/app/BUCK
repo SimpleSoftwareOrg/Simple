@@ -98,7 +98,9 @@ c_library(
         "//apps/factory/pull_rows:pull_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
+        "//systems/factory_work/run/run_discard:run_discard",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_publish:run_publish",
     ],
     visibility = ["PUBLIC"],
 )

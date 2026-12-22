@@ -16,6 +16,7 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_names:run_names",
+        "//systems/factory_work/run/steps:steps",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -44,5 +45,8 @@ c_test(
 c_test(
     name = "run_container_restart_test",
     srcs = ["tests/run_container_restart_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/steps:steps",
+    ],
 )

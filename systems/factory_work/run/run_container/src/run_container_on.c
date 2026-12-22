@@ -5,6 +5,7 @@
 
 #include "systems/factory_work/run/run_container/src/run_container_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
+#include "systems/factory_work/run/steps/steps.h"
 
 typedef struct run_container_tail {
     size_t used;
@@ -104,12 +105,19 @@ static bool open_run(const run_slot *slot) {
     return slot->state == RUN_STATE_REQUESTED || slot->state == RUN_STATE_STARTED;
 }
 
+static bool agent_run(const run_slot *slot) {
+    return open_run(slot) && steps_run(slot->run_id) == slot->run_id;
+}
+
 void run_container_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const run_table *table = run_container_read_table(view);
     (void)head;
     (void)event;
     if (table == NULL) return;
-    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
-        if (open_run(&table->slots[index])) send_helper(out, &table->slots[index]);
+    uint32_t sent = 0;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS && sent < RUN_KEEP_HELPERS_MAX; index++) {
+        if (!agent_run(&table->slots[index])) continue;
+        send_helper(out, &table->slots[index]);
+        sent++;
     }
 }

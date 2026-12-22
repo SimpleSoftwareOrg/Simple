@@ -22,8 +22,8 @@ A handler decides on the table as it was before its record; only folds change th
 
 | From | Record | Condition | Emits | To |
 |---|---|---|---|---|
-| none | `run.wanted` | the id is not in the table and fewer than 4 runs are live | `proc.start_wanted` with `starts`, `corr_id = task_id`, `deadline_us = time + wall` and the want's tail | requested (the start's fold: a free slot, else the slot of the oldest ended run; `left_s` = the deadline) |
-| none | `run.wanted` | 4 runs are live | `run.refused {reason 1 at_capacity}` | none |
+| none | `run.wanted` | the id is not in the table and fewer than 10 runs are live | `proc.start_wanted` with `starts`, `corr_id = task_id`, `deadline_us = time + wall` and the want's tail | requested (the start's fold: a free slot, else the slot of the oldest ended run; `left_s` = the deadline) |
+| none | `run.wanted` | 10 runs are live | `run.refused {reason 1 at_capacity}` | none |
 | any | `run.wanted` | the id is in the table | `run.refused {reason 2 duplicate}` | unchanged |
 | requested | `proc.started` | | nothing | started |
 | requested or started | `proc.exited` / `proc.killed` / `proc.timed_out` / `proc.unknown` | | nothing | exited / killed / timed out / unknown |
@@ -76,15 +76,19 @@ its deadline ends it.
 
 | Constant | Value | Past it |
 |---|---|---|
-| `RUN_KEEP_ACTIVE_MAX` | 4 live ordinary runs | `run.refused {at_capacity}` |
+| `RUN_KEEP_ACTIVE_MAX` | 10 live ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_HELPERS_MAX` | 4 live stop helpers, on top of the ordinary runs | `run.refused {at_capacity}` |
 | `RUN_KEEP_SLOTS` | 32 runs kept, live and ended | the oldest ended run gives up its slot |
 
 **Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
 run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
 (the id without bit 63) is live and being killed, or was lost at a restart (live or unknown, from an older start),
-and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 4 ordinary runs are live. At most 8 runs are live
-at once, so an app that starts helpers sets the process driver's `run_limit` to 8.
+and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 10 ordinary runs are live. At most 14 runs are live
+at once, so an app that starts helpers sets the process driver's `run_limit` to 14.
+
+**Why 10.** It is the most the factory can ask for at one time with two runs: one step of each run that is prepared or
+works, two publishes, four discards, one question about a pull request and one reading of the issues.
+`apps/factory/app/factory_programs.h` checks the sum.
 
 ## Selectors
 

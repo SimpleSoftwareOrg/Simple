@@ -18,10 +18,16 @@ container, where `--init` hands it to the command. `docker kill --signal=KILL <p
 child, ends the container even when the command ignores SIGTERM. The client then exits and the driver answers the
 run with `proc.killed`, so `run.keep` shows it killed. The container itself is removed by `--rm`.
 
-The helper is a stop helper of `run.keep`: it has its own room of four live helpers on top of the four ordinary
-runs, so a stop starts it even when four runs are live. Only a fifth helper at once is refused (`run.refused` reason
+The helper is a stop helper of `run.keep`: it has its own room of four live helpers on top of the ten ordinary
+runs, so a stop starts it even when ten runs are live. Only a fifth helper at once is refused (`run.refused` reason
 1); the kill still goes, so then only the client's SIGTERM reaches the container. The app's process driver is sized
-for eight children (`FACTORY_RUN_LIMIT`).
+for fourteen children (`FACTORY_RUN_LIMIT`).
+
+## At a restart
+
+A helper is sent only for an open run whose id has no step bits: an agent container, named `<prefix>-<run_id>`. A clone,
+harvest, scan, publish, discard, pull or issue step is never the target; its name would not be a container's name. At most
+four helpers are sent, one for each stop-helper place.
 
 ## Programs and work trees
 
@@ -33,4 +39,4 @@ are built in `apps/factory/container`; a test of the app checks that the names a
 | File | Holds |
 |---|---|
 | `src/run_container_glue.c` | the glue of section 5.2: thunks, tables, the read accessor and the two emits |
-| `src/run_container_on.c` | the handlers: building the tail, the kill, the helper's `run.wanted`, and the helpers at a restart |
+| `src/run_container_on.c` | the handlers: building the tail, the kill, the helper's `run.wanted`, and the helpers at a restart, for agent containers only |
