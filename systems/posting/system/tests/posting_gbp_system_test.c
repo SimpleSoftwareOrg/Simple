@@ -54,7 +54,8 @@ static void t_approved_post_with_no_text_goes_out_with_its_event_button(ctest_t 
     gbp_system_calendar(test);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&gbp_system_bench, &spec), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&gbp_system_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&gbp_system_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK_EQ_U64(test, e2e_count_token_calls(&gbp_system_bench), 1u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&gbp_system_bench, CHANNELS_OUTCALL_REQUEST), 2u);
     CHECK(test, e2e_area_has_request_text(&gbp_system_bench,
                                           "\"url\":\"https://www.example.test/events/winter-show-01-15/\""));
     CHECK(test, e2e_area_has_request_text(&gbp_system_bench, "\"title\":\"Winter Show\""));

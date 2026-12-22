@@ -36,7 +36,9 @@ static uint32_t item_need(const chan_sync_book *book, const chan_sync_item *item
 static uint32_t items_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
     const chan_sync_channel *chan = &book->channels[channel - 1];
     uint32_t found = no_need;
+    uint32_t token_wait = chan_sync_token_wait(chan, now_utc);
     uint32_t chan_wait = count_wait(chan->wait_s, chan->fresh);
+    chan_wait = chan_wait > token_wait ? chan_wait : token_wait;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &book->items[index];
         uint32_t wait;
@@ -50,9 +52,15 @@ static uint32_t items_need(const chan_sync_book *book, uint8_t channel, int64_t 
     return found;
 }
 
+static bool waits_for_refresh(const chan_sync_book *book, const chan_sync_channel *chan, int64_t now_utc) {
+    if (!chan_sync_refresh_flying(book)) return false;
+    return chan_sync_refresh_due(chan) || !chan_sync_token_held(chan, now_utc);
+}
+
 static uint32_t channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready) {
     const chan_sync_channel *chan = &book->channels[channel - 1];
     if (chan_sync_chan_flying(book, channel)) return no_need;
+    if (waits_for_refresh(book, chan, now_utc)) return no_need;
     if (refresh_pending_ready(chan, ready)) return 0;
     if (!chan_sync_chan_usable(chan)) return no_need;
     return items_need(book, channel, now_utc, ready);

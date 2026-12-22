@@ -86,7 +86,7 @@ static void week_approved_on_friday(ctest_t *test) {
     for (uint32_t number = 0; number < WEEK_GENERAL_CALLS; number++) {
         CHECK(test, club_life_setup(number));
     }
-    CHECK(test, club_life_google_setup() && club_life_google_token_until_g71());
+    CHECK(test, club_life_google_setup());
     for (uint32_t number = 1; number <= WEEK_NIGHTS; number++) {
         club_order_world_picture(number, week_pictures[number]);
         club_order_world_set(number, 0, "published");

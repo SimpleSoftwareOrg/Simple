@@ -131,7 +131,7 @@ Generic modules read `service` from the folded descriptor and never compare chan
 | 2 | `CHANNELS_OP_EDIT` | Edit an already-live post |
 | 3 | `CHANNELS_OP_DELETE` | Delete an already-live post |
 | 4 | `CHANNELS_OP_CHECK` | Check by listing whether a post or container exists |
-| 5 | `CHANNELS_OP_TOKEN_REFRESH` | Refresh an expired channel token |
+| 5 | `CHANNELS_OP_TOKEN_REFRESH` | Fetch or refresh a channel token; `ended.wait_s` of a `REFRESHED` is its life, at most 3,600 s |
 | 6 | `CHANNELS_OP_PUBLISH_STEP` | Second step of a `TWO_STEP` channel (publish container) |
 
 ### What `outcall.want` and `outcall.go` carry

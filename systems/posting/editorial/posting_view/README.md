@@ -51,7 +51,7 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   metadata-only note (counts and field name).
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
-  changed` when its post no longer wants it. The stop is read from the open `channel_halted` alert.
+  changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
   A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
   A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does

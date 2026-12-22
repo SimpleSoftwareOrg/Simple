@@ -38,7 +38,7 @@ static void scan_alerts(const posting_alerts_state *alerts, uint8_t kind, postin
     memset(group, 0, sizeof *group);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &alerts->records[slot];
-        if (record->active == 0 || record->kind != kind) continue;
+        if (record->active == 0 || posting_alerts_stop_kind(record->kind) != kind) continue;
         posting_groups_note(group, record->first_us, record->subject);
         group->channel = record->channel;
         group->reason = record->reason;

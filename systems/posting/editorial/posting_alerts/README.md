@@ -69,6 +69,8 @@ message text. `E.channel_set` closes no channel alert, because it does not start
 
 ## Actions and reasons
 
+`refresh_failed` says which key is wrong and its `do=...` says what to put in place; both come from `shared/posting_renew`. It is
+the only alert of a refused refresh: `channel_halted` without a post stays away while it is open.
 An `alerts` row prints the step before the action as `do=...`: for `channel_halted` from `shared/posting_halt`, which chooses
 the words by the alert's reason and the platform's HTTP status, for example `put the key in place, then switch the channel on
 again`; for the other kinds from `posting_alerts_advice`. For a refused key it adds what to do when one post stops the

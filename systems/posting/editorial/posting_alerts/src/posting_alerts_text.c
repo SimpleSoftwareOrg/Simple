@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+#include "systems/posting/shared/posting_renew/posting_renew.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 
 _Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
@@ -74,6 +75,10 @@ const char *posting_alerts_kind_name(uint8_t kind) {
     return KIND_NAMES[kind];
 }
 
+uint8_t posting_alerts_stop_kind(uint8_t kind) {
+    return kind == POSTING_ALERT_REFRESH_FAILED ? POSTING_ALERT_CHANNEL_HALTED : kind;
+}
+
 static const char *channel_reason_text(uint8_t reason) {
     if (reason <= POSTING_HALT_REPEATED_FAILURE) return posting_halt_word(reason, 0u);
     if (reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
@@ -89,6 +94,7 @@ static const char *ranged_reason(uint8_t reason, const char *const *table, uint8
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
+    if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
     if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ADDRESS, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
@@ -96,7 +102,6 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
 }
 
 const char *posting_alerts_advice(uint8_t kind) {
-    if (kind == POSTING_ALERT_REFRESH_FAILED) return "renew the key, then switch the channel on again";
     if (kind == POSTING_ALERT_POST_MISSED) return "schedule it again with at=now or a new time, or withdraw it";
     return NULL;
 }

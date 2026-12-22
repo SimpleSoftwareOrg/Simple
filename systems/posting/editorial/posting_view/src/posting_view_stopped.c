@@ -4,7 +4,7 @@ static const posting_alert_record *stop_of_channel(const posting_view_facts *fac
     if (facts->alerts == NULL) return NULL;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_CHANNEL_HALTED) continue;
+        if (record->active == 0 || posting_alerts_stop_kind(record->kind) != POSTING_ALERT_CHANNEL_HALTED) continue;
         if (record->channel == channel) return record;
     }
     return NULL;

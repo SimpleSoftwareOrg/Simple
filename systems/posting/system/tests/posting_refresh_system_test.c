@@ -50,6 +50,7 @@ static void posting_refresh_setup(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_set_route_id(&posting_refresh_bench, 3u, EDITORIAL_ROUTE_ID_LOCATION, "200002"),
                  EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_switch(&posting_refresh_bench, 3u, 1u), EVSTEP_DONE);
+    posting_refresh_seed_calendar(test, 100u, "Winter Show Zero");
     posting_refresh_seed_calendar(test, 101u, "Winter Show One");
     posting_refresh_seed_calendar(test, 102u, "Winter Show Two");
     posting_refresh_seed_calendar(test, 103u, "Winter Show Three");
@@ -77,6 +78,19 @@ static void posting_refresh_answer_captured(ctest_t *test) {
                  EVSTEP_DONE);
 }
 
+static void posting_refresh_first_token(ctest_t *test) {
+    static const char live_body[] =
+        "{\"name\":\"accounts/100001/locations/200002/localPosts/live100\",\"state\":\"LIVE\"}";
+    e2e_answer_spec answer = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = live_body};
+    e2e_post_spec spec = {.num = 100u, .channel = 3u, .mode = 1u, .text = "Post before the expiry",
+                          .due_utc = POSTING_BENCH_START_UTC + 50};
+    CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_refresh_bench, &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 2u);
+    posting_refresh_answer_latest(test, &answer);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_refresh_bench, EDITORIAL_CLOCK_TICK, 1000u), EVSTEP_DONE);
+}
+
 static void posting_refresh_send_two_posts(ctest_t *test) {
     e2e_post_spec first = {.num = 101u, .channel = 3u, .mode = 1u, .text = "First refresh post",
                            .due_utc = POSTING_BENCH_START_UTC + 50};
@@ -85,7 +99,7 @@ static void posting_refresh_send_two_posts(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_refresh_bench, &first), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_refresh_bench, &second), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 3u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "Winter Show One"));
 }
 
@@ -94,14 +108,14 @@ static void posting_refresh_answer_unauthorized(ctest_t *test) {
         "{\"error\":{\"code\":401,\"message\":\"Invalid credentials\",\"status\":\"UNAUTHENTICATED\"}}";
     e2e_answer_spec answer = {.status = 401u, .outcome = 0u, .exchanged = 1u, .body = unauthorized_body};
     posting_refresh_answer_latest(test, &answer);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 3u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_ALERT), 0u);
     CHECK_EQ_U64(test, chan_sync_channel_of(posting_bench_sync(&posting_refresh_bench), 3u)->halted, 1u);
 }
 
 static void posting_refresh_run_refresh(ctest_t *test) {
-    CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 2u);
+    CHECK_EQ_I64(test, e2e_tick_channels_only(&posting_refresh_bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 4u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "oauth2.googleapis.com"));
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "grant_type=refresh_token"));
     posting_refresh_answer_captured(test);
@@ -116,7 +130,7 @@ static void posting_refresh_send_waiting_post(ctest_t *test) {
         "\"searchUrl\":\"https://search.example.test/live99\"}";
     e2e_answer_spec answer = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = live_body};
     CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 3u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 5u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "Second waiting post"));
     posting_refresh_answer_latest(test, &answer);
     e2e_drain_editorial(&posting_refresh_bench, 8u);
@@ -127,7 +141,7 @@ static void posting_refresh_second_expiry_schedule(ctest_t *test) {
                            .due_utc = POSTING_BENCH_START_UTC + 50};
     e2e_post_spec fourth = {.num = 104u, .channel = 3u, .mode = 1u, .text = "Fourth refresh post",
                             .due_utc = POSTING_BENCH_START_UTC + 50};
-    CHECK_EQ_I64(test, e2e_tick_kind(&posting_refresh_bench, EDITORIAL_CLOCK_TICK, 3600u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&posting_refresh_bench, EDITORIAL_CLOCK_TICK, 1000u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_refresh_bench, &third), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&posting_refresh_bench, &fourth), EVSTEP_DONE);
 }
@@ -137,7 +151,7 @@ static void posting_refresh_second_expiry_expire(ctest_t *test) {
         "{\"error\":{\"code\":401,\"message\":\"Invalid credentials\",\"status\":\"UNAUTHENTICATED\"}}";
     e2e_answer_spec answer = {.status = 401u, .outcome = 0u, .exchanged = 1u, .body = unauthorized_body};
     CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 4u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 6u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "Third refresh post"));
     posting_refresh_answer_latest(test, &answer);
     CHECK_EQ_U64(test, chan_sync_channel_of(posting_bench_sync(&posting_refresh_bench), 3u)->halted, 1u);
@@ -145,8 +159,8 @@ static void posting_refresh_second_expiry_expire(ctest_t *test) {
 }
 
 static void posting_refresh_second_expiry_refresh(ctest_t *test) {
-    CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 5u);
+    CHECK_EQ_I64(test, e2e_tick_channels_only(&posting_refresh_bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 7u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "grant_type=refresh_token"));
     posting_refresh_answer_captured(test);
     CHECK_EQ_U64(test, chan_sync_channel_of(posting_bench_sync(&posting_refresh_bench), 3u)->halted, 0u);
@@ -161,7 +175,7 @@ static void posting_refresh_second_expiry_post(ctest_t *test) {
     uint8_t fourth_pub[EDITORIAL_ID_BYTES];
     const publications_record *fourth_rec;
     CHECK_EQ_I64(test, e2e_tick_channels(&posting_refresh_bench, 1u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 6u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_refresh_bench, CHANNELS_OUTCALL_REQUEST), 8u);
     CHECK(test, e2e_area_has_request_text(&posting_refresh_bench, "Fourth refresh post"));
     posting_refresh_answer_latest(test, &answer);
     e2e_drain_editorial(&posting_refresh_bench, 8u);
@@ -180,6 +194,7 @@ static void t_posting_refresh_expired_token_refreshes_and_posts(ctest_t *test) {
     const publications_record *first_rec;
     const publications_record *second_rec;
     posting_refresh_setup(test);
+    posting_refresh_first_token(test);
     posting_refresh_send_two_posts(test);
     posting_refresh_answer_unauthorized(test);
     posting_refresh_run_refresh(test);

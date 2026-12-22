@@ -20,6 +20,8 @@ typedef struct club_life_google_far {
     uint32_t posts;
     uint32_t tokens;
     uint32_t others;
+    uint16_t token_status;
+    bool lose_posts;
     club_life_google_post made[CLUB_LIFE_GOOGLE_POSTS];
 } club_life_google_far;
 
@@ -29,6 +31,5 @@ extern const char club_life_google_keys[];
 bool club_life_google_serves(const https_exchange *call);
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply);
 bool club_life_google_setup(void);
-bool club_life_google_token_until_g71(void);
 
 #endif

@@ -65,6 +65,19 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     `channels.alert` (`stopped = 1`). The item stays queued and leaves after a person switches the channel on; an
     unknown item that was being checked is checked again. A codec that can refresh also sets `done_arg.flags`
     `CHANNELS_DONE_FLAG_REFRESH` (8) on its unauthorized answer (`gbp` on HTTP 401, not 403).
+  - **First token (service 3):** `chan_sync_takes_token` names the services whose access token is fetched, not kept in
+    the key book. Such a channel asks for its token before a send, an edit, a delete or a check, not after a failed one. The
+    post stays due and unstarted while the token is on its way, so the missed limit, the gap, a withdrawal and the approval
+    check directly before the call all count again after it.
+    - A token is held from the refresh until 300 s before it runs out, at least 60 s and at most the 3,600 s that count.
+      `rt.started` forgets it, because the driver keeps it in memory only.
+    - One refresh flies at a time in the whole book, and one starts per channel in 60 s.
+    - Token host not reachable, 429, 5xx, timeout or lost answer: `RETRY` after 60, 120, 240, 480, 900 s, no halt and no
+      alert; the fifth failure in a row halts with `REPEATED_FAILURE`.
+    - Refused refresh (400, 401, 403), a missing key, or an answer without a token: the channel halts, and nothing is asked
+      again until a person switches it on.
+    - A restart with the refresh in flight drops it without a halt and asks again.
+    - `NOT_CONFIGURED` on a normal call means that the driver has no token: the call is repeated after a new refresh, once.
   - **Token refresh:** when an unauthorized answer carries `CHANNELS_DONE_FLAG_REFRESH`, the channel has not
     spent its current refresh (`refresh_used = 0`), and at least `CHAN_SYNC_REFRESH_FLOOR_S` (600) seconds of
     stored entry-head time have passed since the last refresh started, the channel halts, the answered call ends
@@ -92,6 +105,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
       `channels.alert(AUTH_EXPIRED, stopped = 1)`, and sends no refresh. The floor is read from stored folds only
       (`channels.started` and unauthorized `channels.ended` head times), so replay and restart decide the same;
       a person switch clears the halt and `refresh_used`, not the floor timestamp.
+    - The next three lines hold for a service that does not fetch its first token.
     - Refresh not captured, HTTP 400, bad answer, or timeout: the channel stays halted, one
       `channels.alert(AUTH_EXPIRED, stopped = 1)` is emitted, and nothing is retried.
     - Restart (`rt.started`) with the refresh in flight: clears the refresh item, keeps the halt and
@@ -164,7 +178,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | Repeated-failure stop | 5 consecutive | halts channel + `channels.alert` |
 | Refreshes without an authorized answer between | 1 | halts channel + `channels.alert`, no second refresh |
 | Refresh floor per channel | 600 s between refresh starts | earlier refresh wanted halts + `channels.alert` |
-| Refresh exchanges in flight per channel | 1 | next refresh waits on the same halt |
+| Refresh exchanges in flight, all channels | 1 | the next refresh waits for its end |
+| Refresh starts of one channel that fetches its token | one in 60 s | the post waits |
+| Life of a fetched token that is counted on | 60..3,600 s, less 300 s | asked for again before the next call |
 | Step-1 container id | 31 bytes | treated as `UNKNOWN` (`BAD_ANSWER`) |
 | Carousel images | 2..4 | >4 refused as `BAD_ANSWER`; 1 uses the single path |
 | Quota reading age | 1 hour | re-read before the next publication |
@@ -180,6 +196,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
 | `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
+| `../chan_sync_base/src/chan_sync_token.c` | how long a fetched token counts and when the next is asked for |
 | `../chan_sync_base/src/chan_sync_places.c` | the places, the shares and who has room again |
 | `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
@@ -188,6 +205,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
+| `tests/chan_sync_token_test.c` | first token, its end, restart, refused key, side that is down, one refresh at a time |
 | `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
 | `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |

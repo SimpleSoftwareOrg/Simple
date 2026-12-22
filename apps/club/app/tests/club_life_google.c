@@ -6,8 +6,9 @@
 #include "apps/club/app/tests/club_life_kit.h"
 
 enum {
-    LIFE_GOOGLE_ANSWER = 128,
-    LIFE_GOOGLE_OK = 200
+    LIFE_GOOGLE_ANSWER = 512,
+    LIFE_GOOGLE_OK = 200,
+    LIFE_GOOGLE_TITLE = 128
 };
 
 const char club_life_google_keys[] =
@@ -42,11 +43,6 @@ bool club_life_google_setup(void) {
     return true;
 }
 
-bool club_life_google_token_until_g71(void) {
-    return secrets_take(&club_sim_host.memory.store, core_str_from_cstr("access_token"),
-                        core_str_from_cstr("oauth2.googleapis.com"), core_str_from_cstr("fake-access")) == SECRETS_OK;
-}
-
 static bool life_google_host(const https_exchange *call, const char *host) {
     return core_str_eq(call->wire->host, core_str_from_cstr(host));
 }
@@ -55,14 +51,26 @@ bool club_life_google_serves(const https_exchange *call) {
     return life_google_host(call, "oauth2.googleapis.com") || life_google_host(call, "mybusiness.googleapis.com");
 }
 
-static https_outcome life_google_give(const https_exchange *call, https_reply *reply, const char *body) {
+static https_outcome life_google_say(const https_exchange *call, https_reply *reply, uint16_t status, const char *body) {
     size_t length = strlen(body);
     if (length > call->capacity) return HTTPS_TOO_LARGE;
     memcpy(call->answer, body, length);
     reply->exchanged = 1u;
-    reply->status = LIFE_GOOGLE_OK;
+    reply->status = status;
     reply->body_len = length;
     return HTTPS_ANSWERED;
+}
+
+static https_outcome life_google_give(const https_exchange *call, https_reply *reply, const char *body) {
+    return life_google_say(call, reply, LIFE_GOOGLE_OK, body);
+}
+
+static https_outcome life_google_token(const https_exchange *call, https_reply *reply) {
+    club_life_google.tokens++;
+    if (club_life_google.token_status != 0u) {
+        return life_google_say(call, reply, club_life_google.token_status, "{\"error\":\"fake-refresh-token refused\"}");
+    }
+    return life_google_give(call, reply, "{\"access_token\":\"fake-access\",\"expires_in\":3599,\"token_type\":\"Bearer\"}");
 }
 
 static void life_google_keep(core_str_t body) {
@@ -74,18 +82,33 @@ static void life_google_keep(core_str_t body) {
     made->body[length] = '\0';
 }
 
+static void life_google_list(char *answer, size_t room) {
+    const club_life_google_post *made = &club_life_google.made[0];
+    const char *title = strstr(made->body, "\"title\":\"");
+    char name[LIFE_GOOGLE_TITLE] = "";
+    (void)snprintf(answer, room, "{\"localPosts\":[]}");
+    if (!club_life_google.lose_posts || title == NULL) return;
+    title += strlen("\"title\":\"");
+    if (strcspn(title, "\"") >= sizeof name) return;
+    memcpy(name, title, strcspn(title, "\""));
+    (void)snprintf(answer, room, "{\"localPosts\":[{\"name\":\"accounts/100001/locations/200002/localPosts/live1\","
+                   "\"state\":\"LIVE\",\"createTime\":\"2099-01-01T00:00:00Z\",\"event\":{\"title\":\"%s\"}}]}", name);
+}
+
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply) {
-    char answer[LIFE_GOOGLE_ANSWER];
-    if (life_google_host(call, "oauth2.googleapis.com")) {
-        club_life_google.tokens++;
-        return life_google_give(call, reply, "{\"access_token\":\"fake-access\",\"expires_in\":3599,\"token_type\":\"Bearer\"}");
-    }
+    static char answer[LIFE_GOOGLE_ANSWER];
+    if (life_google_host(call, "oauth2.googleapis.com")) return life_google_token(call, reply);
     if (core_str_find(call->wire->path, core_str_from_cstr("/localPosts")) == CORE_NPOS || call->wire->body.len == 0u) {
         club_life_google.others++;
-        return life_google_give(call, reply, "{\"localPosts\":[]}");
+        life_google_list(answer, sizeof answer);
+        return life_google_give(call, reply, answer);
     }
     life_google_keep(call->wire->body);
     club_life_google.posts++;
+    if (club_life_google.lose_posts) {
+        reply->exchanged = 1u;
+        return HTTPS_TIMEOUT;
+    }
     (void)snprintf(answer, sizeof answer, "{\"name\":\"accounts/100001/locations/200002/localPosts/live%u\",\"state\":\"LIVE\"}",
                    (unsigned)club_life_google.posts);
     return life_google_give(call, reply, answer);

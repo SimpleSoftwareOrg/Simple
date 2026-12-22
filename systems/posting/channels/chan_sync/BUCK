@@ -62,6 +62,12 @@ c_test(
 )
 
 c_test(
+    name = "chan_sync_token_test",
+    srcs = ["tests/chan_sync_token_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "chan_sync_rearm_test",
     srcs = ["tests/chan_sync_rearm_test.c"],
     deps = [":bench"],

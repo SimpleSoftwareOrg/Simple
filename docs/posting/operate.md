@@ -22,7 +22,7 @@ The `inbox` tool actions are served there too. Every inbox source is off until a
 | API channel `gbp` (`service` 3) | works in tests with twins | Events, `CHECK`, `TOKEN_REFRESH`, edit/delete, 401 refresh; long names shorten if 36 B fit |
 | API channel `facebook` (`service` 4) | works in tests with twins | Graph `v26.0`; send/edit/delete/check; max 1 image per send; no token refresh |
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v26.0` two-step; carousel/story/quota; image required; 20-mention cap |
-| Auto token refresh on HTTP 401 in `chan_sync` | works in tests with twins | Refresh via `CHANNELS_DONE_FLAG_REFRESH`, 600 s floor; restart keeps halt |
+| Token of `gbp` in `chan_sync` | works in tests with twins | Fetched before the first call, after a restart and before it runs out; needs `GBP_TAKEN_HOSTS` |
 | Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` uses `CAN_EDIT`/`CAN_DELETE` with `remote_id`; `unknown` is not repeated |
 | Alerts (`posting_alerts`) | works in tests with twins | 512-entry list; desk stop per `(site, reason)`; `clear` closes; `notify.raise` not emitted |
 | Manual channel (`assist.manual`, `manual_ask`) | works in tests with twins | `posting_manual_list`, `_pack`, `_posted`, `_skip` tools |
@@ -164,6 +164,10 @@ Do steps 1 through 10 in order.
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
 | `instagram` (5) | `IG_ACCESS_TOKEN` | `IG_USER_ID` | Not named; must call media/media_publish |
+
+Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
+token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
+post leaves. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.

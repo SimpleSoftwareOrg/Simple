@@ -47,6 +47,10 @@ static uint32_t find_record(const posting_alerts_state *state, uint8_t kind,
     return POSTING_ALERTS_CAP;
 }
 
+bool posting_alerts_is_open(const posting_alerts_state *state, uint8_t kind, const uint8_t subject[EDITORIAL_ID_BYTES]) {
+    return find_record(state, kind, subject) < POSTING_ALERTS_CAP;
+}
+
 static uint32_t find_free(const posting_alerts_state *state) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         if (state->records[slot].active == 0) return slot;

@@ -199,6 +199,29 @@ static void fold_ended_wait(chan_sync_channel *chan, chan_sync_item *item, const
     if (event->operation != CHANNELS_OP_CHECK && item->retry_count < UINT8_MAX) item->retry_count++;
 }
 
+static void fold_refresh_wait(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event) {
+    uint32_t wait_s = posting_media_clamp_wait(event->wait_s);
+    if (wait_s == 0) wait_s = CHAN_SYNC_BUSY_WAIT_S;
+    if (wait_s > chan->wait_s) {
+        chan->wait_s = wait_s;
+        chan->fresh = 1;
+    }
+    chan->halted = 0;
+    chan->halt_reason = 0;
+    chan->refresh_pending = 0;
+    free_item(item);
+}
+
+static void fold_token(chan_sync_channel *chan, const channels_ended *event) {
+    if (!chan_sync_takes_token(chan->service)) return;
+    if (event->operation == CHANNELS_OP_TOKEN_REFRESH) {
+        chan->token_use_s = event->result == CHANNELS_RESULT_REFRESHED ? chan_sync_token_use(event->wait_s) : 0;
+    } else if (event->outcall_outcome == OUTCALL_OUTCOME_UNAUTHORIZED ||
+               event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED) {
+        chan->token_use_s = 0;
+    }
+}
+
 static void save_unknown_container(chan_sync_item *item, const channels_ended *event, ev_bytes tail) {
     if (event->operation != CHANNELS_OP_SEND || event->step != CHANNELS_STEP_CONTAINER) return;
     if (event->remote_id_bytes != tail.len || tail.len > CHANNELS_CALL_REF_MAX) return;
@@ -253,8 +276,10 @@ static bool ended_is_wait(uint8_t result) {
 
 static void apply_ended_item(chan_sync_channel *chan, chan_sync_item *item,
                              const channels_ended *event, ev_bytes tail) {
+    bool waits = ended_is_wait(event->result);
     if (ended_is_ok(event->result)) fold_ended_live_or_step(chan, item, event, tail);
-    else if (ended_is_wait(event->result)) fold_ended_wait(chan, item, event);
+    else if (waits && event->operation == CHANNELS_OP_TOKEN_REFRESH) fold_refresh_wait(chan, item, event);
+    else if (waits) fold_ended_wait(chan, item, event);
     else if (event->result == CHANNELS_RESULT_UNKNOWN) fold_ended_unknown(chan, item, event, tail);
     else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) fold_ended_refused_key(chan, item, event);
     else free_item(item);
@@ -304,6 +329,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
         return;
     }
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
+    fold_token(chan, event);
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     apply_ended_item(chan, &book->items[index], event, tail);

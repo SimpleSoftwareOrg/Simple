@@ -154,7 +154,25 @@ static void t_unhalt_setup_status_of_sixteen_stopped_channels_fits(ctest_t *test
     }
 }
 
+static void unhalt_setup_expect_400(ctest_t *test, uint8_t service, const char *words) {
+    chan_sync_channel *sync;
+    unhalt_setup_open(test, 1u);
+    sync = &chan_setup_bench_sync()->channels[0];
+    sync->service = service;
+    sync->last_fail_set = 1u;
+    sync->last_fail_result = CHANNELS_RESULT_AUTH_REFUSED;
+    sync->last_fail_status = 400u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, words) != NULL);
+}
+
+static void t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone(ctest_t *test) {
+    unhalt_setup_expect_400(test, 1u, "stopped: the key, the channel's number or the right to post was refused)");
+    unhalt_setup_expect_400(test, 3u, "stopped: the key is wrong or has expired) do=put the right key in place, then switch");
+}
+
 CTEST_SUITE("chan_setup_unhalt",
+            {"status_of_a_refused_refresh_blames_the_key_alone", t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone},
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
             {"status_says_what_waits_for_the_switch", t_unhalt_setup_status_says_what_waits_for_the_switch},
             {"status_counts_missed_posts", t_unhalt_setup_status_counts_missed_posts},

@@ -1188,3 +1188,23 @@ c_test(
     srcs = ["tests/club_posting_first_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":life_kit", ":sim_kit"],
 )
+
+c_test(
+    name = "club_life_google_token_test",
+    srcs = ["tests/club_life_google_token_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_google_trouble_test",
+    srcs = ["tests/club_life_google_trouble_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)

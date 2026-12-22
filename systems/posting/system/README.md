@@ -64,6 +64,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_system_test.c` — declaration and budgets by value, strict and bench plan builds, step bounds,
   every allowed move and every refused move of the Post and Publication state tables.
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
+- `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
+  a restart, a lost answer, and the alert for each wrong key.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,

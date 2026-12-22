@@ -232,8 +232,8 @@ Only then re-enable the old publisher for that channel.
 replies `HTTPS_AGAIN` if a stored request arrives again). `chan_sync` reports unknown so `publications` emits
 `editorial.pub_unknown` (`reason = 1`). No resend happens. `listing` channels schedule a check via `watch`;
 `record_only` and `neither` channels escalate straight to `pub_waits_person` (`reason = 2`).
-Note that a restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the next call
-may trigger a fresh token refresh.
+A restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the Google channel fetches a
+new one before its next call.
 
 **Answer is lost after the far side accepted.** Either `lib/drv/https` reports `TIMEOUT` with `exchanged == 1`,
 or `outcall.queue`'s `lost_left_s` hits 0 and emits `OUTCALL_OUTCOME_LOST (10)`. `chan_sync` emits
@@ -246,6 +246,10 @@ On a `listing` channel, a later `chan_watch` read-back fails to find `remote_id`
 `channels.gone` plus `channels.alert` (keeping `pub_live` unchanged per [records.md](records.md) §8 question 3).
 Simple never automatically reposts a removed publication; a person decides whether to withdraw the post or draft
 a new revision (`revision + 1`) for fresh approval.
+
+**Token runs out.** The Google channel replaces its access token before it runs out, so a post does not meet a 401. If the
+token host does not answer, the post waits and is tried again. If a key is refused, the channel stops with one alert that names
+the key. The rest of this section is the 401 that comes all the same.
 
 **Credential expires mid-queue.** Wait-listed calls in `outcall.queue` go out one at a time.
 The first call hits HTTP 401 (`OUTCALL_OUTCOME_UNAUTHORIZED (6)`), `chan_sync` halts that channel's remaining

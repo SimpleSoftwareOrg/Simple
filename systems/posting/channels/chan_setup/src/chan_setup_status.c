@@ -68,10 +68,16 @@ static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_b
     chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
 }
 
+static bool chan_setup_takes_token(const chan_sync_book *sync, uint8_t channel) {
+    const chan_sync_channel *slot = chan_sync_channel_of(sync, channel);
+    return slot != NULL && chan_sync_takes_token(slot->service);
+}
+
 static uint16_t chan_setup_halt_status(const chan_sync_book *sync, uint8_t channel) {
     chan_sync_failure failure;
     if (!chan_sync_last_failure(sync, channel, &failure)) return 0u;
-    return failure.result == CHANNELS_RESULT_AUTH_REFUSED ? failure.http_status : 0u;
+    if (failure.result != CHANNELS_RESULT_AUTH_REFUSED) return 0u;
+    return failure.http_status == 400u && chan_setup_takes_token(sync, channel) ? 0u : failure.http_status;
 }
 
 const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel) {

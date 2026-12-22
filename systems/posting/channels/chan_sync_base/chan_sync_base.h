@@ -27,6 +27,10 @@ enum {
     CHAN_SYNC_ATTEMPTS = 1,
     CHAN_SYNC_CONTAINER_CAP = 32,
     CHAN_SYNC_REFRESH_FLOOR_S = 600,
+    CHAN_SYNC_TOKEN_ASK_GAP_S = 60,
+    CHAN_SYNC_TOKEN_MARGIN_S = 300,
+    CHAN_SYNC_TOKEN_USE_MIN_S = 60,
+    CHAN_SYNC_TOKEN_AGAIN_S = 1,
     CHAN_SYNC_CAROUSEL_MAX = POSTING_MEDIA_CAROUSEL_MAX,
     CHAN_SYNC_SCRATCH_BYTES = 40960
 };
@@ -98,7 +102,7 @@ typedef struct chan_sync_channel {
     uint32_t min_gap_s;
     uint8_t last_post_set;
     uint8_t wait_is_quota;
-    uint8_t reserved_quota[2];
+    uint16_t token_use_s;
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -165,6 +169,11 @@ typedef struct chan_sync_waiting_info {
 uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
 uint32_t chan_sync_next_call_of(const chan_sync_book *book);
 bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
+bool chan_sync_takes_token(uint8_t service);
+uint16_t chan_sync_token_use(uint32_t life_s);
+bool chan_sync_token_held(const chan_sync_channel *chan, int64_t now_utc);
+uint32_t chan_sync_token_wait(const chan_sync_channel *chan, int64_t now_utc);
+bool chan_sync_refresh_flying(const chan_sync_book *book);
 bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8_t kind);

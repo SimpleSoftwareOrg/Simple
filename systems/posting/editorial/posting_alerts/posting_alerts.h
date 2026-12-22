@@ -136,6 +136,7 @@ uint32_t posting_alerts_dropped(const posting_alerts_state *state);
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
 uint8_t posting_alerts_severity(uint8_t kind);
 const char *posting_alerts_kind_name(uint8_t kind);
+uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
