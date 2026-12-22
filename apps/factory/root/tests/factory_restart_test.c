@@ -223,34 +223,46 @@ static void check_seen(ctest_t *test, uint32_t restarts) {
     CHECK_EQ_U64(test, seen.changed, 0u);
 }
 
-static void t_a_restart_during_a_run_leaves_nothing_behind(ctest_t *test) {
-    static const uint32_t turns[] = {4, 24, 60, 108};
+typedef struct restart_pair {
+    uint32_t first;
+    uint32_t second;
+} restart_pair;
+
+static void check_pair(ctest_t *test, const char *order, restart_pair turns) {
     memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_START, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+    CHECK(test, restart_at(order, turns.first));
+    CHECK(test, restart_at(order, turns.second));
+    check_seen(test, 2);
 }
 
-static void t_a_restart_during_a_publish_sends_nothing_again(ctest_t *test) {
-    static const uint32_t turns[] = {2, 14, 21, 24, 28, 31};
-    memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_PUBLISH, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+static void t_a_restart_before_the_agent_leaves_nothing_behind(ctest_t *test) {
+    check_pair(test, ASK_START, (restart_pair){4, 24});
+}
+
+static void t_a_restart_during_the_agent_leaves_nothing_behind(ctest_t *test) {
+    check_pair(test, ASK_START, (restart_pair){60, 108});
+}
+
+static void t_a_restart_before_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){2, 14});
+}
+
+static void t_a_restart_during_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){21, 24});
+}
+
+static void t_a_restart_after_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){28, 31});
 }
 
 static void t_a_restart_during_a_discard_leaves_nothing_behind(ctest_t *test) {
-    static const uint32_t turns[] = {1, 5};
-    memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_DISCARD, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+    check_pair(test, ASK_DISCARD, (restart_pair){1, 5});
 }
 
 CTEST_SUITE("factory_restart",
-            {"a_restart_during_a_run_leaves_nothing_behind", t_a_restart_during_a_run_leaves_nothing_behind},
-            {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
+            {"a_restart_before_the_agent_leaves_nothing_behind", t_a_restart_before_the_agent_leaves_nothing_behind},
+            {"a_restart_during_the_agent_leaves_nothing_behind", t_a_restart_during_the_agent_leaves_nothing_behind},
+            {"a_restart_before_the_push_sends_nothing_again", t_a_restart_before_the_push_sends_nothing_again},
+            {"a_restart_during_the_push_sends_nothing_again", t_a_restart_during_the_push_sends_nothing_again},
+            {"a_restart_after_the_push_sends_nothing_again", t_a_restart_after_the_push_sends_nothing_again},
             {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind})
