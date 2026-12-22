@@ -90,6 +90,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "inbox_view_order_test",
+    srcs = ["tests/inbox_view_order_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "inbox_view_fuzz",
     srcs = ["tests/inbox_view_fuzz.c"],

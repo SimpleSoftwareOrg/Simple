@@ -99,10 +99,16 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   carousel intact, reports the refused edit as a follow failure alert, and sends no new story calls.
 - `tests/posting_follow_held_test.c` — an edit held by the weekly batch waits for release, and an edit on a desk
   site with an open person stop raises a manual follow alert alongside the desk stop without a call.
+- `tests/posting_batch_hold_test.c` — approve and schedule calls with the weekly batch on: a held post stays held, a time
+  from a person leaves the batch, late approvals never go out at once, and a changed rule moves no planned time.
 - `tests/posting_week_batch_test.c` — weekly batch rules through the system: held posts wait for blocking drafts,
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
+- `tests/posting_ends_system_test.c` — every answer of the far side to a send, check, container, publish, edit and
+  delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
+- `tests/posting_unhalt_system_test.c` — a stopped channel started by a person: the waiting post, the words, the alert,
+  withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
   a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
 - `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the three functions for drivers, two replays with the

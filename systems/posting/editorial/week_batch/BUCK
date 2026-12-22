@@ -37,6 +37,12 @@ c_library(
 )
 
 c_test(
+    name = "week_batch_outlook_test",
+    srcs = ["tests/week_batch_outlook_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "week_batch_release_test",
     srcs = ["tests/week_batch_release_test.c"],
     deps = [":bench"],

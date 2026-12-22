@@ -1,0 +1,124 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_setup/tests/chan_setup_audit_kit.h"
+
+enum { UNHALT_SETUP_SWITCH = 1, UNHALT_SETUP_STATUS = 3, UNHALT_SETUP_CHANNELS = 16 };
+
+static const char unhalt_setup_on[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
+static const char *const unhalt_setup_whys[4] = {"none", "authorization expired", "not configured", "repeated failure"};
+static const char *const unhalt_setup_steps[4] = {"", "renew the key", "put the key in place", "look at the last failure"};
+static chan_setup_bench unhalt_setup_bench;
+
+static void unhalt_setup_stop(uint8_t channel, uint8_t reason) {
+    chan_sync_book *book = chan_setup_bench_sync();
+    chan_sync_channel *sync = &book->channels[channel - 1u];
+    chan_sync_item *item = &book->items[channel - 1u];
+    sync->channel = channel;
+    sync->has_desc = 1u;
+    sync->mode = 1u;
+    sync->service = 1u;
+    sync->enabled = 1u;
+    sync->switch_on = 1u;
+    sync->halted = 1u;
+    sync->halt_reason = reason;
+    item->phase = CHAN_PHASE_DUE;
+    item->channel = channel;
+    item->operation = CHANNELS_OP_SEND;
+    memset(item->pub_id, channel, sizeof item->pub_id);
+}
+
+static void unhalt_setup_open(ctest_t *test, uint8_t reason) {
+    chan_setup_audit_open(test, &unhalt_setup_bench);
+    chan_setup_bench_seed_ready_channel(1u, 1u, true, true);
+    unhalt_setup_stop(1u, reason);
+}
+
+static bool unhalt_setup_said(const char *before, const char *middle, const char *after) {
+    char words[256];
+    size_t used = strlen(before);
+    memcpy(words, before, used);
+    memcpy(words + used, middle, strlen(middle));
+    used += strlen(middle);
+    memcpy(words + used, after, strlen(after) + 1u);
+    return strstr(unhalt_setup_bench.reply_text, words) != NULL;
+}
+
+static void t_unhalt_setup_on_starts_a_stopped_channel_and_says_why(ctest_t *test) {
+    for (uint8_t reason = 1u; reason <= 3u; reason++) {
+        unhalt_setup_open(test, reason);
+        CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_SWITCH, unhalt_setup_on),
+                     EVTEST_OK);
+        CHECK_EQ_U64(test, chan_setup_bench_count(&unhalt_setup_bench, CHANNELS_SWITCH_SET), 1u);
+        CHECK_EQ_U64(test, unhalt_setup_bench.reply_error, 0u);
+        CHECK(test, unhalt_setup_said("Channel 1 was stopped (", unhalt_setup_whys[reason],
+                                      ") and runs again now; it stops again with a new alert if the cause is "
+                                      "still there."));
+    }
+}
+
+static void t_unhalt_setup_plain_switch_answers_as_before(ctest_t *test) {
+    static const char off[] = "{\"channel\":1,\"enabled\":false}";
+    unhalt_setup_open(test, 2u);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_SWITCH, off), EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "Updated publish switch.") != NULL);
+    unhalt_setup_open(test, 0u);
+    chan_setup_bench_sync()->channels[0].halted = 0u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_SWITCH, unhalt_setup_on), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&unhalt_setup_bench, CHANNELS_SWITCH_SET), 1u);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "Updated publish switch.") != NULL);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "was stopped") == NULL);
+}
+
+static void t_unhalt_setup_status_names_the_step_and_the_held_posts(ctest_t *test) {
+    for (uint8_t reason = 1u; reason <= 3u; reason++) {
+        unhalt_setup_open(test, reason);
+        CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                     EVTEST_OK);
+        CHECK(test, unhalt_setup_said(" held=1 (waiting, the channel is stopped: ", unhalt_setup_whys[reason], ")"));
+        CHECK(test, unhalt_setup_said(" do=", unhalt_setup_steps[reason], ", then switch the channel on again"));
+        chan_setup_bench_sync()->channels[0].halted = 0u;
+        CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                     EVTEST_OK);
+        CHECK(test, strstr(unhalt_setup_bench.reply_text, " do=") == NULL);
+        CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=") == NULL);
+    }
+}
+
+static void unhalt_setup_fill_long(uint8_t channel) {
+    chan_sync_channel *sync = &chan_setup_bench_sync()->channels[channel - 1u];
+    posting_content_channel *slot = &chan_setup_bench_content()->channels[channel - 1u];
+    chan_setup_bench_seed_ready_channel(channel, 1u, false, false);
+    slot->mode = 1u;
+    sync->last_ok_set = 1u;
+    sync->last_ok_utc = 1800000000;
+    sync->last_ok_remote_bytes = 128u;
+    memset(sync->last_ok_remote_id, 'Q', 128u);
+    sync->last_fail_set = 1u;
+    sync->last_fail_utc = 1800000100;
+    sync->last_fail_result = 5u;
+    sync->last_fail_outcome = 1u;
+    sync->last_fail_status = 422u;
+}
+
+static void t_unhalt_setup_status_of_sixteen_stopped_channels_fits(ctest_t *test) {
+    for (uint8_t reason = 1u; reason <= 3u; reason++) {
+        unhalt_setup_open(test, reason);
+        for (uint8_t channel = 1u; channel <= UNHALT_SETUP_CHANNELS; channel++) {
+            unhalt_setup_stop(channel, reason);
+            unhalt_setup_fill_long(channel);
+        }
+        CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{}"), EVTEST_OK);
+        CHECK_EQ_U64(test, unhalt_setup_bench.reply_error, 0u);
+        CHECK(test, unhalt_setup_bench.reply_len < 8192u);
+        CHECK(test, strstr(unhalt_setup_bench.reply_text, "ch=16 ") != NULL);
+        CHECK(test, strstr(strstr(unhalt_setup_bench.reply_text, "ch=16 "), "switch the channel on again") != NULL);
+    }
+}
+
+CTEST_SUITE("chan_setup_unhalt",
+            {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
+            {"plain_switch_answers_as_before", t_unhalt_setup_plain_switch_answers_as_before},
+            {"status_names_the_step_and_the_held_posts", t_unhalt_setup_status_names_the_step_and_the_held_posts},
+            {"status_of_sixteen_stopped_channels_fits", t_unhalt_setup_status_of_sixteen_stopped_channels_fits})

@@ -199,6 +199,36 @@ static void t_channel_halted_and_refresh_failed_close(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_REFRESH_FAILED), 0);
 }
 
+static void t_channel_halted_stays_open_until_the_switch(ctest_t *test) {
+    channels_alert alert = {.channel = 4u, .stopped = 1u};
+    editorial_channel_set known = {.channel = 4u, .enabled = 1u};
+    for (uint8_t reason = 1u; reason <= 3u; reason++) {
+        posting_alerts_init(&close_state);
+        alert.reason = reason;
+        posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+        posting_alerts_close_fold(EDITORIAL_CHANNEL_SET, &known, sizeof known, 2000000000);
+        CHECK_EQ_U64(test, close_state.unapplied, 0);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+        posting_alerts_close_switch_on(4u);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 0);
+        posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 3000000000);
+        CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_CHANNEL_HALTED), 1);
+    }
+}
+
+static void t_stopped_channel_advice_names_the_step(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 1u),
+                 "renew the key, then switch the channel on again");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 2u),
+                 "put the key in place, then switch the channel on again");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 3u),
+                 "look at the last failure, then switch the channel on again");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_REFRESH_FAILED, 0u),
+                 "renew the key, then switch the channel on again");
+    CHECK(test, posting_alerts_advice(POSTING_ALERT_DRAFT_WAIT, 2u) == NULL);
+}
+
 static void t_post_gone_and_rejected_after_close(ctest_t *test) {
     uint8_t pub_id[16], post_id[16];
     channels_alert gone = {.channel = 2u, .reason = 5u};
@@ -345,6 +375,8 @@ CTEST_SUITE("posting_alerts_close",
             {"unknown_gave_up_closes_on_live_failed_waits_withdrawn",
              t_unknown_gave_up_closes_on_live_failed_waits_withdrawn},
             {"channel_halted_and_refresh_failed_close", t_channel_halted_and_refresh_failed_close},
+            {"channel_halted_stays_open_until_the_switch", t_channel_halted_stays_open_until_the_switch},
+            {"stopped_channel_advice_names_the_step", t_stopped_channel_advice_names_the_step},
             {"post_gone_and_rejected_after_close", t_post_gone_and_rejected_after_close},
             {"manual_pack_closes_on_link_closed_and_publication",
              t_manual_pack_closes_on_link_closed_and_publication},

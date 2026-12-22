@@ -198,6 +198,12 @@ its rounds.
   verdicts differ only in their row counter, and eleven records of Outside in a seq reference, both moved by one; the OPEN
   record holds the longer catalog. `small-prev.raw` is now the file before it (934,944 bytes, 4,921 records), which this
   build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the argument `at` of `posting_schedule` it was written again: 938,456 bytes and the same 4,940 records (4,939
+  folded), and the prefix holds 544. Only Posting's `declare.row` of `posting_schedule` (description and schema: 411 to 654
+  bytes) and Front's copy of it, Front's row of the action (summary: 154 to 175 bytes), their hashes in their two
+  `endpoints.verdict` and those verdicts' copies changed, and the places in the file that follow from the bytes more.
+  `small-prev.raw` is now the file before it (937,960 bytes, 4,940 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`.
 
 ## Layout
 

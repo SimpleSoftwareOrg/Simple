@@ -14,17 +14,28 @@ data, no I/O, and no clock read.
   requires a valid zone; removing is always allowed. Each channel's rule is pinned in `rules_state.week_batch`.
 - While the rule is on for a channel, an approved post in week `W` is held when the same channel has at least one
   post in week `W` still in `draft` or `stale`. Withdrawn and rejected posts do not block. `scheduled` counts as
-  approved for the "N of M approved" view count.
+  approved for the "N of M approved" view count, but a scheduled post is never held: its time came from a person or from
+  the batch.
 - When no blocking post remains, all approved posts of that channel and week are released together: each gets an
   `editorial.post_scheduled` whose due second comes from `rules_schedule_post` (quiet days, cadence order, lead
-  time, slots). At most 16 posts are scheduled per handler call; a `clock.wake` of one second continues the rest.
+  time, slots), or else is the next free time: the first day from today to the event's day that is not quiet, has room
+  under the daily limit, and whose preferred hour is not over. The channel's planned posts count for the limit. At most 16
+  posts are scheduled per handler call; a `clock.wake` of one second continues the rest, and the release event comes last.
 - Liveness: the deadline is `earliest_event_start_utc - lead_s` of that channel's cadence (lead 0 when no cadence
-  is set). When the deadline is reached and blocking posts remain, approved posts are released with due time equal
-  to the current second and one `editorial.week_batch_released` event carries `left_out = blocking count` and
-  `total`. `posting_alerts` raises alert kind `week_batch_incomplete` with reason text "week batch released
-  incomplete", the Monday local day, and the left-out and total counts. Posts approved later in the same week
-  schedule immediately without a second alert.
+  is set). When the deadline is reached and blocking posts remain, posts approved before it are released with due time
+  equal to the current second, if the event has not started, the day is not quiet and the daily limit has room. More than
+  one hour after the deadline (`WEEK_BATCH_LATE_MAX_S`) they get the next free time instead. One
+  `editorial.week_batch_released` event carries `total` and `left_out`: the blocking posts plus the approved posts that got
+  no time. `posting_alerts` raises alert kind `week_batch_incomplete` with reason text "week batch released
+  incomplete", the Monday local day, and the left-out and total counts.
+- A post approved after the release gets the next free time. If there is none it stays approved and unplanned; it never
+  goes out by itself, and the answer to the approval says so. There is no second alert.
+- Switching the rule on never sends at once: approved posts get a time from the cadence. Posts whose event started more
+  than a day ago (`WEEK_BATCH_LOOK_BACK_S`) are left alone. A planned post keeps its time when the rule changes.
+- Each channel and week has its own deadline. One handler call releases one week; a wake of one second takes the next.
 - A rule that is off behaves exactly as before: the module emits nothing for that channel.
+- `week_batch_outlook_of` answers, without changing anything, what happens to an approved post: held (counts and latest
+  time), planned (due time) or no free time. The posts of `week_batch_approvals` count as approved already.
 - `week_batch_post_held` answers the view with `approved` and `total` counts for a held approved post and the
   reason text is rendered by `posting_view` as `held for the week's batch: N of M approved`.
 
@@ -40,8 +51,9 @@ data, no I/O, and no clock read.
 | Total and left-out | total 1..2,048, left-out 0..2,048, left-out <= total | stored release event ignored |
 
 Invalid stored release events (wrong length, reserved bytes, out-of-range values) and unknown fold kinds increment
-`unapplied`. If `rules_schedule_post` refuses a release due to missing cadence or too-late time, the due second
-falls back to the current second so the batch still goes out. `week_batch_state` is 16,400 bytes
+`unapplied`. Without a cadence, or when no time is left, a post gets no due second and stays approved. The handlers need
+scratch for one `rules_state`, in which planned posts are booked; without it, or with more than 256 bookings, nothing is
+planned. `week_batch_state` is 16,400 bytes
 (2,048 eight-byte records plus counters).
 
 ## Files
@@ -51,6 +63,8 @@ falls back to the current second so the batch still goes out. `week_batch_state`
 - `src/week_batch_state.c` — initialization, folds, released record table, counters.
 - `src/week_batch_view.c` — time conversion, group scans, held and count queries.
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
+- `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
+- `src/week_batch_outlook.c` — the same plan as an answer for a person.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
 - `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
-- `tests/` — release, boundary, liveness, capacity, state refusal, query refusal, handler refusal, and fuzz tests.
+- `tests/` — release, boundary, liveness, outlook, capacity, state refusal, query refusal, handler refusal, and fuzz tests.

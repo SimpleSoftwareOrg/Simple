@@ -35,7 +35,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
-  and `CONTENT_REFUSED`/`AUTH_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`.
+  and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
+  delete stays queued in `chan_sync` and goes out after a person switches the channel on.
 - Folded follow operations allocate or update an action in `PENDING`, alert folds create a `MANUAL` action,
   `channels.started` moves matching actions to `IN_FLIGHT`, `pub_live`/`pub_failed`/`pub_unknown` update edit
   actions, and `channels.ended` sets `APPLIED`/`FAILED`/`UNKNOWN`/`WITHDRAWN` and writes sticky marks

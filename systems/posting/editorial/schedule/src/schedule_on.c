@@ -92,22 +92,14 @@ static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *resul
     (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }
 
-static bool due_post_held(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    week_batch_query query = {.posts = schedule_read_posts(view), .rules = schedule_read_rules(view),
-                              .batch = schedule_read_week_batch(view), .post_id = post_id};
-    return week_batch_post_held(&query, NULL);
-}
-
-static void emit_unheld_due(const ev_view *view, ev_out *out, const schedule_tick_result *room) {
+static void emit_due(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->due_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        if (due_post_held(view, room->due[index].post_id)) continue;
         (void)schedule_emit_pub_due(out, &room->due[index]);
     }
 }
 
-static void emit_unheld_missed(const ev_view *view, ev_out *out, const schedule_tick_result *room) {
+static void emit_missed(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->missed_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        if (due_post_held(view, room->missed[index].post_id)) continue;
         emit_missed_item(out, &room->missed[index]);
     }
 }
@@ -117,7 +109,7 @@ void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     schedule_tick_result *room = get_scratch(out);
     if (state == NULL || room == NULL) return;
     if (!schedule_on_tick(state, head, event, room)) return;
-    emit_unheld_due(view, out, room);
-    emit_unheld_missed(view, out, room);
+    emit_due(out, room);
+    emit_missed(out, room);
     maybe_wake_after_tick(out, room, event);
 }

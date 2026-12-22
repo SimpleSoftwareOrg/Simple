@@ -159,6 +159,14 @@ static void posting_content_book_thunk_ename(void *state, const ev_head *head, c
     posting_content_book_on_ename(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_eslug(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_put_name event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_eslug(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_edrop(void *state, const ev_head *head, const unsigned char *payload) {
     calendar_drop_event event;
     memcpy(&event, payload, sizeof event);
@@ -249,6 +257,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &calendar_event_set_entry, .fold = posting_content_book_thunk_eset},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .least = sizeof(calendar_put_name),
      .entry = &calendar_event_named_entry, .fold = posting_content_book_thunk_ename},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .least = sizeof(calendar_put_name),
+     .entry = &calendar_event_slugged_entry, .fold = posting_content_book_thunk_eslug},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event),
      .entry = &calendar_event_removed_entry, .fold = posting_content_book_thunk_edrop},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .least = sizeof(calendar_event_content_set),

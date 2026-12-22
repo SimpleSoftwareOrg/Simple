@@ -20,50 +20,6 @@ typedef struct posting_ask_edit_input {
     bool given_inline;
 } posting_ask_edit_input;
 
-static bool valid_variant_char(unsigned char ch_byte) {
-    bool lower = ch_byte >= 'a' && ch_byte <= 'z';
-    bool digit = ch_byte >= '0' && ch_byte <= '9';
-    return lower || digit || ch_byte == '-';
-}
-
-static bool copy_one_variant(const json_value_t *item, char slot[EDITORIAL_IMAGE_NAME_BYTES], uint8_t *out_reason) {
-    core_str_t name = {NULL, 0};
-    if (!json_get_str(item, &name) || name.len == 0 || name.len > EDITORIAL_IMAGE_NAME_BYTES) {
-        *out_reason = POSTING_REASON_BAD_RULE;
-        return false;
-    }
-    for (size_t idx = 0; idx < name.len; idx++) {
-        if (!valid_variant_char((unsigned char)name.ptr[idx])) {
-            *out_reason = POSTING_REASON_BAD_RULE;
-            return false;
-        }
-    }
-    memcpy(slot, name.ptr, name.len);
-    return true;
-}
-
-bool posting_ask_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
-                              uint8_t *out_count, uint8_t *out_reason) {
-    size_t count;
-    memset(out_images, 0, EDITORIAL_IMAGES_BYTES);
-    *out_count = 0;
-    if (json_type(array) != JSON_ARRAY) {
-        *out_reason = POSTING_REASON_BAD_ARGS;
-        return false;
-    }
-    count = json_len(array);
-    if (count > EDITORIAL_IMAGES_MAX) {
-        *out_reason = POSTING_REASON_TOO_MANY_IMAGES;
-        return false;
-    }
-    for (size_t idx = 0; idx < count; idx++) {
-        if (!copy_one_variant(json_at(array, idx), out_images + idx * EDITORIAL_IMAGE_NAME_BYTES, out_reason)) {
-            return false;
-        }
-    }
-    return posting_ask_narrow_u8(count, out_count);
-}
-
 static bool read_blob_size(const json_value_t *blob, uint16_t *out_bytes, uint8_t *out_reason) {
     uint64_t size = 0;
     if (!json_get_u64(json_obj_get(blob, core_str_from_cstr("bytes")), &size)) {
@@ -74,7 +30,7 @@ static bool read_blob_size(const json_value_t *blob, uint16_t *out_bytes, uint8_
         *out_reason = POSTING_REASON_TOO_LONG;
         return false;
     }
-    return posting_ask_narrow_u16((size_t)size, out_bytes);
+    return posting_values_narrow_u16((size_t)size, out_bytes);
 }
 
 static bool parse_blob_ref(const posting_ask_run *run, editorial_posting_edit_blob *event, uint8_t *out_reason) {
@@ -89,7 +45,7 @@ static bool parse_blob_ref(const posting_ask_run *run, editorial_posting_edit_bl
         return false;
     }
     if (!json_get_str(json_obj_get(blob, core_str_from_cstr("hash")), &hash_str) ||
-        !posting_ask_parse_hex(hash_str, event->blob_hash, EDITORIAL_HASH_BYTES)) {
+        !posting_fields_parse_hex(hash_str, event->blob_hash, EDITORIAL_HASH_BYTES)) {
         *out_reason = POSTING_REASON_BAD_BLOB;
         return false;
     }
@@ -107,7 +63,7 @@ static bool parse_inline_text(const posting_ask_run *run, posting_ask_edit_input
     }
     input->text = text;
     input->given_inline = true;
-    if (!posting_ask_narrow_u16(text.len, &input->event.text_bytes)) return false;
+    if (!posting_values_narrow_u16(text.len, &input->event.text_bytes)) return false;
     return sha256_of(text.len > 0 ? text.ptr : "", text.len, input->event.blob_hash);
 }
 
@@ -122,13 +78,13 @@ static bool parse_optional_images(const posting_ask_run *run, editorial_posting_
     if (img_rc == ARGS_ABSENT) return true;
     if (img_rc == ARGS_FAILED) { *out_reason = POSTING_REASON_BAD_ARGS; return false; }
     event->has_images = 1u;
-    return posting_ask_parse_images(images, event->images, &event->image_count, out_reason);
+    return posting_fields_parse_images(images, event->images, &event->image_count, out_reason);
 }
 
 static bool parse_edit_args(const posting_ask_run *run, posting_ask_edit_input *input, uint8_t *out_reason) {
     core_str_t post_str = {NULL, 0};
     if (!args_known(run->reader, &EDIT_KEYS) || args_string(run->reader, &POST_ID_FIELD, &post_str) != ARGS_GIVEN ||
-        !posting_ask_parse_hex(post_str, input->event.post_id, EDITORIAL_ID_BYTES)) {
+        !posting_fields_parse_hex(post_str, input->event.post_id, EDITORIAL_ID_BYTES)) {
         *out_reason = POSTING_REASON_BAD_ARGS;
         return false;
     }

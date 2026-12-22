@@ -5,6 +5,8 @@ Owner-only setup actions for the `editorial` subsystem of the `posting` system.
 ## Ownership and authorization
 
 - Reads `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` from `systems/posting/foreign`.
+- Each part of a person and the owner list keep the fact with the highest source number (`ev_source_seq`); a tie goes to
+  the later delivery; time decides nothing.
 - Allows a call only when `caller == 1` (`CALL_CALLER_PERSON`), `person` is 1..128, active, and email matches `people.owners_seeded` case-insensitively.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
 - Fails closed. Writes one `editorial.setup_audited` (56 B) per handled call.

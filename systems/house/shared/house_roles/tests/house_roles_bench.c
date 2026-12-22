@@ -43,6 +43,10 @@ void roles_bench_at(int64_t time_us) {
     fold_time_us = time_us;
 }
 
+void roles_bench_source(uint64_t source_seq) {
+    evtest_set_source(&kit.bench, source_seq);
+}
+
 static uint16_t length_of(const char *text) {
     return strlen(text) & UINT16_MAX;
 }

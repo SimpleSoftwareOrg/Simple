@@ -38,9 +38,9 @@ static void load_merged(const drafting_state *state, const uint8_t event_id[CALE
 }
 static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event_fact fact) {
     if (ctx->state == NULL || ctx->room == NULL) return false;
-    fact.time_us = head != NULL ? head->time_us : INT64_MIN;
+    fact = drafting_stamp_fact(head, fact);
     if (!posting_event_times_is_news(&ctx->state->times, &fact)) return false;
-    ctx->fact_us = fact.time_us;
+    ctx->fact_seq = fact.source_seq;
     ctx->late = posting_event_times_is_late(&ctx->state->times, fact.time_us);
     if (ctx->state->has_now != 0 && ctx->state->last_now_utc > ctx->now_utc) ctx->now_utc = ctx->state->last_now_utc;
     load_merged(ctx->state, fact.event_id, &ctx->room->merged);
@@ -161,7 +161,7 @@ static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *eve
 }
 
 static bool post_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *post) {
-    return post->event_known != 0 || ctx->fact_us >= post->made_us;
+    return post->event_known != 0 || post->made_seq == 0 || ctx->fact_seq > post->made_seq;
 }
 
 static void create_or_wait(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {

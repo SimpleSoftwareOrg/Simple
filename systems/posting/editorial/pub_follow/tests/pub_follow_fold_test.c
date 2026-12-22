@@ -272,6 +272,9 @@ static void check_channel_delete_refused(ctest_t *test) {
     memcpy(ended.pub_id, remove.pub_id, EDITORIAL_ID_BYTES);
     ended.operation = CHANNELS_OP_DELETE;
     ended.channel = 1u;
+    ended.result = CHANNELS_RESULT_AUTH_REFUSED;
+    CHECK(test, fold_fixed(&fold_state, CHANNELS_ENDED, &ended, sizeof ended));
+    CHECK_EQ_U64(test, pub_follow_action_for(&fold_state, remove.pub_id, 1u)->status, PUB_FOLLOW_STATUS_PENDING);
     ended.result = CHANNELS_RESULT_CONTENT_REFUSED;
     CHECK(test, fold_fixed(&fold_state, CHANNELS_ENDED, &ended, sizeof ended));
     CHECK_EQ_U64(test, pub_follow_action_for(&fold_state, remove.pub_id, 1u)->status, PUB_FOLLOW_STATUS_FAILED);

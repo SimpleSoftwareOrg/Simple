@@ -6,18 +6,9 @@
 #include <stdint.h>
 
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
 
 static const uint32_t PC_NO_SLOT = 0xFFFFFFFFu;
-
-enum {
-    PC_OFFSET_LIMIT_S = 64800,
-    PC_SECONDS_PER_DAY = 86400,
-    PC_SECONDS_PER_HOUR = 3600,
-    PC_SECONDS_PER_MINUTE = 60,
-    PC_LAST_DAY = 84005,
-    PC_FIRST_YEAR = 1970,
-    PC_LAST_YEAR = 2199
-};
 
 void pc_bump_unapplied(posting_content_state *state);
 uint64_t pc_take_order(posting_content_state *state);
@@ -26,11 +17,11 @@ bool pc_valid_https_url(const char *url, size_t len, size_t max_len);
 bool pc_url_matches_base(const posting_content_state *state, const char *url, size_t url_len);
 bool pc_valid_variant(const char *name, size_t len);
 bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
-bool pc_content_hash(const posting_content_post *post, uint8_t out[EDITORIAL_HASH_BYTES]);
+bool pc_post_hash_ok(const posting_content_post *post, const posting_content_event *event);
+size_t pc_slot_variant_len(const char slot[EDITORIAL_IMAGE_NAME_BYTES]);
+const calendar_image_row *pc_find_image_by_variant(const posting_content_event *event, const char *variant, size_t len);
 
-bool pc_zone_valid(const editorial_rule_zone_set *zone);
-int32_t pc_zone_offset_s(const editorial_rule_zone_set *zone, int64_t utc);
-bool pc_utc_to_local_date(const editorial_rule_zone_set *zone, int64_t utc, post_local_date *out);
+posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 
 uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);

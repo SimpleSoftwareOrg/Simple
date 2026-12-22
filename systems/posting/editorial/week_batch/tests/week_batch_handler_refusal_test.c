@@ -39,16 +39,6 @@ static int64_t week_batch_handler_approval_us(void) {
     return week_batch_handler_approval_s() * 1000000;
 }
 
-static bool week_batch_handler_scheduled_due(int64_t due_utc) {
-    ev_head head;
-    const unsigned char *payload = NULL;
-    editorial_post_scheduled event;
-    if (!week_batch_bench_kind_output(EDITORIAL_POST_SCHEDULED, 0u, &head, &payload)) return false;
-    if (head.len != 32u) return false;
-    memcpy(&event, payload, sizeof event);
-    return event.due_utc == due_utc;
-}
-
 static unsigned char *week_batch_handler_reserve(ev_out *out, uint16_t kind, uint32_t length) {
     (void)out;
     week_batch_handler_reserves += 1u;
@@ -65,10 +55,12 @@ static void week_batch_handler_commit(ev_out *out) {
     if (week_batch_handler_kind == EDITORIAL_POST_SCHEDULED) week_batch_handler_scheduled += 1u;
 }
 
+static rules_state week_batch_handler_plan_room;
+
 static void *week_batch_handler_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = 0u;
-    return NULL;
+    *bytes = sizeof week_batch_handler_plan_room;
+    return &week_batch_handler_plan_room;
 }
 
 static ev_handle_fn week_batch_handler_for(uint16_t kind) {
@@ -97,7 +89,9 @@ static void week_batch_handler_open_fixture(ev_view_read reads[3], ev_view *view
 
 static void week_batch_handler_rule(ctest_t *test) {
     rules_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
+    rules_cadence_set rhythm = {.max_per_day = 4u, .channel = 1u, .pref_hour = 9u};
     CHECK_EQ_U64(test, rules_apply_zone(&week_batch_handler_rules_state, &zone), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_cadence(&week_batch_handler_rules_state, &rhythm), RULES_OK);
     CHECK_EQ_U64(test, rules_apply_week_batch(&week_batch_handler_rules_state, 1u, 1u), RULES_OK);
 }
 
@@ -211,15 +205,13 @@ static void t_week_batch_handler_refusal_rule_set_channel_invalid(ctest_t *test)
 }
 
 static void t_week_batch_handler_refusal_schedule_missing_cadence(ctest_t *test) {
-    int64_t approval_s = week_batch_handler_approval_s();
     int64_t approval_us = week_batch_handler_approval_us();
     week_batch_handler_zone(test);
     CHECK_EQ_I64(test, week_batch_bench_rule(1u, 1u, approval_us), EVTEST_OK);
     CHECK_EQ_I64(test, week_batch_bench_draft(1u, 1u, (int64_t)20621 * 86400, "Release event"), EVTEST_OK);
     CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval_us), EVTEST_OK);
     CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_WEEK_BATCH_RELEASED), 1);
-    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 1);
-    CHECK(test, week_batch_handler_scheduled_due(approval_s));
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 0);
 }
 
 static void t_week_batch_handler_refusal_schedule_too_late(ctest_t *test) {
@@ -230,8 +222,7 @@ static void t_week_batch_handler_refusal_schedule_too_late(ctest_t *test) {
     CHECK_EQ_I64(test, week_batch_bench_draft(1u, 1u, approval_s - 2 * 86400, "Late event"), EVTEST_OK);
     CHECK_EQ_I64(test, week_batch_bench_approve(1u, approval_us), EVTEST_OK);
     CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_WEEK_BATCH_RELEASED), 1);
-    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 1);
-    CHECK(test, week_batch_handler_scheduled_due(approval_s));
+    CHECK_EQ_U64(test, week_batch_bench_output_count(EDITORIAL_POST_SCHEDULED), 0);
 }
 
 static void t_week_batch_handler_refusal_unknown_post(ctest_t *test) {

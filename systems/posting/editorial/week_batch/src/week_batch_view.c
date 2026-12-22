@@ -22,16 +22,28 @@ bool week_batch_rule_on(const rules_state *rules, const week_batch_override *ove
     return rules_week_batch_enabled(rules, channel);
 }
 
-bool week_batch_any_enabled(const rules_state *rules, const week_batch_override *override) {
-    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) {
-        if (week_batch_rule_on(rules, override, channel)) return true;
+static bool state_counts_blocking(uint8_t state) {
+    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE;
+}
+
+static bool approved_with(const week_batch_override *override, const posts_entry *entry) {
+    for (uint32_t index = 0u; index < override->approved_count; index++) {
+        if (memcmp(override->approved_ids[index], entry->post_id, EDITORIAL_ID_BYTES) == 0) {
+            return true;
+        }
     }
     return false;
 }
 
 uint8_t week_batch_effective_state(const week_batch_override *override, const posts_entry *entry) {
-    if (override == NULL || override->has_post == 0u || entry == NULL) {
+    if (override == NULL || entry == NULL) {
         return entry != NULL ? entry->state : 0u;
+    }
+    if (state_counts_blocking(entry->state) && approved_with(override, entry)) {
+        return EDITORIAL_POST_APPROVED_STATE;
+    }
+    if (override->has_post == 0u) {
+        return entry->state;
     }
     if (override->revision != entry->revision) {
         return entry->state;
@@ -44,6 +56,9 @@ uint8_t week_batch_effective_state(const week_batch_override *override, const po
 
 int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry,
                                          int64_t now_us) {
+    if (override != NULL && override->approved_count > 0u && approved_with(override, entry)) {
+        return override->approved_us;
+    }
     if (override != NULL && override->has_post != 0u && override->revision == entry->revision &&
         memcmp(override->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0 &&
         override->approved_us != INT64_MIN) {
@@ -59,10 +74,6 @@ static bool state_counts_active(uint8_t state) {
 
 static bool state_counts_approved(uint8_t state) {
     return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
-}
-
-static bool state_counts_blocking(uint8_t state) {
-    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE;
 }
 
 static void group_consider(week_batch_group *group, uint8_t state, int64_t event_start) {
@@ -110,48 +121,17 @@ bool week_batch_group_scan(const week_batch_scan_ctx *scan, uint8_t channel, int
     return true;
 }
 
-static bool entry_pickable(const week_batch_scan_ctx *scan, const posts_entry *entry,
-                           bool channel_only, uint8_t channel) {
-    uint8_t state = week_batch_effective_state(scan->override, entry);
-    if (state != EDITORIAL_POST_APPROVED_STATE && state != EDITORIAL_POST_SCHEDULED_STATE) {
+bool week_batch_entry_group(const week_batch_scan_ctx *scan, const posts_entry *entry, week_batch_group *group) {
+    int32_t week_day = 0;
+    if (!week_batch_rule_on(scan->rules, scan->override, entry->channel)) {
         return false;
     }
-    if (channel_only && entry->channel != channel) {
-        return false;
-    }
-    return week_batch_rule_on(scan->rules, scan->override, entry->channel);
+    return rules_week_day(scan->rules, entry->event_start_utc, &week_day) &&
+           week_batch_group_scan(scan, entry->channel, week_day, group);
 }
 
-static bool pick_approved_entry(const week_batch_scan_ctx *scan, bool channel_only, uint8_t channel,
-                                week_batch_group *group) {
-    const posts_state *posts = scan != NULL ? scan->posts : NULL;
-    uint32_t count = posts == NULL ? 0u : (posts->count > POSTS_CAP ? POSTS_CAP : posts->count);
-    for (uint32_t index = 0u; index < count; index++) {
-        const posts_entry *entry = &posts->entries[index];
-        int32_t week_day = 0;
-        if (!entry_pickable(scan, entry, channel_only, channel)) {
-            continue;
-        }
-        if (!rules_week_day(scan->rules, entry->event_start_utc, &week_day)) {
-            continue;
-        }
-        if (week_batch_group_scan(scan, entry->channel, week_day, group) && group->approved > 0u) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool week_batch_find_group(const week_batch_scan_ctx *scan, bool channel_only, uint8_t channel,
-                           week_batch_group *group) {
-    if (scan == NULL || group == NULL) {
-        return false;
-    }
-    memset(group, 0, sizeof *group);
-    if (channel_only && (channel < 1u || channel > EDITORIAL_CHANNELS_MAX)) {
-        return false;
-    }
-    return pick_approved_entry(scan, channel_only, channel, group);
+bool week_batch_in_group(const week_batch_scan_ctx *scan, const week_batch_group *group, const posts_entry *entry) {
+    return entry_week_state(scan, entry, group->channel, group->week_day) == EDITORIAL_POST_APPROVED_STATE;
 }
 
 static void copy_group_counts(const week_batch_group *group, week_batch_counts *target) {
@@ -209,8 +189,7 @@ bool week_batch_post_held(const week_batch_query *query, week_batch_counts *coun
         return false;
     }
     entry = posts_find(query->posts, query->post_id);
-    if (entry == NULL || (entry->state != EDITORIAL_POST_APPROVED_STATE &&
-                          entry->state != EDITORIAL_POST_SCHEDULED_STATE)) {
+    if (entry == NULL || entry->state != EDITORIAL_POST_APPROVED_STATE) {
         *counts_out = counts;
         return false;
     }

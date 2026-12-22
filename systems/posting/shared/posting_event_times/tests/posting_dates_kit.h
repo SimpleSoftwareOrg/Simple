@@ -13,6 +13,7 @@ typedef enum dates_kit_order {
 } dates_kit_order;
 
 typedef struct dates_kit_fact {
+    uint64_t source_seq;
     int64_t told_utc;
     int64_t end_utc;
     uint32_t number;

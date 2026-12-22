@@ -23,8 +23,24 @@ enum {
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
-    POSTING_CONTENT_ROLES_CAP = 128
+    POSTING_CONTENT_ROLES_CAP = 128,
+    POSTING_CONTENT_SLUG_BYTES = 56,
+    POSTING_CONTENT_BUTTON_BYTES = POSTING_CONTENT_ROUTE_ID_BYTES + POSTING_CONTENT_SLUG_BYTES + 1
 };
+
+typedef enum posting_content_button_status {
+    POSTING_CONTENT_BUTTON_NONE = 0,
+    POSTING_CONTENT_BUTTON_ADDRESS = 1,
+    POSTING_CONTENT_BUTTON_BAD_BASE = 2,
+    POSTING_CONTENT_BUTTON_NO_SLUG = 3,
+    POSTING_CONTENT_BUTTON_BAD_SLUG = 4
+} posting_content_button_status;
+
+typedef struct posting_content_button {
+    uint8_t status;
+    uint8_t len;
+    char address[POSTING_CONTENT_BUTTON_BYTES];
+} posting_content_button;
 
 typedef struct posting_content_route_id {
     uint8_t kind;
@@ -129,8 +145,10 @@ typedef struct posting_content_event {
     uint8_t images_count;
     uint8_t images_cut;
     uint8_t used;
-    uint8_t reserved[4];
+    uint8_t slug_len;
+    uint8_t reserved[3];
     char name[CALENDAR_TEXT_MAX];
+    char slug[POSTING_CONTENT_SLUG_BYTES];
     char djs[CALENDAR_DJS_MAX];
     char description_en[CALENDAR_DESCRIPTION_EN_MAX];
     char description_bg[CALENDAR_DESCRIPTION_BG_MAX];
@@ -205,6 +223,7 @@ typedef struct posting_content_view {
     core_str_t text;
     core_str_t remote_id;
     core_str_t event_title;
+    core_str_t event_slug;
     int64_t event_start_utc;
     int64_t event_end_utc;
     int32_t start_offset_s;
@@ -280,6 +299,7 @@ bool posting_content_desk_facts(const posting_content_state *state, const uint8_
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 core_str_t posting_content_find_route_id(const posting_content_view *view, uint8_t kind);
+void posting_content_button_of(core_str_t base, core_str_t slug, posting_content_button *out);
 bool posting_content_channel_of(const posting_content_state *state, uint8_t channel,
                                 posting_content_channel *out);
 bool posting_content_route_ids_of(const posting_content_state *state, uint8_t channel,

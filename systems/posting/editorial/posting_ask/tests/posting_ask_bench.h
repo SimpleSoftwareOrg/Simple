@@ -13,6 +13,9 @@
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_ASK_BENCH_AREA = 262144,
@@ -61,6 +64,9 @@ posts_state *posting_ask_bench_posts(void);
 publications_book *posting_ask_bench_pubs(void);
 drafting_state *posting_ask_bench_drafting(void);
 rules_state *posting_ask_bench_rules(void);
+posting_content_state *posting_ask_bench_content(void);
+schedule_state *posting_ask_bench_schedule(void);
+week_batch_state *posting_ask_bench_week_batch(void);
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);
@@ -77,6 +83,9 @@ evtest_rc posting_ask_bench_ask_raw(posting_ask_bench *bench, const call_request
 
 uint32_t posting_ask_bench_count(const posting_ask_bench *bench, uint16_t kind);
 bool posting_ask_bench_answer(const posting_ask_bench *bench, editorial_posting_answered *out);
+bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t cap);
+bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc);
+bool posting_ask_bench_mark_approved(uint32_t slot);
 bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out);
 bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out);
 bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]);

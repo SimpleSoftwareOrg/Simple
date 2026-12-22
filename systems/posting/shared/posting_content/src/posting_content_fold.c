@@ -461,8 +461,9 @@ void posting_content_book_on_ibase(void *raw, const ev_head *head, const editori
 
 void posting_content_book_on_zone(void *raw, const ev_head *head, const editorial_rule_zone_set *event) {
     posting_content_state *state = raw;
+    posting_zone_setting setting = pc_zone_setting(event);
     (void)head;
-    if (!pc_zone_valid(event)) { pc_bump_unapplied(state); return; }
+    if (!posting_zone_valid(&setting)) { pc_bump_unapplied(state); return; }
     state->zone = *event;
     state->has_zone = 1;
 }

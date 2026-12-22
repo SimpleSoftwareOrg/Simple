@@ -23,7 +23,7 @@ Events for services other than 3 are ignored silently.
 | Operation | Code | Request | Auth |
 |---|---:|---|---|
 | `SEND` | 1 | `POST mybusiness.googleapis.com/v4/accounts/<account>/locations/<location>/localPosts` | `Bearer <TAKEN access_token>` |
-| `EDIT` | 2 | `PATCH mybusiness.googleapis.com/v4/<name>?updateMask=summary,event.title,event.schedule` | `Bearer <TAKEN access_token>` |
+| `EDIT` | 2 | `PATCH mybusiness.googleapis.com/v4/<name>?updateMask=summary,event.title,event.schedule[,callToAction]` | `Bearer <TAKEN access_token>` |
 | `DELETE` | 3 | `DELETE mybusiness.googleapis.com/v4/<name>` | `Bearer <TAKEN access_token>` |
 | `CHECK` | 4 | `GET mybusiness.googleapis.com/v4/accounts/<account>/locations/<location>/localPosts?pageSize=20` | `Bearer <TAKEN access_token>` |
 | `TOKEN_REFRESH` | 5 | `POST oauth2.googleapis.com/token` (`application/x-www-form-urlencoded`) | none (secrets in body) |
@@ -38,9 +38,14 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 ## Limits and refusals
 
 - `summary`: at most 1,500 Unicode code points (strict UTF-8), sourced from approved `posting.content` text.
+  An empty text sends no `summary` key, in `SEND` and `EDIT`. `EDIT` keeps `summary` in the mask, so the old text goes.
 - `event.title`: 1..58 Unicode code points (strict UTF-8), sourced from `posting.content` event title.
 - `media`: at most 1 picture, `https://` URL; omitted when 0.
-- `callToAction`: optional `https://` URL; omitted when empty.
+- `callToAction`: `LEARN_MORE` to the address `posting_content_button_of` gives from the route id of kind 8 (`other`)
+  and the event's slug. No kind 8 id: no button. An id with no slug, a bad slug or a bad address: `CONTENT_MISSING`.
+  `EDIT` names `callToAction` in the mask only when a button is sent.
+- `SEND` and `EDIT` of an event whose end is not after the step's time: `CONTENT_MISSING`.
+- The approval hash does not cover the button's address: see `docs/posting/operate.md` before setting a kind 8 id.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`.
 - Pre-call refusals emit `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, and a
@@ -110,6 +115,7 @@ still classifies normally, so the post can be live with an empty address.
 - `gbp_common_test`: pinned limits, civil time and offset conversion, RFC 3339 parsing, UTF-8 count, post names and URLs.
 - `gbp_common_refusal_test`: null arguments, boundary values, unsafe characters and overlong names and URLs refused.
 - `gbp_request_build_test`: request wire shapes for send, edit, delete, check and token refresh.
+- `gbp_request_button_test`: the event button, the empty text, the edit mask, refused addresses and ended events.
 - `gbp_request_limit_test`: summary, title, media, schedule, language, service and operation refusals.
 - `gbp_request_secret_test`: no credential in any built request and refresh capture extraction.
 - `gbp_request_module_test`: module request emission and pre-call refusals.

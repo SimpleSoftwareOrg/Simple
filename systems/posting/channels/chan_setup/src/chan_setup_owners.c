@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 static void chan_setup_bump_unapplied(chan_setup_state *state) {
@@ -20,25 +21,25 @@ static bool chan_setup_text_fits(ev_bytes tail, uint32_t first, uint32_t second)
     return tail.len == first + second;
 }
 
-static bool chan_setup_newest(chan_setup_person *record, uint8_t part, int64_t *kept_us, int64_t time_us) {
-    if ((record->held & part) != 0u && time_us < *kept_us) return false;
+static bool chan_setup_newest(chan_setup_person *record, uint8_t part, uint64_t *kept_seq, uint64_t seq) {
+    if ((record->held & part) != 0u && seq < *kept_seq) return false;
     record->held |= part;
-    *kept_us = time_us;
+    *kept_seq = seq;
     return true;
 }
 
-static void chan_setup_store_email(chan_setup_person *record, int64_t time_us,
+static void chan_setup_store_email(chan_setup_person *record, uint64_t seq,
                                    const unsigned char *bytes, uint32_t count) {
     uint8_t len = 0u;
-    if (!chan_setup_newest(record, CHAN_SETUP_HAS_EMAIL, &record->email_us, time_us)) return;
+    if (!chan_setup_newest(record, CHAN_SETUP_HAS_EMAIL, &record->email_seq, seq)) return;
     memset(record->email, 0, CHAN_SETUP_EMAIL_MAX);
     if (count > 0u) memcpy(record->email, bytes, count);
     (void)chan_setup_narrow_u8(count, &len);
     record->email_bytes = len;
 }
 
-static void chan_setup_store_active(chan_setup_person *record, int64_t time_us, uint8_t active) {
-    if (chan_setup_newest(record, CHAN_SETUP_HAS_ACTIVE, &record->active_us, time_us)) {
+static void chan_setup_store_active(chan_setup_person *record, uint64_t seq, uint8_t active) {
+    if (chan_setup_newest(record, CHAN_SETUP_HAS_ACTIVE, &record->active_seq, seq)) {
         record->active = active;
     }
 }
@@ -53,8 +54,8 @@ void chan_setup_owners_on_added(void *raw_state, const ev_head *head, const peop
         return;
     }
     record = chan_setup_slot(state, event->person);
-    chan_setup_store_active(record, head->time_us, 1u);
-    chan_setup_store_email(record, head->time_us, tail.bytes + event->name_bytes, event->email_bytes);
+    chan_setup_store_active(record, ev_source_seq(head), 1u);
+    chan_setup_store_email(record, ev_source_seq(head), tail.bytes + event->name_bytes, event->email_bytes);
 }
 
 void chan_setup_owners_on_email_set(void *raw_state, const ev_head *head,
@@ -66,7 +67,7 @@ void chan_setup_owners_on_email_set(void *raw_state, const ev_head *head,
         chan_setup_bump_unapplied(state);
         return;
     }
-    chan_setup_store_email(chan_setup_slot(state, event->person), head->time_us, tail.bytes, event->email_bytes);
+    chan_setup_store_email(chan_setup_slot(state, event->person), ev_source_seq(head), tail.bytes, event->email_bytes);
 }
 
 void chan_setup_owners_on_removed(void *raw_state, const ev_head *head, const people_removed *event) {
@@ -75,7 +76,7 @@ void chan_setup_owners_on_removed(void *raw_state, const ev_head *head, const pe
     if (state == NULL || head == NULL || event == NULL) return;
     record = chan_setup_slot(state, event->person);
     if (record == NULL) { chan_setup_bump_unapplied(state); return; }
-    chan_setup_store_active(record, head->time_us, 0u);
+    chan_setup_store_active(record, ev_source_seq(head), 0u);
 }
 
 static bool chan_setup_owner_len_ok(uint8_t count, const uint8_t *lens, uint32_t idx) {
@@ -117,9 +118,9 @@ void chan_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
     lens[2] = event->email_3_bytes;
     lens[3] = event->email_4_bytes;
     if (!chan_setup_owners_valid(event, lens, tail)) { chan_setup_bump_unapplied(state); return; }
-    if (state->owners_held != 0u && head->time_us < state->owners_us) return;
+    if (state->owners_held != 0u && ev_source_seq(head) < state->owners_seq) return;
     state->owners_held = 1u;
-    state->owners_us = head->time_us;
+    state->owners_seq = ev_source_seq(head);
     chan_setup_replace_owners(state, lens, event->count, tail);
 }
 

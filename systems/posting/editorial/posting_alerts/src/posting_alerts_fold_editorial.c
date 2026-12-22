@@ -206,7 +206,5 @@ void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_he
         event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX || event->enabled > 1u ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
         posting_alerts_note_unapplied(state);
-        return;
     }
-    if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
