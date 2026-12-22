@@ -33,7 +33,7 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `posts_why_not_approvable_for` | Same check using an explicit `posts_cut_check` (`cut_mask`, `used_fields`, `has_used_fields`). |
 
 `posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events,
-`calendar.event_set` and `calendar.event_images_set`, reads `editorial.posts` and `editorial.rules`, and handles:
+`calendar.event_set`, `calendar.event_images_set`, `editorial.post_images_set` and `editorial.pub_live`, reads `editorial.posts` and `editorial.rules`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -45,6 +45,7 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `editorial.stale_wanted` | `editorial.post_stale` or `editorial.rejected` (via `posts_mark_stale`) |
 | `editorial.schedule_wanted` | `editorial.schedule_checked` or `editorial.rejected` (via `posts_schedule`) |
 | `editorial.pub_due_wanted` | `editorial.pub_due_checked` or `editorial.rejected` (checks post state) |
+| `editorial.post_images_set` | `editorial.post_stale` for each approved or scheduled post that is not live and loses an address it uses (at most 16) |
 
 At approval, `posts` reads `editorial.rules` and calls `rules_check_post_text`; a restricted term, forbidden price, or
 invalid UTF-8 refuses approval with `editorial.rejected` (`EDITORIAL_REJECTED_BAD_RULE`).
@@ -90,6 +91,22 @@ Legacy v1 logs (recorded before v2 without `"POSTHASH\x02"` or image URLs):
 `v1_hash = SHA-256(SHA-256(text[0..text_bytes)) || SHA-256(images[0..image_count * 32)) || image_count_u8 || text_bytes_le16 || lang[0..2))`.
 `posts_fold` accepts v1 on stored `editorial.post_approved` events and records `hash_version = 1` so old logs fold to
 the same state until the next draft. New approvals via `posts_approve` accept v3 only.
+
+## Pictures of composed posts
+
+A composed post (no-event mark) takes its addresses from `editorial.post_images_set`, kept in a `posting_pictures_book`
+(`shared/posting_pictures`: rules, 128 rows, who gives up a row). A stored list computes the hashes of its posts again. `posts_pictures_check`
+says beforehand whether a list can be stored.
+
+| Post | What a list with another address does |
+|---|---|
+| draft, stale | a new hash; the state stays; the old hash approves nothing |
+| approved, scheduled | stale at once: a person edits and approves again, also when the old picture comes back |
+| a call is on its way | the call keeps the approved address; the post turns stale; the answer is still counted |
+| live | nothing; `is_live` is set by `editorial.pub_live` for the current revision and cleared by the next draft |
+| rejected, withdrawn | the state stays |
+
+The same address again changes nothing. When more than 16 posts share one event id, the rest are held back by the approval check before the call.
 
 ## Image table eviction
 
@@ -152,5 +169,5 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 - `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
 - `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 18,921,536 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
-  `count`, `unapplied`, and `posting_event_times` of 69,680 B).
+- `posts_state`: 19,077,192 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+  `count`, `unapplied`, `posting_event_times` of 69,680 B, and `posting_pictures_book` of 155,656 B).

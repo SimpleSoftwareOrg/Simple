@@ -289,6 +289,8 @@ static bool dispatch_fold(posts_state *state, const ev_head *head, const unsigne
         return fold_rejected(state, head, bytes);
     case EDITORIAL_POST_WITHDRAWN:
         return fold_withdrawn(state, head, bytes);
+    case EDITORIAL_POST_IMAGES_SET:
+        return posts_fold_post_images(state, head, bytes);
     default:
         return posts_fold_calendar(state, head, bytes);
     }

@@ -10,6 +10,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -18,6 +19,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_checks:posts_checks",
         "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -114,4 +116,29 @@ c_fuzz(
     name = "posts_fuzz",
     srcs = ["tests/posts_fuzz.c"],
     deps = [":posts", "//systems/posting/foreign:foreign"],
+)
+
+c_library(
+    name = "match_kit",
+    srcs = ["tests/posts_match_kit.c"],
+    headers = ["tests/posts_match_kit.h"],
+    deps = ["//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
+    exported_deps = [
+        ":helpers",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posts_pictures_test",
+    srcs = ["tests/posts_pictures_test.c"],
+    deps = [":match_kit", "//systems/posting/foreign:foreign"],
+)
+
+c_fuzz(
+    name = "posts_pictures_match_fuzz",
+    srcs = ["tests/posts_pictures_match_fuzz.c"],
+    deps = [":match_kit", "//systems/posting/foreign:foreign"],
 )

@@ -206,7 +206,11 @@ c_test(
 c_library(
     name = "e2e_helpers",
     srcs = ["tests/posting_e2e_helpers.c"],
-    headers = ["tests/posting_approval_kit.h", "tests/posting_e2e_helpers.h"],
+    headers = [
+        "tests/posting_approval_kit.h",
+        "tests/posting_composed_kit.h",
+        "tests/posting_e2e_helpers.h",
+    ],
     deps = [
         "//lib/fmt/sha256:sha256",
     ],
@@ -295,10 +299,13 @@ c_test(
     srcs = [
         "tests/posting_call_check_system_test.c",
         "tests/posting_approval_kit.c",
+        "tests/posting_composed_kit.c",
     ],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
     ],
 )
 
@@ -311,6 +318,21 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_pictures_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_composed_kit.c",
+        "tests/posting_pictures_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
     ],
 )
 

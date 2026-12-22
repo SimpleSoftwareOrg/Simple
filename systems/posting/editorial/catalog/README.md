@@ -18,8 +18,8 @@ Entries 61..62 append `editorial.rule_week_batch_set` (external) and `editorial.
 Entry 66 appends `editorial.route_story_set` (external) for the owner route story setting and the
 `posting_content`/`drafting` folds.
 Entries 67..69 append `editorial.route_form_set`, `editorial.image_form_set` and `editorial.post_images_set` (all
-external) for the form of a route's posts, a channel's picture prefix and the pictures of composed posts. No module
-folds them yet.
+external) for the form of a route's posts, a channel's picture prefix and the pictures of composed posts. `posts` and
+`posting_content` fold `editorial.post_images_set`; no module folds the other two yet.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).

@@ -4,43 +4,22 @@
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
-size_t pc_slot_variant_len(const char slot[EDITORIAL_IMAGE_NAME_BYTES]) {
-    size_t used = 0;
-    while (used < EDITORIAL_IMAGE_NAME_BYTES && slot[used] != 0) used++;
-    return used;
-}
-
-const calendar_image_row *pc_find_image_by_variant(const posting_content_event *event,
-                                                   const char *variant, size_t len) {
-    const calendar_image_row *best = NULL;
-    uint8_t count = event->images_count <= CALENDAR_IMAGES_MAX ? event->images_count : 0;
-    for (uint8_t idx = 0; idx < count; idx++) {
-        const calendar_image_row *row = &event->images[idx];
-        if (row->var_len != len || memcmp(row->variant, variant, len) != 0) continue;
-        if (best == NULL || row->order < best->order) best = row;
-    }
-    return best;
-}
-
-static void fill_images(const posting_content_state *state, const posting_content_post *post,
-                        const posting_content_event *event, posting_content_view *dest) {
+static void fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest) {
     uint8_t count = post->image_count <= POSTING_CONTENT_IMAGES_MAX ? post->image_count : 0;
+    core_str_t urls[EDITORIAL_IMAGES_MAX];
     dest->image_count = count;
     dest->has_image_base = state->has_image_base;
+    posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, count, urls);
     for (uint8_t idx = 0; idx < count; idx++) {
         const char *slot = post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
-        size_t vlen = pc_slot_variant_len(slot);
+        size_t name_bytes = posting_pictures_name_bytes(slot);
         posting_content_image *img = &dest->images[idx];
-        const calendar_image_row *row = (event != NULL && event->has_images != 0 && vlen > 0)
-                                            ? pc_find_image_by_variant(event, slot, vlen)
-                                            : NULL;
-        memcpy(&img->variant_len, &vlen, 1);
-        if (vlen > 0) memcpy(img->variant, slot, vlen);
-        if (row != NULL && pc_url_matches_base(state, row->url, row->url_len)) {
-            img->has_url = 1;
-            img->url_len = row->url_len;
-            memcpy(img->url, row->url, row->url_len);
-        }
+        memcpy(&img->variant_len, &name_bytes, 1);
+        memcpy(img->variant, slot, name_bytes);
+        if (!posting_pictures_under_base(posting_content_image_base(state), urls[idx])) continue;
+        img->has_url = 1;
+        memcpy(&img->url_len, &urls[idx].len, sizeof img->url_len);
+        memcpy(img->url, urls[idx].ptr, urls[idx].len);
     }
 }
 
@@ -177,7 +156,7 @@ static const posting_content_post *fill_post_section(const posting_content_state
     event_slot = pc_find_event(state, post->event_id);
     if (event_slot != PC_NO_SLOT) item = &state->events[event_slot];
     fill_post_info(state, post, dest);
-    fill_images(state, post, item, dest);
+    fill_images(state, post, dest);
     fill_event_info(state, item, dest);
     return post;
 }

@@ -14,23 +14,13 @@ static uint8_t pc_event_why(const posting_content_post *post, const posting_cont
     return event->start_utc == post->event_start_utc ? POSTING_APPROVAL_OK : POSTING_APPROVAL_EVENT_MOVED;
 }
 
-static void pc_picture_urls(const posting_content_post *post, const posting_content_event *event,
-                            core_str_t urls[EDITORIAL_IMAGES_MAX]) {
-    for (uint8_t idx = 0; idx < post->image_count && event != NULL && event->has_images != 0; idx++) {
-        const char *slot = post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
-        size_t used = pc_slot_variant_len(slot);
-        const calendar_image_row *row = used > 0 ? pc_find_image_by_variant(event, slot, used) : NULL;
-        if (row != NULL && row->url_len <= CALENDAR_IMAGE_URL_MAX) urls[idx] = (core_str_t){row->url, row->url_len};
-    }
-}
-
-static bool pc_content_digest(const posting_content_post *post, const posting_content_event *event,
+static bool pc_content_digest(const posting_content_state *state, const posting_content_post *post,
                               uint8_t out[POSTING_APPROVAL_CONTENT_BYTES]) {
-    core_str_t urls[EDITORIAL_IMAGES_MAX] = {{NULL, 0}};
+    core_str_t urls[EDITORIAL_IMAGES_MAX];
     posting_approval_content content = {.text = post->text, .text_bytes = post->text_bytes, .image_count = post->image_count,
                                  .images = post->images, .image_urls = urls, .lang = {post->lang[0], post->lang[1]}};
     if (post->image_count > EDITORIAL_IMAGES_MAX) return false;
-    pc_picture_urls(post, event, urls);
+    posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, post->image_count, urls);
     return posting_approval_content_hash(&content, out);
 }
 
@@ -62,7 +52,7 @@ static bool pc_current_hash(const posting_content_state *state, const posting_co
     if (event != NULL && event->has_name != 0) facts.title = (core_str_t){event->name, event->name_len};
     facts.has_event = posting_approval_has_no_event(post->event_id) ? 0u : 1u;
     if (event != NULL && event->has_core != 0) facts.has_event = 1u;
-    return pc_content_digest(post, event, content) && posting_approval_hash(&facts, dest->hash);
+    return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash);
 }
 
 static uint8_t pc_edit_why(const posting_content_post *post, const posting_content_approval *found) {
@@ -86,17 +76,15 @@ static uint8_t pc_send_why(const posting_content_state *state, const posting_con
 }
 
 static void pc_judge_pictures(const posting_content_state *state, const posting_content_post *post,
-                              const posting_content_event *event, posting_content_approval *found) {
-    core_str_t urls[EDITORIAL_IMAGES_MAX] = {{NULL, 0}};
+                              posting_content_approval *found) {
     const editorial_channel_desc *desc = pc_desc_of(state, post->channel);
-    posting_approval_pictures pictures = {.named = post->image_count};
-    pictures.is_story = posting_content_post_story_of(state, post->post_id, post->channel);
+    posting_content_pictures count = {.named = post->image_count};
+    posting_approval_pictures pictures = {.is_story = posting_content_post_story_of(state, post->post_id, post->channel)};
     if (desc != NULL) pictures.service = desc->service;
     if (desc != NULL && (desc->flags & EDITORIAL_CHAN_IMAGE_UNLIMITED) == 0) pictures.set_max = desc->image_max;
-    if (post->image_count <= EDITORIAL_IMAGES_MAX) pc_picture_urls(post, event, urls);
-    for (uint8_t idx = 0; idx < EDITORIAL_IMAGES_MAX; idx++) {
-        if (pc_url_matches_base(state, urls[idx].ptr, urls[idx].len)) pictures.ready += 1u;
-    }
+    (void)posting_content_picture_count(state, post->post_id, &count);
+    pictures.named = count.named;
+    pictures.ready = count.ready;
     found->picture_count = pictures.named;
     found->picture_max = posting_approval_pictures_max(&pictures);
     found->pictures_why = posting_approval_pictures_why(&pictures);
@@ -134,7 +122,7 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     dest->edit_why = pc_edit_why(post, dest);
     dest->send_why = pc_send_why(state, post, dest);
     pc_judge_button(state, post->channel, dest);
-    pc_judge_pictures(state, post, event, dest);
+    pc_judge_pictures(state, post, dest);
 }
 
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],

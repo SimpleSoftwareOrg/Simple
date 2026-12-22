@@ -20,9 +20,7 @@ enum {
 void pc_bump_unapplied(posting_content_state *state);
 uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
-bool pc_valid_https_url(const char *url, size_t len, size_t max_len);
 bool pc_url_matches_base(const posting_content_state *state, const char *url, size_t url_len);
-bool pc_valid_variant(const char *name, size_t len);
 bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest);
@@ -31,8 +29,6 @@ void pc_drop_approval(posting_content_state *state, uint32_t slot);
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post,
                                                   uint8_t channel);
 core_str_t pc_route_id_of(const posting_content_route_ids *ids, uint8_t kind);
-size_t pc_slot_variant_len(const char slot[EDITORIAL_IMAGE_NAME_BYTES]);
-const calendar_image_row *pc_find_image_by_variant(const posting_content_event *event, const char *variant, size_t len);
 
 posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 

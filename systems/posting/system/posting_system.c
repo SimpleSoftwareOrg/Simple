@@ -244,6 +244,7 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_ROUTE_STORY_SET, &editorial_route_story_set_entry},
     {EDITORIAL_ROUTE_IDS_SET, &editorial_route_ids_set_entry},
     {EDITORIAL_IMAGE_BASE_SET, &editorial_image_base_set_entry},
+    {EDITORIAL_POST_IMAGES_SET, &editorial_post_images_set_entry},
     {EDITORIAL_PLANNING_WINDOW_SET, &editorial_planning_window_set_entry},
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
     {EDITORIAL_POSTING_APPROVER_SET, &editorial_posting_approver_set_entry},

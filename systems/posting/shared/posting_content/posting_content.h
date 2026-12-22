@@ -13,6 +13,7 @@
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_approval/posting_button.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
+#include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/posting/shared/posting_roles/posting_roles.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
@@ -187,6 +188,7 @@ typedef struct posting_content_state {
     char image_base[POSTING_CONTENT_IMAGE_BASE_MAX];
     posting_roles_row roles[POSTING_ROLES_CAP];
     posting_event_times times;
+    posting_pictures_book pictures;
 } posting_content_state;
 
 typedef struct posting_content_image {
@@ -230,6 +232,11 @@ typedef struct posting_content_view {
     posting_content_image images[POSTING_CONTENT_IMAGES_MAX];
     posting_content_route_ids route_ids;
 } posting_content_view;
+
+typedef struct posting_content_pictures {
+    uint8_t named;
+    uint8_t ready;
+} posting_content_pictures;
 
 typedef struct posting_content_approval {
     int64_t written_start_utc;
@@ -331,6 +338,12 @@ uint8_t posting_content_post_story_of(const posting_content_state *state, const 
 bool posting_content_shape(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                            const posting_content_shape_req *req, posting_content_shape_out *out);
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
+core_str_t posting_content_image_base(const posting_content_state *state);
+posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                   posting_content_pictures *dest);
+posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,
+                                                    ev_bytes tail);
 uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

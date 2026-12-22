@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 21 editorial entries (posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
+| folds | 22 editorial entries (posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 ## What `posting_content_lookup` returns
@@ -40,6 +40,20 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
 channel that can edit, is for the edit. `is_live` and `older_live` are cleared only when a person withdraws the post.
+
+## Pictures
+
+A calendar post takes its pictures from `calendar.event_images_set`, a composed post from `editorial.post_images_set`. The rules and the
+book are in `shared/posting_pictures`. A list that breaks a rule is ignored and counted in `unapplied`.
+
+| Function | Answer |
+|---|---|
+| `posting_content_pictures_of(state, event_id)` | the stored rows of that event |
+| `posting_content_picture_count(state, post_id, &pictures)` | `named`: pictures the post names; `ready`: those with an address under the image base |
+| `posting_content_pictures_check(state, event, tail)` | 0 when the list can be stored and every address is under the image base, else a `posting_pictures_why` |
+
+The fold keeps an address outside the image base, and a lookup returns that picture without an address (`has_url` 0). A changed address changes
+the hash, so the approval no longer holds.
 
 ## The button's address
 
@@ -78,6 +92,7 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 |---|---:|---|
 | Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
 | Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
+| Pictures of composed posts | 128 | see `shared/posting_pictures`; never the row of a stored post that is not live, withdrawn or rejected; else ignored, `unapplied` increments |
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
 

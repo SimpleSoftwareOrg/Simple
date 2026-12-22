@@ -189,6 +189,14 @@ static void posting_content_book_thunk_etix(void *state, const ev_head *head, co
     posting_content_book_on_etix(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_pics(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_images_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_pics(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_eimg(void *state, const ev_head *head, const unsigned char *payload) {
     calendar_event_images_set event;
     memcpy(&event, payload, sizeof event);
@@ -248,6 +256,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_route_ids_set_entry, .fold = posting_content_book_thunk_rids},
     {.kind = EDITORIAL_ROUTE_STORY_SET, .least = sizeof(editorial_route_story_set),
      .entry = &editorial_route_story_set_entry, .fold = posting_content_book_thunk_rstory},
+    {.kind = EDITORIAL_POST_IMAGES_SET, .least = sizeof(editorial_post_images_set),
+     .entry = &editorial_post_images_set_entry, .fold = posting_content_book_thunk_pics},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),

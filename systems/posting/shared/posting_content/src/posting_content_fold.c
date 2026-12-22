@@ -462,7 +462,7 @@ static bool store_image_base(posting_content_state *state, const unsigned char *
     if (bytes == NULL) return false;
     memset(candidate, 0, sizeof candidate);
     memcpy(candidate, bytes, len);
-    if (!pc_valid_https_url(candidate, len, POSTING_CONTENT_IMAGE_BASE_MAX)) return false;
+    if (!posting_pictures_address_valid((core_str_t){.ptr = candidate, .len = len}, POSTING_CONTENT_IMAGE_BASE_MAX)) return false;
     clear_image_base(state);
     memcpy(state->image_base, candidate, len);
     state->image_base_bytes = len;
