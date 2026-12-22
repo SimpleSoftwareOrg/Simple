@@ -322,13 +322,18 @@ static void t_five_earlier_runs_newest_first(ctest_t *test) {
     CHECK(test, has("\"earlier\":[{\"t\":\"#63, Published\"") && has("{\"t\":\"#59, Published\""));
 }
 
-static void t_runs_to_publish_come_first(ctest_t *test) {
-    const run_ledger_row one = *open_run(RUN_PHASE_DISCARDED);
-    look_kit_ledger.used = 10;
-    for (uint32_t index = 0; index < look_kit_ledger.used; index++) {
+static void open_runs(uint8_t phase, uint32_t used) {
+    static run_ledger_row one;
+    one = *open_run(phase);
+    look_kit_ledger.used = used;
+    for (uint32_t index = 0; index < used; index++) {
         look_kit_ledger.rows[index] = one;
         look_kit_ledger.rows[index].issue = index + 1u;
     }
+}
+
+static void t_runs_to_publish_come_first(ctest_t *test) {
+    open_runs(RUN_PHASE_DISCARDED, 10u);
     look_kit_ledger.rows[0].phase = RUN_PHASE_READY;
     look_kit_ledger.rows[2].phase = RUN_PHASE_READY;
     CHECK(test, emits(&look_kit_sight));
@@ -338,9 +343,7 @@ static void t_runs_to_publish_come_first(ctest_t *test) {
 }
 
 static void t_runs_to_publish_that_find_no_place_are_counted(ctest_t *test) {
-    const run_ledger_row one = *open_run(RUN_PHASE_READY);
-    look_kit_ledger.used = RUN_LEDGER_ROWS;
-    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) look_kit_ledger.rows[index] = one;
+    open_runs(RUN_PHASE_READY, RUN_LEDGER_ROWS);
     CHECK(test, emits(&look_kit_sight));
     CHECK_EQ_U64(test, count_of("{\"t\":\"#"), RUN_SCREEN_EARLIER_MAX);
     CHECK(test, has("{\"t\":\"58 more can be published. Publish or discard one of these to see the next.\"}]"));
