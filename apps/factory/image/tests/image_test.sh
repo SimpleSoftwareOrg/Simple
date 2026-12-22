@@ -35,7 +35,11 @@ inside "$tag" bash -euc '
   printf "%s\n" one > kept.txt
   printf "%s\n" gone > gone.txt
   printf "%s\n" rules > AGENTS.md
-  git add -A
+  git init --quiet gate
+  printf "%s\n" inner > gate/inner.txt
+  git -C gate add -A
+  git -C gate -c user.name=test -c user.email=test@factory.invalid commit --quiet -m inner
+  git -c advice.addEmbeddedRepo=false add -A
   git commit --quiet -m base
   git sparse-checkout set --no-cone "*" "!AGENTS.md"
   git rev-parse HEAD' > "$work/base"
@@ -72,6 +76,33 @@ check "a rewritten hidden file is in the patch, not dropped" 1 "$(grep -c '^+pla
 check "stderr is the report" '{"checks":[]}' "$(cat "$work/err")"
 cp "$work/out" "$work/patch"
 check "the clone's own index is untouched" "" "$(inside "$tag" git -C /work/repo diff --cached --name-only)"
+
+inside "$tag" bash -euc '
+  cd /work/repo
+  printf "%s\n" "#!/bin/sh" "echo ran >> /cache/ran" "exec cat" > /cache/program
+  chmod 755 /cache/program
+  for where in . gate; do
+    git -C "$where" config filter.own.clean /cache/program
+    git -C "$where" config filter.own.process /cache/program
+    git -C "$where" config diff.own.textconv /cache/program
+    git -C "$where" config core.fsmonitor /cache/program
+    printf "%s\n" "* filter=own diff=own" > "$where/.git/info/attributes"
+  done
+  printf "%s\n" changed > gate/inner.txt
+  git update-index --assume-unchanged kept.txt
+  rm -f /cache/ran'
+check "a clone with programs in its settings is harvested" 0 "$(status inside "$tag" factory-harvest)"
+check "no program of the clone's settings ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
+check "the patch is the same with those settings" "$(sha256sum < "$work/patch")" "$(sha256sum < "$work/out")"
+check "nothing of the harvest stays in the cache" "" "$(find "$work/cache" -maxdepth 1 -name "harvest.*")"
+inside "$tag" bash -euc '
+  cd /work/repo/gate
+  git -c core.fsmonitor=false -c filter.own.process= -c filter.own.clean= -c user.name=test -c user.email=test@factory.invalid \
+    commit --quiet --allow-empty -m moved
+  rm -f /cache/ran'
+check "a moved submodule is harvested" 0 "$(status inside "$tag" factory-harvest)"
+check "a moved submodule is in the patch" 1 "$(grep -c '^diff --git a/gate b/gate$' "$work/out")"
+check "still no program ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
 
 inside "$tag" bash -euc 'cd /work/repo; ln -sf /etc/hostname .git/factory/result.json; head -c 600000 /dev/zero | tr "\0" a > big.txt'
 check "a large harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"

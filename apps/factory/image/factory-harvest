@@ -3,6 +3,7 @@ set -euo pipefail
 brief=/work/brief/brief.md
 repo=/work/repo
 report="$repo/.git/factory/result.json"
+no_attributes=4b825dc642cb6eb9a060e54bf8d69288fbee4904
 patch_max=262144
 report_max=16384
 fail() {
@@ -11,17 +12,48 @@ fail() {
 }
 [ -r "$brief" ] || fail 66 "no brief at $brief"
 base="$(sed -n '3p' "$brief" | grep -o -m 1 -E '\b[0-9a-f]{40}\b' | head -n 1)" || fail 65 "no base commit on line 3 of the brief"
-mkdir -p "$HOME"
+own="$(mktemp -d /cache/harvest.XXXXXX)"
+trap 'rm -rf -- "$own"' EXIT
 cd "$repo"
-cp .git/index /tmp/index
-export GIT_INDEX_FILE=/tmp/index
-safe_git() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.allow=never "$@" 2>> /tmp/git.err; }
-collect() {
-  safe_git add -A --sparse \
-    && safe_git diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index "$base" \
+own_git() {
+  env -i LC_ALL=C PATH=/usr/bin:/bin HOME=/nonexistent GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 \
+    GIT_DIR="$own/git" GIT_WORK_TREE="$repo" GIT_INDEX_FILE="${index:-$own/index}" git "$@" 2>> /tmp/git.err
+}
+prepare() {
+  env -i PATH=/usr/bin:/bin HOME=/nonexistent GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+    git init --quiet --bare --template= "$own/git" 2>> /tmp/git.err \
+    && printf '%s\n' "$repo/.git/objects" > "$own/git/objects/info/alternates" \
+    && cp .git/index "$own/seen" 2>> /tmp/git.err \
+    && own_git config core.bare false \
+    && own_git config core.commitGraph false \
+    && own_git config core.multiPackIndex false \
+    && own_git read-tree "$base"
+}
+hide_absent() {
+  index="$own/seen" own_git ls-files -t -z > "$own/seen.list" \
+    && own_git ls-files -z | sort -z > "$own/known.list" \
+    && sed -z -n 's/^S //p' "$own/seen.list" | sort -z | comm -z -12 - "$own/known.list" > "$own/hidden.list" \
+    && while IFS= read -r -d '' path; do
+      [ -e "$path" ] || [ -L "$path" ] || printf '%s\0' "$path"
+    done < "$own/hidden.list" > "$own/absent.list" \
+    && own_git update-index --skip-worktree -z --stdin < "$own/absent.list"
+}
+take_files() {
+  local links=() outside=() link
+  own_git ls-tree -r -z "$base" > "$own/tree.list" || return 1
+  while IFS= read -r -d '' link; do
+    links+=("$link")
+    outside+=(":(top,exclude,literal)$link")
+  done < <(sed -z -n 's/^160000 commit [0-9a-f]*\t//p' "$own/tree.list")
+  own_git --attr-source="$base" add -A --sparse -- . "${outside[@]}" || return 1
+  [ "${#links[@]}" = 0 ] || own_git update-index --add --remove -- "${links[@]}"
+}
+print_patch() {
+  own_git --attr-source="$no_attributes" diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index \
+    --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic --src-prefix=a/ --dst-prefix=b/ "$base" \
     | { head -c "$((patch_max + 1))"; cat > /dev/null; } > /tmp/patch
 }
-if ! collect; then
+if ! { prepare && hide_absent && take_files && print_patch; }; then
   tail -n 5 /tmp/git.err >&2
   fail 70 "git failed"
 fi

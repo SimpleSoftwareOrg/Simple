@@ -42,5 +42,17 @@ Run after the agent, in the same image with the same mounts and without the key.
 - stderr: `/work/repo/.git/factory/result.json`, when it is a regular file of at most 16,384 bytes; else nothing.
 - Exit 0; 65: no base commit in the brief; 66: no brief; 70: git failed (stderr then holds git's last lines).
 
-The clone's git configuration is the agent's to change. It can make this container run commands, which gain nothing: the container
-has the run's policy and no key, and the factory itself never runs git in the clone.
+The clone's `.git` belongs to the agent: its settings, attributes and index can name programs or hide changes, and a program that
+runs during the harvest could print any text in place of the patch. So the harvest uses none of them. It makes a git directory
+of its own in `/cache`, with its own settings and a fresh index of the base, and removes it at the end. From the clone it takes:
+
+- the objects, read through `objects/info/alternates`;
+- the list of files that the sparse checkout hides, from the index, and only to leave out those that are not there;
+- the commit that each submodule of the base stands at. A submodule is never opened with a git that reads its settings.
+
+Attributes come from the base commit when files are read and from nowhere when the diff is printed, with the same fixed options
+as the publisher's `git-diff` (`../publish_rows`).
+
+What remains: the objects themselves are the agent's, and git does not check a stored object against its name, so the old side
+of a diff can still be false. The patch is therefore only a proposal. What counts is the comparison in `run.publish`: the
+commit made in the factory's own clone must equal the patch, byte for byte, or nothing is pushed.
