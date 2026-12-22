@@ -142,7 +142,77 @@ c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new
 
 c_fuzz(name = "new_reply_fuzz", srcs = ["tests/new_reply_fuzz.c"], deps = [":new"])
 
-c_test(name = "new_icash_crash_test", srcs = ["tests/new_icash_crash_test.c"], deps = _KIT + [":icashfake"])
+c_library(
+    name = "icashsweep",
+    srcs = [],
+    headers = ["tests/icashsweep.h"],
+    exported_deps = [":icashfake"],
+)
+c_test(
+    name = "new_icash_crash_item_add_test",
+    srcs = ["tests/new_icash_crash_item_add_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_item_add_landed_test",
+    srcs = ["tests/new_icash_crash_item_add_landed_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_item_add_lost_test",
+    srcs = ["tests/new_icash_crash_item_add_lost_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_item_add_late_test",
+    srcs = ["tests/new_icash_crash_item_add_late_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_item_add_twice_test",
+    srcs = ["tests/new_icash_crash_item_add_twice_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_add_test",
+    srcs = ["tests/new_icash_crash_group_add_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_add_landed_test",
+    srcs = ["tests/new_icash_crash_group_add_landed_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_add_lost_test",
+    srcs = ["tests/new_icash_crash_group_add_lost_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_add_late_test",
+    srcs = ["tests/new_icash_crash_group_add_late_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_add_twice_test",
+    srcs = ["tests/new_icash_crash_group_add_twice_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_item_update_test",
+    srcs = ["tests/new_icash_crash_item_update_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_group_update_test",
+    srcs = ["tests/new_icash_crash_group_update_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
+c_test(
+    name = "new_icash_crash_remote_test",
+    srcs = ["tests/new_icash_crash_remote_test.c", "tests/icashsweep.c"],
+    deps = _KIT + [":icashsweep"],
+)
 
 c_test(name = "new_icash_wait_test", srcs = ["tests/new_icash_wait_test.c"], deps = _KIT + [":icashfake"])
 c_library(
@@ -198,10 +268,26 @@ c_test(
     srcs = ["tests/new_website_test.c"],
     deps = _KIT + [":sitefake"],
 )
+c_library(
+    name = "websweep",
+    srcs = [],
+    headers = ["tests/websweep.h"],
+    exported_deps = [":sitefake"],
+)
 c_test(
-    name = "new_website_crash_test",
-    srcs = ["tests/new_website_crash_test.c"],
-    deps = _KIT + [":sitefake"],
+    name = "new_website_crash_book_test",
+    srcs = ["tests/new_website_crash_book_test.c", "tests/websweep.c"],
+    deps = _KIT + [":websweep"],
+)
+c_test(
+    name = "new_website_crash_change_test",
+    srcs = ["tests/new_website_crash_change_test.c", "tests/websweep.c"],
+    deps = _KIT + [":websweep"],
+)
+c_test(
+    name = "new_website_crash_listing_test",
+    srcs = ["tests/new_website_crash_listing_test.c", "tests/websweep.c"],
+    deps = _KIT + [":websweep"],
 )
 c_library(
     name = "nightfake",
