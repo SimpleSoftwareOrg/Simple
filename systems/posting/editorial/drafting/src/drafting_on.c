@@ -36,6 +36,16 @@ static void load_merged(const drafting_state *state, const uint8_t event_id[CALE
     if (slot.found) { *merged = state->events[slot.index]; return; }
     memset(merged, 0, sizeof *merged); memcpy(merged->event_id, event_id, CALENDAR_ID_BYTES);
 }
+static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event_fact fact) {
+    if (ctx->state == NULL || ctx->room == NULL) return false;
+    fact.time_us = head != NULL ? head->time_us : INT64_MIN;
+    if (!posting_event_times_is_news(&ctx->state->times, &fact)) return false;
+    ctx->fact_us = fact.time_us;
+    ctx->late = posting_event_times_is_late(&ctx->state->times, fact.time_us);
+    if (ctx->state->has_now != 0 && ctx->state->last_now_utc > ctx->now_utc) ctx->now_utc = ctx->state->last_now_utc;
+    load_merged(ctx->state, fact.event_id, &ctx->room->merged);
+    return true;
+}
 static void emit_wake_step(const drafting_emit_ctx *ctx) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
     if (ctx->need_wake) (void)clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
@@ -150,18 +160,31 @@ static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *eve
     if (post_needs_stale(post->state)) emit_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
 }
 
+static bool post_hears_fact(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    return post->event_known != 0 || ctx->fact_us >= post->made_us;
+}
+
+static void create_or_wait(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
+    if (ctx->late) ctx->need_wake = true;
+    else try_create_draft(ctx, event, route);
+}
+
+static void sync_event_route(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route, bool may_create) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    drafting_slot slot;
+    if (!drafting_route_matches(ctx->state, route, event)) return;
+    if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
+    slot = drafting_find_post_slot(ctx->state, post_id);
+    if (!slot.found && may_create) create_or_wait(ctx, event, route);
+    if (!slot.found || !post_hears_fact(ctx, &ctx->state->posts[slot.index])) return;
+    sync_existing_post(ctx, event, route, &ctx->state->posts[slot.index]);
+}
+
 static void sync_event_routes(drafting_emit_ctx *ctx, const drafting_event *event, bool allow_create) {
     bool inside = drafting_in_window(ctx->now_utc, event->core.start_utc, drafting_window_days(ctx->state));
-    uint8_t post_id[EDITORIAL_ID_BYTES];
     if (event->has_core == 0 || event->core.status != DRAFTING_STATUS_PUBLISHED) return;
     for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
-        const drafting_route *route = &ctx->state->routes[index];
-        drafting_slot slot;
-        if (!drafting_route_matches(ctx->state, route, event)) continue;
-        if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) continue;
-        slot = drafting_find_post_slot(ctx->state, post_id);
-        if (!slot.found && allow_create && inside) try_create_draft(ctx, event, route);
-        if (slot.found) sync_existing_post(ctx, event, route, &ctx->state->posts[slot.index]);
+        sync_event_route(ctx, event, &ctx->state->routes[index], allow_create && inside);
     }
 }
 
@@ -187,6 +210,7 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
         const drafting_post *post = &ctx->state->posts[index];
         if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
+        if (!post_hears_fact(ctx, post)) continue;
         if (post_withdrawable(ctx, post, allow_live)) emit_withdraw(ctx, post, withdraw_reason, note);
         notify_post_live_pubs(ctx, post->post_id, attention_reason);
     }
@@ -195,8 +219,7 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
 void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
     drafting_emit_ctx ctx;
     init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CORE})) return;
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
         if (drafting_ended_and_unknown(&ctx, event)) return;
@@ -209,38 +232,33 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
 }
 void drafting_on_cal_name(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME})) return;
     if (!drafting_apply_name(&ctx.room->merged, event, read_tail(view))) return;
     sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
 }
 void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_SLUG})) return;
     if (drafting_apply_slug(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
 }
 void drafting_on_cal_drop(const ev_view *view, const ev_head *head, const calendar_drop_event *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state != NULL && ctx.room != NULL)
+    if (open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_REMOVED}))
         withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
 }
 void drafting_on_cal_body(const ev_view *view, const ev_head *head, const calendar_event_content_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CONTENT})) return;
     if (drafting_apply_content(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
 }
 void drafting_on_cal_tix(const ev_view *view, const ev_head *head, const calendar_event_tickets_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_TICKETS})) return;
     if (drafting_apply_tickets(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
 }
 void drafting_on_cal_img(const ev_view *view, const ev_head *head, const calendar_event_images_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (ctx.state == NULL || ctx.room == NULL) return;
-    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES})) return;
     if (drafting_apply_images(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
 }
 static void stale_unmatched_drafts(drafting_emit_ctx *ctx, const drafting_route *override_route,

@@ -107,6 +107,13 @@ backfill venue venue.calendar 17 calendar.series_set house house.foreign 13 cale
 backfill venue venue.calendar 16 calendar.event_series_set house house.foreign 14 calendar.event_series_set
 backfill venue venue.calendar 18 calendar.series_removed house house.foreign 15 calendar.series_removed
 backfill venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
+backfill venue venue.calendar 10 calendar.event_set posting posting.foreign 0 calendar.event_set
+backfill venue venue.calendar 11 calendar.event_named posting posting.foreign 1 calendar.event_named
+backfill venue venue.calendar 12 calendar.event_slugged posting posting.foreign 2 calendar.event_slugged
+backfill venue venue.calendar 14 calendar.event_removed posting posting.foreign 3 calendar.event_removed
+backfill venue venue.calendar 26 calendar.event_content_set posting posting.foreign 4 calendar.event_content_set
+backfill venue venue.calendar 28 calendar.event_tickets_set posting posting.foreign 5 calendar.event_tickets_set
+backfill venue venue.calendar 30 calendar.event_images_set posting posting.foreign 6 calendar.event_images_set
 backfill venue venue.people 3 people.added posting posting.foreign 9 people.added
 backfill venue venue.people 5 people.email_set posting posting.foreign 10 people.email_set
 backfill venue venue.people 6 people.removed posting posting.foreign 11 people.removed

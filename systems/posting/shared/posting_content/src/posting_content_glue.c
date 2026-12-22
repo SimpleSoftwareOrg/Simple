@@ -189,6 +189,12 @@ static void posting_content_book_thunk_eimg(void *state, const ev_head *head, co
     posting_content_book_on_eimg(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_tick(state, head, &event);
+}
+
 static void posting_content_book_thunk_role(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_posting_editor_set event;
     memcpy(&event, payload, sizeof event);
@@ -238,6 +244,7 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
      .entry = &editorial_rule_zone_set_entry, .fold = posting_content_book_thunk_zone},
+    {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set),
      .entry = &calendar_event_set_entry, .fold = posting_content_book_thunk_eset},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .least = sizeof(calendar_put_name),
