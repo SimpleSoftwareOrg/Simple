@@ -70,9 +70,17 @@ static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ct
     return true;
 }
 
+static uint8_t run_step_start_phase(const work_step *step) {
+    if (step->kind == WORK_STEP_MOVE && (step->flags & WORK_STEP_FLAG_LOCATE) != 0u) return WORK_PHASE_LOCATE;
+    return step->kind == WORK_STEP_WAIT ? WORK_PHASE_CAPTURE : WORK_PHASE_ACT;
+}
+
 bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
     const run_step *step = &state->steps[step_index];
-    if (step->kind == WORK_STEP_MOVE) return run_emit_move_step(step, ctx->site_id, out);
+    if (step->kind == WORK_STEP_MOVE) {
+        if ((step->flags & WORK_STEP_FLAG_LOCATE) != 0u) return run_emit_capture_for_step(step_index, out);
+        return run_emit_move_step(step, ctx->site_id, out);
+    }
     if (step->kind == WORK_STEP_CLICK) return run_emit_click_step(step, ctx->site_id, out);
     if (step->kind == WORK_STEP_TYPE) {
         return run_job_is_bound(state->bound_valid, state->bound_job_id, ctx->job_id) ? run_emit_bound_type(state, ctx, step_index, out)
@@ -101,12 +109,12 @@ bool run_emit_capture_for_step(uint16_t step_index, ev_out *out) {
 }
 
 static bool run_emit_step_start_row(ev_out *out, uint32_t run_id, uint16_t step_index,
-                                    uint8_t step_kind) {
+                                    const work_step *step) {
     work_step_started event = {0};
     event.run_id = run_id;
     event.step_index = step_index;
-    event.step_kind = step_kind;
-    event.phase = step_kind == WORK_STEP_WAIT ? WORK_PHASE_CAPTURE : WORK_PHASE_ACT;
+    event.step_kind = step->kind;
+    event.phase = run_step_start_phase(step);
     event.attempt = 1;
     return run_emit_work_step_started(out, &event);
 }
@@ -156,7 +164,7 @@ void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *ou
         run_emit_gate_decision(state, out, step_index, state->active_flags);
         return;
     }
-    (void)run_emit_step_start_row(out, state->run_id, step_index, state->steps[step_index].kind);
+    (void)run_emit_step_start_row(out, state->run_id, step_index, &state->steps[step_index]);
     if (!run_emit_input_for_step(state, step_index, out)) return;
     run_wake_after_step(state, out);
 }
@@ -174,7 +182,7 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
         run_emit_gate_decision_ctx(&ctx, out, 0u, started->flags);
         return;
     }
-    (void)run_emit_step_start_row(out, started->run_id, 0u, state->steps[0].kind);
+    (void)run_emit_step_start_row(out, started->run_id, 0u, &state->steps[0]);
     if (!run_emit_step_input(state, &ctx, 0u, out)) return;
     run_wake_after_step(state, out);
 }
@@ -187,7 +195,7 @@ void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
     event.run_id = state->run_id;
     event.step_index = state->step_index;
     event.step_kind = step_kind;
-    event.phase = step_kind == WORK_STEP_WAIT ? WORK_PHASE_CAPTURE : WORK_PHASE_ACT;
+    event.phase = run_step_start_phase(&state->steps[state->step_index]);
     event.attempt = attempt;
     (void)run_emit_work_step_started(out, &event);
     (void)run_emit_input_for_step(state, state->step_index, out);

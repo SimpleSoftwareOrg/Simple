@@ -125,6 +125,21 @@ static void t_run_plan_work_tick_action_covers_caps_and_verify(ctest_t *test) {
     CHECK_EQ_U64(test, run_plan_work_tick_action(state, 1, NULL), 1);
 }
 
+static void t_run_plan_work_tick_locate_timeout_stops_control_missing(ctest_t *test) {
+    run_state *state = run_plan_state_fixture();
+    run_plan_stop stop = {0};
+    state->step_phase = WORK_PHASE_LOCATE;
+    state->steps[0].cap_ticks = 10;
+    state->wait_budget_ticks = 100;
+    state->verify_asked_pending = 1;
+    state->verify_wait_ticks = 2;
+    state->verify_timeout_set = 1;
+    state->verify_timeout_ticks = 5;
+    CHECK_EQ_U64(test, run_plan_work_tick_action(state, 2, &stop), 0);
+    CHECK_EQ_U64(test, run_plan_work_tick_action(state, 3, &stop), 2);
+    run_plan_state_expect_stop(test, stop, (run_plan_stop){2, 2, 11, 2});
+}
+
 static void t_run_plan_work_tick_action_covers_readback(ctest_t *test) {
     run_state *state = run_plan_state_fixture();
     run_plan_stop stop = {0};
@@ -228,6 +243,8 @@ CTEST_SUITE("run_plan_state",
             {"build_started_assigns_run_id_and_copies", t_run_plan_build_started_assigns_run_id_and_copies},
             {"wait_limits_use_bounds_and_defaults", t_run_plan_wait_limits_use_bounds_and_defaults},
             {"work_tick_action_covers_caps_and_verify", t_run_plan_work_tick_action_covers_caps_and_verify},
+            {"work_tick_locate_timeout_stops_control_missing",
+             t_run_plan_work_tick_locate_timeout_stops_control_missing},
             {"work_tick_action_covers_readback", t_run_plan_work_tick_action_covers_readback},
             {"clock_tick_action_uses_separate_deltas", t_run_plan_clock_tick_action_uses_separate_deltas},
             {"stop_gate_selects_prepare_dry_and_closed", t_run_plan_stop_gate_selects_prepare_dry_and_closed},

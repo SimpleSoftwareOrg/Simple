@@ -11,7 +11,7 @@ No `hover`, `scroll`, or `submit` step kind exists; submit is a `click` step car
 
 | Kind | `playbooks.md` says | `work.run` emits (order) | `guest.input` sends to driver |
 |---|---|---|---|
-| `move` (1) | Move pointer to control center or model point; press nothing. | `step_started` (ACT), `guest_move_wanted`, CAPTURE. | 1..16 `driver_pointer_move` (4..18 ms). Zero buttons, keys. |
+| `move` (1) | Move pointer to control center or model point; press nothing. | `step_started` (ACT), `guest_move_wanted`, CAPTURE. A locate move starts `step_started` (LOCATE), `guest_screen_wanted`; on its frame it asks `locate_control`, then a point inside the frame emits `guest_move_wanted` to that point and continues CAPTURE and CHECK. | 1..16 `driver_pointer_move` (4..18 ms). Zero buttons, keys. |
 | `click` (2) | Left-click after prior `move`; submit only at open gate. | `step_started` (ACT), `guest_click_wanted` (left), CAPTURE. | 1..16 moves, left button down then up (25..90 ms). Zero keys. |
 | `type` (3) | Type approved post field (9 names) key by key, paced. | `step_started` (ACT), `guest_type_wanted`, CAPTURE. | Key down/up per code point (20..85 ms). Zero buttons, moves. |
 | `upload` (4) | Type staged shared-folder path (`image_1..4`), paced. | `step_started` (ACT), `guest_type_wanted`, CAPTURE. | Key down/up per code point (20..85 ms). Zero buttons, moves. |
@@ -19,7 +19,9 @@ No `hover`, `scroll`, or `submit` step kind exists; submit is a `click` step car
 | `wait` (6) | Wait up to `wait_ms` for screen checks; send no input. | `step_started` (CAPTURE), `guest_screen_wanted`. | Nothing (`guest.input` not invoked). Zero moves, buttons, keys. |
 
 Fixed rows and remaining seams:
-- `move`: fixed to emit `work.guest_move_wanted` (no button, no flags). Crop lookup and `locate_control` relocation are not yet built.
+- `move`: without `WORK_STEP_FLAG_LOCATE` it is fixed to emit `work.guest_move_wanted` (no button, no flags).
+  With `WORK_STEP_FLAG_LOCATE` it first captures a frame in `WORK_PHASE_LOCATE` and asks `locate_control`;
+  the control crop then model lookup belongs to `verify_client`.
 - `click`: sets `GUEST_INPUT_FLAG_SUBMIT` iff `WORK_STEP_FLAG_SUBMIT`. `work.run` does not re-check prior `move` (`lib/fmt/playbook` checks text).
 - `type`: emits `text_ref` only for the 9 closed field names (else 0 bytes so `input` refuses `BAD_TEXT`). Field-value store is not yet built.
 - `upload`: emits `text_ref` only for `image_1..image_4` (else 0 bytes). Shared-folder path resolution in `guest.input` is not yet built.
@@ -41,7 +43,11 @@ Fixed rows and remaining seams:
   flags are valid, and the playbook hash matches.
   A second start while active emits `work.rejected` (`WORK_REJECT_BUSY`, 1).
 - **Step walk:** each step moves through `WORK_PHASE_ACT` (1), `WORK_PHASE_CAPTURE` (2), and
-  `WORK_PHASE_CHECK` (3); `wait` skips `ACT` and starts in `CAPTURE`.
+  `WORK_PHASE_CHECK` (3); `wait` skips `ACT` and starts in `CAPTURE`. A `move` with `WORK_STEP_FLAG_LOCATE`
+  starts in `WORK_PHASE_LOCATE` (4) with a frame capture and asks `WORK_QID_LOCATE_CONTROL` on that frame.
+  A `WORK_VERIFY_POINT` inside `1280x800` emits `work.guest_move_wanted` to the point and continues to
+  `CAPTURE` and `CHECK`; `WORK_VERIFY_NO`, any other answer, a point outside the frame, or the
+  verify timeout stops the run with `WORK_STOP_CONTROL_MISSING` (11) and `WORK_NEXT_PERSON`.
   - `ACT` emits `work.step_started` and the guest request from the table above.
   - On `work.tick`, `ACT` advances to `CAPTURE` by emitting `work.guest_screen_wanted`.
   - On `work.guest_screen_frame`, preview steps emit `work.typed_content` and `work.typed_fields` (SHA-256
@@ -56,9 +62,10 @@ Fixed rows and remaining seams:
   - Stopping before advancing to the next step emits `work.run_ended` without a `work.step_ended` for the
     unstarted step.
 - **Caps:** every wait counts ticks delivered as `work.tick` against both step `cap_ticks` and run
-  `wait_budget_ticks`. Total steps started are checked against `step_cap` (default 64); a `move` counts as one
-  step, not a click or submit. Screen mismatch retries on `WORK_QID_SCREEN_MATCHES` or `WORK_QID_NONE` are
-  checked against `max_repeats`. Hitting any cap stops with `WORK_STOP_CAP_REACHED` (4).
+  `wait_budget_ticks`; ticks in `WORK_PHASE_LOCATE` count against both caps too. Total steps started are
+  checked against `step_cap` (default 64); a `move` counts as one step, not a click or submit. Screen
+  mismatch retries on `WORK_QID_SCREEN_MATCHES` or `WORK_QID_NONE` are checked against `max_repeats`.
+  Hitting any cap stops with `WORK_STOP_CAP_REACHED` (4).
   See `systems/desk/guest/input/README.md` for what guest input caps count.
 - **Console lock and verifier:** `work.guest_console_locked` stops immediately with
   `WORK_STOP_PERSON_AT_CONSOLE` (5). `WORK_VERIFY_UNAVAILABLE`, `WORK_VERIFY_BAD_REPLY`, or out-of-range
@@ -91,6 +98,7 @@ Fixed rows and remaining seams:
 8. `WORK_STOP_MONITOR_DOWN` (8)
 9. `WORK_STOP_VM_GONE` (9)
 10. `WORK_STOP_VERIFIER_REFUSED` (10)
+11. `WORK_STOP_CONTROL_MISSING` (11)
 
 ## Selectors
 

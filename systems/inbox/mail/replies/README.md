@@ -140,3 +140,23 @@ When `mail.reply_sent` arrives (or `mail.reply_resolve_unknown` resolves as `sen
 - `mail_replies_deadline` — compute a reply's retention deadline and removal reason.
 - `mail_replies_removal_queue` — list unswept replies due at `now_utc`, oldest deadline first.
 - `mail_replies_blob_fate` — report `0` unknown, `1` present, or `2` removed for a reply blob hash.
+
+## Tests
+
+- `tests/replies_state_test.c` — draft, approval, send, edit, withdraw, answer, refold and selector flows.
+- `tests/replies_policy_test.c` — answer windows, disclosure sticking and recipient binding.
+- `tests/replies_capacity_test.c` — pinned limits and sizes, full table, eviction and window bounds.
+- `tests/replies_retention_test.c` — draft and approved sweeps, superseded drafts, withdrawn and erased threads.
+- `tests/replies_refusal_request_test.c` — draft and edit request refusals and the duplicate no-op.
+- `tests/replies_refusal_rewrite_test.c` — rewrite request refusals.
+- `tests/replies_refusal_decision_test.c` — approve and withdraw request refusals.
+- `tests/replies_refusal_window_test.c` — resolve, window setting and reply-sent request refusals.
+- `tests/replies_refusal_fold_test.c` — thread, message and removed-event fold refusals.
+- `tests/replies_refusal_receive_test.c` — receive message, receive window and answer-window setting fold refusals.
+- `tests/replies_refusal_settings_test.c` — retention setting and thread erase fold refusals.
+- `tests/replies_refusal_fold_reply_test.c` — drafted, edited, rewritten and withdrawn fold refusals.
+- `tests/replies_refusal_ready_test.c` — approved and ready fold refusals.
+- `tests/replies_refusal_outcome_test.c` — unsupported and sent fold refusals.
+- `tests/replies_refusal_fail_test.c` — failed, unknown and resolved fold refusals.
+- `tests/replies_refusal_selector_test.c` — selector argument refusals and defensive bounds.
+- `tests/replies_fuzz.c` — fuzz target for stored records, requests and selectors.

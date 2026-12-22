@@ -118,3 +118,6 @@ All functions below return 0 when accepted, or the rejection code shown; boolean
 | `tests/reply_rules_window_test.c` | window edges, tie-break, and counter saturation |
 | `tests/reply_rules_fields_test.c` | accepted and refused edges for the handler field checks |
 | `tests/reply_rules_fold_fields_test.c` | accepted and refused edges for the fold field checks |
+| `tests/reply_rules_refusal_test.c` | author kind and state refusals, and guarded window outputs |
+| `tests/reply_rules_refusal_output_test.c` | null id derivation refusals and guarded output edges |
+| `tests/reply_rules_fuzz.c` | fuzz target over the public checks, id derivation, time and windows |

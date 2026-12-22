@@ -64,25 +64,44 @@ static void fuzz_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint
     out_pair[1] = bytes;
 }
 
+static void fuzz_build_start_event(const uint8_t *rec, uint32_t *out_pair) {
+    work_site_start_allowed event = {0};
+    run_bench_fill(event.job_id, WORK_JOB_ID_BYTES, rec[1]);
+    run_bench_fill(event.pub_id, WORK_PUB_ID_BYTES, rec[2]);
+    run_bench_fill(event.playbook_hash, WORK_HASH_BYTES, 17u);
+    run_bench_fill(event.content_hash, WORK_HASH_BYTES, rec[3]);
+    event.site_id = 7u;
+    event.flags = rec[1] & WORK_RUN_FLAG_MASK;
+    fuzz_copy_ev(&event, sizeof event, WORK_SITE_START_ALLOWED, out_pair);
+}
+
+static void fuzz_build_reply_event(const uint8_t *rec, uint32_t *out_pair) {
+    work_verify_replied event = {0};
+    run_bench_fill(event.frame_hash, WORK_HASH_BYTES, rec[1]);
+    event.run_id = 1u;
+    event.step_index = 0u;
+    uint32_t raw_x = ((uint32_t)rec[2] << 8u) | (uint32_t)rec[3];
+    uint32_t raw_y = ((uint32_t)rec[4] << 8u) | (uint32_t)rec[5];
+    event.point_x = (uint16_t)(raw_x % 1400u);
+    event.point_y = (uint16_t)(raw_y % 900u);
+    event.question_code = WORK_QID_LOCATE_CONTROL;
+    event.question_kind = WORK_QKIND_STEP;
+    event.answer_code = (rec[6] & 1u) != 0u ? WORK_VERIFY_POINT : (uint8_t)(1u + rec[6] % 9u);
+    fuzz_copy_ev(&event, sizeof event, WORK_VERIFY_REPLIED, out_pair);
+}
+
 static void fuzz_build_work_event(uint8_t choice, const uint8_t *rec, uint32_t *out_pair) {
     if (choice == 0u) {
-        work_site_start_allowed event = {0};
-        event.flags = rec[1];
-        fuzz_copy_ev(&event, sizeof event, WORK_SITE_START_ALLOWED, out_pair);
+        fuzz_build_start_event(rec, out_pair);
     } else if (choice == 1u) {
         work_tick event = {.count = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1)};
         fuzz_copy_ev(&event, sizeof event, WORK_TICK, out_pair);
     } else if (choice == 2u) {
-        guest_screen_frame event = {.frame_seq = 1, .byte_len = 1024, .width = 1280, .height = 800};
+        guest_screen_frame event = {.frame_seq = 1, .step_num = 0u, .byte_len = 1024, .width = 1280, .height = 800};
         run_bench_fill(event.hash, WORK_HASH_BYTES, rec[1]);
         fuzz_copy_ev(&event, sizeof event, RUN_BENCH_FOREIGN_SCREEN_FRAME, out_pair);
     } else {
-        work_verify_replied event = {0};
-        event.run_id = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1);
-        event.step_index = rec[5];
-        event.answer_code = rec[6];
-        event.question_kind = rec[7];
-        fuzz_copy_ev(&event, sizeof event, WORK_VERIFY_REPLIED, out_pair);
+        fuzz_build_reply_event(rec, out_pair);
     }
 }
 
@@ -138,7 +157,13 @@ static void fuzz_build_event(const uint8_t *rec, uint32_t *out_pair) {
 }
 
 static void fuzz_load_steps(uint8_t selector) {
-    run_bench_make_step(&fuzz_steps[0], (uint8_t)(1u + selector % 6u), 0, 5);
+    uint8_t kind = (uint8_t)(1u + selector % 6u);
+    uint8_t flags = 0u;
+    if ((selector & 2u) != 0u) {
+        kind = WORK_STEP_MOVE;
+        flags = WORK_STEP_FLAG_LOCATE;
+    }
+    run_bench_make_step(&fuzz_steps[0], kind, flags, 5);
     run_bench_make_step(&fuzz_steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 5);
     (void)run_bench_load(fuzz_steps, 2, 1, 20);
 }

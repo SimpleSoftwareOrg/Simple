@@ -62,3 +62,17 @@ No credential, token, or secret field exists in any request, view, state, or eve
 - State size: `desk_jobs_state` is `1,261,808` bytes (`<= EV_MAX_STATE_BYTES`).
 - `desk_jobs_fold` validates every stored field, reserved byte, tail length sum, and state transition; invalid
   records are ignored and increment `unapplied` (saturating at `UINT32_MAX`).
+
+## Tests and fuzz target
+
+- `desk_jobs_claim_test`: identity, exclusive claim, lease bounds and expiry, and due ordering.
+- `desk_jobs_report_test`: report mapping, evidence storage, and field refusals.
+- `desk_jobs_capacity_test`: open cap, idempotency, mode and playbook refusals, and pending due drain.
+- `desk_jobs_select_test`: limits, selectors, and playbook name validation.
+- `desk_jobs_arg_refusal_test`: key, identity, lease, playbook name, and reason text refusals.
+- `desk_jobs_request_refusal_test`: open, claim, due, tick, and selector refusals.
+- `desk_jobs_report_refusal_test`: report lease and field refusals, bad URLs, and the refused high URL byte.
+- `desk_jobs_fold_refusal_test`: fold length, playbook, opened, rejected, and pending due refusals.
+- `desk_jobs_fold_event_refusal_test`: stored claimed, expired, and reported event refusals.
+- `desk_jobs_module_refusal_test`: pub_due handler mode refusal and tick rejection codes.
+- `desk_jobs_fuzz`: arbitrary stored events, requests, and selectors never break state invariants.

@@ -10,6 +10,9 @@ It holds no writable static data, emits no events, does no I/O, reads no clock, 
 - `run_plan_bound_ready` and `run_plan_step_runnable` accept a step index inside `step_count` and below 64;
   a bound job requires ready type fields and a ready upload slot.
 - `run_plan_frame_ready` accepts only an active capture step with a valid kind.
+- `run_plan_locate_step` accepts a move step carrying `WORK_STEP_FLAG_LOCATE`.
+- `run_plan_locate_frame_ready` accepts an active locate step in `WORK_PHASE_LOCATE`.
+- `run_plan_locate_point_ok` accepts points inside `1280x800`.
 - `run_plan_submit_step` is true while waiting for readback or on a submit step.
 - `run_plan_stop_matches` accepts a zero job or run id, or the active run and job ids.
 - `run_plan_bound_type` fills a blob type request from the bound field; missing or short fields return false.
@@ -19,7 +22,8 @@ It holds no writable static data, emits no events, does no I/O, reads no clock, 
 - `run_plan_build_started` fills a `work.run_started` payload.
 - `run_plan_readback_wait_limit` returns 600 by default and the stored limit when it is 1..86400.
 - `run_plan_verify_timeout_limit` returns 5 by default and the stored limit when it is 1..60.
-- `run_plan_work_tick_action` and `run_plan_clock_tick_action` return 0 continue, 1 handled, or 2 stop.
+- `run_plan_work_tick_action` and `run_plan_clock_tick_action` return 0 continue, 1 handled, or 2 stop;
+  verify timeout in `WORK_PHASE_LOCATE` stops with `WORK_STOP_CONTROL_MISSING`.
 - `run_plan_stop_gate` returns the prepare-only, dry-run or gate-closed stop specification.
 - `run_plan_stop_refusal` returns unknown at or after submit, otherwise stopped.
 - `run_plan_preview_stop` fills the detail and stop specification for a preview failure.

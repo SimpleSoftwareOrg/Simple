@@ -140,7 +140,7 @@ Stop reasons (closed list, pinned by value):
 `WORK_STOP_NONE` (0), `WORK_STOP_LANDMARK_FAILED` (1), `WORK_STOP_UNEXPECTED_SCREEN` (2),
 `WORK_STOP_PREVIEW_DIFFERS` (3), `WORK_STOP_CAP_REACHED` (4), `WORK_STOP_PERSON_AT_CONSOLE` (5),
 `WORK_STOP_VERIFIER_UNAVAILABLE` (6), `WORK_STOP_SUBMIT_GATE_CLOSED` (7), `WORK_STOP_MONITOR_DOWN` (8),
-`WORK_STOP_VM_GONE` (9), `WORK_STOP_VERIFIER_REFUSED` (10).
+`WORK_STOP_VM_GONE` (9), `WORK_STOP_VERIFIER_REFUSED` (10), `WORK_STOP_CONTROL_MISSING` (11).
 
 Run results:
 `WORK_RESULT_NONE` (0), `WORK_RESULT_DONE` (1), `WORK_RESULT_STOPPED` (2),
@@ -153,8 +153,12 @@ Step kinds:
 `WORK_STEP_MOVE` (1), `WORK_STEP_CLICK` (2), `WORK_STEP_TYPE` (3),
 `WORK_STEP_UPLOAD` (4), `WORK_STEP_KEY` (5), `WORK_STEP_WAIT` (6).
 
+Step flags:
+`WORK_STEP_FLAG_SUBMIT` (1), `WORK_STEP_FLAG_PREVIEW` (2), `WORK_STEP_FLAG_LANDMARK` (4),
+`WORK_STEP_FLAG_LOCATE` (8).
+
 Step phases:
-`WORK_PHASE_ACT` (1), `WORK_PHASE_CAPTURE` (2), `WORK_PHASE_CHECK` (3).
+`WORK_PHASE_ACT` (1), `WORK_PHASE_CAPTURE` (2), `WORK_PHASE_CHECK` (3), `WORK_PHASE_LOCATE` (4).
 
 Reject reasons:
 `BUSY` (1), `NO_PLAYBOOK` (2), `HASH_MISMATCH` (3), `BAD_PLAYBOOK` (4),
@@ -200,7 +204,7 @@ Verify question kinds (`work.verify_replied.question_kind`):
 `WORK_QKIND_STEP` (1), `WORK_QKIND_PREVIEW` (2), `WORK_QKIND_READBACK` (3).
 `work.verify_replied` leaves `question_kind` unbounded at input so modules ignore or reject unknown kinds.
 `work.typed_fields` carries `field_hash[32]`, `field_len` (`0..2048`), and `field_code` (`1..10`) with no text.
-`work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..10`).
+`work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..11`).
 
 Verify answer codes (closed list, pinned by value):
 `WORK_VERIFY_YES` (1), `WORK_VERIFY_NO` (2), `WORK_VERIFY_POINT` (3), `WORK_VERIFY_PRESENT` (4),

@@ -209,6 +209,23 @@ static void t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim(cte
     CHECK_EQ_U64(test, club_calls_bench_count_out(&flow_bench, WORK_OUTCALL_WANT), 1);
 }
 
+static void t_club_calls_flow_control_missing_maps_to_control_reason(ctest_t *test) {
+    work_run_ended ended = {.run_id = 1u, .result = WORK_RESULT_STOPPED,
+                            .stop_reason = WORK_STOP_CONTROL_MISSING, .next_action = WORK_NEXT_PERSON};
+    const unsigned char *ptr = NULL;
+    work_club_report_queued rep;
+    CHECK(test, club_calls_flow_setup_claimed(0u));
+    memcpy(ended.job_id, club_calls_bench_state(&flow_bench)->active_job.job_id, 16u);
+    memcpy(ended.pub_id, club_calls_bench_state(&flow_bench)->active_job.pub_id, 16u);
+    CHECK(test, club_calls_bench_step(&flow_bench, WORK_RUN_ENDED, &ended, sizeof ended));
+    CHECK(test, club_calls_bench_find_out(&flow_bench, WORK_CLUB_REPORT_QUEUED, NULL, &ptr) && ptr != NULL);
+    if (ptr == NULL) return;
+    memcpy(&rep, ptr, sizeof rep);
+    CHECK_EQ_U64(test, rep.result, WORK_CLUB_RES_STOPPED);
+    CHECK_EQ_U64(test, rep.stop_reason, WORK_CLUB_STOP_CONTROL);
+    CHECK_EQ_U64(test, rep.stop_reason, 6);
+}
+
 CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_gates_on_lock_config_and_hours", t_club_calls_flow_gates_on_lock_config_and_hours},
             {"club_calls_flow_submit_without_readback_reports_unknown",
@@ -220,4 +237,6 @@ CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_report_refusal_drops_with_counter",
              t_club_calls_flow_report_refusal_drops_with_counter},
             {"club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim",
-             t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim})
+             t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim},
+            {"club_calls_flow_control_missing_maps_to_control_reason",
+             t_club_calls_flow_control_missing_maps_to_control_reason})

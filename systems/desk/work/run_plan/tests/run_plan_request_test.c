@@ -69,6 +69,44 @@ static void t_run_plan_frame_ready_requires_capture_step(ctest_t *test) {
     CHECK(test, !run_plan_frame_ready(NULL));
 }
 
+static void t_run_plan_locate_step_checks_flag_kind_and_bounds(ctest_t *test) {
+    run_state *state = run_plan_request_fixture();
+    state->active = 1;
+    state->step_phase = WORK_PHASE_LOCATE;
+    CHECK(test, !run_plan_locate_step(state));
+    state->steps[0].flags = WORK_STEP_FLAG_LOCATE;
+    state->steps[0].kind = WORK_STEP_CLICK;
+    CHECK(test, !run_plan_locate_step(state));
+    state->steps[0].kind = WORK_STEP_MOVE;
+    CHECK(test, run_plan_locate_step(state));
+    state->step_index = 1;
+    CHECK(test, !run_plan_locate_step(state));
+    CHECK(test, !run_plan_locate_step(NULL));
+}
+
+static void t_run_plan_locate_frame_ready_checks_phase_and_active(ctest_t *test) {
+    run_state *state = run_plan_request_fixture();
+    state->active = 1;
+    state->step_phase = WORK_PHASE_LOCATE;
+    CHECK(test, !run_plan_locate_frame_ready(state));
+    state->steps[0].flags = WORK_STEP_FLAG_LOCATE;
+    CHECK(test, run_plan_locate_frame_ready(state));
+    state->step_phase = WORK_PHASE_ACT;
+    CHECK(test, !run_plan_locate_frame_ready(state));
+    state->step_phase = WORK_PHASE_LOCATE;
+    state->active = 0;
+    CHECK(test, !run_plan_locate_frame_ready(state));
+    CHECK(test, !run_plan_locate_frame_ready(NULL));
+}
+
+static void t_run_plan_locate_point_ok_checks_frame_bounds(ctest_t *test) {
+    CHECK(test, run_plan_locate_point_ok(0u, 0u));
+    CHECK(test, run_plan_locate_point_ok(1279u, 799u));
+    CHECK(test, !run_plan_locate_point_ok(1280u, 0u));
+    CHECK(test, !run_plan_locate_point_ok(0u, 800u));
+    CHECK(test, !run_plan_locate_point_ok(65535u, 65535u));
+}
+
 static void t_run_plan_submit_step_covers_readback_and_flag(ctest_t *test) {
     run_state *state = run_plan_request_fixture();
     state->step_phase = WORK_PHASE_ACT;
@@ -133,6 +171,11 @@ CTEST_SUITE("run_plan_request",
              t_run_plan_bound_ready_accepts_unbound_and_bound_steps},
             {"step_runnable_checks_kind_and_bounds", t_run_plan_step_runnable_checks_kind_and_bounds},
             {"frame_ready_requires_capture_step", t_run_plan_frame_ready_requires_capture_step},
+            {"locate_step_checks_flag_kind_and_bounds",
+             t_run_plan_locate_step_checks_flag_kind_and_bounds},
+            {"locate_frame_ready_checks_phase_and_active",
+             t_run_plan_locate_frame_ready_checks_phase_and_active},
+            {"locate_point_ok_checks_frame_bounds", t_run_plan_locate_point_ok_checks_frame_bounds},
             {"submit_step_covers_readback_and_flag", t_run_plan_submit_step_covers_readback_and_flag},
             {"stop_matches_zero_or_active_ids", t_run_plan_stop_matches_zero_or_active_ids},
             {"bound_type_fills_request_and_refuses_short_fields",

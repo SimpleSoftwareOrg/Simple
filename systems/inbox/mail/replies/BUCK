@@ -55,6 +55,78 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "replies_refusal_request_test",
+    srcs = ["tests/replies_refusal_request_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_rewrite_test",
+    srcs = ["tests/replies_refusal_rewrite_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_decision_test",
+    srcs = ["tests/replies_refusal_decision_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_window_test",
+    srcs = ["tests/replies_refusal_window_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_fold_test",
+    srcs = ["tests/replies_refusal_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_receive_test",
+    srcs = ["tests/replies_refusal_receive_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_settings_test",
+    srcs = ["tests/replies_refusal_settings_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_fold_reply_test",
+    srcs = ["tests/replies_refusal_fold_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_ready_test",
+    srcs = ["tests/replies_refusal_ready_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_outcome_test",
+    srcs = ["tests/replies_refusal_outcome_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_fail_test",
+    srcs = ["tests/replies_refusal_fail_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_refusal_selector_test",
+    srcs = ["tests/replies_refusal_selector_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "replies_fuzz",
     srcs = ["tests/replies_fuzz.c"],
