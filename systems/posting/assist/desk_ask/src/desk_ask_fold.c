@@ -162,7 +162,8 @@ void desk_ask_state_on_lease_renewed(void *raw_state, const ev_head *head, const
 }
 
 static bool desk_ask_expired_valid(const assist_lease_expired *event) {
-    if (event->lease_seq == 0 || event->worker_id == 0) return false;
+    if (event->lease_seq == 0 || event->lease_seq > (uint64_t)INT64_MAX || event->worker_id == 0) return false;
+    if (desk_ask_all_zero(event->job_id, ASSIST_ID_BYTES)) return false;
     if (event->channel == 0 || event->channel > ASSIST_CHANNELS_MAX) return false;
     return desk_ask_all_zero(event->reserved, sizeof event->reserved);
 }
@@ -194,7 +195,8 @@ static bool desk_ask_reported_stop_valid(const assist_job_reported *event) {
 }
 
 static bool desk_ask_reported_meta_valid(const assist_job_reported *event) {
-    if (event->lease_seq == 0 || event->worker_id == 0) return false;
+    if (event->lease_seq == 0 || event->lease_seq > (uint64_t)INT64_MAX || event->worker_id == 0) return false;
+    if (desk_ask_all_zero(event->job_id, ASSIST_ID_BYTES)) return false;
     if (event->channel == 0 || event->channel > ASSIST_CHANNELS_MAX) return false;
     if (event->result < ASSIST_RESULT_LIVE || event->result > ASSIST_RESULT_STOPPED) return false;
     return event->submitted <= 1u && event->evidence_count <= ASSIST_EVIDENCE_MAX;
