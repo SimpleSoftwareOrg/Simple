@@ -42,7 +42,7 @@ media_range media_range_parse(const unsigned char *bytes, size_t len) {
     size_t unit = sizeof UNIT - 1u;
     media_bytes text;
     if (bytes == NULL || len <= unit) return (media_range){.form = MEDIA_RANGE_NONE};
-    if (!media_bytes_equal_folded((media_bytes){.bytes = bytes, .len = unit}, core_str_from_cstr(UNIT))) {
+    if (!webhead_equal_folded((media_bytes){.bytes = bytes, .len = unit}, core_str_from_cstr(UNIT))) {
         return (media_range){.form = MEDIA_RANGE_NONE};
     }
     text = (media_bytes){.bytes = bytes + unit, .len = len - unit};
