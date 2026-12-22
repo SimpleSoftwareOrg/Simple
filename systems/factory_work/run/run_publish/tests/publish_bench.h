@@ -11,6 +11,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_publish/run_publish.h"
 
 enum {
@@ -30,6 +31,8 @@ bool publish_bench_open(void);
 run_publish_wanted publish_bench_order(uint64_t run_id, const char *patch);
 void publish_bench_report(run_publish_wanted *want, const char *text);
 evtest_rc publish_bench_want(const run_publish_wanted *want);
+run_ledger_row publish_bench_row(const run_publish_wanted *want);
+evtest_rc publish_bench_want_as(const run_publish_wanted *want, const run_ledger_row *row);
 evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len);

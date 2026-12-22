@@ -10,10 +10,12 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_publish/run_publish.h"
 
 const run_publish_table *run_publish_read_table(const ev_view *view);
 const run_table *run_publish_read_runs(const ev_view *view);
+const run_ledger_book *run_publish_read_ledger(const ev_view *view);
 unsigned char *run_publish_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
 unsigned char *run_publish_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 bool run_publish_emit_close(ev_out *out, const io_blob_close *event);

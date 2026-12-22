@@ -20,6 +20,7 @@ const char publish_bench_base[RUN_RESULT_HEX + 1] = "0123456789abcdef0123456789a
 static const int64_t bench_t0 = 1700000000000000;
 static evtest_kit bench_kit;
 static run_table bench_table;
+static run_ledger_state bench_ledger;
 static run_publish_state bench_state;
 static bench_blob bench_blobs[PUBLISH_BENCH_BLOBS];
 static uint32_t bench_blob_count;
@@ -31,6 +32,7 @@ static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_publish_module, .state = &bench_state, .state_bytes = sizeof bench_state},
 };
 
@@ -77,6 +79,7 @@ bool publish_bench_open(void) {
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
     memset(&bench_table, 0, sizeof bench_table);
+    memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_state, 0, sizeof bench_state);
     bench_blob_count = 0;
     bench_starts = 1;
@@ -112,10 +115,28 @@ void publish_bench_report(run_publish_wanted *want, const char *text) {
     want->has_report = 1;
 }
 
+run_ledger_row publish_bench_row(const run_publish_wanted *want) {
+    run_ledger_row row = {.run_id = want->run_id, .issue = want->issue, .phase = RUN_PHASE_READY,
+                          .verdict = RUN_PATCH_GOOD, .has_report = want->has_report};
+    memcpy(row.patch, want->patch, sizeof row.patch);
+    memcpy(row.report, want->report, sizeof row.report);
+    return row;
+}
+
 evtest_rc publish_bench_want(const run_publish_wanted *want) {
+    run_ledger_row row = publish_bench_row(want);
+    return publish_bench_want_as(want, &row);
+}
+
+evtest_rc publish_bench_want_as(const run_publish_wanted *want, const run_ledger_row *row) {
+    static run_ledger_book book;
     unsigned char payload[sizeof *want + sizeof publish_bench_title];
     memcpy(payload, want, sizeof *want);
     memcpy(payload + sizeof *want, publish_bench_title, want->title_bytes);
+    memset(&book, 0, sizeof book);
+    book.used = 1;
+    book.rows[0] = *row;
+    if (evtest_kit_preset(&bench_kit, "run.ledger", &book, sizeof book) != EVTEST_OK) return EVTEST_ARG;
     return bench_step(RUN_PUBLISH_WANTED, payload, (sizeof *want + want->title_bytes) & UINT32_MAX);
 }
 

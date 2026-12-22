@@ -20,6 +20,7 @@ c_library(
         "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/run/clone:clone",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_names:run_names",
     ],
     exported_deps = [
@@ -45,6 +46,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 

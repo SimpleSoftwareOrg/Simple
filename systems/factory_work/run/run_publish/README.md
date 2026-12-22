@@ -21,10 +21,14 @@ The attempt's directory is `publish/<run_id>/<seq of run.publish.wanted>`. The s
 and not the run's: `run.keep` refuses an id it still holds, so a second attempt needs new ones. The end is
 `run.published {run_id, issue, pull, head}`. `run.publish.found` keeps what a step printed.
 
+The key scan runs in `run.result`, and only a scanned run gets a `run.patch.ready` with verdict 0. So this module takes a
+request only when the run's row in `run.ledger` is ready with verdict 0 and holds the same patch hash and, with a report,
+the same report hash. It does not matter who asked: bytes that were not scanned end with reason 8 and start nothing.
+
 ## Failures
 
 `run.publish.failed {run_id, step, reason}`: 1 bad (run id, issue 0, no patch, base), 2 taken, 3 full (two at work),
-4 refused, 5 exit, 6 ended, 7 output, 8 content (the patch is not good any more or not of the given length), 9 store
+4 refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given length), 9 store
 (a blob is gone or was not stored). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were
 being stored (step 9, reason 6). Nothing is retried here. Asking again is safe at any point: the name of the branch is
 the same, so step 0 finds a branch that was pushed and step 7 a pull request that was made.

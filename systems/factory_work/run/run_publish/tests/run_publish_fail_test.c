@@ -94,6 +94,48 @@ static void t_the_patch_is_judged_again(ctest_t *test) {
     CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_STORE));
 }
 
+static bool not_scanned(const run_publish_wanted *want, const run_ledger_row *row) {
+    if (publish_bench_want_as(want, row) != EVTEST_OK) return false;
+    return failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_CONTENT);
+}
+
+static void t_only_the_scanned_patch_is_taken(ctest_t *test) {
+    run_publish_wanted want;
+    static run_ledger_row row;
+    CHECK(test, publish_bench_open());
+    want = publish_bench_order(RUN, patch);
+    row = publish_bench_row(&want);
+    row.run_id++;
+    CHECK(test, not_scanned(&want, &row));
+    row = publish_bench_row(&want);
+    row.phase = RUN_PHASE_FAILED;
+    CHECK(test, not_scanned(&want, &row));
+    row = publish_bench_row(&want);
+    row.verdict = RUN_PATCH_LINK;
+    CHECK(test, not_scanned(&want, &row));
+    row = publish_bench_row(&want);
+    row.patch[0] ^= 1u;
+    CHECK(test, not_scanned(&want, &row));
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_kinds(RUN_PUBLISH_FAILED), 0u);
+}
+
+static void t_only_the_scanned_report_is_taken(ctest_t *test) {
+    run_publish_wanted want;
+    static run_ledger_row row;
+    CHECK(test, publish_bench_open());
+    want = publish_bench_order(RUN, patch);
+    publish_bench_report(&want, "{}");
+    row = publish_bench_row(&want);
+    row.report[0] ^= 1u;
+    CHECK(test, not_scanned(&want, &row));
+    row = publish_bench_row(&want);
+    row.has_report = 0;
+    CHECK(test, not_scanned(&want, &row));
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_kinds(RUN_PUBLISH_FAILED), 0u);
+}
+
 static void t_a_failed_store_ends_it(ctest_t *test) {
     CHECK(test, order());
     CHECK_EQ_I64(test, publish_bench_stored(id_of(PUBLISH_STEP_MESSAGE), IO_STORED_OK, 1u), EVTEST_OK);
@@ -152,6 +194,8 @@ static void t_other_steps_are_ignored(ctest_t *test) {
 CTEST_SUITE("run_publish_fail",
             {"bad_orders_are_refused", t_bad_orders_are_refused},
             {"the_patch_is_judged_again", t_the_patch_is_judged_again},
+            {"only_the_scanned_patch_is_taken", t_only_the_scanned_patch_is_taken},
+            {"only_the_scanned_report_is_taken", t_only_the_scanned_report_is_taken},
             {"a_failed_store_ends_it", t_a_failed_store_ends_it},
             {"every_step_can_fail", t_every_step_can_fail},
             {"every_ending_frees_the_run", t_every_ending_frees_the_run},

@@ -207,6 +207,7 @@ static const ev_selector run_publish_selectors[] = {
 static const ev_read run_publish_reads[] = {
     {.selector = "run.publish", .bytes = sizeof(run_publish_table)},
     {.selector = "run.table", .bytes = sizeof(run_table)},
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
 };
 
 const ev_module run_publish_module = {
@@ -227,6 +228,10 @@ const run_publish_table *run_publish_read_table(const ev_view *view) {
 
 const run_table *run_publish_read_runs(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(run_table));
+}
+
+const run_ledger_book *run_publish_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(run_ledger_book));
 }
 
 unsigned char *run_publish_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes) {
