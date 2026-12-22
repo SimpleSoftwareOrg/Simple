@@ -369,7 +369,7 @@ c_test(
 c_test(
     name = "club_posting_unhalt_test",
     srcs = ["tests/club_posting_unhalt_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
-    deps = [":sim_kit"],
+    deps = [":life_kit", ":sim_kit"],
 )
 
 c_test(
@@ -382,6 +382,7 @@ c_test(
     name = "club_posting_ontime_test",
     srcs = ["tests/club_posting_ontime_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        ":life_kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
@@ -576,6 +577,94 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [":sim_kit"],
+)
+
+c_library(
+    name = "life_kit",
+    srcs = [
+        "tests/club_life_book.c",
+        "tests/club_life_kit.c",
+        "tests/club_life_play.c",
+        "tests/club_life_posts.c",
+    ],
+    headers = [
+        "tests/club_life_book.h",
+        "tests/club_life_kit.h",
+        "tests/club_life_play.h",
+    ],
+    deps = [
+        ":order_kit",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/foreign:foreign",
+    ],
+    exported_deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_life_clock_test",
+    srcs = ["tests/club_life_clock_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_failure_test",
+    srcs = ["tests/club_life_failure_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_quiet_test",
+    srcs = ["tests/club_life_quiet_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_quiet_trouble_test",
+    srcs = ["tests/club_life_quiet_trouble_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_restart_test",
+    srcs = ["tests/club_life_restart_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_stamp_test",
+    srcs = ["tests/club_life_stamp_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_stop_test",
+    srcs = ["tests/club_life_stop_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
 )
 
 c_test(
@@ -786,6 +875,7 @@ c_test(
     name = "club_posting_step0_test",
     srcs = ["tests/club_posting_step0_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
+        ":life_kit",
         ":sim_kit",
         "//systems/inbox/foreign:foreign",
         "//systems/inbox/system:system",

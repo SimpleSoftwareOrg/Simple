@@ -64,6 +64,18 @@ Subsystems and shared instances in `posting_system`:
 - `apps/club` links `posting_system`, binds `channels.alert` and `assist.manual_alerted` to `posting_alerts`, and
   serves `posting` actions `alerts`, `waiting_all`, and `clear`.
 
+## The life of a club
+
+A new posting feature adds a row. The rows are in `apps/club/app/tests/club_life_*_test.c`: each one is a short story of
+steps, such as `{QUIET_DAY, SIDE_SAYS_401, POST_NOW}`, and `club_life_play.h` lists the steps. The test sets the club up,
+takes the steps, repairs the cause as `alerts` says, and then asks for the next event's draft and the next post. After
+every step it looks at all posts: an approved post leaves once and within a minute of its time, or stands in `waiting`
+with an alert; nothing leaves that was not approved or was taken back; the state is the same after a restart and a
+replay. The row must give `""`; otherwise its message says what broke and at which step, such as
+`post-01 did not leave (step 2, POST_NOW)`. The steps after the last one are the repair, the next post and draft, and the
+last restart. To add a row, copy one, change its steps and add its name to the suite. A feature with a new kind of
+trouble first adds one step to the table in `club_life_play.c`. Keep each test program under 10 seconds.
+
 ## Not yet built
 
 - The `posting.answered` MCP reply envelope; posting uses internal `editorial.posting_answered`.
