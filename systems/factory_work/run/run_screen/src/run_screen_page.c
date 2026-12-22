@@ -1,0 +1,99 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_page.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+
+enum { RUN_SCREEN_CHILDREN_MAX = 8 };
+
+typedef struct run_screen_children {
+    core_str_t names[RUN_SCREEN_CHILDREN_MAX];
+    size_t count;
+} run_screen_children;
+
+typedef struct run_screen_spoken {
+    bool result;
+    bool pull;
+    bool why;
+    bool answer;
+} run_screen_spoken;
+
+static void add(run_screen_children *list, const char *name, bool wanted) {
+    if (!wanted || list->count >= RUN_SCREEN_CHILDREN_MAX) return;
+    list->names[list->count] = core_str_from_cstr(name);
+    list->count++;
+}
+
+static bool is_said(core_buf_t *words) {
+    bool said = core_buf_len(words) > 0u;
+    core_buf_truncate(words, 0);
+    return said;
+}
+
+static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    run_screen_spoken spoken;
+    core_buf_t words;
+    (void)core_buf_init(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
+    run_screen_say_result(&words, sight);
+    spoken.result = is_said(&words);
+    run_screen_say_pull(&words, sight);
+    spoken.pull = is_said(&words);
+    run_screen_say_why(&words, sight);
+    spoken.why = is_said(&words);
+    run_screen_say_answer(&words, sight);
+    spoken.answer = is_said(&words);
+    return spoken;
+}
+
+static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
+    bool idle = run_screen_row(sight) == NULL;
+    add(list, "run_title", true);
+    add(list, "run_form", true);
+    add(list, "run_answer", idle && answered);
+    add(list, "run_listing", true);
+    add(list, "run_issues", !run_screen_active(sight));
+    add(list, "run_card", !idle);
+}
+
+static void run_children(run_screen_children *list, const run_screen_spoken *spoken) {
+    add(list, "run_status", true);
+    add(list, "run_result", spoken->result);
+    add(list, "run_pull", spoken->pull);
+    add(list, "run_why", spoken->why);
+    add(list, "run_answer", spoken->answer);
+    add(list, "run_buttons", true);
+    add(list, "run_body", true);
+}
+
+static const char *tone_of(const run_ledger_row *row) {
+    uint8_t ending = run_ledger_ending(row);
+    if (row == NULL) return "default";
+    if (ending == RUN_ENDING_STOPPED || ending == RUN_ENDING_EMPTY) return "warning";
+    if (row->phase == RUN_PHASE_FAILED) return "error";
+    if (row->phase == RUN_PHASE_PUBLISHED) return "success";
+    if (row->phase != RUN_PHASE_READY) return "default";
+    if (ending != RUN_ENDING_NONE) return "error";
+    return row->stage == RUN_STAGE_PUBLISH ? "warning" : "success";
+}
+
+static a2ui_view_rc_t put_variant(const uiscreens_draw *draw, const char *name) {
+    return a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("variant"), core_str_from_cstr(name));
+}
+
+a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
+    const run_ledger_row *row = run_screen_row(sight);
+    run_screen_spoken spoken = spoken_of(draw, sight);
+    run_screen_children list = {.count = 0};
+    if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
+    if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+    if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
+    if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken);
+    if (live == RUN_SCREEN_LIVE_BODY) {
+        add(&list, "run_log_area", true);
+        add(&list, "run_side", row != NULL && row->files != 0u);
+    }
+    return a2ui_view_prop_children(draw->out, draw->scratch, list.names, list.count);
+}

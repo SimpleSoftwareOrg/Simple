@@ -21,61 +21,64 @@ typedef struct look_arena {
 
 static const char IDLE_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"status\":\"idle\",\"why\":\"No run yet: choose an issue and press Start.\",\"an"
-    "swer\":\"\",\"listing\":\"Open issues listed: 0.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\"\","
-    "\"files\":[]}}}\n"
+    "pping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":"
+    "\"\",\"listing\":\"No run yet: choose an issue and press Start. Open issues listed: 0.\",\"issues\":[],\"result"
+    "\":\"\",\"pull\":\"\",\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n";
 static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
-    "ping\":false,\"asking\":false,\"status\":\"preparing, issue #576, 0 s, 0 tokens\",\"why\":\"Publish, Discard and"
-    " Retry come when the run has ended. Stop works once the repository is cloned.\",\"answer\":\"\",\"listing\":\"Th"
-    "e open issues come back here when the run has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\""
-    "\",\"files\":[]}}}\n"
+    "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576, "
+    "0 tokens\",\"why\":\"Publish, Discard and Retry come when the run has ended. Stop works once the repository is c"
+    "loned.\",\"answer\":\"\",\"listing\":\"The open issues come back here when the run has ended.\",\"issues\":[],\""
+    "result\":\"\",\"pull\":\"\",\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n";
 static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
-    "ping\":false,\"asking\":false,\"status\":\"running, issue #576, 0 s, 0 tokens\",\"why\":\"Publish, Discard and R"
-    "etry come when the run has ended.\",\"answer\":\"Start was refused: another run is going.\",\"listing\":\"The op"
-    "en issues come back here when the run has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\"\","
-    "\"files\":[]}}}\n"
+    "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576, 0 "
+    "tokens\",\"why\":\"Publish, Discard and Retry come when the run has ended.\",\"answer\":\"Start was refused: ano"
+    "ther run is going.\",\"listing\":\"The open issues come back here when the run has ended.\",\"issues\":[],\"resu"
+    "lt\":\"\",\"pull\":\"\",\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n";
 static const char READY_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"status\":\"ready, issue #576, 0 s, 0 tokens\",\"why\":\"\",\"answer\":\"\",\"li"
-    "sting\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the licence\"},{\"n\":\"577\""
-    ",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, good\",\"pull\":\"\",\"report\":\"The agent wrote "
-    "a report.\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
+    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Ready\",\"time\":\"0 s\",\"facts\":\"Issue #576, 0 t"
+    "okens\",\"why\":\"\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"R"
+    "EADME: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch che"
+    "ck passed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md"
+    "\"},{\"t\":\"(1 more)\"}]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":true}}\n";
 static const char REFUSED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"status\":\"ready, issue #576, 0 s, 0 tokens\",\"why\":\"Publish is off: the pat"
-    "ch has a symbolic link.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t"
-    "\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, the"
-    " patch has a symbolic link\",\"pull\":\"\",\"report\":\"The agent wrote a report.\",\"files\":[{\"t\":\"M +100 -"
-    "2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
+    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"The patch was refused\",\"time\":\"0 s\",\"facts\":"
+    "\"Issue #576, 0 tokens\",\"why\":\"Publish is off: the patch has a symbolic link. Retry starts the issue again, "
+    "Discard removes the files of this run.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n"
+    "\":\"576\",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files"
+    ", +120 -4, patch check failed, with a report\",\"pull\":\"\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":"
+    "\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":true}}\n";
 static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
-    "pping\":false,\"asking\":false,\"status\":\"published, issue #576, 0 s, 0 tokens\",\"why\":\"Publish is done: th"
-    "is run has its pull request.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\""
-    ",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4,"
-    " good\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed\",\"report\":\"The agent wrote a report.\",\"files\":[{\"t\":\"M +"
-    "100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
+    "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576,"
+    " 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request stay"
+    "s.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the "
+    "licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with "
+    "a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/p"
+    "ull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
@@ -83,8 +86,7 @@ static const char PUBLISHED_DATA[] =
 static const char STOPPING_DIFF[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/stopping\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/status\",\"value\":\"stopping, issue"
-    " #576, 0 s, 0 tokens\"}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/phase\",\"value\":\"Stopping\"}}\n";
 
 static look_arena arenas[2];
 static a2ui_view_surface_t before;
@@ -112,13 +114,19 @@ static bool emits(const run_screen_sight *sight) {
     return a2ui_view_emit_full(&before, &scratch, &out) == A2UI_VIEW_OK;
 }
 
+static const char *data_text(void) {
+    const char *line = strchr(core_buf_cstr(&out), '\n');
+    line = line == NULL ? NULL : strchr(line + 1, '\n');
+    return line == NULL ? "" : line + 1;
+}
+
 static void shows(ctest_t *test, const run_screen_sight *sight, const char *data) {
-    size_t parts = strlen(look_golden_parts);
     CHECK(test, emits(sight));
-    CHECK(test, core_buf_len(&out) > parts);
-    if (core_buf_len(&out) <= parts) return;
-    CHECK_EQ_MEM(test, out_room, parts, look_golden_parts, parts);
-    CHECK_EQ_MEM(test, out_room + parts, core_buf_len(&out) - parts, data, strlen(data));
+    CHECK_EQ_MEM(test, data_text(), strlen(data_text()), data, strlen(data));
+}
+
+static bool has(const char *text) {
+    return strstr(core_buf_cstr(&out), text) != NULL;
 }
 
 static run_ledger_row *open_run(uint8_t phase) {
@@ -137,10 +145,19 @@ static run_ledger_row *open_result(uint8_t phase) {
     return row;
 }
 
+static void components_are_pinned(ctest_t *test) {
+    size_t first = strlen(look_golden_first);
+    size_t second = strlen(look_golden_second);
+    CHECK_EQ_MEM(test, out_room, first, look_golden_first, first);
+    CHECK_EQ_MEM(test, out_room + first, second, look_golden_second, second);
+    CHECK(test, out_room + first + second == data_text());
+}
+
 static void t_no_run_is_pinned(ctest_t *test) {
     run_screen_sight none = {.screen = NULL};
     (void)look_kit_open(RUN_PHASE_FREE);
     shows(test, &look_kit_sight, IDLE_DATA);
+    components_are_pinned(test);
     CHECK_EQ_U64(test, before.comp_count, RUN_SCREEN_COMPS);
     CHECK_EQ_U64(test, before.prop_count, RUN_SCREEN_PROPS);
     CHECK_EQ_U64(test, before.data_count, RUN_SCREEN_DATA);
@@ -170,6 +187,84 @@ static void t_an_ended_run_is_pinned(ctest_t *test) {
     shows(test, &look_kit_sight, PUBLISHED_DATA);
 }
 
+static void t_the_page_follows_the_run(ctest_t *test) {
+    (void)open_run(RUN_PHASE_RUNNING);
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("[\"run_title\",\"run_form\",\"run_listing\",\"run_card\"]"));
+    CHECK(test, has("[\"run_status\",\"run_why\",\"run_buttons\",\"run_body\"]"));
+    CHECK(test, has("\"children\":[\"run_log_area\"]}"));
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    CHECK(test, emits(&look_kit_sight) && has("\"run_why\",\"run_answer\",\"run_buttons\""));
+}
+
+static void t_a_published_run_fills_the_page(ctest_t *test) {
+    open_result(RUN_PHASE_PUBLISHED)->pull = PULL;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("\"run_listing\",\"run_issues\",\"run_card\"]"));
+    CHECK(test, has("[\"run_status\",\"run_result\",\"run_pull\",\"run_why\",\"run_buttons\",\"run_body\"]"));
+    CHECK(test, has("[\"run_log_area\",\"run_side\"]"));
+}
+
+static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("[\"run_title\",\"run_form\",\"run_answer\",\"run_listing\",\"run_issues\"]"));
+}
+
+static bool toned(const char *tone, const char *start) {
+    const char *phase = emits(&look_kit_sight) ? strstr(core_buf_cstr(&out), "\"child\":\"run_facts\",\"variant\":\"") : NULL;
+    const char *button = strstr(core_buf_cstr(&out), "\"message\":\"Another run is going\"}],\"variant\":\"");
+    if (phase == NULL || button == NULL) return false;
+    phase += strlen("\"child\":\"run_facts\",\"variant\":\"");
+    button += strlen("\"message\":\"Another run is going\"}],\"variant\":\"");
+    return strncmp(phase, tone, strlen(tone)) == 0 && strncmp(button, start, strlen(start)) == 0;
+}
+
+static void t_the_colour_says_how_the_run_stands(ctest_t *test) {
+    run_ledger_row *row = open_run(RUN_PHASE_RUNNING);
+    CHECK(test, toned("default\"", "primary\""));
+    row->phase = RUN_PHASE_FAILED;
+    CHECK(test, toned("error\"", "primary\""));
+    row = open_result(RUN_PHASE_READY);
+    CHECK(test, toned("success\"", "default\""));
+    row->stage = RUN_STAGE_PUBLISH;
+    CHECK(test, toned("warning\"", "default\""));
+    row->verdict = RUN_PATCH_LINK;
+    CHECK(test, toned("error\"", "primary\""));
+    row = open_result(RUN_PHASE_PUBLISHED);
+    CHECK(test, toned("success\"", "primary\""));
+}
+
+static bool same_props(const a2ui_view_comp_t *left, const a2ui_view_comp_t *right) {
+    if (!core_str_eq(left->comp_id, right->comp_id) || left->prop_count != right->prop_count) return false;
+    for (size_t index = 0; index < left->prop_count; index++) {
+        const a2ui_view_prop_t *old = &before.mem.props[left->prop_start + index];
+        const a2ui_view_prop_t *now = &after.mem.props[right->prop_start + index];
+        if (!core_str_eq(old->key, now->key) || !core_str_eq(old->json, now->json)) return false;
+    }
+    return true;
+}
+
+static void t_five_components_follow_the_run(ctest_t *test) {
+    static const char *const moving[] = {"run_page", "run_start", "run_run", "run_phase", "run_body"};
+    size_t moved = 0;
+    (void)look_kit_open(RUN_PHASE_FREE);
+    CHECK(test, emits(&look_kit_sight));
+    (void)open_result(RUN_PHASE_READY);
+    init_surface(&after, &arenas[1]);
+    CHECK_EQ_I64(test, draw(&after, &look_kit_sight, sizeof look_kit_sight, 0u), A2UI_VIEW_OK);
+    CHECK_EQ_U64(test, before.comp_count, after.comp_count);
+    for (size_t index = 0; index < before.comp_count; index++) {
+        if (same_props(&before.mem.comps[index], &after.mem.comps[index])) continue;
+        CHECK(test, moved < 5u && core_str_eq(before.mem.comps[index].comp_id, core_str_from_cstr(moving[moved])));
+        moved++;
+    }
+    CHECK_EQ_U64(test, moved, 5u);
+}
+
 static void t_a_stop_changes_three_paths(ctest_t *test) {
     (void)open_run(RUN_PHASE_RUNNING);
     look_kit_ledger.rows[0].stage = RUN_STAGE_NONE;
@@ -186,7 +281,7 @@ static void t_rows_of_another_run_are_not_shown(ctest_t *test) {
     (void)open_result(RUN_PHASE_READY);
     look_kit_view.run_id++;
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, strstr(core_buf_cstr(&out), "\"files\":[{\"t\":\"(3 more)\"}]") != NULL);
+    CHECK(test, has("\"files\":[{\"t\":\"(3 more)\"}]"));
 }
 
 static void t_other_draws_are_refused(ctest_t *test) {
@@ -237,7 +332,7 @@ static void t_the_lists_keep_to_their_share(ctest_t *test) {
     CHECK_EQ_U64(test, count_of("{\"n\":"), RUN_SCREEN_ISSUES_MAX);
     CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
     CHECK_EQ_U64(test, count_of("{\"t\":\"M+x +1 -2 ..."), ROWS_FULL);
-    CHECK(test, core_buf_len(&out) - strlen(look_golden_parts) < SHARE_MOST);
+    CHECK(test, strlen(data_text()) < SHARE_MOST);
 }
 
 static void t_a_full_screen_fits(ctest_t *test) {
@@ -247,15 +342,20 @@ static void t_a_full_screen_fits(ctest_t *test) {
     fill_issues('"');
     fill_files();
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, core_buf_len(&out) - strlen(look_golden_parts) < DATA_MOST);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"n\":\"99999919\"") != NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "more)\"}]") != NULL);
+    CHECK(test, strlen(data_text()) < DATA_MOST);
+    CHECK(test, has("\"n\":\"99999919\""));
+    CHECK(test, has("more)\"}]"));
 }
 
 CTEST_SUITE("run_look",
             {"no_run_is_pinned", t_no_run_is_pinned},
             {"a_live_run_is_pinned", t_a_live_run_is_pinned},
             {"an_ended_run_is_pinned", t_an_ended_run_is_pinned},
+            {"the_page_follows_the_run", t_the_page_follows_the_run},
+            {"a_published_run_fills_the_page", t_a_published_run_fills_the_page},
+            {"a_refused_start_shows_without_a_run", t_a_refused_start_shows_without_a_run},
+            {"the_colour_says_how_the_run_stands", t_the_colour_says_how_the_run_stands},
+            {"five_components_follow_the_run", t_five_components_follow_the_run},
             {"a_stop_changes_three_paths", t_a_stop_changes_three_paths},
             {"rows_of_another_run_are_not_shown", t_rows_of_another_run_are_not_shown},
             {"other_draws_are_refused", t_other_draws_are_refused},

@@ -98,9 +98,38 @@ static void t_stop_discard_and_issues_send_one_event(ctest_t *test) {
     CHECK(test, order_bench_sent(RUN_ISSUES_WANTED, &len) != NULL);
 }
 
+static bool pressed(uint8_t verb, uint64_t run_id, uint8_t want) {
+    run_asked asked = {.run_id = run_id, .verb = verb, .source = RUN_SOURCE_SCREEN};
+    run_answered answer = {.answer = 0};
+    uint32_t len = 0;
+    const unsigned char *payload = order_bench_ask(&asked) == EVTEST_OK ? order_bench_sent(RUN_ANSWERED, &len) : NULL;
+    if (payload == NULL || len != sizeof answer) return false;
+    memcpy(&answer, payload, sizeof answer);
+    return answer.answer == want && answer.source == RUN_SOURCE_SCREEN;
+}
+
+static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
+    static const uint8_t two[] = {RUN_PHASE_READY, RUN_PHASE_RUNNING};
+    run_discard_wanted discard = {.run_id = 0};
+    uint32_t len = 0;
+    const unsigned char *payload;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(two, 2u));
+    CHECK(test, pressed(RUN_VERB_STOP, ROW, RUN_ANSWER_WRONG_STATE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK(test, pressed(RUN_VERB_STOP, 0, RUN_ANSWER_UNKNOWN_RUN));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[1].phase, RUN_PHASE_RUNNING);
+    CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
+    payload = order_bench_sent(RUN_DISCARD_WANTED, &len);
+    if (payload != NULL) memcpy(&discard, payload, sizeof discard);
+    CHECK_EQ_U64(test, discard.run_id, ROW);
+}
+
 CTEST_SUITE("run_order",
             {"a_start_answers_first_and_asks_for_the_brief", t_a_start_answers_first_and_asks_for_the_brief},
             {"the_second_start_is_busy", t_the_second_start_is_busy},
             {"a_publish_carries_the_row_and_the_title", t_a_publish_carries_the_row_and_the_title},
             {"an_unlisted_issue_has_no_title", t_an_unlisted_issue_has_no_title},
-            {"stop_discard_and_issues_send_one_event", t_stop_discard_and_issues_send_one_event})
+            {"stop_discard_and_issues_send_one_event", t_stop_discard_and_issues_send_one_event},
+            {"a_run_started_after_the_drawing_is_never_hit", t_a_run_started_after_the_drawing_is_never_hit})
