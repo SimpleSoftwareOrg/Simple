@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "discard_rows",
+    srcs = ["src/discard_rows.c"],
+    headers = ["discard_rows.h"],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
+    exported_deps = ["//lib/drv/proc:proc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "discard_real_test",
+    srcs = ["tests/discard_real_test.c"],
+    deps = [
+        ":discard_rows",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+)
+
+c_test(
+    name = "discard_rows_test",
+    srcs = ["tests/discard_rows_test.c"],
+    deps = [
+        ":discard_rows",
+        "//systems/factory_work/run/run_discard:run_discard",
+    ],
+)
