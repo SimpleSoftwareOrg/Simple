@@ -185,6 +185,7 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
     look_kit_ledger.rows[0].run_id = INT64_MAX;
     look_kit_ledger.rows[0].issue = FIRST_ISSUE;
+    look_kit_ledger.rows[0].outcome = RUN_AGENT_QUOTA;
     patch = look_kit_patch(PARTS_MOST - 2u, PARTS_MOST);
     patch->bytes = UINT32_MAX;
     patch->marked = UINT32_MAX;
