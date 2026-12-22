@@ -56,6 +56,62 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "sources_setup_audit_envelope_test",
+    srcs = [
+        "tests/sources_setup_audit_envelope_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_settings_test",
+    srcs = [
+        "tests/sources_setup_audit_settings_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_callers_args_test",
+    srcs = [
+        "tests/sources_setup_audit_callers_args_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_callers_hooks_test",
+    srcs = [
+        "tests/sources_setup_audit_callers_hooks_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_callers_telegram_test",
+    srcs = [
+        "tests/sources_setup_audit_callers_telegram_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_callers_limits_test",
+    srcs = [
+        "tests/sources_setup_audit_callers_limits_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_audit_events_test",
+    srcs = [
+        "tests/sources_setup_audit_events_test.c",
+    ],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "sources_setup_fuzz",
     srcs = ["tests/sources_setup_fuzz.c"],

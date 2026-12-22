@@ -29,7 +29,9 @@ Every handled call emits one metadata-only `sources.setup_viewed` audit entry an
   `cold_start_days` `0..90`; `hooks` `dm_window_s`/`comment_window_s` `1..31536000`; `submit` `rate_per_hour` `1..256`,
   `max_text_bytes` `1..1048576`.
 - Caller caps: `submit` `4` workers and `16` sites (`[a-z0-9_-]{1,32}`); `hooks` `8` `(product, account_hash)` pairs;
-  `telegram` `64` `chat_hash` digests. `hooks` and `telegram` accept 64-char lowercase hex hashes only.
+  `telegram` `64` `chat_hash` digests. `hooks` and `telegram` accept non-zero 64-char lowercase hex hashes only.
+- Caller add and remove are idempotent: adding an existing caller and removing an absent caller are accepted.
+  `submit` and `hooks` emit their settings event with the current effective values; `telegram` emits the chat change.
 - Audit selector `sources.setup_audit` (229,416 bytes): separate 2,048-row allowed and refused rings with the
   64 single-row per-person-per-day cap.
 
@@ -38,4 +40,17 @@ Every handled call emits one metadata-only `sources.setup_viewed` audit entry an
 - `tests/sources_setup_access_test.c`: owner-only gate on tools `2..5`, 64-row refused audit folding, ignored tools.
 - `tests/sources_setup_actions_test.c`: defaults JSON, bounds refusals, source enable/disable, submit worker/site
   add/remove with disable/restore, hooks and telegram hash caller add/remove, and struct sizes.
-- `tests/sources_setup_fuzz.c`: arbitrary JSON arguments, callers, and tool numbers over seeded state.
+- `tests/sources_setup_audit_envelope_test.c`: refused call envelope fields, silent address drops, malformed JSON,
+  service and inactive callers, unavailable state error, and one reply plus one viewed event per handled call.
+- `tests/sources_setup_audit_settings_test.c`: settings keys, source enum, wrong types, duplicate keys, both sides
+  of every bound, accepted limits, and a refused enabled change leaving state unchanged.
+- `tests/sources_setup_audit_callers_args_test.c`: caller keys, source errors, submit person and site refusals,
+  site length and byte classes.
+- `tests/sources_setup_audit_callers_hooks_test.c`: hooks product and account hash refusals, hash lengths,
+  classes and all-zero values, and product values 1 and 2.
+- `tests/sources_setup_audit_callers_telegram_test.c`: telegram chat hash refusals, hash lengths, classes and
+  all-zero values.
+- `tests/sources_setup_audit_callers_limits_test.c`: submit worker, submit site, hooks pair and telegram hash caps
+  at the limit and one over, plus accepted remove-absent caller calls.
+- `tests/sources_setup_audit_events_test.c`: stored people, owners, audit and config refusals and stale events.
+- `tests/sources_setup_fuzz.c`: calls, malformed envelopes, stored event folds and cap-preset calls over seeded state.

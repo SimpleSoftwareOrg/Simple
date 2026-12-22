@@ -54,4 +54,35 @@ const sources_setup_audit_book *sources_setup_bench_audit(void);
 const sources_setup_config_book *sources_setup_bench_config(void);
 void sources_setup_bench_hex(const uint8_t *bytes, size_t count, char *out);
 
+typedef struct sources_setup_audit_actor {
+    uint8_t caller;
+    uint8_t reserved[3];
+    uint32_t person;
+} sources_setup_audit_actor;
+
+typedef struct sources_setup_audit_case {
+    uint16_t tool;
+    uint8_t outcome;
+    uint8_t reserved;
+    const char *args;
+    const char *reply;
+} sources_setup_audit_case;
+
+bool sources_setup_audit_open(sources_setup_bench *bench);
+bool sources_setup_audit_call(sources_setup_bench *bench, uint16_t tool, const char *args);
+bool sources_setup_audit_call_as(sources_setup_bench *bench, const sources_setup_audit_actor *actor,
+                                 uint16_t tool, const char *args);
+bool sources_setup_audit_raw_call(sources_setup_bench *bench, const call_request *request,
+                                  const char *tail, uint32_t tail_bytes);
+bool sources_setup_audit_save(const sources_setup_bench *bench);
+bool sources_setup_audit_unchanged(const sources_setup_bench *bench);
+bool sources_setup_audit_refuse(void *test, sources_setup_bench *bench,
+                                const sources_setup_audit_case *spec);
+bool sources_setup_audit_last_reply(const sources_setup_bench *bench, call_reply *fixed,
+                                    char *text, size_t cap);
+bool sources_setup_audit_last_viewed(const sources_setup_bench *bench, sources_setup_viewed *viewed);
+uint32_t sources_setup_audit_kind_count(const sources_setup_bench *bench, uint16_t kind);
+bool sources_setup_audit_only_reply_viewed(const sources_setup_bench *bench);
+bool sources_setup_audit_roles_copy(const sources_setup_bench *bench, sources_setup_roles_book *copy);
+
 #endif
