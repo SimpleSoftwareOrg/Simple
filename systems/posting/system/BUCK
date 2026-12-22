@@ -115,7 +115,6 @@ _TEST_DEPS = [
     "//systems/posting/editorial/pub_marks:pub_marks",
     "//systems/posting/editorial/pub_follow:pub_follow",
     "//systems/posting/editorial/editorial_rules:rules",
-    "//systems/posting/editorial/editorial_tables:editorial_tables",
     "//systems/posting/editorial/schedule:schedule",
     "//systems/posting/foreign:foreign",
     "//systems/posting/shared/posting_content:posting_content",
@@ -154,7 +153,7 @@ c_test(
 c_test(
     name = "posting_compose_system_test",
     srcs = ["tests/posting_compose_system_test.c"],
-    deps = [":e2e_helpers"] + _TEST_DEPS + [
+    deps = [":args_kit", ":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
     ],
@@ -249,7 +248,7 @@ c_test(
 c_test(
     name = "posting_tool_system_test",
     srcs = ["tests/posting_tool_system_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [":args_kit"] + _TEST_DEPS + [
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -267,10 +266,50 @@ c_test(
     ],
 )
 
+c_library(
+    name = "rows_kit",
+    srcs = ["tests/posting_rows_kit.c"],
+    headers = ["tests/posting_rows_kit.h"],
+    deps = [":system"],
+    exported_deps = ["//lib/view/declare:declare"],
+)
+
+c_library(
+    name = "args_kit",
+    srcs = ["tests/posting_args_kit.c"],
+    headers = ["tests/posting_args_kit.h"],
+    deps = [
+        ":system",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_test(
+    name = "posting_args_served_test",
+    srcs = ["tests/posting_args_served_test.c"],
+    deps = [":args_kit", ":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/mod/call/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_tool_rows_test",
+    srcs = ["tests/posting_tool_rows_test.c"],
+    deps = [
+        ":rows_kit",
+        ":system",
+        "//lib/mod/declare:declare",
+    ],
+)
+
 c_test(
     name = "posting_desk_system_test",
     srcs = ["tests/posting_desk_system_test.c"],
-    deps = _TEST_DEPS + [
+    deps = [":args_kit", ":rows_kit"] + _TEST_DEPS + [
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",

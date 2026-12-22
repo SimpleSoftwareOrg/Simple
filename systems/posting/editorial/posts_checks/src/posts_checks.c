@@ -268,3 +268,10 @@ const char *posts_reason_text(uint8_t reason) {
     }
 }
 
+
+const char *posts_stale_text(uint8_t action, uint8_t state, uint8_t reason) {
+    if (action != POSTING_TOOL_APPROVE || state != EDITORIAL_POST_STALE_STATE || reason != EDITORIAL_REJECTED_BAD_TRANSITION) {
+        return NULL;
+    }
+    return "Refused: this draft is stale; use edit to make a new revision, then approve that one.";
+}

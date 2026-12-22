@@ -4,7 +4,6 @@ c_library(
     name = "catalog",
     srcs = [
         "assist_catalog.c",
-        "assist_desk_table.c",
         "assist_entries.c",
     ],
     headers = ["assist_catalog.h"],
@@ -14,7 +13,6 @@ c_library(
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )
@@ -42,5 +40,5 @@ c_test(
 c_test(
     name = "assist_desk_entries_test",
     srcs = ["tests/assist_desk_entries_test.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/view/declare:declare"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

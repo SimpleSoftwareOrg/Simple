@@ -56,7 +56,6 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/week_rule_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, and `route_story` |
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
-| `systems/posting/editorial/editorial_tables` | posting tool, family, and action declaration row tables |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
 | `systems/posting/channels/catalog` | 33-entry `posting.channels` catalog (kinds 8192..8224), lock file, codec contract, and tests |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |

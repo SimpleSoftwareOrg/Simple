@@ -72,8 +72,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
   `outcome` (`1..4`), and `reason` (`0..15`), with no text or URL.
 - `assist.desk_blob_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0`), `caller` (`0..3`),
   `outcome` (`1..4`), and `reason` (`0..15`), with no content.
-- `assist_desk_table.c` declares `posting_desk_claim`, `posting_desk_report`, and `posting_desk_renew` under family
-  `posting` (`desk_claim`, `desk_report`, `desk_renew`).
+- The tool rows of the desk are in `systems/posting/system/src/posting_system_tables.c`, their action rows in Front's table.
 
 ## Limits and failure cases
 

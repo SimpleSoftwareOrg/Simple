@@ -7,7 +7,6 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
-#include "lib/view/declare/declare.h"
 
 enum {
     ASSIST_SCOPE = 4,
@@ -110,8 +109,6 @@ enum {
     ASSIST_DESK_TOOL_RENEW = 2,
     ASSIST_DESK_TOOL_UNKNOWN = 3,
     ASSIST_DESK_TOOLS = 3,
-    ASSIST_DESK_ACTIONS = 3,
-    ASSIST_DESK_FAMILIES = 0,
     ASSIST_DESK_CALLERS_MAX = 16,
     ASSIST_DESK_LEASE_MIN = 1,
     ASSIST_DESK_LEASE_MAX = 120,
@@ -374,10 +371,6 @@ extern const ev_entry assist_desk_audited_entry;
 extern const ev_entry assist_setup_audited_entry;
 extern const ev_entry assist_manual_audited_entry;
 extern const ev_entry assist_desk_blob_audited_entry;
-extern const declare_tool assist_desk_tool_rows[];
-extern const declare_action assist_desk_action_rows[];
-extern const declare_table assist_desk_tool_table;
-extern const declare_table assist_desk_tools_table;
 extern const ev_catalog assist_catalog;
 
 #endif

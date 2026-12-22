@@ -4,7 +4,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evcat/evcat.h"
-#include "lib/view/declare/declare.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 
 static unsigned char desk_payload[64];
@@ -25,8 +24,6 @@ static void t_desk_kinds_and_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_LEASE_RENEWED, 16402);
     CHECK_EQ_U64(test, ASSIST_DESK_AUDITED, 16403);
     CHECK_EQ_U64(test, ASSIST_DESK_TOOLS, 3);
-    CHECK_EQ_U64(test, ASSIST_DESK_ACTIONS, 3);
-    CHECK_EQ_U64(test, ASSIST_DESK_FAMILIES, 0);
     CHECK_EQ_U64(test, ASSIST_DESK_CALLERS_MAX, 16);
     CHECK_EQ_U64(test, ASSIST_DESK_LEASE_MIN, 1);
     CHECK_EQ_U64(test, ASSIST_DESK_LEASE_MAX, 120);
@@ -79,23 +76,8 @@ static void t_desk_lease_audit_bounds_checked(ctest_t *test) {
     CHECK(test, !desk_fixed_valid(&assist_desk_audited_entry, &audited, sizeof audited));
 }
 
-static void t_desk_tool_table_is_valid(ctest_t *test) {
-    CHECK_EQ_I64(test, declare_table_check(&assist_desk_tool_table), DECLARE_FINE);
-    CHECK_EQ_STR(test, assist_desk_action_rows[0].family, "posting");
-    CHECK_EQ_STR(test, assist_desk_action_rows[0].name, "desk_claim");
-    CHECK_EQ_STR(test, assist_desk_action_rows[1].name, "desk_report");
-    CHECK_EQ_STR(test, assist_desk_action_rows[2].name, "desk_renew");
-    CHECK_EQ_STR(test, assist_desk_tool_rows[0].name, "posting_desk_claim");
-    CHECK_EQ_STR(test, assist_desk_tool_rows[1].name, "posting_desk_report");
-    CHECK_EQ_STR(test, assist_desk_tool_rows[2].name, "posting_desk_renew");
-    CHECK_EQ_U64(test, assist_desk_tool_rows[0].annotations, 0);
-    CHECK_EQ_U64(test, assist_desk_tool_rows[1].annotations, 0);
-    CHECK_EQ_U64(test, assist_desk_tool_rows[2].annotations, 0);
-}
-
 CTEST_SUITE("assist_desk_entries",
             {"desk_kinds_and_limits_pinned", t_desk_kinds_and_limits_pinned},
             {"desk_entries_layouts_pinned", t_desk_entries_layouts_pinned},
             {"desk_config_entries_bounds_checked", t_desk_config_entries_bounds_checked},
-            {"desk_lease_audit_bounds_checked", t_desk_lease_audit_bounds_checked},
-            {"desk_tool_table_is_valid", t_desk_tool_table_is_valid})
+            {"desk_lease_audit_bounds_checked", t_desk_lease_audit_bounds_checked})

@@ -12,6 +12,7 @@ static bool is_waiting_pub(uint8_t state) {
 }
 
 static int cmp_wait_key(const posting_view_wait_key *left, const posting_view_wait_key *right) {
+    if (left->rank != right->rank) return left->rank < right->rank ? -1 : 1;
     if (left->stamp_us != right->stamp_us) return left->stamp_us < right->stamp_us ? -1 : 1;
     if (left->is_pub != right->is_pub) return left->is_pub < right->is_pub ? -1 : 1;
     return memcmp(left->item_id, right->item_id, EDITORIAL_ID_BYTES);
@@ -43,11 +44,25 @@ static void consider_wait(const posting_view_wait_key *cand, const posting_view_
     if (best->active == 0 || cmp_wait_key(cand, best) < 0) *best = *cand;
 }
 
+static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
+    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
+        const posts_entry *entry = &facts->posts->entries[idx];
+        if (!is_waiting_post(entry->state)) entry = NULL;
+        facts->order->post_rank[idx] = posting_names_rank(facts, entry, now_utc);
+    }
+    for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
+        const publications_record *rec = &facts->pubs->records[idx];
+        const posts_entry *entry = is_waiting_pub(rec->state) ? posts_find(facts->posts, rec->post_id) : NULL;
+        facts->order->pub_rank[idx] = posting_names_rank(facts, entry, now_utc);
+    }
+}
+
 static bool post_wait_candidate(const posting_view_facts *facts, const posts_entry *entry, uint32_t idx,
                                 posting_view_wait_key *cand) {
     memset(cand, 0, sizeof *cand);
     cand->slot = idx;
     cand->active = 1u;
+    cand->rank = facts->order->post_rank[idx];
     if (is_waiting_post(entry->state)) {
         cand->is_pub = 0u;
         cand->stamp_us = entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
@@ -70,12 +85,13 @@ static void scan_waiting_posts(const posting_view_facts *facts, const posting_vi
     }
 }
 
-static void scan_waiting_pubs(const publications_book *pubs, const posting_view_wait_key *cursor,
+static void scan_waiting_pubs(const posting_view_facts *facts, const posting_view_wait_key *cursor,
                               posting_view_wait_key *best) {
     for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
-        const publications_record *rec = &pubs->records[idx];
+        const publications_record *rec = &facts->pubs->records[idx];
         posting_view_wait_key cand = {.stamp_us = rec->changed_us, .slot = idx, .is_pub = 1u, .active = 1u};
         if (!is_waiting_pub(rec->state)) continue;
+        cand.rank = facts->order->pub_rank[idx];
         memcpy(cand.item_id, rec->pub_id, EDITORIAL_ID_BYTES);
         consider_wait(&cand, cursor, best);
     }
@@ -162,7 +178,7 @@ static bool next_wait(const posting_view_facts *facts, const posting_view_wait_k
                       posting_view_wait_key *best) {
     memset(best, 0, sizeof *best);
     scan_waiting_posts(facts, cursor, best);
-    scan_waiting_pubs(facts->pubs, cursor, best);
+    scan_waiting_pubs(facts, cursor, best);
     return best->active != 0;
 }
 
@@ -198,28 +214,23 @@ static void append_waiting_head(posting_view_buf *buf, size_t total) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void append_waiting_fitting(const posting_view_ctx *ctx, size_t total, size_t offset,
-                                   posting_view_buf *reply) {
-    size_t shown;
-    reply->cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;
-    shown = collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_INLINE_MAX, reply);
-    reply->cap = POSTING_VIEW_REPLY_MAX;
-    reply->overflow = false;
-    posting_view_put_more(reply, total - offset - shown, offset + shown);
-}
-
-static void send_waiting_blob(const posting_view_ctx *ctx, size_t total, size_t offset, bool with_rows) {
+static void send_waiting_part(const posting_view_ctx *ctx, size_t total, size_t offset, size_t limit) {
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     uint32_t list_len = 0;
-    (void)collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
+    size_t shown;
+    size_t listed = collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     append_waiting_head(&reply, total);
     posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
-    if (list.overflow || total > offset + POSTING_VIEW_BLOB_ROWS_MAX) posting_view_buf_cstr(&reply, " truncated=1");
+    if (offset + listed < total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
-    if (with_rows) append_waiting_fitting(ctx, total, offset, &reply);
+    reply.cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;
+    shown = collect_waiting_rows(&ctx->facts, offset, limit, &reply);
+    reply.cap = POSTING_VIEW_REPLY_MAX;
+    reply.overflow = false;
+    posting_view_put_more(&reply, total - offset - shown, offset + shown);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -227,16 +238,15 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
     size_t total = count_waiting(&ctx->facts);
     size_t offset = ctx->answer->revision;
     size_t limit = ctx->answer->count;
+    size_t shown;
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     if (limit == 0 || limit > POSTING_VIEW_INLINE_MAX) limit = POSTING_VIEW_INLINE_MAX;
-    if (total > limit && offset < total) {
-        send_waiting_blob(ctx, total, offset, false);
-        return;
-    }
+    order_waiting(&ctx->facts, posting_view_utc(ctx->now_us));
     append_waiting_head(&reply, total);
-    if (offset < total) (void)collect_waiting_rows(&ctx->facts, offset, limit, &reply);
-    if (reply.overflow) {
-        send_waiting_blob(ctx, total, offset, true);
+    if (offset > 0 && offset >= total) posting_view_put_past_end(&reply, offset, total);
+    shown = collect_waiting_rows(&ctx->facts, offset, limit, &reply);
+    if (offset < total && offset + shown < total) {
+        send_waiting_part(ctx, total, offset, limit);
         return;
     }
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);

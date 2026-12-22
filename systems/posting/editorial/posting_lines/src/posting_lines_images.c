@@ -1,6 +1,16 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+const posting_content_event *posting_lines_event(const posting_content_state *content,
+                                               const uint8_t event_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < POSTING_CONTENT_EVENTS_CAP; slot++) {
+        const posting_content_event *event = &content->events[slot];
+        if (event->used == 0) continue;
+        if (memcmp(event->event_id, event_id, CALENDAR_ID_BYTES) == 0) return event;
+    }
+    return NULL;
+}
 
 static const calendar_image_row *images_row(const posting_content_event *event, const char *variant, size_t len) {
     const calendar_image_row *best = NULL;
@@ -34,12 +44,12 @@ static bool images_under_base(const posting_content_state *content, const char *
     return url[base] == '/';
 }
 
-static void images_line(posting_view_buf *buf, const posting_view_facts *facts,
+static void images_line(posting_view_buf *buf, const posting_content_state *content,
                         const posting_content_event *event, core_str_t variant) {
     const calendar_image_row *row = images_row(event, variant.ptr, variant.len);
     posting_view_buf_cstr(buf, "image: ");
     posting_view_buf_plain(buf, variant.ptr, variant.len);
-    if (row != NULL && images_under_base(facts->content, row->url, row->url_len)) {
+    if (row != NULL && images_under_base(content, row->url, row->url_len)) {
         posting_view_buf_raw(buf, " ", 1u);
         posting_view_buf_plain(buf, row->url, row->url_len);
     } else {
@@ -48,14 +58,13 @@ static void images_line(posting_view_buf *buf, const posting_view_facts *facts,
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-void posting_names_append_images(posting_view_buf *buf, const posting_view_facts *facts,
-                                     const posts_entry *entry) {
-    const posting_content_event *event = posting_names_event(facts, entry->event_id);
-    uint8_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
-    for (uint8_t idx = 0; idx < count; idx++) {
-        const char *slot = entry->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
+void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
+                                 const uint8_t event_id[EDITORIAL_ID_BYTES], core_str_t images) {
+    const posting_content_event *event = posting_lines_event(content, event_id);
+    for (size_t start = 0; start + EDITORIAL_IMAGE_NAME_BYTES <= images.len; start += EDITORIAL_IMAGE_NAME_BYTES) {
+        const char *slot = images.ptr + start;
         size_t len = 0;
         while (len < EDITORIAL_IMAGE_NAME_BYTES && slot[len] != '\0') len += 1u;
-        if (len > 0) images_line(buf, facts, event, (core_str_t){slot, len});
+        if (len > 0) images_line(buf, content, event, (core_str_t){slot, len});
     }
 }

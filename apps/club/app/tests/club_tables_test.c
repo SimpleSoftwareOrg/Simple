@@ -73,6 +73,19 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
     }
 }
 
+static void t_only_front_declares_families_and_actions(ctest_t *test) {
+    club_rows rows[CLUB_TABLES + 2];
+    uint16_t count = club_rows_find(rows, CLUB_TABLES + 2);
+    CHECK_EQ_U64(test, count, CLUB_TABLES);
+    for (uint16_t index = 0; index < count && index < CLUB_TABLES; index++) {
+        const declare_table *held = &rows[index].state->table;
+        bool front = rows[index].system == CLUB_FRONT;
+        CHECK_EQ_U64(test, held->action_count, front ? FRONT_ACTIONS : 0u);
+        CHECK_EQ_U64(test, held->family_count, front ? FRONT_FAMILIES : 0u);
+        CHECK(test, front || (held->actions == NULL && held->families == NULL));
+    }
+}
+
 static const declare_table *const listed_tables[CLUB_TABLES] = {
     &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
     &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
@@ -278,6 +291,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
+            {"only_front_declares_families_and_actions", t_only_front_declares_families_and_actions},
             {"the_list_names_each_systems_tables_in_system_order", t_the_list_names_each_systems_tables_in_system_order},
             {"the_declare_rows_name_their_systems_by_number", t_the_declare_rows_name_their_systems_by_number},
             {"fronts_three_addresses_name_system_4", t_fronts_three_addresses_name_system_4},

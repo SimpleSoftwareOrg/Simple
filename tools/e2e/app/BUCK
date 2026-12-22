@@ -39,6 +39,13 @@ c_library(
 )
 
 c_library(
+    name = "lines",
+    srcs = ["src/new_lines.c"],
+    headers = ["src/new_lines.h"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
     name = "program",
     srcs = [
         "src/new_files.c",
@@ -49,6 +56,7 @@ c_library(
         "src/new_files.h",
     ],
     deps = [
+        ":lines",
         ":new",
         "//lib/sim/simfs:simfs",
     ],
@@ -120,9 +128,16 @@ c_test(
     srcs = ["tests/new_golden_test.c"],
     deps = _KIT + [
         ":golden_listed",
+        ":lines",
         ":listed_case",
+        "//systems/front/system:table",
+        "//systems/posting/system:system",
     ],
 )
+
+c_test(name = "new_lines_test", srcs = ["tests/new_lines_test.c"], deps = [":lines"])
+
+c_fuzz(name = "new_lines_fuzz", srcs = ["tests/new_lines_fuzz.c"], deps = [":lines"])
 
 c_embed(name = "listed_case", src = "golden/listed.case", symbol = "e2e_listed_case", max_bytes = 4096, nul = True)
 

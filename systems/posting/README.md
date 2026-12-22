@@ -22,7 +22,7 @@ Subsystems and shared instances in `posting_system`:
 - `editorial` (slot 1) — built: catalog (67 entries), 15 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
   `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`; helpers `editorial_follow`,
-  `editorial_inputs`, `editorial_tables`, `posting_content_shape`.
+  `editorial_inputs`, `posting_content_shape`.
 - `channels` (slot 2) — built: catalog (33 entries), 13 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
   `declare.rows`, `call.unwrap_7`; helper `chan_sync_base`.
@@ -44,7 +44,7 @@ Subsystems and shared instances in `posting_system`:
   file, and tests.
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
   `drafting`, `week_batch`, `week_rule_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
-  helpers `editorial_follow`, `editorial_inputs`, `editorial_tables`, `posting_content_shape`.
+  helpers `editorial_follow`, `editorial_inputs`, `posting_content_shape`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, and `desk_setup`.

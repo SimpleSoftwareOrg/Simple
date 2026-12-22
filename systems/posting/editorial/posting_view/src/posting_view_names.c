@@ -2,17 +2,13 @@
 
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
-static const rules_zone_set NAMES_UTC = {0};
-
-const posting_content_event *posting_names_event(const posting_view_facts *facts,
-                                                        const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t slot = 0; slot < POSTING_CONTENT_EVENTS_CAP; slot++) {
-        const posting_content_event *event = &facts->content->events[slot];
-        if (event->used == 0) continue;
-        if (memcmp(event->event_id, event_id, CALENDAR_ID_BYTES) == 0) return event;
-    }
-    return NULL;
+static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
+    if (event != NULL && event->has_core != 0) return event->start_utc;
+    return entry->event_start_utc;
 }
+
+static const rules_zone_set NAMES_UTC = {0};
 
 static core_str_t names_channel(const posting_view_facts *facts, uint8_t channel) {
     for (uint32_t slot = 0; slot < DRAFTING_CHANNELS_CAP; slot++) {
@@ -30,7 +26,7 @@ static bool names_removed(const posts_entry *entry) {
 }
 
 static core_str_t names_title(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_content_event *event = posting_names_event(facts, entry->event_id);
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
     if (event != NULL) {
         if (event->has_name == 0 || event->name_len == 0 || event->name_len > CALENDAR_TEXT_MAX) {
             return core_str_from_cstr("(no name)");
@@ -42,10 +38,16 @@ static core_str_t names_title(const posting_view_facts *facts, const posts_entry
     return core_str_from_cstr("(event not known)");
 }
 
-static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_content_event *event = posting_names_event(facts, entry->event_id);
-    if (event != NULL && event->has_core != 0) return event->start_utc;
-    return entry->event_start_utc;
+int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc) {
+    const posting_content_event *event;
+    int64_t start;
+    int64_t end;
+    if (entry == NULL) return POSTING_VIEW_RANK_UNDATED;
+    start = names_start_utc(facts, entry);
+    if (start <= 0 || start >= POSTING_VIEW_RANK_UNDATED) return POSTING_VIEW_RANK_UNDATED;
+    event = posting_lines_event(facts->content, entry->event_id);
+    end = event != NULL && event->has_core != 0 ? event->end_utc : start;
+    return end >= now_utc ? start : POSTING_VIEW_RANK_ENDED - start;
 }
 
 static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {

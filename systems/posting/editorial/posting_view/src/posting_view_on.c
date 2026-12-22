@@ -59,6 +59,7 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     ctx->scratch = ev_scratch(out, &scratch_bytes);
     ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
     read_view_facts(view, &ctx->facts);
+    ctx->facts.order = ctx->scratch == NULL ? NULL : &ctx->scratch->order;
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
     return view_facts_present(&ctx->facts);
@@ -66,6 +67,8 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
 
 static void send_refusal(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    const char *stale = entry == NULL ? NULL : posts_stale_text(ctx->answer->action, entry->state, ctx->answer->reason);
     if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
         const char *unit = ctx->answer->revision == 1u ? " character, first field " : " characters, first field ";
@@ -77,7 +80,7 @@ static void send_refusal(const posting_view_ctx *ctx) {
         posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
-    posting_view_buf_cstr(&buf, posting_view_reason_text(ctx->answer->reason));
+    posting_view_buf_cstr(&buf, stale != NULL ? stale : posting_view_reason_text(ctx->answer->reason));
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
 }
@@ -96,7 +99,6 @@ static void dispatch_ok(const posting_view_ctx *ctx) {
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out) {
     posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
-    (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!load_view_facts(view, out, &ctx)) {
         send_reply(out, event->call.ticket.conn,

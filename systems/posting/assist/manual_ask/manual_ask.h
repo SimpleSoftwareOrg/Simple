@@ -8,7 +8,6 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
-#include "lib/view/declare/declare.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/assist/desk_setup/desk_setup.h"
 #include "systems/posting/assist/manual/manual.h"
@@ -99,8 +98,6 @@ _Static_assert(sizeof(manual_ask_state) == MANUAL_ASK_STATE_BYTES, "manual_ask_s
 _Static_assert(MANUAL_ASK_STATE_BYTES <= EV_MAX_STATE_BYTES, "manual_ask_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module manual_ask_module;
-extern const declare_tool manual_ask_tool_rows[];
-extern const declare_action manual_ask_action_rows[];
 
 void manual_ask_init(manual_ask_state *state);
 bool manual_ask_fold(manual_ask_state *state, const ev_head *head, const void *payload);

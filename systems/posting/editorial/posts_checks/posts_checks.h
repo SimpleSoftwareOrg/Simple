@@ -44,5 +44,6 @@ bool posts_can_reject(uint8_t state, uint8_t actor);
 bool posts_can_withdraw(uint8_t state, uint8_t actor);
 bool posts_can_schedule(uint8_t state, uint8_t actor);
 const char *posts_reason_text(uint8_t reason);
+const char *posts_stale_text(uint8_t action, uint8_t state, uint8_t reason);
 
 #endif

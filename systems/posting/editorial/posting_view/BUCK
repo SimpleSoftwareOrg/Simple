@@ -11,7 +11,6 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/pub_marks:pub_marks",
@@ -22,6 +21,8 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
+        "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_lines:posting_lines",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/mail/catalog:catalog",
@@ -40,13 +41,13 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//systems/posting/editorial/posting_alerts:posting_alerts",
         ":posting_view",
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -98,6 +99,12 @@ c_test(
 c_test(
     name = "posting_view_names_test",
     srcs = ["tests/posting_view_names_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_paging_test",
+    srcs = ["tests/posting_view_paging_test.c"],
     deps = [":bench"],
 )
 

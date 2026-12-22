@@ -16,6 +16,11 @@ static void append_images(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static size_t image_name_bytes(const posts_entry *entry) {
+    size_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
+    return count * EDITORIAL_IMAGE_NAME_BYTES;
+}
+
 static const char *cut_reason_of(uint16_t bit) {
     if (bit < 7u) return " (over byte bound)";
     return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
@@ -142,7 +147,8 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
     append_images(reply, entry);
-    posting_names_append_images(reply, &ctx->facts, entry);
+    posting_lines_append_images(reply, ctx->facts.content, entry->event_id,
+                                (core_str_t){entry->images, image_name_bytes(entry)});
     append_cuts(reply, ctx->facts.drafting, entry);
     append_show_pubs(ctx, reply, entry);
     append_show_text(reply, text, text_len);
