@@ -105,9 +105,8 @@ malformed non-null wrong-typed values return `0` so `d1_content` marks the field
 `cal` is idempotent: an identical put emits no fact event. The pull simply re-reads upcoming events every 600 s (144
 pulls/day), so a changed description, ticket list or image list reaches the calendar on the next pull.
 Without a configured `https://` image base in `d1.image_base`, no `calendar.put_images` event is sent; texts and tickets
-still mirror. In this change `d1.image_base_set` is not wired to the host, so nothing sends it in production and image
-rows are omitted there until a later task adds the host setting (all six `ROOT_SETTINGS` slots are full in
-`apps/club/venue/` and `lib/drv/rootsetup/rootsetting.h`).
+still mirror. The club posts `d1.image_base_set` at start from the local key `D1_IMAGE_BASE` of the credentials file
+(`apps/club/venue/README.md`); without the key, image rows are omitted.
 The helper `systems/outside/d1/d1_content` decodes each content row so this module stays under 2,000 code lines.
 
 | Upcoming events | Calls/pull (incl. closing empty page) | Calls/day | Input rows/pull | Steady-state input bytes/pull (typ / max) |
