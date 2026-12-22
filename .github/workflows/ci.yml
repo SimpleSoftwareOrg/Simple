@@ -278,6 +278,9 @@ jobs:
       - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
         if: env.TESTED != 'true'
         run: .github/ci/needs-check.sh
+      - name: A failed fuzz target's report and the command that reproduces it reach the job log (.github/ci/fuzz-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/fuzz-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
