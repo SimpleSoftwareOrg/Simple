@@ -1,0 +1,52 @@
+#include "systems/posting/editorial/posting_length/posting_length.h"
+
+#include "lib/fmt/jutf8/jutf8.h"
+
+bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
+    size_t offset = 0;
+    uint64_t total = 0;
+    if (units == NULL || (text.ptr == NULL && text.len > 0)) return false;
+    while (offset < text.len) {
+        size_t width = json_utf8_seq_len((const unsigned char *)text.ptr + offset, text.len - offset);
+        if (width == 0) return false;
+        total += service == POSTING_LENGTH_SERVICE_TELEGRAM && width == UTF8_MAX_LENGTH ? 2u : 1u;
+        offset += width;
+    }
+    *units = total;
+    return true;
+}
+
+bool posting_length_fits(const editorial_channel_desc *desc, core_str_t text, bool pictured, posting_length *out) {
+    bool captioned = pictured && desc->caption_max_chars > 0;
+    *out = (posting_length){.limit = captioned ? desc->caption_max_chars : desc->text_max_chars,
+                            .bare_limit = desc->text_max_chars};
+    if (out->limit == 0) return true;
+    return posting_length_units(desc->service, text, &out->units) && out->units <= out->limit;
+}
+
+static void say_over(posting_view_buf *words, const posting_length *size) {
+    posting_view_buf_cstr(words, "Refused: the text has ");
+    posting_view_buf_u64(words, size->units);
+    posting_view_buf_cstr(words, " characters, ");
+    posting_view_buf_u64(words, size->units - size->limit);
+    posting_view_buf_cstr(words, " over the ");
+    posting_view_buf_u64(words, size->limit);
+    posting_view_buf_cstr(words, " this channel allows with a picture (");
+    if (size->bare_limit == 0) {
+        posting_view_buf_cstr(words, "no limit without), so shorten it.");
+        return;
+    }
+    posting_view_buf_u64(words, size->bare_limit);
+    posting_view_buf_cstr(words, " without), so shorten it.");
+}
+
+bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,
+                                 const char *text, posting_view_buf *words) {
+    posting_content_channel found;
+    posting_length size;
+    if (draft->image_count == 0 || !posting_content_channel_of(content, draft->channel, &found)) return false;
+    if (found.has_desc == 0) return false;
+    if (posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, &size)) return false;
+    say_over(words, &size);
+    return true;
+}

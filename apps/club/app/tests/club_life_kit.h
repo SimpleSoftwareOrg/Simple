@@ -1,0 +1,74 @@
+#ifndef APPS_CLUB_APP_TESTS_CLUB_LIFE_KIT_H
+#define APPS_CLUB_APP_TESTS_CLUB_LIFE_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "apps/club/app/tests/club_sim.h"
+
+enum {
+    CLUB_LIFE_HOUR_S = 3600,
+    CLUB_LIFE_DAY_S = 86400,
+    CLUB_LIFE_SETUP_CALLS = 18,
+    CLUB_LIFE_POST_CHARS = 33,
+    CLUB_LIFE_BODY_BYTES = 2048,
+    CLUB_LIFE_ASKED_BYTES = 512,
+    CLUB_LIFE_ASKED = 24
+};
+
+enum {
+    CLUB_LIFE_HAS_NOTHING = 0,
+    CLUB_LIFE_HAS_KEY = 1,
+    CLUB_LIFE_HAS_CALENDAR = 2
+};
+
+typedef enum club_life_side {
+    CLUB_LIFE_SIDE_WELL = 0,
+    CLUB_LIFE_SIDE_401,
+    CLUB_LIFE_SIDE_403,
+    CLUB_LIFE_SIDE_503,
+    CLUB_LIFE_SIDE_LOST,
+    CLUB_LIFE_SIDE_NO_CHAT,
+    CLUB_LIFE_SIDE_NO_RIGHTS,
+    CLUB_LIFE_SIDE_NO_SUCH_BOT
+} club_life_side;
+
+typedef struct club_life_asked {
+    int64_t wall_ms;
+    int64_t true_ms;
+    club_life_side answer;
+    char body[CLUB_LIFE_ASKED_BYTES];
+} club_life_asked;
+
+typedef struct club_life_far {
+    club_life_side side;
+    uint32_t sends;
+    uint32_t deletes;
+    uint32_t polls;
+    uint32_t others;
+    char body[CLUB_LIFE_BODY_BYTES];
+    club_life_asked asked[CLUB_LIFE_ASKED];
+} club_life_far;
+
+extern club_life_far club_life_telegram;
+
+bool club_life_start(uint32_t has);
+bool club_life_restart(uint32_t has);
+bool club_life_pass(uint64_t seconds);
+int64_t club_life_wall(void);
+int64_t club_life_true_ms(void);
+
+bool club_life_call(const char *tool, const char *arguments);
+const char *club_life_reply(void);
+bool club_life_told(const char *arguments, const char *words);
+
+bool club_life_setup(uint32_t number);
+bool club_life_switch(bool enabled);
+bool club_life_compose(const char *key, uint32_t start_s, char post[CLUB_LIFE_POST_CHARS]);
+bool club_life_approve(const char *post);
+bool club_life_schedule(const char *post, uint32_t after_s);
+bool club_life_schedule_at(const char *post, int64_t due_utc);
+bool club_life_withdraw(const char *post);
+bool club_life_show(const char *post);
+
+#endif

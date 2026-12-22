@@ -7,8 +7,8 @@
 enum { UNHALT_SETUP_SWITCH = 1, UNHALT_SETUP_STATUS = 3, UNHALT_SETUP_CHANNELS = 16 };
 
 static const char unhalt_setup_on[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
-static const char *const unhalt_setup_whys[4] = {"none", "authorization expired", "not configured", "repeated failure"};
-static const char *const unhalt_setup_steps[4] = {"", "renew the key", "put the key in place", "look at the last failure"};
+static const char *const unhalt_setup_whys[4] = {"none", "the key is wrong or has expired", "not configured", "repeated failure"};
+static const char *const unhalt_setup_steps[4] = {"", "put the right key in place", "put the key in place", "look at the last failure"};
 static chan_setup_bench unhalt_setup_bench;
 
 static void unhalt_setup_stop(uint8_t channel, uint8_t reason) {
@@ -94,6 +94,35 @@ static void t_unhalt_setup_status_says_or_more_when_the_queue_was_full(ctest_t *
     CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 or more (waiting, the channel is stopped: ") != NULL);
 }
 
+static void t_unhalt_setup_status_says_what_waits_for_the_switch(ctest_t *test) {
+    unhalt_setup_open(test, 0u);
+    chan_setup_bench_sync()->channels[0].halted = 0u;
+    chan_setup_bench_sync()->channels[0].switch_on = 0u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 (waits, the channel is switched off) do=switch the channel on,"
+                                                      " or withdraw the posts\n") != NULL);
+    chan_setup_bench_sync()->items[0].phase = 0u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=") == NULL);
+}
+
+static void t_unhalt_setup_status_counts_missed_posts(ctest_t *test) {
+    posting_content_state *content = chan_setup_bench_content();
+    unhalt_setup_open(test, 0u);
+    chan_setup_bench_sync()->channels[0].halted = 0u;
+    for (uint32_t slot = 0; slot < 4u; slot++) {
+        content->posts[slot].used = 1u;
+        content->posts[slot].missed = 1u;
+        content->posts[slot].channel = slot == 3u ? 2u : 1u;
+        content->posts[slot].state = slot == 2u ? EDITORIAL_POST_WITHDRAWN_STATE : EDITORIAL_POST_SCHEDULED_STATE;
+    }
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " missed=2") != NULL);
+}
+
 static void unhalt_setup_fill_long(uint8_t channel) {
     chan_sync_channel *sync = &chan_setup_bench_sync()->channels[channel - 1u];
     posting_content_channel *slot = &chan_setup_bench_content()->channels[channel - 1u];
@@ -127,6 +156,8 @@ static void t_unhalt_setup_status_of_sixteen_stopped_channels_fits(ctest_t *test
 
 CTEST_SUITE("chan_setup_unhalt",
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
+            {"status_says_what_waits_for_the_switch", t_unhalt_setup_status_says_what_waits_for_the_switch},
+            {"status_counts_missed_posts", t_unhalt_setup_status_counts_missed_posts},
             {"plain_switch_answers_as_before", t_unhalt_setup_plain_switch_answers_as_before},
             {"status_names_the_step_and_the_held_posts", t_unhalt_setup_status_names_the_step_and_the_held_posts},
             {"status_says_or_more_when_the_queue_was_full", t_unhalt_setup_status_says_or_more_when_the_queue_was_full},

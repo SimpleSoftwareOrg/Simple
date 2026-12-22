@@ -71,8 +71,12 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
     *answer = (posting_when_answer){.due = posting_ask_when_moment(run->facts.rules, due_utc),
                                     .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
-    if (answer->due.is_local != 0 && run->now_us >= 0 && still_open(run, entry, due_utc)) {
-        posting_when_say(&words, &place, answer);
+    if (run->now_us >= 0 && still_open(run, entry, due_utc)) {
+        if (posting_when_too_late(&words, answer, schedule_missed_limit(run->facts.schedule))) {
+            posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
+            return;
+        }
+        if (answer->due.is_local != 0) posting_when_say(&words, &place, answer);
     }
     emit_schedule_ok(run, entry, due_utc, &words);
 }
@@ -104,13 +108,7 @@ static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
 }
 
 static uint8_t closed_way(const schedule_entry *plan) {
-    if (plan == NULL) {
-        return POSTING_WHEN_CLOSED_UNKNOWN;
-    }
-    if (plan->fired != 0) {
-        return POSTING_WHEN_CLOSED_SENT;
-    }
-    return plan->missed != 0 ? POSTING_WHEN_CLOSED_MISSED : POSTING_WHEN_CLOSED_UNKNOWN;
+    return plan != NULL && plan->fired != 0 ? POSTING_WHEN_CLOSED_SENT : POSTING_WHEN_CLOSED_UNKNOWN;
 }
 
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {

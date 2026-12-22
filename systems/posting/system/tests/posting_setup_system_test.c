@@ -484,10 +484,10 @@ static void t_posting_setup_sys_route_story_applies_and_replays(ctest_t *test) {
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_ROUTE_STORY_SET), 1u);
     content = posting_setup_sys_state("posting.content");
-    CHECK_EQ_U64(test, content->route_story[0], 2u);
+    CHECK_EQ_U64(test, content->places.route_story[0], 2u);
     posting_setup_sys_refold();
     content = posting_setup_sys_state("posting.content");
-    CHECK_EQ_U64(test, content->route_story[0], 2u);
+    CHECK_EQ_U64(test, content->places.route_story[0], 2u);
 }
 
 CTEST_SUITE("posting_setup_system", {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},

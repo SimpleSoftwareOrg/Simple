@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -127,21 +128,73 @@ static void t_telegram_refusal_parse_http_413_too_large(ctest_t *test) {
 }
 
 static void t_telegram_refusal_parse_content_refusal_statuses(ctest_t *test) {
-    static const uint16_t statuses[] = {404u, 406u, 415u, 422u};
+    static const uint16_t statuses[] = {406u, 415u, 422u};
     static const char *const bodies[] = {
-        "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}",
         "{\"ok\":false,\"error_code\":406,\"description\":\"Not Acceptable\"}",
         "{\"ok\":false,\"error_code\":415,\"description\":\"Unsupported Media\"}",
         "{\"ok\":false,\"error_code\":422,\"description\":\"Unprocessable\"}",
     };
     telegram_parsed parsed;
-    for (size_t index = 0; index < 4u; index++) {
+    for (size_t index = 0; index < 3u; index++) {
         telegram_refusal_parse_json(statuses[index], 0u, bodies[index], &parsed);
         CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_REFUSED);
         CHECK_EQ_U64(test, parsed.result.http_status, statuses[index]);
         CHECK_EQ_U64(test, telegram_refusal_error_code_of(&parsed), statuses[index]);
         CHECK_EQ_U64(test, telegram_refusal_flags_of(&parsed), CHANNELS_DONE_FLAG_EXCHANGED);
     }
+}
+
+static void telegram_refusal_check_delete(ctest_t *test, uint16_t status, const char *body, uint8_t outcome) {
+    outcall_answered event = tg_bench_make_answered(5u, status, 0u, 1u);
+    telegram_parse_input input = {.event = &event, .scratch = telegram_refusal_parse_scratch,
+                                  .scratch_cap = sizeof telegram_refusal_parse_scratch,
+                                  .body = core_str_from_cstr(body), .operation = CHANNELS_OP_DELETE};
+    telegram_parsed parsed;
+    CHECK(test, telegram_parse_answer(&input, &parsed));
+    CHECK_EQ_U64(test, parsed.result.outcome, outcome);
+}
+
+static void t_telegram_refusal_parse_delete_is_done_only_when_the_message_is_gone(ctest_t *test) {
+    telegram_refusal_check_delete(
+        test, 400u, "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message to delete not found\"}",
+        OUTCALL_OUTCOME_OK);
+    telegram_refusal_check_delete(
+        test, 400u, "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message can't be deleted\"}",
+        OUTCALL_OUTCOME_REFUSED);
+    telegram_refusal_check_delete(
+        test, 400u, "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}",
+        OUTCALL_OUTCOME_REFUSED);
+    telegram_refusal_check_delete(test, 404u, "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}",
+                                  OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_delete(test, 404u, "not json", OUTCALL_OUTCOME_BAD_ANSWER);
+}
+
+static void t_telegram_refusal_parse_no_such_bot(ctest_t *test) {
+    telegram_parsed parsed;
+    telegram_refusal_parse_json(404u, 0u, "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}", &parsed);
+    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
+    CHECK_EQ_U64(test, parsed.result.http_status, 404);
+}
+
+static void telegram_refusal_check_words(ctest_t *test, const char *words, uint8_t outcome) {
+    static char body[256];
+    telegram_parsed parsed;
+    (void)snprintf(body, sizeof body, "{\"ok\":false,\"error_code\":400,\"description\":\"%s\"}", words);
+    telegram_refusal_parse_json(400u, 0u, body, &parsed);
+    CHECK_EQ_U64(test, parsed.result.outcome, outcome);
+    CHECK_EQ_U64(test, parsed.result.http_status, 400);
+}
+
+static void t_telegram_refusal_parse_no_right_on_the_channel(ctest_t *test) {
+    telegram_refusal_check_words(test, "Bad Request: chat not found", OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_words(test, "Bad Request: need administrator rights in the channel chat",
+                                 OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_words(test, "Bad Request: not enough rights to send text messages to the chat",
+                                 OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_words(test, "Bad Request: have no rights to send a message", OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_words(test, "Bad Request: CHAT_WRITE_FORBIDDEN", OUTCALL_OUTCOME_UNAUTHORIZED);
+    telegram_refusal_check_words(test, "Bad Request: chat not foun", OUTCALL_OUTCOME_REFUSED);
+    telegram_refusal_check_words(test, "Bad Request: message text is empty", OUTCALL_OUTCOME_REFUSED);
 }
 
 static void t_telegram_refusal_parse_malformed_body_status_fallback(ctest_t *test) {
@@ -184,7 +237,7 @@ static void t_telegram_refusal_parse_ok_false_without_error_code(ctest_t *test) 
     CHECK_EQ_U64(test, telegram_refusal_error_code_of(&parsed), 200);
     CHECK_EQ_U64(test, telegram_refusal_flags_of(&parsed), CHANNELS_DONE_FLAG_EXCHANGED);
     telegram_refusal_parse_json(404u, 0u, "{\"ok\":false}", &parsed);
-    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
     CHECK_EQ_U64(test, parsed.result.http_status, 404);
     CHECK_EQ_U64(test, telegram_refusal_error_code_of(&parsed), 404);
 }
@@ -291,6 +344,10 @@ CTEST_SUITE("telegram_parse_refusal",
             {"parse_driver_busy_and_above_nine", t_telegram_refusal_parse_driver_busy_and_above_nine},
             {"parse_http_413_too_large", t_telegram_refusal_parse_http_413_too_large},
             {"parse_content_refusal_statuses", t_telegram_refusal_parse_content_refusal_statuses},
+            {"parse_delete_is_done_only_when_the_message_is_gone",
+             t_telegram_refusal_parse_delete_is_done_only_when_the_message_is_gone},
+            {"parse_no_such_bot", t_telegram_refusal_parse_no_such_bot},
+            {"parse_no_right_on_the_channel", t_telegram_refusal_parse_no_right_on_the_channel},
             {"parse_malformed_body_status_fallback", t_telegram_refusal_parse_malformed_body_status_fallback},
             {"parse_malformed_body_retry_clamp", t_telegram_refusal_parse_malformed_body_retry_clamp},
             {"parse_ok_false_without_error_code", t_telegram_refusal_parse_ok_false_without_error_code},

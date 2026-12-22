@@ -35,6 +35,7 @@ void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_hea
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
 }
 
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
@@ -76,6 +77,7 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
     }
     posting_alerts_link_pub(state, event->pub_id, event->post_id);
     posting_alerts_close_pub(state, event->pub_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
 }
 
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,

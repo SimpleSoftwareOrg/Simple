@@ -73,6 +73,16 @@ static void emit_missed_item(ev_out *out, const schedule_missed_item *item) {
     (void)schedule_emit_post_missed(out, &missed);
 }
 
+void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out) {
+    const schedule_entry *entry;
+    schedule_missed_item item;
+    if (!ev_time_known(head)) return;
+    entry = schedule_find_refused_late(schedule_read_schedule(view), event, schedule_time_us_to_utc(head->time_us));
+    if (entry == NULL) return;
+    schedule_fill_missed(entry, &item);
+    emit_missed_item(out, &item);
+}
+
 static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *result, const clock_tick *event) {
     clockwake_need need = {.seconds = 0, .data_time = true};
     if (result->wake.active == 0) return;

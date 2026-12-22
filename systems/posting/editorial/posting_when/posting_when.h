@@ -33,8 +33,7 @@ enum {
 
 enum {
     POSTING_WHEN_CLOSED_UNKNOWN = 0,
-    POSTING_WHEN_CLOSED_SENT = 1,
-    POSTING_WHEN_CLOSED_MISSED = 2
+    POSTING_WHEN_CLOSED_SENT = 1
 };
 
 typedef struct posting_when_moment {
@@ -75,6 +74,7 @@ bool posting_when_read(core_str_t text, posting_when_moment *out);
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment);
 void posting_when_put_channel(posting_view_buf *buf, const posting_when_place *place);
 void posting_when_say(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer);
+bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
 void posting_when_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason);
 void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_when_moment *due);
 

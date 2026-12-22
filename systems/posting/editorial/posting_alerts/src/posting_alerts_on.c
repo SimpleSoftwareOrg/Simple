@@ -134,6 +134,48 @@ static bool copy_channel_set(posting_alerts_state *state, const ev_head *head, c
     return true;
 }
 
+static bool copy_post_scheduled(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_scheduled event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_scheduled(state, head, &event);
+    return true;
+}
+
+static bool copy_post_missed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_missed event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_missed(state, head, &event);
+    return true;
+}
+
+static bool copy_missed_limit(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_missed_limit_set event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_missed_limit(state, head, &event);
+    return true;
+}
+
+static bool copy_rt_started(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_rt_started(state, head, &event);
+    return true;
+}
+
+static bool dispatch_missed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case EDITORIAL_POST_SCHEDULED: return copy_post_scheduled(state, head, payload);
+    case EDITORIAL_POST_MISSED: return copy_post_missed(state, head, payload);
+    case EDITORIAL_MISSED_LIMIT_SET: return copy_missed_limit(state, head, payload);
+    case EV_KIND_STARTED: return copy_rt_started(state, head, payload);
+    default: return false;
+    }
+}
+
 static bool dispatch_posts(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     switch (head->kind) {
     case EDITORIAL_POST_DRAFTED: return copy_post_drafted(state, head, payload);
@@ -141,7 +183,7 @@ static bool dispatch_posts(posting_alerts_state *state, const ev_head *head, con
     case EDITORIAL_POST_APPROVED: return copy_post_approved(state, head, payload);
     case EDITORIAL_POST_REJECTED: return copy_post_rejected(state, head, payload);
     case EDITORIAL_POST_WITHDRAWN: return copy_post_withdrawn(state, head, payload);
-    default: return false;
+    default: return dispatch_missed(state, head, payload);
     }
 }
 

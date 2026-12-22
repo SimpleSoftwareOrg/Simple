@@ -26,9 +26,9 @@ void pc_check_approval(const posting_content_state *state, const posting_content
                        posting_content_approval *dest);
 void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]);
 void pc_drop_approval(posting_content_state *state, uint32_t slot);
-const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post,
-                                                  uint8_t channel);
-core_str_t pc_route_id_of(const posting_content_route_ids *ids, uint8_t kind);
+const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post);
+void pc_fill_place(const posting_content_state *state, const posting_content_post *post, uint8_t channel,
+                   posting_content_view *dest);
 
 posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 

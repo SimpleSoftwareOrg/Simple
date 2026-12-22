@@ -106,7 +106,7 @@ static void fb_seed_pub(const posting_content_view *item) {
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
-    bench_pc_state.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
+    bench_pc_state.places.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
 }
 
 static void fb_copy_one_image(const posting_content_view *item, posting_content_post *post,

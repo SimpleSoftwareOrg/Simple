@@ -29,6 +29,9 @@ uint32_t schedule_find_fired_slot(const schedule_state *state, const uint8_t pub
 bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 
 bool schedule_entry_waiting(const schedule_entry *entry);
+void schedule_fill_missed(const schedule_entry *entry, schedule_missed_item *item);
+const schedule_entry *schedule_find_refused_late(const schedule_state *state, const editorial_pub_failed *event,
+                                                 int64_t now_utc);
 void schedule_scan_state(const schedule_state *state, int64_t now_utc, bool has_now, schedule_slot_scan *scan);
 void schedule_build_wake(const schedule_slot_scan *scan, int64_t now_utc, bool has_now, schedule_wake *wake);
 void schedule_mark_replaces(const schedule_wake *previous, schedule_wake *next);
@@ -59,6 +62,7 @@ bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
 
 void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
                                   ev_out *out);
+void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out);
 void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 #endif

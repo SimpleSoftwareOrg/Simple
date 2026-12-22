@@ -112,11 +112,11 @@ void pc_check_approval(const posting_content_state *state, const posting_content
                        posting_content_approval *dest) {
     uint32_t slot = pc_find_event(state, post->event_id);
     const posting_content_event *event = slot == PC_NO_SLOT ? NULL : &state->events[slot];
-    const posting_content_route_ids *ids = pc_route_ids_for(state, post, post->channel);
+    const posting_content_route_ids *ids = pc_route_ids_for(state, post);
     core_str_t slug = event == NULL ? (core_str_t){NULL, 0} : (core_str_t){event->slug, event->slug_len};
     pc_note_post(post, dest);
     if (event != NULL && event->has_core != 0) dest->event_start_utc = event->start_utc;
-    posting_content_button_of(pc_route_id_of(ids, EDITORIAL_ROUTE_ID_OTHER), slug, &dest->current);
+    posting_content_button_of(posting_route_id_of(ids, EDITORIAL_ROUTE_ID_OTHER), slug, &dest->current);
     dest->has_hash = pc_current_hash(state, post, event, dest) ? 1u : 0u;
     dest->event_why = pc_event_why(post, event);
     dest->edit_why = pc_edit_why(post, dest);

@@ -36,6 +36,12 @@ enum {
     TG_RES_OTHER = 3
 };
 
+enum {
+    TG_SAID_OTHER = 0,
+    TG_SAID_NO_RIGHTS = 1,
+    TG_SAID_MESSAGE_GONE = 2
+};
+
 typedef struct telegram_json_doc {
     uint64_t message_id;
     int64_t chat_id;
@@ -52,7 +58,7 @@ typedef struct telegram_json_doc {
     uint8_t not_modified;
     uint8_t malformed;
     uint8_t desc_bytes;
-    uint8_t reserved;
+    uint8_t said;
     char description[TELEGRAM_DESC_MAX];
 } telegram_json_doc;
 

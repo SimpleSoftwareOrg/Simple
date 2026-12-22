@@ -256,7 +256,7 @@ static void viber_seed_pub(const posting_content_view *item) {
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
-    bench_pc_state.channel_route_ids[VIBER_CHANNEL_SLOT - 1u] = item->route_ids;
+    bench_pc_state.places.channel_route_ids[VIBER_CHANNEL_SLOT - 1u] = item->route_ids;
     if (item->has_desc != 0) {
         bench_pc_state.channels[VIBER_CHANNEL_SLOT - 1u].has_desc = 1u;
         bench_pc_state.channels[VIBER_CHANNEL_SLOT - 1u].desc = item->desc;

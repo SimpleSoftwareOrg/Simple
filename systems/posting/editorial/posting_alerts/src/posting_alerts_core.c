@@ -6,7 +6,8 @@ static const uint8_t ALERT_SEVERITIES[POSTING_ALERT_MAX + 1] = {
     0, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
     POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_INFO,
-    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON
+    POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON, POSTING_ALERT_SEVERITY_PERSON,
+    POSTING_ALERT_SEVERITY_PERSON
 };
 
 void posting_alerts_init(posting_alerts_state *state) {
@@ -70,7 +71,7 @@ static uint32_t choose_drop(const posting_alerts_state *state) {
     return chosen;
 }
 
-static void update_existing(posting_alert_record *record, const posting_alert_raise_req *req) {
+static void take_cause(posting_alert_record *record, const posting_alert_raise_req *req) {
     record->last_us = req->time_us;
     record->reason = req->reason;
     record->channel = req->channel;
@@ -78,6 +79,9 @@ static void update_existing(posting_alert_record *record, const posting_alert_ra
     record->week_day = req->week_day;
     record->left_out = req->left_out;
     record->total = req->total;
+    record->due_utc = req->due_utc;
+    record->limit_s = req->limit_s;
+    record->http_status = req->http_status;
     if (!posting_alerts_zero(req->post_id, EDITORIAL_ID_BYTES)) {
         memcpy(record->post_id, req->post_id, EDITORIAL_ID_BYTES);
     }
@@ -86,20 +90,10 @@ static void update_existing(posting_alert_record *record, const posting_alert_ra
 
 static void fill_new(posting_alert_record *record, const posting_alert_raise_req *req) {
     memset(record, 0, sizeof *record);
+    take_cause(record, req);
     record->first_us = req->time_us;
-    record->last_us = req->time_us;
     memcpy(record->subject, req->subject, EDITORIAL_ID_BYTES);
-    if (!posting_alerts_zero(req->post_id, EDITORIAL_ID_BYTES)) {
-        memcpy(record->post_id, req->post_id, EDITORIAL_ID_BYTES);
-    }
-    record->count = 1u;
-    record->channel = req->channel;
-    record->site_id = req->site_id;
-    record->week_day = req->week_day;
-    record->left_out = req->left_out;
-    record->total = req->total;
     record->kind = req->kind;
-    record->reason = req->reason;
     record->severity = posting_alerts_severity(req->kind);
     record->active = 1u;
 }
@@ -118,7 +112,7 @@ void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise
     }
     slot = find_record(state, req->kind, req->subject);
     if (slot < POSTING_ALERTS_CAP) {
-        update_existing(&state->records[slot], req);
+        take_cause(&state->records[slot], req);
         return;
     }
     slot = find_free(state);
@@ -142,7 +136,7 @@ static bool closes_with_post(uint8_t kind) {
     return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_PUB_WAIT ||
            kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE ||
            kind == POSTING_ALERT_REJECTED_AFTER || kind == POSTING_ALERT_MANUAL_PACK ||
-           kind == POSTING_ALERT_PUB_ATTENTION;
+           kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_POST_MISSED;
 }
 
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 22 editorial entries (posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
+| folds | 25 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 ## What `posting_content_lookup` returns
@@ -15,8 +15,10 @@ content handoff by `pub_id` without per-codec stub selectors.
 - `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`
 - `approved`: `1` only when this post may be sent now, see "The approval". `approved_edit`: `1` when an edit of the live post may go out
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
-- `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary)
+- `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary), as the service gets them, see "Pictures"
 - `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+  - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
+    Only when the event is not held do the brand and kind written in the post decide.
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
@@ -49,11 +51,23 @@ book are in `shared/posting_pictures`. A list that breaks a rule is ignored and 
 | Function | Answer |
 |---|---|
 | `posting_content_pictures_of(state, event_id)` | the stored rows of that event |
-| `posting_content_picture_count(state, post_id, &pictures)` | `named`: pictures the post names; `ready`: those with an address under the image base |
+| `posting_content_picture_count(state, post_id, &pictures)` | `named`: pictures the post names; `ready`: those with an address that can go out |
+| `posting_content_picture_out(state, &picture, &address)` | the address as the service gets it; false: this picture does not go out |
 | `posting_content_pictures_check(state, event, tail)` | 0 when the list can be stored and every address is under the image base, else a `posting_pictures_why` |
 
 The fold keeps an address outside the image base, and a lookup returns that picture without an address (`has_url` 0). A changed address changes
 the hash, so the approval no longer holds.
+
+`editorial.image_form_set` gives a channel a picture prefix. A calendar picture goes out as `<base>/<prefix><path>`; a composed post's
+picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
+function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
+the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
+end in `.jpg` or `.jpeg`.
+
+## The form of a route
+
+`editorial.route_form_set` is kept in the same table as the routes. `posting_content_post_form_of(state, post_id, &form)` is the form
+of a stored post, false when no fitting route has one. An invalid form or prefix changes nothing and counts in `unapplied`.
 
 ## The button's address
 
@@ -67,14 +81,6 @@ the hash, so the approval no longer holds.
 | `BAD_BASE` | not `https://` host, optional numeric port and path ending in `/`; or it holds a user part, `?`, `#` or `\` |
 | `NO_SLUG` | the event has no slug |
 | `BAD_SLUG` | over 56 bytes, or a byte outside `[a-z0-9-]` |
-
-## What `posting_content_desk_facts` returns
-
-- Resolves `pub_id` to the matching `(post, revision)` and optional mirrored calendar event for `assist.desk_ask`.
-- Returns `post_text`, `use_bg` (`1` when `lang == "bg"`), `title`, language-selected `short_text`, `lineup` (`djs`),
-  language-selected `dress_code`, `tickets`/`ticket_count`, and local `start_local`/`end_local` computed via
-  `editorial.rule_zone_set` (UTC offset `0` when unset; `has_end_local = 0` when `end_utc <= start_utc`).
-- Stored lengths exceeding catalog bounds yield empty slices (or zero tickets) without reading out of bounds.
 
 ## Local time
 

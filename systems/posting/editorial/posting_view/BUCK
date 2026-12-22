@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
@@ -52,6 +53,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -85,6 +87,12 @@ c_test(
 c_test(
     name = "posting_view_show_test",
     srcs = ["tests/posting_view_show_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_state_test",
+    srcs = ["tests/posting_view_state_test.c"],
     deps = [":bench"],
 )
 

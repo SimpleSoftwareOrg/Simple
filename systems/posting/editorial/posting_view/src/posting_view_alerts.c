@@ -83,24 +83,7 @@ static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx 
     posting_view_buf_cstr(buf, " severity=");
     posting_view_buf_cstr(buf, record->severity == POSTING_ALERT_SEVERITY_INFO ? "info" : "person");
     posting_view_buf_cstr(buf, " reason=");
-    posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
-}
-
-static void format_alert_week(posting_view_buf *buf, const posting_alert_record *record) {
-    int32_t year = 0;
-    uint8_t month = 0;
-    uint8_t day = 0;
-    if (record->kind != POSTING_ALERT_WEEK_BATCH_INCOMPLETE) return;
-    posting_view_buf_cstr(buf, " week=");
-    if (!rules_ymd_from_day(record->week_day, &year, &month, &day)) {
-        posting_view_buf_cstr(buf, "unknown");
-    } else {
-        posting_view_buf_day(buf, year, month, day);
-    }
-    posting_view_buf_cstr(buf, " left_out=");
-    posting_view_buf_u64(buf, record->left_out);
-    posting_view_buf_cstr(buf, " total=");
-    posting_view_buf_u64(buf, record->total);
+    posting_alerts_put_reason(buf, record);
 }
 
 static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ctx,
@@ -116,7 +99,8 @@ static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ct
 static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                              const posting_alert_record *record) {
     format_alert_identity(buf, ctx, record);
-    format_alert_week(buf, record);
+    posting_alerts_put_week(buf, record);
+    if (record->kind == POSTING_ALERT_POST_MISSED) posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
     posting_alerts_put_times(buf, record);
     posting_alerts_put_action(buf, record);
     format_alert_names(buf, ctx, record);

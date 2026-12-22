@@ -58,13 +58,12 @@ static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {
     posting_view_buf_digits(buf, when->minute, 2u);
 }
 
-static bool names_date(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
-                       const char *label) {
+bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
+                               const char *label) {
     rules_local_time when;
-    int64_t start = names_start_utc(facts, entry);
     bool local = facts->rules->zone_set != 0;
-    if (start <= 0) return false;
-    if (!rules_utc_to_local(local ? &facts->rules->zone : &NAMES_UTC, start, &when)) return false;
+    if (utc <= 0) return false;
+    if (!rules_utc_to_local(local ? &facts->rules->zone : &NAMES_UTC, utc, &when)) return false;
     posting_view_buf_cstr(buf, label);
     names_stamp(buf, &when);
     if (!local) posting_view_buf_raw(buf, "Z", 1u);
@@ -82,7 +81,7 @@ void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *
     if (entry == NULL) return;
     channel = names_channel(facts, entry->channel);
     if (channel.len > 0) names_text(buf, channel_label, channel);
-    (void)names_date(buf, facts, entry, " date=");
+    (void)posting_names_append_time(buf, facts, names_start_utc(facts, entry), " date=");
     names_text(buf, " title=", names_title(facts, entry));
 }
 
@@ -91,7 +90,7 @@ void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *
     core_str_t channel = names_channel(facts, entry->channel);
     names_text(buf, "title: ", names_title(facts, entry));
     posting_view_buf_raw(buf, "\n", 1u);
-    if (names_date(buf, facts, entry, "date: ")) posting_view_buf_raw(buf, "\n", 1u);
+    if (posting_names_append_time(buf, facts, names_start_utc(facts, entry), "date: ")) posting_view_buf_raw(buf, "\n", 1u);
     if (channel.len == 0) return;
     names_text(buf, "channel_name: ", channel);
     posting_view_buf_raw(buf, "\n", 1u);

@@ -1,0 +1,173 @@
+#include "apps/club/app/tests/club_life_kit.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/app/tests/club_order_kit.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
+
+enum {
+    LIFE_TEXT_BYTES = 2048,
+    LIFE_REPLY_BYTES = 16384,
+    LIFE_BLOBS_STORE = 201326592,
+    LIFE_BLOBS_ROOM = 16777216,
+    LIFE_DISK_BYTES = 67108864
+};
+
+typedef struct life_answer {
+    const char *body;
+    https_outcome outcome;
+    uint16_t status;
+} life_answer;
+
+static const char life_key[] = "TELEGRAM_BOT_TOKEN=1000001:fake-test-token\nTELEGRAM_BOT_TOKEN_HOSTS=api.telegram.org\n";
+static const char life_calendar[] =
+    "D1_BRAND_1=5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5 https://club.example/events Example Club\n"
+    "D1_ACCOUNT=acct01\nD1_ACCOUNT_HOSTS=api.cloudflare.com\n"
+    "D1_DATABASE=db01\nD1_DATABASE_HOSTS=api.cloudflare.com\n"
+    "D1_TOKEN=fake-d1-token-001\nD1_TOKEN_HOSTS=api.cloudflare.com\n";
+
+static const life_answer life_answers[] = {
+    [CLUB_LIFE_SIDE_WELL] = {"{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
+                             HTTPS_ANSWERED, 200},
+    [CLUB_LIFE_SIDE_401] = {"{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}", HTTPS_ANSWERED, 401},
+    [CLUB_LIFE_SIDE_403] = {"{\"ok\":false,\"error_code\":403,\"description\":\"Forbidden: bot was kicked\"}", HTTPS_ANSWERED, 403},
+    [CLUB_LIFE_SIDE_503] = {"{\"ok\":false,\"error_code\":503,\"description\":\"Service Unavailable\"}", HTTPS_ANSWERED, 503},
+    [CLUB_LIFE_SIDE_LOST] = {"", HTTPS_TIMEOUT, 0},
+    [CLUB_LIFE_SIDE_NO_CHAT] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}",
+                                HTTPS_ANSWERED, 400},
+    [CLUB_LIFE_SIDE_NO_RIGHTS] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: need administrator rights"
+                                  " in the channel chat\"}", HTTPS_ANSWERED, 400},
+    [CLUB_LIFE_SIDE_NO_SUCH_BOT] = {"{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}", HTTPS_ANSWERED, 404},
+};
+static const life_answer life_updates = {"{\"ok\":true,\"result\":[]}", HTTPS_ANSWERED, 200};
+static const life_answer life_deleted = {"{\"ok\":true,\"result\":true}", HTTPS_ANSWERED, 200};
+
+club_life_far club_life_telegram;
+static char life_text[LIFE_TEXT_BYTES];
+static char life_reply[LIFE_REPLY_BYTES];
+static _Alignas(16) unsigned char life_blobs[LIFE_BLOBS_STORE];
+
+static https_outcome life_give(const https_exchange *call, https_reply *reply, const life_answer *answer) {
+    size_t length = strlen(answer->body);
+    if (length > call->capacity) return HTTPS_TOO_LARGE;
+    if (length > 0u) memcpy(call->answer, answer->body, length);
+    reply->exchanged = 1u;
+    reply->status = answer->status;
+    reply->body_len = length;
+    return answer->outcome;
+}
+
+static void life_keep(char *place, size_t room, core_str_t text) {
+    size_t length = text.len < room - 1u ? text.len : room - 1u;
+    if (length > 0u) memcpy(place, text.ptr, length);
+    place[length] = '\0';
+}
+
+static https_outcome life_send(club_life_far *far, const https_exchange *call, https_reply *reply) {
+    if (far->sends < CLUB_LIFE_ASKED) {
+        club_life_asked *asked = &far->asked[far->sends];
+        asked->wall_ms = hostsim_wall_ms(&club_sim_host);
+        asked->true_ms = club_life_true_ms();
+        asked->answer = far->side;
+        life_keep(asked->body, sizeof asked->body, call->wire->body);
+    }
+    far->sends++;
+    return life_give(call, reply, &life_answers[far->side]);
+}
+
+static bool life_path_has(const https_exchange *call, const char *part) {
+    return core_str_find(call->wire->path, core_str_from_cstr(part)) != CORE_NPOS;
+}
+
+static https_outcome life_telegram(club_life_far *far, const https_exchange *call, https_reply *reply) {
+    if (life_path_has(call, "/getUpdates")) {
+        far->polls++;
+        return life_give(call, reply, &life_updates);
+    }
+    life_keep(far->body, sizeof far->body, call->wire->body);
+    if (life_path_has(call, "/sendMessage")) return life_send(far, call, reply);
+    if (life_path_has(call, "/deleteMessage")) {
+        far->deletes++;
+        return life_give(call, reply, &life_deleted);
+    }
+    far->others++;
+    return HTTPS_UNREACHABLE;
+}
+
+static https_outcome life_serve(void *context, const https_exchange *call, https_reply *reply) {
+    if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
+    if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) return club_order_world_answer(call, reply);
+    if (core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return life_telegram(context, call, reply);
+    return HTTPS_UNREACHABLE;
+}
+
+static bool life_credentials(uint32_t has) {
+    ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
+    core_str_t issuer = hostsim_setting("issuer");
+    core_str_t audience = hostsim_setting("audience");
+    core_str_t reader = hostsim_setting("reader_client_id");
+    uint16_t bytes[3];
+    int written;
+    if (!posting_values_narrow_u16(issuer.len, &bytes[0]) || !posting_values_narrow_u16(audience.len, &bytes[1])) return false;
+    if (!posting_values_narrow_u16(reader.len, &bytes[2])) return false;
+    written = snprintf(life_text, sizeof life_text,
+                       "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
+                       "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s",
+                       bytes[0], issuer.ptr, bytes[1], audience.ptr, bytes[2], reader.ptr,
+                       (has & CLUB_LIFE_HAS_CALENDAR) != 0u ? life_calendar : "",
+                       (has & CLUB_LIFE_HAS_KEY) != 0u ? life_key : "");
+    if (written <= 0 || (size_t)written >= sizeof life_text) return false;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), life_text, (size_t)written, 0600) == PORTS_KFS_OK;
+}
+
+bool club_life_start(uint32_t has) {
+    const root_config *root = club_sim_root(0);
+    hostsim_config given = {.root = root, .serve = life_serve, .serve_context = &club_life_telegram,
+                            .blobs = {life_blobs, sizeof life_blobs, hostsim_push_mark(root) + LIFE_BLOBS_ROOM}};
+    memset(&club_life_telegram, 0, sizeof club_life_telegram);
+    club_order_world_clear();
+    if (!club_disk_ready_for(&given, LIFE_DISK_BYTES) || !hostsim_init(&club_sim_host, &given)) return false;
+    return life_credentials(has) && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
+}
+
+bool club_life_restart(uint32_t has) {
+    return club_sim_stopped() && life_credentials(has) && club_sim_again();
+}
+
+bool club_life_pass(uint64_t seconds) {
+    return hostsim_run_for(&club_sim_host, seconds * 1000u) == HOSTSIM_RUNNING;
+}
+
+int64_t club_life_wall(void) {
+    return hostsim_wall_ms(&club_sim_host) / 1000;
+}
+
+int64_t club_life_true_ms(void) {
+    return HOSTSIM_WALL_START * (int64_t)1000 + (int64_t)(hostsim_now(&club_sim_host) - HOSTSIM_CLOCK_START_MS);
+}
+
+const char *club_life_reply(void) {
+    return life_reply;
+}
+
+bool club_life_call(const char *tool, const char *arguments) {
+    hostsim_request request = {.token = hostsim_token("caller01")};
+    uint32_t client;
+    int written = snprintf(life_text, sizeof life_text,
+                           "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\","
+                           "\"params\":{\"name\":\"%s\",\"arguments\":{%s}}}",
+                           tool, arguments);
+    life_reply[0] = '\0';
+    if (written <= 0 || (size_t)written >= sizeof life_text) return false;
+    request.body = (core_str_t){life_text, (size_t)written};
+    club_sim_host.client_count = 0;
+    client = hostsim_post(&club_sim_host, hostsim_now(&club_sim_host), &request);
+    if (client == 0u || hostsim_settle(&club_sim_host) != HOSTSIM_RUNNING) return false;
+    life_keep(life_reply, sizeof life_reply, hostsim_body_of(&club_sim_host, client));
+    return life_reply[0] != '\0' && strstr(life_reply, "\"isError\":true") == NULL;
+}
+
+bool club_life_told(const char *arguments, const char *words) {
+    return club_life_call("posting", arguments) && strstr(life_reply, words) != NULL;
+}

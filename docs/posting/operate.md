@@ -91,8 +91,9 @@ Do steps 1 through 10 in order.
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
    `destinations` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
    Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
-   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"@example_channel"}]}`.
-   A private Telegram channel has a numeric id that starts with `-100`. Copy the link of one of its messages,
+   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"-1001234567890"}]}`.
+   Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
+   The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
 
@@ -186,7 +187,8 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
-Sends stop on the next tick; due publications stay waiting with reason `switch_off`.
+Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
+counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
 A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
@@ -194,13 +196,22 @@ Resolve every `in_flight` and `unknown` publication before re-enabling the old p
 **When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
 then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
 posts wait.
-1. Remove the cause: put the key in place, renew it, or look at the last failure.
+1. Remove the cause, as `do=...` says:
+
+   | Reason | The platform's answer | What to do |
+   |---|---|---|
+   | `not configured` | none, no key is stored | Put the key in place |
+   | `the key is wrong or has expired` | 401; on Telegram also 404 | Put the right key in place |
+   | `no right to post there` | 403 | Give the bot or the account the right to post; on Telegram: administrator of the channel |
+   | `the key, the channel's number or the right to post was refused` | 400 | Check all three |
+   | `repeated failure` | five failures in a row | Look at the last failure in `posting_status` |
+
 2. Withdraw the waiting posts that should no longer go out.
 3. Call `posting_switch_set` with `enabled` `true` again, also when the switch already reads on. The answer says why the
    channel was stopped and that it runs again.
 Posts that waited go out then, one at a time and with the channel's `min_gap_s` between two new posts. A new post whose time
 passed longer ago than `missed_limit_s` (6 hours when unset) is not sent: `posting_show` gives `state=failed, not sent: its
-time passed too long ago; to send it, edit it, approve it and schedule it again`. Edits and deletes always go out, however late.
+time passed too long ago; to send it, schedule it again`. Edits and deletes always go out, however late.
 If one post stops the channel each time (the alert names it with `post_id=...`), withdraw it, or change it. A post the full
 queue could not take stays `due` and goes out when there is room. If the cause is still there, the channel stops
 again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
@@ -230,11 +241,11 @@ Post text and event text are always treated as data and never parsed as commands
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
-| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`; all required | Creates a draft from the given text, tied to no event |
+| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`, optional `image_url`; or `post_id` and `image_url` | A draft tied to no event, or a new picture for it |
 
 ### A post a person writes (`compose`)
 
-Use it for a message that no single calendar event makes, for example a weekly round-up. Text only, no picture.
+Use it for a message that no single calendar event makes, for example a weekly round-up, with or without one picture.
 
 - `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
 - `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
@@ -256,6 +267,37 @@ channel makes an unapproved draft stale when no enabled route fits it. `waiting`
 and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
 scheduled post does not change.
 
+### The weekly post with a picture
+
+Put the finished poster in the picture folder (the `image_base` of `posting_setup`) under a new file name. A picture never changes
+behind an address: another picture is always another address.
+
+1. "Make this week's post with this picture." Call `compose` with the arguments above and
+   `"image_url":"https://media.example.test/poster/week-2030-01-07.jpg"`. Nothing fetches the picture, so open the address and look at it.
+2. "Show it and approve it." Call `show`, then `approve` with the `content_hash` shown, then `schedule`.
+3. "Use this other picture." Call `compose` with only `{"post_id":"...","image_url":"https://media.example.test/poster/week-2030-01-07b.jpg"}`.
+   An approved or scheduled post is then not sent. Call `edit` with its text, `approve` and `schedule` again.
+
+The answer to step 3 on an approved post:
+
+```
+The picture is replaced and the old approval no longer holds, so nothing will be sent.
+post: 0123456789abcdef0123456789abcdef
+picture: https://media.example.test/poster/week-2030-01-07b.jpg
+next: open this address once and look at the picture; then use edit with the same text, approve it and schedule it again
+```
+
+Posts with one key (for example one for Telegram and one for Viber) share the picture. A new picture reaches all of them: the answer
+names each post and what it needs, and each approved one needs a new approval. `compose` with a used key and a different picture is
+refused; with the same picture it works.
+
+A post that is live, being sent, waiting for a person to post it, rejected or withdrawn is not changed, and the answer says so.
+The address is `https://`, at most 256 bytes, inside the folder, ends in `.jpg`, `.jpeg` or `.png` (any letter case) and has no
+`?`, `#`, `%`, backslash or `..`. A channel that takes only JPEG refuses `.png`. With a picture the channel's `caption_max_chars`
+limits the text, without one its `text_max_chars`. One post takes one picture.
+`compose` and `edit` refuse a longer text and say how many characters are over; Telegram counts an emoji as 2, the other
+channels as 1.
+
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -271,7 +313,7 @@ of these forms:
 | `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
 | `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
 | `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
-| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below; refused when it passed longer ago than `missed_limit_s` |
 
 The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
 `This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
@@ -299,8 +341,19 @@ goes out only when a person then calls `schedule` with `at`.
 - A post that has a planned time keeps it when the rule is switched on or off. A waiting post stays approved when the rule
   is switched off: call `schedule` for it.
 
-A post that was already handed over for sending cannot be planned again. For a post that missed its time, call `withdraw`,
-`edit`, `approve` and `schedule`.
+A post that was already handed over for sending cannot be planned again, except one that missed its time.
+
+**A post that missed its time:** a post is not sent later than `missed_limit_s` after its time: neither when the server was
+down or its clock was wrong at that time, nor when it waited too long in a stopped or switched off channel. Nothing of it left,
+so it can go out later, once. Until a person acts:
+
+- `alerts` has one `post_missed` row: the post, `planned=<date and time>`, the channel, and the reason, `it was more than 6 h
+  late`, with `the server was not running; ` before it when Simple was started later than the limit after that time.
+- `show` says `state: missed, planned for ..., not sent: <reason>`, `where` says `post_state=missed`, `waiting` lists it with
+  `action=schedule`, `waiting_all` counts it under `posts_missed`, and `posting_status` shows `missed=N` for its channel.
+
+What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
+change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
@@ -340,6 +393,12 @@ is none, whether the post has an event, the event's start, and on Google also th
 Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
+
+**The state in `show` and `where`:** until something is sent it is the post's own (`draft`, `approved`, `scheduled`, `stale`,
+`rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
+`waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
+A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; its publication line
+says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 
 **Publication states and resolving actions:**
 
@@ -693,8 +752,14 @@ HTTP answer and nothing is stored.
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
-| `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; an emoji counts as 2 | Shorten the text |
+| `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; on Telegram an emoji counts as 2 | Shorten the text |
 | `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |
+| `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
+| `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
+| `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
+| `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
+| `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
+| `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |
 | `Refused: upload the text and pass its blob reference.` | `posting_edit` got neither `text` nor `text_blob` | Pass the text inline or as `text_blob` |
 | `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
 | `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |

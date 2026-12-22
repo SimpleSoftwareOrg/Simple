@@ -219,7 +219,7 @@ static void t_late_sys_a_late_post_is_told_and_goes_again_when_changed(ctest_t *
     CHECK_EQ_U64(test, late_sys_requests(), 0u);
     CHECK_EQ_U64(test, late_sys_state(7u, 1u, 1u), EDITORIAL_PUB_FAILED_STATE);
     late_sys_show(test, 7u);
-    CHECK(test, late_sys_said("state=failed, not sent: its time passed too long ago; to send it, edit it, approve it and schedule it again"));
+    CHECK(test, late_sys_said("state=failed, not sent: its time passed too long ago; to send it, schedule it again"));
     CHECK_EQ_I64(test, posting_bench_stale(&late_sys_bench, &call), EVSTEP_DONE);
     call.rev = 2u;
     CHECK_EQ_I64(test, posting_bench_edit(&late_sys_bench, &call), EVSTEP_DONE);

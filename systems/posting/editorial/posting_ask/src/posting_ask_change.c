@@ -2,45 +2,6 @@
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
-static const char *const NOTE_NAMES[] = {"post_id", "reason_code", "note"};
-
-static const args_keys NOTE_KEYS = {.names = NOTE_NAMES, .count = 3, .echo = ARGS_ECHO_NONE};
-
-static const args_field POST_ID_FIELD = {.name = "post_id", .missing = "bad", .wrong = "bad"};
-static const args_field REASON_FIELD = {.name = "reason_code", .missing = NULL, .wrong = "bad", .low = 1, .high = 4};
-static const args_field NOTE_FIELD = {.name = "note", .missing = NULL, .wrong = "bad"};
-
-static bool parse_note_tail(const posting_ask_run *run, editorial_note_wanted *event, core_str_t *note,
-                            uint8_t *out_reason) {
-    args_rc note_rc = args_string(run->reader, &NOTE_FIELD, note);
-    if (note_rc == ARGS_FAILED) { *out_reason = POSTING_REASON_BAD_ARGS; return false; }
-    if (note_rc == ARGS_GIVEN && note->len > EDITORIAL_NOTE_MAX) {
-        *out_reason = POSTING_REASON_TOO_LONG;
-        return false;
-    }
-    return posting_values_narrow_u16(note_rc == ARGS_GIVEN ? note->len : 0, &event->note_bytes);
-}
-
-static bool parse_note_args(const posting_ask_run *run, editorial_note_wanted *event, core_str_t *note,
-                            uint8_t *out_reason) {
-    core_str_t post_raw = {NULL, 0};
-    uint64_t reason_val = 1u;
-    if (!args_known(run->reader, &NOTE_KEYS) || args_string(run->reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
-        !posting_fields_parse_hex(post_raw, event->post_id, EDITORIAL_ID_BYTES)) {
-        *out_reason = POSTING_REASON_BAD_ARGS;
-        return false;
-    }
-    if (args_u64(run->reader, &REASON_FIELD, &reason_val) == ARGS_FAILED) {
-        *out_reason = POSTING_REASON_BAD_ARGS;
-        return false;
-    }
-    if (!posting_values_narrow_u8(reason_val, &event->reason)) {
-        *out_reason = POSTING_REASON_BAD_ARGS;
-        return false;
-    }
-    return parse_note_tail(run, event, note, out_reason);
-}
-
 static void emit_note_and_reply(const posting_ask_run *run, const editorial_note_wanted *event,
                                 core_str_t note, bool is_withdraw) {
     unsigned char *tail = is_withdraw ? posting_ask_emit_withdraw_wanted(run->out, event, event->note_bytes)
@@ -125,7 +86,7 @@ static void handle_note_action(const posting_ask_run *run, bool is_withdraw) {
     core_str_t note = {NULL, 0};
     uint8_t reason = POSTING_REASON_BAD_ARGS;
     uint8_t outcome;
-    if (!parse_note_args(run, &event, &note, &reason)) {
+    if (!posting_request_read_note(run->reader, &event, &note, &reason)) {
         outcome = reason == POSTING_REASON_TOO_LONG ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_INVALID;
         posting_ask_refuse(run, NULL, outcome, reason);
         return;

@@ -75,10 +75,11 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     posting_view_buf_u64(buf, item->channel);
     posting_view_buf_cstr(buf, " state=");
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
+        posting_view_buf_cstr(buf, posting_view_pub_word(facts, item));
     }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
+    posting_view_put_follow(buf, facts, item);
     if (item->url.len > 0 && item->url.ptr != NULL) {
         posting_view_buf_cstr(buf, " address=");
         posting_view_buf_plain(buf, item->url.ptr, item->url.len);
@@ -100,7 +101,8 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
-static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
+static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const posting_alert_record *missed = posting_view_missed(facts, entry);
     posting_view_buf_cstr(buf, "post: ");
     posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, "\nevent: ");
@@ -112,7 +114,8 @@ static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "\nrevision: ");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, "\nstate: ");
-    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
+    else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -142,6 +145,13 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     approval_words_show(reply, &post);
 }
 
+static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    posting_lines_pictures pictures = {.event_id = entry->event_id, .names = {entry->images, image_name_bytes(entry)},
+                                       .channel = entry->channel};
+    append_images(reply, entry);
+    posting_lines_append_images(reply, ctx->facts.content, &pictures);
+}
+
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
@@ -149,14 +159,12 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
-    append_show_head(reply, entry);
+    append_show_head(reply, &ctx->facts, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
-    append_images(reply, entry);
-    posting_lines_append_images(reply, ctx->facts.content, entry->event_id,
-                                (core_str_t){entry->images, image_name_bytes(entry)});
+    append_show_pictures(ctx, entry, reply);
     append_cuts(reply, ctx->facts.drafting, entry);
     append_show_pubs(ctx, reply, entry);
     append_show_text(reply, text, text_len);

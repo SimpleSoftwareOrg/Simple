@@ -6,7 +6,8 @@ then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered`
 metadata-only `editorial.posting_audited` entry per call.
 
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
-picture names in `../posting_fields`, and reading and wording a time in `../posting_when`.
+picture names in `../posting_fields`, the arguments of `edit`, `approve`, `approve_period`, `reject` and `withdraw` in
+`../posting_request`, and reading and wording a time in `../posting_when`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
 and `clear`).
@@ -165,9 +166,11 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
     ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
-  - `due_utc`: that UTC second, unchecked against the past, the event's start, quiet days and the daily limit.
+  - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
+    ago than the missed limit is refused with reason `52`, because the post would never go out.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
-  are also refused with reason `6` when the schedule already handed the post over or missed its time. `at` together with
+  are also refused with reason `6` when the schedule already handed the post over; a post that missed its
+  time is planned again. `at` together with
   `due_utc` is refused with reason `35`. An accepted answer carries the planned time in words in the tail.
 - State size: `posting_ask_state` is 3,616 bytes.
 

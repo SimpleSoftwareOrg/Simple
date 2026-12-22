@@ -65,7 +65,7 @@ static bool valid_scheduled_entry(const schedule_entry *entry, const editorial_p
     if (entry->revision != event->revision) return false;
     if (entry->state == EDITORIAL_POST_APPROVED_STATE) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    return entry->channel == event->channel && entry->fired == 0 && entry->missed == 0;
+    return entry->channel == event->channel && (entry->fired != SCHEDULE_FIRED || entry->missed != 0);
 }
 
 static bool valid_scheduled_fields(const editorial_post_scheduled *event) {
@@ -74,15 +74,19 @@ static bool valid_scheduled_fields(const editorial_post_scheduled *event) {
     return schedule_is_zero(event->reserved, sizeof event->reserved);
 }
 
-static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const editorial_post_scheduled *event) {
+static uint8_t fired_when_scheduled(const schedule_state *state, const schedule_entry *entry) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id) ||
+        schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT) return SCHEDULE_NOT_FIRED;
+    return entry->missed != 0 || entry->fired == SCHEDULE_FIRED_AGAIN ? SCHEDULE_FIRED_AGAIN : SCHEDULE_FIRED;
+}
+
+static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const editorial_post_scheduled *event) {
     state->entries[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
     state->entries[slot].due_utc = event->due_utc;
     state->entries[slot].channel = event->channel;
-    if (publications_key(event->post_id, event->revision, event->channel, pub_id) &&
-        schedule_find_fired_slot(state, pub_id) != SCHEDULE_NO_SLOT) {
-        state->entries[slot].fired = 1u;
-    }
+    state->entries[slot].fired = fired_when_scheduled(state, &state->entries[slot]);
+    state->entries[slot].missed = 0;
     refresh_wake(state);
 }
 
@@ -202,7 +206,7 @@ void schedule_state_on_pub_due(void *raw_state, const ev_head *head, const edito
     slot = schedule_find_post_slot(state, event->post_id);
     if (slot != SCHEDULE_NO_SLOT && state->entries[slot].revision == event->revision &&
         state->entries[slot].channel == event->channel) {
-        state->entries[slot].fired = 1u;
+        state->entries[slot].fired = SCHEDULE_FIRED;
         state->entries[slot].missed = 0u;
     }
     refresh_wake(state);

@@ -25,11 +25,9 @@ bool drafting_waiting_window(int64_t now_utc, int64_t start_utc, uint16_t window
     return safe_future_diff(now_utc, start_utc, &diff) && diff > (int64_t)window_days * DRAFTING_SECONDS_PER_DAY;
 }
 
-static bool brand_matches(const drafting_route *route, const calendar_event_set *core) {
-    if (route->brand == 0 || core->brand == route->brand) return true;
-    if ((route->flags & EDITORIAL_ROUTE_EXTRA_BRANDS) == 0) return false;
-    return route->brand <= CALENDAR_BRANDS_MAX && ((core->extra_brands >> (route->brand - 1u)) & 1u) != 0;
-}
+_Static_assert(POSTING_ROUTE_NEEDS_NAME == EDITORIAL_ROUTE_REQUIRE_NAMED, "the flag that asks for a name");
+_Static_assert(POSTING_ROUTE_EXTRA_BRANDS == EDITORIAL_ROUTE_EXTRA_BRANDS, "the flag that looks at extra brands");
+_Static_assert(POSTING_ROUTE_KINDS == CALENDAR_KIND_MAX + 1, "a route names every kind of event");
 
 static bool channel_enabled_with_override(const drafting_state *state, uint8_t channel,
                                           const drafting_channel *override_channel) {
@@ -43,41 +41,42 @@ static bool event_is_publishable(const drafting_event *event) {
     return event->core.status == DRAFTING_STATUS_PUBLISHED && event->core.kind <= CALENDAR_KIND_MAX;
 }
 
+static posting_route_subject subject_of_event(const drafting_event *event, uint8_t channel,
+                                              const char lang[EDITORIAL_LANG_BYTES]) {
+    return (posting_route_subject){.channel = channel, .brand = event->core.brand, .extra_brands = event->core.extra_brands,
+                                   .kind = event->core.kind, .is_named = event->name_len > 0 ? 1u : 0u,
+                                   .lang = {lang[0], lang[1]}};
+}
+
 bool drafting_route_matches_with(const drafting_state *state, const drafting_route *route,
                                  const drafting_event *event, const drafting_channel *override_channel) {
-    if (route == NULL || route->used == 0 || route->enabled == 0 || !event_is_publishable(event)) return false;
+    posting_route_subject subject;
+    if (route == NULL || !event_is_publishable(event)) return false;
     if (!channel_enabled_with_override(state, route->channel, override_channel)) return false;
-    if (((route->kind_mask >> event->core.kind) & 1u) == 0) return false;
-    if ((route->flags & EDITORIAL_ROUTE_REQUIRE_NAMED) != 0 && event->name_len == 0) return false;
-    return drafting_valid_lang(route->lang) && brand_matches(route, &event->core);
+    subject = subject_of_event(event, route->channel, route->lang);
+    return drafting_valid_lang(route->lang) && posting_route_matches(route, &subject);
 }
 
 bool drafting_route_matches(const drafting_state *state, const drafting_route *route, const drafting_event *event) {
     return drafting_route_matches_with(state, route, event, NULL);
 }
 
-static calendar_event_set drafting_core_of_post(const drafting_state *state, const drafting_post *post) {
+static posting_route_subject subject_of_post(const drafting_state *state, const drafting_post *post) {
     drafting_slot slot = drafting_find_event_slot(state, post->event_id);
-    if (slot.found) return state->events[slot.index].core;
-    return (calendar_event_set){.brand = post->brand, .kind = post->kind};
-}
-
-static bool route_covers_post(const drafting_route *route, const calendar_event_set *core, const drafting_post *post) {
-    if (route->used == 0 || route->enabled == 0 || route->channel != post->channel) return false;
-    if (route->lang[0] != post->lang[0] || route->lang[1] != post->lang[1]) return false;
-    if (core->kind > CALENDAR_KIND_MAX || ((route->kind_mask >> core->kind) & 1u) == 0) return false;
-    return brand_matches(route, core);
+    if (slot.found) return subject_of_event(&state->events[slot.index], post->channel, post->lang);
+    return (posting_route_subject){.channel = post->channel, .brand = post->brand, .kind = post->kind, .is_named = 1,
+                                   .lang = {post->lang[0], post->lang[1]}};
 }
 
 bool drafting_post_matches_any_route(const drafting_state *state, const drafting_post *post,
                                      const drafting_route *override_route,
                                      const drafting_channel *override_channel) {
-    calendar_event_set core = drafting_core_of_post(state, post);
+    posting_route_subject subject = subject_of_post(state, post);
     if (!channel_enabled_with_override(state, post->channel, override_channel)) return false;
     for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
         const drafting_route *route = &state->routes[index];
         if (override_route != NULL && override_route->route_id == index + 1u) route = override_route;
-        if (route_covers_post(route, &core, post)) return true;
+        if (posting_route_matches(route, &subject)) return true;
     }
     return false;
 }

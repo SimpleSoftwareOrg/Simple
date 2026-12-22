@@ -24,7 +24,9 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
   `fail_class`, `fail_reason`, and `fail_status`, in plain words. Never prints post text, tokens or secret lengths.
   A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it (`held=N or more`
   when the queue had no place for another one), and
-  `do=<step>, then switch the channel on again`.
+  `do=<step>, then switch the channel on again`. A channel that is switched off by hand and has posts waiting shows
+  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. `missed=N` counts the
+  channel's posts that missed their time and wait for a person. `<why>` and `<step>` come from `shared/posting_halt`.
   Reply buffer is 8,192 bytes, enough for 16 channels with a 128-byte far-side id each. It is a separate action
   because `show` is owner-only while `status` also admits a posting reader, the role that may call `waiting`.
 - 4 `keys` (`posting_keys`): the row stands in this table; `chan_keys` answers it and this module stays silent.

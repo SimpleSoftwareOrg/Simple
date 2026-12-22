@@ -6,6 +6,7 @@ c_library(
     headers = ["approval_words.h"],
     deps = [
         "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [

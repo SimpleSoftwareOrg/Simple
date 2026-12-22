@@ -40,6 +40,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | Request | Emits |
 |---|---|
 | `editorial.schedule_checked` | `editorial.post_scheduled` (and `clock.wake` after 1 second) or `editorial.rejected` (via `schedule_request`) |
+| `editorial.pub_failed` | `editorial.post_missed` when the post was handed over, never left the server and is past the missed limit now (`schedule_find_refused_late`) |
 | `clock.tick` | up to 16 `editorial.pub_due`, up to 16 `editorial.post_missed`, and `clock.wake` (via `schedule_on_tick`) |
 
 Handler scratch holds `schedule_tick_result` via `ev_scratch`.
@@ -49,7 +50,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - `editorial.post_approved` registers `(post_id, revision)` as eligible to be scheduled; later revisions replace older
   revisions while older fired `pub_id` keys remain recorded.
 - `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already
-  `scheduled` with the same channel (reschedule). `schedule_request` refuses `worker` actors and unapproved posts.
+  `scheduled` with the same channel (reschedule); a post that was handed over only when it is marked missed, and then it goes
+  out once more. `schedule_request` refuses `worker` actors and unapproved posts.
 - `editorial.post_stale`, `editorial.post_withdrawn`, and `editorial.post_rejected` close the matching revision so it
   never becomes due.
 - On `schedule_on_tick`, waiting scheduled posts with `due_utc <= now_utc` are ordered by `(due_utc, post_id)`.
@@ -67,8 +69,10 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - Only a tick knows the time. Every accepted request asks for a tick after 1 second, because the last tick can be as old
   as the quiet time before the request; that tick then asks for the exact wait. `wake.after_s` in a request's result and in
   the state outside a tick counts from the last tick, and nothing is asked for by it.
-- A tick asks for the earliest due second, but for 3,600 seconds at most (`CLOCKWAKE_DATA_MAX_S`), so a waiting post costs
-  one tick an hour and a clock that is set is seen within the hour. No tick is asked for when no post waits.
+- A tick asks for the earliest due second, but for 3,600 seconds at most (`CLOCKWAKE_DATA_MAX_S`), and for 300 seconds at
+  most (`EDITORIAL_SOON_WAIT_MAX_S`) while that second is no more than 3 hours away (`EDITORIAL_SOON_S`) by the clock of
+  the moment. A clock that was up to two hours slow and is set right lets a due post leave within 5 minutes. A day with one
+  post, planned 12 hours ahead, costs 47 ticks. No tick is asked for when no post waits.
 - Every `clock.tick` clears the pending wake `wake_s`, also one without a time. A request after a tick is never held back by
   a wake that is already spent.
 - With a known time a post becomes `editorial.pub_due` within 2 seconds of its due second, never before it, however long

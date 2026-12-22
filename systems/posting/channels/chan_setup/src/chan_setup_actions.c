@@ -40,15 +40,15 @@ static const args_field FIELD_UNTIL = {
 
 static bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel,
                                          bool *has_route, bool *has_ids) {
-    bool ch_ids = content->channel_route_ids[channel - 1u].present != 0u &&
-                  content->channel_route_ids[channel - 1u].count > 0u;
+    bool ch_ids = content->places.channel_route_ids[channel - 1u].present != 0u &&
+                  content->places.channel_route_ids[channel - 1u].count > 0u;
     *has_route = false;
     *has_ids = ch_ids;
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-        const posting_content_route_entry *route = &content->routes[idx];
+        const posting_route_row *route = &content->places.routes[idx];
         if (route->used == 0u || route->enabled == 0u || route->channel != channel) continue;
         *has_route = true;
-        if (content->route_slot_ids[idx].present != 0u && content->route_slot_ids[idx].count > 0u) {
+        if (content->places.route_slot_ids[idx].present != 0u && content->places.route_slot_ids[idx].count > 0u) {
             *has_ids = true;
         }
     }
@@ -114,7 +114,7 @@ static const char *chan_setup_switch_text(chan_setup_run *run, const channels_sw
     if (item->enabled == 0u || sync == NULL || sync->halted == 0u) return "Updated publish switch.\n";
     chan_setup_buf_kv(&buf, "Channel ", item->channel);
     chan_setup_buf_cstr(&buf, " was stopped (");
-    chan_setup_buf_cstr(&buf, chan_setup_halt_word(sync->halt_reason));
+    chan_setup_buf_cstr(&buf, chan_setup_halt_word(run->facts.sync, item->channel));
     chan_setup_buf_cstr(&buf, ") and runs again now; it stops again with a new alert if the cause is still there.\n");
     buf.data[buf.used] = '\0';
     return run->scratch->reply_buf;

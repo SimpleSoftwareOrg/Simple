@@ -12,6 +12,7 @@ enum { CLUB_DISK_FILES = 8, CLUB_DISK_RUN_BYTES = 16777216, CLUB_DISK_STORE_BYTE
 
 uint64_t club_disk_bytes(const root_config *root);
 bool club_disk_ready(hostsim_config *config);
+bool club_disk_ready_for(hostsim_config *config, uint64_t run_bytes);
 bool club_disk_fault(const simfs_fault_t *fault);
 void club_disk_room(uint64_t free_bytes);
 void club_disk_room_back(void);

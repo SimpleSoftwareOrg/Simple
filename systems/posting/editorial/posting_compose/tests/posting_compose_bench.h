@@ -7,16 +7,18 @@
 
 #include "lib/base/core/str.h"
 #include "lib/rt/evtest/evtest.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_COMPOSE_BENCH_EDITOR = 5,
     POSTING_COMPOSE_BENCH_READER = 6,
-    POSTING_COMPOSE_BENCH_REPLY_BYTES = 512
+    POSTING_COMPOSE_BENCH_REPLY_BYTES = 1024
 };
 
 typedef struct posting_compose_bench_call {
@@ -37,6 +39,9 @@ posts_state *posting_compose_bench_posts(void);
 rules_state *posting_compose_bench_rules(void);
 posting_content_state *posting_compose_bench_content(void);
 void posting_compose_bench_channel(uint8_t channel, uint16_t text_max_chars, uint8_t enabled);
+publications_book *posting_compose_bench_publications(void);
+void posting_compose_bench_base(const char *folder);
+bool posting_compose_bench_picture(editorial_post_images_set *change, posting_pictures_image *row);
 evtest_rc posting_compose_bench_submit(const posting_compose_bench_call *call);
 evtest_rc posting_compose_bench_ask(const char *args);
 uint32_t posting_compose_bench_count(uint16_t kind);

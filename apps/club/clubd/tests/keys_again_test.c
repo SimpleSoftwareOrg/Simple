@@ -54,7 +54,7 @@ static void stop_by_a_refused_key(ctest_t *test) {
     CHECK(test, keys_kit_post_due(1));
     check_sent_after_waiting(test, 0, 0);
     CHECK_EQ_U64(test, keys_kit_sent.turned_away, 1);
-    check_stopped(test, "authorization expired");
+    check_stopped(test, "the key is wrong or has expired");
 }
 
 static void t_a_new_key_and_switching_on_send_the_waiting_post_once(ctest_t *test) {

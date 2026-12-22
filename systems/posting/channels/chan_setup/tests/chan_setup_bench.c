@@ -178,13 +178,13 @@ void chan_setup_bench_seed_ready_channel(uint8_t channel, uint8_t service, bool 
     slot->has_desc = 1u; slot->has_set = 1u; slot->mode = 1u; slot->enabled = 1u;
     slot->desc.channel = channel; slot->desc.mode = 1u; slot->desc.service = service; slot->desc.enabled = 1u;
     if (with_route) {
-        chan_bench_content_state.routes[0].used = 1u; chan_bench_content_state.routes[0].route_id = 1u;
-        chan_bench_content_state.routes[0].channel = channel; chan_bench_content_state.routes[0].enabled = 1u;
+        chan_bench_content_state.places.routes[0].used = 1u; chan_bench_content_state.places.routes[0].route_id = 1u;
+        chan_bench_content_state.places.routes[0].channel = channel; chan_bench_content_state.places.routes[0].enabled = 1u;
     }
     if (with_ids) {
-        chan_bench_content_state.channel_route_ids[channel - 1u].present = 1u;
-        chan_bench_content_state.channel_route_ids[channel - 1u].count = 1u;
-        chan_bench_content_state.channel_route_ids[channel - 1u].channel = channel;
+        chan_bench_content_state.places.channel_route_ids[channel - 1u].present = 1u;
+        chan_bench_content_state.places.channel_route_ids[channel - 1u].count = 1u;
+        chan_bench_content_state.places.channel_route_ids[channel - 1u].channel = channel;
     }
 }
 

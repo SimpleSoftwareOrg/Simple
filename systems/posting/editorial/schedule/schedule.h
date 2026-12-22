@@ -26,6 +26,8 @@ enum {
     SCHEDULE_NO_SLOT = 0xFFFF
 };
 
+enum { SCHEDULE_NOT_FIRED = 0, SCHEDULE_FIRED = 1, SCHEDULE_FIRED_AGAIN = 2 };
+
 typedef struct schedule_entry {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     int64_t due_utc;

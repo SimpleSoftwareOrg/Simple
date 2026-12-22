@@ -182,6 +182,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     slot = pc_find_post(state, event->post_id);
     if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
     state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
+    state->posts[slot].missed = 0;
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,
@@ -359,96 +360,6 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
         slot->mode = event->mode;
         slot->enabled = event->enabled;
     }
-}
-
-static void fill_route_entry(posting_content_route_entry *slot, const editorial_route_set *event) {
-    memset(slot, 0, sizeof *slot);
-    slot->lead_s = event->lead_s;
-    slot->route_id = event->route_id;
-    slot->channel = event->channel;
-    slot->brand = event->brand;
-    slot->kind_mask = event->kind_mask;
-    slot->enabled = event->enabled;
-    memcpy(slot->lang, event->lang, EDITORIAL_LANG_BYTES);
-    slot->flags = event->flags;
-    slot->used = 1;
-}
-
-void posting_content_book_on_rset(void *raw, const ev_head *head, const editorial_route_set *event) {
-    posting_content_state *state = raw;
-    posting_event_times_see(&state->times, head->time_us);
-    if (event->route_id < 1 || event->route_id > EDITORIAL_ROUTES_MAX ||
-        event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->enabled > 1 || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        pc_bump_unapplied(state);
-        return;
-    }
-    fill_route_entry(&state->routes[event->route_id - 1u], event);
-}
-
-static bool route_id_bytes_ok(const unsigned char *bytes, uint8_t len) {
-    if (len == 0 || len > POSTING_CONTENT_ROUTE_ID_BYTES || bytes == NULL) return false;
-    for (uint8_t idx = 0; idx < len; idx++) {
-        if (bytes[idx] < 0x21u || bytes[idx] > 0x7Eu) return false;
-    }
-    return true;
-}
-
-static bool parse_one_route_id(uint8_t kind, const unsigned char *bytes, uint8_t slice_len,
-                               posting_content_route_id *item) {
-    if (kind == 0 && slice_len == 0) return true;
-    if (kind < 1 || kind > EDITORIAL_ROUTE_ID_KIND_MAX) return false;
-    if (!route_id_bytes_ok(bytes, slice_len)) return false;
-    item->kind = kind;
-    item->len = slice_len;
-    memcpy(item->value, bytes, slice_len);
-    return true;
-}
-
-static bool parse_route_ids(const editorial_route_ids_set *event, ev_bytes tail,
-                            posting_content_route_ids *dest) {
-    uint8_t lens[EDITORIAL_ROUTE_IDS_MAX] = {event->len_0, event->len_1, event->len_2, event->len_3};
-    uint32_t offset = 0;
-    uint32_t total = (uint32_t)lens[0] + lens[1] + lens[2] + lens[3];
-    if (total != tail.len) return false;
-    memset(dest, 0, sizeof *dest);
-    for (uint8_t idx = 0; idx < EDITORIAL_ROUTE_IDS_MAX; idx++) {
-        const unsigned char *ptr = tail.bytes != NULL ? tail.bytes + offset : NULL;
-        if (idx >= event->id_count && (event->kinds[idx] != 0 || lens[idx] != 0)) return false;
-        if (idx < event->id_count && event->kinds[idx] == 0) return false;
-        if (!parse_one_route_id(event->kinds[idx], ptr, lens[idx], &dest->items[idx])) return false;
-        offset += lens[idx];
-    }
-    dest->present = 1;
-    dest->count = event->id_count;
-    dest->channel = event->channel;
-    dest->route_id = event->route_id;
-    return true;
-}
-
-void posting_content_book_on_rids(void *raw, const ev_head *head, const editorial_route_ids_set *event,
-                                  ev_bytes tail) {
-    posting_content_state *state = raw;
-    posting_content_route_ids parsed;
-    (void)head;
-    if (event->route_id > EDITORIAL_ROUTES_MAX || event->channel < 1 ||
-        event->channel > EDITORIAL_CHANNELS_MAX || event->id_count > EDITORIAL_ROUTE_IDS_MAX ||
-        !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        pc_bump_unapplied(state);
-        return;
-    }
-    if (!parse_route_ids(event, tail, &parsed)) { pc_bump_unapplied(state); return; }
-    if (event->route_id == 0) state->channel_route_ids[event->channel - 1u] = parsed;
-    else state->route_slot_ids[event->route_id - 1u] = parsed;
-}
-
-void posting_content_book_on_rstory(void *raw, const ev_head *head, const editorial_route_story_set *event) {
-    posting_content_state *state = raw; uint8_t value; (void)head;
-    if (event == NULL || event->route_id > EDITORIAL_ROUTES_MAX || event->channel < 1 ||
-        event->channel > EDITORIAL_CHANNELS_MAX || event->story > 1 ||
-        !pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
-    value = event->story != 0 ? 2u : 1u;
-    if (event->route_id == 0) state->channel_story[event->channel - 1u] = value; else state->route_story[event->route_id - 1u] = value;
 }
 
 static void clear_image_base(posting_content_state *state) {

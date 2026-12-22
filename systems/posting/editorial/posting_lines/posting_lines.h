@@ -17,6 +17,13 @@ typedef struct posting_view_buf {
     uint8_t pad[7];
 } posting_view_buf;
 
+typedef struct posting_lines_pictures {
+    const uint8_t *event_id;
+    core_str_t names;
+    uint8_t channel;
+    uint8_t reserved[7];
+} posting_lines_pictures;
+
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
@@ -24,6 +31,7 @@ void posting_view_buf_u64(posting_view_buf *buf, uint64_t value);
 void posting_view_buf_i64(posting_view_buf *buf, int64_t value);
 void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t width);
+void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds);
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 
@@ -36,6 +44,6 @@ int64_t posting_view_utc(int64_t time_us);
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
-                                 const uint8_t event_id[EDITORIAL_ID_BYTES], core_str_t images);
+                                 const posting_lines_pictures *pictures);
 
 #endif

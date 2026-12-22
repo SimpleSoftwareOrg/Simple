@@ -44,6 +44,9 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     dest->start_utc = event->start_utc;
     dest->end_utc = event->end_utc;
     dest->status = event->status;
+    dest->brand = event->brand;
+    dest->extra_brands = event->extra_brands;
+    dest->kind = event->kind;
     dest->has_core = 1;
 }
 
@@ -218,6 +221,16 @@ static void pc_forget_rows(posting_content_event *dest, const posting_event_time
     dest->has_images = 0;
 }
 
+static void pc_forget_core(posting_content_event *dest) {
+    dest->has_core = 0;
+    dest->status = 0;
+    dest->brand = 0;
+    dest->extra_brands = 0;
+    dest->kind = 0;
+    dest->start_utc = 0;
+    dest->end_utc = 0;
+}
+
 void posting_content_book_on_edrop(void *raw, const ev_head *head, const calendar_drop_event *event) {
     posting_content_state *state = raw;
     posting_event_fact fact = {.event_id = event->event_id, .source_seq = ev_source_seq(head), .time_us = head->time_us,
@@ -229,10 +242,7 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     pc_forget_texts(dest, &state->times);
     pc_forget_rows(dest, &state->times);
     if (posting_event_times_holds(&state->times, event->event_id, POSTING_EVENT_CORE)) return;
-    dest->has_core = 0;
-    dest->status = 0;
-    dest->start_utc = 0;
-    dest->end_utc = 0;
+    pc_forget_core(dest);
     if (dest->has_name == 0 && dest->slug_len == 0 && dest->has_content == 0 && dest->has_tickets == 0 &&
         dest->has_images == 0) {
         memset(dest, 0, sizeof *dest);

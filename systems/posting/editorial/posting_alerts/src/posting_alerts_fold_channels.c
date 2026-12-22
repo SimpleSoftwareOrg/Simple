@@ -23,7 +23,7 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason};
+                                    .reason = event->reason, .http_status = event->http_status};
     posting_alerts_raise(state, &req);
 }
 
@@ -42,11 +42,11 @@ static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, co
 
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,
                                                  const channels_switch_set *event) {
-    (void)head;
     if (head->len != CHANNELS_SWITCH_SET_BYTES || !switch_set_valid(event)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    posting_alerts_note_switch(state, event);
     if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
 

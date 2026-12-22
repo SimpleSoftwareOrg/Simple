@@ -221,6 +221,32 @@ static void t_posts_pictures_count_of_a_post(ctest_t *test) {
     CHECK(test, !posting_content_picture_count(&posts_match_content, unknown, &found));
 }
 
+static void posts_picture_prefix(ctest_t *test, const char *text) {
+    editorial_image_form_set form = {.prefix_bytes = 8, .channel = 1};
+    unsigned char room[sizeof form + 8];
+    memcpy(room, &form, sizeof form);
+    memcpy(room + sizeof form, text, 8);
+    CHECK_EQ_U64(test, posts_match_fold(EDITORIAL_IMAGE_FORM_SET, room, sizeof room).content, 0);
+}
+
+static void t_posts_pictures_a_prefix_is_not_in_the_hash(ctest_t *test) {
+    for (uint32_t kind = 0; kind < 2; kind++) {
+        uint8_t event_id[EDITORIAL_ID_BYTES];
+        bool has_event = kind == 1;
+        posts_match_reset();
+        CHECK(test, posts_match_post(1, 1, 1, has_event));
+        pictures_kit_id(event_id, 1, has_event);
+        pictures_kit_start(&posts_picture_list, event_id);
+        pictures_kit_add(&posts_picture_list, "square", "https://media.example.test/a.webp");
+        (void)posts_match_list(has_event ? POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET : EDITORIAL_POST_IMAGES_SET, &posts_picture_list);
+        posts_picture_note_hash(1);
+        posts_picture_prefix(test, "as=jpeg/");
+        CHECK(test, posts_match_same_hash(1) && posts_picture_hash_held(1));
+        posts_picture_prefix(test, "as=wide/");
+        CHECK(test, posts_match_same_hash(1) && posts_picture_hash_held(1));
+    }
+}
+
 int main(int argc, char **argv) {
     static const ctest_case_t cases[] = {
         {"both_modules_answer_every_case_alike", t_posts_pictures_both_modules_answer_every_case_alike},
@@ -234,6 +260,7 @@ int main(int argc, char **argv) {
         {"new_revision_of_a_live_post_holds_again", t_posts_pictures_new_revision_of_a_live_post_holds_again},
         {"count_of_a_post", t_posts_pictures_count_of_a_post},
         {"check_names_the_reason", t_posts_pictures_check_names_the_reason},
+        {"a_prefix_is_not_in_the_hash", t_posts_pictures_a_prefix_is_not_in_the_hash},
     };
     return ctest_run(argc, argv, "posts_pictures", cases, sizeof cases / sizeof cases[0]);
 }

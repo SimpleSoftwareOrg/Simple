@@ -197,6 +197,9 @@ static void posting_person_check_replay(ctest_t *test, int64_t first_us) {
     CHECK(test, posting_bench_alerts(&person_bench) != NULL);
     memcpy(&person_before, posting_bench_alerts(&person_bench), sizeof person_before);
     CHECK(test, posting_bench_restart(&person_bench));
+    CHECK(test, posting_bench_alerts(&person_bench)->has_started != 0);
+    person_before.has_started = 1u;
+    person_before.started_us = posting_bench_alerts(&person_bench)->started_us;
     CHECK_EQ_MEM(test, &person_before, sizeof person_before, posting_bench_alerts(&person_bench),
                  sizeof person_before);
 }

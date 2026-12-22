@@ -125,7 +125,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
   publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a
   restart in flight: restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
-  `DELETE` answered 404 is success and is not sent again.
+  `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
 - **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).

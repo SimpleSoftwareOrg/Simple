@@ -55,7 +55,7 @@ static void t_late_exactly_at_the_limit_is_sent(ctest_t *test) {
 
 static void t_late_one_second_over_is_refused_with_words(ctest_t *test) {
     static const char words[] =
-        "not sent: its time passed too long ago; to send it, edit it, approve it and schedule it again";
+        "not sent: its time passed too long ago; to send it, schedule it again";
     channels_refusal_text refusal;
     channels_ended ended;
     char text[128];

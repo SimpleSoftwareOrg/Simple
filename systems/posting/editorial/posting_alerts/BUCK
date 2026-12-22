@@ -6,12 +6,16 @@ c_library(
     headers = ["posting_alerts.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_missed:posting_missed",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
     ],
     visibility = ["PUBLIC"],
@@ -26,6 +30,12 @@ c_test(
 c_test(
     name = "posting_alerts_close_test",
     srcs = ["tests/posting_alerts_close_test.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_missed_test",
+    srcs = ["tests/posting_alerts_missed_test.c"],
     deps = [":posting_alerts"],
 )
 
