@@ -37,7 +37,7 @@ static const char *const run_screen_whys[] = {
     "The agent has ended: its patch is being collected and checked.",
     "",
     "Wait: the pull request is being made.",
-    "This run has its pull request. Discard removes its local files only; the pull request stays.",
+    "This run has its pull request. Discard removes its local files only; the pull request and its branch stay.",
     "",
     "Wait: the files of the run are being removed.",
     "The files of the run are gone: only Retry is left.",
