@@ -5,7 +5,6 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
-#include "systems/posting/foreign/posting_foreign.h"
 
 static const uint8_t ATTENTION_BITS[5] = {0u, 1u, 2u, 4u, 8u};
 
@@ -107,120 +106,12 @@ void drafting_state_on_pub_attn(void *state, const ev_head *head, const editoria
 }
 void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *event) {
     drafting_state *data = state; (void)event;
-    if (data != NULL && head != NULL) { data->last_now_utc = drafting_time_us_to_utc(head->time_us); data->has_now = 1u; }
+    if (data == NULL || head == NULL) return;
+    posting_event_times_see(&data->times, head->time_us);
+    data->last_now_utc = drafting_time_us_to_utc(head->time_us);
+    data->has_now = 1u;
 }
 void drafting_state_on_wake(void *state, const ev_head *head, const clock_wake *event) {
     drafting_state *data = state; (void)head;
     if (data != NULL && event != NULL) data->wake_s = clockwake_fold(data->wake_s, event);
-}
-
-static ev_bytes tail_after(const ev_head *head, const unsigned char *raw, size_t fixed_len) {
-    uint32_t fixed = drafting_u32_from_size(fixed_len);
-    return (ev_bytes){.bytes = raw + fixed, .len = head->len - fixed};
-}
-
-static bool fold_calendar(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_SET && head->len == sizeof(calendar_event_set)) {
-        calendar_event_set item; memcpy(&item, raw, sizeof item); drafting_state_on_cal_set(state, head, &item); return true;
-    }
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_REMOVED && head->len == sizeof(calendar_drop_event)) {
-        calendar_drop_event item; memcpy(&item, raw, sizeof item); drafting_state_on_cal_drop(state, head, &item); return true;
-    }
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_NAMED && head->len >= sizeof(calendar_put_name)) {
-        calendar_put_name item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_cal_name(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    return false;
-}
-static bool fold_cal_more(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED && head->len >= sizeof(calendar_put_name)) {
-        calendar_put_name item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_cal_slug(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET && head->len >= sizeof(calendar_event_content_set)) {
-        calendar_event_content_set item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_cal_body(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET && head->len >= sizeof(calendar_event_tickets_set)) {
-        calendar_event_tickets_set item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_cal_tix(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    return false;
-}
-static bool fold_img_and_cfg(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET && head->len >= sizeof(calendar_event_images_set)) {
-        calendar_event_images_set item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_cal_img(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    if (head->kind == EDITORIAL_ROUTE_SET && head->len == sizeof(editorial_route_set)) {
-        editorial_route_set item; memcpy(&item, raw, sizeof item); drafting_state_on_route(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_CHANNEL_SET && head->len >= sizeof(editorial_channel_set)) {
-        editorial_channel_set item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_channel(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    return false;
-}
-static bool fold_post_events(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == EDITORIAL_POST_DRAFTED && head->len >= sizeof(editorial_post_drafted)) {
-        editorial_post_drafted item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_post_draft(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    if (head->kind == EDITORIAL_POST_STALE && head->len == sizeof(editorial_post_stale)) {
-        editorial_post_stale item; memcpy(&item, raw, sizeof item); drafting_state_on_post_stale(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_POST_APPROVED && head->len == sizeof(editorial_post_approved)) {
-        editorial_post_approved item; memcpy(&item, raw, sizeof item); drafting_state_on_post_appr(state, head, &item); return true;
-    }
-    return false;
-}
-static bool fold_post_more(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == EDITORIAL_POST_SCHEDULED && head->len == sizeof(editorial_post_scheduled)) {
-        editorial_post_scheduled item; memcpy(&item, raw, sizeof item); drafting_state_on_post_sched(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_POST_REJECTED && head->len >= sizeof(editorial_post_rejected)) {
-        editorial_post_rejected item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_post_rej(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    if (head->kind == EDITORIAL_POST_WITHDRAWN && head->len >= sizeof(editorial_post_withdrawn)) {
-        editorial_post_withdrawn item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_post_wdr(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    return false;
-}
-static bool fold_pub_and_time(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == EDITORIAL_PLANNING_WINDOW_SET && head->len == sizeof(editorial_planning_window_set)) {
-        editorial_planning_window_set item; memcpy(&item, raw, sizeof item); drafting_state_on_window(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_PUB_DUE && head->len == sizeof(editorial_pub_due)) {
-        editorial_pub_due item; memcpy(&item, raw, sizeof item); drafting_state_on_pub_due(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_PUB_LIVE && head->len >= sizeof(editorial_pub_live)) {
-        editorial_pub_live item; memcpy(&item, raw, sizeof item);
-        drafting_state_on_pub_live(state, head, &item, tail_after(head, raw, sizeof item)); return true;
-    }
-    return false;
-}
-static bool fold_attn_time(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    if (head->kind == EDITORIAL_PUB_ATTENTION_NEEDED && head->len == sizeof(editorial_pub_attention)) {
-        editorial_pub_attention item; memcpy(&item, raw, sizeof item); drafting_state_on_pub_attn(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_CLOCK_TICK && head->len == sizeof(clock_tick)) {
-        clock_tick item; memcpy(&item, raw, sizeof item); drafting_state_on_tick(state, head, &item); return true;
-    }
-    if (head->kind == EDITORIAL_CLOCK_WAKE && head->len == sizeof(clock_wake)) {
-        clock_wake item; memcpy(&item, raw, sizeof item); drafting_state_on_wake(state, head, &item); return true;
-    }
-    return false;
-}
-static bool fold_group_one(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    return fold_calendar(state, head, raw) || fold_cal_more(state, head, raw) || fold_img_and_cfg(state, head, raw);
-}
-static bool fold_group_two(drafting_state *state, const ev_head *head, const unsigned char *raw) {
-    return fold_post_events(state, head, raw) || fold_post_more(state, head, raw) ||
-           fold_pub_and_time(state, head, raw) || fold_attn_time(state, head, raw);
-}
-bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload) {
-    if (state == NULL || head == NULL || (head->len > 0 && payload == NULL)) return false;
-    return fold_group_one(state, head, payload) || fold_group_two(state, head, payload);
 }

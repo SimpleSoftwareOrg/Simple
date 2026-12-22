@@ -83,7 +83,7 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 
 | File | Content |
 |---|---|
-| `tests/sales_bench.*` | the bench on the kit (`money` with `sales` and a refusing instance on the figures, `money.sales_shared` shared), steps, stored facts, presets and fixtures |
+| `tests/sales_bench.*` | the bench on the kit (`money` with `sales` and a refusing instance on the figures, `money.sales_shared` shared), steps, stored facts, presets and fixtures; `sales_bench_keep` puts a kept record into a preset together with its entry in the index by receipt |
 | `tests/sales_direct.*` | a direct harness: a handler on a view of a part, its outputs checked against the catalog, the shared fold of them |
 | `tests/sales_model.*` | the old property model |
 | the seven ported files | above |
@@ -91,6 +91,7 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 | `tests/sales_marks_test.c` | nights turned final by a mark, the 64 bound, a late receipt |
 | `tests/sales_stored_test.c` | ruling T1: counts, marks, hours, totals, sources, frozen nights and kept records at the limits; refold; the head time |
 | `tests/sales_fuzz_model.*`, `tests/sales_fuzz.c` | the fuzz model in plain C from the old rules (linear searches, the figures from scratch, the shared fold for the part after) and the fuzz target: a preset part with extreme nights, hours, sources, totals, kept records and marks, up to 12 stored facts, then up to 4 requests compared with the model byte for byte and the part after; 1 in 128 (by a hash of the input) through the kit with a refold at the end |
+| `tests/corpus/` | inputs that once failed, replayed by hand with `<bin> -runs=1 tests/corpus/<file>`; each has a unit test of the same name that always runs |
 
 ## Files
 
@@ -139,9 +140,17 @@ Two mutants are equivalent and were not counted: a mark equal to the stored one 
 s in the same night" rule, and a complete receipt with `complete_utc` 0 (`> 0` to `>= 0`) is refused by the night check
 (the night of time 0 is below 10,957).
 
+A preset holds a kept record only together with its entry in the index by receipt, as the shared fold makes it. A preset without
+the entry is a state no log can give: the module does not find the record and the model does. The fuzz made such presets until
+`a_kept_receipt_moves_between_frozen_nights` (issue 551).
+
+Planted again after that, with `-seed=1`, one at a time: `TOO_OLD` also for a kept receipt, a kept equal receipt not ignored, and the
+old night of a moved receipt not published. The fuzz finds each within 200,000 runs (after about 57,000, 51,000 and 73,000) and none
+within the 20,000 runs of the smoke; the directed tests find all three.
+
 ## Checks run
 
-- `//systems/money/money/sales/...`: 10 result files, 93 tests, all pass in release and under the sanitizers; the slowest
+- `//systems/money/money/sales/...`: 10 result files, 94 tests, all pass in release and under the sanitizers; the slowest
   sanitizer test binary (`sales_marks_test`) runs in under a second.
 - Fuzz, the standard run `-seed=1 -runs=200000`: pass on the build farm (5 min 11 s wall) and locally (147 s).
 - Whole tree `//...`: 1,849 result files and 15,317 tests per mode, all pass (the baseline 1,839 and 15,224 plus this

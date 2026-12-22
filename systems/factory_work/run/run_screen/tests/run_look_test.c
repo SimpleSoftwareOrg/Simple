@@ -294,7 +294,8 @@ static void t_no_retry_is_offered_while_a_run_is_live(ctest_t *test) {
 }
 
 static void t_five_earlier_runs_newest_first(ctest_t *test) {
-    const run_ledger_row one = *open_run(RUN_PHASE_PUBLISHED);
+    static run_ledger_row one;
+    one = *open_run(RUN_PHASE_PUBLISHED);
     look_kit_ledger.used = RUN_LEDGER_ROWS;
     for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) {
         look_kit_ledger.rows[index] = one;

@@ -309,11 +309,14 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {0, 0, 0, 4, 0, 0, 1, 0},
 };
 
-static bool club_routes_is_posting_people(const club_wanted *want) {
-    static const ev_entry *const entries[4] = {
-        &people_added_entry, &people_email_set_entry, &people_removed_entry, &people_owners_seeded_entry};
+static bool club_routes_is_posting_fact(const club_wanted *want) {
+    static const ev_entry *const entries[11] = {
+        &people_added_entry, &people_email_set_entry, &people_removed_entry, &people_owners_seeded_entry,
+        &calendar_event_set_entry, &calendar_event_named_entry, &calendar_event_slugged_entry,
+        &calendar_event_removed_entry, &calendar_event_content_set_entry, &calendar_event_tickets_set_entry,
+        &calendar_event_images_set_entry};
     if (want->from != CLUB_VENUE || want->into != CLUB_POSTING) return false;
-    for (uint32_t index = 0; index < 4u; index++) {
+    for (uint32_t index = 0; index < 11u; index++) {
         if (want->entry == entries[index]) return true;
     }
     return false;
@@ -322,7 +325,7 @@ static bool club_routes_is_posting_people(const club_wanted *want) {
 static bool takes_history(const club_wanted *want) {
     if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
     if (want->from == CLUB_VENUE && want->into == CLUB_INBOX) return true;
-    if (club_routes_is_posting_people(want)) return true;
+    if (club_routes_is_posting_fact(want)) return true;
     if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
     return want->from == CLUB_VENUE && want->into == CLUB_TRADE;
 }

@@ -127,6 +127,26 @@ static void t_too_old_refuses_an_unknown_receipt_of_a_frozen_night(ctest_t *test
     CHECK(test, accepted(&sale));
 }
 
+static uint32_t sales_react_receipts_of(int32_t night) {
+    const money_sales_shared_night *record = money_sales_shared_night_of(bench_part(), night);
+    return record == NULL ? UINT32_MAX : record->receipts;
+}
+
+static void t_a_kept_receipt_moves_between_frozen_nights(ctest_t *test) {
+    money_sales_receipt sale = bench_sale(1, BENCH_NIGHT - 1);
+    money_sales_receipt moved = bench_sale(1, BENCH_NIGHT - 2);
+    CHECK(test, sales_bench_open());
+    CHECK(test, accepted(&sale));
+    CHECK(test, freeze_up_to(MONEY_NIGHT_MAX));
+    CHECK(test, accepted(&moved));
+    CHECK_EQ_U64(test, sales_bench_count(), 3);
+    CHECK(test, bench_figures_follow(1, BENCH_NIGHT - 1));
+    CHECK(test, bench_figures_follow(2, BENCH_NIGHT - 2));
+    CHECK_EQ_U64(test, sales_react_receipts_of(BENCH_NIGHT - 1), 0);
+    CHECK_EQ_U64(test, sales_react_receipts_of(BENCH_NIGHT - 2), 1);
+    CHECK_EQ_U64(test, bench_part()->n_kept, 1);
+}
+
 static void t_full_refuses_a_receipt_for_a_new_night(ctest_t *test) {
     money_sales_receipt sale = bench_sale(11, BENCH_NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP);
     CHECK(test, sales_bench_open());
@@ -246,6 +266,7 @@ CTEST_SUITE("sales_react",
              t_bad_amount_refuses_negative_oversized_and_large_tips},
             {"too_old_refuses_an_unknown_receipt_of_a_frozen_night",
              t_too_old_refuses_an_unknown_receipt_of_a_frozen_night},
+            {"a_kept_receipt_moves_between_frozen_nights", t_a_kept_receipt_moves_between_frozen_nights},
             {"full_refuses_a_receipt_for_a_new_night", t_full_refuses_a_receipt_for_a_new_night},
             {"first_failure_wins_in_check_order", t_first_failure_wins_in_check_order},
             {"rejection_carries_receipt_night_and_command", t_rejection_carries_receipt_night_and_command},

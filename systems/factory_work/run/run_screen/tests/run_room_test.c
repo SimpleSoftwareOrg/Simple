@@ -183,7 +183,8 @@ static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
 }
 
 static void t_earlier_runs_leave_room_too(ctest_t *test) {
-    const run_ledger_row one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    static run_ledger_row one;
+    one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
     for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) look_kit_ledger.rows[index] = one;
     look_kit_ledger.used = RUN_LEDGER_ROWS;
     add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);

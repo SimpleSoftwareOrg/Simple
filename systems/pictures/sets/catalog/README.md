@@ -1,7 +1,7 @@
 # pictures.sets catalog
 
 The catalog of the `sets` subsystem of `pictures` (scope 1, kinds from 4,096): what a person or the painter did to the pictures of a night, a
-week or a month. Declarations only: no module folds or emits these entries yet. No byte of a picture is ever in an event, only its SHA-256 and
+week or a month. `sets.book` folds them; no module emits them yet. No byte of a picture is ever in an event, only its SHA-256 and
 its size in bytes.
 
 | Index | Kind | Entry | Fixed part | Tail (most) | Who sends it |
@@ -16,8 +16,12 @@ its size in bytes.
 | 7 | `SETS_PAGE_ASKED` 4103 | `page.asked` | library | library | the page driver, for every action of a signed-in person |
 | 8 | `SETS_PAGE_ANSWERED` 4104 | `page.answered` | library | library | the deciding module, once for every `page.asked` |
 
-Libraries: `clock`, `page`. Every own entry is internal and consumed. The largest `sets.ok_given` is 20,496 bytes, 20,528 with the event head; the
-largest `page.asked` is 49,463 with it. An event may have 65,536. The time of an event is the time in its head.
+Libraries: `clock`, `page`. Every own entry is consumed. `sets.ok_given` and `sets.ok_taken_back` are external: the shared module
+`pictures.nights` and the subsystem that publishes read them too. The other three are internal. The border is not part of an entry's hash
+or of the lock.
+
+The largest `sets.ok_given` is 20,496 bytes, 20,528 with the event head; the largest `page.asked` is 49,463 with it. An event may have 65,536.
+The time of an event is the time in its head.
 
 ## Fields
 

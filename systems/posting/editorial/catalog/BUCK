@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "catalog",
@@ -6,6 +6,7 @@ c_library(
         "editorial_catalog.c",
         "editorial_channels.c",
         "editorial_follow.c",
+        "editorial_forms.c",
         "editorial_posting.c",
         "editorial_posts.c",
         "editorial_pubs.c",
@@ -61,4 +62,16 @@ c_test(
     name = "editorial_posting_test",
     srcs = ["tests/editorial_posting_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/view/declare:declare"],
+)
+
+c_test(
+    name = "editorial_forms_test",
+    srcs = ["tests/editorial_forms_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//systems/venue/calendar/catalog:catalog"],
+)
+
+c_fuzz(
+    name = "editorial_forms_fuzz",
+    srcs = ["tests/editorial_forms_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

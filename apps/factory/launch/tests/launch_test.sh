@@ -185,4 +185,77 @@ PATH="$work/bin:$work/no-timeout" "$launch" --dir "$work/dir" --factory "$work/b
   --no-window > "$work/out" 2>&1 || true
 grep -q 'timeout is not on PATH' "$work/out" || fail "a missing timeout is not named"
 echo "launch_test: a missing timeout is named ok"
+
+made() {
+  git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "${@:2}"
+}
+commit_file() {
+  printf '%s\n' "$2" > "$1/$2"
+  made "$1" add "$2"
+  made "$1" commit -q -m "$2"
+  made "$1" rev-parse HEAD
+}
+absent() {
+  local repo="$1" object
+  shift
+  for object in "$@"; do
+    ! git -C "$repo" cat-file -e "$object" 2> /dev/null || fail "$repo holds $object"
+  done
+}
+tip_is() { [ "$(git -C "$1" rev-parse refs/heads/main)" = "$2" ]; }
+asides() { find "$work/dir/work" -maxdepth 1 -name '*.aside-*' | wc -l; }
+
+rm "$work/bin/git"
+source="$work/source"
+mirror="$work/dir/work/mirror"
+for name in source gate; do
+  git init -q --initial-branch=main "$work/$name"
+  commit_file "$work/$name" "$name-main" > /dev/null
+done
+first="$(made "$source" rev-parse HEAD)"
+made "$source" switch -q -c side
+side="$(commit_file "$source" side-file)"
+made "$source" tag side-tag
+made "$source" switch -q -c proposed main
+pull="$(commit_file "$source" pull-file)"
+made "$source" update-ref refs/pull/1/head "$pull"
+made "$source" switch -q main
+made "$source" branch -q -D proposed
+unmerged=("$side" "$pull" "$(made "$source" rev-parse "$side:side-file")" "$(made "$source" rev-parse "$pull:pull-file")")
+cat > "$work/settings" <<SETTINGS
+FACTORY_AGENT_IMAGE=factory-run@$digest
+FACTORY_MODEL_KEY_FILE=$work/key
+FACTORY_SCAN_FILE=$work/bin/stand_in
+FACTORY_TOOLCHAINS=$work/toolchains
+FACTORY_GH_CONFIG_DIR=$work/gh
+FACTORY_JUI_URL=$source
+FACTORY_GATE_URL=$work/gate
+SETTINGS
+mkdir -p "$work/dir/work"
+git clone -q --mirror "$source" "$mirror"
+git -C "$mirror" cat-file -e "$pull" || fail "the old mirror does not hold the pull request"
+
+run --no-window --refresh 1
+await test -s "$work/factory.pid"
+check "the mirror holds main alone" refs/heads/main "$(git -C "$mirror" for-each-ref --format='%(refname)')"
+check "the gate mirror holds main alone" refs/heads/main "$(git -C "$work/dir/work/gate-mirror" for-each-ref --format='%(refname)')"
+absent "$mirror" "${unmerged[@]}"
+check "the old mirror is set aside" 1 "$(asides)"
+mkdir "$work/clone"
+(cd "$work/clone" && git clone --quiet --no-checkout --no-hardlinks --template= "--config=core.hooksPath=$work/dir/work/hooks" -- "$mirror" .)
+git -C "$work/clone" cat-file -e "$first" || fail "the clone does not hold main"
+absent "$work/clone" "${unmerged[@]}"
+echo "launch_test: nothing outside main reaches the mirror or a clone ok"
+
+later="$(commit_file "$source" later-file)"
+await tip_is "$mirror" "$later"
+absent "$mirror" "${unmerged[@]}"
+echo "launch_test: a new commit on main reaches the mirror ok"
+kill -TERM "$runner"
+ended
+run --no-window
+await test -s "$work/factory.pid"
+check "a mirror of main is kept" 1 "$(asides)"
+kill -TERM "$runner"
+ended
 echo "launch_test: ok"

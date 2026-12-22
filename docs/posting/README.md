@@ -40,7 +40,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 
 | Package | Role |
 |---|---|
-| `systems/posting/editorial/catalog` | 67-entry `posting.editorial` catalog (kinds 4096..4162), lock file, and tests |
+| `systems/posting/editorial/catalog` | 70-entry `posting.editorial` catalog (kinds 4096..4165), lock file, and tests |
 | `systems/posting/editorial/posts` | `editorial.posts` state machine, content hash, transitions, and approval checks |
 | `systems/posting/editorial/publications` | `editorial.publications` state machine, `pub_id` key, transition checks, and desk content check |
 | `systems/posting/editorial/pub_marks` | `editorial.pub_marks` gone marks folded from `channels.gone` |

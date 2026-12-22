@@ -17,6 +17,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -158,6 +159,24 @@ c_test(
 c_test(
     name = "drafting_year_test",
     srcs = ["tests/drafting_year_test.c"],
+    deps = [":bench", ":evict_kit"],
+)
+
+c_test(
+    name = "drafting_model_test",
+    srcs = ["tests/drafting_model_test.c"],
+    deps = [":evict_kit", "//systems/posting/shared/posting_event_times:history_kit"],
+)
+
+c_test(
+    name = "drafting_history_test",
+    srcs = ["tests/drafting_history_test.c"],
+    deps = [":bench", ":evict_kit"],
+)
+
+c_test(
+    name = "drafting_hears_test",
+    srcs = ["tests/drafting_hears_test.c"],
     deps = [":bench", ":evict_kit"],
 )
 

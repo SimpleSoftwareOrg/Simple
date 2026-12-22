@@ -72,17 +72,21 @@ static void t_no_issues_says_ask_again(ctest_t *test) {
     CHECK(test, reads("0 open issues with the label factory, read 0 s ago\nrefreshing, ask again"));
 }
 
+static void put_two_ended_rows(void) {
+    book.rows[1] = (run_ledger_row){.run_id = 1300, .issue = 7, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE,
+                                    .reason = RUN_CLONE_WHY_STOPPED, .asked_us = now_us, .ended_us = now_us + SECOND_US};
+    book.rows[2] = (run_ledger_row){.run_id = 1400, .issue = 8, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
+                                    .files = 1, .added = 1, .verdict = RUN_PATCH_DENIED_PATH, .asked_us = now_us - SECOND_US};
+}
+
 static void t_runs_are_one_line_each(ctest_t *test) {
     memset(&book, 0, sizeof book);
     fresh();
     run_tools_say_runs(&text, &book, now_us);
     CHECK(test, reads("no runs"));
     book.used = 3;
-    book.rows[0] = full_row();
-    book.rows[1] = (run_ledger_row){.run_id = 1300, .issue = 7, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE,
-                                    .reason = RUN_CLONE_WHY_STOPPED, .asked_us = now_us, .ended_us = now_us + SECOND_US};
-    book.rows[2] = (run_ledger_row){.run_id = 1400, .issue = 8, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
-                                    .files = 1, .added = 1, .verdict = RUN_PATCH_DENIED_PATH, .asked_us = now_us - SECOND_US};
+    put_full_row(&book.rows[0]);
+    put_two_ended_rows();
     fresh();
     run_tools_say_runs(&text, &book, now_us);
     CHECK(test, reads("run 1400: issue 8, agent failed, 1 file +1 -0, patch refused (a denied path), 1 s\n"

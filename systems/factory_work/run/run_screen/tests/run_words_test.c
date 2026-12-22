@@ -141,7 +141,8 @@ static void t_the_scan_before_the_push_in_words(ctest_t *test) {
     row->stage = RUN_STAGE_DISCARD;
     row->reason = RUN_WHY_STORE;
     CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains the model key."
-                                         " Retry starts the issue again, Discard removes the files of this run."));
+                                         " Retry starts the issue again, Discard removes the files of this run."
+                                         " Discarding failed: a stored file is gone or could not be kept."));
 }
 
 static void t_a_refused_press_is_explained(ctest_t *test) {

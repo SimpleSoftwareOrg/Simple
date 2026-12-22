@@ -22,6 +22,8 @@ typedef struct drafting_emit_ctx {
     uint32_t stales;
     uint32_t withdraws;
     uint32_t attentions;
+    int64_t fact_us;
+    bool late;
     bool need_wake;
     const posting_content_state *content;
 } drafting_emit_ctx;
@@ -54,7 +56,9 @@ bool drafting_valid_route_event(const editorial_route_set *event);
 bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
 
 drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
-drafting_slot drafting_find_oldest_ended(const drafting_state *state, int64_t now_utc);
+drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
+void drafting_record_now(drafting_state *state, const ev_head *head);
+drafting_event *drafting_take_fact(drafting_state *data, const ev_head *head, posting_event_fact fact, bool valid);
 drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);

@@ -5,7 +5,7 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
 
-enum { PINNED_START_BYTES = 2245616 };
+enum { PINNED_START_BYTES = 2248640 };
 
 static _Alignas(8) evplan_kind plan_kinds[FACTORY_PLAN_KINDS];
 static _Alignas(8) evplan_ref plan_refs[FACTORY_PLAN_REFS];

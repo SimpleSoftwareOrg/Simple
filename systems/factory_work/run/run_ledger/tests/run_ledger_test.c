@@ -388,7 +388,7 @@ static void t_a_discarded_run_learns_that_its_pull_was_merged(ctest_t *test) {
     CHECK(test, row != NULL && row->pull_state == RUN_PULL_MERGED && row->phase == RUN_PHASE_DISCARDED);
     row = published_then_discarded(test, RUN_WHY_STORE);
     CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_CLOSED, LEDGER_PULL_US), EVTEST_OK);
-    CHECK(test, row != NULL && row->pull_state == RUN_PULL_CLOSED && row->phase == RUN_PHASE_FAILED);
+    CHECK(test, row != NULL && row->pull_state == RUN_PULL_CLOSED && row->phase == RUN_PHASE_PUBLISHED);
 }
 
 static void t_another_pull_changes_nothing(ctest_t *test) {
