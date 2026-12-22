@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static bool look_up(const approval_words_post *post, posting_content_approval *found) {
     if (!posting_content_approval_of(post->content, post->post_id, found)) {
@@ -35,6 +36,17 @@ bool approval_words_may_plan(const approval_words_post *post, posting_content_ap
     return approval_words_send_why(found) == POSTING_APPROVAL_OK || edit_is_under_way(post, found);
 }
 
+static uint8_t composed_with_one_picture(const approval_words_post *post) {
+    static const char name[EDITORIAL_IMAGE_NAME_BYTES] = {'p', 'o', 's', 't', 'e', 'r'};
+    if (!posting_approval_has_no_event(post->event_id)) return 0;
+    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
+        const posting_content_post *held = &post->content->posts[index];
+        if (held->used == 0 || memcmp(held->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        return held->image_count == 1u && memcmp(held->images, name, sizeof name) == 0 ? 1 : 0;
+    }
+    return 0;
+}
+
 static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
     uint8_t why = post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
     if (post->state != EDITORIAL_POST_WITHDRAWN_STATE) return why;
@@ -46,6 +58,7 @@ bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *pos
                            posting_content_approval *found) {
     approval_words_case item = {.lead = lead, .content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD};
     if (look_up(post, found)) item.why = post_why(post, found);
+    item.composed = composed_with_one_picture(post);
     approval_words_say(buf, &item);
     return item.why != POSTING_APPROVAL_OK;
 }

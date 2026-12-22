@@ -2,6 +2,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_length/posting_length.h"
 
 enum { POSTING_ASK_COMPOSE_TOOL = 22 };
 
@@ -218,6 +219,14 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     posting_ask_emit_reply(run, &spec);
 }
 
+static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_draft_req *req = &run->scratch->draft_req;
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    if (!posting_length_caption_over(run->facts.content, &req->fact, req->text, &words)) return false;
+    posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_LONG, &words);
+    return true;
+}
+
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -226,6 +235,7 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         return;
     }
     build_edit_req(run, event, entry, text);
+    if (caption_refused(run, event->post_id)) return;
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
         return;

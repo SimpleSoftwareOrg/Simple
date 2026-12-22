@@ -13,6 +13,9 @@ static const char NOTHING[] = " Nothing goes out for it. If a post is still live
 
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
 
+static const char COMPOSED_PICTURE[] = " Give another picture with compose, using only post_id and image_url, then do what"
+                                       " its answer says.";
+
 static const char AS_NEW[] = " To send it as a new post, call withdraw first, then edit, then approve, then schedule.";
 
 static const char *const PLAIN_WORDS[APPROVAL_WORDS_NOT_HELD + 1] = {
@@ -114,6 +117,11 @@ static const char *what_to_do(uint8_t why) {
     return why == POSTING_APPROVAL_EDIT_ONLY ? AS_NEW : AGAIN;
 }
 
+static const char *advice_of(const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
+    return what_to_do(item->why);
+}
+
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_NOT_HELD) return;
     posting_view_buf_cstr(buf, item->lead);
@@ -121,5 +129,5 @@ void approval_words_say(posting_view_buf *buf, const approval_words_case *item) 
     if (item->why == POSTING_APPROVAL_BUTTON_CHANGED && item->found != NULL) say_address(buf, item);
     if (item->why == POSTING_APPROVAL_PICTURES_OVER && item->found != NULL) say_too_many(buf, item);
     if (PLAIN_WORDS[item->why] != NULL) posting_view_buf_cstr(buf, PLAIN_WORDS[item->why]);
-    posting_view_buf_cstr(buf, what_to_do(item->why));
+    posting_view_buf_cstr(buf, advice_of(item));
 }

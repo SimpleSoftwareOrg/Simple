@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_length:posting_length",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/schedule:schedule",

@@ -17,7 +17,8 @@ typedef struct approval_words_case {
     const posting_content_state *content;
     const posting_content_approval *found;
     uint8_t why;
-    uint8_t reserved[7];
+    uint8_t composed;
+    uint8_t reserved[6];
 } approval_words_case;
 
 typedef struct approval_words_post {

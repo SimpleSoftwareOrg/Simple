@@ -232,11 +232,11 @@ Post text and event text are always treated as data and never parsed as commands
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
-| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`; all required | Creates a draft from the given text, tied to no event |
+| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`, optional `image_url`; or `post_id` and `image_url` | A draft tied to no event, or a new picture for it |
 
 ### A post a person writes (`compose`)
 
-Use it for a message that no single calendar event makes, for example a weekly round-up. Text only, no picture.
+Use it for a message that no single calendar event makes, for example a weekly round-up, with or without one picture.
 
 - `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
 - `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
@@ -257,6 +257,37 @@ A composed draft stays as it is when calendar events arrive or a route is switch
 channel makes an unapproved draft stale when no enabled route fits it. `waiting` shows it as `state=stale action=edit`
 and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
 scheduled post does not change.
+
+### The weekly post with a picture
+
+Put the finished poster in the picture folder (the `image_base` of `posting_setup`) under a new file name. A picture never changes
+behind an address: another picture is always another address.
+
+1. "Make this week's post with this picture." Call `compose` with the arguments above and
+   `"image_url":"https://media.example.test/poster/week-2030-01-07.jpg"`. Nothing fetches the picture, so open the address and look at it.
+2. "Show it and approve it." Call `show`, then `approve` with the `content_hash` shown, then `schedule`.
+3. "Use this other picture." Call `compose` with only `{"post_id":"...","image_url":"https://media.example.test/poster/week-2030-01-07b.jpg"}`.
+   An approved or scheduled post is then not sent. Call `edit` with its text, `approve` and `schedule` again.
+
+The answer to step 3 on an approved post:
+
+```
+The picture is replaced and the old approval no longer holds, so nothing will be sent.
+post: 0123456789abcdef0123456789abcdef
+picture: https://media.example.test/poster/week-2030-01-07b.jpg
+next: open this address once and look at the picture; then use edit with the same text, approve it and schedule it again
+```
+
+Posts with one key (for example one for Telegram and one for Viber) share the picture. A new picture reaches all of them: the answer
+names each post and what it needs, and each approved one needs a new approval. `compose` with a used key and a different picture is
+refused; with the same picture it works.
+
+A post that is live, being sent, waiting for a person to post it, rejected or withdrawn is not changed, and the answer says so.
+The address is `https://`, at most 256 bytes, inside the folder, ends in `.jpg`, `.jpeg` or `.png` (any letter case) and has no
+`?`, `#`, `%`, backslash or `..`. A channel that takes only JPEG refuses `.png`. With a picture the channel's `caption_max_chars`
+limits the text, without one its `text_max_chars`. One post takes one picture.
+`compose` and `edit` refuse a longer text and say how many characters are over; Telegram counts an emoji as 2, the other
+channels as 1.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
@@ -706,8 +737,14 @@ HTTP answer and nothing is stored.
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
-| `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; an emoji counts as 2 | Shorten the text |
+| `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; on Telegram an emoji counts as 2 | Shorten the text |
 | `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |
+| `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
+| `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
+| `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
+| `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
+| `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
+| `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |
 | `Refused: upload the text and pass its blob reference.` | `posting_edit` got neither `text` nor `text_blob` | Pass the text inline or as `text_blob` |
 | `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
 | `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |
