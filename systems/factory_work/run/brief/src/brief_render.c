@@ -35,6 +35,7 @@ static const char render_rest[] =
     "- Do not commit, push or open a pull request. Leave your changes in the working tree.\n"
     "- Do not change anything under .github/.\n"
     "- Run the checks below. If one fails, fix your change and run it again.\n"
+    "- Run every test that covers your change, also when the checks below do not include it. If you change a test, run that test.\n"
     "- If something in the task is unclear, make the smallest sound choice and say so in your result.\n"
     "\n## Checks to run\n\n"
     "Run these from /work/repo, in this order:\n\n"
@@ -43,11 +44,16 @@ static const char render_rest[] =
     "\n## Your result\n\n"
     "When you finish, write /work/repo/.git/factory/result.json with this shape:\n\n"
     "```json\n"
-    "{\"files_changed\": [\"path\"], \"checks\": [{\"command\": \"...\", \"result\": \"passed\"}], \"open_questions\": []}\n"
+    "{\"files_changed\": [\"path\"], \"checks\": [{\"command\": \"...\", \"result\": \"passed\"}],\n"
+    " \"done_when\": [{\"item\": \"...\", \"answer\": \"met\", \"note\": \"...\"}], \"open_questions\": []}\n"
     "```\n\n"
     "- files_changed: every file you changed, relative to /work/repo.\n"
-    "- checks: each check above, with \"passed\" or \"failed\".\n"
-    "- open_questions: what you could not decide, or an empty list.\n";
+    "- checks: first each check above, then each test that covers your change: the command you ran, with \"passed\" or \"failed\".\n"
+    "- A check or test that you could not run does not go into checks. Name it in open_questions and say why.\n"
+    "- done_when: one entry for each item under \"Done when\", in that order, at most the first 20. answer is \"met\", \"not met\" or\n"
+    "  \"not checked\"; note says in one line how you know.\n"
+    "- open_questions: what you could not decide and what you could not run, or an empty list.\n"
+    "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
 
 static void put_head(brief_writer *writer, const brief_input *input) {
     brief_put_text(writer, render_head);

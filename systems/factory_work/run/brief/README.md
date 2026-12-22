@@ -29,6 +29,10 @@ bytes, body 65,536, depth 4.
 body), the Done-when items, `AGENTS.md` quoted, how to work, the checks and the result file. `tests/data/brief_42.txt`
 is a whole brief.
 
+The result file has the keys that `../report` reads (`checks`, `open_questions`) and `done_when`, the agent's own answer to each
+Done-when item: `met`, `not met` or `not checked`. `../report` skips `done_when`; it is only in the stored report. The brief asks
+for every test that covers the change by name, because a run once changed a test, never ran it and reported only the two fixed checks.
+
 - A quote line is `> ` and the line without its trailing blanks; an empty line is `>`. Control bytes but tab become
   spaces.
 - The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`, or the
