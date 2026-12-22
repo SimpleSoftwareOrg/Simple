@@ -373,6 +373,22 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_ontime_test",
+    srcs = ["tests/club_posting_ontime_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_venue_start_test",
     srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

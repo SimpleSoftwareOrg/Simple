@@ -98,6 +98,8 @@ Shared selector (`posting.content`):
   language, brand and kind.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
+- An event that is set or named outside the window, and a route, channel or window that is set while events are held, ask
+  for a tick after 1 second; the tick asks for the next window opening (3,600 seconds at most). Every tick clears `wake_s`.
 - State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
@@ -112,7 +114,8 @@ The calendar facts arrive in any order. Each carries its source number, the numb
 and `posting_event_times` keeps the one with the highest number. A record's time never decides which fact holds.
 - A fact with a lower number than the held one of its kind, or than the event's removal, changes no event and emits nothing.
 - A late fact (its time is before the newest record time seen) never makes a draft by itself. With a matching route it asks for a
-  wake, and the tick drafts from the final state. With no matching route it emits nothing.
+  wake, inside or before the planning window, and the tick drafts from the final state. With no matching route it emits
+  nothing.
 - A post keeps `made_seq`, the highest calendar number drafting had taken when the post was made. It hears a cancellation,
   a hiding, a removal or a change with a higher number. It also hears a lower one when posting knew the event when the post
   was made (`event_known`). Else the post stays: its maker saw the event after that fact. This holds for posts of people too.

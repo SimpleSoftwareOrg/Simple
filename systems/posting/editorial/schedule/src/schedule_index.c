@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
 
 static const uint32_t HASH_OFFSET = 2166136261u;
@@ -47,13 +48,9 @@ int64_t schedule_time_us_to_utc(int64_t time_us) {
 }
 
 uint32_t schedule_clamp_wait(uint64_t diff_s) {
-    uint32_t result = UINT32_MAX;
+    uint32_t result = CLOCKWAKE_DATA_MAX_S;
     if (diff_s == 0) return 1u;
-    if (diff_s < UINT32_MAX) {
-        uint32_t narrowed = 0;
-        memcpy(&narrowed, &diff_s, sizeof narrowed);
-        result = narrowed;
-    }
+    if (diff_s < CLOCKWAKE_DATA_MAX_S) memcpy(&result, &diff_s, sizeof result);
     return result;
 }
 

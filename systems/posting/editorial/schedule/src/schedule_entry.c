@@ -137,11 +137,11 @@ bool schedule_fold(schedule_state *state, const ev_head *head, const void *paylo
 
 void schedule_fold_tick(schedule_state *state, const ev_head *head, const clock_tick *tick) {
     if (state == NULL || head == NULL || tick == NULL) return;
+    state->wake_s = 0u;
+    state->wake_s_pending = 0u;
     if (!ev_time_known(head)) return;
     state->last_tick_utc = schedule_time_us_to_utc(head->time_us);
     state->has_tick = 1u;
-    state->wake_s = 0u;
-    state->wake_s_pending = 0u;
     schedule_recompute_wake(state, state->last_tick_utc, true, tick->at_s);
 }
 

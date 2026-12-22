@@ -110,6 +110,7 @@ void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *
     posting_event_times_see(&data->times, head->time_us);
     data->last_now_utc = drafting_time_us_to_utc(head->time_us);
     data->has_now = 1u;
+    data->wake_s = 0u;
 }
 void drafting_state_on_wake(void *state, const ev_head *head, const clock_wake *event) {
     drafting_state *data = state; (void)head;

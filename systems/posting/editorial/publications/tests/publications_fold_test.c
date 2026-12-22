@@ -407,10 +407,36 @@ static void test_old_log_with_a_failed_refused_key_folds(ctest_t *test) {
                  EDITORIAL_PUB_FAILED_STATE);
 }
 
+static uint32_t pubfold_wakes_of_due(uint32_t post_num) {
+    editorial_pub_due due = bench_make_due(post_num, 1u, 1u, EDITORIAL_MODE_DESK);
+    evtest_event event = {.kind = EDITORIAL_PUB_DUE, .len = sizeof due, .payload = &due,
+                          .time_us = 1797000000000000, .stored = true};
+    uint32_t wakes = 0u;
+    if (evtest_kit_deliver(bench_kit(), &event) != EVTEST_OK) return 0u;
+    for (uint32_t index = 0u; index < evtest_output_count(&bench_kit()->bench); index++) {
+        const unsigned char *payload = NULL;
+        ev_head head;
+        if (evtest_output(&bench_kit()->bench, index, &head, &payload) && head.kind == EDITORIAL_CLOCK_WAKE) wakes++;
+    }
+    return evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK ? wakes : 0u;
+}
+
+static void test_every_tick_clears_the_pending_wake(ctest_t *test) {
+    CHECK(test, bench_open());
+    for (uint32_t round = 1u; round <= 3u; round++) {
+        clock_tick tick = {.at_s = round * 3600u};
+        CHECK_EQ_U64(test, pubfold_wakes_of_due(round), 1u);
+        CHECK_EQ_U64(test, bench_book()->wake_s, 1u);
+        CHECK(test, bench_fold_event(EDITORIAL_CLOCK_TICK, &tick, sizeof tick));
+        CHECK_EQ_U64(test, bench_book()->wake_s, 0u);
+    }
+}
+
 CTEST_SUITE("publications_fold",
             {"refused_key_leaves_the_publication_waiting", test_refused_key_leaves_the_publication_waiting},
             {"check_settles_an_unknown_publication", test_check_settles_an_unknown_publication},
             {"old_log_with_a_failed_refused_key_folds", test_old_log_with_a_failed_refused_key_folds},
+            {"every_tick_clears_the_pending_wake", test_every_tick_clears_the_pending_wake},
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
             {"due_desk_content_wait_allowed_and_wrong_reason_ignored",
              test_due_desk_content_wait_allowed_and_wrong_reason_ignored},
