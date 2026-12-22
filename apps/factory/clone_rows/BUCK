@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "clone_rows",
+    srcs = [
+        "src/clone_rows_build.c",
+        "src/clone_rows_check.c",
+    ],
+    headers = ["clone_rows.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "clone_rows_check_test",
+    srcs = ["tests/clone_rows_check_test.c"],
+    deps = [
+        ":clone_rows",
+        "//systems/factory_work/run/clone:clone",
+    ],
+)
+
+c_test(
+    name = "clone_rows_build_test",
+    srcs = ["tests/clone_rows_build_test.c"],
+    deps = [":clone_rows"],
+)

@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_agent",
+    srcs = [
+        "src/run_agent_fold.c",
+        "src/run_agent_glue.c",
+        "src/run_agent_on.c",
+        "src/run_agent_table.c",
+    ],
+    headers = [
+        "run_agent.h",
+        "src/run_agent_glue.h",
+    ],
+    exported_deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/agent:agent",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_agent_table_test",
+    srcs = ["tests/run_agent_table_test.c"],
+    deps = [":run_agent"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/agent_bench.c"],
+    headers = ["tests/agent_bench.h"],
+    exported_deps = [
+        ":run_agent",
+        "//lib/rt/evtest:evtest",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_agent_test",
+    srcs = ["tests/run_agent_test.c"],
+    deps = [":bench"],
+)
