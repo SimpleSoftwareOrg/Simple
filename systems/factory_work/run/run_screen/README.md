@@ -46,7 +46,7 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | Part | Data |
 |---|---|
 | Issue number, Start, Reload issues | `/issue` (the client's), `/active`, `/asking` |
-| Issue list, a Start button per row | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
+| Issue list, a Start button per row; its accessible name says the issue ("Start issue 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
 | The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |

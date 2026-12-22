@@ -80,6 +80,7 @@ static const run_screen_prop issue_text_props[] = {
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start issue ${n}\"}}}"},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {

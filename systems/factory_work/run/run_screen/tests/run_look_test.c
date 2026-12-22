@@ -397,6 +397,15 @@ static void t_the_lists_keep_to_their_share(ctest_t *test) {
     CHECK(test, strlen(data_text()) < SHARE_MOST);
 }
 
+static void t_the_start_of_a_list_row_names_its_issue(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_list("576\tREADME: name the licence\n577\tSay \"hello\"\n", 2u);
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("{\"id\":\"issue_start\",\"component\":\"Button\",\"child\":\"issue_start_label\",\"accessibility\":{\"label\":"
+                    "{\"@call\":\"formatString\",\"args\":{\"value\":\"Start issue ${n}\"}}},"));
+    CHECK(test, has("{\"n\":\"576\",") && has("{\"n\":\"577\","));
+}
+
 static void t_a_full_screen_fits(ctest_t *test) {
     run_ledger_row *row = open_result(RUN_PHASE_READY);
     row->files = FILES_MOST;
@@ -424,5 +433,6 @@ CTEST_SUITE("run_look",
             {"a_stop_changes_three_paths", t_a_stop_changes_three_paths},
             {"rows_of_another_run_are_not_shown", t_rows_of_another_run_are_not_shown},
             {"other_draws_are_refused", t_other_draws_are_refused},
+            {"the_start_of_a_list_row_names_its_issue", t_the_start_of_a_list_row_names_its_issue},
             {"the_lists_keep_to_their_share", t_the_lists_keep_to_their_share},
             {"a_full_screen_fits", t_a_full_screen_fits})
