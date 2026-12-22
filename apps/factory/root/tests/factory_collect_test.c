@@ -38,7 +38,7 @@ static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_UNLISTED[] = "\"start\",\"issue\":700";
 static const char TITLED[] = "\"title\":\"Say it\",\"head\":\"agent/";
-static const char ASK_PUBLISH[] = "\"publish\"";
+static const char ASK_PUBLISH[] = "\"publish\",\"run\":";
 static const char ASK_DISCARD[] = "\"discard\"";
 static const char ASK_STOP[] = "\"stop\"";
 static const char ASK_SHORT[] = "\"start\",\"issue\":576,\"minutes\":1";
@@ -104,7 +104,6 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/git", .word = "push", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "diff-tree", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
@@ -119,18 +118,6 @@ static simproc procs_world;
 static char call_room[CALL_BYTES];
 static char order_room[ORDER_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
-
-typedef struct restart_seen {
-    uint32_t restarts;
-    uint32_t hung;
-    uint32_t started;
-    uint32_t orphans;
-    uint32_t stuck;
-    uint32_t changed;
-    uint32_t failed;
-} restart_seen;
-
-static restart_seen seen;
 
 static void parent_died(void *context) {
     simproc_parent_died(context);
@@ -156,7 +143,7 @@ static const simproc_program failing_cache = {.path = "/usr/bin/rm", .word = "/s
 
 static bool add_tools(void) {
     uint32_t overruns = sizeof overrun / sizeof overrun[0];
-    if (cache_stays) return add_from(&failing_cache, 0, 1u) && add_from(tools, 0, TOOLS);
+    if (cache_stays) return add_from(&failing_cache, 0, 1u) && add_from(tools, 0, 1u) && add_from(tools, 2, TOOLS);
     if (removals_fail) return add_from(tools, 0, TOOLS - 1) && add_from(&failing_removal, 0, 1u);
     if (!agent_overruns) return add_from(tools, 0, TOOLS);
     return add_from(overrun, 0, overruns) && add_from(tools, overruns, TOOLS);
@@ -215,23 +202,6 @@ static const char *publish_newest(void) {
     return order_room;
 }
 
-static bool resting(void) {
-    uint8_t phase = phase_now();
-    return phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED || phase == RUN_PHASE_FAILED || phase == RUN_PHASE_DISCARDED;
-}
-
-static uint32_t outside(void) {
-    return simproc_starts_with(&procs_world, "/usr/bin/git", "push") + simproc_starts_with(&procs_world, "/usr/bin/gh", "POST");
-}
-
-static bool begin(const char *order) {
-    if (!start_factory() || !taken(ASK_START)) return false;
-    if (strcmp(order, ASK_START) == 0) return true;
-    if (!waited() || !taken(publish_newest())) return false;
-    if (strcmp(order, ASK_PUBLISH) == 0) return true;
-    return waited() && taken(ASK_DISCARD);
-}
-
 static bool crash_after(uint32_t turns) {
     for (uint32_t index = 0; index < turns; index++) {
         if (hostsim_turn(&sim_host) != HOSTSIM_RUNNING) return false;
@@ -250,21 +220,6 @@ static bool replays(void) {
     evreplay_report report;
     memset(&report, 0, sizeof report);
     return hostsim_stop(&sim_host) == ROOT_EXIT_OK && hostsim_replay(&sim_host, &report) == EVREPLAY_SAME;
-}
-
-static bool restart_at(const char *order, uint32_t turns) {
-    uint32_t before;
-    if (!begin(order) || !crash_after(turns)) return false;
-    before = outside();
-    if (!waited()) return false;
-    seen.restarts++;
-    seen.failed += phase_now() == RUN_PHASE_FAILED ? 1u : 0u;
-    seen.hung += resting() ? 0u : 1u;
-    seen.started += outside() - before;
-    seen.orphans += simproc_orphans_alive(&procs_world);
-    seen.stuck += next_order_works() ? 0u : 1u;
-    seen.changed += replays() ? 0u : 1u;
-    return true;
 }
 
 static bool preparing_after(uint32_t turns) {
@@ -379,19 +334,10 @@ static void t_an_unlisted_issue_keeps_its_title_over_a_restart(ctest_t *test) {
     memset(blob_room, 0, sizeof blob_room);
     CHECK(test, ran_and_restarted(ASK_UNLISTED));
     CHECK(test, !stored(TITLED));
-    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK(test, taken(publish_newest()) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
     CHECK(test, stored(TITLED));
     CHECK(test, replays());
-}
-
-static void check_seen(ctest_t *test, uint32_t restarts) {
-    CHECK_EQ_U64(test, seen.restarts, restarts);
-    CHECK_EQ_U64(test, seen.hung, 0u);
-    CHECK_EQ_U64(test, seen.started, 0u);
-    CHECK_EQ_U64(test, seen.orphans, 0u);
-    CHECK_EQ_U64(test, seen.stuck, 0u);
-    CHECK_EQ_U64(test, seen.changed, 0u);
 }
 
 static bool said(const char *arguments, const char *text) {
@@ -401,14 +347,14 @@ static bool said(const char *arguments, const char *text) {
     return core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr(text)) != CORE_NPOS;
 }
 
-static const run_ledger_row *newest_row(void) {
+static const run_ledger_row *newest_place(void) {
     uint32_t bytes = 0;
     const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
     return book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
 }
 
 static bool ran_out(void) {
-    const run_ledger_row *row = newest_row();
+    const run_ledger_row *row = newest_place();
     return row != NULL && row->outcome == RUN_AGENT_TIMEOUT && row->has_report == 1u;
 }
 
@@ -421,7 +367,7 @@ static void shown_as_timed_out(ctest_t *test) {
 }
 
 static void published_with_the_claim(ctest_t *test) {
-    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK(test, taken(publish_newest()) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
     CHECK(test, stored(UNFINISHED));
     CHECK(test, stored(REPORTED) && stored(CLAIMS));
@@ -449,7 +395,7 @@ static void fails_to_discard(ctest_t *test, bool *broken) {
 }
 
 static uint32_t removals(void) {
-    return simproc_starts_with(&procs_world, "/usr/bin/rm", NULL);
+    return simproc_starts(&procs_world, "/usr/bin/rm");
 }
 
 static void discards_once_mended(ctest_t *test, uint32_t program) {
@@ -461,7 +407,7 @@ static void discards_once_mended(ctest_t *test, uint32_t program) {
 }
 
 static void publishes(ctest_t *test) {
-    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK(test, taken(publish_newest()) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
 }
 

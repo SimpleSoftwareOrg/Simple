@@ -174,7 +174,7 @@ only; `+x` or `-x` follows the letter when the patch changes who may execute the
 Verdicts: 0 good, 1 empty, 2 malformed, 3 too many files, 4 denied path, 5 link, 6 submodule, 7 binary, 8 odd
 path, 9 too large, 10 bad mode. `run.patch.failed {run_id, step, reason}` ends a harvest; its step is 0. Its reasons also have
 10 the model key is in the patch or the report, 11 that could not be checked, and 12 the agent's container could not be
-removed, which alone does not end the run: it is held and the removal is sent again at the next start.
+removed, which alone does not end the run: it is held and the removal is sent again every 30 seconds and at each start.
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
 request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,

@@ -70,7 +70,7 @@ static void t_a_kept_container_is_said(ctest_t *test) {
     row->stage = RUN_STAGE_HARVEST;
     row->reason = RUN_PATCH_WHY_CONTAINER;
     CHECK(test, says_part(run_screen_say_why, "nothing new starts: the agent's container could not be removed."));
-    CHECK(test, says_part(run_screen_say_why, "tries again at its next start"));
+    CHECK(test, says_part(run_screen_say_why, "tries again every 30 seconds"));
 }
 
 static void t_why_a_button_is_off(ctest_t *test) {

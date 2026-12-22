@@ -187,6 +187,20 @@ c_test(
 )
 
 c_test(
+    name = "factory_collect_test",
+    srcs = ["tests/factory_collect_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
     name = "factory_restart_test",
     srcs = ["tests/factory_restart_test.c"],
     deps = [
