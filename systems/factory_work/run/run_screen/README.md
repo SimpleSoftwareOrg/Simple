@@ -84,7 +84,9 @@ Publish on this page names the page's run. It is on only when every part has bee
 the page says "Part 1 of 3, 1 shown"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
 not check it on a press), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
 button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
-and 8,192 bytes of one log, and 44 rows of 72 bytes fit the frame's 8 KiB even if each is kept twice (`run_room_test`). A window
+and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of the frame's 8 KiB (`log_text_most` in JUI's
+`packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
+2,048 bytes are left for all other words of the page and the log's own ("Jump to end", "N earlier lines dropped"): `run_room_test`. A window
 narrower than a row ends the row with "…". The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened.
 
@@ -102,9 +104,8 @@ and announced is kept once (JUI #907; before that twice), an accessible name on 
 `jui-linux`, the fullest page needs at most 3,110 bytes beside the log; `run_room_test` counts 4,612. Text that finds no room is
 left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
-- at most 20 issues are listed, and their titles share 1,000 bytes; beside earlier runs 12 issues and 600 bytes (a cut title ends in
-  "..."); any other issue is started by its
-  number, and `/listing` says so;
+- at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
+  a letter); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while a run is going: no run can be started then, and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never

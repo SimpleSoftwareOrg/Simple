@@ -1,4 +1,6 @@
+#include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_words/run_words.h"
@@ -41,5 +43,33 @@ static void t_a_count_has_words_around_it(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&into), "+18446744073709551615 lines");
 }
 
+static bool amount_is(uint64_t amount, const char *want) {
+    run_words_amount(fresh(), amount);
+    return strcmp(core_buf_cstr(&into), want) == 0;
+}
+
+static void t_a_large_amount_is_rounded(ctest_t *test) {
+    CHECK(test, amount_is(0, "0") && amount_is(9999, "9999") && amount_is(10000, "10 k"));
+    CHECK(test, amount_is(45678, "46 k") && amount_is(999499, "999 k"));
+}
+
+static void t_a_million_has_one_decimal(ctest_t *test) {
+    CHECK(test, amount_is(999500, "1.0 M") && amount_is(UINT64_MAX, "18446744073709.6 M"));
+    CHECK(test, amount_is(8258973, "8.3 M") && amount_is(9949999, "9.9 M") && amount_is(9950000, "10.0 M"));
+}
+
+static bool span_is(uint64_t seconds, const char *want) {
+    run_words_span(fresh(), seconds);
+    return strcmp(core_buf_cstr(&into), want) == 0;
+}
+
+static void t_a_span_has_minutes_and_hours(ctest_t *test) {
+    CHECK(test, span_is(0, "0 s") && span_is(59, "59 s") && span_is(60, "1 min 0 s"));
+    CHECK(test, span_is(568, "9 min 28 s") && span_is(3599, "59 min 59 s"));
+    CHECK(test, span_is(3600, "1 h 0 min") && span_is(3725, "1 h 2 min") && span_is(90000, "25 h 0 min"));
+}
+
 CTEST_SUITE("reason_words", {"a_stage_has_its_own_reasons", t_a_stage_has_its_own_reasons}, {"a_verdict_has_words", t_a_verdict_has_words},
-            {"the_agent_is_named_with_its_cause", t_the_agent_is_named_with_its_cause}, {"a_count_has_words_around_it", t_a_count_has_words_around_it})
+            {"the_agent_is_named_with_its_cause", t_the_agent_is_named_with_its_cause}, {"a_count_has_words_around_it", t_a_count_has_words_around_it},
+            {"a_large_amount_is_rounded", t_a_large_amount_is_rounded},
+            {"a_million_has_one_decimal", t_a_million_has_one_decimal}, {"a_span_has_minutes_and_hours", t_a_span_has_minutes_and_hours})

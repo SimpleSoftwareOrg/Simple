@@ -74,6 +74,16 @@ static uint64_t tokens_of(const run_ledger_row *row) {
     return total;
 }
 
+static void put_tokens(core_buf_t *into, const run_ledger_row *row) {
+    uint64_t cached = row->tokens[RUN_AGENT_TOKEN_CACHED];
+    run_words_amount(into, tokens_of(row));
+    run_words_put(into, " tokens");
+    if (cached == 0u) return;
+    run_words_put(into, ", ");
+    run_words_amount(into, cached);
+    run_words_put(into, " from the cache");
+}
+
 static const char *freed_words(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_DISCARDED ? "Discarded after the merge" : "Discarding after the merge";
 }
@@ -113,7 +123,7 @@ void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    run_words_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
+    run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
 }
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
@@ -121,7 +131,7 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, ", ");
-    run_words_count(into, "", tokens_of(row), " tokens");
+    put_tokens(into, row);
     if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
@@ -175,13 +185,6 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
 
 uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
     return run_screen_earlier(sight) > 0u ? RUN_SCREEN_ISSUES_FEW : RUN_SCREEN_ISSUES_MAX;
-}
-
-size_t run_screen_title_most(const run_screen_sight *sight) {
-    uint32_t shown = run_screen_issues_shown(sight);
-    uint32_t count = sight == NULL || sight->issues == NULL ? 0u : sight->issues->count;
-    size_t bytes = shown == RUN_SCREEN_ISSUES_FEW ? RUN_SCREEN_TITLES_FEW : RUN_SCREEN_TITLES_BYTES;
-    return bytes / (count == 0u || count > shown ? shown : count);
 }
 
 static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
@@ -274,9 +277,9 @@ static void put_path(core_buf_t *into, core_str_t path) {
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
 }
 
-void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
-    size_t cut = most - RUN_SCREEN_DOTS;
-    if (title.len <= most) {
+void run_screen_say_title(core_buf_t *into, core_str_t title) {
+    size_t cut = RUN_SCREEN_TITLE_MAX - RUN_SCREEN_DOTS;
+    if (title.len <= RUN_SCREEN_TITLE_MAX) {
         core_buf_put_str(into, title);
         return;
     }

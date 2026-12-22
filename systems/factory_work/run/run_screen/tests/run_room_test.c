@@ -8,11 +8,13 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
+enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, LABEL_COPIES = 3, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
 enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1 };
 
-enum { ROWS_DRAWN = 44, JUMP = 64, PARTS_MOST = 1000 };
+enum { JUI_LOG_TEXT_MOST = 6144, PARTS_MOST = 1000 };
+
+static const char log_own_words[] = "Jump to end" "4294967295 earlier lines dropped";
 
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
 
@@ -81,7 +83,7 @@ static size_t called(core_str_t json) {
 static size_t copies(core_str_t name) {
     core_str_t label = core_str_from_cstr("_label");
     core_str_t end = {.ptr = name.ptr + name.len - label.len, .len = label.len};
-    return name.len > label.len && core_str_eq(end, label) ? COPIES : 1u;
+    return name.len > label.len && core_str_eq(end, label) ? LABEL_COPIES : 1u;
 }
 
 static bool is_said(core_str_t key) {
@@ -193,7 +195,7 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
         look_kit_ledger.rows[0].said = said_at_most(state);
         CHECK(test, draw() && words_of_data() > 0u);
-        CHECK(test, (words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH) * COPIES + JUMP <= FRAME_TEXT_BYTES);
+        CHECK(test, (words_of_components() + words_of_data() + sizeof log_own_words - 1u) * COPIES <= FRAME_TEXT_BYTES - JUI_LOG_TEXT_MOST);
     }
 }
 

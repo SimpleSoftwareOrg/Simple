@@ -13,7 +13,6 @@
 const run_ledger_row *run_screen_row(const run_screen_sight *sight);
 uint32_t run_screen_earlier(const run_screen_sight *sight);
 uint32_t run_screen_issues_shown(const run_screen_sight *sight);
-size_t run_screen_title_most(const run_screen_sight *sight);
 bool run_screen_stopping(const run_screen_sight *sight);
 void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight);
@@ -25,7 +24,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_file(core_buf_t *into, core_str_t row);
-void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most);
+void run_screen_say_title(core_buf_t *into, core_str_t title);
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row);
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
 const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);

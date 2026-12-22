@@ -434,7 +434,7 @@ static void t_the_lists_keep_to_their_share(ctest_t *test) {
     look_kit_ledger.rows[0].files = FILES_MOST;
     CHECK(test, emits(&look_kit_sight));
     CHECK_EQ_U64(test, count_of("{\"n\":"), RUN_SCREEN_ISSUES_MAX);
-    CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
+    CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
     CHECK_EQ_U64(test, count_of("{\"t\":\"M+x +1 -2 ..."), ROWS_FULL);
     CHECK(test, strlen(data_text()) < SHARE_MOST);
 }

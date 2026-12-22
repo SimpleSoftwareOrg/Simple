@@ -11,6 +11,11 @@ typedef struct words_reason {
     uint8_t reserved[6];
 } words_reason;
 
+enum {
+    WORDS_EXACT = 10000, WORDS_THOUSAND = 1000, WORDS_TENTH = 100000, WORDS_TENTHS = 10, WORDS_MILLIONS = 999500,
+    WORDS_MINUTE = 60, WORDS_HOUR = 3600
+};
+
 static const char words_unknown[] = "an unknown reason";
 
 static const words_reason words_own[] = {
@@ -84,6 +89,34 @@ void run_words_count(core_buf_t *into, const char *before, uint64_t count, const
     run_words_put(into, before);
     core_buf_put_u64(into, count);
     run_words_put(into, after);
+}
+
+static uint64_t nearest(uint64_t amount, uint64_t unit) {
+    return amount / unit + (amount % unit >= unit / 2u ? 1u : 0u);
+}
+
+void run_words_amount(core_buf_t *into, uint64_t amount) {
+    uint64_t tenths = nearest(amount, WORDS_TENTH);
+    if (amount < WORDS_EXACT) {
+        core_buf_put_u64(into, amount);
+        return;
+    }
+    if (amount < WORDS_MILLIONS) {
+        run_words_count(into, "", nearest(amount, WORDS_THOUSAND), " k");
+        return;
+    }
+    run_words_count(into, "", tenths / WORDS_TENTHS, ".");
+    run_words_count(into, "", tenths % WORDS_TENTHS, " M");
+}
+
+void run_words_span(core_buf_t *into, uint64_t seconds) {
+    if (seconds < WORDS_MINUTE) {
+        run_words_count(into, "", seconds, " s");
+        return;
+    }
+    if (seconds >= WORDS_HOUR) run_words_count(into, "", seconds / WORDS_HOUR, " h ");
+    run_words_count(into, "", seconds % WORDS_HOUR / WORDS_MINUTE, " min");
+    if (seconds < WORDS_HOUR) run_words_count(into, " ", seconds % WORDS_MINUTE, " s");
 }
 
 void run_words_reason(core_buf_t *into, uint8_t stage, uint8_t reason) {
