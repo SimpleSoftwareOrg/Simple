@@ -21,7 +21,7 @@ void run_result_table_on_ended(run_result_table *table, const ev_head *head, con
     if (steps_id(event->run_id, STEPS_HARVEST) == 0u) return;
     if (run_result_index(table, event->run_id) < RUN_RESULT_SLOTS || place >= RUN_RESULT_SLOTS) return;
     table->slots[place] = (run_result_slot){.run_id = event->run_id, .task_id = event->task_id,
-                                             .state = RUN_RESULT_SLOT_WAITING};
+                                             .state = RUN_RESULT_SLOT_REMOVING};
 }
 
 void run_result_table_on_stored(run_result_table *table, const ev_head *head, const proc_output_stored *event) {
@@ -47,10 +47,25 @@ static void harvest_anew(run_result_slot *slot) {
     *slot = next;
 }
 
+static void take_removal(run_result_table *table, const run_wanted *event) {
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        run_result_slot *slot = &table->slots[index];
+        if (slot->state == RUN_RESULT_SLOT_FREE || slot->task_id != event->task_id) continue;
+        if (slot->state == RUN_RESULT_SLOT_WAITING) slot->harvest_left = 1;
+        slot->clear_id = event->run_id;
+        slot->state = RUN_RESULT_SLOT_REMOVING;
+    }
+}
+
 void run_result_table_on_wanted(run_result_table *table, const ev_head *head, const run_wanted *event) {
     uint32_t index = run_result_index(table, steps_run(event->run_id));
     (void)head;
+    if (steps_is(event->run_id, STEPS_AGENT_CLEAR, STEPS_AGENT_CLEAR_AGAIN)) {
+        take_removal(table, event);
+        return;
+    }
     if (index >= RUN_RESULT_SLOTS) return;
+    if (steps_is(event->run_id, STEPS_HARVEST, STEPS_HARVEST)) table->slots[index].state = RUN_RESULT_SLOT_WAITING;
     if (steps_is(event->run_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR)) harvest_anew(&table->slots[index]);
     if (steps_is(event->run_id, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN)) table->slots[index].again |= RUN_RESULT_AGAIN_SCAN;
     if (scan_step(event->run_id)) table->slots[index].state = RUN_RESULT_SLOT_SCANNING;
@@ -69,6 +84,17 @@ void run_result_table_on_ready(run_result_table *table, const ev_head *head, con
 
 void run_result_table_on_failed(run_result_table *table, const ev_head *head, const run_patch_failed *event) {
     (void)head;
+    uint32_t index = run_result_index(table, event->run_id);
     if (event->reason == RUN_RESULT_WHY_FULL || event->reason == RUN_RESULT_WHY_BAD) return;
-    drop(table, event->run_id);
+    if (event->reason != RUN_RESULT_WHY_CONTAINER) drop(table, event->run_id);
+    else if (index < RUN_RESULT_SLOTS) table->slots[index].state = RUN_RESULT_SLOT_HELD;
+}
+
+void run_result_table_on_refused(run_result_table *table, const ev_head *head, const run_refused *event) {
+    (void)head;
+    if (event->reason != RUN_REFUSED_AT_CAPACITY) return;
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        run_result_slot *slot = &table->slots[index];
+        if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) slot->state = RUN_RESULT_SLOT_QUEUED;
+    }
 }

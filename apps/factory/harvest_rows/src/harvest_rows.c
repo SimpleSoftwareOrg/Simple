@@ -8,6 +8,7 @@
 const char harvest_rows_program[] = "docker-harvest";
 const char harvest_rows_again_program[] = "docker-harvest-again";
 const char harvest_rows_clear_program[] = "docker-harvest-clear";
+const char harvest_rows_agent_program[] = "docker-agent-clear";
 
 static const char harvest_key_place[] = "/run/factory/model.key";
 static const char harvest_suffix[] = "-harvest";
@@ -59,7 +60,7 @@ static bool take_list(const container_spec *run, harvest_rows *rows) {
     spec.command = harvest_command;
     spec.command_count = 1u;
     spec.memory_bytes = (uint64_t)HARVEST_ROWS_MEMORY_MIB * HARVEST_ROWS_MIB;
-    return container_run_list(&spec, &rows->list);
+    return container_harvest_list(&spec, &rows->list);
 }
 
 static bool take_row(const container_spec *run, harvest_rows *rows) {
@@ -94,8 +95,22 @@ static void take_clear(harvest_rows *rows, uint32_t name) {
     }
     rows->clear_templates[HARVEST_ROWS_CLEAR - 1] = rows->templates[name];
     rows->clear_templates[HARVEST_ROWS_CLEAR - 1].prefix += sizeof harvest_name_flag - 1u;
+    rows->clear_templates[HARVEST_ROWS_CLEAR] = rows->clear_templates[HARVEST_ROWS_CLEAR - 1];
+    rows->clear_templates[HARVEST_ROWS_CLEAR].suffix = harvest_second;
     rows->clear = (procd_program){.name = harvest_rows_clear_program, .path = rows->row.path,
-                                  .templates = rows->clear_templates, .template_count = HARVEST_ROWS_CLEAR};
+                                  .templates = rows->clear_templates, .template_count = HARVEST_ROWS_CLEAR_BOTH};
+}
+
+static void take_agent_clear(const char *prefix, harvest_rows *rows) {
+    size_t len = strlen(prefix);
+    memcpy(rows->agent_name, prefix, len);
+    memcpy(rows->agent_name + len, "-", sizeof "-");
+    memcpy(rows->agent_templates, rows->clear_templates, sizeof rows->agent_templates);
+    rows->agent_templates[HARVEST_ROWS_CLEAR - 1].prefix = rows->agent_name;
+    rows->agent_clear = rows->clear;
+    rows->agent_clear.name = harvest_rows_agent_program;
+    rows->agent_clear.templates = rows->agent_templates;
+    rows->agent_clear.template_count = HARVEST_ROWS_CLEAR;
 }
 
 static bool take_second_rows(harvest_rows *rows) {
@@ -111,6 +126,7 @@ bool harvest_rows_build(const container_spec *run, harvest_rows *rows) {
     if (run == NULL || rows == NULL) return false;
     memset(rows, 0, sizeof *rows);
     built = take_row(run, rows) && take_second_rows(rows);
+    if (built) take_agent_clear(run->prefix, rows);
     if (!built) memset(rows, 0, sizeof *rows);
     return built;
 }

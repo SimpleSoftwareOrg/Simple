@@ -26,7 +26,7 @@ static const ev_field run_patch_failed_fields[] = {
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_patch_failed, step), .count = 1, .bounded = true,
      .low = 0, .high = RUN_PATCH_LAST_STEP},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_patch_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_WHY_BAD, .high = RUN_PATCH_WHY_UNCHECKED},
+     .low = RUN_WHY_BAD, .high = RUN_PATCH_WHY_CONTAINER},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_patch_failed, reserved),
      .count = RUN_PATCH_FAILED_RESERVED},
 };

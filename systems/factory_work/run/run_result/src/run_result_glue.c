@@ -95,6 +95,12 @@ static void run_result_table_thunk_ready(void *state, const ev_head *head, const
     run_result_table_on_ready(state, head, &event);
 }
 
+static void run_result_table_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    run_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_result_table_on_refused(state, head, &event);
+}
+
 static void run_result_table_thunk_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_failed event;
     memcpy(&event, payload, sizeof event);
@@ -124,10 +130,12 @@ static const ev_emit run_result_check_emits[] = {
 };
 
 static const ev_emit run_result_killed_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 
 static const ev_emit run_result_timed_out_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 
@@ -137,6 +145,7 @@ static const ev_emit run_result_unknown_emits[] = {
 };
 
 static const ev_emit run_result_start_refused_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 
@@ -194,6 +203,8 @@ static const ev_fold run_result_table_folds[] = {
      .fold = run_result_table_thunk_ready},
     {.kind = RUN_PATCH_FAILED, .least = sizeof(run_patch_failed), .entry = &run_patch_failed_entry,
      .fold = run_result_table_thunk_failed},
+    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
+     .fold = run_result_table_thunk_refused},
 };
 
 static const ev_selector run_result_selectors[] = {

@@ -5,7 +5,18 @@
 
 #include "systems/factory_work/run/run_result/src/run_result_glue.h"
 
+enum { RUN_RESULT_TARGET_AGENT = 0, RUN_RESULT_TARGET_HARVEST = 1 };
+
+typedef struct run_result_removal {
+    uint64_t run_id;
+    uint64_t task_id;
+    uint64_t seed;
+    uint8_t field;
+    uint8_t target;
+} run_result_removal;
+
 void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uint8_t field);
+void run_result_send_removal(ev_out *out, const run_result_removal *removal);
 void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id);
 void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id, uint8_t field);
 bool run_result_report_kept(const run_result_slot *slot);

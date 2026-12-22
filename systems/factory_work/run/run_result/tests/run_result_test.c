@@ -55,7 +55,7 @@ static void t_a_fifth_run_is_refused(ctest_t *test) {
     run_patch_failed failed;
     start(test);
     for (uint64_t run = 8; run < 11; run++) CHECK_EQ_U64(test, result_bench_ended(run), EVTEST_OK);
-    CHECK_EQ_U64(test, result_bench_ended(11), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_cut_short(11, RUN_AGENT_CAUSE_EXIT), EVTEST_OK);
     CHECK(test, result_bench_failed(&failed));
     CHECK_EQ_U64(test, failed.run_id, 11u);
     CHECK_EQ_U64(test, failed.reason, RUN_RESULT_WHY_FULL);
@@ -118,8 +118,8 @@ static void t_split_output_a_lost_blob_and_a_bad_exit_fail(ctest_t *test) {
 }
 
 static void t_every_other_end_fails_the_harvest(ctest_t *test) {
-    static const uint16_t kinds[] = {RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_START_REFUSED, RUN_REFUSED};
-    static const uint8_t why[] = {6, 6, 4, 4};
+    static const uint16_t kinds[] = {RUN_PROC_START_REFUSED, RUN_REFUSED};
+    static const uint8_t why[] = {4, 4};
     run_patch_failed failed;
     for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
         start(test);
@@ -179,7 +179,7 @@ static void failed_is(ctest_t *test, uint8_t why) {
 }
 
 static const char again_words[] = "docker-harvest-againhooks7\0007\0007\0007";
-static const char clear_words[] = "docker-harvest-clearhooks7";
+static const char clear_words[] = "docker-harvest-clearhooks7\0007";
 
 static void first_container_removed(ctest_t *test, int32_t code) {
     wanted_is(test, STEPS_HARVEST_CLEAR, clear_words, sizeof clear_words);
@@ -237,16 +237,64 @@ static void t_a_removal_past_its_limit_means_no_second_harvest(ctest_t *test) {
     failed_is(test, RUN_RESULT_WHY_ENDED);
 }
 
+static uint64_t sent(ctest_t *test, const char *words, size_t len) {
+    run_wanted want = {0};
+    CHECK(test, result_bench_wanted(&want, now_words, sizeof now_words));
+    CHECK_EQ_MEM(test, now_words, (size_t)want.program_bytes + want.cwd_bytes + want.args_bytes, words, len);
+    return want.run_id;
+}
+
+static void removed_then_failed(ctest_t *test, uint64_t step) {
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
+    CHECK_EQ_U64(test, result_bench_step_exit(step, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
+static void t_a_harvest_that_did_not_leave_by_itself_is_removed_first(ctest_t *test) {
+    static const uint16_t kinds[] = {RUN_PROC_KILLED, RUN_PROC_TIMED_OUT};
+    for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        start(test);
+        end_says(test, kinds[index]);
+        removed_then_failed(test, sent(test, clear_words, sizeof clear_words));
+    }
+}
+
+static void second_harvest_unknown(ctest_t *test) {
+    start(test);
+    end_says(test, RUN_PROC_UNKNOWN);
+    first_container_removed(test, 0);
+    result_bench_steps(STEPS_HARVEST_AGAIN, STEPS_SCAN);
+    end_says(test, RUN_PROC_UNKNOWN);
+}
+
+static void t_a_second_unknown_harvest_removes_its_own_container(ctest_t *test) {
+    second_harvest_unknown(test);
+    removed_then_failed(test, sent(test, clear_words, sizeof clear_words));
+}
+
+static void t_a_harvest_container_that_stays_ends_the_run_and_holds_nothing(ctest_t *test) {
+    uint64_t step;
+    start(test);
+    end_says(test, RUN_PROC_TIMED_OUT);
+    step = sent(test, clear_words, sizeof clear_words);
+    CHECK_EQ_U64(test, result_bench_step_exit(step, 1), EVTEST_OK);
+    step = sent(test, clear_words, sizeof clear_words);
+    CHECK_EQ_U64(test, result_bench_step_exit(step, 1), EVTEST_OK);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
 static void t_a_second_lost_harvest_fails(ctest_t *test) {
+    uint64_t step;
     start(test);
     CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
     first_container_removed(test, 0);
     result_bench_steps(STEPS_HARVEST_AGAIN, STEPS_SCAN);
     CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
-    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    step = sent(test, clear_words, sizeof clear_words);
     end_says(test, RUN_LOST);
-    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
-    failed_is(test, RUN_RESULT_WHY_ENDED);
+    removed_then_failed(test, step);
 }
 
 static void t_a_harvest_past_its_deadline_fails(ctest_t *test) {
@@ -288,9 +336,126 @@ static void t_a_second_lost_scan_fails(ctest_t *test) {
     failed_is(test, RUN_RESULT_WHY_UNCHECKED);
 }
 
+static const char remove_words[] = "docker-agent-clearhooks7";
+
+static uint64_t wanted_step(ctest_t *test) {
+    run_wanted want = {0};
+    CHECK(test, result_bench_wanted(&want, now_words, sizeof now_words));
+    CHECK_EQ_MEM(test, now_words, (size_t)want.program_bytes + want.cwd_bytes + want.args_bytes, remove_words,
+                 sizeof remove_words);
+    return want.run_id;
+}
+
+static void cut_short(ctest_t *test, uint8_t cause) {
+    CHECK(test, result_bench_open());
+    CHECK_EQ_U64(test, result_bench_cut_short(7, cause), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR));
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
+}
+
+static void t_every_agent_end_is_removed_before_it_is_harvested(ctest_t *test) {
+    static const uint8_t causes[] = {RUN_AGENT_CAUSE_NONE, RUN_AGENT_CAUSE_EXIT, RUN_AGENT_CAUSE_WALL,
+                                     RUN_AGENT_CAUSE_STOPPED, RUN_AGENT_CAUSE_KILLED, RUN_AGENT_CAUSE_LOST,
+                                     RUN_AGENT_CAUSE_SIGNAL, RUN_AGENT_CAUSE_REFUSED};
+    for (size_t index = 0; index < sizeof causes / sizeof causes[0]; index++) {
+        cut_short(test, causes[index]);
+        CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 1u);
+        CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 0), EVTEST_OK);
+        wanted_is(test, STEPS_HARVEST, "docker-harvesthooks7\0007\0007\0007", sizeof "docker-harvesthooks7\0007\0007\0007");
+        CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_WAITING);
+    }
+}
+
+static void removal_fails_twice(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 1), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR_AGAIN), 1), EVTEST_OK);
+}
+
+static void t_a_container_that_stays_holds_the_run(ctest_t *test) {
+    run_patch_failed failed = {0};
+    removal_fails_twice(test);
+    CHECK(test, result_bench_failed(&failed));
+    CHECK_EQ_U64(test, failed.reason, RUN_RESULT_WHY_CONTAINER);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
+}
+
+static void t_a_held_container_is_removed_again_at_the_next_start(ctest_t *test) {
+    uint64_t step;
+    removal_fails_twice(test);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    step = wanted_step(test);
+    CHECK(test, step != steps_id(7, STEPS_AGENT_CLEAR));
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
+    CHECK_EQ_U64(test, result_bench_step_exit(step, 0), EVTEST_OK);
+    wanted_is(test, STEPS_HARVEST, "docker-harvesthooks7\0007\0007\0007", sizeof "docker-harvesthooks7\0007\0007\0007");
+}
+
+static void t_a_restart_during_a_removal_sends_it_again(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_LOST);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    CHECK(test, wanted_step(test) != steps_id(7, STEPS_AGENT_CLEAR));
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+}
+
+static void no_place(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_refused_step(steps_id(7, STEPS_AGENT_CLEAR), RUN_REFUSED_AT_CAPACITY), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_QUEUED);
+}
+
+static void sent_again_and_harvested(ctest_t *test) {
+    uint64_t step = wanted_step(test);
+    CHECK(test, step != steps_id(7, STEPS_AGENT_CLEAR) && step != steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
+    CHECK_EQ_U64(test, result_bench_step_exit(step, 0), EVTEST_OK);
+    wanted_is(test, STEPS_HARVEST, "docker-harvesthooks7\0007\0007\0007", sizeof "docker-harvesthooks7\0007\0007\0007");
+}
+
+static void t_no_place_waits_for_the_next_end_and_never_holds(ctest_t *test) {
+    static const uint16_t kinds[] = {RUN_PROC_EXITED, RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_UNKNOWN,
+                                     RUN_PROC_START_REFUSED};
+    for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        no_place(test);
+        CHECK_EQ_U64(test, result_bench_other_end(kinds[index], steps_id(99, STEPS_PULL)), EVTEST_OK);
+        sent_again_and_harvested(test);
+    }
+}
+
+static void t_a_removal_without_a_place_is_sent_at_the_next_start(ctest_t *test) {
+    no_place(test);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    sent_again_and_harvested(test);
+}
+
+static void t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds(ctest_t *test) {
+    cut_short(test, RUN_AGENT_CAUSE_WALL);
+    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR)), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
+    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR_AGAIN)), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
+}
+
 CTEST_SUITE("run_result",
+            {"every_agent_end_is_removed_before_it_is_harvested", t_every_agent_end_is_removed_before_it_is_harvested},
+            {"a_container_that_stays_holds_the_run", t_a_container_that_stays_holds_the_run},
+            {"a_held_container_is_removed_again_at_the_next_start", t_a_held_container_is_removed_again_at_the_next_start},
+            {"a_restart_during_a_removal_sends_it_again", t_a_restart_during_a_removal_sends_it_again},
             {"a_patch_waits_for_the_scan_of_the_key", t_a_patch_waits_for_the_scan_of_the_key},
             {"a_found_key_or_an_unchecked_patch_is_never_ready", t_a_found_key_or_an_unchecked_patch_is_never_ready},
+            {"no_place_waits_for_the_next_end", t_no_place_waits_for_the_next_end_and_never_holds},
+            {"a_removal_without_a_place_is_sent_at_start", t_a_removal_without_a_place_is_sent_at_the_next_start},
+            {"a_removal_that_cannot_start_gets_a_second_try",
+             t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
+            {"a_harvest_that_did_not_leave_is_removed_first", t_a_harvest_that_did_not_leave_by_itself_is_removed_first},
+            {"a_second_unknown_harvest_removes_its_own", t_a_second_unknown_harvest_removes_its_own_container},
+            {"a_harvest_container_that_stays_holds_nothing",
+             t_a_harvest_container_that_stays_ends_the_run_and_holds_nothing},
             {"an_ended_run_is_harvested", t_an_ended_run_is_harvested},
             {"a_fifth_run_is_refused", t_a_fifth_run_is_refused},
             {"a_good_patch_is_ready_with_its_report", t_a_good_patch_is_ready_with_its_report},

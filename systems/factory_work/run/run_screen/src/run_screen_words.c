@@ -133,6 +133,13 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     run_screen_put_word(into, ".");
 }
 
+static void say_held_container(core_buf_t *into, const run_ledger_row *row) {
+    if (row->stage != RUN_STAGE_HARVEST) return;
+    run_screen_put_word(into, " Nothing is collected and nothing new starts: ");
+    run_screen_put_reason(into, row->stage, row->reason);
+    run_screen_put_word(into, ". The factory tries again at its next start.");
+}
+
 static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {
     if (row->stage != RUN_STAGE_DISCARD) return;
     run_screen_put_word(into, " Discarding failed: ");
@@ -145,6 +152,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_screen_put_word(into, run_screen_whys[phase]);
     if (phase == RUN_PHASE_FAILED) say_failed(into, row);
+    if (phase == RUN_PHASE_HARVESTING) say_held_container(into, row);
     if (phase == RUN_PHASE_READY) say_ready(into, row);
     if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED) say_undiscarded(into, row);
 }

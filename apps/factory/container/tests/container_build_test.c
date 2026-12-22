@@ -15,7 +15,7 @@ static const container_mount mounts[] = {
 };
 
 static const char expected_full[] =
-    "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-42\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
+    "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-42\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=bridge\0" "--env=HOME=/tmp/home\0" "--env-file=/srv/factory/agent.env\0"
     "--volume=/srv/factory/runs/42:/work/repo\0" "--volume=/srv/factory/cache/42:/cache\0" "--memory=4294967296\0"
@@ -23,13 +23,13 @@ static const char expected_full[] =
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "agent-harness\0" "task.json\0";
 
 static const char expected_small[] =
-    "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
+    "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--cpus=0.001\0" "--pids-limit=1\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
 static const char expected_largest_id[] =
-    "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-18446744073709551615\0" "--user=1000:1000\0"
+    "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-18446744073709551615\0" "--user=1000:1000\0"
     "--cap-drop=ALL\0" "--security-opt=no-new-privileges\0" "--read-only\0"
     "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0" "--network=bridge\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0"
     "--cpus=0.001\0" "--pids-limit=1\0"
@@ -87,14 +87,14 @@ static void fill_largest(void) {
 static void t_the_run_list_is_built_whole(ctest_t *test) {
     container_spec spec = base_spec();
     CHECK(test, container_run_list(&spec, &list));
-    CHECK_EQ_U64(test, list.count, 21u);
+    CHECK_EQ_U64(test, list.count, 20u);
     CHECK(test, renders((container_fill){.run_id = 42u}, expected_full, sizeof expected_full - 1u));
 }
 
 static void t_the_run_id_fills_the_name(ctest_t *test) {
     container_spec spec = small_spec();
     CHECK(test, container_run_list(&spec, &list));
-    CHECK_EQ_U64(test, list.count, 17u);
+    CHECK_EQ_U64(test, list.count, 16u);
     CHECK(test, renders((container_fill){.run_id = 7u}, expected_small, sizeof expected_small - 1u));
     CHECK(test, renders((container_fill){.run_id = UINT64_MAX}, expected_largest_id, sizeof expected_largest_id - 1u));
 }
@@ -104,18 +104,18 @@ static void t_the_pieces_mark_their_slots(ctest_t *test) {
     CHECK(test, container_run_list(&spec, &list));
     CHECK_EQ_STR(test, list.pieces[0].prefix, "/usr/bin/docker");
     CHECK_EQ_U64(test, list.pieces[0].slot, CONTAINER_FIXED);
-    CHECK_EQ_STR(test, list.pieces[4].prefix, "--name=factory-");
-    CHECK(test, list.pieces[4].suffix == NULL);
-    CHECK_EQ_U64(test, list.pieces[4].slot, CONTAINER_RUN_ID);
-    CHECK_EQ_STR(test, list.pieces[5].prefix, "--user=1000:1000");
-    CHECK_EQ_STR(test, list.pieces[13].prefix, "--volume=/srv/factory/runs/");
-    CHECK_EQ_STR(test, list.pieces[13].suffix, ":/work/repo");
+    CHECK_EQ_STR(test, list.pieces[3].prefix, "--name=factory-");
+    CHECK(test, list.pieces[3].suffix == NULL);
+    CHECK_EQ_U64(test, list.pieces[3].slot, CONTAINER_RUN_ID);
+    CHECK_EQ_STR(test, list.pieces[4].prefix, "--user=1000:1000");
+    CHECK_EQ_STR(test, list.pieces[12].prefix, "--volume=/srv/factory/runs/");
+    CHECK_EQ_STR(test, list.pieces[12].suffix, ":/work/repo");
+    CHECK_EQ_U64(test, list.pieces[12].slot, CONTAINER_RUN_ID);
+    CHECK_EQ_STR(test, list.pieces[13].prefix, "--volume=/srv/factory/cache/");
+    CHECK_EQ_STR(test, list.pieces[13].suffix, ":/cache");
     CHECK_EQ_U64(test, list.pieces[13].slot, CONTAINER_RUN_ID);
-    CHECK_EQ_STR(test, list.pieces[14].prefix, "--volume=/srv/factory/cache/");
-    CHECK_EQ_STR(test, list.pieces[14].suffix, ":/cache");
-    CHECK_EQ_U64(test, list.pieces[14].slot, CONTAINER_RUN_ID);
-    CHECK_EQ_STR(test, list.pieces[20].prefix, "task.json");
-    CHECK_EQ_U64(test, list.pieces[20].slot, CONTAINER_FIXED);
+    CHECK_EQ_STR(test, list.pieces[19].prefix, "task.json");
+    CHECK_EQ_U64(test, list.pieces[19].slot, CONTAINER_FIXED);
 }
 
 static void t_the_kill_list_names_the_container(ctest_t *test) {
@@ -157,8 +157,8 @@ static void t_the_largest_spec_fits(ctest_t *test) {
     fill_largest();
     CHECK(test, container_spec_ok(&spec));
     CHECK(test, container_run_list(&spec, &list));
-    CHECK_EQ_U64(test, list.count, 27u);
-    CHECK_EQ_U64(test, list.used, 3789u);
+    CHECK_EQ_U64(test, list.count, 26u);
+    CHECK_EQ_U64(test, list.used, 3784u);
 }
 
 CTEST_SUITE("container_build",

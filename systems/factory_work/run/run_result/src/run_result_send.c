@@ -18,6 +18,8 @@ typedef struct run_result_tail {
 static const char harvest_program[] = "docker-harvest";
 static const char harvest_again_program[] = "docker-harvest-again";
 static const char harvest_clear_program[] = "docker-harvest-clear";
+static const char agent_clear_program[] = "docker-agent-clear";
+static const char *const removal_programs[] = {agent_clear_program, harvest_clear_program};
 static const char scan_program[] = "factory-scan";
 static const char step_dir[] = "hooks";
 static const char hex_digits[] = "0123456789abcdef";
@@ -75,13 +77,26 @@ void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uin
     send_step(out, &step, &tail);
 }
 
+static void send_named(ev_out *out, run_result_step *step, uint64_t run_id) {
+    run_result_tail tail;
+    tail_start(&tail, step->program);
+    for (uint32_t index = 0; index < step->args; index++) tail_number(&tail, run_id);
+    send_step(out, step, &tail);
+}
+
 void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id) {
     run_result_step step = {.program = harvest_clear_program, .run_id = run_id, .task_id = task_id,
-                            .wall_ms = RUN_RESULT_CLEAR_WALL_MS, .args = 1u, .field = STEPS_HARVEST_CLEAR};
-    run_result_tail tail;
-    tail_start(&tail, step.program);
-    tail_number(&tail, run_id);
-    send_step(out, &step, &tail);
+                            .wall_ms = RUN_RESULT_CLEAR_WALL_MS, .args = RUN_RESULT_HARVEST_NAMES,
+                            .field = STEPS_HARVEST_CLEAR};
+    send_named(out, &step, run_id);
+}
+
+void run_result_send_removal(ev_out *out, const run_result_removal *removal) {
+    uint16_t names = removal->target == RUN_RESULT_TARGET_HARVEST ? RUN_RESULT_HARVEST_NAMES : 1u;
+    run_result_step step = {.program = removal_programs[removal->target], .run_id = removal->seed,
+                            .task_id = removal->task_id, .wall_ms = RUN_RESULT_CLEAR_WALL_MS, .args = names,
+                            .field = removal->field};
+    send_named(out, &step, removal->run_id);
 }
 
 static void tail_hash(run_result_tail *tail, const uint8_t *hash) {

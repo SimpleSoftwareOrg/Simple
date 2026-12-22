@@ -54,6 +54,14 @@ static void t_how_the_agent_ended(ctest_t *test) {
     CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the agent an unknown reason (an unknown reason)"));
 }
 
+static void t_a_kept_container_is_said(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
+    row->stage = RUN_STAGE_HARVEST;
+    row->reason = RUN_PATCH_WHY_CONTAINER;
+    CHECK(test, says_part(run_screen_say_why, "nothing new starts: the agent's container could not be removed."));
+    CHECK(test, says_part(run_screen_say_why, "tries again at its next start"));
+}
+
 static void t_why_a_button_is_off(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_why, ""));
@@ -240,7 +248,7 @@ static void set_earlier(uint32_t issue, uint8_t phase, uint32_t files) {
     memset(&earlier_row, 0, sizeof earlier_row);
     earlier_row.issue = issue;
     earlier_row.phase = phase;
-    earlier_row.files = files;
+    earlier_row.files = (uint16_t)files;
 }
 
 static void t_an_earlier_run_says_why(ctest_t *test) {
@@ -281,6 +289,7 @@ CTEST_SUITE("run_words",
             {"the_status", t_the_status},
             {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},
+            {"a_kept_container_is_said", t_a_kept_container_is_said},
             {"a_failed_discard_is_said_where_publish_stays", t_a_failed_discard_is_said_where_publish_stays},
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},

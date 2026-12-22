@@ -201,6 +201,18 @@ static void t_patch_failure_ends_harvesting(ctest_t *test) {
     CHECK_EQ_I64(test, row->ended_us, LEDGER_END_US);
 }
 
+static void t_a_kept_container_leaves_the_run_collecting(ctest_t *test) {
+    const run_ledger_row *row;
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_ended(LEDGER_RUN, LEDGER_EXIT, RUN_AGENT_TIMEOUT, LEDGER_END_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_patch_failed(LEDGER_RUN, RUN_PATCH_WHY_CONTAINER, LEDGER_PATCH_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL && run_ledger_live(ledger_bench_book()) == row);
+    CHECK_EQ_U64(test, row == NULL ? 0u : row->phase, RUN_PHASE_HARVESTING);
+    CHECK_EQ_U64(test, row == NULL ? 0u : row->reason, RUN_PATCH_WHY_CONTAINER);
+}
+
 static void t_publish_failure_allows_second_publish(ctest_t *test) {
     const run_ledger_row *row;
     open_and_ready(test, LEDGER_RUN);
@@ -457,6 +469,7 @@ static void t_refold_rebuilds_the_same_state(ctest_t *test) {
 }
 
 CTEST_SUITE("run_ledger",
+            {"a_kept_container_leaves_the_run_collecting", t_a_kept_container_leaves_the_run_collecting},
             {"the_row_keeps_the_title_of_the_brief", t_the_row_keeps_the_title_of_the_brief},
             {"sizes_and_no_handler", t_sizes_and_no_handler},
             {"whole_life_identity", t_whole_life_identity},

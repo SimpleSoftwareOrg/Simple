@@ -5,16 +5,47 @@ The module `run.result` (#305, #306): what a run made. It is pure; the driver ru
 
 | Step | Field | Row | What |
 |---|---|---|---|
+| remove | 21, 22 | `docker-agent-clear` | first, after every end of the agent: `docker rm -f factory-<R>` |
 | harvest | 16 | `docker-harvest` | after `run.agent.ended`, any outcome: the patch on stdout, the agent's report on stderr |
 | scan | 17 | `factory-scan` | both stored outputs against the model key, before anything is publishable |
+
+**The container of the run.** The `docker run` has no `--rm`. A time limit, a stop, a kill, a signal and a restart end
+only the client, and the container may go on with the model key. So after every end of the agent, its own exit
+included, `run.result` removes the container by name and waits for the result before the harvest (`rm -f` ends with 0
+when there is none). The harvest reads the run's folders on the host, never the container.
+
+**A place for the removal.** `run.keep` has 4 places for runs that are not stop helpers, and at the end of an agent they
+can all be taken: up to 4 discards of earlier runs, 2 publishes, 1 pull request check and 1 issue list are 8. A removal
+refused for a place does not count as failed and never holds the run: from the first refusal the slot waits, and the
+next end of another program (exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot
+here sends it again, and so does a start. It is not sent again at the refusal itself: nothing is freed then, and
+`run.wanted` answered by `run.refused` answered by `run.wanted` would be a cycle.
+
+A `run.lost` sends nothing, because one more command there does not fit the step budget. So a waiting removal is not
+woken by a `run.lost`, and a removal that is itself lost holds the run at once. A `run.lost` for it comes only when the
+driver does not answer: its own 60-second limit comes as a time limit and gets the second try.
+
+**When the removal fails.** It is tried once more. When that fails too, `run.patch.failed` reason 12 is recorded, the
+slot stays, the run stays *collecting the result* and so nothing new starts; every later start of the factory sends the
+removal again, under a step id made of its own record number. A run is not over before the removal is confirmed, so a
+factory that was killed in between sends it again at its next start.
 
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's
 own start handler, not from `run.lost`: one more command in every `run.lost` step would not fit the step budget. The
 first harvest's container may still run, so a second harvest is preceded by step 20, `docker rm -f
-factory-harvest-<R>` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
+factory-harvest-<R> factory-harvest-<R>-2` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
 no second harvest and the run fails. The second container is `factory-harvest-<R>-2`. The scan is a plain process and
 has no container. A second loss fails the run, and so does a step lost to its deadline.
+
+**The container of the harvest.** A harvest that did not leave by itself (killed, past its limit, or unknown or lost a
+second time) may leave its container running, so it is removed by name before the run is recorded as failed:
+by the row `docker-harvest-clear`, which names both `factory-harvest-<R>` and `factory-harvest-<R>-2`. It is the
+same removal as the agent's, with the same second try and the same wait for a place, but it never holds: the harvest
+container has no model key and no agent, and its `--rm` is usually taking it away already (which makes the removal end
+with 1), so when both tries fail the run is recorded as failed, as ended. The container that stays may still write
+into that run's clone and the cache, never into the stored patch. A second harvest
+open at a restart gets it from the start handler. A harvest lost to its own deadline sends nothing, as above.
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
 scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the patch contains the model key"), and a scan that

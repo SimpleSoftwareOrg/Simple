@@ -47,7 +47,8 @@ static const char *const clone_words[] = {
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "bad content", "lost from the store", "the patch or the report contains the model key",
-    "the check for the model key could not be done"};
+    "the check for the model key could not be done",
+    "the agent's container could not be removed"};
 
 static const char *word_of(word_list list, uint8_t which) {
     if (which >= list.count) return "unknown";
