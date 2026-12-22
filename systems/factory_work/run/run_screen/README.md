@@ -46,12 +46,12 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | Part | Data |
 |---|---|
 | Issue number, Start, Reload issues | `/issue` (the client's), `/active`, `/asking` |
-| Issue list, a Start button per row; its accessible name says the issue ("Start issue 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
+| Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
 | The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: the last 5 before the one in the card, newest first, a line and its buttons | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
-| Patch, on the card and beside Publish in an earlier row | `/can/patch`; an earlier row has `patch` like `publish` |
+| Earlier runs: the last 5 before the one in the card, newest first, a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
@@ -91,9 +91,10 @@ says in one line what the agent left (`run_tools_say_said`) and, while a publish
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
 whose patch was refused, says why in the words of `run.tools`. The list is beside the issue list, so the log loses no height. Files and log are those of the run in the card only.
 
-**Room on the page.** JUI keeps the text of one frame in 8 KiB, most of it twice (drawn and announced), and builds every row of a
-list, in view or not. Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and
-buttons go first. Therefore:
+**Room on the page.** JUI keeps the text of one frame in 8 KiB and builds every row of a list, in view or not. A text that is drawn
+and announced is kept once (JUI #907; before that twice), an accessible name on top of the text of its button. Measured in
+`jui-linux`, the fullest page needs at most 3,110 bytes beside the log; `run_room_test` counts 4,612. Text that finds no room is
+left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
 - at most 20 issues are listed, and their titles share 1,000 bytes; beside earlier runs 12 issues and 600 bytes (a cut title ends in
   "..."); any other issue is started by its

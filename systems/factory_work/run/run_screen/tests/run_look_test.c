@@ -402,7 +402,7 @@ static void t_the_start_of_a_list_row_names_its_issue(ctest_t *test) {
     look_kit_list("576\tREADME: name the licence\n577\tSay \"hello\"\n", 2u);
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("{\"id\":\"issue_start\",\"component\":\"Button\",\"child\":\"issue_start_label\",\"accessibility\":{\"label\":"
-                    "{\"@call\":\"formatString\",\"args\":{\"value\":\"Start issue ${n}\"}}},"));
+                    "{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${n}\"}}},"));
     CHECK(test, has("{\"n\":\"576\",") && has("{\"n\":\"577\","));
 }
 

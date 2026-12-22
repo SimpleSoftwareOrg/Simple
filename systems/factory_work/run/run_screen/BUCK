@@ -127,6 +127,15 @@ c_test(
 )
 
 c_test(
+    name = "run_names_test",
+    srcs = ["tests/run_names_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
     name = "run_patch_look_test",
     srcs = ["tests/run_patch_look_test.c"],
     deps = [

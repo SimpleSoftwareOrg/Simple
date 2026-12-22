@@ -1,0 +1,146 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
+
+enum { PLAIN_BUTTONS = 8, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
+
+static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
+static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
+static a2ui_view_data_t data[RUN_SCREEN_DATA];
+static char text[RUN_SCREEN_TEXT];
+static a2ui_view_surface_t surface;
+static a2ui_view_scratch_t scratch;
+static char page[OUT_BYTES];
+static char names[NAMES_MOST][NAME_BYTES];
+static uint32_t used;
+
+static bool emit_page(void) {
+    a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
+    a2ui_view_mem_t mem = {comps, props, data, text};
+    uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &surface, .scratch = &scratch};
+    core_buf_t out;
+    (void)core_buf_init(&out, page, sizeof page);
+    (void)a2ui_view_init(&surface, &caps, &mem);
+    return run_screen_render(&request) == A2UI_VIEW_OK && a2ui_view_emit_full(&surface, &scratch, &out) == A2UI_VIEW_OK;
+}
+
+static void copy_until(char *into, const char *from, const char *ends) {
+    size_t length = from == NULL ? 0u : strcspn(from, ends);
+    length = length < NAME_BYTES - 1u ? length : NAME_BYTES - 1u;
+    if (length > 0u) (void)memcpy(into, from, length);
+    into[length] = '\0';
+}
+
+static const char *after(const char *from, const char *mark) {
+    const char *place = from == NULL ? NULL : strstr(from, mark);
+    return place == NULL ? NULL : place + strlen(mark);
+}
+
+static const char *part_of(const char *id, const char *kind) {
+    core_buf_t mark;
+    char room[NAME_BYTES * 2];
+    (void)core_buf_init(&mark, room, sizeof room);
+    core_buf_put_str(&mark, core_str_from_cstr("{\"id\":\""));
+    core_buf_put_str(&mark, core_str_from_cstr(id));
+    core_buf_put_str(&mark, core_str_from_cstr(kind));
+    return after(page, core_buf_cstr(&mark));
+}
+
+static void add_name(const char *pattern, const char *number) {
+    size_t length = strcspn(pattern, "$");
+    if (used == NAMES_MOST) return;
+    copy_until(names[used], pattern, "$");
+    if (pattern[length] == '$') copy_until(names[used] + length, number, "\"");
+    used++;
+}
+
+static void add_rows(const char *pattern, const char *before, const char *key, const char *behind) {
+    core_buf_t mark;
+    char room[MARK_BYTES];
+    (void)core_buf_init(&mark, room, sizeof room);
+    core_buf_put_str(&mark, core_str_from_cstr(before));
+    core_buf_put_str(&mark, core_str_from_cstr(key));
+    core_buf_put_str(&mark, core_str_from_cstr(behind));
+    for (const char *row = after(page, core_buf_cstr(&mark)); row != NULL; row = after(row, core_buf_cstr(&mark))) add_name(pattern, row);
+}
+
+static void add_button(const char *id, const char *child) {
+    static const char given[] = "\",\"accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"";
+    static const char earlier[] = "earlier_";
+    char label[NAME_BYTES];
+    char pattern[NAME_BYTES];
+    const char *rest = child + strcspn(child, "\"");
+    bool named = strncmp(rest, given, sizeof given - 1u) == 0;
+    copy_until(label, child, "\"");
+    copy_until(pattern, named ? rest + sizeof given - 1u : part_of(label, "\",\"component\":\"Text\",\"text\":\""), "\"");
+    if (strncmp(id, "patch_", strlen("patch_")) == 0) return;
+    if (strncmp(id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
+    else if (strncmp(id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", id + sizeof earlier - 1u, "\":[{\"run\":\"");
+    else add_name(pattern, "");
+}
+
+static void read_names(void) {
+    static const char middle[] = "\",\"component\":\"Button\",\"child\":\"";
+    char id[NAME_BYTES];
+    used = 0;
+    for (const char *place = after(page, "{\"id\":\""); place != NULL; place = after(place, "{\"id\":\"")) {
+        const char *rest = place + strcspn(place, "\"");
+        copy_until(id, place, "\"");
+        if (strncmp(rest, middle, sizeof middle - 1u) == 0) add_button(id, rest + sizeof middle - 1u);
+    }
+}
+
+static uint32_t times(const char *name) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < used; index++) found += strcmp(names[index], name) == 0 ? 1u : 0u;
+    return found;
+}
+
+static void open_three_of_one_issue(void) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    look_kit_list("576\tREADME: name the licence\n577\tSay hello\n", ISSUES);
+    look_kit_ledger.rows[1] = *row;
+    look_kit_ledger.rows[2] = *row;
+    look_kit_ledger.rows[0].run_id = OLDEST_RUN;
+    look_kit_ledger.rows[1].run_id = OLDER_RUN;
+    look_kit_ledger.used = EARLIER + 1;
+}
+
+static void t_every_button_has_a_name_of_its_own(ctest_t *test) {
+    open_three_of_one_issue();
+    CHECK(test, emit_page());
+    read_names();
+    CHECK_EQ_U64(test, used, PLAIN_BUTTONS + ISSUES + EARLIER * EARLIER_BUTTONS);
+    for (uint32_t index = 0; index < used; index++) {
+        CHECK(test, names[index][0] != '\0');
+        CHECK_EQ_U64(test, times(names[index]), 1u);
+    }
+}
+
+static void t_a_button_in_a_row_says_its_number(ctest_t *test) {
+    static const char *const want[] = {"Start 576", "Start 577", "Publish 990", "Discard 990", "Retry 990", "Publish 995", "Discard 995", "Retry 995"};
+    open_three_of_one_issue();
+    CHECK(test, emit_page());
+    read_names();
+    for (size_t index = 0; index < sizeof want / sizeof want[0]; index++) CHECK_EQ_U64(test, times(want[index]), 1u);
+}
+
+static void t_the_buttons_of_the_card_keep_plain_names(ctest_t *test) {
+    static const char *const want[] = {"Start", "Reload issues", "Stop", "Publish\xE2\x80\xA6", "Discard", "Retry", "Patch", "Agent says"};
+    open_three_of_one_issue();
+    CHECK(test, emit_page());
+    read_names();
+    for (size_t index = 0; index < sizeof want / sizeof want[0]; index++) CHECK_EQ_U64(test, times(want[index]), 1u);
+}
+
+CTEST_SUITE("run_names",
+            {"every_button_has_a_name_of_its_own", t_every_button_has_a_name_of_its_own},
+            {"a_button_in_a_row_says_its_number", t_a_button_in_a_row_says_its_number},
+            {"the_buttons_of_the_card_keep_plain_names", t_the_buttons_of_the_card_keep_plain_names})

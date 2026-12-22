@@ -80,7 +80,7 @@ static const run_screen_prop issue_text_props[] = {
 };
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
-    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start issue ${n}\"}}}"},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${n}\"}}}"},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {
@@ -114,6 +114,7 @@ static const run_screen_prop earlier_publishes_props[] = {
 };
 static const run_screen_prop earlier_publish_props[] = {
     {"child", "\"earlier_publish_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Publish ${run}\"}}}"},
     {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
 };
 static const run_screen_prop earlier_publish_label_props[] = {
@@ -124,6 +125,7 @@ static const run_screen_prop earlier_discards_props[] = {
 };
 static const run_screen_prop earlier_discard_props[] = {
     {"child", "\"earlier_discard_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Discard ${run}\"}}}"},
     {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
 };
 static const run_screen_prop earlier_discard_label_props[] = {
@@ -134,6 +136,7 @@ static const run_screen_prop earlier_retries_props[] = {
 };
 static const run_screen_prop earlier_retry_props[] = {
     {"child", "\"earlier_retry_label\""},
+    {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Retry ${run}\"}}}"},
     {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"run\"}}}}"},
 };
 static const run_screen_prop earlier_retry_label_props[] = {
