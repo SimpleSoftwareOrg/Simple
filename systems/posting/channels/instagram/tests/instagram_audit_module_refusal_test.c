@@ -94,7 +94,7 @@ static void instagram_audit_module_load_story(const char *image_url, uint8_t ima
         instagram_audit_module_view.image_count = image_count;
     }
     bench_load_pc(&instagram_audit_module_content, &instagram_audit_module_view);
-    instagram_audit_module_content.channel_story[instagram_audit_module_view.channel - 1u] = 2u;
+    instagram_audit_module_content.places.channel_story[instagram_audit_module_view.channel - 1u] = 2u;
 }
 
 static void instagram_audit_module_text_only_refused(ctest_t *test) {

@@ -82,7 +82,7 @@ static void t_each_cause_has_its_reasons(ctest_t *test) {
 
 static void t_a_changed_address_asks_for_a_look_at_a_live_post(ctest_t *test) {
     approval_watch_finding found;
-    posting_content_route_ids *ids = &watch_state.channel_route_ids[0];
+    posting_content_route_ids *ids = &watch_state.places.channel_route_ids[0];
     memset(&watch_state, 0, sizeof watch_state);
     CHECK(test, watch_post(3) != NULL);
     ids->present = 1;

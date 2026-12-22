@@ -102,7 +102,7 @@ static void seed_pub_slot(posting_content_state *content_state, const posting_co
     pub->revision = content->revision;
     pub->channel = content->channel;
     if (content->channel >= 1 && content->channel <= POSTING_CONTENT_CHANNELS_CAP) {
-        content_state->channel_route_ids[content->channel - 1u] = content->route_ids;
+        content_state->places.channel_route_ids[content->channel - 1u] = content->route_ids;
     }
 }
 

@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_route",
+    srcs = [
+        "src/posting_route.c",
+        "src/posting_route_ids.c",
+    ],
+    headers = ["posting_route.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_route_test",
+    srcs = ["tests/posting_route_test.c"],
+    deps = [":posting_route"],
+)

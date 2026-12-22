@@ -231,7 +231,7 @@ bool gbp_bench_str_is(core_str_t text, const char *want) {
 }
 
 static void seed_route_ids(bool with_ids) {
-    posting_content_route_ids *ids = &bench_pc_state.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
     size_t acct_len = strlen(gbp_fx_account);
     size_t loc_len = strlen(gbp_fx_location);
     if (!with_ids) return;
@@ -324,7 +324,7 @@ void gbp_bench_pictures(uint8_t count, const char *url) {
 }
 
 void gbp_bench_link(const char *base, const char *slug) {
-    posting_content_route_ids *ids = &bench_pc_state.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
     posting_content_event *item = &bench_pc_state.events[0];
     size_t base_len = strlen(base);
     size_t slug_len = strlen(slug);

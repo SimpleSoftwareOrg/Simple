@@ -46,7 +46,7 @@ static void posting_setup_show_channels(posting_setup_buf *buf, const posting_co
         if (chan->has_desc == 0u && chan->has_set == 0u) continue;
         posting_setup_buf_kv(buf, "  ch=", idx + 1u); posting_setup_buf_kv(buf, " mode=", chan->mode);
         posting_setup_buf_kv(buf, " enabled=", chan->enabled); posting_setup_buf_kv(buf, " desc=", chan->has_desc);
-        posting_setup_buf_kv(buf, " service=", chan->desc.service); posting_setup_buf_kv(buf, " ids=", content->channel_route_ids[idx].present);
+        posting_setup_buf_kv(buf, " service=", chan->desc.service); posting_setup_buf_kv(buf, " ids=", content->places.channel_route_ids[idx].present);
         posting_setup_buf_raw(buf, "\n", 1u);
     }
 }
@@ -54,12 +54,12 @@ static void posting_setup_show_channels(posting_setup_buf *buf, const posting_co
 static void posting_setup_show_routes(posting_setup_buf *buf, const posting_content_state *content) {
     posting_setup_buf_cstr(buf, "routes:\n");
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-        const posting_content_route_entry *route = &content->routes[idx];
+        const posting_route_row *route = &content->places.routes[idx];
         if (route->used == 0u) continue;
         posting_setup_buf_kv(buf, "  route=", route->route_id); posting_setup_buf_kv(buf, " ch=", route->channel);
         posting_setup_buf_kv(buf, " brand=", route->brand); posting_setup_buf_kv(buf, " mask=", route->kind_mask);
         posting_setup_buf_kv(buf, " enabled=", route->enabled); posting_setup_buf_cstr(buf, " lang=");
-        posting_setup_buf_raw(buf, route->lang, EDITORIAL_LANG_BYTES); posting_setup_buf_kv(buf, " ids=", content->route_slot_ids[idx].present);
+        posting_setup_buf_raw(buf, route->lang, EDITORIAL_LANG_BYTES); posting_setup_buf_kv(buf, " ids=", content->places.route_slot_ids[idx].present);
         posting_setup_buf_kv(buf, " story=", posting_content_route_story_of(content, route->route_id, route->channel));
         posting_setup_buf_raw(buf, "\n", 1u);
     }

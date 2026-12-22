@@ -1,0 +1,119 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_route/posting_route.h"
+
+typedef struct route_case {
+    posting_route_row row;
+    posting_route_subject subject;
+    uint8_t matches;
+    uint8_t reserved[3];
+} route_case;
+
+static const route_case ROUTE_CASES[] = {
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}, .matches = 1},
+    {.row = {.used = 0, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 0, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 5, .brand = 2, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "bg"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 3, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 0, .kind_mask = 1, .lang = "en"},
+     .subject = {.channel = 4, .brand = 3, .lang = "en"}, .matches = 1},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 2, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 8, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .kind = 3, .lang = "en"}, .matches = 1},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 0, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 255, .lang = "en"},
+     .subject = {.channel = 4, .brand = 2, .kind = 4, .lang = "en"}}
+};
+
+static posting_route_table route_table;
+static const posting_route_subject ROUTE_POST = {.channel = 4, .brand = 2, .lang = "en"};
+
+static void route_open(void) {
+    memset(&route_table, 0, sizeof route_table);
+    for (uint8_t index = 0; index < 3; index++) {
+        route_table.routes[index] = (posting_route_row){.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1,
+                                                        .lang = "en"};
+    }
+}
+
+static bool route_read(posting_route_ids *dest, uint8_t kind, const char *value) {
+    posting_route_ids_input input = {.count = 1, .kinds = {kind}};
+    size_t len = strlen(value);
+    memcpy(&input.len, &len, sizeof input.len);
+    memcpy(&input.lens[0], &len, 1);
+    input.bytes = (const unsigned char *)value;
+    return posting_route_read_ids(&input, dest);
+}
+
+static void t_a_rule_matches_only_what_it_names(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof ROUTE_CASES / sizeof ROUTE_CASES[0], 11);
+    for (size_t index = 0; index < sizeof ROUTE_CASES / sizeof ROUTE_CASES[0]; index++) {
+        const route_case *item = &ROUTE_CASES[index];
+        CHECK_EQ_U64(test, posting_route_matches(&item->row, &item->subject) ? 1u : 0u, item->matches);
+    }
+}
+
+static void t_the_first_route_with_ids_names_the_place(ctest_t *test) {
+    route_open();
+    CHECK(test, route_read(&route_table.channel_route_ids[3], 1, "main"));
+    CHECK(test, posting_route_ids_for(&route_table, &ROUTE_POST) == &route_table.channel_route_ids[3]);
+    CHECK(test, route_read(&route_table.route_slot_ids[2], 1, "third"));
+    CHECK(test, posting_route_ids_for(&route_table, &ROUTE_POST) == &route_table.route_slot_ids[2]);
+    CHECK(test, route_read(&route_table.route_slot_ids[1], 1, "second"));
+    CHECK(test, posting_route_ids_for(&route_table, &ROUTE_POST) == &route_table.route_slot_ids[1]);
+    route_table.routes[1].enabled = 0;
+    CHECK(test, posting_route_ids_for(&route_table, &ROUTE_POST) == &route_table.route_slot_ids[2]);
+    CHECK(test, posting_route_channel_ids(&route_table, 0) == NULL);
+    CHECK(test, posting_route_channel_ids(&route_table, 17) == NULL);
+}
+
+static void t_a_route_says_story_or_post_before_its_channel(ctest_t *test) {
+    route_open();
+    CHECK_EQ_U64(test, posting_route_story_for(&route_table, &ROUTE_POST), 0);
+    route_table.channel_story[3] = 2;
+    CHECK_EQ_U64(test, posting_route_story_for(&route_table, &ROUTE_POST), 1);
+    route_table.route_story[0] = 1;
+    CHECK_EQ_U64(test, posting_route_story_for(&route_table, &ROUTE_POST), 0);
+    CHECK_EQ_U64(test, posting_route_story_of(&route_table, 1, 4), 0);
+    CHECK_EQ_U64(test, posting_route_story_of(&route_table, 2, 4), 1);
+    CHECK_EQ_U64(test, posting_route_story_of(&route_table, 65, 4), 1);
+    CHECK_EQ_U64(test, posting_route_story_of(&route_table, 1, 17), 0);
+    route_table.route_story[2] = 2;
+    CHECK_EQ_U64(test, posting_route_story_for(&route_table, &ROUTE_POST), 1);
+}
+
+static void t_ids_are_read_whole_or_not_at_all(ctest_t *test) {
+    posting_route_ids ids;
+    posting_route_ids_input input = {.bytes = (const unsigned char *)"abcde", .len = 5, .count = 2, .kinds = {1, 8},
+                                     .lens = {2, 3}};
+    CHECK(test, posting_route_read_ids(&input, &ids));
+    CHECK_EQ_U64(test, ids.count, 2);
+    CHECK_EQ_U64(test, posting_route_id_of(&ids, 8).len, 3);
+    CHECK(test, memcmp(posting_route_id_of(&ids, 8).ptr, "cde", 3) == 0);
+    CHECK_EQ_U64(test, posting_route_id_of(&ids, 2).len, 0);
+    input.len = 4;
+    CHECK(test, !posting_route_read_ids(&input, &ids));
+    input = (posting_route_ids_input){.bytes = (const unsigned char *)"ab", .len = 2, .count = 0, .kinds = {1}, .lens = {2}};
+    CHECK(test, !posting_route_read_ids(&input, &ids));
+    CHECK(test, !route_read(&ids, 9, "ab"));
+    CHECK(test, !route_read(&ids, 1, "a b"));
+    CHECK(test, !route_read(&ids, 1, ""));
+    CHECK(test, route_read(&ids, 1, "0123456789012345678901234567890123456789012345678901234567890123"));
+    CHECK(test, !route_read(&ids, 1, "01234567890123456789012345678901234567890123456789012345678901234"));
+}
+
+CTEST_SUITE("posting_route",
+            {"a_rule_matches_only_what_it_names", t_a_rule_matches_only_what_it_names},
+            {"the_first_route_with_ids_names_the_place", t_the_first_route_with_ids_names_the_place},
+            {"a_route_says_story_or_post_before_its_channel", t_a_route_says_story_or_post_before_its_channel},
+            {"ids_are_read_whole_or_not_at_all", t_ids_are_read_whole_or_not_at_all})

@@ -122,7 +122,7 @@ static void ig_seed_pub(posting_content_state *dest, const posting_content_view 
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
-    dest->channel_route_ids[4] = item->route_ids;
+    dest->places.channel_route_ids[4] = item->route_ids;
 }
 
 void bench_load_pc(posting_content_state *dest, const posting_content_view *item) {

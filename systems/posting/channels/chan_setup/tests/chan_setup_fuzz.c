@@ -117,10 +117,10 @@ static void chan_setup_audit_fuzz_seed_channel(const uint8_t *data) {
         slot->enabled = 0u;
         slot->desc.enabled = 0u;
     }
-    if ((data[9] & 16u) != 0u) chan_setup_bench_content()->routes[0].enabled = 0u;
-    if ((data[9] & 32u) != 0u) chan_setup_bench_content()->routes[0].used = 0u;
+    if ((data[9] & 16u) != 0u) chan_setup_bench_content()->places.routes[0].enabled = 0u;
+    if ((data[9] & 32u) != 0u) chan_setup_bench_content()->places.routes[0].used = 0u;
     if ((data[9] & 64u) != 0u) {
-        posting_content_route_ids *ids = &chan_setup_bench_content()->route_slot_ids[0];
+        posting_content_route_ids *ids = &chan_setup_bench_content()->places.route_slot_ids[0];
         ids->present = 1u;
         ids->count = 1u;
         ids->channel = 1u;

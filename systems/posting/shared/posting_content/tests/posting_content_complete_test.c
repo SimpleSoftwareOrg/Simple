@@ -73,7 +73,7 @@ static void t_more_pictures_than_the_channel_sends_are_a_cause(ctest_t *test) {
     CHECK_EQ_U64(test, complete_found.picture_count, 2);
     CHECK_EQ_U64(test, complete_found.picture_max, 1);
     CHECK_EQ_U64(test, complete_why(test, COMPLETE_PHOTO_NET, 1), 13);
-    complete_state.channel_story[0] = 2;
+    complete_state.places.channel_story[0] = 2;
     CHECK_EQ_U64(test, complete_why(test, COMPLETE_PHOTO_NET, 0), 13);
 }
 

@@ -40,15 +40,15 @@ static const args_field FIELD_UNTIL = {
 
 static bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel,
                                          bool *has_route, bool *has_ids) {
-    bool ch_ids = content->channel_route_ids[channel - 1u].present != 0u &&
-                  content->channel_route_ids[channel - 1u].count > 0u;
+    bool ch_ids = content->places.channel_route_ids[channel - 1u].present != 0u &&
+                  content->places.channel_route_ids[channel - 1u].count > 0u;
     *has_route = false;
     *has_ids = ch_ids;
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
-        const posting_content_route_entry *route = &content->routes[idx];
+        const posting_route_row *route = &content->places.routes[idx];
         if (route->used == 0u || route->enabled == 0u || route->channel != channel) continue;
         *has_route = true;
-        if (content->route_slot_ids[idx].present != 0u && content->route_slot_ids[idx].count > 0u) {
+        if (content->places.route_slot_ids[idx].present != 0u && content->places.route_slot_ids[idx].count > 0u) {
             *has_ids = true;
         }
     }
