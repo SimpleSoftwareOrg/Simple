@@ -15,12 +15,20 @@ included, `run.result` removes the container by name and waits for the result be
 when there is none). The harvest reads the run's folders on the host, never the container.
 
 **A place for the removal.** `run.keep` has 4 places for runs that are not stop helpers, and at the end of an agent they
-can all be taken: up to 4 discards of earlier runs, 2 publishes, 1 pull request check and 1 issue list are 8. So a
-removal without a place counts as a failed first try, and after the second the slot waits: the next end of any program
-(exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot here sends it again, and so does a start. It does not hold the run. A run is not over before the
-removal is confirmed, so a factory that was killed in between sends it again at its next start. A failure is tried once more. When that fails too, `run.patch.failed` reason 12
-is recorded, the slot stays, the run stays *collecting the result* and so nothing new starts; every later start of the
-factory sends the removal again, under a step id made of its own record number.
+can all be taken: up to 4 discards of earlier runs, 2 publishes, 1 pull request check and 1 issue list are 8. A removal
+refused for a place does not count as failed and never holds the run: from the first refusal the slot waits, and the
+next end of another program (exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot
+here sends it again, and so does a start. It is not sent again at the refusal itself: nothing is freed then, and
+`run.wanted` answered by `run.refused` answered by `run.wanted` would be a cycle.
+
+A `run.lost` sends nothing, because one more command there does not fit the step budget. So a waiting removal is not
+woken by a `run.lost`, and a removal that is itself lost holds the run at once. A `run.lost` for it comes only when the
+driver does not answer: its own 60-second limit comes as a time limit and gets the second try.
+
+**When the removal fails.** It is tried once more. When that fails too, `run.patch.failed` reason 12 is recorded, the
+slot stays, the run stays *collecting the result* and so nothing new starts; every later start of the factory sends the
+removal again, under a step id made of its own record number. A run is not over before the removal is confirmed, so a
+factory that was killed in between sends it again at its next start.
 
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's
