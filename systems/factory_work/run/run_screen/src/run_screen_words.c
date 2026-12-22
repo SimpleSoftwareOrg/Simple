@@ -28,6 +28,7 @@ static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "
 static const char *const run_screen_answers[] = {
     "", "", "another run is going", "that run is not in the list", "that run is not in a state for it any more",
     "the issue number must have 1 to 8 digits", "a value was not allowed",
+    "minutes go from 1 to 60 and steps from 1 to 500",
 };
 
 static const char *const run_screen_whys[] = {
@@ -166,7 +167,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
 
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
-    if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_REFUSED) return;
+    if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_BAD_LIMIT) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
     run_words_put(into, run_screen_verbs[screen->verb]);
     run_words_put(into, " was refused: ");

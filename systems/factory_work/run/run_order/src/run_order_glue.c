@@ -11,6 +11,12 @@ static void run_order_thunk_asked(const ev_view *view, const ev_head *head, cons
     run_order_on_asked(view, head, &event, out);
 }
 
+static void run_order_thunk_start_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_start_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_order_on_start_asked(view, head, &event, out);
+}
+
 static void run_order_thunk_pull_seen(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     run_pull_seen event;
     memcpy(&event, payload, sizeof event);
@@ -19,11 +25,18 @@ static void run_order_thunk_pull_seen(const ev_view *view, const ev_head *head, 
 
 static const ev_emit run_order_asked_emits[] = {
     {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
+    {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
     {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
     {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
     {.kind = RUN_PUBLISH_WANTED, .most = 1, .entry = &run_publish_wanted_entry},
     {.kind = RUN_DISCARD_WANTED, .most = 1, .entry = &run_discard_wanted_entry},
     {.kind = RUN_ISSUES_WANTED, .most = 1, .entry = &run_issues_wanted_entry},
+};
+
+static const ev_emit run_order_start_asked_emits[] = {
+    {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
+    {.kind = RUN_LIMITS_SET, .most = 1, .entry = &run_limits_set_entry},
+    {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
 };
 
 static const ev_emit run_order_pull_seen_emits[] = {
@@ -34,6 +47,9 @@ static const ev_handler run_order_handlers[] = {
     {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry,
      .handle = run_order_thunk_asked, .emits = run_order_asked_emits,
      .emit_count = sizeof run_order_asked_emits / sizeof run_order_asked_emits[0]},
+    {.kind = RUN_START_ASKED, .least = sizeof(run_start_asked), .entry = &run_start_asked_entry,
+     .handle = run_order_thunk_start_asked, .emits = run_order_start_asked_emits,
+     .emit_count = sizeof run_order_start_asked_emits / sizeof run_order_start_asked_emits[0]},
     {.kind = RUN_PULL_SEEN, .least = sizeof(run_pull_seen), .entry = &run_pull_seen_entry,
      .handle = run_order_thunk_pull_seen, .emits = run_order_pull_seen_emits,
      .emit_count = sizeof run_order_pull_seen_emits / sizeof run_order_pull_seen_emits[0]},
@@ -62,6 +78,14 @@ const run_issues_book *run_order_read_issues(const ev_view *view) {
 
 bool run_order_emit_answered(ev_out *out, const run_answered *event) {
     unsigned char *payload = ev_reserve(out, RUN_ANSWERED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_order_emit_limits(ev_out *out, const run_limits_set *event) {
+    unsigned char *payload = ev_reserve(out, RUN_LIMITS_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

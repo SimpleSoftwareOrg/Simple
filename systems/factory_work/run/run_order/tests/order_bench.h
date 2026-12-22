@@ -18,6 +18,7 @@ bool order_bench_pulls(const uint32_t *pulls, uint32_t count);
 bool order_bench_listed(const char *text);
 bool order_bench_titled(const char *title);
 evtest_rc order_bench_ask(const run_asked *asked);
+evtest_rc order_bench_start(const run_start_asked *asked);
 evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state);
 evtest_rc order_bench_discarded(uint64_t run_id, uint8_t reason);
 evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue);

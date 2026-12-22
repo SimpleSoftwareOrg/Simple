@@ -28,7 +28,7 @@ static const ev_subsystem bench_subsystem = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
 
 static const ev_kind_ref bench_inputs[] = {
-    {RUN_ASKED, &run_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}};
+    {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}};
 
 bool order_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
@@ -90,6 +90,10 @@ static evtest_rc step_with(evtest_event event) {
 
 evtest_rc order_bench_ask(const run_asked *asked) {
     return step_with((evtest_event){.kind = RUN_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
+}
+
+evtest_rc order_bench_start(const run_start_asked *asked) {
+    return step_with((evtest_event){.kind = RUN_START_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
 }
 
 evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state) {

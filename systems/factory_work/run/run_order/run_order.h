@@ -11,20 +11,35 @@
 
 enum { RUN_ORDER_ISSUE_MAX = LISTING_NUMBER_MAX };
 
+typedef struct run_order_ask {
+    uint64_t call_seq;
+    uint64_t run_id;
+    uint32_t issue;
+    uint32_t wall_limit_ms;
+    uint16_t steps;
+    uint8_t given;
+    uint8_t verb;
+    uint8_t source;
+    uint8_t reserved[3];
+} run_order_ask;
+
 typedef struct run_order_choice {
     const run_ledger_row *row;
     uint64_t run_id;
     uint32_t issue;
     uint32_t wall_limit_ms;
+    uint16_t steps;
     uint8_t answer;
-    uint8_t reserved[7];
+    uint8_t reserved[5];
 } run_order_choice;
 
 _Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)LISTING_NUMBER_MAX, "an issue number has eight digits");
 
 extern const ev_module run_order_module;
 
-run_order_choice run_order_choose(const run_ledger_book *book, const run_asked *asked, uint64_t new_id);
+run_order_ask run_order_of_asked(const run_asked *asked);
+run_order_ask run_order_of_start(const run_start_asked *asked);
+run_order_choice run_order_choose(const run_ledger_book *book, const run_order_ask *ask, uint64_t new_id);
 bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event);
 
 #endif

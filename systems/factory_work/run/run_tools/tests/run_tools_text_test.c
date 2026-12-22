@@ -209,6 +209,19 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
                       "still working: ask again in about 30 s"));
 }
 
+static void t_tokens_without_a_cost_are_not_called_free(ctest_t *test) {
+    run_ledger_row row = full_row();
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    row.cost_micro = 0;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("cache write 55555\ncost: the provider reports no cost\nbase: "));
+    memset(row.tokens, 0, sizeof row.tokens);
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("cache write 0\ncost: 0.000000 USD\nbase: "));
+}
+
 static void t_files_of_another_run_are_not_shown(ctest_t *test) {
     run_ledger_row row = full_row();
     run_tools_row_view view = {.row = &row, .patch = &patch, .now_us = now_us};
@@ -328,7 +341,9 @@ static void t_refusals_have_their_words(ctest_t *test) {
     answer.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, answers(answer, NULL, "issue must be an integer from 1 to 99999999"));
     answer.answer = RUN_ANSWER_REFUSED;
-    CHECK(test, answers(answer, NULL, "refused: a run takes at most 60 minutes"));
+    CHECK(test, answers(answer, NULL, "refused: a value was not allowed"));
+    answer.answer = RUN_ANSWER_BAD_LIMIT;
+    CHECK(test, answers(answer, NULL, "refused: minutes go from 1 to 60, steps from 1 to 500"));
 }
 
 static void t_a_run_freed_by_the_factory_says_so(ctest_t *test) {
@@ -427,6 +442,7 @@ CTEST_SUITE("run_tools_text",
             {"a_run_is_shown_in_full", t_a_run_is_shown_in_full},
             {"a_run_without_answers_says_so", t_a_run_without_answers_says_so},
             {"a_young_run_has_little_to_show", t_a_young_run_has_little_to_show},
+            {"tokens_without_a_cost_are_not_called_free", t_tokens_without_a_cost_are_not_called_free},
             {"files_of_another_run_are_not_shown", t_files_of_another_run_are_not_shown},
             {"a_patch_with_the_key_is_named_in_words", t_a_patch_with_the_key_is_named_in_words},
             {"the_log_says_whether_the_run_works", t_the_log_says_whether_the_run_works},

@@ -11,7 +11,8 @@ _Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits 
 static void send_brief(ev_out *out, const run_order_choice *choice) {
     run_brief_wanted want = {.run_id = choice->run_id, .task_id = choice->run_id,
                              .wall_limit_ms = choice->wall_limit_ms, .issue = choice->issue};
-    (void)run_order_emit_brief(out, &want);
+    run_limits_set limits = {.run_id = choice->run_id, .wall_limit_ms = choice->wall_limit_ms, .steps = choice->steps};
+    if (run_order_emit_limits(out, &limits)) (void)run_order_emit_brief(out, &want);
 }
 
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
@@ -38,14 +39,24 @@ static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq)
     if (verb == RUN_VERB_ISSUES) (void)run_order_emit_issues(out, &issues);
 }
 
-void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out) {
-    run_order_choice choice = run_order_choose(run_order_read_ledger(view), event, head->seq);
-    run_answered answer = {.call_seq = event->call_seq, .run_id = choice.run_id, .issue = choice.issue,
-                           .verb = event->verb, .source = event->source, .answer = choice.answer};
+static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {
+    run_order_choice choice = run_order_choose(run_order_read_ledger(view), ask, head->seq);
+    run_answered answer = {.call_seq = ask->call_seq, .run_id = choice.run_id, .issue = choice.issue,
+                           .verb = ask->verb, .source = ask->source, .answer = choice.answer};
     if (!run_order_emit_answered(out, &answer) || choice.answer != RUN_ANSWER_TAKEN) return;
-    if (event->verb == RUN_VERB_START || event->verb == RUN_VERB_RETRY) send_brief(out, &choice);
-    else if (event->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
-    else send_small(out, event->verb, choice.run_id, head->seq);
+    if (ask->verb == RUN_VERB_START || ask->verb == RUN_VERB_RETRY) send_brief(out, &choice);
+    else if (ask->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
+    else send_small(out, ask->verb, choice.run_id, head->seq);
+}
+
+void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out) {
+    run_order_ask ask = run_order_of_asked(event);
+    answer_ask(view, head, &ask, out);
+}
+
+void run_order_on_start_asked(const ev_view *view, const ev_head *head, const run_start_asked *event, ev_out *out) {
+    run_order_ask ask = run_order_of_start(event);
+    answer_ask(view, head, &ask, out);
 }
 
 void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out) {

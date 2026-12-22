@@ -105,11 +105,22 @@ static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us
     run_tools_put_signed(text, row->exit_code);
 }
 
+static bool has_tokens(const run_ledger_row *row) {
+    for (uint32_t kind = 0; kind < RUN_AGENT_TOKEN_KINDS; kind++) {
+        if (row->tokens[kind] > 0u) return true;
+    }
+    return false;
+}
+
 static void say_cost(core_buf_t *text, const run_ledger_row *row) {
     uint64_t rest = row->cost_micro % ROWS_DOLLAR;
     run_tools_put(text, "\ntokens: ");
     for (uint32_t kind = 0; kind < RUN_AGENT_TOKEN_KINDS; kind++) {
         run_tools_put_number(text, token_words[kind], row->tokens[kind], "");
+    }
+    if (row->cost_micro == 0u && has_tokens(row)) {
+        run_tools_put(text, "\ncost: the provider reports no cost");
+        return;
     }
     run_tools_put_number(text, "\ncost: ", row->cost_micro / ROWS_DOLLAR, ".");
     for (uint64_t unit = ROWS_TENTH; unit > 0u; unit /= ROWS_TEN) core_buf_put_u64(text, rest / unit % ROWS_TEN);

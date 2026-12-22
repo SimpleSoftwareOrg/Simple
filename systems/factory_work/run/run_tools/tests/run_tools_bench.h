@@ -43,6 +43,7 @@ bool run_tools_bench_screen(const run_view *screen);
 uint32_t run_tools_bench_outputs(void);
 uint32_t run_tools_bench_count(uint16_t kind);
 bool run_tools_bench_asked(run_asked *asked);
+bool run_tools_bench_started(run_start_asked *start);
 bool run_tools_bench_said(uint32_t which, uint8_t is_error, core_str_t *said);
 bool run_tools_bench_says(uint32_t which, uint8_t is_error, const char *text);
 const run_tools_waits *run_tools_bench_waits(void);
