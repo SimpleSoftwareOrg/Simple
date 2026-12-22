@@ -10,7 +10,8 @@ The module `run.result` (#305, #306): what a run made. It is pure; the driver ru
 | scan | 17 | `factory-scan` | both stored outputs against the model key, before anything is publishable |
 
 **One run per task.** A removal that has no place is found again by its task, so a second run of a task that already
-has a slot here fails as a bad request.
+has a slot here fails as a bad request. This is only a safety net: `run.order` sets the task to the run's own id, so it
+cannot happen today. A run refused here keeps its container.
 
 **The container of the run.** The `docker run` has no `--rm`. A time limit, a stop, a kill, a signal and a restart end
 only the client, and the container may go on with the model key. So after every end of the agent, its own exit
@@ -32,7 +33,8 @@ driver does not answer: its own 60-second limit comes as a time limit and gets t
 **When the removal fails.** It is tried once more. When that fails too, `run.patch.failed` reason 12 is recorded, the
 slot stays, the run stays *collecting the result* and so nothing new starts; every later start of the factory sends the
 removal again, under a step id made of the start's record number, counted up by one for each removal of that start, so
-no two removals share an id. A run is not over before the removal is confirmed, so a
+no two removals share an id. That is safe because a start that sends k removals writes at least k records in that
+step, so the first end that can arrive has a higher number than any of those ids. A run is not over before the removal is confirmed, so a
 factory that was killed in between sends it again at its next start.
 
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
