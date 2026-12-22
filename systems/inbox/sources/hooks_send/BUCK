@@ -54,6 +54,54 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "hooks_send_refusal_test",
+    srcs = ["tests/hooks_send_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_cancel_refusal_test",
+    srcs = ["tests/hooks_send_cancel_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_event_refusal_test",
+    srcs = ["tests/hooks_send_event_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_done_refusal_test",
+    srcs = ["tests/hooks_send_done_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_answer_refusal_test",
+    srcs = ["tests/hooks_send_answer_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_driver_refusal_test",
+    srcs = ["tests/hooks_send_driver_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_json_refusal_test",
+    srcs = ["tests/hooks_send_json_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "hooks_send_message_json_refusal_test",
+    srcs = ["tests/hooks_send_message_json_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "hooks_send_parse_fuzz",
     srcs = ["tests/hooks_send_parse_fuzz.c"],
