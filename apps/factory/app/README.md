@@ -1,8 +1,9 @@
 # factory.app
 
 The application declaration of `factory`: two systems (`factory` at index 0, system number 1; `factory_front`
-at index 1, system number 2), seven routes between them, 12 driver bindings (today's drivers only, no UI
-endpoint in part one), the declare-table check (`factory_check`), and the host template (`factory_host`).
+at index 1, system number 2), seven routes between them, 12 driver bindings (today's drivers; the UI stream
+driver takes no bindings, see `apps/factory/root`), the declare-table check (`factory_check`), and the host
+template (`factory_host`).
 `factory_programs` turns the app's container settings (`container_spec`, `apps/factory/container`) into
 the two rows of the process driver the factory may start: `docker` (`docker run ...`, one per run) and
 `docker-kill` (`docker kill`, started by a stop). The rows point into the `factory_programs` object, which the

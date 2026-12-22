@@ -2,15 +2,32 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "root",
-    srcs = ["factory_model.c", "factory_model_libc.c", "factory_root.c"],
-    headers = ["factory_model.h", "factory_root.h"],
+    srcs = [
+        "factory_model.c",
+        "factory_model_libc.c",
+        "factory_root.c",
+        "factory_screens.c",
+        "factory_stream.c",
+    ],
+    headers = [
+        "factory_model.h",
+        "factory_root.h",
+        "factory_stream.h",
+    ],
     deps = [
         "//apps/factory/app:app",
         "//lib/fmt/cred:cred",
         "//lib/io/posix_fs:posix_fs",
+        "//lib/view/uiscreens:uiscreens",
         "//systems/factory_front/mcp/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/screen/screen_press:screen_press",
     ],
-    exported_deps = ["//lib/drv/root:root"],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/drv/uistream:uistream",
+        "//lib/io/posix_unix:posix_unix",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -28,6 +45,7 @@ c_test(
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/task/task_keep:task_keep",
     ],
 )
@@ -38,5 +56,19 @@ c_test(
     deps = [
         ":root",
         "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "factory_screen_test",
+    srcs = ["tests/factory_screen_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/screen/screen_press:screen_press",
     ],
 )

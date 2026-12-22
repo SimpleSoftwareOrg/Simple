@@ -3,16 +3,20 @@
 #include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
+#include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
+#include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-enum { FACTORY_STEP_BYTES = 524288, FACTORY_INBOX_BYTES = 4096, FACTORY_INBOX_INPUTS = 2 };
+enum { FACTORY_STEP_BYTES = 524288, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;
 static task_keep_state factory_keep_state;
+static screen_press_state factory_press_state;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -29,14 +33,27 @@ static const ev_instance factory_instances[FACTORY_INSTANCES] = {
     {.module = &task_keep_module, .state = &factory_keep_state, .state_bytes = sizeof factory_keep_state},
 };
 
+static const ev_instance factory_screen_instances[FACTORY_SCREEN_INSTANCES] = {
+    {.module = &screen_press_module, .state = &factory_press_state, .state_bytes = sizeof factory_press_state},
+};
+
 static const ev_subsystem factory_subsystems[] = {
     {.name = "task",
      .catalog = &factory_task_catalog,
      .instances = factory_instances,
      .instance_count = FACTORY_INSTANCES},
+    {.name = "screen",
+     .catalog = &factory_screen_catalog,
+     .instances = factory_screen_instances,
+     .instance_count = FACTORY_SCREEN_INSTANCES},
 };
 
-static const ev_kind_ref factory_inputs[] = {{TASK_CLOCK_TICK, &clock_tick_entry}};
+static const ev_kind_ref factory_inputs[] = {
+    {TASK_CLOCK_TICK, &clock_tick_entry},
+    {SCREEN_UI_OPENED, &ui_opened_entry},
+    {SCREEN_UI_ACTION, &ui_action_entry},
+    {SCREEN_UI_CLOSED, &ui_closed_entry},
+};
 static const ev_kind_ref factory_outlets[] = {{TASK_CLOCK_WAKE, &clock_wake_entry}};
 
 const ev_system factory_system = {

@@ -3,7 +3,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-enum { FACTORY_SYSTEM_NUMBER = 1, FACTORY_TASK_SLOT = 1, FACTORY_INSTANCES = 4 };
+enum { FACTORY_SYSTEM_NUMBER = 1, FACTORY_TASK_SLOT = 1, FACTORY_INSTANCES = 4, FACTORY_SCREEN_INSTANCES = 1 };
 
 extern const ev_system factory_system;
 
