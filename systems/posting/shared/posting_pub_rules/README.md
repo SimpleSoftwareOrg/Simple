@@ -33,4 +33,6 @@ value against `editorial_catalog.h` with static asserts.
 |---|---|
 | `posting_pub_rules.h` | reason enum, transition struct, state constants, and the three function declarations |
 | `src/posting_pub_rules.c` | reason tables, transition check helpers, and the three functions |
-| `tests/` | none: `editorial/publications/tests/publications_transition_test.c` covers all cases through the module |
+| `tests/` | `posting_pub_rules_test.c` and `posting_pub_rules_transition_test.c` |
+
+Tests: `posting_pub_rules_test.c` and `posting_pub_rules_transition_test.c`.
