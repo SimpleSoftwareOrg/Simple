@@ -97,10 +97,15 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_list("576\tREADME\n", 1u);
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 1."));
+    look_kit_issues.count = LISTING_ROWS_MAX;
+    CHECK(test, said(run_screen_say_listing, "The first 20 of 40 open issues. Type the number of another one."));
+    look_kit_issues.count = 1u;
     look_kit_issues.reason = RUN_WHY_EXIT;
     CHECK(test, said(run_screen_say_listing, "The open issues could not be read: a program failed. Open issues listed: 1."));
     look_kit_issues.asking = 1;
     CHECK(test, said(run_screen_say_listing, "Reading the open issues."));
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    CHECK(test, said(run_screen_say_listing, "The open issues come back here when the run has ended."));
 }
 
 static void t_the_result_and_the_pull_request(ctest_t *test) {
@@ -115,12 +120,12 @@ static void t_the_result_and_the_pull_request(ctest_t *test) {
     row->pull_state = RUN_PULL_OPEN;
     CHECK(test, said(run_screen_say_result, "3 files, +120 -4, good"));
     CHECK(test, said(run_screen_say_report, "The agent wrote a report."));
-    CHECK(test, said(run_screen_say_pull, "#812 open"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open"));
     row->total = TOTAL;
     row->passed = PASSED;
-    CHECK(test, said(run_screen_say_pull, "#812 open, 28 of 31 passed"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed"));
     row->failed = 1;
-    CHECK(test, said(run_screen_say_pull, "#812 open, 28 of 31 passed, 1 failed"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed"));
 }
 
 static bool file_is(const char *row, const char *want) {
@@ -134,8 +139,26 @@ static void t_a_file_row(ctest_t *test) {
     CHECK(test, file_is("M 10 2 README.md", "M +10 -2 README.md"));
     CHECK(test, file_is("A+x 1 0 tools/a b.sh", "A+x +1 -0 tools/a b.sh"));
     CHECK(test, file_is("odd", "odd"));
+    CHECK(test, file_is("A 1 0 a234567b234567890c234567890d234567890f2345678/x", "A +1 -0 a234567b234567890c234567890d234567890f2345678/x"));
+    CHECK(test, file_is("A 1 0 a234567b234567890c234567890d234567890f23456789/xy", "A +1 -0 ...567b234567890c234567890d234567890f23456789/xy"));
     CHECK(test, file_is("", ""));
     CHECK(test, file_is("M 1 1 \x1b[2J\xff", "M +1 -1 ?[2J?"));
+}
+
+static bool title_is(const char *title, uint32_t rows, const char *want) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_title(&text, core_str_from_cstr(title), rows);
+    return strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_a_long_title_is_cut_between_letters(ctest_t *test) {
+    static const char LONG[] = "Factory screen: say why a button is off, in plain words";
+    CHECK(test, title_is(LONG, 1u, LONG) && title_is(LONG, 18u, LONG));
+    CHECK(test, title_is(LONG, RUN_SCREEN_ISSUES_MAX, "Factory screen: say why a button is off, in pla..."));
+    CHECK(test, title_is(LONG, UINT32_MAX, "Factory screen: say why a button is off, in pla..."));
+    CHECK(test, title_is("Factory screen: say why a button is off, in pl\xd0\xb9\xd0\xb9\xd0\xb9", RUN_SCREEN_ISSUES_MAX,
+                         "Factory screen: say why a button is off, in pl..."));
 }
 
 CTEST_SUITE("run_words",
@@ -145,4 +168,5 @@ CTEST_SUITE("run_words",
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
-            {"a_file_row", t_a_file_row})
+            {"a_file_row", t_a_file_row},
+            {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})

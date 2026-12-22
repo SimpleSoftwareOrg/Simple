@@ -5,7 +5,9 @@
 
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
-enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E, RUN_SCREEN_FILE_PARTS = 3 };
+enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
+
+enum { RUN_SCREEN_FILE_PARTS = 3, RUN_SCREEN_DOTS = 3, RUN_SCREEN_LEAD_MASK = 0xc0, RUN_SCREEN_LEAD_INSIDE = 0x80 };
 
 static const char *const run_screen_phases[] = {"idle", "preparing", "running", "collecting the result", "ready",
                                                 "publishing", "published", "failed", "discarding", "discarded"};
@@ -37,6 +39,10 @@ static const char *const run_screen_pulls[] = {"", " open", " merged", " closed"
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight) {
     return sight == NULL ? NULL : run_ledger_newest(sight->ledger);
+}
+
+bool run_screen_active(const run_screen_sight *sight) {
+    return sight != NULL && run_ledger_live(sight->ledger) != NULL;
 }
 
 bool run_screen_stopping(const run_screen_sight *sight) {
@@ -116,9 +122,22 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     run_screen_put_word(into, ".");
 }
 
+static void put_listed(core_buf_t *into, uint32_t count) {
+    if (count <= RUN_SCREEN_ISSUES_MAX) {
+        put_count(into, "Open issues listed: ", count, ".");
+        return;
+    }
+    put_count(into, "The first ", RUN_SCREEN_ISSUES_MAX, " of ");
+    put_count(into, "", count, " open issues. Type the number of another one.");
+}
+
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
     const run_issues_book *book = sight == NULL ? NULL : sight->issues;
     if (book == NULL) return;
+    if (run_screen_active(sight)) {
+        run_screen_put_word(into, "The open issues come back here when the run has ended.");
+        return;
+    }
     if (book->asking != 0u) {
         run_screen_put_word(into, "Reading the open issues.");
         return;
@@ -128,7 +147,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
         run_screen_put_reason(into, RUN_STAGE_NONE, book->reason);
         run_screen_put_word(into, ". ");
     }
-    put_count(into, "Open issues listed: ", book->count, ".");
+    put_listed(into, book->count);
 }
 
 static bool has_result(const run_ledger_row *row) {
@@ -155,10 +174,10 @@ void run_screen_say_report(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL || row->pull == 0u) return;
-    put_count(into, "#", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
+    put_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
     if (row->total == 0u) return;
     put_count(into, ", ", row->passed, " of ");
-    put_count(into, "", row->total, " passed");
+    put_count(into, "", row->total, " checks passed");
     if (row->failed != 0u) put_count(into, ", ", row->failed, " failed");
 }
 
@@ -172,6 +191,29 @@ static void put_plain(core_buf_t *into, core_str_t text) {
         if (is_plain(bytes[index])) core_buf_put(into, &bytes[index], 1u);
         else run_screen_put_word(into, "?");
     }
+}
+
+static void put_path(core_buf_t *into, core_str_t path) {
+    size_t cut = path.len > RUN_SCREEN_PATH_MAX ? path.len - (RUN_SCREEN_PATH_MAX - RUN_SCREEN_DOTS) : 0u;
+    if (cut != 0u) run_screen_put_word(into, "...");
+    put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
+}
+
+bool run_screen_inside(core_str_t text, size_t place) {
+    const unsigned char *bytes = (const unsigned char *)text.ptr;
+    return place > 0u && (bytes[place] & RUN_SCREEN_LEAD_MASK) == RUN_SCREEN_LEAD_INSIDE;
+}
+
+void run_screen_say_title(core_buf_t *into, core_str_t title, uint32_t rows) {
+    size_t most = RUN_SCREEN_TITLES_BYTES / (rows == 0u || rows > RUN_SCREEN_ISSUES_MAX ? RUN_SCREEN_ISSUES_MAX : rows);
+    size_t cut = most - RUN_SCREEN_DOTS;
+    if (title.len <= most) {
+        core_buf_put_str(into, title);
+        return;
+    }
+    while (run_screen_inside(title, cut)) cut--;
+    core_buf_put_str(into, (core_str_t){title.ptr, cut});
+    run_screen_put_word(into, "...");
 }
 
 void run_screen_say_file(core_buf_t *into, core_str_t row) {
@@ -189,5 +231,5 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
     run_screen_put_word(into, " -");
     put_plain(into, parts[2]);
     run_screen_put_word(into, " ");
-    put_plain(into, rest);
+    put_path(into, rest);
 }

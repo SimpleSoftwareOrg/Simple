@@ -22,5 +22,8 @@ void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_report(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_file(core_buf_t *into, core_str_t row);
+void run_screen_say_title(core_buf_t *into, core_str_t title, uint32_t rows);
+bool run_screen_inside(core_str_t text, size_t place);
+bool run_screen_active(const run_screen_sight *sight);
 
 #endif

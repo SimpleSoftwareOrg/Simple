@@ -38,15 +38,27 @@ The components never change; `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` a
 | Status, why a button is off, the last refused press | `/status`, `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
-| Result | `/result`, `/pull`, `/report` (only whether there is one), `/files` (24 rows, then how many more) |
+| Result | `/result`, `/pull`, `/report` (only whether there is one), `/files` (8 rows, then how many more) |
 
 Actions: `start {"issue"}`, `stop`, `publish`, `discard`, `retry`, `issues`. All texts are in `src/run_screen_words.c` and
 `src/run_screen_reasons.c`, with a sentence for every reason and verdict. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
+
+**Room on the page.** JUI keeps the text of one frame in 8 KiB, most of it twice (drawn and announced), and builds every row of a
+list, in view or not. Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and
+buttons go first. Therefore:
+
+- at most 20 issues are listed, and their titles share 1,000 bytes (a cut title ends in "..."); any other issue is started by its
+  number, and `/listing` says so;
+- the issue list is empty while a run is going: no run can be started then, and `/listing` says so;
+- 8 files are listed, with the last 48 bytes of a path;
+- the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never
+  a button's label.
 
 ## The appender
 
 The log is not in the data model. `run_screen_append` writes one `juiAppendLog` message with the held lines a client has not
 seen, from a per-client cursor: at most 60,000 bytes, and never more than the room the caller gives. A cursor of another run that
 already showed lines gets `"clear": true` first. A cursor the caller forgets (a fresh surface, a reset client) gets the held tail
-again. Lines are escaped by `lib/fmt/jw`.
+again. A line longer than 100 bytes goes out as several lines, cut between
+letters, because a `LogView` does not wrap. Lines are escaped by `lib/fmt/jw`.

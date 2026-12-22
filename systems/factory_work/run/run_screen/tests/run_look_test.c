@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 3200, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { FILES = 3, ADDED = 120, REMOVED = 4, PULL = 812, TOTAL = 31, PASSED = 28, FILES_MOST = 64 };
 
@@ -31,9 +31,9 @@ static const char IDLE_DATA[] =
 static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"status\":\"preparing, issue #576, 0 s, 0 tokens\",\"why\":\"Publish, Discard and"
-    " Retry come when the run has ended. Stop works once the repository is cloned.\",\"answer\":\"\",\"listing\":\"Op"
-    "en issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say"
-    " \\\"hello\\\"\"}],\"result\":\"\",\"pull\":\"\",\"report\":\"\",\"files\":[]}}}\n"
+    " Retry come when the run has ended. Stop works once the repository is cloned.\",\"answer\":\"\",\"listing\":\"Th"
+    "e open issues come back here when the run has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\""
+    "\",\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -41,9 +41,9 @@ static const char PREPARING_DATA[] =
 static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"status\":\"running, issue #576, 0 s, 0 tokens\",\"why\":\"Publish, Discard and R"
-    "etry come when the run has ended.\",\"answer\":\"Start was refused: another run is going.\",\"listing\":\"Open i"
-    "ssues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\"
-    "\"hello\\\"\"}],\"result\":\"\",\"pull\":\"\",\"report\":\"\",\"files\":[]}}}\n"
+    "etry come when the run has ended.\",\"answer\":\"Start was refused: another run is going.\",\"listing\":\"The op"
+    "en issues come back here when the run has ended.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\"\","
+    "\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -74,7 +74,7 @@ static const char PUBLISHED_DATA[] =
     "pping\":false,\"asking\":false,\"status\":\"published, issue #576, 0 s, 0 tokens\",\"why\":\"Publish is done: th"
     "is run has its pull request.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\""
     ",\"t\":\"README: name the licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4,"
-    " good\",\"pull\":\"#812 open, 28 of 31 passed\",\"report\":\"The agent wrote a report.\",\"files\":[{\"t\":\"M +"
+    " good\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed\",\"report\":\"The agent wrote a report.\",\"files\":[{\"t\":\"M +"
     "100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
@@ -197,14 +197,14 @@ static void t_other_draws_are_refused(ctest_t *test) {
     CHECK_EQ_I64(test, run_screen_render(NULL), A2UI_VIEW_BAD_ARG);
 }
 
-static void fill_issues(void) {
+static void fill_issues(char letter) {
     static char text[RUN_ISSUES_TEXT_MAX + 1];
     core_buf_t list;
     (void)core_buf_init(&list, text, sizeof text);
     for (uint32_t index = 0; index < LISTING_ROWS_MAX; index++) {
         core_buf_put_u64(&list, FIRST_ISSUE + index);
         core_buf_put_char(&list, '\t');
-        for (uint32_t place = 0; place < LISTING_TITLE_MAX; place++) core_buf_put_char(&list, '"');
+        for (uint32_t place = 0; place < LISTING_TITLE_MAX; place++) core_buf_put_char(&list, letter);
         core_buf_put_char(&list, '\n');
     }
     look_kit_list(text, LISTING_ROWS_MAX);
@@ -222,15 +222,33 @@ static void fill_files(void) {
     look_kit_rows(text);
 }
 
+static size_t count_of(const char *word) {
+    size_t count = 0;
+    for (const char *place = strstr(core_buf_cstr(&out), word); place != NULL; place = strstr(place + 1, word)) count++;
+    return count;
+}
+
+static void t_the_lists_keep_to_their_share(ctest_t *test) {
+    (void)open_result(RUN_PHASE_READY);
+    fill_issues('W');
+    fill_files();
+    look_kit_ledger.rows[0].files = FILES_MOST;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK_EQ_U64(test, count_of("{\"n\":"), RUN_SCREEN_ISSUES_MAX);
+    CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
+    CHECK_EQ_U64(test, count_of("{\"t\":\"M+x +1 -2 ..."), ROWS_FULL);
+    CHECK(test, core_buf_len(&out) - strlen(look_golden_parts) < SHARE_MOST);
+}
+
 static void t_a_full_screen_fits(ctest_t *test) {
     run_ledger_row *row = open_result(RUN_PHASE_READY);
     row->files = FILES_MOST;
     row->tokens[0] = UINT64_MAX;
-    fill_issues();
+    fill_issues('"');
     fill_files();
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, core_buf_len(&out) - strlen(look_golden_parts) < DATA_MOST);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"n\":\"99999939\"") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "\"n\":\"99999919\"") != NULL);
     CHECK(test, strstr(core_buf_cstr(&out), "more)\"}]") != NULL);
 }
 
@@ -241,4 +259,5 @@ CTEST_SUITE("run_look",
             {"a_stop_changes_three_paths", t_a_stop_changes_three_paths},
             {"rows_of_another_run_are_not_shown", t_rows_of_another_run_are_not_shown},
             {"other_draws_are_refused", t_other_draws_are_refused},
+            {"the_lists_keep_to_their_share", t_the_lists_keep_to_their_share},
             {"a_full_screen_fits", t_a_full_screen_fits})
