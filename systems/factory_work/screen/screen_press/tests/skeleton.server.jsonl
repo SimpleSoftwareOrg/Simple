@@ -1,0 +1,4 @@
+{"version":"1.0","createSurface":{"surfaceId":"skeleton","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"skeleton","components":[{"id":"root","component":"Column","children":["count_text","add_button"]},{"id":"count_text","component":"Text","text":{"@call":"formatString","args":{"value":"Count: ${/count}"}}},{"id":"add_button","component":"Button","child":"add_label","action":{"event":{"name":"add"}}},{"id":"add_label","component":"Text","text":"Add"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"skeleton","value":{"count":0}}}
+{"version":"1.0","updateDataModel":{"surfaceId":"skeleton","path":"/count","value":1}}

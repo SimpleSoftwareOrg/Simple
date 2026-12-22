@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screen_press",
+    srcs = [
+        "src/screen_press_fold.c",
+        "src/screen_press_glue.c",
+        "src/screen_press_look.c",
+        "src/screen_press_on.c",
+    ],
+    headers = [
+        "screen_press.h",
+        "src/screen_press_glue.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/ui/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/screen/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/uiscreens:uiscreens",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "skeleton_fixture", src = "tests/skeleton.server.jsonl", symbol = "skeleton_fixture")
+
+c_embed(name = "client_fixture", src = "tests/skeleton.client.jsonl", symbol = "client_fixture")
+
+c_test(
+    name = "screen_look_test",
+    srcs = ["tests/screen_look_test.c"],
+    deps = [
+        ":client_fixture",
+        ":screen_press",
+        ":skeleton_fixture",
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_library(
+    name = "press_bench",
+    srcs = ["tests/press_bench.c"],
+    headers = ["tests/press_bench.h"],
+    exported_deps = [
+        ":screen_press",
+        "//lib/base/core:core",
+        "//lib/mod/ui/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/screen/catalog:catalog",
+    ],
+    visibility = ["//systems/factory_work/screen/..."],
+)
+
+c_test(
+    name = "screen_press_test",
+    srcs = ["tests/screen_press_test.c"],
+    deps = [":client_fixture", ":press_bench"],
+)
+
+c_fuzz(
+    name = "screen_press_fuzz",
+    srcs = ["tests/screen_press_fuzz.c"],
+    deps = [":press_bench"],
+)
