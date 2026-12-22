@@ -47,6 +47,29 @@ static const ev_field run_lost_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_lost, reserved), .count = 5},
 };
 
+static const ev_field run_container_wanted_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_container_wanted, run_id), .count = 1},
+    {.name = "task_id", .scalar = EV_U64, .offset = offsetof(run_container_wanted, task_id), .count = 1},
+    {.name = "wall_limit_ms", .scalar = EV_U32, .offset = offsetof(run_container_wanted, wall_limit_ms), .count = 1,
+     .bounded = true, .low = 1, .high = PROC_WALL_LIMIT_MAX_MS},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_container_wanted, reserved),
+     .count = 4},
+};
+
+static const ev_field run_container_stop_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_container_stop, run_id), .count = 1},
+};
+
+const ev_entry run_container_wanted_entry = {
+    .name = "run.container.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(run_container_wanted), .fields = run_container_wanted_fields,
+    .field_count = sizeof run_container_wanted_fields / sizeof run_container_wanted_fields[0]};
+
+const ev_entry run_container_stop_entry = {
+    .name = "run.container.stop", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(run_container_stop), .fields = run_container_stop_fields,
+    .field_count = sizeof run_container_stop_fields / sizeof run_container_stop_fields[0]};
+
 const ev_entry run_wanted_entry = {
     .name = "run.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_wanted),
     .fields = run_wanted_fields, .field_count = sizeof run_wanted_fields / sizeof run_wanted_fields[0],
@@ -75,6 +98,8 @@ static const ev_entry *const run_entries[] = {
     &proc_start_refused_entry,
     &clock_tick_entry,
     &clock_wake_entry,
+    &run_container_wanted_entry,
+    &run_container_stop_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

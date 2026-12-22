@@ -20,6 +20,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 11 | `proc.start_refused` | 24 bytes | none | the driver | `run.keep` folds it |
 | 12 | `clock.tick` | 16 bytes | none | the clock driver | `run.keep` |
 | 13 | `clock.wake` | 8 bytes | none | `run.keep` | the clock driver |
+| 14 | `run.container.wanted` | 24 bytes | none | an asker (the run screen) | `run.container` handles it |
+| 15 | `run.container.stop` | 8 bytes | none | an asker (the run screen) | `run.container` handles it |
 
 ### `run.wanted`
 
@@ -44,9 +46,15 @@ ranges are those of `proc.start_wanted`:
 `run.lost` reasons: 1 `restarted` (a start with no `proc.started` at `rt.started`), 2 `deadline` (no answer by the
 deadline after the kill request).
 
-All three own entries are external, so another subsystem may fold them.
+All five own entries are external, so another subsystem may fold them.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these fourteen entries become permanent.
+### `run.container.wanted` and `run.container.stop` (#292)
+
+`run.container.wanted {run_id, task_id, wall_limit_ms}` asks for one container run; `run.container.stop {run_id}`
+stops one. Both are handled by `run.container` (`systems/factory_work/run/run_container`), which turns them into
+`run.wanted` and `proc.kill_wanted`. They were appended as entries 14 and 15.
+
+On merge, the catalog name `factory.run` (scope 3) and the order of these sixteen entries become permanent.
 
 `run.lock` is generated with:
 
