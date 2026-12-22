@@ -23,7 +23,7 @@ list's own text: do not copy or move a list once built.
 | Argument | From |
 |---|---|
 | the client path | `docker`, an absolute path |
-| `run`, `--rm`, `--init` | fixed |
+| `run`, `--init` | fixed |
 | `--name=<prefix>-<run id>` | `prefix` and the run id |
 | `--env-file=<path>` | `env_file`, only when it is set |
 | `--volume=<source>:<target>`, `:ro` when read-only | each of `mounts` (at most 5) |
@@ -34,8 +34,10 @@ list's own text: do not copy or move a list once built.
 | the image | `image`, `<repository>@sha256:<64 hex>` |
 | the command | `command`, 1 to 5 words |
 
-The image ends docker's options: every word after it is the container's own argument vector. The container is
-removed by `--rm`, which the daemon applies when the container ends, even when the client was killed. `--init`
+The image ends docker's options: every word after it is the container's own argument vector. The run list has no
+`--rm`: `run.result` removes the container by name after every end, before the harvest, so nothing else removes it at
+the same time (`docker rm -f` of a container that `--rm` is removing ends with 1 while the container may still be
+there). `container_harvest_list` builds the harvest's list, the same with `--rm`. `--init`
 starts a small init first in the container, so the SIGTERM the driver sends to the attached client, which the
 client passes on, reaches the command. The client gets no resource limits of its own (they break a Go program);
 the container's limits are the three docker options above.
@@ -60,16 +62,18 @@ No value can start with `-`, so none can become a docker option. Nothing passes 
 the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quotes in a word reach the container's
 command unchanged. Flags for the command belong in the image's entry program.
 
-The largest spec gives 27 pieces and 3,789 bytes of text, under the driver's 32 templates and 4,096 bytes per row.
+The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece), under the driver's 32 templates and 4,096 bytes per row.
 
 ## The policy
 
 What an agent container may get is one table, `src/container_policy.c` (#297). `container_policy_check` judges a whole
 rendered argument vector against it, and `container_run_list` refuses every list that does not pass.
+`container_policy_check_harvest` is the same table for the harvest, the one list `--rm` belongs to.
 
 | Kind | Rows |
 |---|---|
-| required, exactly once | `--rm`, `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--network=bridge`, `--env=HOME=/tmp/home` |
+| required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--network=bridge`, `--env=HOME=/tmp/home` |
+| the harvest only | `--rm`, exactly once; refused for a run |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
 | never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
 

@@ -32,7 +32,7 @@ bool publish_bench_open(void);
 run_publish_wanted publish_bench_order(uint64_t run_id, const char *patch);
 void publish_bench_report(run_publish_wanted *want, const char *text);
 evtest_rc publish_bench_want(const run_publish_wanted *want);
-run_ledger_row publish_bench_row(const run_publish_wanted *want);
+void publish_bench_row(const run_publish_wanted *want, run_ledger_row *row);
 evtest_rc publish_bench_want_as(const run_publish_wanted *want, const run_ledger_row *row);
 evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc publish_bench_signaled(uint64_t run_id);

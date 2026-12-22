@@ -70,6 +70,7 @@ extern const char container_kill_program[];
 bool container_spec_ok(const container_spec *spec);
 size_t container_decimal(uint64_t value, char *out);
 bool container_run_list(const container_spec *spec, container_list *list);
+bool container_harvest_list(const container_spec *spec, container_list *list);
 bool container_kill_list(const container_spec *spec, container_list *list);
 size_t container_render(const container_list *list, container_fill fill, char *bytes, size_t cap);
 

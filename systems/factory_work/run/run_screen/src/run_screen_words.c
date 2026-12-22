@@ -153,14 +153,28 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
+static void say_held_container(core_buf_t *into, const run_ledger_row *row) {
+    if (row->stage != RUN_STAGE_HARVEST) return;
+    run_words_put(into, " Nothing is collected and nothing new starts: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ". The factory tries again every 30 seconds.");
+}
+
+static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {
+    if (row->stage != RUN_STAGE_DISCARD) return;
+    run_words_put(into, " Discarding failed: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ".");
+}
+
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_words_put(into, run_screen_whys[phase]);
     if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
+    if (phase == RUN_PHASE_HARVESTING) say_held_container(into, row);
     if (phase == RUN_PHASE_READY) say_ready(into, row);
-    if (phase != RUN_PHASE_PREPARING || run_ledger_can(row, RUN_VERB_STOP)) return;
-    run_words_put(into, " Stop works once the repository is cloned.");
+    if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED) say_undiscarded(into, row);
 }
 
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {

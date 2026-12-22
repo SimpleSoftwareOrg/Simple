@@ -46,9 +46,17 @@ static const ev_field run_brief_failed_fields[] = {
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_brief_failed, step), .count = 1, .bounded = true,
      .low = 0, .high = RUN_BRIEF_LAST_STEP},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_brief_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_BRIEF_WHY_BAD, .high = RUN_BRIEF_WHY_STORE},
+     .low = RUN_BRIEF_WHY_BAD, .high = RUN_BRIEF_WHY_STOPPED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_brief_failed, reserved),
      .count = RUN_BRIEF_FAILED_RESERVED},
+};
+
+static const ev_field run_brief_titled_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_brief_titled, run_id), .count = 1},
+    {.name = "title_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(run_brief_titled, title_bytes),
+     .count = 1, .bounded = true, .low = 1, .high = RUN_BRIEF_TITLE_KEPT},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_brief_titled, reserved),
+     .count = RUN_BRIEF_TITLED_RESERVED},
 };
 
 const ev_entry run_brief_wanted_entry = {
@@ -75,3 +83,9 @@ const ev_entry run_brief_failed_entry = {
     .name = "run.brief.failed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_brief_failed),
     .fields = run_brief_failed_fields,
     .field_count = sizeof run_brief_failed_fields / sizeof run_brief_failed_fields[0]};
+
+const ev_entry run_brief_titled_entry = {
+    .name = "run.brief.titled", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_brief_titled),
+    .fields = run_brief_titled_fields,
+    .field_count = sizeof run_brief_titled_fields / sizeof run_brief_titled_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = RUN_BRIEF_TITLE_KEPT};
