@@ -7,7 +7,7 @@
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 
 static const char FACTORY_STREAM_FILE[] = "/ui.sock";
-static const char FACTORY_STREAM_FAILURE[] = "factory: the ui socket did not open";
+static const char FACTORY_STREAM_FAILURE[] = "factory: the ui socket did not open; --dir must be an absolute path of at most 90 bytes";
 
 root_driver_spec factory_drivers[FACTORY_DRIVERS];
 
