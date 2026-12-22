@@ -82,6 +82,27 @@ static const ev_field run_pull_seen_fields[] = {
      .count = RUN_PULL_SEEN_RESERVED},
 };
 
+static const ev_field run_patch_check_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_patch_check, run_id), .count = 1},
+    {.name = "bytes", .scalar = EV_U32, .offset = offsetof(run_patch_check, bytes), .count = 1},
+    {.name = "has_report", .scalar = EV_U8, .offset = offsetof(run_patch_check, has_report), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_patch_check, reserved),
+     .count = RUN_PATCH_CHECK_RESERVED},
+    {.name = "patch", .scalar = EV_U8, .offset = offsetof(run_patch_check, patch), .count = RUN_RESULT_HASH_BYTES},
+    {.name = "report", .scalar = EV_U8, .offset = offsetof(run_patch_check, report), .count = RUN_RESULT_HASH_BYTES},
+};
+
+static const ev_field run_publish_found_fields[] = {
+    {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_publish_found, run_id), .count = 1},
+    {.name = "pull", .scalar = EV_U32, .offset = offsetof(run_publish_found, pull), .count = 1},
+    {.name = "step", .scalar = EV_U8, .offset = offsetof(run_publish_found, step), .count = 1, .bounded = true,
+     .low = 0, .high = RUN_PUBLISH_LAST_STEP},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_publish_found, reserved),
+     .count = RUN_PUBLISH_FOUND_RESERVED},
+    {.name = "head", .scalar = EV_CHAR, .offset = offsetof(run_publish_found, head), .count = RUN_RESULT_HEX},
+};
+
 const ev_entry run_patch_ready_entry = {
     .name = "run.patch.ready", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_ready),
     .fields = run_patch_ready_fields,
@@ -113,3 +134,13 @@ const ev_entry run_pull_seen_entry = {
     .name = "run.pull.seen", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_pull_seen),
     .fields = run_pull_seen_fields,
     .field_count = sizeof run_pull_seen_fields / sizeof run_pull_seen_fields[0]};
+
+const ev_entry run_patch_check_entry = {
+    .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_check),
+    .fields = run_patch_check_fields,
+    .field_count = sizeof run_patch_check_fields / sizeof run_patch_check_fields[0]};
+
+const ev_entry run_publish_found_entry = {
+    .name = "run.publish.found", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_publish_found),
+    .fields = run_publish_found_fields,
+    .field_count = sizeof run_publish_found_fields / sizeof run_publish_found_fields[0]};

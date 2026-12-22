@@ -61,6 +61,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 52 | `call.asked` | 32 bytes | text: the arguments | `call` | the run tools (#302 will) |
 | 53 | `call.reply` | 16 bytes | text: the reply | the run tools (#302 will) | the caller |
 | 54 | `declare.row` | 48 bytes | text: the declaration | `declare` | `call` |
+| 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | nobody yet (recorded only) |
+| 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | nobody yet (recorded only) |
 
 ### `run.wanted`
 
@@ -167,12 +169,17 @@ request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {ru
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,
 2 merged, 3 closed. The types are in `run_result_events.h`.
 
-Entries 39 to 51 are `EV_RECORDED_ONLY` in this version, because no module of the wired system reads them yet and the
+Two entries are internal second steps, because a handler may open a blob window only for a hash named in its own record
+and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, report}` names the harvested patch once its
+step has ended well, so that the harvest can read and judge it. `run.publish.found {run_id, pull, step, head}` keeps what
+the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
+
+Entries 39 to 51, 55 and 56 are `EV_RECORDED_ONLY` in this version, because no module of the wired system reads them yet and the
 plan check refuses an emitted event without a reader. The change that wires an entry's reader sets it to `EV_CONSUMED`;
 `use` is not part of the lock. Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
-this subsystem emits them until the run tools are wired. Entries 39 to 54 were appended together.
+this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-five entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-seven entries become permanent.
 
 `run.lock` is generated with:
 

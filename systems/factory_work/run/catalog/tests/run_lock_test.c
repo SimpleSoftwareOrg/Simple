@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 55u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 57u);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
     CHECK_EQ_STR(test, factory_run_catalog.entries[RUN_IO_BLOB_STORED - base]->name, "io.blob_stored");
@@ -202,6 +202,18 @@ static void t_the_result_entries_follow(ctest_t *test) {
     CHECK(test, factory_run_catalog.entries[RUN_PULL_SEEN - base] == &run_pull_seen_entry);
 }
 
+static void t_the_inner_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_PATCH_CHECK, 12343u);
+    CHECK_EQ_U64(test, RUN_PUBLISH_FOUND, 12344u);
+    CHECK(test, factory_run_catalog.entries[RUN_PATCH_CHECK - base] == &run_patch_check_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PUBLISH_FOUND - base] == &run_publish_found_entry);
+    CHECK_EQ_U64(test, run_patch_check_entry.fixed_bytes, 80u);
+    CHECK_EQ_U64(test, run_publish_found_entry.fixed_bytes, 56u);
+    CHECK(test, run_patch_check_entry.border == EV_INTERNAL);
+    CHECK(test, run_publish_found_entry.border == EV_INTERNAL);
+}
+
 static void t_the_mvp_sizes_hold(ctest_t *test) {
     static const uint32_t bytes[] = {32u, 24u, 96u, 16u, 128u, 56u, 16u, 24u, 8u, 16u, 8u, 8u, 8u, 32u, 16u, 48u};
     const uint32_t first = RUN_ASKED - RUN_SCOPE * EV_SCOPE_KINDS;
@@ -262,6 +274,7 @@ CTEST_SUITE("factory_run_lock",
             {"the_order_entries_follow", t_the_order_entries_follow},
             {"the_tool_entries_follow", t_the_tool_entries_follow},
             {"the_result_entries_follow", t_the_result_entries_follow},
+            {"the_inner_entries_follow", t_the_inner_entries_follow},
             {"the_mvp_sizes_hold", t_the_mvp_sizes_hold},
             {"order_values_hold", t_order_values_hold},
             {"result_values_hold", t_result_values_hold})

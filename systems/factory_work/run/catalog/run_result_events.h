@@ -13,8 +13,12 @@ enum {
     RUN_PUBLISHED_BYTES = 56,
     RUN_PUBLISH_FAILED_BYTES = 16,
     RUN_PULL_SEEN_BYTES = 24,
+    RUN_PATCH_CHECK_BYTES = 80,
+    RUN_PUBLISH_FOUND_BYTES = 56,
     RUN_RESULT_HASH_BYTES = 32,
     RUN_PATCH_READY_RESERVED = 4,
+    RUN_PATCH_CHECK_RESERVED = 3,
+    RUN_PUBLISH_FOUND_RESERVED = 3,
     RUN_PATCH_FAILED_RESERVED = 6,
     RUN_RESULT_HEX = 40,
     RUN_PUBLISH_WANTED_RESERVED = 5,
@@ -98,6 +102,23 @@ typedef struct run_pull_seen {
     uint8_t reserved[RUN_PULL_SEEN_RESERVED];
 } run_pull_seen;
 
+typedef struct run_patch_check {
+    uint64_t run_id;
+    uint32_t bytes;
+    uint8_t has_report;
+    uint8_t reserved[RUN_PATCH_CHECK_RESERVED];
+    uint8_t patch[RUN_RESULT_HASH_BYTES];
+    uint8_t report[RUN_RESULT_HASH_BYTES];
+} run_patch_check;
+
+typedef struct run_publish_found {
+    uint64_t run_id;
+    uint32_t pull;
+    uint8_t step;
+    uint8_t reserved[RUN_PUBLISH_FOUND_RESERVED];
+    char head[RUN_RESULT_HEX];
+} run_publish_found;
+
 _Static_assert(sizeof(run_patch_ready) == RUN_PATCH_READY_BYTES, "run.patch.ready is 96 bytes");
 _Static_assert(offsetof(run_patch_ready, rows_bytes) == 88, "run.patch.ready.rows_bytes at 88");
 _Static_assert(sizeof(run_patch_failed) == RUN_PATCH_FAILED_BYTES, "run.patch.failed is 16 bytes");
@@ -110,6 +131,10 @@ _Static_assert(sizeof(run_publish_failed) == RUN_PUBLISH_FAILED_BYTES, "run.publ
 _Static_assert(offsetof(run_publish_failed, reason) == 9, "run.publish.failed.reason at 9");
 _Static_assert(sizeof(run_pull_seen) == RUN_PULL_SEEN_BYTES, "run.pull.seen is 24 bytes");
 _Static_assert(offsetof(run_pull_seen, state) == 20, "run.pull.seen.state at 20");
+_Static_assert(sizeof(run_patch_check) == RUN_PATCH_CHECK_BYTES, "run.patch.check is 80 bytes");
+_Static_assert(offsetof(run_patch_check, report) == 48, "run.patch.check.report at 48");
+_Static_assert(sizeof(run_publish_found) == RUN_PUBLISH_FOUND_BYTES, "run.publish.found is 56 bytes");
+_Static_assert(offsetof(run_publish_found, head) == 16, "run.publish.found.head at 16");
 
 extern const ev_entry run_patch_ready_entry;
 extern const ev_entry run_patch_failed_entry;
@@ -117,5 +142,7 @@ extern const ev_entry run_publish_wanted_entry;
 extern const ev_entry run_published_entry;
 extern const ev_entry run_publish_failed_entry;
 extern const ev_entry run_pull_seen_entry;
+extern const ev_entry run_patch_check_entry;
+extern const ev_entry run_publish_found_entry;
 
 #endif

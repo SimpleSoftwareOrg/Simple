@@ -162,4 +162,8 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 255
 range field wire_bytes 0 32768
-head 55 f1758f82f80765c1ba8ee9b10a93b0ee95bbb5eb89cc565145cefdf61ab98f3e
+55 run.patch.check f901fb3fdb4057fdca161c30f466f1bf0dd5794ae17974d7c8f34a708bcfa0ab
+range field has_report 0 1
+56 run.publish.found 56aba1cd4f9264a35c56ff30a44f7f3f516f91c9e66fce3992713d6f0abeff23
+range field step 0 10
+head 57 338b653f681eaa2e599d26acf9e963dc016a4ae7362a88250502da0433bc0efa

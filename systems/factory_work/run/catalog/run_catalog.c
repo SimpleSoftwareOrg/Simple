@@ -244,6 +244,8 @@ static const ev_entry *const run_entries[] = {
     &call_asked_entry,
     &call_reply_entry,
     &declare_row_entry,
+    &run_patch_check_entry,
+    &run_publish_found_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {
