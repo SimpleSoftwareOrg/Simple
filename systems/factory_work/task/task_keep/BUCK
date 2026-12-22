@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "task_keep",
+    srcs = [
+        "src/task_keep_fold.c",
+        "src/task_keep_glue.c",
+        "src/task_keep_on.c",
+        "src/task_keep_view.c",
+    ],
+    headers = [
+        "src/task_keep_glue.h",
+        "task_keep.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/task/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/task_bench.c"],
+    headers = ["tests/task_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        ":task_keep",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/task/catalog:catalog",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
+    visibility = ["//systems/factory_work/task/..."],
+)
+
+c_test(
+    name = "task_keep_test",
+    srcs = ["tests/task_keep_test.c"],
+    deps = [":bench"],
+)

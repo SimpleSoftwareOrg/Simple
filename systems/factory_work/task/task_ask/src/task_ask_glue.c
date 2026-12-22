@@ -19,6 +19,7 @@ static void task_ask_thunk_caller_ask(const ev_view *view, const ev_head *head, 
 
 static const ev_emit task_ask_call_asked_emits[] = {
     {.kind = TASK_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+    {.kind = TASK_ASKED, .most = 1, .entry = &task_asked_entry},
 };
 
 static const ev_emit task_ask_caller_ask_emits[] = {
@@ -46,10 +47,18 @@ const ev_module task_ask_module = {
     .handlers = task_ask_handlers,
     .handler_count = sizeof task_ask_handlers / sizeof task_ask_handlers[0],
     .state_bytes = 0,
+    .scratch_bytes = sizeof(task_ask_scratch),
 };
 
 unsigned char *task_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, TASK_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *task_ask_emit_task_asked(ev_out *out, const task_asked *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, TASK_ASKED, TASK_ASKED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

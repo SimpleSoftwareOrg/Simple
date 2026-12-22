@@ -5,22 +5,27 @@
 const declare_server factory_front_server = {
     .name = "factory",
     .version = "0.1.0",
-    .instructions = "Factory server. Call the factory family with action status.",
+    .instructions = "Factory server. Call the factory family with action status to list tasks, or action add "
+                    "with an issue number and a title to add one.",
     .has_directory = 1,
 };
 
 const declare_family factory_front_families[FACTORY_FRONT_FAMILIES] = {
     {.name = "factory",
      .title = "Factory",
-     .summary = "Report that the factory holds no tasks yet (part one: fixed text).",
+     .summary = "List the factory's tasks and add new ones.",
      .order = 0},
 };
 
 const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
     {.family = "factory",
      .name = "status",
-     .summary = "Answers that the factory holds no tasks yet (part one: fixed text).",
+     .summary = "Lists the factory's tasks: task number, issue and title.",
      .tool = "factory_status"},
+    {.family = "factory",
+     .name = "add",
+     .summary = "Adds a task for a JUI issue (issue number and title).",
+     .tool = "factory_add"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {

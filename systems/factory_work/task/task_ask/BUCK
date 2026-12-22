@@ -6,15 +6,18 @@ c_library(
         "src/task_ask_glue.c",
         "src/task_ask_on.c",
         "src/task_ask_table.c",
+        "src/task_ask_tools.c",
     ],
     headers = [
         "src/task_ask_glue.h",
         "task_ask.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/factory_work/task/catalog:catalog",
     ],

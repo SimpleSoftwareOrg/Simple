@@ -8,6 +8,7 @@
 #include "lib/mod/mcpserve/reply/reply.h"
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
+#include "systems/factory_work/task/task_ask/task_ask.h"
 
 enum {
     FACTORY_GROUP_BYTES = 2097152,
@@ -34,8 +35,13 @@ enum {
                                                                               : FACTORY_SCRATCH_BYTES_3
 };
 
+enum {
+    FACTORY_SCRATCH_TASK = sizeof(task_ask_scratch),
+    FACTORY_SCRATCH_ROOM = FACTORY_SCRATCH_SIZE > FACTORY_SCRATCH_TASK ? FACTORY_SCRATCH_SIZE : FACTORY_SCRATCH_TASK
+};
+
 static _Alignas(8) unsigned char factory_memory[FACTORY_MEMORY_BYTES];
-static _Alignas(16) unsigned char factory_room[FACTORY_SCRATCH_SIZE];
+static _Alignas(16) unsigned char factory_room[FACTORY_SCRATCH_ROOM];
 static _Alignas(8) evplan_kind factory_kinds[FACTORY_PLAN_KINDS];
 static _Alignas(8) evplan_ref factory_refs[FACTORY_PLAN_REFS];
 static _Alignas(8) evplan_instance factory_instances[FACTORY_PLAN_INSTANCES];
