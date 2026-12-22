@@ -91,7 +91,7 @@ uint32_t run_keep_helpers(const run_table *table) {
 
 static uint32_t slot_need(const run_slot *slot) {
     if (!run_keep_live(slot->state)) return 0;
-    return slot->left_s > 0u ? slot->left_s : 1u;
+    return slot->fresh == 0u && slot->left_s > 0u ? slot->left_s : 1u;
 }
 
 clockwake_need run_keep_need(const run_table *table) {

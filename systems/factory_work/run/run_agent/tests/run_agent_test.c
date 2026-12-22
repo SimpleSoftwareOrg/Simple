@@ -293,6 +293,15 @@ static void t_an_end_is_sent_once(ctest_t *test) {
     CHECK_EQ_U64(test, agent_bench_slot(RUN)->state, RUN_AGENT_SLOT_ENDED);
 }
 
+static void t_a_late_answer_after_a_lost_run_changes_nothing(ctest_t *test) {
+    CHECK(test, agent_bench_open() && streamed(RUN));
+    CHECK_EQ_I64(test, agent_bench_end(RUN_LOST, RUN, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, agent_bench_end(RUN_PROC_KILLED, RUN, PROC_KILL_CANCEL), EVTEST_OK);
+    CHECK_EQ_U64(test, agent_bench_kinds(RUN_AGENT_ENDED), 1u);
+    CHECK(test, ended_is(RUN, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST));
+    CHECK_EQ_U64(test, agent_bench_slot(RUN)->state, RUN_AGENT_SLOT_ENDED);
+}
+
 static void t_a_full_table_evicts_ended_then_oldest(ctest_t *test) {
     CHECK(test, agent_bench_open());
     for (uint64_t run = 1u; run <= RUN_AGENT_SLOTS; run++) CHECK_EQ_I64(test, agent_bench_want(run), EVTEST_OK);
@@ -322,4 +331,5 @@ CTEST_SUITE("run_agent",
             {"the_exit_and_the_lines_decide", t_the_exit_and_the_lines_decide},
             {"the_last_line_needs_no_newline", t_the_last_line_needs_no_newline},
             {"an_end_is_sent_once", t_an_end_is_sent_once},
+            {"a_late_answer_after_a_lost_run_changes_nothing", t_a_late_answer_after_a_lost_run_changes_nothing},
             {"a_full_table_evicts_ended_then_oldest", t_a_full_table_evicts_ended_then_oldest})
