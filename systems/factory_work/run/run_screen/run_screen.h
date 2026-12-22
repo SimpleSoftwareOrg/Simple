@@ -8,41 +8,38 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_output/run_output.h"
 
-enum { RUN_SCREEN_IDLE = 0, RUN_SCREEN_STARTING = 1, RUN_SCREEN_RUNNING = 2, RUN_SCREEN_ENDED = 3 };
-
 enum {
-    RUN_SCREEN_END_NONE = 0,
-    RUN_SCREEN_END_EXITED = 1,
-    RUN_SCREEN_END_KILLED = 2,
-    RUN_SCREEN_END_TIMED_OUT = 3,
-    RUN_SCREEN_END_UNKNOWN = 4,
-    RUN_SCREEN_END_REFUSED = 5
+    RUN_SCREEN_ASK_S = 1,
+    RUN_SCREEN_BEAT_S = 10,
+    RUN_SCREEN_ROWS_MAX = 2048,
+    RUN_SCREEN_RESERVED = 5,
+    RUN_SCREEN_VIEW_BYTES = 51456
 };
 
-enum { RUN_SCREEN_WALL_MS = 3600000, RUN_SCREEN_ASK_S = 1, RUN_SCREEN_SIGNALED = 128, RUN_SCREEN_VIEW_BYTES = 49400 };
-
-enum { RUN_SCREEN_ISSUE = 576, RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
+enum { RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
 
 typedef struct run_view {
     uint64_t run_id;
     uint64_t log_first;
     uint64_t next;
     uint64_t total;
+    int64_t now_us;
     uint32_t log_count;
     uint32_t text_bytes;
     uint32_t wake_s;
-    int32_t code;
-    uint8_t phase;
-    uint8_t ending;
+    uint32_t rows_bytes;
     uint8_t stopping;
-    uint8_t briefed;
-    uint8_t reserved[4];
+    uint8_t answer;
+    uint8_t verb;
+    uint8_t reserved[RUN_SCREEN_RESERVED];
+    char rows[RUN_SCREEN_ROWS_MAX];
     char text[RUN_OUTPUT_TEXT_MAX];
 } run_view;
 
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 49,400 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 51,456 bytes");
 
 typedef struct run_screen_state {
     run_view view;
@@ -51,13 +48,13 @@ typedef struct run_screen_state {
 extern const ev_module run_screen_module;
 extern const clockwake_probe run_screen_clock_probe;
 
-bool run_screen_live(const run_view *screen);
-bool run_screen_stoppable(const run_view *screen);
+bool run_screen_beats(const run_ledger_book *ledger);
 uint64_t run_screen_log_end(const run_view *screen);
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);
-clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs);
+clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger);
 void run_screen_begin(run_view *screen, uint64_t run_id);
+void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len);
 void run_screen_merge(run_view *screen, const run_output_window *window, const unsigned char *text);
 
 #endif

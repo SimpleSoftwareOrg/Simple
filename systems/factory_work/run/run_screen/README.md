@@ -1,43 +1,52 @@
 # run.screen
 
-A module of the `run` subsystem of the `factory` system (#294). It is pure: no I/O, no allocation. It keeps
-the run screen's state, selector `run.screen` (49,400 bytes): the screen's run, its phase (idle, starting, running,
-ended), how it ended, whether a stop was asked, and the last 48 lines of its stderr with their line numbers.
+The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
+decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (51,456 bytes) with the screen's run, the last
+48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press and the time of the last
+tick.
 
 | Handles | Emits | When |
 |---|---|---|
-| `run.screen.pressed` (button 1, Start) | `run.brief.wanted {run_id = the press's seq, task 0, wall 1 h, issue 576}` | no run is starting or running |
-| `run.screen.pressed` (button 2, Stop) | `run.container.stop {run_id}` | the run is live, its brief is ready and no stop was asked |
+| `run.answered` | `clock.wake` | a start or a retry was taken |
 | `proc.output_stored` | `clock.wake {1, 0}` | a stderr chunk of the screen's run was stored |
 | `clock.tick` | `run.output.wanted` (at most 48 lines from the next unseen one, or the last 48), `clock.wake` 1 s after the tick | `run.output` knows more stderr lines than the screen holds |
-| `rt.started` | `clock.wake` | output is still behind |
+| `clock.tick` | `clock.wake` 10 s after the tick | nothing new, and the agent of a live run has not ended: the seconds move |
+| `rt.started` | `clock.wake` | one of the two above |
 
-Folds: the press (same rule as the handler), `proc.started`, the ends (`proc.exited`, `proc.killed`,
-`proc.timed_out`, `proc.unknown`, `proc.start_refused`, `run.refused`, `run.lost`, `run.brief.failed`,
-`run.clone.failed`; only for the screen's run while it is live), `run.brief.ready` (from then on a Stop counts),
-`run.output.window` (only the screen's run, stderr), and the clock records. Reads: `run.screen` and `run.output`.
+Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
+the screen, `source` 1, is kept when it is a refusal and cleared when it is not; answers to tools are not shown),
+`run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), and the clock records. Reads: `run.screen`,
+`run.output` and `run.ledger`.
 
-Asking only on ticks makes the screen ask at most once a second; so a client gets at most one batch of new lines a
-second. A window that starts after the held lines (more than 48 new lines, or lines the output index evicted)
-restarts the held lines there. An empty window that is not `whole` is skipped. A line that a later chunk continues
-is shown up to the end of its first chunk only.
+**Only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key.
 
-A Start first asks `run.brief` for the brief (#300); `run.brief` asks `run.clone` for the run's own clone (#301), and
-that asks for the container, so the screen shows `starting` until the container runs. A failed brief or clone ends the
-run as `refused`, or as `killed` when it was stopped while cloning. The issue is fixed (`RUN_SCREEN_ISSUE`) until the
-screen has an issue field (#302). The image's entry writes the harness's events to stdout, which `run.agent` reads, and
-one readable line for each to stderr, which this screen shows.
+Asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
+lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
+that a later chunk continues is shown up to the end of its first chunk only.
 
-## The look and the appender (`run_screen_look.h`)
+## The look (`run_screen_look.h`)
 
-`run_screen_render` draws surface `run` (basic catalog) from a `run.screen` state, or the idle screen from none:
-a title, `Status: ${/status}`, a Start button (busy while `/starting`, checked by "not `/active`": "Already
-running"), a Stop button (busy while `/stopping`, checked by `/active`: "Not running"), and a `LogView` of the JUI
-log catalog (`io.github.simplesoftwareorg.jui.log.v1`, label "Output", at most 40 lines shown). The data model has
-four top-level keys: `/active`, `/starting`, `/stopping` and `/status` (`idle`, `starting`, `running`, `stopping`,
-`exit code N`, `killed`, `timed out`, `unknown` or `refused`). The components never change.
+`run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger` and
+`run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
+The components never change; `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
-The log is not in the data model. `run_screen_append` writes one `juiAppendLog` message with the held lines a
-client has not seen, from a per-client cursor: at most 60,000 bytes, and never more than the room the caller gives.
-A cursor of another run that already showed lines gets `"clear": true` first. A cursor the caller forgets (a fresh
-surface, a reset client) gets the held tail again. Lines are escaped by `lib/fmt/jw`.
+| Part | Data |
+|---|---|
+| Issue number, Start, Reload issues | `/issue` (the client's), `/active`, `/asking` |
+| Issue list, a Start button per row | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
+| Status, why a button is off, the last refused press | `/status`, `/why`, `/answer` |
+| Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
+| Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
+| Result | `/result`, `/pull`, `/report` (only whether there is one), `/files` (24 rows, then how many more) |
+
+Actions: `start {"issue"}`, `stop`, `publish`, `discard`, `retry`, `issues`. All texts are in `src/run_screen_words.c` and
+`src/run_screen_reasons.c`, with a sentence for every reason and verdict. An issue's title comes from outside: it is data, never a
+template. Bytes of a file name outside printable ASCII are shown as `?`.
+
+## The appender
+
+The log is not in the data model. `run_screen_append` writes one `juiAppendLog` message with the held lines a client has not
+seen, from a per-client cursor: at most 60,000 bytes, and never more than the room the caller gives. A cursor of another run that
+already showed lines gets `"clear": true` first. A cursor the caller forgets (a fresh surface, a reset client) gets the held tail
+again. Lines are escaped by `lib/fmt/jw`.

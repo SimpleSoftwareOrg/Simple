@@ -1,0 +1,32 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+run_view look_kit_view;
+run_ledger_book look_kit_ledger;
+run_issues_book look_kit_issues;
+const run_screen_sight look_kit_sight = {.screen = &look_kit_view, .ledger = &look_kit_ledger, .issues = &look_kit_issues};
+
+run_ledger_row *look_kit_open(uint8_t phase) {
+    run_ledger_row *row = &look_kit_ledger.rows[0];
+    memset(&look_kit_view, 0, sizeof look_kit_view);
+    memset(&look_kit_ledger, 0, sizeof look_kit_ledger);
+    memset(&look_kit_issues, 0, sizeof look_kit_issues);
+    if (phase == RUN_PHASE_FREE) return row;
+    look_kit_ledger.used = 1;
+    *row = (run_ledger_row){.run_id = LOOK_KIT_RUN, .issue = LOOK_KIT_ISSUE, .phase = phase, .asked_us = LOOK_KIT_SECOND};
+    look_kit_view.run_id = LOOK_KIT_RUN;
+    look_kit_view.now_us = LOOK_KIT_SECOND;
+    return row;
+}
+
+void look_kit_list(const char *text, uint32_t count) {
+    look_kit_issues.count = count;
+    look_kit_issues.text_bytes = strlen(text) & UINT32_MAX;
+    memcpy(look_kit_issues.text, text, look_kit_issues.text_bytes);
+}
+
+void look_kit_rows(const char *rows) {
+    run_screen_keep_rows(&look_kit_view, rows, strlen(rows) & UINT32_MAX);
+}

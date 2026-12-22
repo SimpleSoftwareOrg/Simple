@@ -1,56 +1,104 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
 
-static const char START[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"run\","
-                            "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                            "\"context\":{}}}";
-static const char STOP[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
-                           "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                           "\"context\":{}}}";
-static const char ADD[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\"surfaceId\":\"skeleton\","
-                          "\"sourceComponentId\":\"add_button\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                          "\"context\":{}}}";
-static const char START_ELSEWHERE[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"skeleton\","
-                                      "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                                      "\"context\":{}}}";
-static const char STOP_FROM_START[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
-                                      "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                                      "\"context\":{}}}";
+enum { LINE_BYTES = 1024, NO_LINE = UINT32_MAX, ISSUE = 576, MOST = 99999999 };
 
 static screen_run_scratch room;
+static char line[LINE_BYTES];
 
-static uint8_t button_of(const char *line) {
-    memset(&room.event, 0, sizeof room.event);
-    if (!a2ui_decode_line(&room.wire, core_str_from_cstr(line), &room.event)) return UINT8_MAX;
-    return screen_run_button(&room.event);
+static core_str_t action(const char *name, const char *surface, const char *context) {
+    core_buf_t text;
+    (void)core_buf_init(&text, line, sizeof line);
+    core_buf_put_str(&text, core_str_from_cstr("{\"version\":\"1.0\",\"action\":{\"name\":\""));
+    core_buf_put_str(&text, core_str_from_cstr(name));
+    core_buf_put_str(&text, core_str_from_cstr("\",\"surfaceId\":\""));
+    core_buf_put_str(&text, core_str_from_cstr(surface));
+    core_buf_put_str(&text, core_str_from_cstr("\",\"sourceComponentId\":\"issue_start:3\",\"timestamp\":"
+                                               "\"1970-01-01T00:00:01.000Z\",\"context\":"));
+    core_buf_put_str(&text, core_str_from_cstr(context));
+    core_buf_put_str(&text, core_str_from_cstr("}}"));
+    return core_buf_str(&text);
 }
 
-static void t_run_buttons_are_named(ctest_t *test) {
-    CHECK_EQ_U64(test, button_of(START), RUN_BUTTON_START);
-    CHECK_EQ_U64(test, button_of(STOP), RUN_BUTTON_STOP);
-    CHECK_EQ_U64(test, button_of(ADD), SCREEN_RUN_NONE);
-    CHECK_EQ_U64(test, button_of(START_ELSEWHERE), SCREEN_RUN_NONE);
-    CHECK_EQ_U64(test, button_of(STOP_FROM_START), SCREEN_RUN_NONE);
-    CHECK_EQ_U64(test, screen_run_button(NULL), SCREEN_RUN_NONE);
+static uint8_t verb_of(const char *name, const char *surface) {
+    run_asked asked = {.verb = UINT8_MAX};
+    return screen_run_read(&room, action(name, surface, "{}"), &asked) ? asked.verb : SCREEN_RUN_NONE;
 }
 
-static void t_the_module_emits_the_run_kind(ctest_t *test) {
+static uint32_t issue_of(const char *context) {
+    run_asked asked;
+    return screen_run_read(&room, action("start", "run", context), &asked) ? asked.issue : NO_LINE;
+}
+
+static void t_every_action_has_its_verb(ctest_t *test) {
+    CHECK_EQ_U64(test, verb_of("start", "run"), RUN_VERB_START);
+    CHECK_EQ_U64(test, verb_of("stop", "run"), RUN_VERB_STOP);
+    CHECK_EQ_U64(test, verb_of("publish", "run"), RUN_VERB_PUBLISH);
+    CHECK_EQ_U64(test, verb_of("discard", "run"), RUN_VERB_DISCARD);
+    CHECK_EQ_U64(test, verb_of("retry", "run"), RUN_VERB_RETRY);
+    CHECK_EQ_U64(test, verb_of("issues", "run"), RUN_VERB_ISSUES);
+}
+
+static void t_other_lines_are_ignored(ctest_t *test) {
+    run_asked asked;
+    CHECK_EQ_U64(test, verb_of("add", "run"), SCREEN_RUN_NONE);
+    CHECK_EQ_U64(test, verb_of("Start", "run"), SCREEN_RUN_NONE);
+    CHECK_EQ_U64(test, verb_of("start", "skeleton"), SCREEN_RUN_NONE);
+    CHECK_EQ_U64(test, verb_of("start", "runs"), SCREEN_RUN_NONE);
+    CHECK(test, !screen_run_read(&room, core_str_from_cstr("not json"), &asked));
+    CHECK_EQ_U64(test, screen_run_verb(NULL), SCREEN_RUN_NONE);
+}
+
+static void t_the_issue_is_text_or_a_number(ctest_t *test) {
+    CHECK_EQ_U64(test, issue_of("{\"issue\":\"576\"}"), ISSUE);
+    CHECK_EQ_U64(test, issue_of("{\"issue\":576}"), ISSUE);
+    CHECK_EQ_U64(test, issue_of("{\"issue\":\"  576 \"}"), ISSUE);
+    CHECK_EQ_U64(test, issue_of("{\"other\":{\"issue\":1},\"issue\":\"576\"}"), ISSUE);
+    CHECK_EQ_U64(test, issue_of("{\"issue\":\"99999999\"}"), MOST);
+}
+
+static void t_a_bad_issue_goes_out_as_none(ctest_t *test) {
+    static const char *const bad[] = {
+        "{}", "{\"issue\":\"\"}", "{\"issue\":\"12a\"}", "{\"issue\":\"123456789\"}", "{\"issue\":-5}", "{\"issue\":1.5}",
+        "{\"issue\":1e3}", "{\"issue\":null}", "{\"issue\":true}", "{\"issue\":[576]}", "{\"issue\":{\"issue\":576}}",
+        "{\"issue\":\"5 7\"}", "{\"other\":576}", "{\"other\":{\"issue\":576}}",
+    };
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_U64(test, issue_of(bad[index]), 0u);
+}
+
+static void t_only_a_start_carries_an_issue(ctest_t *test) {
+    run_asked asked;
+    run_asked want = {.issue = ISSUE, .verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN};
+    CHECK(test, screen_run_read(&room, action("start", "run", "{\"issue\":\"576\"}"), &asked));
+    CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
+    CHECK(test, screen_run_read(&room, action("retry", "run", "{\"issue\":\"576\"}"), &asked));
+    want = (run_asked){.verb = RUN_VERB_RETRY, .source = RUN_SOURCE_SCREEN};
+    CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
+}
+
+static void t_the_module_emits_the_ask(ctest_t *test) {
     const ev_handler *handler = &screen_run_module.handlers[0];
     CHECK_EQ_STR(test, screen_run_module.name, "screen.run");
     CHECK_EQ_U64(test, screen_run_module.handler_count, 1u);
     CHECK_EQ_U64(test, handler->kind, SCREEN_UI_ACTION);
     CHECK_EQ_U64(test, handler->emit_count, 1u);
-    CHECK_EQ_U64(test, handler->emits[0].kind, RUN_SCREEN_PRESSED);
-    CHECK(test, handler->emits[0].entry == &run_screen_pressed_entry);
+    CHECK_EQ_U64(test, handler->emits[0].kind, RUN_ASKED);
+    CHECK(test, handler->emits[0].entry == &run_asked_entry);
     CHECK_EQ_U64(test, screen_run_module.scratch_bytes, sizeof(screen_run_scratch));
     CHECK_EQ_U64(test, screen_run_module.state_bytes, 0u);
 }
 
 CTEST_SUITE("screen_run",
-            {"run_buttons_are_named", t_run_buttons_are_named},
-            {"the_module_emits_the_run_kind", t_the_module_emits_the_run_kind})
+            {"every_action_has_its_verb", t_every_action_has_its_verb},
+            {"other_lines_are_ignored", t_other_lines_are_ignored},
+            {"the_issue_is_text_or_a_number", t_the_issue_is_text_or_a_number},
+            {"a_bad_issue_goes_out_as_none", t_a_bad_issue_goes_out_as_none},
+            {"only_a_start_carries_an_issue", t_only_a_start_carries_an_issue},
+            {"the_module_emits_the_ask", t_the_module_emits_the_ask})
