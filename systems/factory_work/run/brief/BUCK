@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "brief",
+    srcs = [
+        "src/brief_card.c",
+        "src/brief_done.c",
+        "src/brief_render.c",
+        "src/brief_steps.c",
+        "src/brief_text.c",
+    ],
+    headers = [
+        "brief.h",
+        "src/brief_text.h",
+    ],
+    exported_deps = ["//lib/fmt/jpull:jpull"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "brief_steps_test",
+    srcs = ["tests/brief_steps_test.c"],
+    deps = [":brief"],
+)
+
+c_embed(name = "issue_42", src = "tests/data/issue_42.json", symbol = "brief_issue_42", max_bytes = 4096, visibility = ["PUBLIC"])
+
+c_test(
+    name = "brief_card_test",
+    srcs = ["tests/brief_card_test.c"],
+    deps = [
+        ":brief",
+        ":issue_42",
+    ],
+)
+
+c_embed(name = "agents", src = "tests/data/agents.txt", symbol = "brief_agents", max_bytes = 4096, visibility = ["PUBLIC"])
+
+c_embed(name = "golden_42", src = "tests/data/brief_42.txt", symbol = "brief_golden_42", max_bytes = 8192, visibility = ["PUBLIC"])
+
+c_test(
+    name = "brief_text_test",
+    srcs = ["tests/brief_text_test.c"],
+    deps = [":brief"],
+)
+
+c_test(
+    name = "brief_render_test",
+    srcs = ["tests/brief_render_test.c"],
+    deps = [
+        ":agents",
+        ":brief",
+        ":golden_42",
+        ":issue_42",
+    ],
+)

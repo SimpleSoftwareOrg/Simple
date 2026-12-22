@@ -1,0 +1,82 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_BRIEF_RUN_BRIEF_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_BRIEF_RUN_BRIEF_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/factory_work/run/brief/brief.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+
+enum {
+    RUN_BRIEF_SLOTS = 8,
+    RUN_BRIEF_STEP_WALL_MS = 120000,
+    RUN_BRIEF_STREAMS = 3,
+    RUN_BRIEF_TAIL_MAX = 128,
+    RUN_BRIEF_SLOT_BYTES = 176,
+    RUN_BRIEF_TABLE_BYTES = 1424
+};
+
+enum { RUN_BRIEF_SLOT_FREE = 0, RUN_BRIEF_SLOT_WORKING = 1, RUN_BRIEF_SLOT_DONE = 2, RUN_BRIEF_SLOT_FAILED = 3 };
+
+enum { RUN_BRIEF_HAS_CARD = 1, RUN_BRIEF_HAS_RULES = 2 };
+
+typedef struct run_brief_slot {
+    uint64_t run_id;
+    uint64_t task_id;
+    uint64_t age;
+    uint32_t wall_limit_ms;
+    uint32_t issue;
+    uint32_t bytes;
+    uint8_t state;
+    uint8_t step;
+    uint8_t why;
+    uint8_t has;
+    uint8_t card[RUN_BRIEF_HASH_BYTES];
+    uint8_t rules[RUN_BRIEF_HASH_BYTES];
+    uint8_t hash[RUN_BRIEF_HASH_BYTES];
+    char base[RUN_BRIEF_HEX];
+} run_brief_slot;
+
+typedef struct run_brief_table {
+    uint64_t claims;
+    uint32_t refused;
+    uint32_t reserved;
+    run_brief_slot slots[RUN_BRIEF_SLOTS];
+} run_brief_table;
+
+typedef struct run_brief_state {
+    run_brief_table table;
+} run_brief_state;
+
+typedef struct run_brief_room {
+    brief_reader reader;
+    brief_card card;
+    char text[BRIEF_TEXT_MAX];
+} run_brief_room;
+
+enum { RUN_BRIEF_SCRATCH_BYTES = sizeof(run_brief_room) };
+
+_Static_assert(RUN_BRIEF_HEX == BRIEF_HEX_BYTES, "a base is one sha1 in hex");
+_Static_assert(RUN_BRIEF_HASH_BYTES == BRIEF_HASH_BYTES, "a brief hash is one sha256");
+_Static_assert(RUN_BRIEF_HASH_BYTES == PROC_HASH_BYTES, "an output hash is one sha256");
+_Static_assert(RUN_BRIEF_HASH_BYTES == IO_HASH_BYTES, "a blob hash is one sha256");
+_Static_assert(RUN_BRIEF_LAST_STEP == BRIEF_STEP_PUT, "the last step is the put step");
+_Static_assert(RUN_BRIEF_TEXT_MAX == BRIEF_TEXT_MAX, "the catalog and the helper agree on the brief's size");
+_Static_assert(RUN_BRIEF_TEXT_MAX <= IO_BLOB_PART_MAX, "a brief fits one blob part");
+_Static_assert(sizeof(run_brief_slot) == RUN_BRIEF_SLOT_BYTES, "a brief slot is 176 bytes");
+_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 1,424 bytes");
+
+extern const ev_module run_brief_module;
+
+run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
+uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
+uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
+uint32_t run_brief_free_slot(const run_brief_table *table);
+uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
+uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
+
+#endif
