@@ -55,6 +55,7 @@ bool run_steps_array_ok(const work_step *steps, uint16_t count) {
 bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count) {
     uint16_t index;
     work_step step;
+    if (count == 0u || count > WORK_STEPS_MAX) return false;
     if (tail == NULL || tail_bytes != (uint32_t)count * WORK_STEP_BYTES) return false;
     for (index = 0; index < count; index++) {
         memcpy(&step, tail + (uint32_t)index * WORK_STEP_BYTES, sizeof step);
@@ -65,7 +66,6 @@ bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t 
 
 bool run_step_is_gate(const work_step *steps, uint16_t step_count, uint16_t gate_step, uint16_t step_index) {
     if (step_index >= step_count || step_index >= WORK_STEPS_MAX) return false;
-    if ((steps[step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) return true;
     return step_index == gate_step && (steps[step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u;
 }
 
