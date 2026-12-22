@@ -1,7 +1,7 @@
 # factory.app
 
 The application declaration of `factory`: two systems (`factory` at index 0, system number 1; `factory_front`
-at index 1, system number 2), seven routes between them, 16 driver bindings (today's drivers, and the clock and the process driver for runs; the UI stream
+at index 1, system number 2), nine routes between them, 16 driver bindings (today's drivers, and the clock and the process driver for runs; the UI stream
 driver takes no bindings, see `apps/factory/root`), the declare-table check (`factory_check`), and the host
 template (`factory_host`).
 `factory_programs` turns the app's container settings (`container_spec`, `apps/factory/container`) into
