@@ -245,10 +245,6 @@ static void facebook_parse_refusal_t_check_unusable_rows_are_unsure(ctest_t *tes
         "{\"data\":[{\"id\":\"100_200\",\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
         "{\"data\":[{\"message\":\"Event\",\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
         "{\"data\":[{\"id\":\"100_200\",\"message\":\"Event\"}]}",
-        "{\"data\":[{\"id\":\"100_200\",\"id\":\"100_300\",\"message\":\"Event\","
-        "\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
-        "{\"data\":[{\"id\":\"100_200\",\"message\":\"Event\",\"message\":\"Event2\","
-        "\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
         "{\"data\":[{\"id\":\"123\",\"message\":\"Event\",\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
         "{\"data\":[{\"id\":\"100_200\",\"message\":123,\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
         "{\"data\":[{\"id\":123,\"message\":\"Event\",\"created_time\":\"2026-01-31T20:05:00+0000\"}]}",
@@ -396,14 +392,31 @@ static void facebook_parse_refusal_t_unknown_operation_2xx_is_bad_answer(ctest_t
     }
 }
 
-static void facebook_parse_refusal_t_duplicate_error_message_takes_last(ctest_t *test) {
+static void facebook_parse_refusal_t_duplicate_error_message_is_bad_answer(ctest_t *test) {
     facebook_parse_input input = facebook_parse_audit_input(1, 400,
         "{\"error\":{\"message\":\"One\",\"message\":\"Two\",\"code\":100}}");
     const facebook_parse_output *reply = facebook_parse_audit_answer(&input);
-    facebook_parse_audit_expect(test, reply, OUTCALL_OUTCOME_REFUSED, CHANNELS_DONE_FLAG_EXCHANGED);
-    CHECK_EQ_U64(test, reply->done_arg.error_code, 100);
-    CHECK_EQ_U64(test, reply->error_message_bytes, 3);
-    CHECK_EQ_MEM(test, reply->error_message, reply->error_message_bytes, "Two", 3);
+    facebook_parse_audit_expect(test, reply, OUTCALL_OUTCOME_BAD_ANSWER, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
+}
+
+static void facebook_parse_refusal_t_duplicate_error_code_is_bad_answer(ctest_t *test) {
+    facebook_parse_input input = facebook_parse_audit_input(1, 400,
+        "{\"error\":{\"message\":\"One\",\"code\":100,\"code\":100}}");
+    const facebook_parse_output *reply = facebook_parse_audit_answer(&input);
+    facebook_parse_audit_expect(test, reply, OUTCALL_OUTCOME_BAD_ANSWER, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
+}
+
+static void facebook_parse_refusal_t_duplicate_error_key_is_bad_answer(ctest_t *test) {
+    facebook_parse_input input = facebook_parse_audit_input(1, 400,
+        "{\"error\":{\"message\":\"One\",\"code\":100},\"error\":{\"message\":\"Two\",\"code\":100}}");
+    const facebook_parse_output *reply = facebook_parse_audit_answer(&input);
+    facebook_parse_audit_expect(test, reply, OUTCALL_OUTCOME_BAD_ANSWER, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
 }
 
 static void facebook_parse_refusal_t_null_arguments_leave_output_unchanged(ctest_t *test) {
@@ -439,7 +452,11 @@ CTEST_SUITE("facebook_parse_refusal",
             {"null_body_pointer_is_bad_answer", facebook_parse_refusal_t_null_body_pointer_is_bad_answer},
             {"unknown_operation_2xx_is_bad_answer",
              facebook_parse_refusal_t_unknown_operation_2xx_is_bad_answer},
-            {"duplicate_error_message_takes_last",
-             facebook_parse_refusal_t_duplicate_error_message_takes_last},
+            {"duplicate_error_message_is_bad_answer",
+             facebook_parse_refusal_t_duplicate_error_message_is_bad_answer},
+            {"duplicate_error_code_is_bad_answer",
+             facebook_parse_refusal_t_duplicate_error_code_is_bad_answer},
+            {"duplicate_error_key_is_bad_answer",
+             facebook_parse_refusal_t_duplicate_error_key_is_bad_answer},
             {"null_arguments_leave_output_unchanged",
              facebook_parse_refusal_t_null_arguments_leave_output_unchanged})

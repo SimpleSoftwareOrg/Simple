@@ -201,26 +201,73 @@ static void t_telegram_refusal_chat_id_username_refusals(ctest_t *test) {
     CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr("@example_venue_chan")));
 }
 
-static void t_telegram_refusal_chat_id_username_32_currently_refused(ctest_t *test) {
+static void t_telegram_refusal_chat_id_username_32_accepted(ctest_t *test) {
     static const char username32[] = "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     static const char username31[] = "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
-    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(username32)));
+    CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(username32)));
     CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(username31)));
     telegram_refusal_default_content(&telegram_refusal_content);
     tg_bench_set_chat(&telegram_refusal_content, username32);
+    CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), 0);
+}
+
+static void t_telegram_refusal_chat_id_username_33_refused(ctest_t *test) {
+    static const char username33[] = "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(username33)));
+    telegram_refusal_default_content(&telegram_refusal_content);
+    tg_bench_set_chat(&telegram_refusal_content, username33);
     telegram_refusal_expect(test, &telegram_refusal_content, &event, 4);
 }
 
-static void t_telegram_refusal_chat_id_above_int64_currently_accepted(ctest_t *test) {
+static void t_telegram_refusal_chat_id_int64_max_accepted(ctest_t *test) {
+    static const char max_text[] = "9223372036854775807";
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(max_text)));
+    telegram_refusal_default_content(&telegram_refusal_content);
+    tg_bench_set_chat(&telegram_refusal_content, max_text);
+    CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), 0);
+}
+
+static void t_telegram_refusal_chat_id_int64_max_plus_one_refused(ctest_t *test) {
+    static const char over_text[] = "9223372036854775808";
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(over_text)));
+    telegram_refusal_default_content(&telegram_refusal_content);
+    tg_bench_set_chat(&telegram_refusal_content, over_text);
+    telegram_refusal_expect(test, &telegram_refusal_content, &event, 4);
+}
+
+static void t_telegram_refusal_chat_id_int64_min_accepted(ctest_t *test) {
+    static const char min_text[] = "-9223372036854775808";
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(min_text)));
+    telegram_refusal_default_content(&telegram_refusal_content);
+    tg_bench_set_chat(&telegram_refusal_content, min_text);
+    CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), 0);
+}
+
+static void t_telegram_refusal_chat_id_int64_min_minus_one_refused(ctest_t *test) {
+    static const char under_text[] = "-9223372036854775809";
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(under_text)));
+    telegram_refusal_default_content(&telegram_refusal_content);
+    tg_bench_set_chat(&telegram_refusal_content, under_text);
+    telegram_refusal_expect(test, &telegram_refusal_content, &event, 4);
+}
+
+static void t_telegram_refusal_chat_id_above_int64_refused(ctest_t *test) {
     static const char above_int64[] = "18446744073709551615";
     static const char below_int64[] = "-18446744073709551615";
     outcall_go event = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
-    CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(above_int64)));
-    CHECK(test, telegram_request_chat_id_valid(core_str_from_cstr(below_int64)));
+    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(above_int64)));
+    CHECK(test, !telegram_request_chat_id_valid(core_str_from_cstr(below_int64)));
     telegram_refusal_default_content(&telegram_refusal_content);
     tg_bench_set_chat(&telegram_refusal_content, above_int64);
-    CHECK_EQ_U64(test, telegram_refusal_try(&telegram_refusal_content, &event), 0);
+    telegram_refusal_expect(test, &telegram_refusal_content, &event, 4);
+    tg_bench_set_chat(&telegram_refusal_content, below_int64);
+    telegram_refusal_expect(test, &telegram_refusal_content, &event, 4);
 }
 
 static void t_telegram_refusal_photo_url_valid_refusals(ctest_t *test) {
@@ -296,9 +343,13 @@ CTEST_SUITE("telegram_request_refusal",
             {"request_build_tail_capacity", t_telegram_refusal_request_build_tail_capacity},
             {"chat_id_numeric_refusals", t_telegram_refusal_chat_id_numeric_refusals},
             {"chat_id_username_refusals", t_telegram_refusal_chat_id_username_refusals},
-            {"chat_id_username_32_currently_refused", t_telegram_refusal_chat_id_username_32_currently_refused},
-            {"chat_id_above_int64_currently_accepted",
-             t_telegram_refusal_chat_id_above_int64_currently_accepted},
+            {"chat_id_username_32_accepted", t_telegram_refusal_chat_id_username_32_accepted},
+            {"chat_id_username_33_refused", t_telegram_refusal_chat_id_username_33_refused},
+            {"chat_id_int64_max_accepted", t_telegram_refusal_chat_id_int64_max_accepted},
+            {"chat_id_int64_max_plus_one_refused", t_telegram_refusal_chat_id_int64_max_plus_one_refused},
+            {"chat_id_int64_min_accepted", t_telegram_refusal_chat_id_int64_min_accepted},
+            {"chat_id_int64_min_minus_one_refused", t_telegram_refusal_chat_id_int64_min_minus_one_refused},
+            {"chat_id_above_int64_refused", t_telegram_refusal_chat_id_above_int64_refused},
             {"photo_url_valid_refusals", t_telegram_refusal_photo_url_valid_refusals},
             {"message_id_text_structure_refusals", t_telegram_refusal_message_id_text_structure_refusals},
             {"message_id_text_number_refusals", t_telegram_refusal_message_id_text_number_refusals},

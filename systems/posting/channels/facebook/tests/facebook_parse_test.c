@@ -147,6 +147,61 @@ static void t_driver_failures_preserve_exchanged_ambiguity(ctest_t *test) {
     CHECK_EQ_U64(test, parse_out.result.exchanged, 0);
 }
 
+static void t_duplicate_send_id_is_bad_answer(ctest_t *test) {
+    const facebook_parse_output *reply =
+        run_parse(1, 200, "{\"id\":\"100_200\",\"id\":\"100_201\"}", false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->result.exchanged, 1);
+    CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 0);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
+}
+
+static void t_duplicate_send_post_id_is_bad_answer(ctest_t *test) {
+    const facebook_parse_output *reply = run_parse(1, 200,
+        "{\"id\":\"123\",\"post_id\":\"100_200\",\"post_id\":\"100_201\"}", true);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->result.exchanged, 1);
+    CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 0);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
+}
+
+static void t_duplicate_success_is_bad_answer(ctest_t *test) {
+    const facebook_parse_output *reply =
+        run_parse(2, 200, "{\"success\":true,\"success\":true}", false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->result.exchanged, 1);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
+    CHECK_EQ_U64(test, reply->error_message_bytes, 0);
+    reply = run_parse(3, 200, "{\"success\":true,\"success\":false}", false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+}
+
+static void t_repeated_unread_success_keys_are_ignored(ctest_t *test) {
+    const facebook_parse_output *reply =
+        run_parse(1, 200, "{\"id\":\"100_200\",\"extra\":1,\"extra\":2}", false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 7);
+    CHECK_EQ_MEM(test, reply->done_arg.remote_id, reply->done_arg.remote_id_bytes, "100_200", 7);
+    reply = run_parse(2, 200, "{\"extra\":1,\"extra\":2,\"success\":true}", false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_OK);
+}
+
+static void t_repeated_unread_error_keys_are_ignored(ctest_t *test) {
+    const facebook_parse_output *reply = run_parse(1, 400,
+        "{\"error\":{\"message\":\"Blocked\",\"code\":100,\"type\":\"a\",\"type\":\"b\"},\"trace\":1,\"trace\":2}",
+        false);
+    CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+    CHECK_EQ_U64(test, reply->done_arg.error_code, 100);
+    CHECK_EQ_MEM(test, reply->error_message, reply->error_message_bytes, "Blocked", 7);
+}
+
 CTEST_SUITE("facebook_parse",
             {"send_text_ok_returns_compound_remote_id", t_send_text_ok_returns_compound_remote_id},
             {"send_photo_ok_returns_post_id_not_photo_id", t_send_photo_ok_returns_post_id_not_photo_id},
@@ -158,4 +213,9 @@ CTEST_SUITE("facebook_parse",
              t_param_and_policy_errors_refuse_and_keep_sanitized_message},
             {"ambiguous_errors_5xx_and_bad_bodies_never_fail_cleanly",
              t_ambiguous_errors_5xx_and_bad_bodies_never_fail_cleanly},
-            {"driver_failures_preserve_exchanged_ambiguity", t_driver_failures_preserve_exchanged_ambiguity})
+            {"driver_failures_preserve_exchanged_ambiguity", t_driver_failures_preserve_exchanged_ambiguity},
+            {"duplicate_send_id_is_bad_answer", t_duplicate_send_id_is_bad_answer},
+            {"duplicate_send_post_id_is_bad_answer", t_duplicate_send_post_id_is_bad_answer},
+            {"duplicate_success_is_bad_answer", t_duplicate_success_is_bad_answer},
+            {"repeated_unread_success_keys_are_ignored", t_repeated_unread_success_keys_are_ignored},
+            {"repeated_unread_error_keys_are_ignored", t_repeated_unread_error_keys_are_ignored})

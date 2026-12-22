@@ -6,7 +6,8 @@
 typedef struct facebook_error_info {
     bool valid;
     bool has_code;
-    uint8_t reserved[2];
+    bool has_message;
+    uint8_t reserved;
     uint32_t code;
     uint16_t msg_bytes;
     uint8_t msg_pad[2];

@@ -117,8 +117,9 @@ bool facebook_parse_bool_success(facebook_parse_work *work, core_str_t body) {
 
 static bool read_row_message(core_str_t body, const jpull_tok_t *tok, check_row *row) {
     size_t copy;
-    if (row->seen_msg || tok->kind != JP_STRING) { row->unusable = true; return tok->kind != JP_ERROR; }
+    if (row->seen_msg) return false;
     row->seen_msg = true;
+    if (tok->kind != JP_STRING) { row->unusable = true; return true; }
     if (tok->overlong) {
         if (!facebook_decode_prefix(body, tok->offset, row->msg_prefix, &row->msg_len)) row->unusable = true;
         return true;
@@ -129,23 +130,27 @@ static bool read_row_message(core_str_t body, const jpull_tok_t *tok, check_row 
     return true;
 }
 
-static void read_row_id(const jpull_tok_t *tok, check_row *row) {
-    if (row->seen_id || tok->kind != JP_STRING || tok->overlong) { row->unusable = true; row->seen_id = true; return; }
+static bool read_row_id(const jpull_tok_t *tok, check_row *row) {
+    if (row->seen_id) return false;
+    row->seen_id = true;
+    if (tok->kind != JP_STRING || tok->overlong) { row->unusable = true; return true; }
     if (!facebook_is_compound_post_id(tok->text) || !copy_remote_id(tok->text, row->row_id, &row->id_len)) {
         row->unusable = true;
     }
-    row->seen_id = true;
+    return true;
 }
 
-static void read_row_time(const jpull_tok_t *tok, check_row *row) {
-    if (row->seen_time || tok->kind != JP_STRING || tok->overlong) {
+static bool read_row_time(const jpull_tok_t *tok, check_row *row) {
+    if (row->seen_time) return false;
+    row->seen_time = true;
+    if (tok->kind != JP_STRING || tok->overlong) {
         row->unusable = true;
     } else if (facebook_parse_iso_utc(tok->text, &row->created_utc)) {
         row->has_time = true;
     } else {
         row->unusable = true;
     }
-    row->seen_time = true;
+    return true;
 }
 
 static bool read_row_field(facebook_parse_work *work, core_str_t body, core_str_t key, check_row *row) {
@@ -154,9 +159,9 @@ static bool read_row_field(facebook_parse_work *work, core_str_t body, core_str_
     bool is_time = key_is(key, "created_time");
     jpull_tok_t tok;
     if (jpull_next(&work->pull, &tok) == JP_ERROR) return false;
-    if (is_id) { read_row_id(&tok, row); return true; }
+    if (is_id) return read_row_id(&tok, row);
     if (is_msg) return read_row_message(body, &tok, row);
-    if (is_time) { read_row_time(&tok, row); return true; }
+    if (is_time) return read_row_time(&tok, row);
     return facebook_pull_skip_value(&work->pull, &tok);
 }
 

@@ -2,6 +2,8 @@
 
 #include "apps/desk/root/desk_test_site.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
+#include "tools/e2e/desk/desk_local_control_locate.h"
+#include "tools/e2e/desk/desk_local_control_none.h"
 #include "tools/e2e/desk/desk_local_site.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "tools/e2e/desk/src/scene_internal.h"
@@ -128,11 +130,30 @@ static desk_ctl_stat_rc desk_scene_ctl_stat_probe(void *context, const char *pat
 
 static const desk_ctl_stat_ops desk_scene_ctl_stat_ops = {.probe = desk_scene_ctl_stat_probe};
 
+static void desk_scene_playbook_source(uint32_t case_id, const void **out_source, size_t *out_length) {
+    if (!desk_scene_local_case(case_id)) {
+        *out_source = desk_root_test_site_playbook;
+        *out_length = desk_root_test_site_playbook_len;
+        return;
+    }
+    if (desk_scene_control_case(case_id) && case_id != DESK_SCENE_CASE_LOCAL_CONTROL_CROP_NONE) {
+        *out_source = desk_local_control_locate_playbook;
+        *out_length = desk_local_control_locate_playbook_len;
+        return;
+    }
+    if (desk_scene_control_case(case_id)) {
+        *out_source = desk_local_control_none_playbook;
+        *out_length = desk_local_control_none_playbook_len;
+        return;
+    }
+    *out_source = desk_local_site_playbook;
+    *out_length = desk_local_site_playbook_len;
+}
+
 static void desk_scene_copy_playbook(desk_scene *scene, uint32_t case_id) {
-    const void *source = desk_scene_local_case(case_id) ? desk_local_site_playbook
-                                                        : desk_root_test_site_playbook;
-    size_t length = desk_scene_local_case(case_id) ? desk_local_site_playbook_len
-                                                   : desk_root_test_site_playbook_len;
+    const void *source = NULL;
+    size_t length = 0u;
+    desk_scene_playbook_source(case_id, &source, &length);
     if (length == 0u || length > PLAYBOOK_FILE_MAX) return;
     memcpy(scene->playbook_text, source, length);
     scene->playbook_text[length] = '\0';
@@ -197,6 +218,10 @@ static void desk_scene_configure_defaults(desk_scene *scene) {
     scene->landmark_answer = WORK_VERIFY_YES;
     scene->landmark_screen = DESK_SCENE_SCREEN_SIGNED_IN_HOME;
     scene->claim_limit = 1u;
+    scene->locate_frame = DESK_SCENE_SCREEN_NONE;
+    scene->locate_answer = WORK_VERIFY_NO;
+    scene->locate_point_x = 0u;
+    scene->locate_point_y = 0u;
 }
 
 static void desk_scene_configure_special(desk_scene *scene, uint32_t case_id) {
@@ -219,9 +244,20 @@ static void desk_scene_configure_special(desk_scene *scene, uint32_t case_id) {
     }
 }
 
+static void desk_scene_configure_control(desk_scene *scene, uint32_t case_id) {
+    if (!desk_scene_control_case(case_id)) return;
+    if (case_id == DESK_SCENE_CASE_LOCAL_CONTROL_CROP_MATCH) return;
+    scene->locate_frame = DESK_SCENE_SCREEN_TITLE_FOCUSED;
+    if (case_id != DESK_SCENE_CASE_LOCAL_CONTROL_CROP_LOCATE) return;
+    scene->locate_answer = WORK_VERIFY_POINT;
+    scene->locate_point_x = 321u;
+    scene->locate_point_y = 456u;
+}
+
 static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
     desk_scene_configure_defaults(scene);
     desk_scene_configure_special(scene, case_id);
+    desk_scene_configure_control(scene, case_id);
 }
 
 static bool desk_scene_write_settings(desk_scene *scene, uint32_t seed) {

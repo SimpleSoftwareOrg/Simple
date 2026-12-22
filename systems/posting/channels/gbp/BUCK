@@ -54,7 +54,10 @@ c_library(
         "gbp_parse.h",
         "src/gbp_parse_part.h",
     ],
-    deps = [],
+    deps = [
+        "//lib/fmt/jlex:jlex",
+        "//lib/fmt/jutf8:jutf8",
+    ],
     exported_deps = [
         ":gbp_common",
         "//lib/base/core:core",
@@ -206,6 +209,12 @@ c_test(
 c_test(
     name = "gbp_parse_refusal_test",
     srcs = ["tests/gbp_parse_refusal_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_parse_duplicate_test",
+    srcs = ["tests/gbp_parse_duplicate_test.c"],
     deps = [":parse_bench"],
 )
 

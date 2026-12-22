@@ -49,6 +49,10 @@ struct members trigger `debtcheck`.
 | Driver `NO_SECRET` | `NOT_CONFIGURED` (8) | `NOT_SENT` | Forces `exchanged = 0` |
 | Driver `AGAIN` / unknown | `UNKNOWN` (9) | `EXCHANGED` | Fail closed |
 
+Every key the parser reads in a success object, error object or listing row (`id`, `post_id`, `success`, `data`, `error`,
+`code`, `message`, `created_time`) must not repeat in the same object; a duplicate is `BAD_ANSWER` (4) with `EXCHANGED`
+and no refusal text, while unread keys may repeat.
+
 ## Limits and failure cases
 
 - `FACEBOOK_TEXT_MAX_CHARS = 63206` and `FACEBOOK_CAPTION_MAX_CHARS = 63206` (Unicode code points, strict UTF-8).
@@ -99,11 +103,12 @@ holds an address and neither this README nor the posting notes states an address
 
 - `facebook_request_test`: built Graph requests, form encoding, credential references, unsupported operations and service.
 - `facebook_limits_test`: literal text and body limits, scheduling bounds, bad URLs, page ids and post ids.
-- `facebook_parse_test`: 2xx, 4xx, 5xx and driver outcomes, error-code classes and sanitized error text.
-- `facebook_check_test`: listing matches, absent verdicts, overlong messages, malformed rows and bad JSON.
+- `facebook_parse_test`: 2xx, 4xx, 5xx and driver outcomes, error-code classes, sanitized error text and duplicate keys.
+- `facebook_check_test`: listing matches, absent verdicts, overlong messages, malformed rows, duplicate keys and bad JSON.
 - `facebook_module_test`: module wiring, posting content use, refusals, photo answers and restart state.
 - `facebook_common_refusal_test`: every refusal of the digit, post id, URL, UTF-8 and ISO time checks.
 - `facebook_request_refusal_test`: every build reason and code, null arguments, encoder overflow, bad fields and limits.
-- `facebook_parse_refusal_test`: driver and status refusals, malformed error bodies, wait clamps and check verdicts.
+- `facebook_parse_refusal_test`: driver and status refusals, malformed error bodies, duplicate error keys, wait clamps and
+  check verdicts.
 - `facebook_module_refusal_test`: module refusals for step, content, image URL, edit, delete, answer guards and scratch.
 - `facebook_parse_fuzz`: arbitrary answer bytes and driver values never crash or return `OK` outside 2xx answered.

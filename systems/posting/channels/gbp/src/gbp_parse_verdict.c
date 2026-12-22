@@ -125,8 +125,15 @@ static void classify_4xx_body(const gbp_parse_input *input, bool parsed_err, uin
 }
 
 static void handle_4xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
-    bool parsed_err = gbp_json_parse_error(work, input->body); core_str_t status_text = {work->error.status, work->error.status_bytes};
-    uint8_t err_kind = classify_error_status(input->answered.status, status_text); classify_4xx_body(input, parsed_err, err_kind, parsed);
+    bool parsed_err = gbp_json_parse_error(work, input->body);
+    core_str_t status_text = {work->error.status, work->error.status_bytes};
+    uint8_t err_kind;
+    if (work->error.bad_shape != 0) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        return;
+    }
+    err_kind = classify_error_status(input->answered.status, status_text);
+    classify_4xx_body(input, parsed_err, err_kind, parsed);
     if (parsed_err) copy_error_detail(&work->error, parsed);
 }
 

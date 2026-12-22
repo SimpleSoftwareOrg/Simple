@@ -162,4 +162,5 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |
+| `tests/chan_sync_gosweep_test.c` | ignored go and answer events, terminal `outcall.done` outcomes, `rt.started`, second go, channels, refresh |
 | `tests/chan_sync_fuzz.c` | fuzz target folding extreme stored records and refresh answers first |

@@ -54,6 +54,9 @@ enum {
     DESK_SCENE_STEP_MS = 100,
     DESK_SCENE_REASON_BYTES = 64,
     DESK_SCENE_FRAMECHECK_MAX = 64,
+    DESK_SCENE_MOVE_MAX = 8,
+    DESK_SCENE_LOCATE_REPLY_MAX = 8,
+    DESK_SCENE_LOCATE_ASK_MAX = 4,
     DESK_SCENE_NO_STEP = 65535
 };
 
@@ -87,7 +90,11 @@ enum {
     DESK_SCENE_CASE_LOCAL_CROP_PASS = 10,
     DESK_SCENE_CASE_LOCAL_CROP_MODEL = 11,
     DESK_SCENE_CASE_LOCAL_CROP_MISSING = 12,
-    DESK_SCENE_CASE_COUNT = 13
+    DESK_SCENE_CASE_LOCAL_CONTROL_CROP_MATCH = 13,
+    DESK_SCENE_CASE_LOCAL_CONTROL_CROP_LOCATE = 14,
+    DESK_SCENE_CASE_LOCAL_CONTROL_CROP_NONE = 15,
+    DESK_SCENE_CASE_LOCAL_CONTROL_MODEL_NO = 16,
+    DESK_SCENE_CASE_COUNT = 17
 };
 
 typedef struct desk_scene_club_req {
@@ -118,6 +125,20 @@ typedef struct desk_scene_preview_field {
     uint8_t field_code;
     uint8_t field_hash[WORK_HASH_BYTES];
 } desk_scene_preview_field;
+
+typedef struct desk_scene_move {
+    uint32_t pos_x;
+    uint32_t pos_y;
+} desk_scene_move;
+
+typedef struct desk_scene_locate_reply {
+    uint8_t answer_code;
+    uint8_t question_kind;
+    uint16_t step_index;
+    uint16_t point_x;
+    uint16_t point_y;
+    uint16_t reserved;
+} desk_scene_locate_reply;
 
 typedef struct desk_scene {
     desk_app app;
@@ -171,8 +192,14 @@ typedef struct desk_scene {
     uint8_t lock_file_present;
     uint8_t restarted;
     uint8_t host_lock_held;
+    uint8_t locate_frame;
+    uint8_t locate_answer;
+    uint16_t locate_point_x;
+    uint16_t locate_point_y;
     uint32_t preview_run_id;
     uint32_t landmark_replies;
+    uint32_t locate_ask_count;
+    char locate_ask_labels[DESK_SCENE_LOCATE_ASK_MAX][WORK_CONTROL_LABEL_BYTES + 1];
     desk_scene_club_req club_reqs[DESK_SCENE_CLUB_REQS_MAX];
     uint32_t club_req_count;
     char claim_inner[1024];
@@ -246,6 +273,11 @@ uint32_t desk_scene_preview_answers(const desk_scene *scene);
 uint32_t desk_scene_readback_answers(const desk_scene *scene);
 bool desk_scene_framecheck_outcomes(desk_scene *scene, uint8_t *outcomes, uint32_t capacity,
                                      uint32_t *out_count);
+bool desk_scene_moves(desk_scene *scene, desk_scene_move *moves, uint32_t capacity, uint32_t *out_count);
+bool desk_scene_locate_replies(desk_scene *scene, desk_scene_locate_reply *replies, uint32_t capacity,
+                               uint32_t *out_count);
+uint32_t desk_scene_locate_asks(const desk_scene *scene);
+const char *desk_scene_locate_ask_label(const desk_scene *scene, uint32_t index);
 bool desk_scene_status_text(desk_scene *scene, core_buf_t *out);
 
 #endif

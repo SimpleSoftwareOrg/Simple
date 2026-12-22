@@ -9,10 +9,33 @@ c_embed(
 )
 
 c_embed(
+    name = "desk_local_control_locate",
+    src = "fixtures/desk_local_control_locate.pb",
+    symbol = "desk_local_control_locate_playbook",
+    max_bytes = 8192,
+    nul = True,
+)
+
+c_embed(
+    name = "desk_local_control_none",
+    src = "fixtures/desk_local_control_none.pb",
+    symbol = "desk_local_control_none_playbook",
+    max_bytes = 8192,
+    nul = True,
+)
+
+c_embed(
     name = "desk_local_crop_title_focused",
     src = "fixtures/2d4013f3c9bee01cffa39cc29f5795634e9df9ecc1cb2fc1e04ffbb7b609bde7",
     symbol = "desk_local_crop_title_focused",
     max_bytes = 8192,
+)
+
+c_embed(
+    name = "desk_local_crop_title_input",
+    src = "fixtures/45151c46a91aa47a0f82a461521528ff0cd217df1306d31be44289182f685615",
+    symbol = "desk_local_crop_title_input",
+    max_bytes = 131072,
 )
 
 c_embed(
@@ -117,6 +140,7 @@ c_library(
     name = "scene",
     srcs = [
         "src/scene_case.c",
+        "src/scene_control.c",
         "src/scene_local.c",
         "src/scene_monitor.c",
         "src/scene_run.c",
@@ -125,7 +149,10 @@ c_library(
     ],
     headers = ["src/scene_internal.h"],
     deps = [
+        ":desk_local_control_locate",
+        ":desk_local_control_none",
         ":desk_local_crop_title_focused",
+        ":desk_local_crop_title_input",
         ":desk_local_frame_body_filled",
         ":desk_local_frame_body_focused",
         ":desk_local_frame_date_filled",
@@ -153,6 +180,15 @@ c_library(
 c_test(
     name = "desk_e2e_test",
     srcs = ["tests/desk_e2e_test.c"],
+    deps = [
+        ":scene",
+        "//tools/e2e/desk/kit:scene_kit",
+    ],
+)
+
+c_test(
+    name = "desk_control_e2e_test",
+    srcs = ["tests/desk_control_e2e_test.c"],
     deps = [
         ":scene",
         "//tools/e2e/desk/kit:scene_kit",
