@@ -1,0 +1,6 @@
+shell completed: printf 'a b' ls
+edit error: README.md -> no match
+agent: Done. The key is [key].
+step done (stop): 12 tokens in, 3 out
+error: bad request
+event: other
