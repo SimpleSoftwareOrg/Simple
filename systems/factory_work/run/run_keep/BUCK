@@ -38,3 +38,5 @@ c_library(
 )
 
 c_test(name = "run_keep_test", srcs = ["tests/run_keep_test.c"], deps = [":bench"])
+
+c_test(name = "run_keep_time_test", srcs = ["tests/run_keep_time_test.c"], deps = [":bench"])
