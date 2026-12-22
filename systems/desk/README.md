@@ -165,12 +165,15 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
 - Verifier codec: `work.verify_client` is registered with an empty codec slot; no production codec or app
   binding exists until a real verifier service is chosen.
-- `hash`/`crop` screen checks: `lib/fmt/inflate`, `lib/fmt/pngrows`, `lib/fmt/pixcheck`, and `lib/drv/framecheck`
-  exist, but no desk module asks the driver and the libraries and driver are not linked into `apps/desk` yet;
-  the `framecheck.wanted` and `framecheck.done` entries are already in `systems/desk/work/catalog`.
-- Not built yet: crop/`locate_control` lookup, a production verifier codec/service,
-  the guest VM start/stop lifecycle, a club-side image answer for `desk_blob`, and images above `1048576`
-  bytes in `lib/drv/blobs`.
+- `hash`/`crop` screen checks are linked: `apps/desk/app` binds `lib/drv/framecheck` at driver 3 and links
+  `lib/fmt/inflate`, `lib/fmt/pngrows`, and `lib/fmt/pixcheck` through it; `systems/desk/system` links
+  `systems/desk/work/verify_client` with `systems/desk/work/screen_rules`; `framecheck.wanted`,
+  `framecheck.done`, and `work.screen_checks_loaded` are bound in `systems/desk/work/catalog`. Not linked:
+  control crop lookup on `move`, `locate_control`, and local checks on the landmark and read-back screens;
+  landmark and read-back questions still use the model path.
+- Not built yet: control crop lookup on `move`, `locate_control` fallback, local checks on the landmark and
+  read-back screens, a production verifier codec/service, the guest VM start/stop lifecycle, a club-side image
+  answer for `desk_blob`, and images above `1048576` bytes in `lib/drv/blobs`.
 
 ## Design notes
 

@@ -383,12 +383,16 @@ A person needs a reference crop when a playbook adds or changes a `crop` check l
 (`docs/posting/playbooks.md` sections 1, 3, and 4); both name the reference crop blob by its SHA-256 digest.
 `tools/deskcrop` reads a `1280x800` screenshot PNG and prints the `hash` check line, the `crop` check line, or
 the `crop_ref` field; with `--out DIR` it also writes the reference crop blob (`tools/deskcrop/README.md`).
+`--delta N` sets the per-channel colour tolerance (`0..255`, default `0`); the printed `crop` check line or
+`crop_ref` field carries it only when it is nonzero (`tools/deskcrop/README.md`).
 
 ```text
-b2 run //tools/deskcrop:deskcrop -- --png capture.png --rect 240,120,400,64 --screen home_ready --tol 3 --out blobs
+b2 run //tools/deskcrop:deskcrop -- --png capture.png --rect 240,120,400,64 --screen home_ready --tol 3 --out blobs --delta 2
 ```
 
 The values above are invented: `capture.png` is the screenshot PNG and `blobs` is an existing directory.
+Use `--delta 0` for exact software rendering; raise it only after a measured miss (`tools/deskcrop/README.md`,
+`lib/fmt/pixcheck`).
 The blob file holds `W * H * 3` RGB bytes in row-major order, named by the 64 lowercase hex digits of their
 SHA-256, mode `0600` (`tools/deskcrop/README.md`); the desk's blob directory (`--blobs`) is `desk-app:desk-app`
 mode `0700` with immutable SHA-256 files mode `0600` (`apps/desk/root/README.md`), so place the blob there with
