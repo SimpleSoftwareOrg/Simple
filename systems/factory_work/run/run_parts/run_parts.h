@@ -1,0 +1,34 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_PARTS_RUN_PARTS_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_PARTS_RUN_PARTS_H
+
+#include <stdint.h>
+
+typedef enum run_screen_live {
+    RUN_SCREEN_FIXED = 0,
+    RUN_SCREEN_LIVE_PAGE,
+    RUN_SCREEN_LIVE_LISTS,
+    RUN_SCREEN_LIVE_RUN,
+    RUN_SCREEN_LIVE_BODY,
+    RUN_SCREEN_LIVE_PATCH,
+    RUN_SCREEN_LIVE_PARTS,
+    RUN_SCREEN_LIVE_LOG,
+    RUN_SCREEN_LIVE_START,
+    RUN_SCREEN_LIVE_TONE
+} run_screen_live;
+
+typedef struct run_screen_prop {
+    const char *key;
+    const char *json;
+} run_screen_prop;
+
+typedef struct run_screen_part {
+    const char *name;
+    const char *type;
+    const run_screen_prop *props;
+    uint32_t count;
+    run_screen_live live;
+} run_screen_part;
+
+const run_screen_part *run_screen_part_at(uint32_t index);
+
+#endif

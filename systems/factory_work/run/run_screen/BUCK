@@ -88,6 +88,7 @@ c_library(
         "//lib/view/uiscreens:uiscreens",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_parts:run_parts",
         "//systems/factory_work/run/run_words:run_words",
         "//systems/factory_work/run/viewlog:viewlog",
     ],
