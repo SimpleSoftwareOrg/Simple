@@ -31,8 +31,8 @@ now 8 MiB). A build opens a file only when two things hold:
 - no system's step budget is above the file's group size. Files of 3 MiB exist (`FACTORY_FIRST_FILE_GROUP_BYTES`), so no step budget
   goes above 3 MiB. A test holds this: raising the budget past it would shut out every existing history.
 
-Otherwise the start stops with "cannot open the event file: it was made for another group size than this build can use" and changes
-nothing. Then either start the build that made the file, or give an empty `--dir` and keep the old directory. Files from before
-the run tools (2 MiB) are in this case.
+Otherwise the start stops with "cannot open the event file: it was made for another group size than this build can use" and keeps
+every event (a torn end is cut and saved first, as at every start, and a line says so). Then either start the build that made the
+file, or give an empty `--dir` and keep the old directory. Files from before the run tools (2 MiB) are in this case.
 
 The free space the server wants before it takes work grows with the group size too: it is now between 32 and 64 MiB.

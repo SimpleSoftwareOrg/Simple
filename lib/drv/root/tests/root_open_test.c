@@ -111,7 +111,36 @@ static void t_an_unsaved_torn_end_does_not_start(ctest_t *test) {
     CHECK(test, fx_store_zero());
 }
 
+static void serve_a_build_with_larger_steps(void) {
+    static ev_system larger;
+    static const ev_system *const systems[] = {&larger};
+    static ev_application application;
+    static evhost_config host;
+    larger = *fx_application.systems[0];
+    larger.step_bytes = 2u * FX_STEP_BYTES;
+    application = fx_application;
+    application.systems = systems;
+    host = fx_template();
+    host.application = &application;
+    host.group_bytes = larger.step_bytes;
+    fx_config.host = &host;
+}
+
+static void t_a_refused_file_whose_torn_end_was_cut_says_so(ctest_t *test) {
+    root_fx_reset();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK(test, fx_data_append("events.raw", TORN, sizeof TORN));
+    serve_a_build_with_larger_steps();
+    fx_lines_reset();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_FAILED);
+    CHECK(test, fx_said_error("demo: cannot open the event file: it was made for another group size than this build can use"));
+    CHECK(test, fx_data_has("events.raw.cut"));
+    CHECK(test, fx_said_error("demo: cut 11 bytes from the end of events.raw at offset "));
+    CHECK(test, !said("nothing was changed"));
+}
+
 CTEST_SUITE("root_open",
+            {"a_refused_file_whose_torn_end_was_cut_says_so", t_a_refused_file_whose_torn_end_was_cut_says_so},
             {"an_older_build_says_what_a_newer_one_left", t_an_older_build_says_what_a_newer_one_left},
             {"a_poisoned_file_is_a_start_failure", t_a_poisoned_file_is_a_start_failure},
             {"a_held_lock_says_another_server_runs", t_a_held_lock_says_another_server_runs},
