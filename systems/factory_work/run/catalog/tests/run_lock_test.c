@@ -2,7 +2,9 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evcat/evcat.h"
@@ -23,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 39u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 57u);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
     CHECK_EQ_STR(test, factory_run_catalog.entries[RUN_IO_BLOB_STORED - base]->name, "io.blob_stored");
@@ -168,6 +170,95 @@ static void t_brief_values_hold(ctest_t *test) {
     CHECK_EQ_I64(test, agent_values(&run_brief_ready_entry, &ready, sizeof ready), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_the_order_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_ASKED, 12327u);
+    CHECK(test, factory_run_catalog.entries[RUN_ASKED - base] == &run_asked_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_ANSWERED - base] == &run_answered_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_DISCARD_WANTED - base] == &run_discard_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_DISCARDED - base] == &run_discarded_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_ISSUES_WANTED - base] == &run_issues_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_ISSUES_LISTED - base] == &run_issues_listed_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_ISSUES_FAILED - base] == &run_issues_failed_entry);
+}
+
+static void t_the_tool_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK(test, factory_run_catalog.entries[RUN_CALL_ASKED - base] == &call_asked_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_CALL_REPLY - base] == &call_reply_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_DECLARE_ROW - base] == &declare_row_entry);
+    CHECK_EQ_U64(test, RUN_DECLARE_ROW, 12342u);
+}
+
+static void t_the_result_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_PATCH_READY, 12329u);
+    CHECK_EQ_U64(test, RUN_PULL_SEEN, 12334u);
+    CHECK(test, factory_run_catalog.entries[RUN_PATCH_READY - base] == &run_patch_ready_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PATCH_FAILED - base] == &run_patch_failed_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PUBLISH_WANTED - base] == &run_publish_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PUBLISHED - base] == &run_published_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PUBLISH_FAILED - base] == &run_publish_failed_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PULL_SEEN - base] == &run_pull_seen_entry);
+}
+
+static void t_the_inner_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_PATCH_CHECK, 12343u);
+    CHECK_EQ_U64(test, RUN_PUBLISH_FOUND, 12344u);
+    CHECK(test, factory_run_catalog.entries[RUN_PATCH_CHECK - base] == &run_patch_check_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PUBLISH_FOUND - base] == &run_publish_found_entry);
+    CHECK_EQ_U64(test, run_patch_check_entry.fixed_bytes, 80u);
+    CHECK_EQ_U64(test, run_publish_found_entry.fixed_bytes, 56u);
+    CHECK(test, run_patch_check_entry.border == EV_INTERNAL);
+    CHECK(test, run_publish_found_entry.border == EV_INTERNAL);
+}
+
+static void t_the_mvp_sizes_hold(ctest_t *test) {
+    static const uint32_t bytes[] = {32u, 24u, 96u, 16u, 128u, 56u, 16u, 24u, 8u, 16u, 8u, 8u, 8u, 32u, 16u, 48u};
+    const uint32_t first = RUN_ASKED - RUN_SCOPE * EV_SCOPE_KINDS;
+    for (uint32_t index = 0; index < sizeof bytes / sizeof bytes[0]; index++) {
+        CHECK_EQ_U64(test, factory_run_catalog.entries[first + index]->fixed_bytes, bytes[index]);
+        CHECK(test, factory_run_catalog.entries[first + index]->border == EV_EXTERNAL);
+    }
+    CHECK_EQ_U64(test, run_patch_ready_entry.tail_max_bytes, 8192u);
+    CHECK_EQ_U64(test, run_publish_wanted_entry.tail_max_bytes, 200u);
+    CHECK_EQ_U64(test, run_issues_listed_entry.tail_max_bytes, 8192u);
+}
+
+static void t_order_values_hold(ctest_t *test) {
+    run_asked asked = {.wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .verb = RUN_VERB_ISSUES, .source = RUN_SOURCE_TOOL};
+    run_answered answered = {.verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_REFUSED};
+    run_discarded discarded = {.run_id = 7u, .reason = RUN_DISCARDED_DONE};
+    CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_VALID);
+    asked.wall_limit_ms = RUN_ASKED_WALL_MAX_MS + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    asked.wall_limit_ms = 0u;
+    asked.verb = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_VALID);
+    answered.answer = RUN_ANSWER_REFUSED + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_VALID);
+    discarded.reason = RUN_WHY_STORE + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_result_values_hold(ctest_t *test) {
+    run_patch_ready ready = {.run_id = 7u, .verdict = RUN_PATCH_BAD_MODE, .has_report = 1u};
+    run_publish_failed failed = {.run_id = 7u, .step = RUN_PUBLISH_LAST_STEP, .reason = RUN_WHY_STORE};
+    run_pull_seen seen = {.run_id = 7u, .pull = 1u, .state = RUN_PULL_CLOSED};
+    CHECK_EQ_I64(test, agent_values(&run_patch_ready_entry, &ready, sizeof ready), EVCAT_VALID);
+    ready.verdict = RUN_PATCH_BAD_MODE + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_patch_ready_entry, &ready, sizeof ready), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_publish_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.step = RUN_PUBLISH_LAST_STEP + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_publish_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_pull_seen_entry, &seen, sizeof seen), EVCAT_VALID);
+    seen.state = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_pull_seen_entry, &seen, sizeof seen), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("factory_run_lock",
             {"factory_run_catalog_layout_holds", t_factory_run_catalog_layout_holds},
             {"factory_run_lock_matches_catalog", t_factory_run_lock_matches_catalog},
@@ -179,4 +270,11 @@ CTEST_SUITE("factory_run_lock",
             {"the_agent_entries_follow", t_the_agent_entries_follow},
             {"agent_values_hold", t_agent_values_hold},
             {"the_brief_entries_follow", t_the_brief_entries_follow},
-            {"brief_values_hold", t_brief_values_hold})
+            {"brief_values_hold", t_brief_values_hold},
+            {"the_order_entries_follow", t_the_order_entries_follow},
+            {"the_tool_entries_follow", t_the_tool_entries_follow},
+            {"the_result_entries_follow", t_the_result_entries_follow},
+            {"the_inner_entries_follow", t_the_inner_entries_follow},
+            {"the_mvp_sizes_hold", t_the_mvp_sizes_hold},
+            {"order_values_hold", t_order_values_hold},
+            {"result_values_hold", t_result_values_hold})

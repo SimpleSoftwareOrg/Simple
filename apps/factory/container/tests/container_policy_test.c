@@ -158,9 +158,11 @@ static void t_the_table_holds_the_policy(ctest_t *test) {
         CHECK_EQ_STR(test, container_rules[index + 2u].text, container_guards[index]);
     }
     for (uint32_t index = 0; index < CONTAINER_PLACES; index++) read_only += container_places[index].read_only ? 1u : 0u;
-    CHECK_EQ_U64(test, read_only, 2u);
+    CHECK_EQ_U64(test, read_only, 3u);
     CHECK_EQ_STR(test, container_places[0].target, "/work/repo");
     CHECK_EQ_STR(test, container_places[3].target, "/run/factory/model.key");
+    CHECK_EQ_STR(test, container_places[4].target, "/work/brief");
+    CHECK(test, container_places[4].read_only && container_places[4].per_run);
     CHECK_EQ_STR(test, container_denied[0], "/home");
     CHECK_EQ_STR(test, container_denied[1], "/root");
 }

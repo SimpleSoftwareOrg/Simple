@@ -60,6 +60,21 @@ void run_screen_view_on_lost(run_view *screen, const ev_head *head, const run_lo
     end_run(screen, event->run_id, RUN_SCREEN_END_UNKNOWN);
 }
 
+void run_screen_view_on_briefed(run_view *screen, const ev_head *head, const run_brief_ready *event) {
+    (void)head;
+    if (event->run_id == screen->run_id && run_screen_live(screen)) screen->briefed = 1;
+}
+
+void run_screen_view_on_brief_failed(run_view *screen, const ev_head *head, const run_brief_failed *event) {
+    (void)head;
+    end_run(screen, event->run_id, RUN_SCREEN_END_REFUSED);
+}
+
+void run_screen_view_on_clone_failed(run_view *screen, const ev_head *head, const run_clone_failed *event) {
+    (void)head;
+    end_run(screen, event->run_id, event->reason == RUN_CLONE_WHY_STOPPED ? RUN_SCREEN_END_KILLED : RUN_SCREEN_END_REFUSED);
+}
+
 void run_screen_view_on_window(run_view *screen, const ev_head *head, const run_output_window *event, ev_bytes tail) {
     (void)head;
     if (tail.len != event->text_bytes) return;

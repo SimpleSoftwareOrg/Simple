@@ -1,6 +1,8 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 
@@ -226,12 +228,32 @@ static const ev_entry *const run_entries[] = {
     &run_brief_failed_entry,
     &io_blob_part_entry,
     &io_blob_close_entry,
+    &run_asked_entry,
+    &run_answered_entry,
+    &run_patch_ready_entry,
+    &run_patch_failed_entry,
+    &run_publish_wanted_entry,
+    &run_published_entry,
+    &run_publish_failed_entry,
+    &run_pull_seen_entry,
+    &run_discard_wanted_entry,
+    &run_discarded_entry,
+    &run_issues_wanted_entry,
+    &run_issues_listed_entry,
+    &run_issues_failed_entry,
+    &call_asked_entry,
+    &call_reply_entry,
+    &declare_row_entry,
+    &run_patch_check_entry,
+    &run_publish_found_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {
     &proc_library,
     &clock_library,
     &io_library,
+    &call_library,
+    &declare_library,
 };
 
 const ev_catalog factory_run_catalog = {

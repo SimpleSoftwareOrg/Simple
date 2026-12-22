@@ -25,6 +25,6 @@ typedef struct screen_press_scratch {
 _Static_assert(sizeof(screen_count) == 24, "screen.count is 24 bytes");
 
 extern const ev_module screen_press_module;
-extern const uiscreens_look screen_press_look;
+a2ui_view_rc_t screen_press_render(const uiscreens_draw *draw);
 
 #endif

@@ -2,15 +2,46 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "root",
-    srcs = ["factory_model.c", "factory_model_libc.c", "factory_root.c"],
-    headers = ["factory_model.h", "factory_root.h"],
+    srcs = [
+        "factory_agent.c",
+        "factory_dirs.c",
+        "factory_model.c",
+        "factory_model_libc.c",
+        "factory_procs.c",
+        "factory_root.c",
+        "factory_screens.c",
+        "factory_stream.c",
+    ],
+    headers = [
+        "factory_agent.h",
+        "factory_dirs.h",
+        "factory_model.h",
+        "factory_procs.h",
+        "factory_root.h",
+        "factory_stream.h",
+    ],
     deps = [
         "//apps/factory/app:app",
+        "//apps/factory/app:programs",
+        "//apps/factory/clone_rows:clone_rows",
+        "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
-        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/view/uiscreens:uiscreens",
         "//systems/factory_front/mcp/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_screen:look",
+        "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/screen/screen_press:screen_press",
     ],
-    exported_deps = ["//lib/drv/root:root"],
+    exported_deps = [
+        "//apps/factory/container:container",
+        "//lib/drv/proc:proc",
+        "//lib/drv/root:root",
+        "//lib/drv/uistream:uistream",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_unix:posix_unix",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -24,12 +55,30 @@ c_test(
     name = "factory_served_test",
     srcs = ["tests/factory_served_test.c"],
     deps = [
+        ":procs_twin",
         ":root",
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/task/task_keep:task_keep",
     ],
+)
+
+c_test(
+    name = "factory_agent_test",
+    srcs = ["tests/factory_agent_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/container:container",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "factory_dirs_test",
+    srcs = ["tests/factory_dirs_test.c"],
+    deps = [":root"],
 )
 
 c_test(
@@ -38,5 +87,57 @@ c_test(
     deps = [
         ":root",
         "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "factory_screen_test",
+    srcs = ["tests/factory_screen_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/screen/screen_press:screen_press",
+    ],
+)
+
+c_library(
+    name = "procs_twin",
+    srcs = ["tests/procs_twin.c"],
+    headers = ["tests/procs_twin.h"],
+    deps = [":root"],
+    exported_deps = [
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simproc:simproc",
+    ],
+)
+
+c_test(
+    name = "factory_procs_test",
+    srcs = ["tests/factory_procs_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "factory_run_test",
+    srcs = ["tests/factory_run_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_screen:run_screen",
     ],
 )

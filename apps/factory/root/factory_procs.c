@@ -1,0 +1,225 @@
+#include "apps/factory/root/factory_procs.h"
+
+#include <string.h>
+
+#include "apps/factory/app/factory_app.h"
+#include "apps/factory/app/factory_programs.h"
+#include "apps/factory/root/factory_agent.h"
+#include "apps/factory/root/factory_dirs.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+
+enum { FACTORY_KEY_ALPHABET = 62 };
+
+typedef enum {
+    FACTORY_PLACE_RUNS = 0,
+    FACTORY_PLACE_CACHES,
+    FACTORY_PLACE_BRIEFS,
+    FACTORY_PLACE_MIRROR,
+    FACTORY_PLACE_GATE,
+    FACTORY_PLACE_HOOKS,
+    FACTORY_PLACE_GH,
+    FACTORY_PLACE_BLOBS,
+    FACTORY_PLACES
+} factory_place;
+
+typedef struct factory_procs_room {
+    procd driver;
+    factory_programs programs;
+    factory_procs_ports ports;
+    factory_dirs dirs;
+    factory_agent agent;
+    bool ported;
+    char key[FACTORY_KEY_BYTES + 1];
+    char gh_setting[CLONE_ROWS_PATH_MAX + 1];
+    char work_root[ROOT_PATH_BYTES];
+    char places[FACTORY_PLACES][ROOT_PATH_BYTES];
+} factory_procs_room;
+
+static const char FACTORY_PROCS_FAILURE[] = "factory: the process driver did not start";
+static const char FACTORY_WORK_DIR[] = "/work";
+static const char *const factory_place_dirs[FACTORY_PLACES] = {
+    "/work/runs", "/work/cache", "/work/briefs", "/work/mirror", "/work/gate-mirror", "/work/hooks", "/work/gh", "/blobs"};
+static const char FACTORY_HOOKS_HANDLE[] = "hooks";
+static const char FACTORY_GH_SETTING[] = "FACTORY_GH_CONFIG_DIR";
+static const char FACTORY_GH_REFUSED[] = "factory: FACTORY_GH_CONFIG_DIR must be a plain absolute path of at most 256 bytes\n";
+static const char FACTORY_GIT[] = "/usr/bin/git";
+static const char FACTORY_USAGE[] = "/usr/bin/du";
+static const char FACTORY_GH[] = "/usr/bin/gh";
+static const char FACTORY_INSTALL[] = "/usr/bin/install";
+static const char FACTORY_KEY_FILE[] = "proc.key";
+static const char FACTORY_KEY_LETTERS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+_Static_assert(sizeof FACTORY_KEY_LETTERS - 1u == FACTORY_KEY_ALPHABET, "the key alphabet has 62 letters");
+
+static factory_procs_room factory_procs;
+
+static bool factory_key_sound(const char *key, size_t len) {
+    if (len != FACTORY_KEY_BYTES) return false;
+    for (size_t index = 0; index < len; index++) {
+        if (key[index] == 0 || strchr(FACTORY_KEY_LETTERS, key[index]) == NULL) return false;
+    }
+    return true;
+}
+
+static bool factory_key_make(char *key, ports_kfs_t data, ports_random_t source) {
+    uint8_t bytes[FACTORY_KEY_BYTES];
+    core_str_t name = core_str_from_cstr(FACTORY_KEY_FILE);
+    if (source.ops == NULL || source.ops->fill(source.ctx, bytes, sizeof bytes) != PORTS_RANDOM_OK) return false;
+    for (size_t index = 0; index < sizeof bytes; index++) key[index] = FACTORY_KEY_LETTERS[bytes[index] % FACTORY_KEY_ALPHABET];
+    key[FACTORY_KEY_BYTES] = 0;
+    return data.ops->replace(data.ctx, name, key, FACTORY_KEY_BYTES, FACTORY_KEY_MODE) == PORTS_KFS_OK;
+}
+
+bool factory_procs_key(char *key, ports_kfs_t data, ports_random_t source) {
+    size_t got = 0;
+    ports_kfs_err_t said;
+    if (key == NULL || data.ops == NULL) return false;
+    said = data.ops->read_all(data.ctx, core_str_from_cstr(FACTORY_KEY_FILE), key, FACTORY_KEY_BYTES + 1u, &got);
+    if (said == PORTS_KFS_E_NOT_FOUND) return factory_key_make(key, data, source);
+    if (said != PORTS_KFS_OK || !factory_key_sound(key, got)) return false;
+    key[FACTORY_KEY_BYTES] = 0;
+    return true;
+}
+
+void factory_procs_use(const factory_procs_ports *ports) {
+    factory_procs.ported = ports != NULL;
+    if (ports != NULL) factory_procs.ports = *ports;
+}
+
+static void factory_procs_ports_of(void) {
+    factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
+                                        .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
+                                        .model = {.sys = &factory_model_sys_libc}};
+    if (factory_procs.ported) return;
+    factory_procs.ports = (factory_procs_ports){
+        .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = pproc_scan_libc,
+        .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs}};
+}
+
+static procd_kinds factory_procs_kinds(void) {
+    procd_kinds kinds = {.system = FACTORY_TASK, .start_wanted = RUN_PROC_START_WANTED, .kill_wanted = RUN_PROC_KILL_WANTED,
+                         .started = RUN_PROC_STARTED, .exited = RUN_PROC_EXITED, .killed = RUN_PROC_KILLED,
+                         .timed_out = RUN_PROC_TIMED_OUT, .unknown = RUN_PROC_UNKNOWN,
+                         .start_refused = RUN_PROC_START_REFUSED, .output_stored = RUN_PROC_OUTPUT_STORED,
+                         .blob_stored = RUN_IO_BLOB_STORED};
+    return kinds;
+}
+
+static procd_config factory_procs_config(const root_crew *crew) {
+    procd_config config = {
+        .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
+        .sys_ctx = factory_procs.ports.sys_ctx, .dirs = factory_procs.ports.dirs, .programs = factory_procs.programs.rows,
+        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = FACTORY_PROGRAMS,
+        .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,
+        .watches = false, .store = &crew->memory->stores, .run_limit = FACTORY_RUN_LIMIT, .flush_ms = PROCD_FLUSH_MS,
+        .instance = factory_procs.key, .scan = factory_procs.ports.scan};
+    return config;
+}
+
+static bool factory_procs_refuse(const root_crew *crew, const char *refusal) {
+    root_say_lines(crew, core_str_from_cstr(refusal));
+    return false;
+}
+
+static core_str_t factory_procs_setting(const root_crew *crew, const char *name) {
+    return secrets_local(&crew->memory->store, core_str_from_cstr(name));
+}
+
+static bool factory_procs_places(const char *dir) {
+    if (!root_path_with(factory_procs.work_root, dir, FACTORY_WORK_DIR)) return false;
+    for (uint32_t place = 0; place < FACTORY_PLACES; place++) {
+        if (!root_path_with(factory_procs.places[place], dir, factory_place_dirs[place])) return false;
+    }
+    return true;
+}
+
+static bool factory_procs_gh(const root_crew *crew) {
+    core_str_t value = factory_procs_setting(crew, FACTORY_GH_SETTING);
+    factory_procs.gh_setting[0] = 0;
+    if (value.len == 0u) return true;
+    if (value.len > CLONE_ROWS_PATH_MAX) return factory_procs_refuse(crew, FACTORY_GH_REFUSED);
+    memcpy(factory_procs.gh_setting, value.ptr, value.len);
+    factory_procs.gh_setting[value.len] = 0;
+    return clone_rows_path_ok(factory_procs.gh_setting) || factory_procs_refuse(crew, FACTORY_GH_REFUSED);
+}
+
+static bool factory_procs_agent(const root_crew *crew) {
+    factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
+                                    .key = factory_procs_setting(crew, factory_agent_key_setting),
+                                    .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting)};
+    factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
+                                   .caches = factory_procs.places[FACTORY_PLACE_CACHES],
+                                   .briefs = factory_procs.places[FACTORY_PLACE_BRIEFS]};
+    const char *refusal = factory_agent_refusal(&factory_procs.agent, &given, &places);
+    if (refusal != NULL) return factory_procs_refuse(crew, refusal);
+    factory_procs_ports_of();
+    refusal = factory_dirs_refusal(&factory_procs.dirs);
+    return refusal == NULL || factory_procs_refuse(crew, refusal);
+}
+
+static bool factory_procs_rows(void) {
+    char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
+    const char *config = factory_procs.gh_setting[0] == 0 ? places[FACTORY_PLACE_GH] : factory_procs.gh_setting;
+    factory_programs_spec spec = {
+        .container = factory_agent_spec(&factory_procs.agent),
+        .clone = {.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
+                  .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]},
+        .brief = {.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = places[FACTORY_PLACE_GH],
+                  .config = config, .blobs = places[FACTORY_PLACE_BLOBS]}};
+    return factory_programs_build(&factory_procs.programs, &spec);
+}
+
+static bool factory_procs_hooks(void) {
+    procd_dirs dirs = factory_procs.ports.dirs;
+    int64_t descriptor = dirs.open_dir(dirs.ctx, FACTORY_HOOKS_HANDLE, sizeof FACTORY_HOOKS_HANDLE - 1u);
+    if (descriptor < 0) return false;
+    dirs.close_dir(dirs.ctx, descriptor);
+    return true;
+}
+
+static bool factory_procs_start(const root_crew *crew) {
+    procd_config config;
+    if (!factory_procs_places(crew->memory->args.dir)) return false;
+    if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
+    if (!factory_procs_gh(crew) || !factory_procs_agent(crew)) return false;
+    if (!factory_procs_rows() || !factory_procs_hooks()) return false;
+    config = factory_procs_config(crew);
+    return procd_init(&factory_procs.driver, &config);
+}
+
+static drv factory_procs_port(const root_crew *crew) {
+    (void)crew;
+    return procd_driver(&factory_procs.driver);
+}
+
+static bool factory_procs_store(root_wiring *wiring, uint16_t system) {
+    for (uint16_t index = 0; index < wiring->store_count; index++) {
+        const blobs_kinds *known = &wiring->stores[index];
+        if (known->system == system && known->stored_kind == RUN_IO_BLOB_STORED) return true;
+    }
+    if (wiring->store_count >= BLOBS_KINDS) return false;
+    wiring->stores[wiring->store_count] = (blobs_kinds){.system = system, .stored_kind = RUN_IO_BLOB_STORED, .stored_only = true};
+    wiring->store_count++;
+    return true;
+}
+
+static bool factory_procs_wire(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
+    (void)system;
+    if (wiring == NULL || wish == NULL || wiring->binding_count >= DRVLOOP_BINDINGS) return false;
+    if (wish->kind != RUN_PROC_START_WANTED && wish->kind != RUN_PROC_KILL_WANTED) return false;
+    if (wish->kind == RUN_PROC_START_WANTED && !factory_procs_store(wiring, wish->system)) return false;
+    wiring->bindings[wiring->binding_count] = (drv_binding){.system = wish->system, .kind = wish->kind, .driver = wish->slot};
+    wiring->binding_count++;
+    return true;
+}
+
+static const drv_inlet *factory_procs_inlet(const root_memory *memory) {
+    (void)memory;
+    return &factory_procs.driver.inlet;
+}
+
+root_driver_spec factory_procs_row(void) {
+    return (root_driver_spec){.driver_id = FACTORY_PROCS_DRIVER, .slot = FACTORY_PROCS_SLOT,
+                              .failure = FACTORY_PROCS_FAILURE, .start = factory_procs_start, .port = factory_procs_port,
+                              .wire = factory_procs_wire, .inlet = factory_procs_inlet};
+}

@@ -44,7 +44,7 @@ static void init_surface(a2ui_view_surface_t *surface, look_arena *arena) {
 static a2ui_view_rc_t draw(a2ui_view_surface_t *surface, const void *state, uint32_t bytes, uint32_t index) {
     uiscreens_draw request = {.state = state, .bytes = bytes, .surface = index, .out = surface, .scratch = &scratch};
     a2ui_view_reset(surface);
-    return screen_press_look.render(&request);
+    return screen_press_render(&request);
 }
 
 static a2ui_view_rc_t draw_count(a2ui_view_surface_t *surface, int64_t presses) {

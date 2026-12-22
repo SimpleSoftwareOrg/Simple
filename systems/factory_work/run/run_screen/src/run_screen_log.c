@@ -3,17 +3,16 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/mod/proc/catalog/proc_catalog.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 
-enum { RUN_SCREEN_STDOUT_ROW = PROC_STREAM_STDOUT - 1 };
+enum { RUN_SCREEN_STREAM_ROW = RUN_SCREEN_STREAM - 1 };
 
 bool run_screen_live(const run_view *screen) {
     return screen != NULL && (screen->phase == RUN_SCREEN_STARTING || screen->phase == RUN_SCREEN_RUNNING);
 }
 
 bool run_screen_stoppable(const run_view *screen) {
-    return run_screen_live(screen) && screen->stopping == 0u;
+    return run_screen_live(screen) && screen->briefed != 0u && screen->stopping == 0u;
 }
 
 uint64_t run_screen_log_end(const run_view *screen) {
@@ -25,7 +24,7 @@ uint64_t run_screen_total(const run_view *screen, const run_output_index *output
     if (screen == NULL || outputs == NULL || screen->phase == RUN_SCREEN_IDLE) return 0;
     log = run_output_find(outputs, screen->run_id);
     if (log == NULL) return 0;
-    return run_output_total(&log->streams[RUN_SCREEN_STDOUT_ROW]);
+    return run_output_total(&log->streams[RUN_SCREEN_STREAM_ROW]);
 }
 
 uint64_t run_screen_ask_from(const run_view *screen, uint64_t total) {
@@ -76,7 +75,7 @@ static void restart_log(run_view *screen, uint64_t first) {
 
 static bool window_fits(const run_view *screen, const run_output_window *window) {
     if (screen->phase == RUN_SCREEN_IDLE || window->run_id != screen->run_id) return false;
-    if (window->stream != PROC_STREAM_STDOUT || window->count > RUN_OUTPUT_LINES_MAX) return false;
+    if (window->stream != RUN_SCREEN_STREAM || window->count > RUN_OUTPUT_LINES_MAX) return false;
     return window->text_bytes <= RUN_OUTPUT_TEXT_MAX;
 }
 

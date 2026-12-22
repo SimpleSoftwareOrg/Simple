@@ -111,6 +111,17 @@ factory_model_rc factory_model_index(const factory_model_port *port, const char 
     return result;
 }
 
+factory_model_rc factory_model_check(const factory_model_port *port, const char *path, factory_model_scratch *scratch) {
+    size_t len = 0;
+    factory_model_rc result;
+    if (path == NULL || path[0] == 0) return FACTORY_MODEL_NONE;
+    if (scratch == NULL) return FACTORY_MODEL_UNREADABLE;
+    result = model_read(port, path, scratch->key, &len);
+    if (result == FACTORY_MODEL_OK && !model_sound(scratch->key, len)) result = FACTORY_MODEL_BAD_KEY;
+    model_wipe(scratch->key, sizeof scratch->key);
+    return result;
+}
+
 const char *factory_model_text(factory_model_rc result) {
     if ((size_t)result >= sizeof factory_model_texts / sizeof factory_model_texts[0]) return "";
     return factory_model_texts[result];

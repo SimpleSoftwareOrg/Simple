@@ -50,6 +50,7 @@ extern const factory_model_sys factory_model_sys_libc;
 factory_model_rc factory_model_path(core_str_t value, char *path);
 factory_model_rc factory_model_index(const factory_model_port *port, const char *path, cred_index *echo,
                                      factory_model_scratch *scratch);
+factory_model_rc factory_model_check(const factory_model_port *port, const char *path, factory_model_scratch *scratch);
 const char *factory_model_text(factory_model_rc result);
 
 #endif

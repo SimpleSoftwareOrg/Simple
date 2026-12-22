@@ -110,4 +110,60 @@ range field reason 1 11
 37 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
 range field bytes 1 65480
 38 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
-head 39 b75b4ceae386bcf37fc2a8ace6027f6c2603809ad5443a0ec773cd6e42531005
+39 run.asked 805c4f638926ba45bfd07e2df217abb861cebd9ff931703bad2e4a0260104222
+range field wall_limit_ms 0 3600000
+range field verb 1 6
+range field source 1 2
+40 run.answered 848bc61c4c93eacba75abafa8f75c0408fdb1b4e72d7f04664fe8b311f7c7f1a
+range field verb 1 6
+range field source 1 2
+range field answer 1 6
+41 run.patch.ready 34f0c3d2a14fdcb71a020b223592374840a3a5a120d03fb5806332886af4f94c
+range field verdict 0 10
+range field has_report 0 1
+range field rows_bytes 0 8192
+42 run.patch.failed 47cde65fc3b7a80cdb1a8c9b87dfe0623fe27f02985dc98cf18f4c6f76884736
+range field step 0 0
+range field reason 1 11
+43 run.publish.wanted ccb3d2544308d450c29ff8a347ab12ee9d6e37289ac1d3941b4a6cea76ac7f86
+range field issue 1 4294967295
+range field title_bytes 0 200
+range field has_report 0 1
+44 run.published d3a05497a99f73e70e506c8b22d9b9dc9fb6156bb6c468a2be725ab10147f981
+range field issue 1 4294967295
+range field pull 1 4294967295
+45 run.publish.failed c123e591b87933886609033ff62121c484c959d2e0b9f9b275421c9986242a5b
+range field step 0 10
+range field reason 1 9
+46 run.pull.seen 8fee10eab003c50cb8812261131771058e14259e5011f96454edb7ee6998a4f4
+range field pull 1 4294967295
+range field state 1 3
+47 run.discard.wanted d8904f5776dbf4be5da9eeaf35397c763c82d48582ea01b0da7aac0fa042b090
+48 run.discarded 60738365a14000710bb35a963dae1e0c1316786e1d311651941294bbe31d24e6
+range field reason 0 9
+49 run.issues.wanted 8d553e6e954ed397b21ccdd37797edd018c1092ba665768f2b364b12c261b093
+50 run.issues.listed 67a2df47af06d200ccc65f862c818835d869fef8e0087eda56ef0cddd08f4a47
+range field text_bytes 0 8192
+51 run.issues.failed 47df40cb9f41d29ba162bd6d99d063c440b6bea8f017a6ab7445e027555ca425
+range field reason 1 9
+52 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+53 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+54 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 255
+range field wire_bytes 0 32768
+55 run.patch.check f901fb3fdb4057fdca161c30f466f1bf0dd5794ae17974d7c8f34a708bcfa0ab
+range field has_report 0 1
+56 run.publish.found 56aba1cd4f9264a35c56ff30a44f7f3f516f91c9e66fce3992713d6f0abeff23
+range field step 0 10
+head 57 338b653f681eaa2e599d26acf9e963dc016a4ae7362a88250502da0433bc0efa

@@ -50,7 +50,7 @@ static bool screen_press_count_of(const uiscreens_draw *draw, screen_count *coun
     return true;
 }
 
-static a2ui_view_rc_t screen_press_render(const uiscreens_draw *draw) {
+a2ui_view_rc_t screen_press_render(const uiscreens_draw *draw) {
     screen_count count;
     a2ui_view_rc_t step_rc;
     if (draw == NULL || draw->out == NULL || draw->scratch == NULL) return A2UI_VIEW_BAD_ARG;
@@ -63,5 +63,3 @@ static a2ui_view_rc_t screen_press_render(const uiscreens_draw *draw) {
     }
     return step_rc;
 }
-
-const uiscreens_look screen_press_look = {.render = screen_press_render};

@@ -12,13 +12,11 @@ c_library(
         "run_screen.h",
         "src/run_screen_glue.h",
     ],
-    deps = [
-        "//lib/mod/proc/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
-    ],
+    deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
+        "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_output:run_output",

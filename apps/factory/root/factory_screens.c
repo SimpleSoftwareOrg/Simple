@@ -1,0 +1,146 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/factory/app/factory_app.h"
+#include "apps/factory/root/factory_stream.h"
+#include "lib/view/uiscreens/uiscreens.h"
+#include "systems/factory_work/run/run_screen/run_screen_look.h"
+#include "systems/factory_work/screen/screen_press/screen_press.h"
+
+enum {
+    FACTORY_LOOK_SURFACES = 2,
+    FACTORY_LOOK_COMPS = 12,
+    FACTORY_LOOK_PROPS = 24,
+    FACTORY_LOOK_DATA = 8,
+    FACTORY_LOOK_TEXT = 131072,
+    FACTORY_SURFACE_COUNT = 0,
+    FACTORY_SURFACE_RUN = 1
+};
+
+typedef struct factory_look_arena {
+    a2ui_view_comp_t comps[FACTORY_LOOK_COMPS];
+    a2ui_view_prop_t props[FACTORY_LOOK_PROPS];
+    a2ui_view_data_t data[FACTORY_LOOK_DATA];
+    char text[FACTORY_LOOK_TEXT];
+} factory_look_arena;
+
+typedef struct factory_screen_state {
+    screen_count count;
+    uint32_t has_count;
+    uint32_t reserved;
+    run_view run;
+} factory_screen_state;
+
+typedef struct factory_look_room {
+    a2ui_view_surface_t held[FACTORY_LOOK_SURFACES];
+    a2ui_view_surface_t next[FACTORY_LOOK_SURFACES];
+    factory_look_arena arenas[2 * FACTORY_LOOK_SURFACES];
+    a2ui_view_scratch_t scratch;
+    factory_screen_state state;
+    run_screen_cursor cursors[UISCREENS_SLOTS];
+    const evhost *host;
+} factory_look_room;
+
+static const char FACTORY_COUNT_SELECTOR[] = "screen.count";
+
+static factory_look_room factory_look;
+static uiscreens factory_screens;
+
+static a2ui_view_rc_t factory_screens_render(const uiscreens_draw *draw) {
+    const factory_screen_state *state = draw == NULL ? NULL : draw->state;
+    uiscreens_draw part;
+    if (state == NULL || draw->bytes != sizeof *state) return A2UI_VIEW_BAD_ARG;
+    part = *draw;
+    part.surface = 0;
+    if (draw->surface == FACTORY_SURFACE_COUNT) {
+        part.state = state->has_count != 0u ? &state->count : NULL;
+        part.bytes = state->has_count != 0u ? sizeof state->count : 0u;
+        return screen_press_render(&part);
+    }
+    if (draw->surface != FACTORY_SURFACE_RUN) return A2UI_VIEW_OK;
+    part.state = &state->run;
+    part.bytes = sizeof state->run;
+    return run_screen_render(&part);
+}
+
+static const uiscreens_look factory_screens_look = {.render = factory_screens_render};
+
+static void factory_screens_arena(a2ui_view_surface_t *surface, factory_look_arena *arena) {
+    a2ui_view_caps_t caps = {FACTORY_LOOK_COMPS, FACTORY_LOOK_PROPS, FACTORY_LOOK_DATA, FACTORY_LOOK_TEXT};
+    a2ui_view_mem_t mem = {arena->comps, arena->props, arena->data, arena->text};
+    (void)a2ui_view_init(surface, &caps, &mem);
+}
+
+bool factory_screens_ready(const evhost *host) {
+    uiscreens_config config = {.look = &factory_screens_look, .held = factory_look.held, .next = factory_look.next,
+                               .scratch = &factory_look.scratch, .surface_count = FACTORY_LOOK_SURFACES};
+    if (host == NULL) return false;
+    memset(&factory_look.state, 0, sizeof factory_look.state);
+    memset(factory_look.cursors, 0, sizeof factory_look.cursors);
+    factory_look.host = host;
+    for (uint32_t index = 0; index < FACTORY_LOOK_SURFACES; index++) {
+        factory_screens_arena(&factory_look.held[index], &factory_look.arenas[2u * index]);
+        factory_screens_arena(&factory_look.next[index], &factory_look.arenas[2u * index + 1u]);
+    }
+    return uiscreens_init(&factory_screens, &config);
+}
+
+static void factory_screens_copy(const uistream_ask *ask) {
+    factory_screen_state *state = &factory_look.state;
+    uint32_t bytes = 0;
+    const void *count = NULL;
+    uint16_t selector = evhost_selector(factory_look.host, FACTORY_TASK, FACTORY_COUNT_SELECTOR);
+    if (selector != EVHOST_NONE) count = evhost_state(factory_look.host, FACTORY_TASK, selector, &bytes);
+    state->has_count = count != NULL && bytes == sizeof state->count ? 1u : 0u;
+    if (state->has_count != 0u) memcpy(&state->count, count, sizeof state->count);
+    if (ask->state != NULL && ask->bytes == sizeof state->run) memcpy(&state->run, ask->state, sizeof state->run);
+    else memset(&state->run, 0, sizeof state->run);
+}
+
+static void factory_screens_append(uistream_ask *ask) {
+    run_screen_out out = {.bytes = ask->unit, .cap = ask->unit_cap, .room = ask->room, .len = 0};
+    run_screen_said said = run_screen_append(&factory_look.state.run, &factory_look.cursors[ask->slot], &out);
+    if (said == RUN_SCREEN_SAID_UNIT) ask->said = UISTREAM_UNIT;
+    if (said == RUN_SCREEN_SAID_ROOM) ask->said = UISTREAM_ROOM;
+    ask->unit_len = out.len;
+}
+
+static void factory_screens_next(uistream_ask *ask) {
+    uiscreens_out out = {.bytes = ask->unit, .cap = ask->unit_cap, .room = ask->room};
+    uint64_t before;
+    uint64_t after;
+    uiscreens_rc said;
+    ask->said = UISTREAM_NONE;
+    ask->unit_len = 0;
+    if (ask->slot >= UISCREENS_SLOTS) return;
+    before = factory_screens.open[ask->slot].gens[FACTORY_SURFACE_RUN];
+    said = uiscreens_next(&factory_screens, ask->slot, &out);
+    after = factory_screens.open[ask->slot].gens[FACTORY_SURFACE_RUN];
+    if (after != before && (before == 0u || after != before + 1u)) run_screen_forget(&factory_look.cursors[ask->slot]);
+    ask->unit_len = out.len;
+    if (said == UISCREENS_UNIT) ask->said = UISTREAM_UNIT;
+    if (said == UISCREENS_ROOM) ask->said = UISTREAM_ROOM;
+    if (said == UISCREENS_NONE && after != 0u) factory_screens_append(ask);
+}
+
+static void factory_screens_reset(uint32_t slot) {
+    uiscreens_reset(&factory_screens, slot);
+    if (slot < UISCREENS_SLOTS) run_screen_forget(&factory_look.cursors[slot]);
+}
+
+static void factory_screens_ask(void *context, uistream_ask *ask) {
+    (void)context;
+    if (ask->verb == UISTREAM_REFRESH) factory_screens_copy(ask);
+    if (ask->verb == UISTREAM_REFRESH) uiscreens_refresh(&factory_screens, &factory_look.state, sizeof factory_look.state);
+    if (ask->verb == UISTREAM_NEXT) factory_screens_next(ask);
+    if (ask->verb == UISTREAM_RESET) factory_screens_reset(ask->slot);
+    if (ask->verb == UISTREAM_SKIPPED) ask->skipped = uiscreens_skipped(&factory_screens, ask->slot);
+}
+
+static const uistream_screens_ops factory_screens_ops = {.ask = factory_screens_ask};
+
+uistream_screens factory_screens_port(void) {
+    return (uistream_screens){.context = NULL, .ops = &factory_screens_ops};
+}

@@ -12,7 +12,7 @@
 
 const run_view *run_screen_read_view(const ev_view *view);
 const run_output_index *run_screen_read_outputs(const ev_view *view);
-bool run_screen_emit_wanted(ev_out *out, const run_container_wanted *event);
+bool run_screen_emit_wanted(ev_out *out, const run_brief_wanted *event);
 bool run_screen_emit_stop(ev_out *out, const run_container_stop *event);
 bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event);
 clockwake_need run_screen_need_view(const ev_view *view, int64_t time_us);
@@ -31,6 +31,9 @@ void run_screen_view_on_unknown(run_view *screen, const ev_head *head, const pro
 void run_screen_view_on_start_refused(run_view *screen, const ev_head *head, const proc_start_refused *event);
 void run_screen_view_on_refused(run_view *screen, const ev_head *head, const run_refused *event);
 void run_screen_view_on_lost(run_view *screen, const ev_head *head, const run_lost *event);
+void run_screen_view_on_briefed(run_view *screen, const ev_head *head, const run_brief_ready *event);
+void run_screen_view_on_brief_failed(run_view *screen, const ev_head *head, const run_brief_failed *event);
+void run_screen_view_on_clone_failed(run_view *screen, const ev_head *head, const run_clone_failed *event);
 void run_screen_view_on_window(run_view *screen, const ev_head *head, const run_output_window *event, ev_bytes tail);
 void run_screen_view_on_tick(run_view *screen, const ev_head *head, const clock_tick *event);
 void run_screen_view_on_wake(run_view *screen, const ev_head *head, const clock_wake *event);

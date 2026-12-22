@@ -32,6 +32,10 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_SCREEN_PRESSED, &run_screen_pressed_entry},
+    {RUN_BRIEF_READY, &run_brief_ready_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry},
+    {RUN_CLONE_FAILED, &run_clone_failed_entry},
+    {RUN_CONTAINER_WANTED, &run_container_wanted_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_PROC_EXITED, &proc_exited_entry},
@@ -86,6 +90,25 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
 evtest_rc screen_bench_press(uint8_t button) {
     run_screen_pressed pressed = {.conn = 1u, .button = button};
     return bench_step(RUN_SCREEN_PRESSED, &pressed, sizeof pressed);
+}
+
+evtest_rc screen_bench_briefed(uint64_t run_id) {
+    run_brief_ready ready = {.run_id = run_id, .bytes = 1u, .issue = RUN_SCREEN_ISSUE};
+    memset(ready.base, 'a', sizeof ready.base);
+    return bench_step(RUN_BRIEF_READY, &ready, sizeof ready);
+}
+
+evtest_rc screen_bench_cloned(uint64_t run_id) {
+    run_container_wanted want = {.run_id = run_id, .wall_limit_ms = RUN_SCREEN_WALL_MS};
+    evtest_rc briefed = screen_bench_briefed(run_id);
+    return briefed == EVTEST_OK ? bench_step(RUN_CONTAINER_WANTED, &want, sizeof want) : briefed;
+}
+
+evtest_rc screen_bench_fail(uint16_t kind, uint64_t run_id, uint8_t reason) {
+    run_brief_failed brief = {.run_id = run_id, .reason = reason};
+    run_clone_failed clone = {.run_id = run_id, .reason = reason};
+    if (kind == RUN_BRIEF_FAILED) return bench_step(kind, &brief, sizeof brief);
+    return bench_step(RUN_CLONE_FAILED, &clone, sizeof clone);
 }
 
 evtest_rc screen_bench_answer(uint16_t kind, uint64_t run_id) {

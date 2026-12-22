@@ -88,6 +88,7 @@ const container_place container_places[CONTAINER_PLACES] = {
     {"/cache", false, true},
     {"/work/repo/gate/toolchains/prefetched", true, false},
     {"/run/factory/model.key", true, false},
+    {"/work/brief", true, true},
 };
 
 const char *const container_denied[CONTAINER_DENIED] = {"/home", "/root", "/run", "/var/run", "/var/lib/docker",

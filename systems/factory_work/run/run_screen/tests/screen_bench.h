@@ -17,6 +17,9 @@ enum { SCREEN_BENCH_BLOBS = 8, SCREEN_BENCH_CODE = 3 };
 
 bool screen_bench_open(void);
 evtest_rc screen_bench_press(uint8_t button);
+evtest_rc screen_bench_briefed(uint64_t run_id);
+evtest_rc screen_bench_cloned(uint64_t run_id);
+evtest_rc screen_bench_fail(uint16_t kind, uint64_t run_id, uint8_t reason);
 evtest_rc screen_bench_answer(uint16_t kind, uint64_t run_id);
 evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, const char *text);
 evtest_rc screen_bench_tick(void);
