@@ -122,6 +122,17 @@ that is still open is closed, and every client that arrived but was not accepted
 `drained` count and returns how many it read; `answer_len` never exceeds `HOSTSIM_UNIX_ANS_BYTES` (4096), so a
 client that never drains blocks the sender after 4096 bytes.
 
+The stream kit (`hostsim_stream_kit`: `tests/stream.h`, `tests/stream_app.c`, `tests/stream_run.c`) runs a small
+app, `streamdemo`, whose front system takes the three `ui` events and folds them into the `desk.view` selector
+(`stream_view`: action count, opened, closed and the last close's fields). `uikit_init` adds the UI stream
+driver as a ninth root driver row (slot 7, the socket driver moves to slot 8) listening at `/run/sim/ui.sock` on
+the Unix twin `uikit_unix`, which runs on `uikit_sim.clock`; the caller supplies the driver's screens port.
+`uikit_crashed` calls `hostsim_unix_crash` and must follow every crash or stop before the next `uikit_start`.
+`tests/hostsim_stream_test.c` drives it end to end with `lib/view/uiscreens` and the skeleton surface; the
+driver's own flow tests (`lib/drv/uistream/tests/uistream_flow_test.c`) use it with a fake screens port. Unix
+clients are not part of `hostsim_settle`'s calm checks, so these tests run for a fixed time with
+`hostsim_run_for`.
+
 
 ## The key fixture
 
