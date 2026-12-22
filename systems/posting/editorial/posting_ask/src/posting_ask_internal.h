@@ -12,8 +12,13 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
+#include "systems/posting/editorial/posting_fields/posting_fields.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_ask_facts {
     const posting_ask_access *access;
@@ -21,10 +26,13 @@ typedef struct posting_ask_facts {
     const publications_book *pubs;
     const drafting_state *drafting;
     const rules_state *rules;
+    const posting_content_state *content;
+    const schedule_state *schedule;
 } posting_ask_facts;
 
 typedef struct posting_ask_run {
     const call_request *call;
+    int64_t now_us;
     posting_ask_facts facts;
     args_reader *reader;
     posting_ask_scratch *scratch;
@@ -58,13 +66,6 @@ typedef struct posting_ask_batch_counts {
     uint8_t reserved;
 } posting_ask_batch_counts;
 
-void posting_ask_access_on_approver_set(posting_ask_access *access, const ev_head *head,
-                                        const editorial_posting_approver_set *event);
-void posting_ask_access_on_editor_set(posting_ask_access *access, const ev_head *head,
-                                      const editorial_posting_editor_set *event);
-void posting_ask_access_on_audited(posting_ask_access *access, const ev_head *head,
-                                   const editorial_posting_audited *event);
-
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
                                       const editorial_posting_edit_blob *event, ev_out *out);
@@ -74,6 +75,8 @@ const posts_state *posting_ask_read_posts(const ev_view *view);
 const publications_book *posting_ask_read_pubs(const ev_view *view);
 const drafting_state *posting_ask_read_drafting(const ev_view *view);
 const rules_state *posting_ask_read_rules(const ev_view *view);
+const posting_content_state *posting_ask_read_content(const ev_view *view);
+const schedule_state *posting_ask_read_schedule(const ev_view *view);
 
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
@@ -87,22 +90,19 @@ unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_po
 bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event);
 bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event);
 
-bool posting_ask_all_zero(const void *bytes, size_t len);
-bool posting_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
-void posting_ask_format_hex(const uint8_t *bytes, size_t len, char *out);
-bool posting_ask_narrow_u16(size_t value, uint16_t *out);
-bool posting_ask_narrow_u32(size_t value, uint32_t *out);
-bool posting_ask_narrow_u8(uint64_t value, uint8_t *out);
 void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer_spec *spec);
 void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint8_t outcome, uint8_t reason);
+void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_id, uint8_t reason,
+                               const posting_view_buf *words);
+posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
+bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least);
+void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
 uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);
 uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
                                     uint8_t *has_used);
 uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
-bool posting_ask_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
-                              uint8_t *out_count, uint8_t *out_reason);
 
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);

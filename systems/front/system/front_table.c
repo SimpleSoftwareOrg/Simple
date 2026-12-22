@@ -366,7 +366,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "posting", .name = "withdraw", .tool = "posting_withdraw",
      .summary = "Withdraw a post before publication with an optional reason code and note."},
     {.family = "posting", .name = "schedule", .tool = "posting_schedule",
-     .summary = "Schedule or reschedule an approved post at a UTC timestamp."},
+     .summary = "Plan or move an approved post: by the channel's rhythm, at a venue time, or now."},
     {.family = "posting", .name = "where", .tool = "posting_where",
      .summary = "Show every channel, publication state and live address for an event."},
     {.family = "posting", .name = "desk_claim", .tool = "posting_desk_claim",

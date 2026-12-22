@@ -173,6 +173,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_schedule_system_test",
+    srcs = ["tests/posting_schedule_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_drafting_test",
     srcs = ["tests/posting_drafting_test.c"],
     deps = _TEST_DEPS,

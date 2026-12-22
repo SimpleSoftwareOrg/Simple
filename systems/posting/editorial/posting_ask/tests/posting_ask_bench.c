@@ -10,6 +10,8 @@ static posts_state ask_bench_posts_state;
 static publications_book ask_bench_pubs_state;
 static drafting_state ask_bench_drafting_state;
 static rules_state ask_bench_rules_state;
+static posting_content_state ask_bench_content_state;
+static schedule_state ask_bench_schedule_state;
 static _Alignas(16) unsigned char ask_bench_area[POSTING_ASK_BENCH_AREA];
 static _Alignas(16) unsigned char ask_bench_journal[POSTING_ASK_BENCH_JOURNAL];
 static _Alignas(16) unsigned char ask_bench_scratch[sizeof(posting_ask_scratch) * 2u];
@@ -20,6 +22,9 @@ static const ev_selector ask_stub_posts_sel[] = {{.name = "editorial.posts", .by
 static const ev_selector ask_stub_pubs_sel[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
 static const ev_selector ask_stub_draft_sel[] = {{.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
 static const ev_selector ask_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_selector ask_stub_content_sel[] = {
+    {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
+static const ev_selector ask_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 
 static const ev_module ask_stub_posts = {
     .name = "editorial.posts", .selectors = ask_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -31,6 +36,12 @@ static const ev_module ask_stub_draft = {
     .state_bytes = sizeof(drafting_state)};
 static const ev_module ask_stub_rules = {
     .name = "editorial.rules", .selectors = ask_stub_rules_sel, .selector_count = 1, .state_bytes = sizeof(rules_state)};
+static const ev_module ask_stub_content = {
+    .name = "posting.content", .selectors = ask_stub_content_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state)};
+static const ev_module ask_stub_schedule = {
+    .name = "editorial.schedule", .selectors = ask_stub_schedule_sel, .selector_count = 1,
+    .state_bytes = sizeof(schedule_state)};
 
 static const ev_instance ask_bench_instances[] = {
     {.module = &posting_ask_module, .state = &ask_bench_ask_state, .state_bytes = sizeof ask_bench_ask_state},
@@ -38,6 +49,11 @@ static const ev_instance ask_bench_instances[] = {
     {.module = &ask_stub_pubs, .state = &ask_bench_pubs_state, .state_bytes = sizeof ask_bench_pubs_state},
     {.module = &ask_stub_draft, .state = &ask_bench_drafting_state, .state_bytes = sizeof ask_bench_drafting_state},
     {.module = &ask_stub_rules, .state = &ask_bench_rules_state, .state_bytes = sizeof ask_bench_rules_state},
+    {.module = &ask_stub_schedule, .state = &ask_bench_schedule_state, .state_bytes = sizeof ask_bench_schedule_state},
+};
+
+static const ev_instance ask_bench_shared[] = {
+    {.module = &ask_stub_content, .state = &ask_bench_content_state, .state_bytes = sizeof ask_bench_content_state},
 };
 
 static const ev_subsystem ask_bench_subsystem = {
@@ -89,6 +105,8 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     memset(&ask_bench_pubs_state, 0, sizeof ask_bench_pubs_state);
     drafting_init(&ask_bench_drafting_state);
     rules_state_init(&ask_bench_rules_state);
+    memset(&ask_bench_content_state, 0, sizeof ask_bench_content_state);
+    schedule_init(&ask_bench_schedule_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -103,6 +121,7 @@ bool posting_ask_bench_open(posting_ask_bench *bench) {
     evtest_config cfg = {.system_name = "posting", .subsystem = &ask_bench_subsystem,
                          .module = "editorial.posting_ask", .area = ask_bench_area,
                          .area_bytes = sizeof ask_bench_area, .scratch = ask_bench_scratch,
+                         .shared = ask_bench_shared, .shared_count = 1u,
                          .scratch_bytes = sizeof ask_bench_scratch, .system_number = 1u};
     evtest_kit_config extra = {.journal = ask_bench_journal, .journal_bytes = sizeof ask_bench_journal,
                                .step_bytes = POSTING_ASK_BENCH_STEP, .inputs = ask_bench_inputs,
@@ -118,6 +137,8 @@ posts_state *posting_ask_bench_posts(void) { return &ask_bench_posts_state; }
 publications_book *posting_ask_bench_pubs(void) { return &ask_bench_pubs_state; }
 drafting_state *posting_ask_bench_drafting(void) { return &ask_bench_drafting_state; }
 rules_state *posting_ask_bench_rules(void) { return &ask_bench_rules_state; }
+posting_content_state *posting_ask_bench_content(void) { return &ask_bench_content_state; }
+schedule_state *posting_ask_bench_schedule(void) { return &ask_bench_schedule_state; }
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
     memset(out, 0, EDITORIAL_ID_BYTES);
@@ -219,6 +240,40 @@ bool posting_ask_bench_answer(const posting_ask_bench *bench, editorial_posting_
     if (!ask_bench_first(bench, EDITORIAL_POSTING_ANSWERED, &head, &payload) || head.len < sizeof *out) return false;
     memcpy(out, payload, sizeof *out);
     return true;
+}
+
+bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t cap) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    size_t bytes = 0;
+    if (!ask_bench_first(bench, EDITORIAL_POSTING_ANSWERED, &head, &payload)) return false;
+    bytes = head.len - sizeof(editorial_posting_answered);
+    if (bytes >= cap) return false;
+    memcpy(out, payload + sizeof(editorial_posting_answered), bytes);
+    out[bytes] = '\0';
+    return true;
+}
+
+bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    editorial_schedule_wanted wanted;
+    if (!ask_bench_first(bench, EDITORIAL_SCHEDULE_WANTED, &head, &payload) || head.len != sizeof wanted) return false;
+    memcpy(&wanted, payload, sizeof wanted);
+    *out_due_utc = wanted.due_utc;
+    return true;
+}
+
+bool posting_ask_bench_mark_approved(uint32_t slot) {
+    posts_entry *entry = &ask_bench_posts_state.entries[slot];
+    editorial_post_approved approved = {.revision = entry->revision, .person = 5u};
+    ev_head head = {.kind = EDITORIAL_POST_APPROVED, .len = sizeof approved, .seq = 1u};
+    memcpy(approved.post_id, entry->post_id, EDITORIAL_ID_BYTES);
+    if (!posts_post_content_hash(&ask_bench_posts_state, entry->post_id, approved.content_hash)) return false;
+    entry->state = EDITORIAL_POST_APPROVED_STATE;
+    entry->approver = 5u;
+    memcpy(entry->approved_hash, approved.content_hash, EDITORIAL_HASH_BYTES);
+    return schedule_fold(&ask_bench_schedule_state, &head, &approved);
 }
 
 bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out) {

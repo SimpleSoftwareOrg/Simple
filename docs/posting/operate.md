@@ -194,7 +194,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
-| `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
+| `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
@@ -212,7 +212,8 @@ Use it for a message that no single calendar event makes, for example a weekly r
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
-The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`.
+The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`. The post has the
+start its author gave; when the channel's rhythm finds no time before it, `schedule` asks for `at`.
 One key makes one post for a brand, channel and language, for good. To change the text, use `edit`, not a new key:
 a new key is a new post and is sent as well.
 
@@ -228,6 +229,34 @@ scheduled post does not change.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 `waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
+
+### When a post goes out (`schedule`)
+
+Approving a post plans nothing. A person calls `schedule`, in one of these forms:
+
+| Call | When the post goes out |
+|---|---|
+| `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
+| `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
+| `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below |
+
+The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
+`This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
+
+The first three forms are refused, with the cause and the nearest time that works, when the time is over, is after the
+event's start, is on a quiet day, or is on a day that already has the channel's daily limit of posts. Planned and sent posts
+count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
+when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
+They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+
+**Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
+goes out only when a person then calls `schedule` with `at`.
+
+A post that was already handed over for sending cannot be planned again. For a post that missed its time, call `withdraw`,
+`edit`, `approve` and `schedule`.
+
+`approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 
 ### Long lists
 

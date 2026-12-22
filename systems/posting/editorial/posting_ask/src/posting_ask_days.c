@@ -1,0 +1,151 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_ask/src/posting_ask_when.h"
+
+static bool same_id(const uint8_t left[EDITORIAL_ID_BYTES], const uint8_t right[EDITORIAL_ID_BYTES]) {
+    return memcmp(left, right, EDITORIAL_ID_BYTES) == 0;
+}
+
+static bool day_in_span(const rules_state *room, const posting_ask_when_span *span, int64_t due_utc) {
+    int32_t day = rules_local_day(&room->zone, due_utc);
+    return day >= span->first_day && day <= span->last_day;
+}
+
+static bool book_slot(rules_state *room, const uint8_t slot_id[EDITORIAL_ID_BYTES], uint8_t channel, int64_t due_utc) {
+    rules_slot_set slot = {.due_utc = due_utc, .channel = channel};
+    memcpy(slot.event_id, slot_id, EDITORIAL_ID_BYTES);
+    return rules_apply_slot_set(room, &slot) == RULES_OK;
+}
+
+static bool post_is_missed(const posting_ask_when_facts *facts, const posts_entry *entry) {
+    const schedule_entry *plan = schedule_find(facts->schedule, entry->post_id);
+    return plan != NULL && plan->revision == entry->revision && plan->missed != 0;
+}
+
+static bool post_counts(const posting_ask_when_facts *facts, const posts_entry *entry, const posts_entry *own) {
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || same_id(entry->post_id, own->post_id)) {
+        return false;
+    }
+    if (entry->channel != own->channel && !same_id(entry->event_id, own->event_id)) {
+        return false;
+    }
+    return !post_is_missed(facts, entry);
+}
+
+static bool book_post(rules_state *room, const posts_entry *entry, const posts_entry *own) {
+    uint8_t slot_id[EDITORIAL_ID_BYTES];
+    if (entry->channel != own->channel) {
+        return book_slot(room, entry->event_id, entry->channel, entry->due_utc);
+    }
+    if (!publications_key(entry->post_id, entry->revision, entry->channel, slot_id)) {
+        return false;
+    }
+    (void)rules_apply_slot_remove(room, entry->event_id, entry->channel);
+    return book_slot(room, slot_id, entry->channel, entry->due_utc);
+}
+
+static bool book_posts(const posting_ask_when_facts *facts, const posts_entry *own, const posting_ask_when_span *span) {
+    uint32_t count = facts->posts->count > POSTS_CAP ? POSTS_CAP : facts->posts->count;
+    for (uint32_t index = 0; index < count; index++) {
+        const posts_entry *entry = &facts->posts->entries[index];
+        if (!post_counts(facts, entry, own) || !day_in_span(facts->room, span, entry->due_utc)) {
+            continue;
+        }
+        if (!book_post(facts->room, entry, own)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool book_sent(const posting_ask_when_facts *facts, const posts_entry *own, const posting_ask_when_span *span) {
+    uint32_t count = publications_count(facts->pubs);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(facts->pubs, index);
+        if (record == NULL || record->channel != own->channel || record->state == EDITORIAL_PUB_FAILED_STATE) {
+            continue;
+        }
+        if (day_in_span(facts->room, span, record->due_utc) &&
+            !book_slot(facts->room, record->pub_id, record->channel, record->due_utc)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool posting_ask_when_book_days(const posting_ask_when_facts *facts, const posts_entry *entry, const posting_ask_when_span *span) {
+    *facts->room = *facts->rules;
+    (void)rules_apply_slot_remove(facts->room, entry->event_id, entry->channel);
+    return book_sent(facts, entry, span) && book_posts(facts, entry, span);
+}
+
+uint8_t posting_ask_when_day_refusal(const rules_state *room, uint8_t channel, int32_t local_day) {
+    const rules_cadence_set *rhythm = rules_channel_of(room, channel);
+    if (rules_quiet_date_has(room, local_day)) {
+        return POSTING_WHEN_QUIET_DAY;
+    }
+    if (rhythm == NULL) {
+        return POSTING_WHEN_OK;
+    }
+    if (((rhythm->quiet_weekdays >> rules_weekday(local_day)) & 1u) != 0) {
+        return POSTING_WHEN_QUIET_DAY;
+    }
+    if (rules_day_post_count(room, channel, local_day) >= rhythm->max_per_day) {
+        return POSTING_WHEN_DAY_FULL;
+    }
+    return POSTING_WHEN_OK;
+}
+
+static bool day_works(const rules_state *room, const posting_ask_when_span *span, const posting_ask_when_clock *wish,
+                      int64_t *out_utc) {
+    rules_local_time local = {.hour = wish->hour, .minute = wish->minute};
+    rules_utc_match match;
+    int32_t year = 0;
+    if (wish->day < span->first_day || wish->day > span->last_day ||
+        !rules_ymd_from_day(wish->day, &year, &local.month, &local.day) || year < 0 || year > UINT16_MAX) {
+        return false;
+    }
+    memcpy(&local.year, &year, sizeof local.year);
+    if (rules_local_to_utc(&room->zone, &local, &match) != RULES_TIME_UNIQUE || match.utc < span->now_utc ||
+        match.utc > span->start_utc) {
+        return false;
+    }
+    *out_utc = match.utc;
+    return posting_ask_when_day_refusal(room, span->channel, wish->day) == POSTING_WHEN_OK;
+}
+
+static int32_t clamp_day(const posting_ask_when_span *span, int32_t day) {
+    if (day < span->first_day) {
+        return span->first_day;
+    }
+    return day > span->last_day ? span->last_day : day;
+}
+
+static posting_ask_when_clock usual_clock(const rules_state *room, const posting_ask_when_span *span,
+                                          const posting_ask_when_clock *wish) {
+    const rules_cadence_set *rhythm = rules_channel_of(room, span->channel);
+    posting_ask_when_clock usual = {.day = clamp_day(span, wish->day), .hour = wish->hour, .minute = wish->minute};
+    if (rhythm != NULL) {
+        usual.hour = rhythm->pref_hour;
+        usual.minute = rhythm->pref_minute;
+    }
+    return usual;
+}
+
+bool posting_ask_when_nearest(const rules_state *room, const posting_ask_when_span *span,
+                              const posting_ask_when_clock *wish, int64_t *out_utc) {
+    posting_ask_when_clock usual = usual_clock(room, span, wish);
+    if (span->last_day < span->first_day) {
+        return false;
+    }
+    for (int32_t step = 0; step <= RULES_DAYS_SEARCH_MAX; step++) {
+        posting_ask_when_clock later = usual;
+        posting_ask_when_clock earlier = usual;
+        later.day += step;
+        earlier.day -= step;
+        if (day_works(room, span, &later, out_utc) || day_works(room, span, &earlier, out_utc)) {
+            return true;
+        }
+    }
+    return false;
+}

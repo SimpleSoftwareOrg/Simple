@@ -61,6 +61,12 @@ c_library(
 )
 
 c_test(
+    name = "posting_view_words_test",
+    srcs = ["tests/posting_view_words_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "posting_view_reasons_test",
     srcs = ["tests/posting_view_reasons_test.c"],
     deps = [":bench"],

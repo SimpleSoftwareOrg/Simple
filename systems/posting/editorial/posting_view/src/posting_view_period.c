@@ -47,6 +47,17 @@ static void format_period_desk_refusal(posting_view_buf *buf, const unsigned cha
     posting_view_buf_cstr(buf, ").\n");
 }
 
+static void format_period_pictures(posting_view_buf *buf, const unsigned char *rest, size_t len) {
+    size_t split = find_space(rest, len);
+    uint32_t have = parse_decimal_u32(rest, split);
+    uint32_t least = split + 1u < len ? parse_decimal_u32(rest + split + 1u, len - split - 1u) : 0u;
+    posting_view_buf_cstr(buf, "the post has ");
+    posting_view_buf_u64(buf, have);
+    posting_view_buf_cstr(buf, have == 1u ? " picture, but its channel needs at least " : " pictures, but its channel needs at least ");
+    posting_view_buf_u64(buf, least);
+    posting_view_buf_cstr(buf, ".\n");
+}
+
 static void format_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
     size_t reason_len;
     uint8_t reason;
@@ -58,6 +69,10 @@ static void format_period_line(posting_view_buf *buf, const unsigned char *line,
     posting_view_buf_cstr(buf, " refused: ");
     if (reason == POSTING_REASON_DESK_UNTYPEABLE && 35u + reason_len + 1u < len) {
         format_period_desk_refusal(buf, line + 36u + reason_len, len - 36u - reason_len);
+        return;
+    }
+    if (reason == POSTING_REASON_TOO_FEW_PICTURES && 35u + reason_len + 1u < len) {
+        format_period_pictures(buf, line + 36u + reason_len, len - 36u - reason_len);
         return;
     }
     posting_view_buf_cstr(buf, posting_view_reason_text(reason));
@@ -119,6 +134,10 @@ static void render_edit_simple(posting_view_buf *buf, const posting_view_ctx *ct
 }
 
 static void render_schedule_simple(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    if (ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
+        posting_view_buf_plain(buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+        posting_view_buf_raw(buf, "\n", 1u);
+    }
     posting_view_buf_cstr(buf, "Scheduled post ");
     posting_view_buf_hex(buf, ctx->answer->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " revision=");

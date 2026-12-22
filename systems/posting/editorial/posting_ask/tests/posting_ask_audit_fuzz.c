@@ -269,6 +269,18 @@ static void posting_ask_audit_fuzz_build_note(void) {
                    "{\"post_id\":\"%s\",\"reason_code\":%u}", posting_ask_audit_fuzz.post_hex, reason);
 }
 
+static void posting_ask_audit_fuzz_build_at(uint8_t mode) {
+    if ((mode & 0x0Cu) == 0x0Cu) {
+        (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json, "{\"post_id\":\"%s\"%s}",
+                       posting_ask_audit_fuzz.post_hex, (mode & 0x10u) != 0u ? ",\"at\":\"now\"" : "");
+        return;
+    }
+    (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,
+                   "{\"post_id\":\"%s\",\"at\":\"2027-%02u-%02u %02u:30\"}", posting_ask_audit_fuzz.post_hex,
+                   posting_ask_audit_fuzz_byte(29u) % 14u, posting_ask_audit_fuzz_byte(30u) % 33u,
+                   posting_ask_audit_fuzz_byte(31u) % 25u);
+}
+
 static void posting_ask_audit_fuzz_build_schedule(void) {
     uint8_t mode = posting_ask_audit_fuzz_byte(28u);
     if ((mode & 0x01u) != 0u) {
@@ -279,6 +291,10 @@ static void posting_ask_audit_fuzz_build_schedule(void) {
     if ((mode & 0x02u) != 0u) {
         (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,
                        "{\"post_id\":\"%s\",\"due_utc\":9223372036854775808}", posting_ask_audit_fuzz.post_hex);
+        return;
+    }
+    if ((mode & 0x0Cu) != 0u) {
+        posting_ask_audit_fuzz_build_at(mode);
         return;
     }
     (void)snprintf(posting_ask_audit_fuzz_json, sizeof posting_ask_audit_fuzz_json,

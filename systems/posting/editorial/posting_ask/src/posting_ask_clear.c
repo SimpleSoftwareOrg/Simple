@@ -38,7 +38,7 @@ static bool clear_parse(const posting_ask_run *run, uint16_t *site_id, uint8_t *
         !clear_read_one(run, &CLEAR_REASON, &CLEAR_STOP, &reason_raw)) {
         return false;
     }
-    return posting_ask_narrow_u16((size_t)site_raw, site_id) && posting_ask_narrow_u8(reason_raw, reason);
+    return posting_values_narrow_u16((size_t)site_raw, site_id) && posting_values_narrow_u8(reason_raw, reason);
 }
 
 void posting_ask_do_clear(const posting_ask_run *run) {
