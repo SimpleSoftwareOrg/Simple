@@ -17,7 +17,7 @@
 #include "systems/factory_work/task/task_ask/task_ask.h"
 
 enum {
-    FACTORY_GROUP_BYTES = 3145728,
+    FACTORY_GROUP_BYTES = 8388608,
     FACTORY_WINDOW_BYTES = 73728,
     FACTORY_BLOCK_BYTES = 4096,
     FACTORY_WINDOWS = FACTORY_FRONT + 2,

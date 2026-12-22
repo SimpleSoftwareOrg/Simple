@@ -21,3 +21,18 @@ planted fake key mounted read-only at `/run/factory/model.key`. The script exits
 - the key file reads back as planted, is read-only, and the key is in no environment variable.
 
 The argument list never holds the key, only its path.
+
+## The event file's group size
+
+An event file keeps for ever the group size of the build that made it (`group_max` in its header, from `FACTORY_GROUP_BYTES`,
+now 8 MiB). A build opens a file only when two things hold:
+
+- the file's group size is not above the build's `FACTORY_GROUP_BYTES`, so that number never goes down;
+- no system's step budget is above the file's group size. Files of 3 MiB exist (`FACTORY_FIRST_FILE_GROUP_BYTES`), so no step budget
+  goes above 3 MiB. A test holds this: raising the budget past it would shut out every existing history.
+
+Otherwise the start stops with "cannot open the event file: it was made for another group size than this build can use" and changes
+nothing. Then either start the build that made the file, or give an empty `--dir` and keep the old directory. Files from before
+the run tools (2 MiB) are in this case.
+
+The free space the server wants before it takes work grows with the group size too: it is now between 32 and 64 MiB.

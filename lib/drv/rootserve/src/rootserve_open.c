@@ -27,6 +27,10 @@ static int32_t open_failed(const root_crew *crew, evhost_rc result) {
         return root_fail(crew, "cannot save the torn end of events.raw to events.raw.cut (the side file could not be "
                                "written or is at its limit); nothing cut; not starting");
     }
+    if (result == EVHOST_GROUP) {
+        return root_fail(crew, "cannot open the event file: it was made for another group size than this build can use "
+                               "(EVHOST_GROUP); nothing was changed; start the build that made it, or use an empty --dir");
+    }
     return root_fail_on(crew, "cannot open the event file: ", core_str_from_cstr(root_host_rc_name(result)));
 }
 
