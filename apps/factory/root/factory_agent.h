@@ -7,6 +7,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/container/container.h"
 #include "apps/factory/root/factory_model.h"
+#include "apps/factory/said_rows/said_rows.h"
 #include "apps/factory/scan_rows/scan_rows.h"
 #include "lib/base/core/str.h"
 
@@ -28,6 +29,7 @@ typedef struct factory_agent {
     char key[FACTORY_MODEL_PATH_MAX];
     char toolchains[CONTAINER_PATH_MAX + 1];
     char scan[CLONE_ROWS_PATH_MAX + 1];
+    char said[CLONE_ROWS_PATH_MAX + 1];
     container_mount mounts[CONTAINER_MOUNTS_MAX];
     uint32_t mount_count;
     bool real;
@@ -42,5 +44,6 @@ const char *factory_agent_refusal(factory_agent *agent, const factory_agent_sett
                                   const factory_agent_places *places);
 container_spec factory_agent_spec(const factory_agent *agent);
 scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
+said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
 
 #endif

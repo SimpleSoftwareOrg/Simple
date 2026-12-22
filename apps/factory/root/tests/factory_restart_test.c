@@ -23,6 +23,7 @@ enum {
     RUN_MS = 15000,
     TOOLS = 16,
     CALL_BYTES = 512,
+    ORDER_BYTES = 64,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
@@ -31,7 +32,7 @@ static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tool
                                 "\"params\":{\"name\":\"factory\",\"arguments\":{\"action\":";
 static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
-static const char ASK_PUBLISH[] = "\"publish\"";
+static const char ASK_PUBLISH[] = "\"publish\",\"run\":";
 static const char ASK_DISCARD[] = "\"discard\"";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
@@ -99,6 +100,7 @@ static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
 static char call_room[CALL_BYTES];
+static char order_room[ORDER_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 typedef struct restart_seen {
@@ -156,11 +158,24 @@ static bool taken(const char *arguments) {
     return core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr("\"isError\":false")) != CORE_NPOS;
 }
 
-static uint8_t phase_now(void) {
+static run_ledger_row newest_row(void) {
     uint32_t bytes = 0;
     const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
     const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
-    return row == NULL ? RUN_PHASE_FREE : row->phase;
+    return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
+}
+
+static uint8_t phase_now(void) {
+    return newest_row().phase;
+}
+
+static const char *publish_newest(void) {
+    core_buf_t order;
+    memset(order_room, 0, sizeof order_room);
+    (void)core_buf_init(&order, order_room, sizeof order_room - 1u);
+    core_buf_put_str(&order, core_str_from_cstr(ASK_PUBLISH));
+    core_buf_put_u64(&order, newest_row().run_id);
+    return order_room;
 }
 
 static bool resting(void) {
@@ -175,7 +190,7 @@ static uint32_t outside(void) {
 static bool begin(const char *order) {
     if (!start_factory() || !taken(ASK_START)) return false;
     if (strcmp(order, ASK_START) == 0) return true;
-    if (!waited() || !taken(ASK_PUBLISH)) return false;
+    if (!waited() || !taken(publish_newest())) return false;
     if (strcmp(order, ASK_PUBLISH) == 0) return true;
     return waited() && taken(ASK_DISCARD);
 }
@@ -190,7 +205,7 @@ static bool crash_after(uint32_t turns) {
 }
 
 static bool next_order_works(void) {
-    if (phase_now() == RUN_PHASE_READY && (!taken(ASK_PUBLISH) || !waited() || phase_now() != RUN_PHASE_PUBLISHED)) return false;
+    if (phase_now() == RUN_PHASE_READY && (!taken(publish_newest()) || !waited() || phase_now() != RUN_PHASE_PUBLISHED)) return false;
     return taken(ASK_START) && waited() && phase_now() == RUN_PHASE_READY;
 }
 
@@ -223,34 +238,46 @@ static void check_seen(ctest_t *test, uint32_t restarts) {
     CHECK_EQ_U64(test, seen.changed, 0u);
 }
 
-static void t_a_restart_during_a_run_leaves_nothing_behind(ctest_t *test) {
-    static const uint32_t turns[] = {4, 24, 60, 108};
+typedef struct restart_pair {
+    uint32_t first;
+    uint32_t second;
+} restart_pair;
+
+static void check_pair(ctest_t *test, const char *order, restart_pair turns) {
     memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_START, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+    CHECK(test, restart_at(order, turns.first));
+    CHECK(test, restart_at(order, turns.second));
+    check_seen(test, 2);
 }
 
-static void t_a_restart_during_a_publish_sends_nothing_again(ctest_t *test) {
-    static const uint32_t turns[] = {2, 14, 21, 24, 28, 31};
-    memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_PUBLISH, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+static void t_a_restart_before_the_agent_leaves_nothing_behind(ctest_t *test) {
+    check_pair(test, ASK_START, (restart_pair){4, 24});
+}
+
+static void t_a_restart_during_the_agent_leaves_nothing_behind(ctest_t *test) {
+    check_pair(test, ASK_START, (restart_pair){60, 108});
+}
+
+static void t_a_restart_before_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){2, 14});
+}
+
+static void t_a_restart_during_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){21, 24});
+}
+
+static void t_a_restart_after_the_push_sends_nothing_again(ctest_t *test) {
+    check_pair(test, ASK_PUBLISH, (restart_pair){28, 31});
 }
 
 static void t_a_restart_during_a_discard_leaves_nothing_behind(ctest_t *test) {
-    static const uint32_t turns[] = {1, 5};
-    memset(&seen, 0, sizeof seen);
-    for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
-        CHECK(test, restart_at(ASK_DISCARD, turns[index]));
-    }
-    check_seen(test, sizeof turns / sizeof turns[0]);
+    check_pair(test, ASK_DISCARD, (restart_pair){1, 5});
 }
 
 CTEST_SUITE("factory_restart",
-            {"a_restart_during_a_run_leaves_nothing_behind", t_a_restart_during_a_run_leaves_nothing_behind},
-            {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
+            {"a_restart_before_the_agent_leaves_nothing_behind", t_a_restart_before_the_agent_leaves_nothing_behind},
+            {"a_restart_during_the_agent_leaves_nothing_behind", t_a_restart_during_the_agent_leaves_nothing_behind},
+            {"a_restart_before_the_push_sends_nothing_again", t_a_restart_before_the_push_sends_nothing_again},
+            {"a_restart_during_the_push_sends_nothing_again", t_a_restart_during_the_push_sends_nothing_again},
+            {"a_restart_after_the_push_sends_nothing_again", t_a_restart_after_the_push_sends_nothing_again},
             {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind})

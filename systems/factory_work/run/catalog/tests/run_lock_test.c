@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 58u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 64u);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
     CHECK_EQ_STR(test, factory_run_catalog.entries[RUN_IO_BLOB_STORED - base]->name, "io.blob_stored");
@@ -246,7 +246,7 @@ static void t_order_values_hold(ctest_t *test) {
 
 static void t_result_values_hold(ctest_t *test) {
     run_patch_ready ready = {.run_id = 7u, .verdict = RUN_PATCH_BAD_MODE, .has_report = 1u};
-    run_publish_failed failed = {.run_id = 7u, .step = RUN_PUBLISH_LAST_STEP, .reason = RUN_WHY_DIFFERENT};
+    run_publish_failed failed = {.run_id = 7u, .step = RUN_PUBLISH_LAST_STEP, .reason = RUN_WHY_BRANCH};
     run_pull_seen seen = {.run_id = 7u, .pull = 1u, .state = RUN_PULL_CLOSED};
     CHECK_EQ_I64(test, agent_values(&run_patch_ready_entry, &ready, sizeof ready), EVCAT_VALID);
     ready.verdict = RUN_PATCH_BAD_MODE + 1u;

@@ -15,7 +15,8 @@ typedef struct run_screen_act {
 } run_screen_act;
 
 static const run_screen_act run_screen_acts[] = {
-    {.key = "publish", .verb = RUN_VERB_PUBLISH}, {.key = "discard", .verb = RUN_VERB_DISCARD}, {.key = "retry", .verb = RUN_VERB_RETRY}};
+    {.key = "publish", .verb = RUN_VERB_PUBLISH},
+    {.key = "discard", .verb = RUN_VERB_DISCARD}, {.key = "retry", .verb = RUN_VERB_RETRY}};
 
 uint32_t run_screen_earlier(const run_screen_sight *sight) {
     const run_ledger_row *newest = run_screen_row(sight);

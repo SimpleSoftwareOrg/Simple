@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
@@ -51,29 +52,7 @@ static bool open_arguments(tools_turn *turn, run_tools_scratch *scratch) {
     return args_open(&turn->reader, &turn->arena, object, &turn->text);
 }
 
-static uint32_t publishable(const run_ledger_book *book) {
-    uint32_t count = 0;
-    if (book == NULL) return 0;
-    for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
-        if (run_ledger_can(&book->rows[index], RUN_VERB_PUBLISH)) count++;
-    }
-    return count;
-}
-
-static bool name_run(tools_turn *turn) {
-    const run_ledger_book *book = run_tools_read_ledger(turn->view);
-    const run_ledger_row *newest = run_ledger_newest(book);
-    if (turn->order.verb != RUN_VERB_PUBLISH || turn->order.run_id != 0u) return true;
-    if (publishable(book) > 1u) return false;
-    if (newest != NULL) turn->order.run_id = newest->run_id;
-    return true;
-}
-
 static void send_order(tools_turn *turn) {
-    if (!name_run(turn)) {
-        refuse(turn, "more than one run is ready: name the run");
-        return;
-    }
     if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) == NULL) {
         refuse(turn, "busy, ask again");
         return;
@@ -88,17 +67,81 @@ static void refresh_issues(tools_turn *turn) {
     (void)run_tools_emit_asked(turn->out, &turn->order);
 }
 
-static uint8_t say_run(tools_turn *turn) {
+static const run_ledger_row *row_of(const tools_turn *turn, uint64_t run_id) {
     const run_ledger_book *book = run_tools_read_ledger(turn->view);
-    uint64_t run_id = turn->order.run_id;
-    run_tools_row_view shown = {.row = run_id == 0u ? run_ledger_newest(book) : run_ledger_find(book, run_id),
-                                .patch = run_tools_read_patch(turn->view), .now_us = turn->head->time_us};
+    return run_id == 0u ? run_ledger_newest(book) : run_ledger_find(book, run_id);
+}
+
+static void refuse_text(tools_turn *turn, const run_ledger_row *row, const char *words) {
+    if (row == NULL) {
+        refuse(turn, "no such run");
+        return;
+    }
+    run_tools_put_number(&turn->text, "run ", row->run_id, words);
+    run_tools_put(&turn->text, run_tools_state_word(row));
+    refuse(turn, core_buf_cstr(&turn->text));
+}
+
+static void answer_patch(tools_turn *turn, const run_ledger_row *row, uint32_t part) {
+    run_show_read asked = {.part = part, .conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL, .what = RUN_SHOW_PATCH};
+    if (!run_ledger_has_patch(row)) {
+        refuse_text(turn, row, " has no stored patch: ");
+        return;
+    }
+    asked.run_id = row->run_id;
+    asked.bytes = row->patch_bytes;
+    memcpy(asked.hash, row->patch, sizeof asked.hash);
+    (void)run_tools_emit_show(turn->out, &asked);
+}
+
+static void answer_said(tools_turn *turn, const run_ledger_row *row, uint32_t part) {
+    run_said_read asked = {.part = part, .conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL};
+    if (!run_ledger_has_words(row)) {
+        refuse_text(turn, row, " has no stored words of its agent: ");
+        return;
+    }
+    asked.run_id = row->run_id;
+    asked.bytes = row->said.bytes;
+    asked.status = row->said.status;
+    asked.claims = run_ledger_claims(row);
+    memcpy(asked.hash, row->said.hash, sizeof asked.hash);
+    memcpy(asked.report, row->report, sizeof asked.report);
+    (void)run_tools_emit_said(turn->out, &asked);
+}
+
+static void answer_part(tools_turn *turn) {
+    run_show_read asked = {0};
+    const run_ledger_row *row;
+    if (!run_tools_read_part(&turn->reader, &asked)) {
+        refuse(turn, core_buf_cstr(&turn->text));
+        return;
+    }
+    row = run_ledger_find(run_tools_read_ledger(turn->view), asked.run_id);
+    if (turn->call->ticket.tool == RUN_TOOLS_PATCH) answer_patch(turn, row, asked.part);
+    else answer_said(turn, row, asked.part);
+}
+
+static uint8_t say_run(tools_turn *turn) {
+    run_tools_row_view shown = {.row = row_of(turn, turn->order.run_id), .patch = run_tools_read_patch(turn->view),
+                                .now_us = turn->head->time_us};
     run_tools_say_run(&turn->text, &shown);
     return shown.row == NULL ? 1 : 0;
 }
 
-static void say_log(tools_turn *turn) {
-    run_tools_say_log(&turn->text, run_tools_read_screen(turn->view), run_tools_read_ledger(turn->view));
+static uint8_t say_log(tools_turn *turn) {
+    const run_view *screen = run_tools_read_screen(turn->view);
+    uint64_t held = screen == NULL ? 0u : screen->run_id;
+    uint64_t asked = turn->order.run_id;
+    if (asked == 0u || asked == held) {
+        run_tools_say_log(&turn->text, screen, run_tools_read_ledger(turn->view));
+        return 0;
+    }
+    if (row_of(turn, asked) == NULL) {
+        run_tools_put(&turn->text, "no such run");
+        return 1;
+    }
+    run_tools_put_number(&turn->text, "only the log of the newest run is kept: run ", held, "");
+    return 1;
 }
 
 static void answer_reading(tools_turn *turn) {
@@ -107,7 +150,7 @@ static void answer_reading(tools_turn *turn) {
     uint8_t is_error = 0;
     if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
     if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
-    if (tool == RUN_TOOLS_LOG) say_log(turn);
+    if (tool == RUN_TOOLS_LOG) is_error = say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
     run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
@@ -121,6 +164,7 @@ void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const cal
     if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
     else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
     else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");
+    else if (tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID) answer_part(&turn);
     else if (!run_tools_read_order(&turn.reader, tool, &turn.order)) refuse(&turn, core_buf_cstr(&turn.text));
     else if (run_tools_is_order(tool)) send_order(&turn);
     else answer_reading(&turn);

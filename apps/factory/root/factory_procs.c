@@ -165,6 +165,7 @@ static void factory_procs_code_rows(factory_programs_spec *spec) {
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE]};
     spec->scan = factory_agent_scan(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
+    spec->said = factory_agent_said(&factory_procs.agent, places[FACTORY_PLACE_BLOBS]);
     spec->discard = (discard_rows_spec){.remove = FACTORY_REMOVE, .work = factory_procs.work_root};
 }
 

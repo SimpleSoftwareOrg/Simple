@@ -52,8 +52,9 @@ take_files() {
   [ "${#links[@]}" = 0 ] || own_git update-index --add --remove -- "${links[@]}"
 }
 print_patch() {
-  own_git --attr-source="$no_attributes" diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index \
-    --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic --src-prefix=a/ --dst-prefix=b/ "$base" \
+  own_git --no-replace-objects --attr-source="$no_attributes" diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color \
+    --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic --src-prefix=a/ --dst-prefix=b/ \
+    --ignore-submodules=none "$base" -- \
     | { head -c "$((patch_max + 1))"; cat > /dev/null; } > /tmp/patch
 }
 if ! { prepare && hide_absent && take_files && print_patch; }; then

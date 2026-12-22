@@ -1,0 +1,174 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/fmt/jw/jw.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_data.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_tools/run_tools_text.h"
+
+typedef void (*run_screen_say)(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row);
+
+const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight) {
+    if (sight == NULL || sight->screen == NULL || sight->screen->patch.open == 0u) return NULL;
+    return &sight->screen->patch;
+}
+
+static bool is_whole(const run_screen_patch *patch) {
+    return patch != NULL && patch->status == RUN_SHOW_WHOLE && patch->part < patch->parts;
+}
+
+static bool is_said(const run_screen_patch *patch) {
+    return patch != NULL && patch->what == RUN_SHOW_SAID;
+}
+
+static bool is_read(const run_screen_patch *patch) {
+    return !is_said(patch) && is_whole(patch) && patch->read.parts >= patch->parts;
+}
+
+static bool is_same(const run_screen_patch *patch, const run_ledger_row *row) {
+    if (patch == NULL || row == NULL || patch->bytes != row->patch_bytes) return false;
+    return memcmp(patch->hash, row->patch, sizeof patch->hash) == 0;
+}
+
+bool run_screen_patch_named(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && !is_said(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
+}
+
+bool run_screen_patch_noted(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && (patch->marked > 0u || !is_whole(patch));
+}
+
+static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    (void)row;
+    core_buf_put_u64(into, patch->run_id);
+}
+
+static void say_title(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    run_words_count(into, is_said(patch) ? "What the agent says, run " : "Patch of run ", patch->run_id, "");
+    if (row == NULL) return;
+    run_words_count(into, ", issue #", row->issue, ": ");
+    run_screen_put_state(into, row);
+}
+
+static void say_part(core_buf_t *into, const run_screen_patch *patch) {
+    if (!is_whole(patch)) return;
+    run_words_count(into, ". Part ", (uint64_t)patch->part + 1u, " of ");
+    run_words_count(into, "", patch->parts, "");
+}
+
+static void say_source(core_buf_t *into, const run_screen_patch *patch) {
+    run_words_put(into, "Words of the agent, not checked by the factory");
+    say_part(into, patch);
+    run_words_put(into, ".");
+}
+
+static void say_size(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    run_words_put(into, "Patch ");
+    run_tools_put_hash(into, patch->hash);
+    run_words_count(into, ", ", patch->bytes, " bytes");
+    if (row != NULL) {
+        run_words_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
+        core_buf_put_u64(into, row->added);
+        run_words_count(into, " -", row->removed, "");
+    }
+}
+
+static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_said(patch)) {
+        say_source(into, patch);
+        return;
+    }
+    say_size(into, patch, row);
+    say_part(into, patch);
+    if (!is_whole(patch)) return;
+    if (is_read(patch)) {
+        run_words_put(into, ".");
+        return;
+    }
+    run_words_count(into, ", ", patch->read.parts, " opened. Publish needs all parts opened.");
+}
+
+static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    (void)row;
+    if (is_said(patch)) {
+        if (!is_whole(patch)) run_words_put(into, "The stored text cannot be read, so it is not shown.");
+        else run_words_count(into, "Places that look like a key or a path of this machine: ", patch->marked,
+                             ". Stars hide them in its message and commands, not in the claimed checks.");
+        return;
+    }
+    if (!is_whole(patch)) {
+        run_words_put(into, "The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.");
+        return;
+    }
+    if (patch->marked > 0u) run_tools_say_marked(into, patch->marked, patch->lines);
+}
+
+static void say_words(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_said(patch) || row == NULL) return;
+    run_tools_say_said(into, row);
+    run_words_put(into, row->has_report != 0u && run_ledger_claims(row) == RUN_SAID_CLAIMS_NEXT ? ". Its claimed checks go public." : ".");
+}
+
+static void say_what(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    (void)row;
+    core_buf_put_u64(into, patch->what);
+}
+
+static void put_name(json_writer_t *writer, const run_screen_sight *sight, const run_ledger_row *row, core_buf_t *words) {
+    core_buf_truncate(words, 0);
+    if (run_screen_patch_named(sight)) {
+        run_words_put(words, "Pull request title: ");
+        run_tools_say_title(words, sight->issues, row->issue);
+    }
+    run_screen_put_member(writer, "name", core_buf_str(words));
+}
+
+static void say_back(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    (void)row;
+    core_buf_put_u64(into, patch->part == 0u ? 0u : patch->part - 1u);
+}
+
+static void say_next(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    (void)row;
+    core_buf_put_u64(into, (uint64_t)patch->part + 1u);
+}
+
+static void put_flag(json_writer_t *writer, const char *key, bool lit) {
+    json_w_key(writer, core_str_from_cstr(key));
+    json_w_bool(writer, lit);
+}
+
+static void put_flags(json_writer_t *writer, const run_screen_patch *patch, const run_ledger_row *row) {
+    bool whole = is_whole(patch);
+    put_flag(writer, "publish", is_read(patch) && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
+    put_flag(writer, "earlier", whole && patch->part > 0u);
+    put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
+    put_flag(writer, "said", run_ledger_has_words(row));
+    put_flag(writer, "patch", run_ledger_has_patch(row));
+}
+
+static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
+    static const char *const keys[] = {"run", "title", "facts", "note", "back", "next", "words", "what"};
+    static const run_screen_say says[] = {say_run, say_title, say_facts, say_note, say_back, say_next, say_words, say_what};
+    const run_screen_patch *patch = &sight->screen->patch;
+    const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
+    for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
+        core_buf_truncate(words, 0);
+        says[index](words, patch, row);
+        run_screen_put_member(writer, keys[index], core_buf_str(words));
+    }
+    put_name(writer, sight, row, words);
+    put_flags(writer, patch, row);
+}
+
+void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
+    json_w_begin_object(writer);
+    if (run_screen_shown_patch(sight) != NULL) put_open(writer, sight, words);
+    json_w_end_object(writer);
+}

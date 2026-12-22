@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "said",
+    srcs = ["src/said.c"],
+    headers = ["said.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "said_test",
+    srcs = ["tests/said_test.c"],
+    deps = [":said"],
+)
+
+c_fuzz(
+    name = "said_fuzz",
+    srcs = ["tests/said_fuzz.c"],
+    deps = [":said"],
+)

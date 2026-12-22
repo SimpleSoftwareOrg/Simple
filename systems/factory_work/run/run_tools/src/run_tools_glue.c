@@ -17,6 +17,18 @@ static void run_tools_thunk_answered(const ev_view *view, const ev_head *head, c
     run_tools_on_answered(view, head, &event, out);
 }
 
+static void run_tools_thunk_show_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_show_read event;
+    memcpy(&event, payload, sizeof event);
+    run_tools_on_show_read(view, head, &event, out);
+}
+
+static void run_tools_thunk_said_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_said_read event;
+    memcpy(&event, payload, sizeof event);
+    run_tools_on_said_read(view, head, &event, out);
+}
+
 static void run_tools_waits_thunk_call_asked(void *state, const ev_head *head, const unsigned char *payload) {
     call_request event;
     memcpy(&event, payload, sizeof event);
@@ -52,9 +64,15 @@ static void run_tools_patch_thunk_ready(void *state, const ev_head *head, const 
 static const ev_emit run_tools_call_asked_emits[] = {
     {.kind = RUN_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
+    {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
+    {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
 };
 
 static const ev_emit run_tools_answered_emits[] = {
+    {.kind = RUN_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_emit run_tools_show_read_emits[] = {
     {.kind = RUN_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -65,6 +83,12 @@ static const ev_handler run_tools_handlers[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .handle = run_tools_thunk_answered, .emits = run_tools_answered_emits,
      .emit_count = sizeof run_tools_answered_emits / sizeof run_tools_answered_emits[0]},
+    {.kind = RUN_SHOW_READ, .least = sizeof(run_show_read), .entry = &run_show_read_entry,
+     .handle = run_tools_thunk_show_read, .emits = run_tools_show_read_emits,
+     .emit_count = sizeof run_tools_show_read_emits / sizeof run_tools_show_read_emits[0]},
+    {.kind = RUN_SAID_READ, .least = sizeof(run_said_read), .entry = &run_said_read_entry,
+     .handle = run_tools_thunk_said_read, .emits = run_tools_show_read_emits,
+     .emit_count = sizeof run_tools_show_read_emits / sizeof run_tools_show_read_emits[0]},
 };
 
 static const ev_fold run_tools_waits_folds[] = {
@@ -138,6 +162,22 @@ unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, u
 
 bool run_tools_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_tools_emit_show(ev_out *out, const run_show_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SHOW_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_tools_emit_said(ev_out *out, const run_said_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SAID_READ, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

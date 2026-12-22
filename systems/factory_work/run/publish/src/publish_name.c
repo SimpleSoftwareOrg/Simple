@@ -15,7 +15,8 @@ const char *const publish_programs[PUBLISH_PROGRAMS] = {
     [PUBLISH_STEP_REF] = "git-remote-ref", [PUBLISH_STEP_COPY] = "git-clone", [PUBLISH_STEP_SWITCH] = "git-switch",
     [PUBLISH_STEP_APPLY] = "git-apply", [PUBLISH_STEP_COMMIT] = "git-commit", [PUBLISH_STEP_HEAD] = "git-head",
     [PUBLISH_STEP_PUSH] = "git-push", [PUBLISH_STEP_FIND] = "gh-pull-find", [PUBLISH_STEP_MAKE] = "gh-pull-make",
-    [PUBLISH_STEP_DIFF] = "git-diff"};
+    [PUBLISH_STEP_DIFF] = "git-diff", [PUBLISH_STEP_FETCH] = "git-fetch", [PUBLISH_STEP_FETCHED] = "git-fetched",
+    [PUBLISH_STEP_THERE] = "git-diff", [PUBLISH_STEP_SCAN] = "factory-scan-publish"};
 
 static const char publish_digits[] = "0123456789abcdef";
 static const char publish_dash[] = "-";

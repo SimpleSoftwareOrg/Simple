@@ -4,11 +4,13 @@
 #include <string.h>
 
 #include "apps/factory/clone_rows/clone_rows.h"
+#include "apps/factory/image/image_factory_harvest.h"
 #include "apps/factory/publish_rows/publish_rows.h"
+#include "apps/factory/scan_rows/scan_rows.h"
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/publish/publish.h"
 
-enum { LINE_ROOM = 512 };
+enum { LINE_ROOM = 512, HARVEST_ROOM = 2048 };
 
 static const char push_line[] = "-c credential.helper= -c credential.helper=!/usr/bin/gh auth git-credential push --quiet "
                                 "https://github.com/SimpleSoftwareOrg/jui.git HEAD:refs/heads/agent/{} ";
@@ -19,9 +21,15 @@ static const char *const want_lines[PUBLISH_ROWS_COUNT] = {
     push_line,
     "api --method GET repos/SimpleSoftwareOrg/jui/pulls -f state=all -f head=SimpleSoftwareOrg:agent/{} --jq .[0].number // 0 ",
     "api --method POST repos/SimpleSoftwareOrg/jui/pulls --input /srv/factory/blobs/{} --jq .number ",
-    "--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff-tree -r -p --no-ext-diff --no-textconv --binary "
+    "--no-replace-objects --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff-tree -r -p --no-ext-diff --no-textconv --binary "
     "--no-renames --no-color --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic "
-    "--src-prefix=a/ --dst-prefix=b/ {} HEAD "};
+    "--src-prefix=a/ --dst-prefix=b/ --ignore-submodules=none {} {} -- ",
+    "fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance https://github.com/SimpleSoftwareOrg/jui.git "
+    "refs/heads/agent/{} ",
+    "--no-replace-objects rev-parse FETCH_HEAD FETCH_HEAD^@ "};
+static const char *const diff_env[PUBLISH_ROWS_DIFF_ENV] = {
+    "LC_ALL=C", "PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0",
+    "GIT_ATTR_NOSYSTEM=1"};
 static const char *const push_env[PUBLISH_ROWS_PUSH_ENV] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0",
     "HOME=/srv/factory/work/gh", "GH_CONFIG_DIR=/srv/hub-setting", "GH_PROMPT_DISABLED=1"};
@@ -48,6 +56,7 @@ static void line_of(const procd_program *row, char *line) {
     for (uint32_t index = 0; index < row->template_count; index++) {
         append(line, row->templates[index].prefix);
         if (row->templates[index].slot != PROCD_SLOT_NONE) append(line, "{}");
+        append(line, row->templates[index].suffix);
         append(line, " ");
     }
 }
@@ -76,7 +85,9 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
     for (uint32_t row = PUBLISH_ROWS_REF; row <= PUBLISH_ROWS_COMMIT; row++) {
         check_env(test, &rows.rows[row], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
     }
-    check_env(test, &rows.rows[PUBLISH_ROWS_DIFF], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
+    check_env(test, &rows.rows[PUBLISH_ROWS_DIFF], diff_env, PUBLISH_ROWS_DIFF_ENV);
+    check_env(test, &rows.rows[PUBLISH_ROWS_FETCH], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
+    check_env(test, &rows.rows[PUBLISH_ROWS_FETCHED], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
     check_env(test, &rows.rows[PUBLISH_ROWS_PUSH], push_env, PUBLISH_ROWS_PUSH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_FIND], hub_env, PUBLISH_ROWS_GH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_MAKE], hub_env, PUBLISH_ROWS_GH_ENV);
@@ -90,12 +101,51 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
 static void t_the_names_are_those_of_the_module(ctest_t *test) {
     static const uint8_t steps[PUBLISH_ROWS_COUNT] = {PUBLISH_STEP_REF, PUBLISH_STEP_APPLY, PUBLISH_STEP_COMMIT,
                                                       PUBLISH_STEP_PUSH, PUBLISH_STEP_FIND, PUBLISH_STEP_MAKE,
-                                                      PUBLISH_STEP_DIFF};
+                                                      PUBLISH_STEP_DIFF, PUBLISH_STEP_FETCH, PUBLISH_STEP_FETCHED};
     for (uint32_t row = 0; row < PUBLISH_ROWS_COUNT; row++) {
         CHECK_EQ_STR(test, publish_rows_programs[row], publish_programs[steps[row]]);
     }
+    CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_THERE], publish_programs[PUBLISH_STEP_DIFF]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_COPY], clone_rows_programs[CLONE_ROWS_COPY]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SWITCH], clone_rows_programs[CLONE_ROWS_SWITCH]);
+    CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SCAN], scan_rows_publish_program);
+}
+
+static const char *harvest_part(void) {
+    static const char start[] = "print_patch() {";
+    static char part[HARVEST_ROOM];
+    const char *script = (const char *)factory_image_factory_harvest_bytes;
+    const char *from = strstr(script, start);
+    const char *end = from == NULL ? NULL : strstr(from, "\n}\n");
+    if (end == NULL || (size_t)(end - from) >= sizeof part) return "";
+    memcpy(part, from, (size_t)(end - from));
+    part[end - from] = '\0';
+    return part;
+}
+
+static uint32_t options_of(const char *text) {
+    uint32_t found = 0;
+    for (const char *place = strstr(text, " --"); place != NULL; place = strstr(place + 1, " --")) found++;
+    return found;
+}
+
+static void t_the_harvest_prints_with_the_same_options(ctest_t *test) {
+    publish_rows_spec spec = spec_of();
+    const procd_program *row = &rows.rows[PUBLISH_ROWS_DIFF];
+    const char *part = harvest_part();
+    uint32_t options = 0;
+    CHECK(test, publish_rows_build(&spec, &rows));
+    for (uint32_t index = 0; index < row->template_count; index++) {
+        const char *word = row->templates[index].prefix;
+        if (strncmp(word, "--attr-source=", 14u) == 0) word = "--attr-source=\"$no_attributes\"";
+        if (strncmp(word, "--", 2u) == 0) CHECK(test, strstr(part, word) != NULL);
+        if (strncmp(word, "--", 2u) == 0) options++;
+    }
+    CHECK_EQ_U64(test, options, 16u);
+    CHECK_EQ_U64(test, options_of(part), options + 1u);
+    CHECK(test, strstr(part, " diff --cached ") != NULL);
+    CHECK(test, strstr((const char *)factory_image_factory_harvest_bytes,
+                       "\nno_attributes=4b825dc642cb6eb9a060e54bf8d69288fbee4904\n") != NULL);
 }
 
 static void t_bad_paths_are_refused(ctest_t *test) {
@@ -123,5 +173,6 @@ CTEST_SUITE("publish_rows",
             {"every_row_is_pinned", t_every_row_is_pinned},
             {"only_three_rows_know_the_setting", t_only_three_rows_know_the_setting},
             {"the_names_are_those_of_the_module", t_the_names_are_those_of_the_module},
+            {"the_harvest_prints_with_the_same_options", t_the_harvest_prints_with_the_same_options},
             {"bad_paths_are_refused", t_bad_paths_are_refused},
             {"a_bare_repository_takes_the_address", t_a_bare_repository_takes_the_address})

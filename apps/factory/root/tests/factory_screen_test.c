@@ -49,11 +49,13 @@ static const char RUN_IDLE[] =
     "{\"issue\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\","
     "\"why\":\"\",\"answer\":\"\",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: "
     "a program could not start. Open issues listed: 0.\","
-    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[]}}}\n"
+    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"patch\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char DIGITS[] = "0123456789";
 static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\"surfaceId\":\"skeleton\","
                             "\"sourceComponentId\":\"add_button\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
@@ -90,6 +92,7 @@ static void want_full(uint32_t count) {
     put_count(FULL_DATA, count, FULL_END);
     core_buf_put_str(&want, core_str_from_cstr(look_golden_first));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
     core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
 }
 

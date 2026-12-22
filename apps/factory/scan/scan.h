@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-enum { SCAN_KEY_MIN = 8, SCAN_KEY_MAX = 4096, SCAN_BYTES_MAX = 1048576 };
+enum { SCAN_KEY_MIN = 8, SCAN_KEY_MAX = 4096, SCAN_STRETCH = 16, SCAN_BYTES_MAX = 1048576 };
 
 enum { SCAN_CLEAN = 0, SCAN_FOUND = 1, SCAN_UNCHECKED = 2 };
 

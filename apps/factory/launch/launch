@@ -76,6 +76,8 @@ check_settings() {
   value="${given[FACTORY_SCAN_FILE]:-}"
   [ -z "$value" ] || [[ -f "$value" && -x "$value" && "$value" == /* ]] \
     || problems+=("no factory-scan program at the FACTORY_SCAN_FILE path: build apps/factory/scan")
+  [ -z "$value" ] || [[ -f "${value%/*}/factory-said" && -x "${value%/*}/factory-said" ]] \
+    || problems+=("no factory-said program beside the FACTORY_SCAN_FILE path: build apps/factory/said and put it there")
   value="${given[FACTORY_TOOLCHAINS]:-}"
   [ -z "$value" ] || [ -d "$value" ] || problems+=("the toolchain tree of FACTORY_TOOLCHAINS does not exist: prefetch it")
   value="${given[FACTORY_GH_CONFIG_DIR]:-}"

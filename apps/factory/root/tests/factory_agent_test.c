@@ -97,6 +97,18 @@ static void t_the_scan_gets_the_program_and_the_key_file(ctest_t *test) {
     CHECK_EQ_STR(test, scan.key_file, "/dev/null");
 }
 
+static void t_the_reader_of_the_last_words_is_beside_the_scan(ctest_t *test) {
+    said_rows_spec said;
+    CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
+    said = factory_agent_said(&agent, "/srv/factory/blobs");
+    CHECK_EQ_STR(test, said.said, "/srv/bin/factory-said");
+    CHECK_EQ_STR(test, said.key_file, "/data/secrets/model.key");
+    CHECK_EQ_STR(test, said.blobs, "/srv/factory/blobs");
+    CHECK(test, refusal_of("", "", "") == NULL);
+    said = factory_agent_said(&agent, "/srv/factory/blobs");
+    CHECK_EQ_STR(test, said.key_file, "/dev/null");
+}
+
 static void t_an_agent_without_a_scan_is_refused(ctest_t *test) {
     memset(long_value, 'a', LONG_VALUE);
     CHECK(test, refused_for(refusal_with(local_image, "/data/secrets/model.key", "", ""), "needs FACTORY_SCAN_FILE"));
@@ -107,6 +119,7 @@ static void t_an_agent_without_a_scan_is_refused(ctest_t *test) {
 
 CTEST_SUITE("factory_agent",
             {"the_scan_gets_the_program_and_the_key_file", t_the_scan_gets_the_program_and_the_key_file},
+            {"the_reader_of_the_last_words_is_beside_the_scan", t_the_reader_of_the_last_words_is_beside_the_scan},
             {"an_agent_without_a_scan_is_refused", t_an_agent_without_a_scan_is_refused},
             {"no_setting_runs_the_placeholder", t_no_setting_runs_the_placeholder},
             {"the_agent_gets_its_five_mounts", t_the_agent_gets_its_five_mounts},

@@ -20,6 +20,8 @@ static const char not_object[] = "the arguments must be a JSON object";
 static const char issue_wrong[] = "issue must be an integer from 1 to 99999999";
 static const char minutes_wrong[] = "minutes must be an integer from 1 to 60";
 static const char run_wrong[] = "run must be a run number, a positive integer; leave it out for the newest run";
+static const char named_wrong[] = "run must be a run number, a positive integer";
+static const char run_missing[] = "run is required: the number of the run, as in runs";
 static const char no_arguments[] = "unknown argument; this tool takes no arguments";
 static const char only_run[] = "unknown argument; the only argument is run";
 
@@ -36,13 +38,26 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_START, "[576]", not_object},
     {RUN_TOOLS_STOP, "{\"run\":0}", run_wrong},
     {RUN_TOOLS_STOP, "{\"run\":-1}", run_wrong},
-    {RUN_TOOLS_PUBLISH, "{\"run\":\"1\"}", run_wrong},
+    {RUN_TOOLS_PUBLISH, "{\"run\":\"1\"}", named_wrong},
+    {RUN_TOOLS_PUBLISH, "{}", run_missing},
+    {RUN_TOOLS_PUBLISH, "", run_missing},
     {RUN_TOOLS_DISCARD, "{\"issue\":1}", only_run},
     {RUN_TOOLS_RETRY, "{\"run\":null}", run_wrong},
     {RUN_TOOLS_RUN, "{\"run\":9223372036854775808}", run_wrong},
     {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", no_arguments},
     {RUN_TOOLS_RUNS, "{\"run\":1}", no_arguments},
     {RUN_TOOLS_LOG, "nope", not_object},
+    {RUN_TOOLS_LOG, "{\"lines\":9}", only_run},
+    {RUN_TOOLS_LOG, "{\"run\":7}", "no such run"},
+    {RUN_TOOLS_PATCH, "{\"run\":0}", named_wrong},
+    {RUN_TOOLS_PATCH, "{\"run\":7,\"part\":0}", "part must be an integer from 1 to 1000"},
+    {RUN_TOOLS_PATCH, "{\"offset\":1}", "unknown argument; the arguments are run and part"},
+    {RUN_TOOLS_PATCH, "{}", run_missing},
+    {RUN_TOOLS_PATCH, "{\"run\":7}", "no such run"},
+    {RUN_TOOLS_SAID, "{}", run_missing},
+    {RUN_TOOLS_SAID, "{\"run\":7,\"part\":1001}", "part must be an integer from 1 to 1000"},
+    {RUN_TOOLS_SAID, "{\"lines\":1}", "unknown argument; the arguments are run and part"},
+    {RUN_TOOLS_SAID, "{\"run\":7}", "no such run"},
     {RUN_TOOLS_COUNT, "{}", "no such tool"},
 };
 
@@ -52,7 +67,7 @@ static const order_case good_cases[] = {
      {.issue = 99999999, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .verb = RUN_VERB_START}},
     {RUN_TOOLS_STOP, "", {.verb = RUN_VERB_STOP}},
     {RUN_TOOLS_STOP, "{\"run\":1234}", {.run_id = 1234, .verb = RUN_VERB_STOP}},
-    {RUN_TOOLS_PUBLISH, "{}", {.verb = RUN_VERB_PUBLISH}},
+    {RUN_TOOLS_PUBLISH, "{\"run\":7}", {.run_id = 7, .verb = RUN_VERB_PUBLISH}},
     {RUN_TOOLS_DISCARD, "{\"run\":9223372036854775807}", {.run_id = INT64_MAX, .verb = RUN_VERB_DISCARD}},
     {RUN_TOOLS_RETRY, "{\"run\":7}", {.run_id = 7, .verb = RUN_VERB_RETRY}},
 };

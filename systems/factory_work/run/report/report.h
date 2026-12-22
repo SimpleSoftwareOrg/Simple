@@ -11,6 +11,8 @@ enum { REPORT_CHECKS = 8, REPORT_COMMAND = 62, REPORT_BYTES_MAX = 16384, REPORT_
 
 enum { REPORT_PASSED = 1, REPORT_FAILED = 2, REPORT_OTHER = 3 };
 
+enum { REPORT_NOT_CHECKED = 0, REPORT_MET = 1, REPORT_NOT_MET = 2 };
+
 typedef struct report_check {
     uint8_t result;
     uint8_t len;
@@ -24,17 +26,21 @@ typedef struct report {
     uint32_t passed;
     uint32_t failed;
     uint32_t questions;
+    uint32_t met;
+    uint32_t not_met;
+    uint32_t not_checked;
+    uint32_t reserved;
     report_check rows[REPORT_CHECKS];
 } report;
 
-_Static_assert(sizeof(report) == 528, "report layout");
+_Static_assert(sizeof(report) == 544, "report layout");
 
 typedef struct report_reader {
     jpull_t parser;
     uint32_t depth;
     uint32_t field;
     uint32_t item;
-    uint32_t reserved;
+    uint32_t answer;
     report_check current;
     char scratch[REPORT_BYTES_MAX];
 } report_reader;

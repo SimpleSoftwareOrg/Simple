@@ -2,9 +2,9 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (51,456 bytes) with the screen's run, the last
-48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press and the time of the last
-tick.
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,608 bytes) with the screen's run, the last
+48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
+tick, and the open part of a patch or of the agent's words.
 
 | Handles | Emits | When |
 |---|---|---|
@@ -13,14 +13,20 @@ tick.
 | `clock.tick` | `run.output.wanted` (at most 48 lines from the next unseen one, or the last 48), `clock.wake` 1 s after the tick | `run.output` knows more stderr lines than the screen holds |
 | `clock.tick` | `clock.wake` 10 s after the tick | nothing new, and the agent of a live run has not ended: the seconds move |
 | `rt.started` | `clock.wake` | one of the two above |
+| `run.show.asked` (`what` 2) | `run.show.read` with the hash and size of the run's ledger row, `source` 1 | the run has a stored patch |
+| `run.show.asked` (`what` 3) | `run.said.read` with the hashes of the stored words and the report, `source` 1 | the run has one of them |
+| `run.said.read` (`source` 1) | `run.show.part` (`what` 3) | always; without text when nothing can be read |
+| `run.show.read` (`source` 1) | `run.show.part` | always; without text when the store has no blob of that hash and size |
 
 Folds: `run.answered` (a taken start or retry begins the run and clears the log; a taken stop marks it as stopping; an answer to
 the screen, `source` 1, is kept when it is a refusal and cleared when it is not; answers to tools are not shown),
-`run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), and the clock records. Reads: `run.screen`,
+`run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), `run.show.part` (opens that part in place of the log), `run.show.asked`
+(`what` 1 goes back to the log; a new run does too), and the clock records. Reads: `run.screen`,
 `run.output` and `run.ledger`.
 
-**Only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key. As a second guard the appender puts stars over
-whatever `run_tools_step` calls hidden, judged on the whole line before it is cut into pieces: the screen and `factory_log` hide the same words.
+**Of the streams only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key; only its last message and its
+commands are shown, taken out and checked for the key by a program of the host (`../run_said`). As a second guard the appender puts stars over
+whatever `hide_step` calls hidden, judged on the whole line before it is cut into pieces: the screen and `factory_log` hide the same words.
 
 Asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
@@ -45,15 +51,41 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: the last 5 before the one in the card, newest first, a line and its buttons | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Patch, on the card and beside Publish in an earlier row | `/can/patch`; an earlier row has `patch` like `publish` |
+| Agent says, on the card | `/can/said` |
+| The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
-| Result | `/result` (with whether there is a report), `/pull` (with its address: JUI opens no links), `/files` (8 rows, then how many more) |
+| Result | `/result` (with whether there is a report and, with a report and a stored patch, how many Done-when items the agent calls met), `/pull` (with its address: JUI opens no links; ", conflicts with main" while it is open), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue"}`, `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`. `/run` is the id of the run the card
+Actions: `start {"issue"}`, `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`; `patch {"run", "part", "what"}` (`what` 2 or none the patch, 3 the agent's words) and `log`, which change only what is shown. `/run` is the id of the run the card
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
-`src/run_screen_reasons.c`, with a sentence for every reason and verdict.
+`../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
 Retry and Discard do. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
+
+**The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the form, the lists and the run's card:
+the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
+rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
+publish sends, never of a work directory. Above the rows:
+
+- the title the pull request will get, by the same function and from the same issue list as a publish;
+- how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
+  because it becomes public;
+- or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
+
+Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
+the page says "Part 1 of 3, 1 opened"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
+not check it on a press), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
+button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
+and 8,192 bytes of one log, and 44 rows of 72 bytes, each kept twice, still fit the frame's 8 KiB (`run_room_test`). **Known fault of the view, not of the page:** a
+`LogView` of a JUI that keeps each row twice leaves out rows of a window over about 1,380 pixels high, and in a window under about 735
+pixels wide it cuts the ends of rows, both without a sign. Use a window between these sizes until JUI is fixed.
+
+**The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
+agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,
+not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
+says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
@@ -73,8 +105,8 @@ buttons go first. Therefore:
 
 ## The appender
 
-The log is not in the data model. `run_screen_append` writes one `juiAppendLog` message with the held lines a client has not
-seen, from a per-client cursor: at most 60,000 bytes, and never more than the room the caller gives. A cursor of another run that
-already showed lines gets `"clear": true` first. A cursor the caller forgets (a fresh surface, a reset client) gets the held tail
-again. A line longer than 100 bytes goes out as several lines, cut between
-letters, because a `LogView` does not wrap. Lines are escaped by `lib/fmt/jw`.
+The log is not in the data model, and neither are the rows of a patch. `run_screen_append` hands the held lines, or the open part of a
+patch, to `../viewlog`, which writes the `juiAppendLog` messages from a per-client cursor. A part of a patch counts as another run's log:
+opening it, turning to another part and closing it each clear the view first. Its rows go out as they are, because `../patch_page` has
+already cut them, and nothing of a patch is hidden. A cursor the caller forgets (a fresh surface, a reset
+client) gets the held lines again.

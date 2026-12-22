@@ -46,7 +46,11 @@ static const char *const clone_words[] = {
 
 static const char *const publish_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
-    "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown"};
+    "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown",
+    "the comparison with the patch was cut short, publish again",
+    "the branch on the server was moved or does not stand on the base of the run",
+    "the patch or the text of the pull request contains the model key",
+    "the patch or the text of the pull request could not be checked for the model key, publish again"};
 
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
@@ -62,13 +66,20 @@ const char *run_tools_phase_word(uint8_t phase) {
     return word_of((word_list){phase_words, sizeof phase_words / sizeof phase_words[0]}, phase);
 }
 
+static const char *freed_word(uint8_t phase) {
+    return phase == RUN_PHASE_DISCARDED ? "discarded after the merge" : "discarding after the merge";
+}
+
 const char *run_tools_state_word(const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
+    if (run_ledger_freed(row)) return freed_word(row->phase);
     if (ending == RUN_ENDING_NONE) return run_tools_phase_word(row->phase);
     return word_of((word_list){ending_words, sizeof ending_words / sizeof ending_words[0]}, ending);
 }
 
-const char *run_tools_outcome_word(uint8_t outcome) {
+const char *run_tools_outcome_word(const run_ledger_row *row) {
+    uint8_t outcome = row->outcome;
+    if (outcome == RUN_AGENT_FAILED && row->cause == RUN_AGENT_CAUSE_STOPPED) return "stopped before the end";
     return word_of((word_list){outcome_words, sizeof outcome_words / sizeof outcome_words[0]}, outcome);
 }
 

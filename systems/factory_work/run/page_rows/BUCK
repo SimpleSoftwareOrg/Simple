@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "page_rows",
+    srcs = ["src/page_rows.c"],
+    headers = ["page_rows.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/factory_work/run/hide:hide",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "page_rows_test",
+    srcs = ["tests/page_rows_test.c"],
+    deps = [":page_rows"],
+)

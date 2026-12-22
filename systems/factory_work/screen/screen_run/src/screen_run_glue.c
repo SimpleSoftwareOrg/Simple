@@ -13,6 +13,7 @@ static void screen_run_thunk_action(const ev_view *view, const ev_head *head, co
 
 static const ev_emit screen_run_action_emits[] = {
     {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
+    {.kind = RUN_SHOW_ASKED, .most = 1, .entry = &run_show_asked_entry},
 };
 
 static const ev_handler screen_run_handlers[] = {
@@ -29,6 +30,14 @@ const ev_module screen_run_module = {
 
 bool screen_run_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool screen_run_emit_show(ev_out *out, const run_show_asked *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SHOW_ASKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

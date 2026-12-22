@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "lib/fmt/said/said.h"
 
 enum { ROWS_SECOND_MS = 1000, ROWS_DOLLAR = 1000000, ROWS_TENTH = 100000, ROWS_TEN = 10 };
 
@@ -48,21 +49,17 @@ static void say_verdict(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, ")");
 }
 
-static bool conflicts(const run_ledger_row *row) {
-    return row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT;
-}
-
 static void say_pull_head(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put_number(text, "#", row->pull, " ");
     run_tools_put(text, run_tools_pull_word(row->pull_state));
-    if (conflicts(row)) run_tools_put(text, ", conflicts with main");
+    if (run_ledger_conflicts(row)) run_tools_put(text, ", conflicts with main");
 }
 
 static void say_short_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, ", ");
     say_pull_head(text, row);
     if (row->total == 0u) return;
-    run_tools_put_number(text, conflicts(row) ? ", " : " ", row->passed, "/");
+    run_tools_put_number(text, run_ledger_conflicts(row) ? ", " : " ", row->passed, "/");
     core_buf_put_u64(text, row->total);
 }
 
@@ -72,7 +69,7 @@ static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_u
     say_state(text, row);
     if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
         run_tools_put(text, ", ");
-        run_tools_put(text, run_tools_outcome_word(row->outcome));
+        run_tools_put(text, run_tools_outcome_word(row));
     }
     if (has_patch(row)) {
         run_tools_put(text, ", ");
@@ -101,7 +98,7 @@ static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us
     if (row->wall_limit_ms > 0u) run_tools_put_number(text, " of at most ", row->wall_limit_ms / ROWS_SECOND_MS, " s");
     if (row->outcome == 0u) return;
     run_tools_put(text, "\noutcome: ");
-    run_tools_put(text, run_tools_outcome_word(row->outcome));
+    run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, "\ncause: ");
     run_tools_put(text, run_tools_cause_word(row->cause));
     run_tools_put(text, "\nexit code: ");
@@ -127,11 +124,71 @@ static void say_result(core_buf_t *text, const run_ledger_row *row) {
     if (has_patch(row)) {
         say_counts(text, row);
         run_tools_put_number(text, ", ", row->patch_bytes, " bytes");
+        if (run_ledger_has_patch(row)) {
+            run_tools_put(text, ", hash ");
+            run_tools_put_hash(text, row->patch);
+        }
         say_verdict(text, row);
     } else {
         run_tools_put(text, "none");
     }
     run_tools_put(text, row->has_report != 0u ? "\nreport: yes" : "\nreport: no");
+}
+
+void run_tools_say_answers(core_buf_t *text, const run_ledger_row *row) {
+    if ((row->met | row->not_met | row->not_checked) == 0u) {
+        run_tools_put(text, "No answers to the Done-when items were read from the agent's report");
+        return;
+    }
+    run_tools_put_number(text, "The agent says: ", row->met, " met, ");
+    run_tools_put_number(text, "", row->not_met, " not met, ");
+    run_tools_put_number(text, "", row->not_checked, " not checked");
+}
+
+static const char *message_word(uint8_t message) {
+    static const char *const words[] = {"no last message", "a last message", "a hidden message", "an unknown end"};
+    return message < sizeof words / sizeof words[0] ? words[message] : words[SAID_MESSAGE_LOST];
+}
+
+static const char *unread_word(uint8_t status) {
+    if (status == RUN_SAID_READING) return "The agent's output is being read";
+    if (status == RUN_SAID_UNREAD) return "The agent's output could not be read and checked for the model key, so it is not shown";
+    if (status == RUN_SAID_BUSY) return "The agent's output was not read: too many programs were running";
+    if (status == RUN_SAID_RESTARTED) return "The agent's output was not read: the factory restarted first";
+    return "The agent's output was not read: an older version made the run, or too many were open";
+}
+
+static void put_least(core_buf_t *text, const run_ledger_said *said, uint32_t count) {
+    bool least = said->status != RUN_SAID_WHOLE || count >= UINT16_MAX;
+    run_tools_put_number(text, least ? "at least " : "", count, "");
+}
+
+void run_tools_say_said(core_buf_t *text, const run_ledger_row *row) {
+    if (!run_ledger_has_said(row)) {
+        run_tools_put(text, unread_word(row->said.status));
+        return;
+    }
+    run_tools_put(text, "According to the agent's output: ");
+    run_tools_put(text, message_word(row->said.message));
+    run_tools_put(text, ", ");
+    put_least(text, &row->said, row->said.commands);
+    run_tools_put(text, row->said.commands == 1u ? " command" : " commands");
+    if (row->said.commands == 0u) return;
+    run_tools_put(text, ", ");
+    put_least(text, &row->said, row->said.failed);
+    run_tools_put(text, " failed");
+}
+
+static void say_words(core_buf_t *text, const run_ledger_row *row) {
+    if (row->outcome == 0u && row->said.status == 0u) return;
+    run_tools_put(text, "\n");
+    run_tools_say_said(text, row);
+}
+
+static void say_answers(core_buf_t *text, const run_ledger_row *row) {
+    if (!has_patch(row)) return;
+    run_tools_put(text, "\n");
+    run_tools_say_answers(text, row);
 }
 
 static void say_pull(core_buf_t *text, const run_ledger_row *row) {
@@ -146,6 +203,11 @@ static void say_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put_number(text, "", row->failed, " failed");
 }
 
+bool run_tools_working(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_HARVESTING ||
+           row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
+}
+
 static void say_possible(core_buf_t *text, const run_ledger_row *row) {
     bool some = false;
     run_tools_put(text, "\npossible now: ");
@@ -155,7 +217,8 @@ static void say_possible(core_buf_t *text, const run_ledger_row *row) {
         run_tools_put(text, verb_words[index].word);
         some = true;
     }
-    if (!some) run_tools_put(text, "nothing, wait");
+    if (!some) run_tools_put(text, "nothing");
+    if (run_tools_working(row)) run_tools_put(text, "\nstill working: ask again in about 30 s");
 }
 
 static uint32_t say_file_rows(core_buf_t *text, core_str_t rows) {
@@ -165,7 +228,7 @@ static uint32_t say_file_rows(core_buf_t *text, core_str_t rows) {
         const char *end = memchr(rows.ptr + from, '\n', rows.len - from);
         size_t length = end == NULL ? rows.len - from : (size_t)(end - rows.ptr) - from;
         run_tools_put(text, "\n");
-        run_tools_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = length});
+        hide_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = length});
         from += length + 1u;
         count++;
     }
@@ -198,6 +261,8 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
+    say_answers(text, row);
+    say_words(text, row);
     say_pull(text, row);
     say_possible(text, row);
     say_files(text, asked);

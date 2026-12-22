@@ -12,4 +12,13 @@ static void t_an_identity_with_the_name_of_a_secret(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)LLVMFuzzerTestOneInput(template_bytes, sizeof template_bytes), 0);
 }
 
-CTEST_SUITE("cred_replay", {"an_identity_with_the_name_of_a_secret", t_an_identity_with_the_name_of_a_secret})
+static void t_every_start_of_the_random_runs(ctest_t *test) {
+    for (uint32_t choice = 0; choice <= UINT8_MAX; choice++) {
+        const uint8_t input[] = {0xFF, (uint8_t)choice};
+        CHECK_EQ_U64(test, (uint64_t)LLVMFuzzerTestOneInput(input, sizeof input), 0);
+    }
+}
+
+CTEST_SUITE("cred_replay",
+            {"an_identity_with_the_name_of_a_secret", t_an_identity_with_the_name_of_a_secret},
+            {"every_start_of_the_random_runs", t_every_start_of_the_random_runs})

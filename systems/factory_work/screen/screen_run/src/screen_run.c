@@ -93,18 +93,45 @@ uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context) {
     return screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "run", SCREEN_RUN_ID_DIGITS) : 0u;
 }
 
-bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked) {
-    const a2ui_action_t *action = &scratch->event.action;
-    core_str_t context = {.ptr = NULL, .len = 0};
+static uint8_t screen_run_what(a2ui_scratch_t *scratch, core_str_t context) {
+    bool said = screen_run_open(scratch, context) && screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) == RUN_SHOW_SAID;
+    return said ? RUN_SHOW_SAID : RUN_SHOW_PATCH;
+}
+
+static bool screen_run_decode(screen_run_scratch *scratch, core_str_t line) {
     memset(&scratch->event, 0, sizeof scratch->event);
-    if (!a2ui_decode_line(&scratch->wire, line, &scratch->event)) return false;
+    return a2ui_decode_line(&scratch->wire, line, &scratch->event) && scratch->event.kind == A2UI_IN_ACTION;
+}
+
+static core_str_t screen_run_context(const a2ui_action_t *action, core_str_t line) {
+    if (!action->has_context) return (core_str_t){.ptr = NULL, .len = 0};
+    if (action->context.offset > line.len || action->context.len > line.len - action->context.offset) return (core_str_t){.ptr = NULL, .len = 0};
+    return (core_str_t){.ptr = line.ptr + action->context.offset, .len = action->context.len};
+}
+
+bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked) {
+    core_str_t context;
+    if (!screen_run_decode(scratch, line)) return false;
     *asked = (run_asked){.verb = screen_run_verb(&scratch->event), .source = RUN_SOURCE_SCREEN};
     if (asked->verb == SCREEN_RUN_NONE) return false;
-    if (asked->verb == RUN_VERB_ISSUES || !action->has_context) return true;
-    if (action->context.offset > line.len || action->context.len > line.len - action->context.offset) return true;
-    context = (core_str_t){.ptr = line.ptr + action->context.offset, .len = action->context.len};
+    context = screen_run_context(&scratch->event.action, line);
+    if (asked->verb == RUN_VERB_ISSUES || context.len == 0u) return true;
     if (asked->verb == RUN_VERB_START) asked->issue = screen_run_issue(&scratch->wire, context);
     else asked->run_id = screen_run_id(&scratch->wire, context);
+    return true;
+}
+
+bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked) {
+    const a2ui_action_t *action = &scratch->event.action;
+    core_str_t context;
+    *asked = (run_show_asked){.what = RUN_SHOW_LOG};
+    if (!screen_run_decode(scratch, line) || !screen_run_same(action->surface_id, action->surface_id_len, "run")) return false;
+    if (screen_run_same(action->name, action->name_len, "log")) return true;
+    if (!screen_run_same(action->name, action->name_len, "patch")) return false;
+    context = screen_run_context(action, line);
+    asked->run_id = screen_run_id(&scratch->wire, context);
+    asked->what = screen_run_what(&scratch->wire, context);
+    if (screen_run_open(&scratch->wire, context)) asked->part = screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS) & UINT32_MAX;
     return true;
 }
 
@@ -115,7 +142,9 @@ void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_act
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     core_str_t line = {.ptr = (const char *)tail, .len = tail_bytes};
     run_asked asked;
+    run_show_asked show;
     (void)head;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail == NULL || tail_bytes != event->bytes) return;
     if (screen_run_read(scratch, line, &asked)) (void)screen_run_emit_asked(out, &asked);
+    else if (screen_run_read_show(scratch, line, &show)) (void)screen_run_emit_show(out, &show);
 }

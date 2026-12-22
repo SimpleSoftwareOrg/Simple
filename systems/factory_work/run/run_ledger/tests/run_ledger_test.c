@@ -128,7 +128,6 @@ static void t_whole_life_hashes(ctest_t *test) {
     CHECK_EQ_MEM(test, row->base, RUN_CLONE_HEX, ledger_base, RUN_CLONE_HEX);
     CHECK(test, bytes_are(row->patch, RUN_OUTPUT_HASH_BYTES, LEDGER_BENCH_PATCH_FILL));
     CHECK(test, bytes_are(row->report, RUN_OUTPUT_HASH_BYTES, LEDGER_BENCH_REPORT_FILL));
-    CHECK(test, bytes_are(row->reserved, RUN_LEDGER_RESERVED, 0u));
 }
 
 static void t_brief_failure_ends_preparing(ctest_t *test) {
@@ -272,6 +271,7 @@ static const run_agent_ended unknown_ended = {.run_id = LEDGER_OTHER, .task_id =
                                               .outcome = RUN_AGENT_SUCCESS, .cause = RUN_AGENT_CAUSE_NONE};
 static const run_patch_ready unknown_patch = {.run_id = LEDGER_OTHER, .bytes = 1u, .files = 1u,
                                               .verdict = RUN_PATCH_GOOD};
+static const run_report_read unknown_report = {.run_id = LEDGER_OTHER, .met = 1u};
 static const run_patch_failed unknown_patch_failed = {.run_id = LEDGER_OTHER, .step = 0u, .reason = RUN_WHY_BAD};
 static const run_publish_wanted unknown_publish = {.run_id = LEDGER_OTHER, .issue = 1u, .patch_bytes = 1u,
                                                    .title_bytes = 0u};
@@ -295,6 +295,7 @@ static void t_unknown_ids_keep_the_book_first(ctest_t *test) {
 }
 
 static void t_unknown_ids_keep_the_book_second(ctest_t *test) {
+    check_unknown_keeps_book(test, RUN_REPORT_READ, &unknown_report, sizeof unknown_report);
     check_unknown_keeps_book(test, RUN_PATCH_FAILED, &unknown_patch_failed, sizeof unknown_patch_failed);
     check_unknown_keeps_book(test, RUN_PUBLISH_WANTED, &unknown_publish, sizeof unknown_publish);
     check_unknown_keeps_book(test, RUN_PUBLISHED, &unknown_published, sizeof unknown_published);
@@ -317,6 +318,51 @@ static void t_an_unknown_merge_keeps_what_was_known(ctest_t *test) {
     CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->merge, RUN_MERGE_CONFLICT);
     CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_CLEAR, LEDGER_PULL_US), EVTEST_OK);
     CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->merge, RUN_MERGE_CLEAR);
+}
+
+static const run_ledger_row *published_then_discarded(ctest_t *test, uint8_t reason) {
+    open_and_ready(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_publish_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_published(LEDGER_RUN, LEDGER_BENCH_PULL, LEDGER_PUBLISHED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_OPEN, LEDGER_PUBLISHED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_discard_wanted(LEDGER_RUN, LEDGER_PUBLISHED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_CONFLICT, LEDGER_PUBLISHED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_discarded(LEDGER_RUN, reason, LEDGER_PULL_US), EVTEST_OK);
+    return run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+}
+
+static void t_a_discarded_run_learns_that_its_pull_was_merged(ctest_t *test) {
+    const run_ledger_row *row = published_then_discarded(test, RUN_DISCARDED_DONE);
+    CHECK(test, row != NULL && row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT);
+    CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_MERGED, LEDGER_PULL_US), EVTEST_OK);
+    CHECK(test, row != NULL && row->pull_state == RUN_PULL_MERGED && row->phase == RUN_PHASE_DISCARDED);
+    row = published_then_discarded(test, RUN_WHY_STORE);
+    CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_CLOSED, LEDGER_PULL_US), EVTEST_OK);
+    CHECK(test, row != NULL && row->pull_state == RUN_PULL_CLOSED && row->phase == RUN_PHASE_FAILED);
+}
+
+static void t_another_pull_changes_nothing(ctest_t *test) {
+    open_and_ready(test, LEDGER_RUN);
+    (void)memcpy(&ledger_saved_book, ledger_bench_book(), sizeof ledger_saved_book);
+    CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_MERGED, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_MEM(test, ledger_bench_book(), sizeof ledger_saved_book, &ledger_saved_book, sizeof ledger_saved_book);
+    CHECK_EQ_I64(test, ledger_bench_publish_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_published(LEDGER_RUN, LEDGER_BENCH_PULL + 1u, LEDGER_PUBLISHED_US), EVTEST_OK);
+    (void)memcpy(&ledger_saved_book, ledger_bench_book(), sizeof ledger_saved_book);
+    CHECK_EQ_I64(test, ledger_bench_pull_seen(LEDGER_RUN, RUN_PULL_MERGED, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_pull_merge(LEDGER_RUN, RUN_MERGE_CONFLICT, LEDGER_PULL_US), EVTEST_OK);
+    CHECK_EQ_MEM(test, ledger_bench_book(), sizeof ledger_saved_book, &ledger_saved_book, sizeof ledger_saved_book);
+}
+
+static void t_the_answers_are_kept_on_a_ready_run_only(ctest_t *test) {
+    const run_ledger_row *row;
+    open_and_ready(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_report_read(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL && row->met == 5u && row->not_met == 1u && row->not_checked == 2u);
+    row = whole_life_row(test);
+    CHECK_EQ_I64(test, ledger_bench_report_read(LEDGER_RUN, LEDGER_PULL_US), EVTEST_OK);
+    CHECK(test, row != NULL && row->met == 0u && row->not_met == 0u && row->not_checked == 0u);
 }
 
 static void t_wrong_phase_changes_nothing(ctest_t *test) {
@@ -434,6 +480,9 @@ CTEST_SUITE("run_ledger",
             {"unknown_ids_keep_the_book_first", t_unknown_ids_keep_the_book_first},
             {"unknown_ids_keep_the_book_second", t_unknown_ids_keep_the_book_second},
             {"an_unknown_merge_keeps_what_was_known", t_an_unknown_merge_keeps_what_was_known},
+            {"a_discarded_run_learns_that_its_pull_was_merged", t_a_discarded_run_learns_that_its_pull_was_merged},
+            {"another_pull_changes_nothing", t_another_pull_changes_nothing},
+            {"the_answers_are_kept_on_a_ready_run_only", t_the_answers_are_kept_on_a_ready_run_only},
             {"wrong_phase_changes_nothing", t_wrong_phase_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},

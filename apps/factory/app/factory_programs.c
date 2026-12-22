@@ -81,6 +81,7 @@ static bool result_rows_of(factory_programs *programs, const factory_programs_sp
     if (!scan_rows_build(&spec->scan, &programs->scan)) return false;
     programs->rows[FACTORY_PROGRAM_HARVEST] = programs->harvest.row;
     programs->rows[FACTORY_PROGRAM_SCAN] = programs->scan.row;
+    programs->rows[FACTORY_PROGRAM_SCAN_PUBLISH] = programs->scan.publish;
     return true;
 }
 
@@ -88,7 +89,9 @@ static bool last_rows_of(factory_programs *programs, const factory_programs_spec
     if (!publish_rows_build(&spec->publish, &programs->publish)) return false;
     if (!discard_rows_build(&spec->discard, &programs->discard)) return false;
     if (!pull_rows_build(&spec->pull, &programs->pull)) return false;
+    if (!said_rows_build(&spec->said, &programs->said)) return false;
     programs->rows[FACTORY_PROGRAM_PULL] = programs->pull.row;
+    programs->rows[FACTORY_PROGRAM_SAID] = programs->said.row;
     memcpy(&programs->rows[FACTORY_PROGRAM_PUBLISH], programs->publish.rows, sizeof programs->publish.rows);
     memcpy(&programs->rows[FACTORY_PROGRAM_DISCARD], programs->discard.rows, sizeof programs->discard.rows);
     return true;
