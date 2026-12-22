@@ -46,6 +46,7 @@ static const char REPORT[] = "{\"files_changed\":[\"README.md\"],"
                              "\"checks\":[{\"command\":\"make test\",\"result\":\"passed\"}],\"open_questions\":[]}\n";
 static const char CLAIMS[] = "Reported by the agent, not verified:";
 static const char REPORTED[] = "agent reports 1 check";
+static const char UNFINISHED[] = "The run was stopped at its time limit; the agent did not finish.";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
@@ -428,6 +429,7 @@ static void shown_as_timed_out(ctest_t *test) {
 static void published_with_the_claim(ctest_t *test) {
     CHECK(test, taken(ASK_PUBLISH) && waited());
     CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
+    CHECK(test, stored(UNFINISHED));
     CHECK(test, stored(REPORTED) && stored(CLAIMS));
     CHECK(test, stored("passed make test"));
     CHECK(test, ran_out());

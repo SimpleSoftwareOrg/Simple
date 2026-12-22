@@ -4,6 +4,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/publish/publish.h"
 
 static const char publish_part[] = "Part of #";
@@ -26,6 +27,18 @@ static const char publish_base_key[] = "base";
 static const char publish_body_key[] = "body";
 static const char publish_base[] = "main";
 static const char *const publish_words[] = {"other ", "passed ", "failed "};
+
+static const char publish_end_time[] = "The run was stopped at its time limit; the agent did not finish.";
+static const char publish_end_order[] = "The run was stopped by order; the agent did not finish.";
+static const char publish_end_lost[] = "The run was cut off by a restart of the factory; the agent did not finish.";
+static const char publish_end_failed[] = "The run failed; the agent did not finish.";
+
+const char *publish_unfinished(uint8_t outcome, uint8_t cause) {
+    if (cause == RUN_AGENT_CAUSE_STOPPED) return publish_end_order;
+    if (cause == RUN_AGENT_CAUSE_LOST) return publish_end_lost;
+    if (outcome == RUN_AGENT_TIMEOUT) return publish_end_time;
+    return outcome == 0u || outcome == RUN_AGENT_SUCCESS ? NULL : publish_end_failed;
+}
 
 static void put_text(core_buf_t *into, const char *text) {
     core_buf_put_str(into, core_str_from_cstr(text));
@@ -91,6 +104,12 @@ static void put_checks(core_buf_t *into, const report *agent) {
     put_text(into, publish_fence);
 }
 
+static void put_end(core_buf_t *into, const char *unfinished) {
+    if (unfinished == NULL) return;
+    put_text(into, unfinished);
+    put_text(into, publish_gap);
+}
+
 static void put_agent(core_buf_t *into, const report *agent) {
     char line[REPORT_LINE];
     core_buf_put(into, line, report_line(agent, line, sizeof line));
@@ -120,6 +139,7 @@ static size_t body_of(const publish_card *card, publish_room *room) {
     put_written(&body, card->run_id);
     put_text(&body, publish_unread);
     put_files(&body, card->sum);
+    put_end(&body, card->unfinished);
     put_agent(&body, card->agent);
     return core_buf_overflow(&body) ? 0u : core_buf_len(&body);
 }

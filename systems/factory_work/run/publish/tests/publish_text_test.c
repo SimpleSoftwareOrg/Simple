@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/publish/publish.h"
 
 enum { ISSUE = 576, RUN = 1234, MANY = 64, ROW = 128 };
@@ -17,6 +18,8 @@ static const char plain_request[] =
     "Written by an OpenCode agent in the software factory, run 1234. No person has reviewed it yet.\\u000a\\u000a"
     "Files changed: 2 (+12, -1)\\u000a\\u000a~~~\\u000aM 3 1 README.md\\u000aA 9 0 docs/licence.md\\u000a~~~\\u000a\\u000a"
     "agent gave no report\\u000a\"}";
+static const char ran_out[] = "~~~\\u000a\\u000aThe run was stopped at its time limit; the agent did not finish."
+                              "\\u000a\\u000aagent gave no report\\u000a\"}";
 static const char told_end[] =
     "agent reports 2 checks: 1 passed, 1 failed; 0 open questions\\u000a\\u000a"
     "Reported by the agent, not verified:\\u000a\\u000a~~~\\u000apassed make test\\u000afailed echo ?~? ?5\\u000a~~~\\u000a\"}";
@@ -77,6 +80,22 @@ static void t_the_report_stands_apart(ctest_t *test) {
     card.agent = &agent;
     len = publish_request(&card, &room);
     CHECK(test, ends_with(room.text, len, told_end));
+}
+
+static bool ends_as(uint8_t outcome, uint8_t cause, const char *word) {
+    const char *said = publish_unfinished(outcome, cause);
+    return said != NULL && strstr(said, word) != NULL;
+}
+
+static void t_an_unfinished_run_is_told_before_the_agents_words(ctest_t *test) {
+    publish_card card = card_of();
+    card.unfinished = publish_unfinished(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL);
+    CHECK(test, ends_with(room.text, publish_request(&card, &room), ran_out));
+    CHECK(test, ends_as(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "stopped by order"));
+    CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "restart of the factory"));
+    CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, "The run failed"));
+    CHECK(test, ends_as(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "The run failed"));
+    CHECK(test, publish_unfinished(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE) == NULL);
 }
 
 static void t_long_lists_say_what_is_left_out(ctest_t *test) {
@@ -142,6 +161,7 @@ CTEST_SUITE("publish_text",
             {"the_message_is_pinned", t_the_message_is_pinned},
             {"the_request_without_a_report_is_pinned", t_the_request_without_a_report_is_pinned},
             {"the_report_stands_apart", t_the_report_stands_apart},
+            {"an_unfinished_run_is_told_before_the_agents_words", t_an_unfinished_run_is_told_before_the_agents_words},
             {"long_lists_say_what_is_left_out", t_long_lists_say_what_is_left_out},
             {"the_largest_body_fits", t_the_largest_body_fits},
             {"a_hostile_title_closes_nothing", t_a_hostile_title_closes_nothing},

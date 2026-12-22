@@ -46,12 +46,18 @@ static uint8_t read_agent(const ev_view *view, const run_publish_wanted *event, 
     return 0;
 }
 
+static const char *unfinished_of(const run_ledger_book *book, uint64_t run_id) {
+    const run_ledger_row *row = run_ledger_find(book, run_id);
+    return row == NULL ? NULL : publish_unfinished(row->outcome, row->cause);
+}
+
 static uint8_t compose(const ev_view *view, const run_publish_wanted *event, run_publish_room *room, run_publish_texts *texts) {
     publish_card card = {.run_id = event->run_id, .issue = event->issue, .hash = event->patch, .sum = &room->sum};
     uint8_t why = was_scanned(run_publish_read_ledger(view), event) ? 0u : RUN_WHY_CONTENT;
     if (why == 0u) why = read_patch(view, event, &room->sum);
     if (why == 0u) why = read_agent(view, event, room, &card);
     if (why != 0u) return why;
+    card.unfinished = unfinished_of(run_publish_read_ledger(view), event->run_id);
     card.title = (const char *)ev_view_tail(view, &card.title_len);
     texts->message = publish_message(&card, room->message, sizeof room->message);
     texts->request = publish_request(&card, &room->texts);
