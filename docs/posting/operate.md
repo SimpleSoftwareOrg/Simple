@@ -96,6 +96,12 @@ Do steps 1 through 10 in order.
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
    Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
 
+   **Google event button (`gbp`, kind `8`). Do not set a kind `8` id for a live channel before task g50 is live.**
+   An approval does not yet cover the button's address, and the text shown before approving does not print it.
+   Without the id there is no button. The value is the address the event pages stand under, ending in `/`, for
+   example `https://www.example.test/events/`. The button is that value, the event's slug, `/`.
+   No slug, or a value that is not such an address (no user part, `?` or `#`), refuses the post as content missing.
+
 5. **Set the public HTTPS image base (`posting_image_base_set`).**
    Arguments: `base_url` (`""` to clear, or printable `https://` URL of `9..256` B).
    Example: `{"base_url":"https://media.example.test/events"}`.

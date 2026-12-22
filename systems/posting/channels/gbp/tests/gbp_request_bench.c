@@ -51,6 +51,7 @@ static evplan_instance bench_plan_insts[GBP_BENCH_INSTANCES];
 static bool opened;
 static bool small_scratch;
 static uint64_t next_seq = 1u;
+static int64_t bench_now_us = 1000000;
 static uint64_t last_go_seq;
 static const uint8_t bench_pub_id[CHANNELS_ID_BYTES] = {0x47u, 0x42u, 0x50u, 0x01u};
 
@@ -320,6 +321,26 @@ void gbp_bench_fill_pub(outcall_go *outgoing) {
     memcpy(outgoing->arg, &arg, sizeof arg);
 }
 
+void gbp_bench_link(const char *base, const char *slug) {
+    posting_content_route_ids *ids = &bench_pc_state.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    posting_content_event *item = &bench_pc_state.events[0];
+    size_t base_len = strlen(base);
+    size_t slug_len = strlen(slug);
+    if (base_len > POSTING_CONTENT_ROUTE_ID_BYTES || slug_len > POSTING_CONTENT_SLUG_BYTES || ids->count >= 4u) return;
+    item->slug_len = bench_u8(slug_len);
+    memcpy(item->slug, slug, slug_len);
+    if (base_len == 0) return;
+    ids->present = 1u;
+    ids->items[ids->count].kind = EDITORIAL_ROUTE_ID_OTHER;
+    ids->items[ids->count].len = bench_u8(base_len);
+    memcpy(ids->items[ids->count].value, base, base_len);
+    ids->count = bench_u8((size_t)ids->count + 1u);
+}
+
+void gbp_bench_set_now_us(int64_t now_us) {
+    bench_now_us = now_us;
+}
+
 bool gbp_bench_open(void) {
     evwire_report report;
     evplan_args args = {.application = &bench_app, .mode = EVWIRE_BENCH,
@@ -331,6 +352,7 @@ bool gbp_bench_open(void) {
     slot_open = false;
     next_seq = 1u;
     last_go_seq = 0;
+    bench_now_us = 1000000;
     small_scratch = false;
     if (!opened) opened = evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
     return opened;
@@ -344,7 +366,7 @@ evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
     ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
                              {&bench_state, bench_u32(sizeof bench_state), 0}};
     ev_view evview = {.reads = reads, .read_count = 2};
-    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = 1000000};
+    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = bench_now_us};
     ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
     out_count = 0;
     slot_open = false;

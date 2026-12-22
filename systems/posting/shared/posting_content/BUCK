@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_content",
     srcs = [
+        "src/posting_content_button.c",
         "src/posting_content_evict.c",
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
@@ -48,6 +49,12 @@ _TEST_DEPS = [
 c_test(
     name = "posting_content_test",
     srcs = ["tests/posting_content_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_button_test",
+    srcs = ["tests/posting_content_button_test.c"],
     deps = _TEST_DEPS,
 )
 

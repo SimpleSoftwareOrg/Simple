@@ -38,6 +38,14 @@ static void pc_history_check_texts(ctest_t *test, const posting_content_event *h
     if (content != 0) CHECK_EQ_MEM(test, held->djs, 8, text, 8);
 }
 
+static void pc_history_check_slug(ctest_t *test, const posting_content_event *held, uint32_t event) {
+    uint32_t slug = history_kit_stamp(event, POSTING_EVENT_SLUG);
+    char text[HISTORY_KIT_STAMP_BYTES];
+    CHECK_EQ_U64(test, held->slug_len, slug != 0 ? 8 : 0);
+    history_kit_text(text, slug);
+    if (slug != 0) CHECK_EQ_MEM(test, held->slug, 8, text, 8);
+}
+
 static void pc_history_check_rows(ctest_t *test, const posting_content_event *held, uint32_t event) {
     uint32_t core = history_kit_stamp(event, POSTING_EVENT_CORE);
     uint32_t tickets = history_kit_stamp(event, POSTING_EVENT_TICKETS);
@@ -57,6 +65,7 @@ static void pc_history_check_rows(ctest_t *test, const posting_content_event *he
 static uint32_t pc_history_known(uint32_t event) {
     uint32_t known = history_kit_stamp(event, POSTING_EVENT_CORE) | history_kit_stamp(event, POSTING_EVENT_NAME);
     known |= history_kit_stamp(event, POSTING_EVENT_CONTENT) | history_kit_stamp(event, POSTING_EVENT_TICKETS);
+    known |= history_kit_stamp(event, POSTING_EVENT_SLUG);
     return known | history_kit_stamp(event, POSTING_EVENT_IMAGES);
 }
 
@@ -68,6 +77,7 @@ static void pc_history_check(ctest_t *test, uint32_t event) {
     CHECK_EQ_U64(test, held != NULL, pc_history_known(event) != 0);
     if (held == NULL) return;
     pc_history_check_texts(test, held, event);
+    pc_history_check_slug(test, held, event);
     pc_history_check_rows(test, held, event);
 }
 

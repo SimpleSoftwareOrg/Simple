@@ -61,6 +61,7 @@ static void fill_event_info(const posting_content_state *state, const posting_co
     if (event->has_name != 0 && event->name_len <= CALENDAR_TEXT_MAX) {
         dest->event_title = (core_str_t){event->name, event->name_len};
     }
+    if (event->slug_len <= POSTING_CONTENT_SLUG_BYTES) dest->event_slug = (core_str_t){event->slug, event->slug_len};
     if (event->has_core == 0) return;
     dest->has_event_time = 1;
     dest->event_start_utc = event->start_utc;

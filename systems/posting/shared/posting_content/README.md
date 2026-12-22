@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 21 editorial entries (posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 6 foreign calendar entries |
+| folds | 21 editorial entries (posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 ## What `posting_content_lookup` returns
@@ -19,7 +19,21 @@ content handoff by `pub_id` without per-codec stub selectors.
 - `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
 - `remote_id`: stored from `editorial.pub_live` when available
+- `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
 - `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
+
+## The button's address
+
+`posting_content_button_of(base, slug, &button)` is the only place an event page's address is put together.
+`base` is the route id of kind 8 (`other`), `slug` is `event_slug`. The address is base, slug, `/` (at most 121 bytes).
+
+| `status` | When |
+|---|---|
+| `NONE` | no `base`: there is no button |
+| `ADDRESS` | `address` holds `len` bytes |
+| `BAD_BASE` | not `https://` host, optional numeric port and path ending in `/`; or it holds a user part, `?`, `#` or `\` |
+| `NO_SLUG` | the event has no slug |
+| `BAD_SLUG` | over 56 bytes, or a byte outside `[a-z0-9-]` |
 
 ## What `posting_content_desk_facts` returns
 

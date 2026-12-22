@@ -43,22 +43,39 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     dest->has_core = 1;
 }
 
+static bool pc_short_text_valid(const calendar_put_name *event, ev_bytes tail) {
+    if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->text_bytes > CALENDAR_TEXT_MAX) return false;
+    return event->text_bytes == tail.len && pc_all_zero(event->reserved, sizeof event->reserved);
+}
+
+static void pc_store_short_text(char dest[CALENDAR_TEXT_MAX], uint8_t *dest_len, const calendar_put_name *event,
+                                ev_bytes tail) {
+    memset(dest, 0, CALENDAR_TEXT_MAX);
+    if (event->text_bytes > 0 && tail.bytes != NULL) memcpy(dest, tail.bytes, event->text_bytes);
+    memcpy(dest_len, &event->text_bytes, 1);
+}
+
 void posting_content_book_on_ename(void *raw, const ev_head *head, const calendar_put_name *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_event *dest;
-    if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->text_bytes > CALENDAR_TEXT_MAX ||
-        event->text_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        pc_bump_unapplied(state);
-        return;
-    }
+    if (!pc_short_text_valid(event, tail)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, &(const posting_event_fact){.event_id = event->event_id, .time_us = head->time_us,
                                                                 .kind = POSTING_EVENT_NAME});
     if (dest == NULL) return;
-    memset(dest->name, 0, sizeof dest->name);
-    if (event->text_bytes > 0 && tail.bytes != NULL) memcpy(dest->name, tail.bytes, event->text_bytes);
-    memcpy(&dest->name_len, &event->text_bytes, 1);
+    pc_store_short_text(dest->name, &dest->name_len, event, tail);
     dest->has_name = 1;
+}
+
+void posting_content_book_on_eslug(void *raw, const ev_head *head, const calendar_put_name *event,
+                                   ev_bytes tail) {
+    posting_content_state *state = raw;
+    posting_content_event *dest;
+    _Static_assert(POSTING_CONTENT_SLUG_BYTES == CALENDAR_TEXT_MAX, "a slug is one calendar text");
+    if (!pc_short_text_valid(event, tail)) { pc_bump_unapplied(state); return; }
+    dest = reset_or_get_event(state, &(const posting_event_fact){.event_id = event->event_id, .time_us = head->time_us,
+                                                                .kind = POSTING_EVENT_SLUG});
+    if (dest != NULL) pc_store_short_text(dest->slug, &dest->slug_len, event, tail);
 }
 
 static bool content_sum_ok(const calendar_event_content_set *event, uint32_t tail_len) {
@@ -197,6 +214,10 @@ static void pc_forget_texts(posting_content_event *dest, const posting_event_tim
         dest->name_len = 0;
         dest->has_name = 0;
     }
+    if (!posting_event_times_holds(times, dest->event_id, POSTING_EVENT_SLUG)) {
+        memset(dest->slug, 0, sizeof dest->slug);
+        dest->slug_len = 0;
+    }
     if (posting_event_times_holds(times, dest->event_id, POSTING_EVENT_CONTENT)) return;
     copy_content_parts(dest, &nothing, NULL);
     dest->has_content = 0;
@@ -230,7 +251,8 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     dest->status = 0;
     dest->start_utc = 0;
     dest->end_utc = 0;
-    if (dest->has_name == 0 && dest->has_content == 0 && dest->has_tickets == 0 && dest->has_images == 0) {
+    if (dest->has_name == 0 && dest->slug_len == 0 && dest->has_content == 0 && dest->has_tickets == 0 &&
+        dest->has_images == 0) {
         memset(dest, 0, sizeof *dest);
     }
 }
