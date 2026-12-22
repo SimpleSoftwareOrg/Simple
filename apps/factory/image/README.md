@@ -21,6 +21,12 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/run/factory/model.key` | the model key, read-only, for `factory-agent` only: the bare key, or one `OPENCODE_API_KEY=KEY` line |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
 
+## Chrome for web tests
+
+`CHROME` names `/opt/google/chrome/factory-chrome`, which starts the base image's Chrome with `--no-sandbox`: the run policy
+refuses the namespaces Chrome's own sandbox needs, so the container is the only boundary. The wrapper sits beside Chrome because
+JUI's web tests look there for the bundled SwiftShader driver.
+
 ## factory-agent [opencode-go/MODEL]
 
 Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
