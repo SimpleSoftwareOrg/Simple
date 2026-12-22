@@ -114,9 +114,9 @@ static void t_the_claimed_checks_are_whole_and_first(ctest_t *test) {
                  "# The agent's last message, 9 bytes\n All done.\n# Commands, according to the agent's output: 0\n");
 }
 
-static bool page_has(uint8_t status, uint8_t claims, const char *text, const char *want) {
+static bool page_has(uint8_t status, uint8_t said_where, const char *text, const char *want) {
     const page_ask ask = {.width = SENTENCE_WIDTH, .bytes = PAGE_BYTES, .rows = PAGE_LINES};
-    const said_page_from from = {.report = core_str_from_cstr(text), .room = &room, .status = status, .claims = claims};
+    const said_page_from from = {.report = core_str_from_cstr(text), .room = &room, .status = status, .claims = said_where};
     (void)core_buf_init(&shown, page_room, sizeof page_room);
     return said_page_write(&shown, &from, &ask).parts == 1u && strstr(core_buf_cstr(&shown), want) != NULL;
 }
