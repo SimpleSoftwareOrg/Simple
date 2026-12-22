@@ -175,7 +175,6 @@ void run_said_on_lost(const ev_view *view, const ev_head *head, const run_lost *
     uint8_t status = event->reason == RUN_LOST_RESTARTED ? RUN_SAID_RESTARTED : RUN_SAID_UNREAD;
     (void)head;
     if (run_said_index(run_said_read_table(view), event->run_id, RUN_SAID_SLOT_RUNNING) < RUN_SAID_SLOTS) send_unread(out, event->run_id, status);
-    else end_step(view, event->run_id, status, out);
 }
 
 void run_said_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
