@@ -61,12 +61,12 @@ void verify_client_local_emit_model_pending(const verify_client_state *state, ev
 
 void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_verify_asked *event, ev_out *out) {
     const verify_client_state *state = verify_client_read_state(view);
-    uint16_t position;
+    verify_client_local_target target;
     (void)head;
     if (state == NULL || event == NULL) return;
     if (!verify_client_asked_fields_ok(event)) return;
-    if (verify_client_local_match(state, event, &position)) {
-        if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, position, out);
+    if (verify_client_local_path(state, event, &target)) {
+        if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, target.position, out);
         return;
     }
     if (state->codec == NULL || !verify_client_asked_ok(event)) return;

@@ -394,21 +394,21 @@ static void desk_stage_check_local_run(ctest_t *test, uint32_t case_id, uint32_t
 }
 
 static void desk_stage_t_local_hash_match(ctest_t *test) {
-    static const uint8_t expected[] = {1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    static const uint8_t expected[] = {1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
     desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_HASH_MATCH, 0u);
-    desk_stage_check_outcomes(test, expected, 11u);
+    desk_stage_check_outcomes(test, expected, 12u);
 }
 
 static void desk_stage_t_local_crop_pass(ctest_t *test) {
-    static const uint8_t expected[] = {1u, 1u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    static const uint8_t expected[] = {1u, 1u, 1u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
     desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_CROP_PASS, 0u);
-    desk_stage_check_outcomes(test, expected, 12u);
+    desk_stage_check_outcomes(test, expected, 13u);
 }
 
 static void desk_stage_t_local_crop_model(ctest_t *test) {
-    static const uint8_t expected[] = {1u, 1u, 2u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
+    static const uint8_t expected[] = {1u, 1u, 1u, 2u, 2u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u};
     desk_stage_check_local_run(test, DESK_SCENE_CASE_LOCAL_CROP_MODEL, 1u);
-    desk_stage_check_outcomes(test, expected, 12u);
+    desk_stage_check_outcomes(test, expected, 13u);
 }
 
 static void desk_stage_t_local_crop_missing(ctest_t *test) {

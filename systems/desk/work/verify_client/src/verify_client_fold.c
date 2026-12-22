@@ -106,11 +106,11 @@ static void verify_client_item_from_asked(verify_client_state *state, const work
 
 void verify_client_state_on_verify_asked(verify_client_state *state, const ev_head *head,
                                          const work_verify_asked *event) {
-    uint16_t position;
+    verify_client_local_target target;
     (void)head;
     if (state == NULL || event == NULL || !verify_client_asked_fields_ok(event)) return;
-    if (verify_client_local_match(state, event, &position)) {
-        if (state->pending.active == 0u) verify_client_local_fold_ask(state, event, position);
+    if (verify_client_local_path(state, event, &target)) {
+        if (state->pending.active == 0u) verify_client_local_fold_ask(state, event, &target);
         return;
     }
     if (state->codec == NULL || !verify_client_asked_ok(event)) return;
@@ -156,6 +156,7 @@ void verify_client_state_on_clock_tick(verify_client_state *state, const ev_head
         verify_client_item *item = &state->items[index];
         if (item->used != 0u && item->call == 0u && item->expired != 0u) memset(item, 0, sizeof *item);
     }
+    verify_client_landmark_clock_tick(state, event);
 }
 
 void verify_client_state_on_want(verify_client_state *state, const ev_head *head, const outcall_want *event) {
@@ -206,4 +207,5 @@ void verify_client_state_on_started(verify_client_state *state, const ev_head *h
     memset(state->items, 0, sizeof state->items);
     memset(&state->pending, 0, sizeof state->pending);
     state->next_call = 0u;
+    verify_client_landmark_request_clear(state);
 }

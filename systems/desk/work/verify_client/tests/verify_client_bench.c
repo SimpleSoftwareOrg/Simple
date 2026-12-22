@@ -4,6 +4,17 @@
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "systems/desk/work/verify_client/tests/verify_client_bench.h"
 
+static const ev_entry *const verify_client_bench_foreign_entries[] = {
+    &guest_console_unlocked_entry,
+};
+
+static const ev_catalog verify_client_bench_foreign = {
+    .name = "desk.foreign",
+    .scope = EV_SCOPE_FOREIGN,
+    .entries = verify_client_bench_foreign_entries,
+    .entry_count = sizeof verify_client_bench_foreign_entries / sizeof verify_client_bench_foreign_entries[0],
+};
+
 static const ev_bind verify_client_bench_outcall_binds[] = {
     {0, WORK_OUTCALL_WANT},
     {1, WORK_OUTCALL_GO},
@@ -24,6 +35,13 @@ static const ev_kind_ref verify_client_bench_inputs[] = {
     {WORK_RUN_STARTED, &work_run_started_entry},
     {WORK_FRAMECHECK_DONE, &framecheck_done_entry},
     {WORK_GUEST_SCREEN_FRAME, &work_guest_screen_frame_entry},
+    {WORK_PLAYBOOK_LOADED, &work_playbook_loaded_entry},
+    {WORK_GUEST_LANDMARK_WANTED, &work_guest_landmark_wanted_entry},
+    {WORK_VERIFY_REPLIED, &work_verify_replied_entry},
+    {WORK_GUEST_CONSOLE_LOCKED, &work_guest_console_locked_entry},
+    {VERIFY_CLIENT_BENCH_FOREIGN_UNLOCK, &guest_console_unlocked_entry},
+    {WORK_GUEST_SCREEN_REFUSED, &work_guest_screen_refused_entry},
+    {WORK_TICK, &work_tick_entry},
 };
 
 static const unsigned char *verify_client_bench_blob_lookup(void *context, const unsigned char *hash,
@@ -56,6 +74,7 @@ static void verify_client_bench_set_instances(verify_client_bench *bench, const 
 
 static evtest_config verify_client_bench_config_of(verify_client_bench *bench) {
     return (evtest_config){.system_name = "desk", .subsystem = &bench->subsystem, .module = "work.verify_client",
+                           .foreign = &verify_client_bench_foreign,
                            .area = bench->area, .area_bytes = sizeof bench->area,
                            .scratch = bench->scratch, .scratch_bytes = sizeof bench->scratch,
                            .system_number = VERIFY_CLIENT_BENCH_SYSTEM};
@@ -178,6 +197,72 @@ bool verify_client_bench_screen_checks(verify_client_bench *bench, const uint8_t
     return verify_client_bench_step(bench, WORK_SCREEN_CHECKS_LOADED, bench->pack, bytes);
 }
 
+bool verify_client_bench_playbook_loaded(verify_client_bench *bench, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                         const work_step *steps, uint16_t count) {
+    work_playbook_loaded header = {0};
+    uint32_t bytes;
+    if (bench == NULL || playbook_hash == NULL || steps == NULL) return false;
+    if (count == 0u || count > WORK_STEPS_MAX) return false;
+    memcpy(header.playbook_hash, playbook_hash, WORK_HASH_BYTES);
+    header.wait_budget_ticks = 100u;
+    header.step_cap = count;
+    header.step_count = count;
+    header.gate_step = 0u;
+    bytes = WORK_PLAYBOOK_LOADED_BYTES + (uint32_t)count * WORK_STEP_BYTES;
+    if (bytes > sizeof bench->pack) return false;
+    memcpy(bench->pack, &header, sizeof header);
+    memcpy(bench->pack + sizeof header, steps, (size_t)count * WORK_STEP_BYTES);
+    return verify_client_bench_step(bench, WORK_PLAYBOOK_LOADED, bench->pack, bytes);
+}
+
+bool verify_client_bench_landmark_wanted(verify_client_bench *bench, uint64_t check_id, uint16_t site_id,
+                                         const uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    work_guest_landmark_wanted event = {0};
+    if (bench == NULL || playbook_hash == NULL) return false;
+    event.check_id = check_id;
+    event.landmark_code = 1u;
+    event.site_id = site_id;
+    memcpy(event.playbook_hash, playbook_hash, WORK_HASH_BYTES);
+    return verify_client_bench_step(bench, WORK_GUEST_LANDMARK_WANTED, &event, sizeof event);
+}
+
+bool verify_client_bench_landmark_replied(verify_client_bench *bench, const uint8_t frame_hash[WORK_HASH_BYTES],
+                                          uint16_t step_index, uint8_t answer_code) {
+    work_verify_replied event = {0};
+    if (bench == NULL || frame_hash == NULL) return false;
+    memcpy(event.frame_hash, frame_hash, WORK_HASH_BYTES);
+    event.run_id = WORK_LANDMARK_RUN_ID;
+    event.step_index = step_index;
+    event.question_code = WORK_QID_SESSION_ALIVE;
+    event.question_kind = WORK_QKIND_LANDMARK;
+    event.answer_code = answer_code;
+    return verify_client_bench_step(bench, WORK_VERIFY_REPLIED, &event, sizeof event);
+}
+
+bool verify_client_bench_console_locked(verify_client_bench *bench) {
+    work_guest_console_locked event = {0};
+    if (bench == NULL) return false;
+    return verify_client_bench_step(bench, WORK_GUEST_CONSOLE_LOCKED, &event, sizeof event);
+}
+
+bool verify_client_bench_console_unlocked(verify_client_bench *bench) {
+    guest_console_unlocked event = {0};
+    if (bench == NULL) return false;
+    return verify_client_bench_step(bench, VERIFY_CLIENT_BENCH_FOREIGN_UNLOCK, &event, sizeof event);
+}
+
+bool verify_client_bench_screen_refused(verify_client_bench *bench) {
+    work_guest_screen_refused event = {0};
+    if (bench == NULL) return false;
+    return verify_client_bench_step(bench, WORK_GUEST_SCREEN_REFUSED, &event, sizeof event);
+}
+
+bool verify_client_bench_work_tick(verify_client_bench *bench, uint32_t count) {
+    work_tick event = {.count = count};
+    if (bench == NULL) return false;
+    return verify_client_bench_step(bench, WORK_TICK, &event, sizeof event);
+}
+
 bool verify_client_bench_run_started(verify_client_bench *bench, uint32_t run_id,
                                      const uint8_t playbook_hash[WORK_HASH_BYTES]) {
     work_run_started event = {0};
@@ -201,6 +286,16 @@ bool verify_client_bench_framecheck_done(verify_client_bench *bench, uint64_t re
 bool verify_client_bench_screen_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES], uint32_t byte_len) {
     work_guest_screen_frame event = {.frame_seq = 1u, .step_num = 0u, .byte_len = byte_len,
                                      .width = WORK_SCREEN_FRAME_WIDTH, .height = WORK_SCREEN_FRAME_HEIGHT};
+    if (bench == NULL || hash == NULL) return false;
+    memcpy(event.hash, hash, WORK_HASH_BYTES);
+    return verify_client_bench_step(bench, WORK_GUEST_SCREEN_FRAME, &event, sizeof event);
+}
+
+bool verify_client_bench_landmark_frame(verify_client_bench *bench, const uint8_t hash[WORK_HASH_BYTES],
+                                        uint32_t byte_len) {
+    work_guest_screen_frame event = {.frame_seq = 1u, .step_num = (uint32_t)GUEST_SCREEN_LANDMARK_STEP,
+                                     .byte_len = byte_len, .width = WORK_SCREEN_FRAME_WIDTH,
+                                     .height = WORK_SCREEN_FRAME_HEIGHT};
     if (bench == NULL || hash == NULL) return false;
     memcpy(event.hash, hash, WORK_HASH_BYTES);
     return verify_client_bench_step(bench, WORK_GUEST_SCREEN_FRAME, &event, sizeof event);

@@ -121,6 +121,57 @@ static void verify_client_state_thunk_screen_frame(void *state, const ev_head *h
     verify_client_state_on_screen_frame(state, head, &event);
 }
 
+static void verify_client_state_thunk_playbook(void *state, const ev_head *head,
+                                               const unsigned char *payload) {
+    work_playbook_loaded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    verify_client_state_on_playbook(state, head, &event, tail);
+}
+
+static void verify_client_state_thunk_landmark_wanted(void *state, const ev_head *head,
+                                                      const unsigned char *payload) {
+    work_guest_landmark_wanted event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_landmark_wanted(state, head, &event);
+}
+
+static void verify_client_state_thunk_verify_replied(void *state, const ev_head *head,
+                                                     const unsigned char *payload) {
+    work_verify_replied event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_verify_replied(state, head, &event);
+}
+
+static void verify_client_state_thunk_console_lock_closed(void *state, const ev_head *head,
+                                                          const unsigned char *payload) {
+    work_guest_console_locked event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_console_lock_closed(state, head, &event);
+}
+
+static void verify_client_state_thunk_unlock_cleared(void *state, const ev_head *head,
+                                                     const unsigned char *payload) {
+    guest_console_unlocked event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_unlock_cleared(state, head, &event);
+}
+
+static void verify_client_state_thunk_refusal_cleared(void *state, const ev_head *head,
+                                                      const unsigned char *payload) {
+    work_guest_screen_refused event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_refusal_cleared(state, head, &event);
+}
+
+static void verify_client_state_thunk_work_tick(void *state, const ev_head *head,
+                                                const unsigned char *payload) {
+    work_tick event;
+    memcpy(&event, payload, sizeof event);
+    verify_client_state_on_work_tick(state, head, &event);
+}
+
 static const ev_emit verify_client_ask_emits[] = {
     {.kind = WORK_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = WORK_FRAMECHECK_WANTED, .most = 1, .entry = &framecheck_wanted_entry},
@@ -189,6 +240,20 @@ static const ev_fold verify_client_state_folds[] = {
      .entry = &work_screen_checks_loaded_entry, .fold = verify_client_state_thunk_screen_checks},
     {.kind = WORK_GUEST_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame),
      .entry = &work_guest_screen_frame_entry, .fold = verify_client_state_thunk_screen_frame},
+    {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded),
+     .entry = &work_playbook_loaded_entry, .fold = verify_client_state_thunk_playbook},
+    {.kind = WORK_GUEST_LANDMARK_WANTED, .least = sizeof(work_guest_landmark_wanted),
+     .entry = &work_guest_landmark_wanted_entry, .fold = verify_client_state_thunk_landmark_wanted},
+    {.kind = WORK_VERIFY_REPLIED, .least = sizeof(work_verify_replied),
+     .entry = &work_verify_replied_entry, .fold = verify_client_state_thunk_verify_replied},
+    {.kind = WORK_GUEST_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked),
+     .entry = &work_guest_console_locked_entry, .fold = verify_client_state_thunk_console_lock_closed},
+    {.kind = VERIFY_CLIENT_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
+     .entry = &guest_console_unlocked_entry, .fold = verify_client_state_thunk_unlock_cleared},
+    {.kind = WORK_GUEST_SCREEN_REFUSED, .least = sizeof(work_guest_screen_refused),
+     .entry = &work_guest_screen_refused_entry, .fold = verify_client_state_thunk_refusal_cleared},
+    {.kind = WORK_TICK, .least = sizeof(work_tick),
+     .entry = &work_tick_entry, .fold = verify_client_state_thunk_work_tick},
 };
 
 static const ev_selector verify_client_selectors[] = {
@@ -201,6 +266,10 @@ static const ev_read verify_client_reads[] = {
     {.selector = "work.verify_client", .bytes = sizeof(verify_client_state)},
 };
 
+static const ev_entry *const verify_client_slots[] = {
+    &guest_console_unlocked_entry,
+};
+
 const ev_module verify_client_module = {
     .name = "work.verify_client",
     .handlers = verify_client_handlers,
@@ -209,8 +278,8 @@ const ev_module verify_client_module = {
     .read_count = sizeof verify_client_reads / sizeof verify_client_reads[0],
     .selectors = verify_client_selectors,
     .selector_count = sizeof verify_client_selectors / sizeof verify_client_selectors[0],
-    .slots = NULL,
-    .slot_count = 0u,
+    .slots = verify_client_slots,
+    .slot_count = sizeof verify_client_slots / sizeof verify_client_slots[0],
     .state_bytes = sizeof(verify_client_state),
     .scratch_bytes = VERIFY_CLIENT_SCRATCH_BYTES,
 };

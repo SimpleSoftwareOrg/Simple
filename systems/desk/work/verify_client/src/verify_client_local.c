@@ -96,11 +96,27 @@ bool verify_client_local_match(const verify_client_state *state, const work_veri
     return screen_rules_first(state->checks.records, state->checks.count, event->step_index, out_position);
 }
 
+bool verify_client_local_path(const verify_client_state *state, const work_verify_asked *event,
+                              verify_client_local_target *out_target) {
+    if (state == NULL || event == NULL || out_target == NULL) return false;
+    if (verify_client_local_match(state, event, &out_target->position)) {
+        out_target->screen_step = event->step_index;
+        out_target->question_kind = WORK_QKIND_STEP;
+        out_target->reserved = 0u;
+        return true;
+    }
+    if (!verify_client_landmark_match(state, event, &out_target->screen_step, &out_target->position)) return false;
+    out_target->question_kind = WORK_QKIND_LANDMARK;
+    out_target->reserved = 0u;
+    return true;
+}
+
 bool verify_client_local_next(const verify_client_state *state, uint16_t *out_position) {
     if (state == NULL || out_position == NULL) return false;
     if (state->checks.valid == 0u) return false;
     if (state->pending.record_pos >= state->checks.count) return false;
-    if (state->checks.records[state->pending.record_pos].step_index != state->pending.step_index) return false;
+    if (state->checks.records[state->pending.record_pos].step_index !=
+        (uint16_t)state->pending.screen_step_index) return false;
     return screen_rules_next(state->checks.records, state->checks.count, state->pending.record_pos, out_position);
 }
 
@@ -110,30 +126,39 @@ static uint32_t verify_client_frame_bytes_of(const verify_client_state *state, c
     return state->frame.bytes;
 }
 
+static uint8_t verify_client_pending_screen_step(uint16_t step) {
+    uint8_t out = 0u;
+    memcpy(&out, &step, sizeof out);
+    return out;
+}
+
 static void verify_client_pending_set(verify_client_state *state, const work_verify_asked *event,
-                                      uint16_t position, uint64_t request) {
+                                      const verify_client_local_target *target, uint64_t request) {
     memset(&state->pending, 0, sizeof state->pending);
     memcpy(state->pending.frame_hash, event->frame_hash, WORK_HASH_BYTES);
     state->pending.frame_bytes = verify_client_frame_bytes_of(state, event->frame_hash);
     state->pending.request_num = request;
     state->pending.run_id = event->run_id;
     state->pending.step_index = event->step_index;
-    state->pending.record_pos = position;
+    state->pending.screen_step_index = verify_client_pending_screen_step(target->screen_step);
+    state->pending.record_pos = target->position;
     state->pending.question_code = event->question_code;
-    state->pending.question_kind = WORK_QKIND_STEP;
+    state->pending.question_kind = target->question_kind;
     state->pending.active = 1u;
     state->frame_request_num = request;
 }
 
 void verify_client_local_fold_ask(verify_client_state *state, const work_verify_asked *event,
-                                  uint16_t position) {
+                                  const verify_client_local_target *target) {
     uint64_t request;
     framecheck_wanted wanted;
-    if (state == NULL || event == NULL || position >= state->checks.count) return;
+    if (state == NULL || event == NULL || target == NULL) return;
+    if (target->position >= state->checks.count) return;
+    if (target->screen_step > WORK_STEP_INDEX_MAX) return;
     if (!verify_client_request_next(state, &request)) return;
-    if (!screen_rules_wanted(&state->checks.records[position], event->frame_hash, request, &wanted)) return;
-    verify_client_pending_set(state, event, position, request);
-    verify_client_local_count_asked(state);
+    if (!screen_rules_wanted(&state->checks.records[target->position], event->frame_hash, request, &wanted)) return;
+    verify_client_pending_set(state, event, target, request);
+    if (target->question_kind == WORK_QKIND_STEP) verify_client_local_count_asked(state);
 }
 
 bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
@@ -158,7 +183,7 @@ void verify_client_local_to_item(verify_client_state *state) {
     item->run_id = state->pending.run_id;
     item->step_index = state->pending.step_index;
     item->question_code = state->pending.question_code;
-    item->question_kind = WORK_QKIND_STEP;
+    item->question_kind = state->pending.question_kind;
     item->field_code = WORK_FIELD_NONE;
     item->wait_fresh = 1u;
     item->used = 1u;
@@ -218,11 +243,15 @@ void verify_client_on_framecheck_done(const ev_view *view, const ev_head *head,
 }
 
 static void verify_client_local_fold_end(verify_client_state *state, uint8_t action) {
-    if (action == SCREEN_RULES_PASS) verify_client_local_count_matched(state);
-    else if (action == SCREEN_RULES_ASK_MODEL) {
-        verify_client_local_count_model(state);
+    uint8_t question_kind = state->pending.question_kind;
+    if (question_kind == WORK_QKIND_STEP && action == SCREEN_RULES_PASS) {
+        verify_client_local_count_matched(state);
+    } else if (action == SCREEN_RULES_ASK_MODEL) {
+        if (question_kind == WORK_QKIND_STEP) verify_client_local_count_model(state);
         verify_client_local_to_item(state);
-    } else if (action == SCREEN_RULES_ANSWER_NO) verify_client_local_count_no(state);
+    } else if (question_kind == WORK_QKIND_STEP && action == SCREEN_RULES_ANSWER_NO) {
+        verify_client_local_count_no(state);
+    }
     memset(&state->pending, 0, sizeof state->pending);
 }
 
@@ -239,7 +268,7 @@ void verify_client_state_on_framecheck_done(verify_client_state *state, const ev
         state->pending.record_pos = next_pos;
         state->pending.request_num = state->frame_request_num + 1u;
         state->frame_request_num = state->pending.request_num;
-        verify_client_local_count_asked(state);
+        if (state->pending.question_kind == WORK_QKIND_STEP) verify_client_local_count_asked(state);
         return;
     }
     verify_client_local_fold_end(state, action);
@@ -273,6 +302,7 @@ void verify_client_state_on_run_started(verify_client_state *state, const ev_hea
     state->run.local_no = 0u;
     state->run.valid = 1u;
     memset(&state->pending, 0, sizeof state->pending);
+    verify_client_landmark_request_clear(state);
 }
 
 void verify_client_state_on_screen_frame(verify_client_state *state, const ev_head *head,
@@ -284,4 +314,5 @@ void verify_client_state_on_screen_frame(verify_client_state *state, const ev_he
     memcpy(state->frame.hash, event->hash, WORK_HASH_BYTES);
     state->frame.bytes = event->byte_len;
     state->frame.valid = 1u;
+    verify_client_landmark_screen_frame(state, event);
 }
