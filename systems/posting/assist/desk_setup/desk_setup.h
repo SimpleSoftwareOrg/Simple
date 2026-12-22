@@ -7,7 +7,6 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
-#include "lib/view/declare/declare.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/assist/desk_ask/desk_ask.h"
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
@@ -87,8 +86,6 @@ _Static_assert(sizeof(desk_setup_state) == DESK_SETUP_STATE_BYTES, "desk_setup_s
 _Static_assert(DESK_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "desk_setup_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module desk_setup_module;
-extern const declare_tool desk_setup_tool_rows[];
-extern const declare_action desk_setup_action_rows[];
 
 bool desk_setup_fold(desk_setup_state *state, const ev_head *head, const void *payload);
 bool desk_setup_is_owner(const desk_setup_state *state, const call_ticket *ticket);

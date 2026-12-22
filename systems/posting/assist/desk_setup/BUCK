@@ -14,7 +14,6 @@ c_library(
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//lib/view/declare:declare",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",

@@ -1,16 +1,5 @@
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 
-const declare_action chan_setup_action_rows[CHAN_SETUP_TOOL_COUNT] = {
-    {.family = "posting", .name = "chan_setup_show", .tool = "posting_chan_setup_show",
-     .summary = "Show channel switch, readiness, halt state and watch policy without secrets."},
-    {.family = "posting", .name = "switch_set", .tool = "posting_switch_set",
-     .summary = "Turn a channel's publish switch on (when ready and cut over) or off."},
-    {.family = "posting", .name = "watch_set", .tool = "posting_watch_set",
-     .summary = "Set the channel watch policy or a publication watch_until override."},
-    {.family = "posting", .name = "status", .tool = "posting_status",
-     .summary = "Show each channel's mode, switch, halt reason, last success and last failure."},
-};
-
 const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_COUNT] = {
     {.name = "posting_chan_setup_show", .title = "Show channel setup", .annotations = DECLARE_READ_ONLY,
      .description = "Shows channel readiness, switch state, halted flag and watch policy.",
@@ -47,9 +36,5 @@ const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_COUNT] = {
 
 const declare_table chan_setup_tool_table = {
     .tools = chan_setup_tool_rows,
-    .families = NULL,
-    .actions = chan_setup_action_rows,
     .tool_count = CHAN_SETUP_TOOL_COUNT,
-    .family_count = 0u,
-    .action_count = CHAN_SETUP_TOOL_COUNT,
 };

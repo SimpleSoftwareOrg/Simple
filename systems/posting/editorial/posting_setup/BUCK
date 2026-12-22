@@ -17,7 +17,6 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//lib/view/declare:declare",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",

@@ -84,7 +84,6 @@ _Static_assert(CHAN_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "chan_setup_state f
 
 extern const ev_module chan_setup_module;
 extern const declare_tool chan_setup_tool_rows[];
-extern const declare_action chan_setup_action_rows[];
 extern const declare_table chan_setup_tool_table;
 
 bool chan_setup_fold(chan_setup_state *state, const ev_head *head, const void *payload);

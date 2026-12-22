@@ -20,6 +20,16 @@ static void t_posting_tool_rows_are_valid_and_ordered(ctest_t *test) {
     }
 }
 
+static void t_posting_tool_rows_of_the_desk_are_valid_and_ordered(ctest_t *test) {
+    static const char *const names[3] = {"posting_desk_claim", "posting_desk_report", "posting_desk_renew"};
+    CHECK_EQ_I64(test, declare_table_check(&posting_assist_tools_table), DECLARE_FINE);
+    CHECK_EQ_I64(test, declare_table_check(&posting_channels_tools_table), DECLARE_FINE);
+    for (uint16_t row = 0; row < 3u; row++) {
+        CHECK_EQ_STR(test, posting_assist_tools_table.tools[row].name, names[row]);
+        CHECK_EQ_U64(test, posting_assist_tools_table.tools[row].annotations, 0);
+    }
+}
+
 static void t_posting_tool_rows_fit_one_application(ctest_t *test) {
     CHECK_EQ_I64(test, posting_rows_kit_check(), DECLARE_FINE);
 }
@@ -49,5 +59,6 @@ static void t_posting_tool_rows_leave_every_summary_to_front(ctest_t *test) {
 
 CTEST_SUITE("posting_tool_rows",
             {"are_valid_and_ordered", t_posting_tool_rows_are_valid_and_ordered},
+            {"of_the_desk_are_valid_and_ordered", t_posting_tool_rows_of_the_desk_are_valid_and_ordered},
             {"fit_one_application", t_posting_tool_rows_fit_one_application},
             {"leave_every_summary_to_front", t_posting_tool_rows_leave_every_summary_to_front})

@@ -8,7 +8,6 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
-#include "lib/view/declare/declare.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
@@ -70,8 +69,6 @@ _Static_assert(sizeof(posting_setup_state) == POSTING_SETUP_STATE_BYTES, "postin
 _Static_assert(POSTING_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting_setup_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posting_setup_module;
-extern const declare_tool posting_setup_tool_rows[];
-extern const declare_action posting_setup_action_rows[];
 
 bool posting_setup_fold(posting_setup_state *state, const ev_head *head, const void *payload);
 bool posting_setup_is_owner(const posting_setup_state *state, const call_ticket *ticket);
