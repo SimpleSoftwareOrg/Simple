@@ -26,5 +26,6 @@ c_test(
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
+        "//systems/factory_work/task/task_keep:task_keep",
     ],
 )
