@@ -7,7 +7,6 @@
 #include "apps/club/app/tests/club_sim.h"
 #include "apps/club/app/tests/club_six.h"
 #include "ctest/ctest.h"
-#include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
@@ -31,7 +30,7 @@ typedef struct club_history_version {
 
 typedef struct club_history_tally {
     uint32_t posting[CLUB_HISTORY_FACTS];
-    uint32_t venue_sets, drafted, edited, withdrawn, outcalls;
+    uint32_t venue_sets, venue_images, drafted, edited, withdrawn, outcalls;
 } club_history_tally;
 
 static club_history_version club_history_plain;
@@ -47,7 +46,8 @@ static const char club_history_creds[] =
     "D1_BRAND_2=6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5 https://second.example/events Second Club\n"
     "D1_ACCOUNT=acct01\nD1_ACCOUNT_HOSTS=api.cloudflare.com\n"
     "D1_DATABASE=db01\nD1_DATABASE_HOSTS=api.cloudflare.com\n"
-    "D1_TOKEN=fake-d1-token-001\nD1_TOKEN_HOSTS=api.cloudflare.com\n";
+    "D1_TOKEN=fake-d1-token-001\nD1_TOKEN_HOSTS=api.cloudflare.com\n"
+    "D1_IMAGE_BASE=https://media.club.example/events/\n";
 static const char club_history_head[] = "{\"success\":true,\"errors\":[],\"messages\":[],\"result\":[{\"results\":[";
 static const char club_history_tail[] = "],\"success\":true,\"meta\":{\"changes\":0}}]}";
 
@@ -188,9 +188,15 @@ static bool club_history_start(const root_config *first) {
     return club_history_credentials() && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
 }
 
+static void club_history_count_venue(club_history_tally *tally, const rawfile_record *rec) {
+    if (rec->system != CLUB_VENUE + 1u) return;
+    if (rec->head.kind == CALENDAR_EVENT_SET) tally->venue_sets++;
+    if (rec->head.kind == CALENDAR_EVENT_IMAGES_SET) tally->venue_images++;
+}
+
 static bool club_history_count(void *context, const rawfile_record *rec) {
     club_history_tally *tally = context;
-    if (rec->system == CLUB_VENUE + 1u && rec->head.kind == CALENDAR_EVENT_SET) tally->venue_sets++;
+    club_history_count_venue(tally, rec);
     if (rec->system != CLUB_POSTING + 1u) return true;
     if (rec->head.kind >= POSTING_FOREIGN_CALENDAR_EVENT_SET &&
         rec->head.kind <= POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET) {
@@ -226,14 +232,6 @@ static void club_history_id(uint8_t out[16], uint32_t number) {
     out[15] = (uint8_t)(number & 0xFFu);
 }
 
-static bool club_history_image_base(void) {
-    static const char url[] = "https://media.club.example/events/";
-    d1_image_base_set base = {.url_len = sizeof url - 1u};
-    memcpy(club_history_room, &base, sizeof base);
-    memcpy(club_history_room + sizeof base, url, sizeof url - 1u);
-    return club_history_push(CLUB_OUTSIDE, D1_IMAGE_BASE_SET, club_history_room, sizeof base + sizeof url - 1u);
-}
-
 static bool club_history_wait(uint64_t millis) {
     return hostsim_run_for(&club_sim_host, millis) == HOSTSIM_RUNNING && hostsim_settle(&club_sim_host) == HOSTSIM_RUNNING;
 }
@@ -260,6 +258,7 @@ static void club_history_check_facts(ctest_t *test) {
     for (uint32_t index = 0; index < CLUB_HISTORY_FACTS; index++) {
         CHECK_EQ_U64(test, club_history_seen.posting[index], wanted[index]);
     }
+    CHECK_EQ_U64(test, club_history_seen.venue_images, wanted[CLUB_HISTORY_FACTS - 1]);
 }
 
 static void club_history_check_silent(ctest_t *test, uint32_t drafted) {
@@ -307,7 +306,7 @@ static void club_history_check_posts(ctest_t *test) {
 }
 
 static bool club_history_write(void) {
-    if (!club_history_start(club_six_root()) || !club_history_image_base()) return false;
+    if (!club_history_start(club_six_root())) return false;
     if (!club_history_pull(1) || !club_history_pull(2)) return false;
     return club_history_go_to(&club_history_plain.root) && club_history_pull(3);
 }
