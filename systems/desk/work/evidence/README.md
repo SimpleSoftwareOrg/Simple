@@ -53,3 +53,21 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 `evidence_get_run`, `evidence_list_run`, `evidence_hash_fate`, `evidence_run_tokens`, `evidence_run_count`,
 `evidence_frame_count`, `evidence_exchange_count`, `evidence_short_span_s`, `evidence_keep_span_s`.
 `evidence_pack_step_classes` packs a `work.step_classes_set` payload into caller memory.
+
+## Tests
+
+- `tests/evidence_list_in_order_test.c`: ordered frames and verifier exchanges, token totals, versions.
+- `tests/evidence_classes_test.c`: per-step classes and default classes.
+- `tests/evidence_sweep_test.c`: span boundaries, per-tick limit, retention bounds.
+- `tests/evidence_replay_test.c`: restart and replay after sweeps.
+- `tests/evidence_capacity_test.c`: run and frame eviction, refusal to evict live short frames.
+- `tests/evidence_fate_test.c`: present, removed and unknown hashes, shared hashes.
+- `tests/evidence_limits_test.c`: pinned limits, defaults and bounds.
+- `tests/evidence_audit_pack_test.c`: pack and selector argument refusals.
+- `tests/evidence_audit_input_test.c`: playbook and class input refusals and playbook capacity.
+- `tests/evidence_audit_limits_test.c`: run, frame and exchange capacity limits and eviction.
+- `tests/evidence_audit_sweep_test.c`: removal limits, retention changes, clock, duplicates and removals.
+- `tests/evidence_audit_frames_test.c`: phases, unknown frame runs, readback and duplicate hashes.
+- `tests/evidence_audit_retention_test.c`: retention bounds and refusals.
+- `tests/evidence_audit_exchanges_test.c`: unknown run and step refusals, landmark guards, readback and step edges.
+- `tests/evidence_fuzz.c`: arbitrary event shapes, extreme and full states, selectors and pack.

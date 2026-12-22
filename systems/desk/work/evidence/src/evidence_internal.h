@@ -35,7 +35,7 @@ const evidence_run *evidence_find_run_const(const evidence_state *state, uint32_
 bool evidence_evict_one_run(evidence_state *state, bool need_frame, bool need_exchange);
 evidence_run *evidence_alloc_run(evidence_state *state, uint32_t run_id);
 evidence_frame *evidence_alloc_frame(evidence_state *state);
-evidence_exchange *evidence_alloc_exchange(evidence_state *state);
+evidence_exchange *evidence_alloc_exchange(evidence_state *state, const evidence_run *target);
 void evidence_touch_run_seq(evidence_run *run, uint64_t seq);
 
 void evidence_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);

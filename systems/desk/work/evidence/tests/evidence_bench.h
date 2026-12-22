@@ -37,6 +37,23 @@ typedef struct evidence_bench_verify_args {
     int64_t time_us;
 } evidence_bench_verify_args;
 
+typedef struct evidence_audit_replied_args {
+    uint32_t run_id;
+    uint16_t step_index;
+    uint8_t question_kind;
+    uint8_t hash_seed;
+    int64_t time_us;
+} evidence_audit_replied_args;
+
+typedef struct evidence_audit_removed_args {
+    uint32_t run_id;
+    uint16_t step_index;
+    uint8_t retention_class;
+    uint8_t hash_seed;
+    int64_t removed_time_us;
+    int64_t time_us;
+} evidence_audit_removed_args;
+
 bool evidence_bench_open(void);
 evtest_kit *evidence_bench_kit(void);
 const evidence_state *evidence_bench_state(void);
@@ -57,6 +74,13 @@ evtest_rc evidence_bench_verify_usage(const evidence_bench_verify_args *args);
 evtest_rc evidence_bench_tick(int64_t time_us);
 evtest_rc evidence_bench_clock_tick(int64_t time_us, uint32_t missed);
 evtest_rc evidence_bench_restart(int64_t time_us);
+
+evtest_rc evidence_audit_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase, int64_t time_us);
+evtest_rc evidence_audit_step_ended(uint32_t run_id, uint16_t step_index, int64_t time_us);
+evtest_rc evidence_audit_verify_replied(const evidence_audit_replied_args *args);
+evtest_rc evidence_audit_readback_started(uint32_t run_id, int64_t time_us);
+evtest_rc evidence_audit_readback_ended(uint32_t run_id, int64_t time_us);
+evtest_rc evidence_audit_frame_removed(const evidence_audit_removed_args *args);
 
 uint32_t evidence_bench_outputs(void);
 uint32_t evidence_bench_count_removed_outputs(void);
