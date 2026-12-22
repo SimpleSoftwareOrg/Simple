@@ -91,5 +91,5 @@ apps/factory/launch/tests/launch_test.sh
 Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. The mirror cases use the real `git`
 on repositories they make. It needs `python3` for the stand-in's socket.
 
-CI does not run it: the gate has no rule for a script's test. `BUCK` only gives each script a target, so that a change here selects
-this package and not the whole tree. Run the test before a change.
+The `checks` job of `.github/workflows/ci.yml` runs it on the hosted runner; the gate has no rule for a script's test, and `BUCK`
+only gives each script a target, so that a change here selects this package and not the whole tree. Run the test before a change.
