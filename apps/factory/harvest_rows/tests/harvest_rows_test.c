@@ -90,7 +90,23 @@ static void t_another_count_of_ids_or_a_long_prefix_is_refused(ctest_t *test) {
     CHECK(test, !harvest_rows_build(&spec, NULL));
 }
 
+static void t_the_second_harvest_and_the_removal_are_named_by_the_run(ctest_t *test) {
+    container_spec spec = run_spec();
+    CHECK(test, harvest_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, rows.again.name, "docker-harvest-again");
+    CHECK_EQ_U64(test, rows.again.template_count, rows.row.template_count);
+    CHECK_EQ_STR(test, rows.again_templates[3].prefix, "--name=factory-harvest-");
+    CHECK_EQ_STR(test, rows.again_templates[3].suffix, "-2");
+    CHECK_EQ_STR(test, rows.clear.name, "docker-harvest-clear");
+    CHECK_EQ_U64(test, rows.clear.template_count, HARVEST_ROWS_CLEAR);
+    CHECK_EQ_STR(test, rows.clear_templates[0].prefix, "rm");
+    CHECK_EQ_STR(test, rows.clear_templates[1].prefix, "-f");
+    CHECK_EQ_STR(test, rows.clear_templates[2].prefix, "factory-harvest-");
+    CHECK_EQ_U64(test, rows.clear_templates[2].slot, PROCD_SLOT_UINT);
+}
+
 CTEST_SUITE("harvest_rows",
+            {"the_second_harvest_and_the_removal_are_named_by_the_run", t_the_second_harvest_and_the_removal_are_named_by_the_run},
             {"the_run_seven_is_harvested_without_the_key", t_the_run_seven_is_harvested_without_the_key},
             {"the_row_takes_every_run_id_from_the_request", t_the_row_takes_every_run_id_from_the_request},
             {"a_run_without_the_key_mount_works", t_a_run_without_the_key_mount_works},

@@ -16,6 +16,8 @@ typedef struct run_result_tail {
 } run_result_tail;
 
 static const char harvest_program[] = "docker-harvest";
+static const char harvest_again_program[] = "docker-harvest-again";
+static const char harvest_clear_program[] = "docker-harvest-clear";
 static const char scan_program[] = "factory-scan";
 static const char step_dir[] = "hooks";
 static const char hex_digits[] = "0123456789abcdef";
@@ -64,12 +66,21 @@ static void tail_number(run_result_tail *tail, uint64_t number) {
 }
 
 void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uint8_t field) {
-    run_result_step step = {.program = harvest_program, .run_id = run_id, .task_id = task_id,
+    const char *program = field == STEPS_HARVEST ? harvest_program : harvest_again_program;
+    run_result_step step = {.program = program, .run_id = run_id, .task_id = task_id,
                             .wall_ms = RUN_RESULT_WALL_MS, .args = RUN_RESULT_IDS, .field = field};
     run_result_tail tail;
     tail_start(&tail, step.program);
-    tail_number(&tail, field == STEPS_HARVEST ? run_id : steps_id(run_id, field));
-    for (uint32_t index = 1; index < RUN_RESULT_IDS; index++) tail_number(&tail, run_id);
+    for (uint32_t index = 0; index < RUN_RESULT_IDS; index++) tail_number(&tail, run_id);
+    send_step(out, &step, &tail);
+}
+
+void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id) {
+    run_result_step step = {.program = harvest_clear_program, .run_id = run_id, .task_id = task_id,
+                            .wall_ms = RUN_RESULT_CLEAR_WALL_MS, .args = 1u, .field = STEPS_HARVEST_CLEAR};
+    run_result_tail tail;
+    tail_start(&tail, step.program);
+    tail_number(&tail, run_id);
     send_step(out, &step, &tail);
 }
 

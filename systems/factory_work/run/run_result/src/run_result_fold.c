@@ -51,7 +51,7 @@ void run_result_table_on_wanted(run_result_table *table, const ev_head *head, co
     uint32_t index = run_result_index(table, steps_run(event->run_id));
     (void)head;
     if (index >= RUN_RESULT_SLOTS) return;
-    if (steps_is(event->run_id, STEPS_HARVEST_AGAIN, STEPS_HARVEST_AGAIN)) harvest_anew(&table->slots[index]);
+    if (steps_is(event->run_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR)) harvest_anew(&table->slots[index]);
     if (steps_is(event->run_id, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN)) table->slots[index].again |= RUN_RESULT_AGAIN_SCAN;
     if (scan_step(event->run_id)) table->slots[index].state = RUN_RESULT_SLOT_SCANNING;
 }

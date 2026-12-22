@@ -6,7 +6,7 @@
 #include "apps/factory/container/container.h"
 #include "lib/drv/proc/proc.h"
 
-enum { HARVEST_ROWS_IDS = 4 };
+enum { HARVEST_ROWS_IDS = 4, HARVEST_ROWS_CLEAR = 3, HARVEST_ROWS_COUNT = 3 };
 
 typedef struct harvest_rows {
     container_mount mounts[CONTAINER_MOUNTS_MAX];
@@ -14,9 +14,15 @@ typedef struct harvest_rows {
     container_list list;
     procd_template templates[PROCD_TEMPLATES_MAX];
     procd_program row;
+    procd_template again_templates[PROCD_TEMPLATES_MAX];
+    procd_program again;
+    procd_template clear_templates[HARVEST_ROWS_CLEAR];
+    procd_program clear;
 } harvest_rows;
 
 extern const char harvest_rows_program[];
+extern const char harvest_rows_again_program[];
+extern const char harvest_rows_clear_program[];
 
 bool harvest_rows_build(const container_spec *run, harvest_rows *rows);
 

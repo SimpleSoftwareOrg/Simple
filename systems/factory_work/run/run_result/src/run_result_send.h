@@ -6,6 +6,7 @@
 #include "systems/factory_work/run/run_result/src/run_result_glue.h"
 
 void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uint8_t field);
+void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id);
 void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id, uint8_t field);
 bool run_result_report_kept(const run_result_slot *slot);
 void run_result_send_failed(ev_out *out, uint64_t run_id, uint8_t why);

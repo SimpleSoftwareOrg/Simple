@@ -11,8 +11,10 @@ The module `run.result` (#305, #306): what a run made. It is pure; the driver ru
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's
 own start handler, not from `run.lost`: one more command in every `run.lost` step would not fit the step budget. The
-second harvest's container is named after that step number, because the container of the first may still run. A second
-loss fails the run, and so does a step lost to its deadline.
+first harvest's container may still run, so a second harvest is preceded by step 20, `docker rm -f
+factory-harvest-<R>` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
+no second harvest and the run fails. The second container is `factory-harvest-<R>-2`. The scan is a plain process and
+has no container. A second loss fails the run, and so does a step lost to its deadline.
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
 scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the patch contains the model key"), and a scan that

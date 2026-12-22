@@ -178,9 +178,17 @@ static void failed_is(ctest_t *test, uint8_t why) {
     CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_FREE);
 }
 
-static const char again_words[] = "docker-harvesthooks5908722711110090759\0007\0007\0007";
+static const char again_words[] = "docker-harvest-againhooks7\0007\0007\0007";
+static const char clear_words[] = "docker-harvest-clearhooks7";
+
+static void first_container_removed(ctest_t *test, int32_t code) {
+    wanted_is(test, STEPS_HARVEST_CLEAR, clear_words, sizeof clear_words);
+    result_bench_steps(STEPS_HARVEST_CLEAR, STEPS_SCAN);
+    CHECK_EQ_U64(test, result_bench_exit(7, code, false), EVTEST_OK);
+}
 
 static void harvest_runs_again(ctest_t *test) {
+    first_container_removed(test, 0);
     wanted_is(test, STEPS_HARVEST_AGAIN, again_words, sizeof again_words);
     CHECK_EQ_U64(test, result_bench_table()->slots[0].chunks[RUN_RESULT_OUT], 0u);
     harvest_ends(test);
@@ -212,9 +220,27 @@ static void t_an_unknown_harvest_runs_once_more(ctest_t *test) {
     harvest_runs_again(test);
 }
 
+static void t_a_first_container_that_stays_means_no_second_harvest(ctest_t *test) {
+    start(test);
+    end_says(test, RUN_PROC_UNKNOWN);
+    first_container_removed(test, 1);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
+static void t_a_removal_past_its_limit_means_no_second_harvest(ctest_t *test) {
+    start(test);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    result_bench_steps(STEPS_HARVEST_CLEAR, STEPS_SCAN);
+    end_says(test, RUN_PROC_TIMED_OUT);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
 static void t_a_second_lost_harvest_fails(ctest_t *test) {
     start(test);
     CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    first_container_removed(test, 0);
     result_bench_steps(STEPS_HARVEST_AGAIN, STEPS_SCAN);
     CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
     CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
@@ -273,6 +299,8 @@ CTEST_SUITE("run_result",
             {"every_other_end_fails_the_harvest", t_every_other_end_fails_the_harvest},
             {"a_restart_runs_the_harvest_once_more_under_its_own_name", t_a_restart_runs_the_harvest_once_more_under_its_own_name},
             {"an_unknown_harvest_runs_once_more", t_an_unknown_harvest_runs_once_more},
+            {"a_first_container_that_stays_means_no_second_harvest", t_a_first_container_that_stays_means_no_second_harvest},
+            {"a_removal_past_its_limit_means_no_second_harvest", t_a_removal_past_its_limit_means_no_second_harvest},
             {"a_second_lost_harvest_fails", t_a_second_lost_harvest_fails},
             {"a_harvest_past_its_deadline_fails", t_a_harvest_past_its_deadline_fails},
             {"a_restart_runs_the_scan_once_more", t_a_restart_runs_the_scan_once_more},

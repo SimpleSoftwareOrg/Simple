@@ -11,8 +11,16 @@ static const run_result_slot *slot_in(const ev_view *view, uint64_t step_id, uin
     return index < RUN_RESULT_SLOTS ? &table->slots[index] : NULL;
 }
 
+static const run_result_slot *clearing(const ev_view *view, uint64_t step_id) {
+    const run_result_table *table = run_result_read_table(view);
+    uint32_t index = run_result_index(table, steps_run(step_id));
+    if (!steps_is(step_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR) || index >= RUN_RESULT_SLOTS) return NULL;
+    return table->slots[index].state == RUN_RESULT_SLOT_WAITING ? &table->slots[index] : NULL;
+}
+
 static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out *out) {
     const run_result_slot *slot = slot_in(view, step_id, RUN_RESULT_SLOT_WAITING);
+    if (slot == NULL) slot = clearing(view, step_id);
     if (slot != NULL) {
         run_result_send_failed(out, slot->run_id, why);
         return;
@@ -27,7 +35,7 @@ static bool first_try(const run_result_slot *slot, uint8_t stage) {
 
 static void try_again(const run_result_slot *slot, ev_out *out) {
     if (slot->state == RUN_RESULT_SLOT_WAITING && first_try(slot, RUN_RESULT_AGAIN_HARVEST)) {
-        run_result_send_harvest(out, slot->run_id, slot->task_id, STEPS_HARVEST_AGAIN);
+        run_result_send_clear(out, slot->run_id, slot->task_id);
     } else if (slot->state == RUN_RESULT_SLOT_SCANNING && first_try(slot, RUN_RESULT_AGAIN_SCAN)) {
         run_result_send_scan(out, slot, slot->task_id, STEPS_SCAN_AGAIN);
     }
@@ -115,6 +123,11 @@ static void scan_exited(const run_result_slot *slot, const proc_exited *event, e
                            ended_well(event, RUN_RESULT_SCAN_FOUND) ? RUN_RESULT_WHY_SECRET : RUN_RESULT_WHY_UNCHECKED);
 }
 
+static void clear_exited(const run_result_slot *slot, const proc_exited *event, ev_out *out) {
+    if (ended_well(event, 0)) run_result_send_harvest(out, slot->run_id, slot->task_id, STEPS_HARVEST_AGAIN);
+    else run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_ENDED);
+}
+
 void run_result_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out) {
     const run_result_slot *slot = slot_in(view, event->run_id, RUN_RESULT_SLOT_WAITING);
     (void)head;
@@ -124,6 +137,8 @@ void run_result_on_exited(const ev_view *view, const ev_head *head, const proc_e
     }
     slot = slot_in(view, event->run_id, RUN_RESULT_SLOT_SCANNING);
     if (slot != NULL) scan_exited(slot, event, out);
+    slot = clearing(view, event->run_id);
+    if (slot != NULL) clear_exited(slot, event, out);
 }
 
 void run_result_on_check(const ev_view *view, const ev_head *head, const run_patch_check *event, ev_out *out) {

@@ -228,7 +228,7 @@ finish() {
     end_child "$factory_pid"
     wait "$factory_pid" || code=$?
   fi
-  if docker ps --format '{{.Names}}' 2> /dev/null | grep -q -E '^factory-(harvest-)?[0-9]+$'; then
+  if docker ps --format '{{.Names}}' 2> /dev/null | grep -q -E '^factory-([0-9]+|harvest-[0-9]+(-2)?)$'; then
     echo "launch: a run's container is still there (docker ps); the factory's restart rules look after it"
   fi
   exit "$code"
