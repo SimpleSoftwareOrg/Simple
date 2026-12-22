@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/brief/brief.h"
 
+enum { MOST_STEPS = 500 };
 enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64, LARGE_ISSUE = 18000, ISSUE_LINE = 50 };
 
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
@@ -27,7 +28,8 @@ static void card_of(const char *title, const char *labels, const char *body) {
 }
 
 static uint8_t render(size_t rules_len, size_t *len) {
-    brief_input input = {.card = &card, .rules = rules, .rules_len = rules_len, .base = base, .issue = 7u};
+    brief_input input = {.card = &card, .rules = rules, .rules_len = rules_len, .base = base, .issue = 7u,
+                         .step_limit = MOST_STEPS};
     return brief_render(&input, text, sizeof text, len);
 }
 
