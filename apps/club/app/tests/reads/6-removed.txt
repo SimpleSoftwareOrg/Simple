@@ -68,3 +68,36 @@ answer error
 call knowhow "action":"history","article":<article-owners>
 answer error
 > Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"waiting"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"waiting","offset":1
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"get","thread_id":"<thread-a>"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"get","thread_id":"<thread-a>","offset":1
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"get","thread_id":"<thread-b>"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"get","thread_id":"<thread-b>","offset":1
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"audit"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"audit","show":"refused","offset":1
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"settings"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"known","site":"inbox-reads-site","message_ids":["efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"]
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call inbox "action":"source_settings"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.

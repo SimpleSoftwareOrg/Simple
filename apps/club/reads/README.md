@@ -1,8 +1,9 @@
 # apps/club/reads
 
-Compares who sees what in `cases` and `knowhow` before and after a change (F503). The deploy rehearsal
-cannot ask these reads, because they need a person who has signed in and the rehearsal has no such person. So CI
-asks them on an invented log instead.
+Compares who sees what in `cases`, `knowhow` and `inbox` before and after a change (F503). The `inbox` family is
+covered: the log feeds two invented threads through the inbox input, one with a reply draft and one granted to
+the viewer. The deploy rehearsal cannot ask these reads, because they need a person who has signed in and the
+rehearsal has no such person. So CI asks them on an invented log instead.
 
 **Not covered: the real binary and the real log.** `club_reads_test` runs the club's systems in `lib/sim/hostsim`, not
 the `clubd` that is deployed, and on a small invented log. A fault that needs the real log's size, history or

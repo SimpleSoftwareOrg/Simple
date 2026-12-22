@@ -24,4 +24,17 @@ const club_reads_row club_reads_rows[CLUB_READS_ROW_COUNT] = {
     {.family = "knowhow", .arguments = "\"action\":\"get\",\"article\":<article-archived>"},
     {.family = "knowhow", .arguments = "\"action\":\"history\",\"article\":<article-staff>"},
     {.family = "knowhow", .arguments = "\"action\":\"history\",\"article\":<article-owners>"},
+    {.family = "inbox", .arguments = "\"action\":\"waiting\""},
+    {.family = "inbox", .arguments = "\"action\":\"waiting\",\"offset\":1"},
+    {.family = "inbox", .arguments = "\"action\":\"get\",\"thread_id\":\"<thread-a>\""},
+    {.family = "inbox", .arguments = "\"action\":\"get\",\"thread_id\":\"<thread-a>\",\"offset\":1"},
+    {.family = "inbox", .arguments = "\"action\":\"get\",\"thread_id\":\"<thread-b>\""},
+    {.family = "inbox", .arguments = "\"action\":\"get\",\"thread_id\":\"<thread-b>\",\"offset\":1"},
+    {.family = "inbox", .arguments = "\"action\":\"audit\""},
+    {.family = "inbox", .arguments = "\"action\":\"audit\",\"show\":\"refused\",\"offset\":1"},
+    {.family = "inbox", .arguments = "\"action\":\"settings\""},
+    {.family = "inbox",
+     .arguments = "\"action\":\"known\",\"site\":\"inbox-reads-site\","
+                  "\"message_ids\":[\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\"]"},
+    {.family = "inbox", .arguments = "\"action\":\"source_settings\""},
 };
