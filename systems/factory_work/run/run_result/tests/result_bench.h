@@ -31,6 +31,8 @@ evtest_rc result_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc result_bench_lost_scan(uint64_t run_id);
 evtest_rc result_bench_deadline(uint64_t run_id);
 evtest_rc result_bench_restart(void);
+evtest_rc result_bench_refused_step(uint64_t step_id, uint8_t reason);
+evtest_rc result_bench_other_end(uint16_t kind, uint64_t step_id);
 void result_bench_forget(void);
 const run_result_table *result_bench_table(void);
 uint32_t result_bench_kinds(uint16_t kind);

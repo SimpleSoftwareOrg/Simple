@@ -128,14 +128,23 @@ evtest_rc result_bench_scanned(uint64_t run_id, int32_t code) {
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
 }
 
+evtest_rc result_bench_refused_step(uint64_t step_id, uint8_t reason) {
+    run_refused refused = {.run_id = step_id, .task_id = RESULT_BENCH_TASK, .reason = reason};
+    return bench_step(RUN_REFUSED, &refused, sizeof refused);
+}
+
 evtest_rc result_bench_end(uint16_t kind, uint64_t run_id) {
-    uint64_t step = steps_id(run_id, bench_harvest);
+    return result_bench_other_end(kind, steps_id(run_id, bench_harvest));
+}
+
+evtest_rc result_bench_other_end(uint16_t kind, uint64_t step) {
     proc_killed killed = {.run_id = step, .signal = 15, .reason = PROC_KILL_CANCEL};
     proc_timed_out timed = {.run_id = step, .wall_limit_ms = RUN_RESULT_WALL_MS, .signal = 9};
     proc_unknown unknown = {.run_id = step, .request_kind = RUN_PROC_START_WANTED, .reason = PROC_UNKNOWN_LOST_CHILD};
     proc_start_refused refused = {.run_id = step, .reason = PROC_REFUSED_BAD_CWD};
     run_refused kept = {.run_id = step, .task_id = RESULT_BENCH_TASK, .reason = 1u};
     run_lost lost = {.run_id = step, .task_id = RESULT_BENCH_TASK, .request_kind = RUN_PROC_START_WANTED, .reason = 1u};
+    if (kind == RUN_PROC_EXITED) return result_bench_step_exit(step, 0);
     if (kind == RUN_PROC_KILLED) return bench_step(kind, &killed, sizeof killed);
     if (kind == RUN_PROC_TIMED_OUT) return bench_step(kind, &timed, sizeof timed);
     if (kind == RUN_PROC_UNKNOWN) return bench_step(kind, &unknown, sizeof unknown);

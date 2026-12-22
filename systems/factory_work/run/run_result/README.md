@@ -12,7 +12,12 @@ The module `run.result` (#305, #306): what a run made. It is pure; the driver ru
 **The container of the run.** The `docker run` has no `--rm`. A time limit, a stop, a kill, a signal and a restart end
 only the client, and the container may go on with the model key. So after every end of the agent, its own exit
 included, `run.result` removes the container by name and waits for the result before the harvest (`rm -f` ends with 0
-when there is none). The harvest reads the run's folders on the host, never the container. A run is not over before the
+when there is none). The harvest reads the run's folders on the host, never the container.
+
+**A place for the removal.** `run.keep` has 4 places for runs that are not stop helpers, and at the end of an agent they
+can all be taken: up to 4 discards of earlier runs, 2 publishes, 1 pull request check and 1 issue list are 8. So a
+removal without a place counts as a failed first try, and after the second the slot waits: the next end of any program
+(exit, kill, time limit, unknown, refused start) that is not a step of a run with a slot here sends it again, and so does a start. It does not hold the run. A run is not over before the
 removal is confirmed, so a factory that was killed in between sends it again at its next start. A failure is tried once more. When that fails too, `run.patch.failed` reason 12
 is recorded, the slot stays, the run stays *collecting the result* and so nothing new starts; every later start of the
 factory sends the removal again, under a step id made of its own record number.

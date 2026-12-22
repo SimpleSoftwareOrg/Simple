@@ -88,3 +88,12 @@ void run_result_table_on_failed(run_result_table *table, const ev_head *head, co
     if (event->reason != RUN_RESULT_WHY_CONTAINER) drop(table, event->run_id);
     else if (index < RUN_RESULT_SLOTS) table->slots[index].state = RUN_RESULT_SLOT_HELD;
 }
+
+void run_result_table_on_refused(run_result_table *table, const ev_head *head, const run_refused *event) {
+    (void)head;
+    if (event->reason != RUN_REFUSED_AT_CAPACITY) return;
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        run_result_slot *slot = &table->slots[index];
+        if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) slot->state = RUN_RESULT_SLOT_QUEUED;
+    }
+}

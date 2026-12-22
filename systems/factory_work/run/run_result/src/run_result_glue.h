@@ -32,6 +32,7 @@ void run_result_table_on_stored(run_result_table *table, const ev_head *head, co
 void run_result_table_on_wanted(run_result_table *table, const ev_head *head, const run_wanted *event);
 void run_result_table_on_check(run_result_table *table, const ev_head *head, const run_patch_check *event);
 void run_result_table_on_ready(run_result_table *table, const ev_head *head, const run_patch_ready *event);
+void run_result_table_on_refused(run_result_table *table, const ev_head *head, const run_refused *event);
 void run_result_table_on_failed(run_result_table *table, const ev_head *head, const run_patch_failed *event);
 
 #endif
