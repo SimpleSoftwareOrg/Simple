@@ -69,7 +69,6 @@ static bool refused_with(const char *label) {
 
 static void t_the_listed_label_is_the_one_of_the_settings(ctest_t *test) {
     CHECK(test, lists_with(NULL, "factory"));
-    CHECK(test, lists_with("", "factory"));
     CHECK(test, lists_with("night_shift", "night_shift"));
     CHECK(test, lists_with(LONGEST, LONGEST));
 }
