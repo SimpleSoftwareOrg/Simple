@@ -75,6 +75,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_has_patch(row)` | whether a stored patch is named: size and hash are not 0 |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
 | `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |
+| `run_ledger_claims(row)` | where the checks the agent claims are: 2 in its pull request, also after a discard; 1 a publish is possible or runs and would put them there; 0 in none |
 | `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 out of quota, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
 | `run_ledger_seconds(row, now_us)` | `(ended_us or now_us) - asked_us` in whole seconds, 0 for a zero time or negative difference, at most `UINT32_MAX` |
 

@@ -209,6 +209,23 @@ static void t_the_patch_page_leads_to_the_words(ctest_t *test) {
     CHECK(test, shows("\"path\":\"/can/said\",\"value\":true"));
 }
 
+static bool goes_public(uint8_t phase, uint8_t verdict, uint32_t pull) {
+    run_ledger_row *row = open_words(0, 1);
+    (void)look_kit_patch(0, 1);
+    row->phase = phase;
+    row->verdict = verdict;
+    row->pull = pull;
+    return emits() && has("a last message, 62 commands, 9 failed.") && has("Its claimed checks go public.");
+}
+
+static void t_claims_go_public_only_with_a_publish(ctest_t *test) {
+    CHECK(test, goes_public(RUN_PHASE_READY, RUN_PATCH_GOOD, 0));
+    CHECK(test, goes_public(RUN_PHASE_PUBLISHING, RUN_PATCH_GOOD, 0));
+    CHECK(test, !goes_public(RUN_PHASE_READY, RUN_PATCH_TOO_LARGE, 0) && has("9 failed."));
+    CHECK(test, !goes_public(RUN_PHASE_PUBLISHED, RUN_PATCH_GOOD, 912) && has("9 failed."));
+    CHECK(test, !goes_public(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 0) && has("9 failed."));
+}
+
 static void t_words_that_cannot_be_read_are_not_shown(ctest_t *test) {
     (void)open_words(0, 0);
     look_kit_view.patch.status = RUN_SHOW_LOST;
@@ -231,4 +248,5 @@ CTEST_SUITE("run_patch_look",
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
             {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},
+            {"claims_go_public_only_with_a_publish", t_claims_go_public_only_with_a_publish},
             {"words_that_cannot_be_read_are_not_shown", t_words_that_cannot_be_read_are_not_shown})

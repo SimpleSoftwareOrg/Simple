@@ -161,6 +161,17 @@ static void t_the_words_of_the_agent_leave_the_patch_read(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
+static void t_a_page_opened_too_early_stays_true(ctest_t *test) {
+    run_said_read early = {.run_id = RUN, .source = RUN_SOURCE_SCREEN, .status = RUN_SAID_READING, .claims = RUN_SAID_CLAIMS_NEXT};
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SAID_READ, &early, sizeof early), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK_EQ_I64(test, screen_bench_said(RUN, words("All done.")), EVTEST_OK);
+    CHECK(test, strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
+    CHECK(test, strstr(shown()->text, " All done.\n") != NULL && strstr(shown()->text, "still being read") == NULL);
+}
+
 static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
     ready_run(test, "@@ -0,0 +1,2 @@\n+fine\n+/srv/factory\n");
     check_read(test, 0, 1);
@@ -177,4 +188,5 @@ CTEST_SUITE("run_show",
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
             {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
             {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},
+            {"a_page_opened_too_early_stays_true", t_a_page_opened_too_early_stays_true},
             {"the_places_to_look_at_reach_the_page", t_the_places_to_look_at_reach_the_page})

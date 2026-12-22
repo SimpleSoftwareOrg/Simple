@@ -17,7 +17,7 @@ static void ask_patch(const run_ledger_row *row, uint32_t part, ev_out *out) {
 
 static void ask_said(const run_ledger_row *row, uint32_t part, ev_out *out) {
     run_said_read read = {.run_id = row->run_id, .part = part, .bytes = row->said.bytes, .source = RUN_SOURCE_SCREEN,
-                          .status = row->said.status};
+                          .status = row->said.status, .claims = run_ledger_claims(row)};
     memcpy(read.hash, row->said.hash, sizeof read.hash);
     memcpy(read.report, row->report, sizeof read.report);
     (void)run_screen_emit_said(out, &read);
@@ -90,7 +90,7 @@ void run_screen_on_said_read(const ev_view *view, const ev_head *head, const run
     room = room_of(out, &text);
     if (room == NULL) return;
     from = (said_page_from){.said = stored_of(view, event->hash), .report = stored_of(view, event->report), .room = &room->words,
-                            .reading = event->status == RUN_SAID_READING};
+                            .status = event->status, .claims = event->claims};
     memcpy(shown.hash, event->hash, sizeof shown.hash);
     page = said_page_write(&text, &from, &ask);
     send_part(&shown, &page, &text, out);

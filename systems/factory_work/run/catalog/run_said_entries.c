@@ -28,6 +28,8 @@ static const ev_field run_said_read_fields[] = {
      .high = RUN_SOURCE_TOOL},
     {.name = "status", .scalar = EV_U8, .offset = offsetof(run_said_read, status), .count = 1, .bounded = true, .low = 0,
      .high = RUN_SAID_WHOLE},
+    {.name = "claims", .scalar = EV_U8, .offset = offsetof(run_said_read, claims), .count = 1, .bounded = true, .low = RUN_SAID_CLAIMS_ALONE,
+     .high = RUN_SAID_CLAIMS_PULL},
     {.name = "reserved", .scalar = EV_U8, .offset = offsetof(run_said_read, reserved), .role = EV_RESERVED, .count = RUN_SAID_READ_RESERVED},
 };
 

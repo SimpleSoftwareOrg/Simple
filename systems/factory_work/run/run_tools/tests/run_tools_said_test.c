@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 #include "lib/fmt/said/said.h"
 
-enum { RUN = 1234, BARE = 1200, STORED_BYTES = 1024, SECOND_MS = 1500, COMMANDS = 2 };
+enum { RUN = 1234, BARE = 1200, STORED_BYTES = 1024, SECOND_MS = 1500, COMMANDS = 2, PULL = 912 };
 
 static const char REPORT[] = "{\"schema\":1,\"checks\":[{\"command\":\"make test\",\"result\":\"passed\"}]}";
 static const char SHOWN[] =
@@ -83,7 +83,7 @@ static void t_words_that_are_gone_are_not_made_up(ctest_t *test) {
     CHECK(test, open_run(words(), REPORT));
     run_tools_bench_said_blobs((core_str_t){NULL, 0}, REPORT);
     CHECK(test, answered("{\"run\":1234}") && run_tools_bench_said(1, 0, &said));
-    CHECK(test, core_str_find(said, core_str_from_cstr("# The agent's output was not read: ")) != CORE_NPOS);
+    CHECK(test, core_str_find(said, core_str_from_cstr("# The agent's output was read, but the stored ")) != CORE_NPOS);
     CHECK(test, core_str_find(said, core_str_from_cstr("last message, ")) == CORE_NPOS);
 }
 
@@ -94,7 +94,26 @@ static void t_words_on_their_way_are_not_called_unread(ctest_t *test) {
     run_tools_bench_said_blobs((core_str_t){NULL, 0}, REPORT);
     CHECK(test, run_tools_bench_rows(&book) && answered("{\"run\":1234}") && asked.status == RUN_SAID_READING);
     CHECK(test, run_tools_bench_said(1, 0, &said));
-    CHECK(test, core_str_find(said, core_str_from_cstr("# The agent's output is being read: ")) != CORE_NPOS);
+    CHECK(test, core_str_find(said, core_str_from_cstr("# The agent's output was still being read when this page was opened: ")) != CORE_NPOS);
+}
+
+static bool claims_are(uint8_t phase, uint8_t verdict, uint32_t pull, const char *want) {
+    core_str_t said = {NULL, 0};
+    if (!open_run(words(), REPORT)) return false;
+    book.rows[1].phase = phase;
+    book.rows[1].verdict = verdict;
+    book.rows[1].pull = pull;
+    if (!run_tools_bench_rows(&book) || !answered("{\"run\":1234}") || !run_tools_bench_said(1, 0, &said)) return false;
+    return core_str_find(said, core_str_from_cstr(want)) != CORE_NPOS;
+}
+
+static void t_a_pull_request_is_named_only_when_it_is_so(ctest_t *test) {
+    CHECK(test, claims_are(RUN_PHASE_READY, RUN_PATCH_GOOD, 0, "# The pull request will say, "));
+    CHECK(test, claims_are(RUN_PHASE_READY, RUN_PATCH_EMPTY, 0, "# The agent claims, in no pull request, "));
+    CHECK(test, claims_are(RUN_PHASE_READY, RUN_PATCH_TOO_LARGE, 0, "# The agent claims, in no pull request, "));
+    CHECK(test, claims_are(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 0, "# The agent claims, in no pull request, "));
+    CHECK(test, claims_are(RUN_PHASE_PUBLISHED, RUN_PATCH_GOOD, PULL, "# The pull request says, "));
+    CHECK(test, claims_are(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, PULL, "# The pull request says, "));
 }
 
 static void check_line(ctest_t *test, run_ledger_said said, const char *want) {
@@ -141,6 +160,7 @@ CTEST_SUITE("run_tools_said",
             {"a_run_without_words_says_so", t_a_run_without_words_says_so},
             {"words_that_are_gone_are_not_made_up", t_words_that_are_gone_are_not_made_up},
             {"words_on_their_way_are_not_called_unread", t_words_on_their_way_are_not_called_unread},
+            {"a_pull_request_is_named_only_when_it_is_so", t_a_pull_request_is_named_only_when_it_is_so},
             {"the_run_has_one_line_about_it", t_the_run_has_one_line_about_it},
             {"counts_at_their_limit_are_least_numbers", t_counts_at_their_limit_are_least_numbers},
             {"output_that_is_not_there_has_its_reason", t_output_that_is_not_there_has_its_reason})

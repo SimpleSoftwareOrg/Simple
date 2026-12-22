@@ -91,6 +91,9 @@ static core_str_t stored_of(const ev_view *view, const uint8_t *hash) {
     return bytes == NULL ? (core_str_t){NULL, 0} : (core_str_t){(const char *)bytes, len};
 }
 
+_Static_assert(SAID_PAGE_READING == RUN_SAID_READING && SAID_PAGE_READ == RUN_SAID_PART, "the page knows the status of the row");
+_Static_assert(SAID_PAGE_CLAIMS_NEXT == RUN_SAID_CLAIMS_NEXT && SAID_PAGE_CLAIMS_PULL == RUN_SAID_CLAIMS_PULL, "and where the claims are");
+
 static uint8_t say_words(core_buf_t *text, const run_said_read *event, const said_page_from *from, char *room) {
     const page_ask ask = {.part = event->part, .width = RUN_TOOLS_PART_WIDTH, .bytes = RUN_TOOLS_PART_BYTES, .rows = RUN_TOOLS_PART_ROWS};
     core_buf_t rows;
@@ -116,7 +119,7 @@ void run_tools_on_said_read(const ev_view *view, const ev_head *head, const run_
     if (event->source != RUN_SOURCE_TOOL || scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
     from = (said_page_from){.said = stored_of(view, event->hash), .report = stored_of(view, event->report), .room = &scratch->words,
-                            .reading = event->status == RUN_SAID_READING};
+                            .status = event->status, .claims = event->claims};
     is_error = say_words(&text, event, &from, (char *)scratch->arena);
     run_tools_reply(out, event->conn, core_buf_str(&text), is_error);
 }

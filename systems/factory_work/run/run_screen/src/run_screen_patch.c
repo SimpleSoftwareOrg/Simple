@@ -98,7 +98,8 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
     (void)row;
     if (is_said(patch)) {
         if (!is_whole(patch)) run_words_put(into, "The stored text cannot be read, so it is not shown.");
-        else run_words_count(into, "Places that look like a key or a path of this machine: ", patch->marked, ". Stars hide them in the agent's words.");
+        else run_words_count(into, "Places that look like a key or a path of this machine: ", patch->marked,
+                             ". Stars hide them in its message and commands, not in the claimed checks.");
         return;
     }
     if (!is_whole(patch)) {
@@ -111,7 +112,7 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
 static void say_words(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
     if (is_said(patch) || row == NULL) return;
     run_tools_say_said(into, row);
-    run_words_put(into, row->has_report != 0u ? ". Its claimed checks go public." : ".");
+    run_words_put(into, row->has_report != 0u && run_ledger_claims(row) == RUN_SAID_CLAIMS_NEXT ? ". Its claimed checks go public." : ".");
 }
 
 static void say_what(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {

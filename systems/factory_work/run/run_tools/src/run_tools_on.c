@@ -103,6 +103,7 @@ static void answer_said(tools_turn *turn, const run_ledger_row *row, uint32_t pa
     asked.run_id = row->run_id;
     asked.bytes = row->said.bytes;
     asked.status = row->said.status;
+    asked.claims = run_ledger_claims(row);
     memcpy(asked.hash, row->said.hash, sizeof asked.hash);
     memcpy(asked.report, row->report, sizeof asked.report);
     (void)run_tools_emit_said(turn->out, &asked);

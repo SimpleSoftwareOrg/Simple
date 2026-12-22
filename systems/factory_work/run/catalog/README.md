@@ -196,8 +196,9 @@ added; a reader drops what it does not know. The three were appended as entries 
 the commands out of the agent's stored stdout and found no model key in what it kept (`../run_said`); `hash` names the stored result. Status 2
 to 4: it was not read, and nothing of it is shown (2 it failed, 3 no place for the program, 4 the factory restarted); 5: the output was too
 long or cut, so counts are a least number; 6: read whole. `message`: 0
-none, 1 kept, 2 hidden because it holds the key, 3 not known. `run.said.read {run_id, conn, part, bytes, hash, report, source, status}` is the second
-step of a press or a call that asks for these words, as `run.show.read` is for a patch, and names the report and the row's status (0 to 6; 1 is being read) too. Entries 62 and 63.
+none, 1 kept, 2 hidden because it holds the key, 3 not known. `run.said.read {run_id, conn, part, bytes, hash, report, source, status, claims}` is the second
+step of a press or a call that asks for these words, as `run.show.read` is for a patch, and names the report and the row's status (0 to 6; 1 is being read) and
+where the claimed checks are (`claims`: 0 in no pull request, 1 a publish would put them into one, 2 a pull request was opened with them) too. Entries 62 and 63.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.

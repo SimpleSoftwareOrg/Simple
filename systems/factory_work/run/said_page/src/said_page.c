@@ -8,9 +8,6 @@
 
 enum { SAID_ROW_BYTES = 160, SAID_MILLIS_PER_TENTH = 100, SAID_TENTHS = 10 };
 
-static const char being_read[] = "The agent's output is being read: its last message and its commands are not known yet.";
-static const char not_read[] = "The agent's output was not read: its last message and its commands are not known.";
-
 typedef struct said_row {
     char room[SAID_ROW_BYTES];
     core_buf_t text;
@@ -114,12 +111,27 @@ static void put_claim(page_rows *pen, const report_check *check) {
     pen->got.marked++;
 }
 
-static void put_claims(page_rows *pen, const report *agent) {
+static const char *claims_word(const report *agent, uint8_t claims) {
+    if (claims == SAID_PAGE_CLAIMS_NEXT) return "The pull request will say, not verified: ";
+    if (claims == SAID_PAGE_CLAIMS_PULL) return "The pull request says, not verified: ";
+    return agent == NULL ? "In no pull request: " : "The agent claims, in no pull request, not verified: ";
+}
+
+static const char *missing_word(uint8_t status) {
+    if (status == SAID_PAGE_READING) {
+        return "The agent's output was still being read when this page was opened: its last message and its commands are not known yet. "
+               "Open it again.";
+    }
+    if (status >= SAID_PAGE_READ) return "The agent's output was read, but the stored last message and commands cannot be read any more.";
+    return "The agent's output was not read: its last message and its commands are not known.";
+}
+
+static void put_claims(page_rows *pen, const report *agent, uint8_t claims) {
     char line[REPORT_LINE];
     said_row row;
     uint32_t shown = agent == NULL ? 0u : agent->checks;
     if (shown > REPORT_CHECKS) shown = REPORT_CHECKS;
-    begin(&row, "The pull request will say, not verified: ");
+    begin(&row, claims_word(agent, claims));
     core_buf_put(&row.text, line, report_line(agent, line, sizeof line));
     say(pen, &row);
     for (uint32_t index = 0; index < shown; index++) put_claim(pen, &agent->rows[index]);
@@ -150,8 +162,8 @@ page_got said_page_write(core_buf_t *into, const said_page_from *from, const pag
     said_text said;
     bool some = from->said.ptr != NULL;
     if (!page_rows_ask_ok(ask) || (some && !said_open(from->said, &said))) return pen.got;
-    put_claims(&pen, report_of(from));
+    put_claims(&pen, report_of(from), from->claims);
     if (some) put_said(&pen, &said);
-    else page_rows_put(&pen, PAGE_ROWS_OURS, core_str_from_cstr(from->reading ? being_read : not_read));
+    else page_rows_put(&pen, PAGE_ROWS_OURS, core_str_from_cstr(missing_word(from->status)));
     return page_rows_end(&pen);
 }

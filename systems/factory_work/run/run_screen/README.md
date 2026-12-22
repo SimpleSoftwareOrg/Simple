@@ -83,9 +83,9 @@ and 8,192 bytes of one log, and 44 rows of 72 bytes, each kept twice, still fit 
 pixels wide it cuts the ends of rows, both without a sign. Use a window between these sizes until JUI is fixed.
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
-pull request will list as claimed by the agent, its last message, and the commands it ran. The page calls all of it the agent's words,
+agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,
 not checked by the factory, and has no Publish; "Patch" goes back. The parts of the patch already opened stay counted. The patch page
-says in one line what the agent left (`run_tools_say_said`) and that its claimed checks go public.
+says in one line what the agent left (`run_tools_say_said`) and, while a publish is possible or runs, that its claimed checks go public.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or

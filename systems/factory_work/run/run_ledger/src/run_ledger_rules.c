@@ -79,6 +79,12 @@ bool run_ledger_conflicts(const run_ledger_row *row) {
     return row != NULL && row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT;
 }
 
+uint8_t run_ledger_claims(const run_ledger_row *row) {
+    if (row == NULL) return RUN_SAID_CLAIMS_ALONE;
+    if (row->pull != 0u || row->phase == RUN_PHASE_PUBLISHED) return RUN_SAID_CLAIMS_PULL;
+    return run_ledger_can(row, RUN_VERB_PUBLISH) || row->phase == RUN_PHASE_PUBLISHING ? RUN_SAID_CLAIMS_NEXT : RUN_SAID_CLAIMS_ALONE;
+}
+
 bool run_ledger_has_patch(const run_ledger_row *row) {
     uint32_t bits = 0;
     if (row == NULL || row->patch_bytes == 0u) return false;

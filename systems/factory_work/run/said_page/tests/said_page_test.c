@@ -7,7 +7,7 @@
 #include "lib/fmt/said/said.h"
 #include "systems/factory_work/run/said_page/said_page.h"
 
-enum { ROOM_BYTES = 20000, PAGE_BYTES = 8000, PAGE_WIDTH = 72, PAGE_LINES = 240, LONG_COMMAND = 3250, MANY_LINES = 300 };
+enum { ROOM_BYTES = 20000, PAGE_BYTES = 8000, PAGE_WIDTH = 72, SENTENCE_WIDTH = 160, PAGE_LINES = 240, LONG_COMMAND = 3250, MANY_LINES = 300 };
 
 static char stored[SAID_BYTES_MAX + 1];
 static char page_room[ROOM_BYTES];
@@ -38,7 +38,8 @@ static void add_command(said_command command, const char *text) {
 static page_got write_part(uint32_t part) {
     const page_ask ask = {.part = part, .width = PAGE_WIDTH, .bytes = PAGE_BYTES, .rows = PAGE_LINES};
     (void)core_buf_init(&shown, page_room, sizeof page_room);
-    const said_page_from from = {.said = core_buf_str(&into), .report = core_str_from_cstr(claims), .room = &room};
+    const said_page_from from = {.said = core_buf_str(&into), .report = core_str_from_cstr(claims), .room = &room,
+                                 .claims = SAID_PAGE_CLAIMS_NEXT};
     return said_page_write(&shown, &from, &ask);
 }
 
@@ -113,16 +114,28 @@ static void t_the_claimed_checks_are_whole_and_first(ctest_t *test) {
                  "# The agent's last message, 9 bytes\n All done.\n# Commands, according to the agent's output: 0\n");
 }
 
+static bool page_has(uint8_t status, uint8_t claims, const char *text, const char *want) {
+    const page_ask ask = {.width = SENTENCE_WIDTH, .bytes = PAGE_BYTES, .rows = PAGE_LINES};
+    const said_page_from from = {.report = core_str_from_cstr(text), .room = &room, .status = status, .claims = claims};
+    (void)core_buf_init(&shown, page_room, sizeof page_room);
+    return said_page_write(&shown, &from, &ask).parts == 1u && strstr(core_buf_cstr(&shown), want) != NULL;
+}
+
 static void t_an_output_that_was_not_read_leaves_the_claims(ctest_t *test) {
-    const page_ask ask = {.width = PAGE_WIDTH, .bytes = PAGE_BYTES, .rows = PAGE_LINES};
-    said_page_from from = {.report = core_str_from_cstr(REPORT), .room = &room, .reading = true};
-    (void)core_buf_init(&shown, page_room, sizeof page_room);
-    CHECK_EQ_U64(test, said_page_write(&shown, &from, &ask).parts, 1u);
-    CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL && strstr(core_buf_cstr(&shown), "# The agent's output is being read: ") != NULL);
-    from.reading = false;
-    (void)core_buf_init(&shown, page_room, sizeof page_room);
-    CHECK_EQ_U64(test, said_page_write(&shown, &from, &ask).parts, 1u);
-    CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL && strstr(core_buf_cstr(&shown), "# The agent's output was not read: ") != NULL);
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_NEXT, REPORT, "# The agent's output was not read: its last message and its commands are not known.\n"));
+    CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL);
+    CHECK(test, page_has(SAID_PAGE_READING, SAID_PAGE_CLAIMS_NEXT, REPORT,
+                         "# The agent's output was still being read when this page was opened: its last message and its commands are not known yet. "
+                         "Open it again.\n"));
+    CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL);
+    CHECK(test, page_has(SAID_PAGE_READ, SAID_PAGE_CLAIMS_NEXT, REPORT, "# The agent's output was read, but the stored last message and commands "));
+}
+
+static void t_the_claims_say_where_they_are(ctest_t *test) {
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_NEXT, REPORT, "# The pull request will say, not verified: agent reports 2 checks"));
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_PULL, REPORT, "# The pull request says, not verified: agent reports 2 checks"));
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_ALONE, REPORT, "# The agent claims, in no pull request, not verified: agent reports 2 checks"));
+    CHECK(test, page_has(2, SAID_PAGE_CLAIMS_ALONE, "", "# In no pull request: agent gave no report\n"));
 }
 
 static void t_a_text_of_another_form_has_no_page(ctest_t *test) {
@@ -138,5 +151,6 @@ CTEST_SUITE("said_page", {"the_message_comes_first_and_the_last_command_next", t
             {"the_agent_cannot_write_our_rows", t_the_agent_cannot_write_our_rows},
             {"a_long_message_has_parts", t_a_long_message_has_parts}, 
             {"the_claimed_checks_are_whole_and_first", t_the_claimed_checks_are_whole_and_first},
+            {"the_claims_say_where_they_are", t_the_claims_say_where_they_are},
             {"an_output_that_was_not_read_leaves_the_claims", t_an_output_that_was_not_read_leaves_the_claims},
             {"a_text_of_another_form_has_no_page", t_a_text_of_another_form_has_no_page})
