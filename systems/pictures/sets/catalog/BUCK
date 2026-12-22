@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["sets_catalog.c", "sets_sizes.c"],
+    headers = ["sets_catalog.h"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/page/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "subject",
+    srcs = ["src/sets_subject.c"],
+    headers = ["sets_subject.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "sets_lock", src = "sets.lock", symbol = "sets_lock", max_bytes = 65536)
+
+c_test(
+    name = "sets_lock_test",
+    srcs = ["tests/sets_lock_test.c"],
+    deps = [":catalog", ":sets_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sets_rows_test",
+    srcs = ["tests/sets_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sets_payload_test",
+    srcs = ["tests/sets_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "sets_sizes_test",
+    srcs = ["tests/sets_sizes_test.c"],
+    deps = [":catalog"],
+)
+
+c_test(
+    name = "sets_subject_test",
+    srcs = ["tests/sets_subject_test.c"],
+    deps = [":subject"],
+)
+
+c_fuzz(
+    name = "sets_subject_fuzz",
+    srcs = ["tests/sets_subject_fuzz.c"],
+    deps = [":subject"],
+)
