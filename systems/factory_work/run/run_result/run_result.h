@@ -1,0 +1,73 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_RESULT_RUN_RESULT_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_RESULT_RUN_RESULT_H
+
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/factory_work/run/patch/patch.h"
+
+enum {
+    RUN_RESULT_SLOTS = 4,
+    RUN_RESULT_IDS = 4,
+    RUN_RESULT_HASH = 32,
+    RUN_RESULT_PAD = 7,
+    RUN_RESULT_STREAMS = 2,
+    RUN_RESULT_STREAM_MASK = 3,
+    RUN_RESULT_WALL_MS = 120000,
+    RUN_RESULT_PATCH_MAX = 262144,
+    RUN_RESULT_REPORT_MAX = 16384,
+    RUN_RESULT_TAIL_MAX = 256,
+    RUN_RESULT_SCAN_ARGS = 2,
+    RUN_RESULT_SCAN_WALL_MS = 60000,
+    RUN_RESULT_SCAN_FOUND = 1
+};
+
+enum { RUN_RESULT_SLOT_FREE = 0, RUN_RESULT_SLOT_WAITING = 1, RUN_RESULT_SLOT_CHECKING = 2, RUN_RESULT_SLOT_SCANNING = 3 };
+
+enum {
+    RUN_RESULT_WHY_BAD = 1,
+    RUN_RESULT_WHY_FULL = 3,
+    RUN_RESULT_WHY_REFUSED = 4,
+    RUN_RESULT_WHY_EXIT = 5,
+    RUN_RESULT_WHY_ENDED = 6,
+    RUN_RESULT_WHY_OUTPUT = 7,
+    RUN_RESULT_WHY_STORE = 9,
+    RUN_RESULT_WHY_SECRET = 10,
+    RUN_RESULT_WHY_UNCHECKED = 11
+};
+
+enum { RUN_RESULT_OUT = 0, RUN_RESULT_ERR = 1 };
+
+typedef struct run_result_slot {
+    uint64_t run_id;
+    uint64_t task_id;
+    uint32_t bytes[RUN_RESULT_STREAMS];
+    uint32_t chunks[RUN_RESULT_STREAMS];
+    uint8_t state;
+    uint8_t pad[RUN_RESULT_PAD];
+    uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
+} run_result_slot;
+
+_Static_assert(sizeof(run_result_slot) == 104, "a result slot is 104 bytes");
+
+typedef struct run_result_table {
+    run_result_slot slots[RUN_RESULT_SLOTS];
+} run_result_table;
+
+typedef struct run_result_state {
+    run_result_table table;
+} run_result_state;
+
+typedef struct run_result_room {
+    patch_sum sum;
+} run_result_room;
+
+enum { RUN_RESULT_SCRATCH_BYTES = sizeof(run_result_room) };
+
+uint32_t run_result_index(const run_result_table *table, uint64_t run_id);
+uint32_t run_result_step_index(const run_result_table *table, uint64_t step_id, uint8_t state);
+uint32_t run_result_free_slot(const run_result_table *table);
+
+extern const ev_module run_result_module;
+
+#endif
