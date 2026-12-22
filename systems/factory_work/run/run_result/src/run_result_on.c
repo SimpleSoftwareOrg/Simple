@@ -112,7 +112,7 @@ static bool harvest_given_up(const run_result_slot *slot) {
 
 static void resume(const run_result_slot *slot, uint64_t seed, ev_out *out) {
     if (slot->state >= RUN_RESULT_SLOT_REMOVING || harvest_given_up(slot)) {
-        remove_container(out, slot, seed, STEPS_AGENT_CLEAR);
+        (void)seed;
         return;
     }
     try_again(slot, out);
