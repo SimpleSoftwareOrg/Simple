@@ -31,7 +31,7 @@ Total module state is 260,432 bytes; scratch is 262,432 bytes (261,920-byte blob
 
 - Allowed calls (`outcome = 1`) and non-allowed calls (`outcome = 2..4`) use separate 2,048-row rings.
 - Refusals never evict allowed rows.
-- For one `(person, caller, utc_day)`, the first 64 refused calls keep individual rows; further refused calls fold
+- For one `(person, utc_day)`, the first 64 refused calls keep individual rows; further refused calls fold
   into one `rest = 1` row with `calls` count, `first_us`, updated `time_us`, and zeroed `thread_id`, `action`, `items`.
 - `mail.inbox_viewed` holds metadata only: `conn`, internal `thread_id`, `person`, `items`, `action`, `outcome`,
   `caller`, and header `time_us`. Never message text, sender mark, far-side id, or reply text.
