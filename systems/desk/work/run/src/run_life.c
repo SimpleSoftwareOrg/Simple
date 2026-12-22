@@ -3,12 +3,7 @@
 #include "systems/desk/work/run/src/run_glue.h"
 
 uint32_t run_verify_timeout_limit(const run_state *state) {
-    if (state == NULL || state->verify_timeout_set == 0u) return WORK_VERIFY_TIMEOUT_DEFAULT_TICKS;
-    if (state->verify_timeout_ticks < WORK_VERIFY_TIMEOUT_MIN_TICKS ||
-        state->verify_timeout_ticks > WORK_VERIFY_TIMEOUT_MAX_TICKS) {
-        return WORK_VERIFY_TIMEOUT_DEFAULT_TICKS;
-    }
-    return state->verify_timeout_ticks;
+    return run_plan_verify_timeout_limit(state);
 }
 
 uint32_t run_verify_wait_ticks(const run_state *state) {
@@ -85,39 +80,20 @@ void run_on_verify_timeout_set(const ev_view *view, const ev_head *head, const w
     }
 }
 
-static bool run_check_tick_stops(const run_state *state, uint32_t step_delta, uint32_t verify_delta, ev_out *out) {
-    if (state->waiting_readback != 0u) {
-        run_tick_readback_wait(state, step_delta, out);
-        return true;
-    }
-    if (state->step_index >= RUN_MAX_STEPS) return true;
-    if (state->verify_asked_pending != 0u &&
-        run_add_ticks_sat(state->verify_wait_ticks, verify_delta) >= run_verify_timeout_limit(state)) {
-        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED,
-                              WORK_STOP_VERIFIER_UNAVAILABLE, WORK_NEXT_PERSON};
-        run_emit_stop(state, out, state->step_index, spec);
-        return true;
-    }
-    if (run_tick_exceeds_cap(state, step_delta)) {
-        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
-        run_emit_stop(state, out, state->step_index, spec);
-        return true;
-    }
-    return false;
-}
-
 void run_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const run_state *state = run_read_state(view);
+    run_plan_stop stop;
+    clockwake_need need = {.seconds = 1u, .data_time = false};
     uint32_t step_delta;
     uint32_t verify_delta;
-    clockwake_need need = {.seconds = 1u, .data_time = false};
+    uint8_t action;
     (void)head;
     if (state == NULL || state->active == 0u) return;
     step_delta = run_clock_delta(state->step_wait_fresh, event->missed);
     verify_delta = run_clock_delta(state->verify_wait_fresh, event->missed);
-    if (!run_check_tick_stops(state, step_delta, verify_delta, out)) {
-        (void)clockwake_after_tick(out, RUN_SLOT_CLOCK_WAKE, need, event);
-    }
+    action = run_plan_clock_tick_action(state, step_delta, verify_delta, &stop);
+    if (action == RUN_PLAN_TICK_STOP) run_emit_stop(state, out, state->step_index, stop);
+    if (action == RUN_PLAN_TICK_NONE) (void)clockwake_after_tick(out, RUN_SLOT_CLOCK_WAKE, need, event);
 }
 
 void run_state_on_input_done(run_state *state, const ev_head *head, const work_guest_input_done *event) {

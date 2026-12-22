@@ -8,6 +8,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/run/run.h"
+#include "systems/desk/work/run_plan/run_plan.h"
 
 enum {
     RUN_SLOT_INPUT_CLICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -36,12 +37,7 @@ enum {
     RUN_IDX_SCREEN_WANTED = 3
 };
 
-typedef struct run_stop_spec {
-    uint8_t step_result;
-    uint8_t run_result;
-    uint8_t stop_reason;
-    uint8_t next_action;
-} run_stop_spec;
+typedef run_plan_stop run_stop_spec;
 
 const run_state *run_read_state(const ev_view *view);
 
@@ -56,13 +52,11 @@ bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
 bool run_emit_work_rejected(ev_out *out, const work_rejected *event);
 bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event);
 bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
-unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_type_wanted *event,
+unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const work_guest_type_wanted *event,
                                                 uint32_t tail_bytes);
 bool run_emit_guest_input_blob_type_wanted(ev_out *out, const work_guest_blob_type_wanted *event);
 bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event);
 bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event);
-bool run_tick_exceeds_cap(const run_state *state, uint32_t delta);
-void run_tick_readback_wait(const run_state *state, uint32_t delta, ev_out *out);
 void run_wake_after_step(const run_state *state, ev_out *out);
 void run_stop_monitor_down_start(const work_run_started *started, ev_out *out);
 void run_on_input_done(const ev_view *view, const ev_head *head, const work_guest_input_done *event, ev_out *out);
@@ -80,13 +74,7 @@ void run_state_on_clock_wake(run_state *state, const ev_head *head, const clock_
 void run_state_on_started(run_state *state, const ev_head *head, const ev_started *event);
 
 
-typedef struct run_stop_ctx {
-    uint32_t run_id;
-    uint16_t site_id;
-    uint16_t reserved;
-    uint8_t job_id[WORK_JOB_ID_BYTES];
-    uint8_t pub_id[WORK_PUB_ID_BYTES];
-} run_stop_ctx;
+typedef run_plan_stop_ctx run_stop_ctx;
 
 void run_emit_stop(const run_state *state, ev_out *out, uint16_t step_index, run_stop_spec spec);
 void run_emit_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index, run_stop_spec spec);
@@ -95,7 +83,6 @@ bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16
 bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out);
 bool run_emit_capture_for_step(uint16_t step_index, ev_out *out);
 bool run_emit_typed_for_preview(const run_state *state, ev_out *out);
-bool run_in_submit_step(const run_state *state);
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out);
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out);
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out);

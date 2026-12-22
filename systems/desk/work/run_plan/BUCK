@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "run_plan",
+    srcs = [
+        "src/run_plan_request.c",
+        "src/run_plan_state.c",
+        "src/run_plan_typed.c",
+    ],
+    headers = ["run_plan.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/desk/work/run_rules:run_rules",
+    ],
+    exported_deps = [
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_plan_request_test",
+    srcs = ["tests/run_plan_request_test.c"],
+    deps = [":run_plan"],
+)
+
+c_test(
+    name = "run_plan_typed_test",
+    srcs = ["tests/run_plan_typed_test.c"],
+    deps = [":run_plan"],
+)
+
+c_test(
+    name = "run_plan_state_test",
+    srcs = ["tests/run_plan_state_test.c"],
+    deps = [":run_plan"],
+)
+
+c_test(
+    name = "run_plan_events_test",
+    srcs = ["tests/run_plan_events_test.c"],
+    deps = [":run_plan"],
+)
+
+c_fuzz(
+    name = "run_plan_fuzz",
+    srcs = ["tests/run_plan_fuzz.c"],
+    deps = [":run_plan"],
+)

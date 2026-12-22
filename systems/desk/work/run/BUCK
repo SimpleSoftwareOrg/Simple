@@ -22,6 +22,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/run_plan:run_plan",
         "//systems/desk/work/run_rules:run_rules",
         "//systems/desk/work/catalog:catalog",
     ],
