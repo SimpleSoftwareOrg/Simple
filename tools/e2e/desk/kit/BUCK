@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "scene_kit",
+    srcs = [
+        "src/scene_club.c",
+        "src/scene_util.c",
+    ],
+    headers = ["desk_scene_kit.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/e2e/desk:scene_api",
+    ],
+    visibility = ["PUBLIC"],
+)

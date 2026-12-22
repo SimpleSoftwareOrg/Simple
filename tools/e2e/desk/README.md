@@ -14,14 +14,18 @@ clock and randomness. It never links `systems/posting`.
 | `src/scene_state.c` | scene reset, settings, files, app start and restart |
 | `src/scene_monitor.c` | scripted screens and QMP monitor answers |
 | `src/scene_verifier.c` | scripted verifier, landmark frame, preview and read-back answers |
-| `src/scene_club.c` | scripted club replies, request recording and report parsing |
 | `src/scene_local.c` | local-check fixture frames, crop blob, refusal run and framecheck outcome scan |
-| `src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
 | `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
 | `src/scene_case.c` | console-then-landmark cases, console status and status text |
+| `kit/desk_scene_kit.h` | kit API: conversions, hashing, parsers and club reply helpers |
+| `kit/src/scene_club.c` | scripted club replies, request recording and report parsing |
+| `kit/src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
 | `tests/desk_e2e_test.c` | the thirteen named cases, club-form proof, determinism and pacing |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
 | `fixtures/` | second playbook, its eleven 1280x800 PNG frames and one crop blob |
+
+The nested `kit/` package holds the stateless value, JSON, key-run and club reply helpers. It has its own
+BUCK, header, sources and README, so the size limit counts it apart from the scene package.
 
 ## Fixture
 

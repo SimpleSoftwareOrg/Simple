@@ -94,21 +94,36 @@ c_embed(
 
 
 c_library(
+    name = "scene_api",
+    headers = ["desk_scene.h"],
+    exported_deps = [
+        "//apps/desk/root:root",
+        "//lib/base/core:core",
+        "//lib/fmt/playbook:playbook",
+        "//lib/sim/qmpsim:qmpsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/desk/guest/screen:screen",
+        "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/run:run",
+        "//systems/desk/work/site_rest:site_rest",
+        "//systems/desk/work/verify:verify",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "scene",
     srcs = [
         "src/scene_case.c",
-        "src/scene_club.c",
         "src/scene_local.c",
         "src/scene_monitor.c",
         "src/scene_run.c",
         "src/scene_state.c",
-        "src/scene_util.c",
         "src/scene_verifier.c",
     ],
-    headers = [
-        "desk_scene.h",
-        "src/scene_internal.h",
-    ],
+    headers = ["src/scene_internal.h"],
     deps = [
         ":desk_local_crop_title_focused",
         ":desk_local_frame_body_filled",
@@ -129,18 +144,8 @@ c_library(
         "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
-        "//apps/desk/root:root",
-        "//lib/base/core:core",
-        "//lib/fmt/playbook:playbook",
-        "//lib/sim/qmpsim:qmpsim",
-        "//lib/sim/simclock:simclock",
-        "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
-        "//systems/desk/guest/screen:screen",
-        "//systems/desk/work/club_calls:club_calls",
-        "//systems/desk/work/run:run",
-        "//systems/desk/work/site_rest:site_rest",
-        "//systems/desk/work/verify:verify",
+        ":scene_api",
+        "//tools/e2e/desk/kit:scene_kit",
     ],
     visibility = ["PUBLIC"],
 )
@@ -148,11 +153,17 @@ c_library(
 c_test(
     name = "desk_e2e_test",
     srcs = ["tests/desk_e2e_test.c"],
-    deps = [":scene"],
+    deps = [
+        ":scene",
+        "//tools/e2e/desk/kit:scene_kit",
+    ],
 )
 
 c_fuzz(
     name = "desk_scene_parse_fuzz",
     srcs = ["tests/desk_scene_parse_fuzz.c"],
-    deps = [":scene"],
+    deps = [
+        ":scene",
+        "//tools/e2e/desk/kit:scene_kit",
+    ],
 )

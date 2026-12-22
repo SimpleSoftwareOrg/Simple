@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "tools/e2e/desk/src/scene_internal.h"
+#include "tools/e2e/desk/kit/desk_scene_kit.h"
 
 enum {
     DESK_SCENE_ACTION_NONE = 0,
