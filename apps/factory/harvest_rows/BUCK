@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "harvest_rows",
+    srcs = ["src/harvest_rows.c"],
+    headers = ["harvest_rows.h"],
+    exported_deps = [
+        "//apps/factory/container:container",
+        "//lib/drv/proc:proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "harvest_rows_test",
+    srcs = ["tests/harvest_rows_test.c"],
+    deps = [":harvest_rows"],
+)

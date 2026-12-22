@@ -9,6 +9,6 @@
 #include "systems/factory_work/screen/screen_run/screen_run.h"
 
 void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_action *event, ev_out *out);
-bool screen_run_emit_pressed(ev_out *out, const run_screen_pressed *event);
+bool screen_run_emit_asked(ev_out *out, const run_asked *event);
 
 #endif

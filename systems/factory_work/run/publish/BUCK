@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "publish",
+    srcs = [
+        "src/publish_name.c",
+        "src/publish_read.c",
+        "src/publish_text.c",
+    ],
+    headers = ["publish.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/clone:clone",
+    ],
+    exported_deps = [
+        "//systems/factory_work/run/patch:patch",
+        "//systems/factory_work/run/report:report",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "publish_name_test",
+    srcs = ["tests/publish_name_test.c"],
+    deps = [":publish"],
+)
+
+c_test(
+    name = "publish_read_test",
+    srcs = ["tests/publish_read_test.c"],
+    deps = [":publish"],
+)
+
+c_test(
+    name = "publish_text_test",
+    srcs = ["tests/publish_text_test.c"],
+    deps = [":publish"],
+)

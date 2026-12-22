@@ -70,9 +70,34 @@ static bool brief_rows_of(factory_programs *programs, const brief_rows_spec *bri
     return true;
 }
 
+static bool list_rows_of(factory_programs *programs, const list_rows_spec *issues) {
+    if (!list_rows_build(issues, &programs->issues)) return false;
+    programs->rows[FACTORY_PROGRAM_ISSUES] = programs->issues.row;
+    return true;
+}
+
+static bool result_rows_of(factory_programs *programs, const factory_programs_spec *spec) {
+    if (!harvest_rows_build(&spec->container, &programs->harvest)) return false;
+    if (!scan_rows_build(&spec->scan, &programs->scan)) return false;
+    programs->rows[FACTORY_PROGRAM_HARVEST] = programs->harvest.row;
+    programs->rows[FACTORY_PROGRAM_SCAN] = programs->scan.row;
+    return true;
+}
+
+static bool last_rows_of(factory_programs *programs, const factory_programs_spec *spec) {
+    if (!publish_rows_build(&spec->publish, &programs->publish)) return false;
+    if (!discard_rows_build(&spec->discard, &programs->discard)) return false;
+    if (!pull_rows_build(&spec->pull, &programs->pull)) return false;
+    programs->rows[FACTORY_PROGRAM_PULL] = programs->pull.row;
+    memcpy(&programs->rows[FACTORY_PROGRAM_PUBLISH], programs->publish.rows, sizeof programs->publish.rows);
+    memcpy(&programs->rows[FACTORY_PROGRAM_DISCARD], programs->discard.rows, sizeof programs->discard.rows);
+    return true;
+}
+
 bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec) {
     if (programs == NULL || spec == NULL) return false;
     memset(programs, 0, sizeof *programs);
     if (!container_rows_of(programs, &spec->container) || !clone_rows_of(programs, &spec->clone)) return false;
-    return brief_rows_of(programs, &spec->brief);
+    if (!brief_rows_of(programs, &spec->brief) || !list_rows_of(programs, &spec->issues)) return false;
+    return result_rows_of(programs, spec) && last_rows_of(programs, spec);
 }

@@ -27,6 +27,10 @@ static int32_t open_failed(const root_crew *crew, evhost_rc result) {
         return root_fail(crew, "cannot save the torn end of events.raw to events.raw.cut (the side file could not be "
                                "written or is at its limit); nothing cut; not starting");
     }
+    if (result == EVHOST_GROUP) {
+        return root_fail(crew, "cannot open the event file: it was made for another group size than this build can use "
+                               "(EVHOST_GROUP); every event is kept; start the build that made it, or use an empty --dir");
+    }
     return root_fail_on(crew, "cannot open the event file: ", core_str_from_cstr(root_host_rc_name(result)));
 }
 
@@ -81,8 +85,8 @@ int32_t root_events_open(const root_crew *crew) {
     evhost_rc result;
     if (memory->wiring.store_count > 0) evhost_set_blobs(&memory->host, blobs_window, &memory->stores);
     result = evhost_open(&memory->host, &memory->hosting, &memory->report);
-    if (result != EVHOST_OK) return open_failed(crew, result);
     if (memory->report.saved && memory->report.torn_bytes > 0) say_cut(crew);
+    if (result != EVHOST_OK) return open_failed(crew, result);
     say_newer(crew);
     return ROOT_GOING;
 }

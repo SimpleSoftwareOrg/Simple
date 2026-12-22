@@ -12,9 +12,17 @@
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
 #include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_discard/run_discard.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/run_order/run_order.h"
 #include "systems/factory_work/run/run_output/run_output.h"
+#include "systems/factory_work/run/run_publish/run_publish.h"
+#include "systems/factory_work/run/run_pull/run_pull.h"
+#include "systems/factory_work/run/run_result/run_result.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
@@ -22,7 +30,7 @@
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-enum { FACTORY_STEP_BYTES = 1048576, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
+enum { FACTORY_STEP_BYTES = 3145728, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;
@@ -34,10 +42,24 @@ static run_clone_table factory_run_clones;
 static run_brief_state factory_run_briefs;
 static run_agent_state factory_run_agents;
 static run_screen_state factory_run_screen;
+static run_ledger_state factory_run_ledger;
+static run_issues_state factory_run_issues;
+static run_result_state factory_run_results;
+static run_publish_state factory_run_publishes;
+static run_discard_state factory_run_discards;
+static run_pull_state factory_run_pulls;
+static call_state factory_run_calls;
+static declare_state factory_run_declares;
+static run_tools_state factory_run_tools;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
     .progress = {.own = {.system = FACTORY_SYSTEM_NUMBER, .slot = FACTORY_TASK_SLOT}},
+};
+
+static const declare_state factory_run_declare_initial = {
+    .table = {.tools = run_tools_rows, .tool_count = RUN_TOOLS_COUNT},
+    .progress = {.own = {.system = FACTORY_SYSTEM_NUMBER, .slot = FACTORY_RUN_SLOT}},
 };
 
 static const ev_instance factory_instances[FACTORY_INSTANCES] = {
@@ -63,6 +85,19 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_brief_module, .state = &factory_run_briefs, .state_bytes = sizeof factory_run_briefs},
     {.module = &run_agent_module, .state = &factory_run_agents, .state_bytes = sizeof factory_run_agents},
     {.module = &run_screen_module, .state = &factory_run_screen, .state_bytes = sizeof factory_run_screen},
+    {.module = &run_ledger_module, .state = &factory_run_ledger, .state_bytes = sizeof factory_run_ledger},
+    {.module = &run_issues_module, .state = &factory_run_issues, .state_bytes = sizeof factory_run_issues},
+    {.module = &run_order_module},
+    {.module = &run_result_module, .state = &factory_run_results, .state_bytes = sizeof factory_run_results},
+    {.module = &run_publish_module, .state = &factory_run_publishes, .state_bytes = sizeof factory_run_publishes},
+    {.module = &run_discard_module, .state = &factory_run_discards, .state_bytes = sizeof factory_run_discards},
+    {.module = &run_pull_module, .state = &factory_run_pulls, .state_bytes = sizeof factory_run_pulls},
+    {.module = &call_module, .state = &factory_run_calls, .state_bytes = sizeof factory_run_calls},
+    {.module = &declare_module,
+     .state = &factory_run_declares,
+     .initial = &factory_run_declare_initial,
+     .state_bytes = sizeof factory_run_declares},
+    {.module = &run_tools_module, .state = &factory_run_tools, .state_bytes = sizeof factory_run_tools},
 };
 
 static const ev_subsystem factory_subsystems[] = {

@@ -1,0 +1,37 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_TOOLS_SRC_RUN_TOOLS_GLUE_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_TOOLS_SRC_RUN_TOOLS_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/view/args/args.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
+
+void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out);
+
+void run_tools_waits_on_call_asked(run_tools_waits *ring, const ev_head *head, const call_request *event);
+void run_tools_waits_on_asked(run_tools_waits *ring, const ev_head *head, const run_asked *event);
+void run_tools_waits_on_answered(run_tools_waits *ring, const ev_head *head, const run_answered *event);
+void run_tools_waits_on_started(run_tools_waits *ring, const ev_head *head, const ev_started *event);
+void run_tools_patch_on_ready(run_tools_patch *kept, const ev_head *head, const run_patch_ready *event, ev_bytes tail);
+
+const run_tools_waits *run_tools_read_waits(const ev_view *view);
+const run_tools_patch *run_tools_read_patch(const ev_view *view);
+const run_ledger_book *run_tools_read_ledger(const ev_view *view);
+const run_issues_book *run_tools_read_issues(const ev_view *view);
+const run_view *run_tools_read_screen(const ev_view *view);
+
+const run_tools_wait *run_tools_wait_of(const run_tools_waits *ring, uint64_t call_seq);
+bool run_tools_is_order(uint16_t tool);
+bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order);
+void run_tools_reply(ev_out *out, uint64_t conn, core_str_t said, uint8_t is_error);
+
+unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+bool run_tools_emit_asked(ev_out *out, const run_asked *event);
+
+#endif

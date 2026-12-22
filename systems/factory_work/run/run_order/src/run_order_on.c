@@ -1,0 +1,49 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_order/src/run_order_glue.h"
+
+_Static_assert(RUN_CLONE_HEX == RUN_RESULT_HEX, "a base is one sha1 in hex");
+_Static_assert(RUN_OUTPUT_HASH_BYTES == RUN_RESULT_HASH_BYTES, "a patch hash is one sha256");
+_Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits the publish event");
+
+static void send_brief(ev_out *out, const run_order_choice *choice) {
+    run_brief_wanted want = {.run_id = choice->run_id, .task_id = choice->run_id,
+                             .wall_limit_ms = choice->wall_limit_ms, .issue = choice->issue};
+    (void)run_order_emit_brief(out, &want);
+}
+
+static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
+    core_str_t title = listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
+    uint32_t title_bytes = title.len & UINT16_MAX;
+    run_publish_wanted want = {.run_id = row->run_id, .issue = row->issue, .patch_bytes = row->patch_bytes,
+                               .title_bytes = title_bytes & UINT16_MAX, .has_report = row->has_report};
+    unsigned char *tail;
+    memcpy(want.patch, row->patch, sizeof want.patch);
+    memcpy(want.report, row->report, sizeof want.report);
+    memcpy(want.base, row->base, sizeof want.base);
+    tail = run_order_emit_publish(out, &want, title_bytes);
+    if (tail == NULL) return;
+    if (title_bytes > 0u) memcpy(tail, title.ptr, title_bytes);
+    ev_commit(out);
+}
+
+static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq) {
+    run_container_stop stop = {.run_id = run_id};
+    run_discard_wanted discard = {.run_id = run_id};
+    run_issues_wanted issues = {.ask_seq = seq};
+    if (verb == RUN_VERB_STOP) (void)run_order_emit_stop(out, &stop);
+    if (verb == RUN_VERB_DISCARD) (void)run_order_emit_discard(out, &discard);
+    if (verb == RUN_VERB_ISSUES) (void)run_order_emit_issues(out, &issues);
+}
+
+void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out) {
+    run_order_choice choice = run_order_choose(run_order_read_ledger(view), event, head->seq);
+    run_answered answer = {.call_seq = event->call_seq, .run_id = choice.run_id, .issue = choice.issue,
+                           .verb = event->verb, .source = event->source, .answer = choice.answer};
+    if (!run_order_emit_answered(out, &answer) || choice.answer != RUN_ANSWER_TAKEN) return;
+    if (event->verb == RUN_VERB_START || event->verb == RUN_VERB_RETRY) send_brief(out, &choice);
+    else if (event->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
+    else send_small(out, event->verb, choice.run_id, head->seq);
+}

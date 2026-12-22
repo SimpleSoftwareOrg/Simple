@@ -134,7 +134,25 @@ static void t_a_world_without_pidfd_still_reports_the_exit(ctest_t *test) {
     CHECK_EQ_MEM(test, kit.err, kit.err_len, "b", 1u);
 }
 
+static void t_a_word_chooses_the_program(ctest_t *test) {
+    simproc_program special = ECHO;
+    simproc_program plain = TIMED;
+    special.word = "on";
+    plain.path = ECHO.path;
+    CHECK(test, simkit_init(&kit, 0u));
+    CHECK(test, simproc_program_add(&kit.world, &special));
+    CHECK(test, simproc_program_add(&kit.world, &plain));
+    CHECK(test, !simproc_program_add(&kit.world, &special));
+    CHECK_EQ_I64(test, simkit_start(&kit, ECHO.path), PPROC_OK);
+    CHECK(test, simkit_run(&kit, 1000u));
+    CHECK_EQ_MEM(test, kit.out, kit.out_len, "hello\n", 6u);
+    CHECK_EQ_U64(test, simproc_starts(&kit.world, ECHO.path), 1u);
+    CHECK_EQ_U64(test, simproc_starts_with(&kit.world, ECHO.path, special.word), 1u);
+    CHECK_EQ_U64(test, simproc_starts_with(&kit.world, ECHO.path, NULL), 0u);
+}
+
 CTEST_SUITE("simproc_start",
+    {"a_word_chooses_the_program", t_a_word_chooses_the_program},
     {"a_scripted_program_prints_and_exits", t_a_scripted_program_prints_and_exits},
     {"timed_chunks_arrive_at_their_times", t_timed_chunks_arrive_at_their_times},
     {"an_unknown_program_fails_to_start_with_enoent", t_an_unknown_program_fails_to_start_with_enoent},

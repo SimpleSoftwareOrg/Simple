@@ -104,43 +104,43 @@ static const ev_field run_publish_found_fields[] = {
 };
 
 const ev_entry run_patch_ready_entry = {
-    .name = "run.patch.ready", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_ready),
+    .name = "run.patch.ready", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_ready),
     .fields = run_patch_ready_fields,
     .field_count = sizeof run_patch_ready_fields / sizeof run_patch_ready_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = RUN_PATCH_ROWS_MAX};
 
 const ev_entry run_patch_failed_entry = {
-    .name = "run.patch.failed", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_failed),
+    .name = "run.patch.failed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_failed),
     .fields = run_patch_failed_fields,
     .field_count = sizeof run_patch_failed_fields / sizeof run_patch_failed_fields[0]};
 
 const ev_entry run_publish_wanted_entry = {
-    .name = "run.publish.wanted", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_publish_wanted),
+    .name = "run.publish.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_publish_wanted),
     .fields = run_publish_wanted_fields,
     .field_count = sizeof run_publish_wanted_fields / sizeof run_publish_wanted_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = RUN_PUBLISH_TITLE_MAX};
 
 const ev_entry run_published_entry = {
-    .name = "run.published", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_published),
+    .name = "run.published", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_published),
     .fields = run_published_fields,
     .field_count = sizeof run_published_fields / sizeof run_published_fields[0]};
 
 const ev_entry run_publish_failed_entry = {
-    .name = "run.publish.failed", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_publish_failed),
+    .name = "run.publish.failed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_publish_failed),
     .fields = run_publish_failed_fields,
     .field_count = sizeof run_publish_failed_fields / sizeof run_publish_failed_fields[0]};
 
 const ev_entry run_pull_seen_entry = {
-    .name = "run.pull.seen", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_pull_seen),
+    .name = "run.pull.seen", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_pull_seen),
     .fields = run_pull_seen_fields,
     .field_count = sizeof run_pull_seen_fields / sizeof run_pull_seen_fields[0]};
 
 const ev_entry run_patch_check_entry = {
-    .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_patch_check),
+    .name = "run.patch.check", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_patch_check),
     .fields = run_patch_check_fields,
     .field_count = sizeof run_patch_check_fields / sizeof run_patch_check_fields[0]};
 
 const ev_entry run_publish_found_entry = {
-    .name = "run.publish.found", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(run_publish_found),
+    .name = "run.publish.found", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_publish_found),
     .fields = run_publish_found_fields,
     .field_count = sizeof run_publish_found_fields / sizeof run_publish_found_fields[0]};

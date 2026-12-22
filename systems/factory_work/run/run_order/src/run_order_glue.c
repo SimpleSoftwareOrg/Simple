@@ -1,0 +1,95 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_order/src/run_order_glue.h"
+
+static void run_order_thunk_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_order_on_asked(view, head, &event, out);
+}
+
+static const ev_emit run_order_asked_emits[] = {
+    {.kind = RUN_ANSWERED, .most = 1, .entry = &run_answered_entry},
+    {.kind = RUN_BRIEF_WANTED, .most = 1, .entry = &run_brief_wanted_entry},
+    {.kind = RUN_CONTAINER_STOP, .most = 1, .entry = &run_container_stop_entry},
+    {.kind = RUN_PUBLISH_WANTED, .most = 1, .entry = &run_publish_wanted_entry},
+    {.kind = RUN_DISCARD_WANTED, .most = 1, .entry = &run_discard_wanted_entry},
+    {.kind = RUN_ISSUES_WANTED, .most = 1, .entry = &run_issues_wanted_entry},
+};
+
+static const ev_handler run_order_handlers[] = {
+    {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry,
+     .handle = run_order_thunk_asked, .emits = run_order_asked_emits,
+     .emit_count = sizeof run_order_asked_emits / sizeof run_order_asked_emits[0]},
+};
+
+static const ev_read run_order_reads[] = {
+    {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
+    {.selector = "run.issues", .bytes = sizeof(run_issues_book)},
+};
+
+const ev_module run_order_module = {
+    .name = "run.order",
+    .handlers = run_order_handlers,
+    .handler_count = sizeof run_order_handlers / sizeof run_order_handlers[0],
+    .reads = run_order_reads,
+    .read_count = sizeof run_order_reads / sizeof run_order_reads[0],
+};
+
+const run_ledger_book *run_order_read_ledger(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(run_ledger_book));
+}
+
+const run_issues_book *run_order_read_issues(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(run_issues_book));
+}
+
+bool run_order_emit_answered(ev_out *out, const run_answered *event) {
+    unsigned char *payload = ev_reserve(out, RUN_ANSWERED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_BRIEF_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_order_emit_stop(ev_out *out, const run_container_stop *event) {
+    unsigned char *payload = ev_reserve(out, RUN_CONTAINER_STOP, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_PUBLISH_WANTED, RUN_PUBLISH_WANTED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool run_order_emit_discard(ev_out *out, const run_discard_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_DISCARD_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_ISSUES_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

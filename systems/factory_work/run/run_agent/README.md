@@ -26,7 +26,7 @@ The harness's outcome, not the task's verdict. First match wins:
 | stopped | killed by the operator's Stop | failed |
 | killed | killed for a limit or at shutdown | crashed |
 | lost | the driver lost the child, or the run was lost at a restart | crashed |
-| refused | the start was refused | crashed |
+| refused | the driver refused the start; when `run.keep` refuses it, only the slot ends, with no `run.agent.ended` | crashed |
 | auth, quota, provider, error | the first error line's kind | crashed, quota, crashed, failed |
 | signal | ended by a signal | crashed |
 | exit | exit code other than 0 | crashed |

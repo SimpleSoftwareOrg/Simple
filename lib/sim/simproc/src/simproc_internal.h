@@ -26,7 +26,7 @@ simproc_child *simproc_find(simproc *world, int64_t pid);
 simproc_child *simproc_builder(simproc *world);
 void simproc_end(simproc_child *child, int32_t status, int32_t signal_number, uint64_t now);
 bool simproc_writer_live(const simproc *world, const simproc_child *child);
-int32_t simproc_program_find(const simproc *world, const char *path);
+int32_t simproc_program_find(const simproc *world, const char *path, const simproc_child *child);
 simproc_fd *simproc_entry_of(simproc *world, int64_t descriptor);
 int32_t simproc_descriptor_new(simproc *world, uint32_t kind, int32_t pipe_index, int64_t pid);
 void simproc_orphan_signal(simproc *world, simproc_child *child, int32_t signal_number);

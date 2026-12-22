@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_discard",
+    srcs = [
+        "src/run_discard_fold.c",
+        "src/run_discard_glue.c",
+        "src/run_discard_on.c",
+        "src/run_discard_send.c",
+        "src/run_discard_table.c",
+    ],
+    headers = [
+        "run_discard.h",
+        "src/run_discard_glue.h",
+        "src/run_discard_send.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    exported_deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/steps:steps",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/discard_bench.c"],
+    headers = ["tests/discard_bench.h"],
+    exported_deps = [
+        ":run_discard",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+)
+
+c_test(
+    name = "run_discard_test",
+    srcs = ["tests/run_discard_test.c"],
+    deps = [":bench"],
+)

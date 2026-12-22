@@ -1,0 +1,106 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text",
+    srcs = [
+        "src/run_tools_answer.c",
+        "src/run_tools_hide.c",
+        "src/run_tools_rows.c",
+        "src/run_tools_say.c",
+        "src/run_tools_words.c",
+    ],
+    headers = ["run_tools_text.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_issues:run_issues",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_screen:run_screen",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "run_tools",
+    srcs = [
+        "src/run_tools_args.c",
+        "src/run_tools_fold.c",
+        "src/run_tools_glue.c",
+        "src/run_tools_on.c",
+        "src/run_tools_table.c",
+    ],
+    headers = [
+        "run_tools.h",
+        "src/run_tools_glue.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        ":text",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_tools_text_test",
+    srcs = ["tests/run_tools_text_test.c"],
+    deps = [":text"],
+)
+
+c_test(
+    name = "run_tools_hide_test",
+    srcs = ["tests/run_tools_hide_test.c"],
+    deps = [":text"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/run_tools_bench.c"],
+    headers = ["tests/run_tools_bench.h"],
+    deps = ["//lib/view/rows:rows"],
+    exported_deps = [
+        ":run_tools",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_issues:run_issues",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_order:run_order",
+        "//systems/factory_work/run/run_output:run_output",
+        "//systems/factory_work/run/run_screen:run_screen",
+    ],
+)
+
+c_test(
+    name = "run_tools_args_test",
+    srcs = ["tests/run_tools_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_tools_test",
+    srcs = ["tests/run_tools_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_tools_order_test",
+    srcs = ["tests/run_tools_order_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "run_tools_fuzz",
+    srcs = ["tests/run_tools_fuzz.c"],
+    deps = [":bench"],
+)

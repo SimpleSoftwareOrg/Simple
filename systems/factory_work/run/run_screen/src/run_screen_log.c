@@ -7,12 +7,9 @@
 
 enum { RUN_SCREEN_STREAM_ROW = RUN_SCREEN_STREAM - 1 };
 
-bool run_screen_live(const run_view *screen) {
-    return screen != NULL && (screen->phase == RUN_SCREEN_STARTING || screen->phase == RUN_SCREEN_RUNNING);
-}
-
-bool run_screen_stoppable(const run_view *screen) {
-    return run_screen_live(screen) && screen->briefed != 0u && screen->stopping == 0u;
+bool run_screen_beats(const run_ledger_book *ledger) {
+    const run_ledger_row *row = run_ledger_live(ledger);
+    return row != NULL && row->ended_us == 0;
 }
 
 uint64_t run_screen_log_end(const run_view *screen) {
@@ -21,7 +18,7 @@ uint64_t run_screen_log_end(const run_view *screen) {
 
 uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs) {
     const run_output_log *log;
-    if (screen == NULL || outputs == NULL || screen->phase == RUN_SCREEN_IDLE) return 0;
+    if (screen == NULL || outputs == NULL || screen->run_id == 0u) return 0;
     log = run_output_find(outputs, screen->run_id);
     if (log == NULL) return 0;
     return run_output_total(&log->streams[RUN_SCREEN_STREAM_ROW]);
@@ -33,8 +30,8 @@ uint64_t run_screen_ask_from(const run_view *screen, uint64_t total) {
     return from;
 }
 
-clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs) {
-    clockwake_need need = {.seconds = 0, .data_time = false};
+clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger) {
+    clockwake_need need = {.seconds = run_screen_beats(ledger) ? RUN_SCREEN_BEAT_S : 0u, .data_time = false};
     uint64_t total = run_screen_total(screen, outputs);
     if (total > 0u && total > run_screen_ask_from(screen, total)) need.seconds = RUN_SCREEN_ASK_S;
     return need;
@@ -42,10 +39,19 @@ clockwake_need run_screen_need(const run_view *screen, const run_output_index *o
 
 void run_screen_begin(run_view *screen, uint64_t run_id) {
     uint32_t wake_s = screen->wake_s;
-    memset(screen, 0, offsetof(run_view, text));
+    memset(screen, 0, offsetof(run_view, rows));
     screen->wake_s = wake_s;
     screen->run_id = run_id;
-    screen->phase = RUN_SCREEN_STARTING;
+}
+
+void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len) {
+    uint32_t keep = len;
+    if (keep > RUN_SCREEN_ROWS_MAX) {
+        keep = RUN_SCREEN_ROWS_MAX;
+        while (keep > 0u && rows[keep - 1u] != '\n') keep--;
+    }
+    if (keep > 0u) memcpy(screen->rows, rows, keep);
+    screen->rows_bytes = keep;
 }
 
 static uint32_t line_bytes(const char *text, uint32_t used) {
@@ -74,7 +80,7 @@ static void restart_log(run_view *screen, uint64_t first) {
 }
 
 static bool window_fits(const run_view *screen, const run_output_window *window) {
-    if (screen->phase == RUN_SCREEN_IDLE || window->run_id != screen->run_id) return false;
+    if (screen->run_id == 0u || window->run_id != screen->run_id) return false;
     if (window->stream != RUN_SCREEN_STREAM || window->count > RUN_OUTPUT_LINES_MAX) return false;
     return window->text_bytes <= RUN_OUTPUT_TEXT_MAX;
 }

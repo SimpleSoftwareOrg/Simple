@@ -5,15 +5,17 @@
 const declare_server factory_front_server = {
     .name = "factory",
     .version = "0.1.0",
-    .instructions = "Factory server. Call the factory family with action status to list tasks, or action add "
-                    "with an issue number and a title to add one.",
+    .instructions = "Factory server. Call the factory family with action issues to list open issues, start with an "
+                    "issue number to run an agent on it, runs and run to follow it, log for its last lines, stop to "
+                    "end it, publish to open a pull request, retry to run again and discard to delete its files. "
+                    "Actions status and add list and add tasks.",
     .has_directory = 1,
 };
 
 const declare_family factory_front_families[FACTORY_FRONT_FAMILIES] = {
     {.name = "factory",
      .title = "Factory",
-     .summary = "List the factory's tasks and add new ones.",
+     .summary = "Run agents on issues, publish their patches, and keep the task list.",
      .order = 0},
 };
 
@@ -26,6 +28,42 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .name = "add",
      .summary = "Adds a task for a JUI issue (issue number and title).",
      .tool = "factory_add"},
+    {.family = "factory",
+     .name = "issues",
+     .summary = "Lists the open issues with the factory's label.",
+     .tool = "factory_issues"},
+    {.family = "factory",
+     .name = "start",
+     .summary = "Starts an agent run on a JUI issue (issue number, optional minutes).",
+     .tool = "factory_start"},
+    {.family = "factory",
+     .name = "stop",
+     .summary = "Stops the run at work.",
+     .tool = "factory_stop"},
+    {.family = "factory",
+     .name = "runs",
+     .summary = "Lists the runs, newest first.",
+     .tool = "factory_runs"},
+    {.family = "factory",
+     .name = "run",
+     .summary = "Shows one run: state, usage, changed files and what is possible now.",
+     .tool = "factory_run"},
+    {.family = "factory",
+     .name = "log",
+     .summary = "Shows the last log lines of the run on the screen.",
+     .tool = "factory_log"},
+    {.family = "factory",
+     .name = "publish",
+     .summary = "Makes a pull request from a checked patch.",
+     .tool = "factory_publish"},
+    {.family = "factory",
+     .name = "discard",
+     .summary = "Deletes a run's directories.",
+     .tool = "factory_discard"},
+    {.family = "factory",
+     .name = "retry",
+     .summary = "Starts a new run on the same issue.",
+     .tool = "factory_retry"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {

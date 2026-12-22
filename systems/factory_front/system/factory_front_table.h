@@ -3,7 +3,7 @@
 
 #include "lib/view/declare/declare.h"
 
-enum { FACTORY_FRONT_FAMILIES = 1, FACTORY_FRONT_ACTIONS = 2, FACTORY_FRONT_ENDPOINTS = 1 };
+enum { FACTORY_FRONT_FAMILIES = 1, FACTORY_FRONT_ACTIONS = 11, FACTORY_FRONT_ENDPOINTS = 1 };
 
 extern const declare_server factory_front_server;
 extern const declare_family factory_front_families[];

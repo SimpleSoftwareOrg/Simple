@@ -66,6 +66,7 @@ typedef struct simproc_chunk {
 
 typedef struct simproc_program {
     const char *path;
+    const char *word;
     const simproc_chunk *chunks;
     uint32_t chunk_count;
     uint32_t end;
@@ -162,6 +163,7 @@ void simproc_fault_arm(simproc *world, const simproc_fault *fault);
 const pproc_sys_t *simproc_table(void);
 void simproc_settle(simproc *world);
 uint32_t simproc_starts(const simproc *world, const char *path);
+uint32_t simproc_starts_with(const simproc *world, const char *path, const char *word);
 const simproc_child *simproc_child_of(const simproc *world, int64_t pid);
 uint32_t simproc_open_fds(const simproc *world);
 void simproc_parent_died(simproc *world);

@@ -1,0 +1,25 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_TESTS_ORDER_BENCH_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_TESTS_ORDER_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evtest/evtest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/run_order/run_order.h"
+
+enum { ORDER_BENCH_CALL = 77 };
+
+bool order_bench_open(void);
+bool order_bench_rows(const uint8_t *phases, uint32_t count);
+bool order_bench_listed(const char *text);
+evtest_rc order_bench_ask(const run_asked *asked);
+evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue);
+bool order_bench_answer(run_answered *answer);
+const unsigned char *order_bench_sent(uint16_t kind, uint32_t *len);
+const run_ledger_book *order_bench_ledger(void);
+uint32_t order_bench_outputs(void);
+
+#endif

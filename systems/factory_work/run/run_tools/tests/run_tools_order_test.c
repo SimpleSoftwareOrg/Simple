@@ -1,0 +1,105 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
+
+typedef struct whole_case {
+    uint16_t tool;
+    uint8_t phase;
+    uint8_t is_error;
+    uint8_t verdict;
+    uint16_t work;
+    const char *said;
+} whole_case;
+
+static const whole_case whole_cases[] = {
+    {RUN_TOOLS_STOP, RUN_PHASE_RUNNING, 0, 0, RUN_CONTAINER_STOP, "run 1200: stop asked"},
+    {RUN_TOOLS_STOP, RUN_PHASE_PREPARING, 1, 0, 0, "run 1200 is preparing: this is not possible now"},
+    {RUN_TOOLS_PUBLISH, RUN_PHASE_READY, 0, 0, RUN_PUBLISH_WANTED, "run 1200: publishing"},
+    {RUN_TOOLS_PUBLISH, RUN_PHASE_READY, 1, RUN_PATCH_LINK, 0,
+     "run 1200 is ready, but its patch is refused (a link): this is not possible now"},
+    {RUN_TOOLS_PUBLISH, RUN_PHASE_PUBLISHED, 1, 0, 0, "run 1200 is published: this is not possible now"},
+    {RUN_TOOLS_DISCARD, RUN_PHASE_FAILED, 0, 0, RUN_DISCARD_WANTED, "run 1200: discarding"},
+    {RUN_TOOLS_DISCARD, RUN_PHASE_RUNNING, 1, 0, 0, "run 1200 is running: this is not possible now"},
+    {RUN_TOOLS_RETRY, RUN_PHASE_HARVESTING, 1, 0, 0, "run 1200 is harvesting: this is not possible now"},
+};
+
+static run_ledger_book book;
+
+static bool hold_run(uint8_t phase, uint8_t verdict) {
+    memset(&book, 0, sizeof book);
+    book.used = 1;
+    book.rows[0] = (run_ledger_row){.run_id = 1200, .issue = 576, .phase = phase, .verdict = verdict, .files = 1};
+    return run_tools_bench_open(true) && run_tools_bench_rows(&book);
+}
+
+static void t_every_order_has_one_answer(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof whole_cases / sizeof whole_cases[0]; index++) {
+        const whole_case *one = &whole_cases[index];
+        CHECK(test, hold_run(one->phase, one->verdict));
+        CHECK_EQ_I64(test, run_tools_bench_call(one->tool, index, "{}"), EVTEST_OK);
+        CHECK_EQ_U64(test, run_tools_bench_count(RUN_CALL_REPLY), 1);
+        CHECK(test, run_tools_bench_says(index, one->is_error, one->said));
+        if (one->work != 0u) CHECK_EQ_U64(test, run_tools_bench_count(one->work), 1);
+        CHECK_EQ_U64(test, run_tools_bench_waits()->open[0].call_seq, 0);
+    }
+}
+
+static void t_a_start_names_its_run_and_the_next_is_busy(ctest_t *test) {
+    uint64_t run_id;
+    core_buf_t text;
+    char want[128];
+    CHECK(test, run_tools_bench_open(true));
+    run_id = run_tools_bench_seq() + 1u;
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 1, "{\"issue\":576,\"minutes\":5}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "run ", run_id, " started for issue 576");
+    CHECK(test, run_tools_bench_says(1, 0, want));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 1);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 2, "{\"issue\":577}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "busy: run ", run_id, " is working");
+    CHECK(test, run_tools_bench_says(2, 1, want));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 0);
+}
+
+static void t_a_retry_has_a_new_number(ctest_t *test) {
+    uint64_t run_id;
+    core_buf_t text;
+    char want[128];
+    CHECK(test, hold_run(RUN_PHASE_DISCARDED, 0));
+    run_id = run_tools_bench_seq() + 1u;
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RETRY, 1, "{\"run\":1200}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "run ", run_id, " started for issue 576");
+    CHECK(test, run_tools_bench_says(1, 0, want));
+}
+
+static void t_an_unknown_run_is_no_such_run(ctest_t *test) {
+    static const uint16_t tools[] = {RUN_TOOLS_STOP, RUN_TOOLS_PUBLISH, RUN_TOOLS_DISCARD, RUN_TOOLS_RETRY};
+    CHECK(test, run_tools_bench_open(true));
+    for (uint32_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
+        CHECK_EQ_I64(test, run_tools_bench_call(tools[index], index, "{\"run\":5}"), EVTEST_OK);
+        CHECK(test, run_tools_bench_says(index, 1, "no such run"));
+        CHECK_EQ_I64(test, run_tools_bench_call(tools[index], index, "{}"), EVTEST_OK);
+        CHECK(test, run_tools_bench_says(index, 1, "no such run"));
+    }
+}
+
+static void t_an_old_list_is_read_again_with_one_reply(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(true));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_CALL_REPLY), 1);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_ISSUES_WANTED), 1);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 2, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
+    CHECK(test, run_tools_bench_says(2, 0, "the issues are not read yet\nrefreshing, ask again"));
+}
+
+CTEST_SUITE("run_tools_order",
+            {"every_order_has_one_answer", t_every_order_has_one_answer},
+            {"a_start_names_its_run_and_the_next_is_busy", t_a_start_names_its_run_and_the_next_is_busy},
+            {"a_retry_has_a_new_number", t_a_retry_has_a_new_number},
+            {"an_unknown_run_is_no_such_run", t_an_unknown_run_is_no_such_run},
+            {"an_old_list_is_read_again_with_one_reply", t_an_old_list_is_read_again_with_one_reply})

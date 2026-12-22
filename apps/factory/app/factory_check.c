@@ -3,9 +3,10 @@
 #include "apps/factory/app/factory_app.h"
 #include "lib/base/core/buf.h"
 #include "systems/factory_front/system/factory_front_table.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 
-const declare_table *const factory_tables[FACTORY_TABLES] = {&task_ask_table, &factory_front_table};
+const declare_table *const factory_tables[FACTORY_TABLES] = {&task_ask_table, &run_tools_table, &factory_front_table};
 
 static const factory_table_list default_tables = {.tables = factory_tables, .count = FACTORY_TABLES};
 

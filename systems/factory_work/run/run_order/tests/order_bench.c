@@ -1,0 +1,106 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_order/tests/order_bench.h"
+
+enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 1048576, BENCH_SECOND = 1000000, BENCH_HUNDRED = 100 };
+
+static const int64_t bench_t0 = 1700000000000000;
+static evtest_kit bench_kit;
+static run_ledger_state bench_ledger;
+static run_issues_state bench_issues;
+static run_ledger_book bench_book;
+static run_issues_book bench_list;
+static int64_t bench_now;
+static _Alignas(8) unsigned char bench_area[BENCH_AREA];
+static _Alignas(16) unsigned char bench_scratch[sizeof(run_issues_room)];
+static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
+
+static const ev_instance bench_instances[] = {
+    {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
+    {.module = &run_issues_module, .state = &bench_issues, .state_bytes = sizeof bench_issues},
+    {.module = &run_order_module},
+};
+
+static const ev_subsystem bench_subsystem = {
+    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
+
+static const ev_kind_ref bench_inputs[] = {{RUN_ASKED, &run_asked_entry}};
+
+bool order_bench_open(void) {
+    evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
+                            .area = bench_area, .area_bytes = sizeof bench_area,
+                            .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
+    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
+                               .step_bytes = BENCH_STEP, .inputs = bench_inputs, .input_count = 1};
+    memset(&bench_ledger, 0, sizeof bench_ledger);
+    memset(&bench_issues, 0, sizeof bench_issues);
+    bench_now = bench_t0;
+    return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+bool order_bench_rows(const uint8_t *phases, uint32_t count) {
+    memset(&bench_book, 0, sizeof bench_book);
+    bench_book.used = count;
+    for (uint32_t index = 0; index < count; index++) {
+        run_ledger_row *row = &bench_book.rows[index];
+        row->run_id = BENCH_HUNDRED * (index + 1ull);
+        row->issue = index + 1u;
+        row->phase = phases[index];
+        row->patch_bytes = 9u;
+        row->has_report = 1;
+        memset(row->base, 'b', sizeof row->base);
+        memset(row->patch, 'p', sizeof row->patch);
+        memset(row->report, 'r', sizeof row->report);
+    }
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
+bool order_bench_listed(const char *text) {
+    memset(&bench_list, 0, sizeof bench_list);
+    bench_list.count = 1;
+    bench_list.text_bytes = strlen(text) & UINT32_MAX;
+    memcpy(bench_list.text, text, bench_list.text_bytes);
+    return evtest_kit_preset(&bench_kit, "run.issues", &bench_list, sizeof bench_list) == EVTEST_OK;
+}
+
+evtest_rc order_bench_ask(const run_asked *asked) {
+    evtest_event event = {.kind = RUN_ASKED, .len = sizeof *asked, .payload = asked, .stored = false};
+    bench_now += BENCH_SECOND;
+    event.time_us = bench_now;
+    return evtest_kit_step(&bench_kit, &event);
+}
+
+evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue) {
+    run_asked asked = {.call_seq = ORDER_BENCH_CALL, .run_id = run_id, .issue = issue, .verb = verb, .source = RUN_SOURCE_TOOL};
+    return order_bench_ask(&asked);
+}
+
+const unsigned char *order_bench_sent(uint16_t kind, uint32_t *len) {
+    for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench_kit.bench, index, &head, &payload) || head.kind != kind) continue;
+        *len = head.len;
+        return payload;
+    }
+    return NULL;
+}
+
+bool order_bench_answer(run_answered *answer) {
+    uint32_t len = 0;
+    const unsigned char *payload = order_bench_sent(RUN_ANSWERED, &len);
+    if (payload == NULL || len != sizeof *answer) return false;
+    memcpy(answer, payload, sizeof *answer);
+    return answer->call_seq == ORDER_BENCH_CALL && answer->source == RUN_SOURCE_TOOL;
+}
+
+const run_ledger_book *order_bench_ledger(void) {
+    return &bench_ledger.book;
+}
+
+uint32_t order_bench_outputs(void) {
+    return evtest_output_count(&bench_kit.bench);
+}

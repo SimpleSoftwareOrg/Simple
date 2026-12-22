@@ -6,10 +6,12 @@
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
 #include "apps/factory/root/tests/procs_twin.h"
+#include "apps/factory/root/tests/ui_tap.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
+#include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 
@@ -23,7 +25,7 @@ enum {
     SHORT_END = 300,
     PRESSES = 3,
     TEN = 10,
-    WANT_BYTES = 8192
+    WANT_BYTES = 16384
 };
 
 static const char CREATE[] =
@@ -42,30 +44,16 @@ static const char FULL_END[] = "}}}\n";
 static const char DIFF_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"skeleton\",\"path\":\"/count\",\"value\":";
 static const char DIFF_END[] = "}}\n";
-static const char RUN_CREATE[] =
-    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"run\","
-    "\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n";
-static const char RUN_COMPONENTS[] =
-    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"run\",\"components\":["
-    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"run_title\",\"run_status\",\"run_start\",\"run_stop\","
-    "\"run_log\"]},"
-    "{\"id\":\"run_title\",\"component\":\"Text\",\"text\":\"Run\"},"
-    "{\"id\":\"run_status\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\","
-    "\"args\":{\"value\":\"Status: ${/status}\"}}},"
-    "{\"id\":\"run_start\",\"component\":\"Button\",\"child\":\"run_start_label\","
-    "\"action\":{\"event\":{\"name\":\"start\"}},\"juiBusy\":{\"@path\":\"/starting\"},"
-    "\"@checks\":[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},"
-    "\"message\":\"Already running\"}]},"
-    "{\"id\":\"run_start_label\",\"component\":\"Text\",\"text\":\"Start\"},"
-    "{\"id\":\"run_stop\",\"component\":\"Button\",\"child\":\"run_stop_label\","
-    "\"action\":{\"event\":{\"name\":\"stop\"}},\"juiBusy\":{\"@path\":\"/stopping\"},"
-    "\"@checks\":[{\"condition\":{\"@path\":\"/active\"},\"message\":\"Not running\"}]},"
-    "{\"id\":\"run_stop_label\",\"component\":\"Text\",\"text\":\"Stop\"},"
-    "{\"id\":\"run_log\",\"component\":\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\","
-    "\"label\":\"Output\",\"maxLines\":40,\"weight\":1}]}}\n";
 static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
-    "{\"active\":false,\"starting\":false,\"stopping\":false,\"status\":\"idle\"}}}\n";
+    "{\"issue\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"status\":\"idle\","
+    "\"why\":\"No run yet: choose an issue and press Start.\",\"answer\":\"\","
+    "\"listing\":\"The open issues could not be read: a program could not start. Open issues listed: 0.\","
+    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\"\",\"files\":[]}}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n";
 static const char DIGITS[] = "0123456789";
 static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\"surfaceId\":\"skeleton\","
                             "\"sourceComponentId\":\"add_button\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
@@ -74,6 +62,8 @@ static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\
 static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
+static ui_tap taps[2];
+static const ui_tap_world world = {.host = &sim_host, .twin = &twin};
 static char want_room[WANT_BYTES];
 static core_buf_t want;
 
@@ -98,8 +88,7 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(CREATE));
     core_buf_put_str(&want, core_str_from_cstr(COMPONENTS));
     put_count(FULL_DATA, count, FULL_END);
-    core_buf_put_str(&want, core_str_from_cstr(RUN_CREATE));
-    core_buf_put_str(&want, core_str_from_cstr(RUN_COMPONENTS));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_parts));
     core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
 }
 
@@ -124,12 +113,9 @@ static uint32_t late_client(void) {
     return client;
 }
 
-static void expect_answer(ctest_t *test, uint32_t client) {
-    const hostsim_unix_client *got = hostsim_unix_client_of(&twin, client);
+static void expect_answer(ctest_t *test, const ui_tap *tap) {
     core_str_t bytes = core_buf_str(&want);
-    CHECK(test, got != NULL);
-    if (got == NULL) return;
-    CHECK_EQ_MEM(test, got->answer, got->answer_len, bytes.ptr, bytes.len);
+    CHECK_EQ_MEM(test, tap->bytes, tap->len, bytes.ptr, bytes.len);
 }
 
 static bool counted(int64_t presses, uint64_t opened, uint64_t closed) {
@@ -159,52 +145,48 @@ static bool replays_same(void) {
 }
 
 static void t_three_presses_reach_the_client(ctest_t *test) {
-    uint32_t client;
     CHECK(test, start_screen());
-    client = client_pressing(hostsim_now(&sim_host), FIRST_AT, PRESSES);
-    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, RUN_MS), HOSTSIM_RUNNING);
+    ui_tap_open(&taps[0], client_pressing(hostsim_now(&sim_host), FIRST_AT, PRESSES));
+    CHECK(test, ui_tap_run(&world, taps, 1, RUN_MS));
     want_full(0);
     want_diff(1);
     want_diff(2);
     want_diff(3);
-    expect_answer(test, client);
+    expect_answer(test, &taps[0]);
     CHECK(test, counted(PRESSES, 1, 1));
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, pressed_in_file(), PRESSES);
 }
 
 static void t_restart_keeps_three(ctest_t *test) {
-    uint32_t client;
     CHECK(test, start_screen());
-    (void)client_pressing(hostsim_now(&sim_host), FIRST_AT, PRESSES);
-    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, RUN_MS), HOSTSIM_RUNNING);
+    ui_tap_open(&taps[0], client_pressing(hostsim_now(&sim_host), FIRST_AT, PRESSES));
+    CHECK(test, ui_tap_run(&world, taps, 1, RUN_MS));
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
     CHECK(test, replays_same());
     CHECK_EQ_U64(test, pressed_in_file(), PRESSES);
     hostsim_unix_crash(&twin);
     CHECK_EQ_I64(test, hostsim_start(&sim_host), HOSTSIM_RUNNING);
-    client = late_client();
-    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, LATE_MS), HOSTSIM_RUNNING);
+    ui_tap_open(&taps[0], late_client());
+    CHECK(test, ui_tap_run(&world, taps, 1, LATE_MS));
     want_full(PRESSES);
-    expect_answer(test, client);
+    expect_answer(test, &taps[0]);
     CHECK(test, counted(PRESSES, 2, 2));
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 
 static void t_two_clients_see_every_change(ctest_t *test) {
     uint64_t begin;
-    uint32_t first;
-    uint32_t second;
     CHECK(test, start_screen());
     begin = hostsim_now(&sim_host);
-    first = client_pressing(begin, FIRST_AT, 2);
-    second = client_pressing(begin, SECOND_AT, 0);
-    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, RUN_MS), HOSTSIM_RUNNING);
+    ui_tap_open(&taps[0], client_pressing(begin, FIRST_AT, 2));
+    ui_tap_open(&taps[1], client_pressing(begin, SECOND_AT, 0));
+    CHECK(test, ui_tap_run(&world, taps, 2, RUN_MS));
     want_full(0);
     want_diff(1);
     want_diff(2);
-    expect_answer(test, first);
-    expect_answer(test, second);
+    expect_answer(test, &taps[0]);
+    expect_answer(test, &taps[1]);
     CHECK(test, counted(2, 2, 2));
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }

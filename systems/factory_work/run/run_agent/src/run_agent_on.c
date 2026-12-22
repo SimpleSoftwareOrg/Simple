@@ -179,12 +179,6 @@ void run_agent_on_start_refused(const ev_view *view, const ev_head *head, const 
     run_agent_end_run(view, event->run_id, &end, out);
 }
 
-void run_agent_on_refused(const ev_view *view, const ev_head *head, const run_refused *event, ev_out *out) {
-    run_agent_end end = {.kind = RUN_REFUSED};
-    (void)head;
-    run_agent_end_run(view, event->run_id, &end, out);
-}
-
 void run_agent_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
     run_agent_end end = {.kind = RUN_LOST};
     (void)head;

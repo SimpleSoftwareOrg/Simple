@@ -13,15 +13,20 @@ enum {
 const char factory_agent_image_setting[] = "FACTORY_AGENT_IMAGE";
 const char factory_agent_key_setting[] = "FACTORY_MODEL_KEY_FILE";
 const char factory_agent_toolchains_setting[] = "FACTORY_TOOLCHAINS";
+const char factory_agent_scan_setting[] = "FACTORY_SCAN_FILE";
 
 static const char agent_bad_image[] = "factory: FACTORY_AGENT_IMAGE must be <name>@sha256:<64 hex>, at most 256 bytes\n";
 static const char agent_no_key[] = "factory: FACTORY_AGENT_IMAGE needs FACTORY_MODEL_KEY_FILE\n";
-static const char agent_no_image[] = "factory: FACTORY_MODEL_KEY_FILE and FACTORY_TOOLCHAINS need FACTORY_AGENT_IMAGE\n";
+static const char agent_no_image[] =
+    "factory: FACTORY_MODEL_KEY_FILE, FACTORY_TOOLCHAINS and FACTORY_SCAN_FILE need FACTORY_AGENT_IMAGE\n";
+static const char agent_no_scan[] = "factory: FACTORY_AGENT_IMAGE needs FACTORY_SCAN_FILE, the absolute path of factory-scan\n";
 static const char agent_bad_path[] =
     "factory: the data directory, the key file and the toolchains must be plain absolute paths outside the system's and the "
     "users' directories\n";
 
 static const char FACTORY_DOCKER[] = "/usr/bin/docker";
+static const char FACTORY_NO_SCAN[] = "/usr/bin/factory-scan";
+static const char FACTORY_NO_KEY[] = "/dev/null";
 static const char FACTORY_PREFIX[] = "factory";
 static const char FACTORY_PLACEHOLDER[] =
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
@@ -54,6 +59,12 @@ static void agent_mounts(factory_agent *agent, const factory_agent_places *place
     }
 }
 
+static const char *agent_paths(factory_agent *agent, const factory_agent_settings *given) {
+    if (!agent_keep(agent->toolchains, sizeof agent->toolchains, given->toolchains)) return agent_bad_path;
+    if (!agent_keep(agent->scan, sizeof agent->scan, given->scan)) return agent_no_scan;
+    return clone_rows_path_ok(agent->scan) ? NULL : agent_no_scan;
+}
+
 static const char *agent_values(factory_agent *agent, const factory_agent_settings *given) {
     core_str_t image = given->image.len == 0u ? core_str_from_cstr(FACTORY_PLACEHOLDER) : given->image;
     factory_model_rc key = factory_model_path(given->key, agent->key);
@@ -62,10 +73,9 @@ static const char *agent_values(factory_agent *agent, const factory_agent_settin
     if (!agent_keep(agent->image, sizeof agent->image, image)) return agent_bad_image;
     spec = factory_agent_spec(agent);
     if (!container_spec_ok(&spec)) return agent_bad_image;
-    if (!agent->real) return given->key.len + given->toolchains.len == 0u ? NULL : agent_no_image;
+    if (!agent->real) return given->key.len + given->toolchains.len + given->scan.len == 0u ? NULL : agent_no_image;
     if (key == FACTORY_MODEL_NONE) return agent_no_key;
-    if (key != FACTORY_MODEL_OK) return factory_model_text(key);
-    return agent_keep(agent->toolchains, sizeof agent->toolchains, given->toolchains) ? NULL : agent_bad_path;
+    return key == FACTORY_MODEL_OK ? agent_paths(agent, given) : factory_model_text(key);
 }
 
 const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
@@ -87,5 +97,11 @@ container_spec factory_agent_spec(const factory_agent *agent) {
                            .mounts = agent->mounts, .memory_bytes = (uint64_t)FACTORY_MEMORY_MIB * FACTORY_MIB,
                            .command_count = FACTORY_COMMAND_WORDS, .mount_count = agent->mount_count,
                            .cpu_millis = FACTORY_CPU_MILLIS, .pids = FACTORY_PIDS};
+    return spec;
+}
+
+scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs) {
+    scan_rows_spec spec = {.scan = FACTORY_NO_SCAN, .key_file = FACTORY_NO_KEY, .blobs = blobs};
+    if (agent->real) spec = (scan_rows_spec){.scan = agent->scan, .key_file = agent->key, .blobs = blobs};
     return spec;
 }

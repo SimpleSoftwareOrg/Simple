@@ -88,7 +88,7 @@ static uint8_t run_agent_end_cause(const run_agent_end *end) {
     if (end->kind == RUN_PROC_TIMED_OUT) return RUN_AGENT_CAUSE_WALL;
     if (end->kind == RUN_PROC_KILLED) return run_agent_kill_cause(end->reason);
     if (end->kind == RUN_PROC_UNKNOWN || end->kind == RUN_LOST) return RUN_AGENT_CAUSE_LOST;
-    if (end->kind == RUN_PROC_START_REFUSED || end->kind == RUN_REFUSED) return RUN_AGENT_CAUSE_REFUSED;
+    if (end->kind == RUN_PROC_START_REFUSED) return RUN_AGENT_CAUSE_REFUSED;
     return RUN_AGENT_CAUSE_NONE;
 }
 

@@ -146,13 +146,41 @@ static bool chunks_valid(const simproc_program *program) {
     return true;
 }
 
-int32_t simproc_program_find(const simproc *world, const char *path) {
+static bool has_word(const simproc_child *child, const char *word) {
+    size_t length = strlen(word);
+    for (uint64_t place = 0; place < child->args_len; place += strlen(child->args + place) + 1u) {
+        if (strncmp(child->args + place, word, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int32_t simproc_program_find(const simproc *world, const char *path, const simproc_child *child) {
     for (int32_t index = 0; index < world->program_count; index++) {
-        if (strcmp(world->programs[index].path, path) == 0) {
+        const simproc_program *program = &world->programs[index];
+        if (strcmp(program->path, path) == 0 && (program->word == NULL || has_word(child, program->word))) {
             return index;
         }
     }
     return -1;
+}
+
+static bool same_word(const char *left, const char *right) {
+    if (left == NULL || right == NULL) {
+        return left == right;
+    }
+    return strcmp(left, right) == 0;
+}
+
+static bool declared(const simproc *world, const simproc_program *program) {
+    for (int32_t index = 0; index < world->program_count; index++) {
+        const simproc_program *known = &world->programs[index];
+        if (strcmp(known->path, program->path) == 0 && same_word(known->word, program->word)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool simproc_program_add(simproc *world, const simproc_program *program) {
@@ -162,7 +190,7 @@ bool simproc_program_add(simproc *world, const simproc_program *program) {
     if (world->program_count >= SIMPROC_PROGRAMS || program->end > SIMPROC_HANGS || !chunks_valid(program)) {
         return false;
     }
-    if (simproc_program_find(world, program->path) >= 0) {
+    if (declared(world, program)) {
         return false;
     }
     world->programs[world->program_count] = *program;
@@ -177,11 +205,29 @@ void simproc_fault_arm(simproc *world, const simproc_fault *fault) {
 }
 
 uint32_t simproc_starts(const simproc *world, const char *path) {
+    uint32_t starts = 0;
     if (world == NULL || path == NULL) {
         return 0;
     }
-    int32_t index = simproc_program_find(world, path);
-    return index < 0 ? 0u : world->starts[index];
+    for (int32_t index = 0; index < world->program_count; index++) {
+        if (strcmp(world->programs[index].path, path) == 0) {
+            starts += world->starts[index];
+        }
+    }
+    return starts;
+}
+
+uint32_t simproc_starts_with(const simproc *world, const char *path, const char *word) {
+    if (world == NULL || path == NULL) {
+        return 0;
+    }
+    for (int32_t index = 0; index < world->program_count; index++) {
+        const simproc_program *program = &world->programs[index];
+        if (strcmp(program->path, path) == 0 && same_word(program->word, word)) {
+            return world->starts[index];
+        }
+    }
+    return 0;
 }
 
 const simproc_child *simproc_child_of(const simproc *world, int64_t pid) {

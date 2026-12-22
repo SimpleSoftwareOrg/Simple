@@ -1,0 +1,38 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "apps/factory/scan_rows/scan_rows.h"
+
+static const scan_rows_spec good = {.scan = "/srv/bin/factory-scan", .key_file = "/srv/key", .blobs = "/srv/data/blobs"};
+static scan_rows rows;
+
+static void t_the_row_scans_two_blobs_with_the_key_file(ctest_t *test) {
+    CHECK(test, scan_rows_build(&good, &rows));
+    CHECK_EQ_MEM(test, rows.row.name, strlen(rows.row.name), "factory-scan", 12u);
+    CHECK_EQ_U64(test, rows.row.template_count, SCAN_ROWS_TEMPLATES);
+    CHECK_EQ_MEM(test, rows.templates[0].prefix, strlen(rows.templates[0].prefix), "/srv/key", 8u);
+    for (size_t index = 1; index < SCAN_ROWS_TEMPLATES; index++) {
+        CHECK_EQ_U64(test, rows.templates[index].slot, PROCD_SLOT_IDENT);
+        CHECK_EQ_MEM(test, rows.templates[index].prefix, strlen(rows.templates[index].prefix), "/srv/data/blobs/", 16u);
+    }
+}
+
+static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
+    scan_rows_spec spec = good;
+    spec.key_file = "key";
+    CHECK(test, !scan_rows_build(&spec, &rows));
+    CHECK_EQ_U64(test, rows.row.template_count, 0u);
+    spec = good;
+    spec.blobs = NULL;
+    CHECK(test, !scan_rows_build(&spec, &rows));
+    spec = good;
+    spec.key_file = "/srv/data/../key";
+    CHECK(test, !scan_rows_build(&spec, &rows));
+    CHECK(test, !scan_rows_build(NULL, &rows));
+    CHECK(test, !scan_rows_build(&good, NULL));
+}
+
+CTEST_SUITE("scan_rows", {"the_row_scans_two_blobs_with_the_key_file", t_the_row_scans_two_blobs_with_the_key_file},
+            {"a_path_that_is_not_absolute_is_refused", t_a_path_that_is_not_absolute_is_refused})

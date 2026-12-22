@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "scan_rows",
+    srcs = ["src/scan_rows.c"],
+    headers = ["scan_rows.h"],
+    exported_deps = ["//lib/drv/proc:proc"],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "scan_rows_test",
+    srcs = ["tests/scan_rows_test.c"],
+    deps = [":scan_rows"],
+)

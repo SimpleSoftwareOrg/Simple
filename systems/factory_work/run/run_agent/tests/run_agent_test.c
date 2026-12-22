@@ -226,16 +226,27 @@ static void t_a_stop_fails_and_other_kills_crash(ctest_t *test) {
 
 static void t_lost_and_refused_runs_crash(ctest_t *test) {
     CHECK(test, agent_bench_open());
-    for (uint64_t run = RUN; run < RUN + 4u; run++) CHECK_EQ_I64(test, agent_bench_want(run), EVTEST_OK);
+    for (uint64_t run = RUN; run < RUN + 3u; run++) CHECK_EQ_I64(test, agent_bench_want(run), EVTEST_OK);
     CHECK_EQ_I64(test, agent_bench_end(RUN_PROC_UNKNOWN, RUN, 0u), EVTEST_OK);
     CHECK_EQ_I64(test, agent_bench_end(RUN_PROC_START_REFUSED, RUN + 1u, 0u), EVTEST_OK);
-    CHECK_EQ_I64(test, agent_bench_end(RUN_REFUSED, RUN + 2u, 0u), EVTEST_OK);
-    CHECK_EQ_I64(test, agent_bench_end(RUN_LOST, RUN + 3u, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, agent_bench_end(RUN_LOST, RUN + 2u, 0u), EVTEST_OK);
     CHECK(test, ended_is(RUN, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST));
     CHECK(test, ended_is(RUN + 1u, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_REFUSED));
-    CHECK(test, ended_is(RUN + 2u, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_REFUSED));
-    CHECK(test, ended_is(RUN + 3u, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST));
-    CHECK_EQ_U64(test, agent_bench_kinds(RUN_AGENT_ENDED), 4u);
+    CHECK(test, ended_is(RUN + 2u, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST));
+    CHECK_EQ_U64(test, agent_bench_kinds(RUN_AGENT_ENDED), 3u);
+}
+
+static void t_a_run_the_table_refuses_ends_without_an_event(ctest_t *test) {
+    const run_agent_slot *slot;
+    CHECK(test, agent_bench_open());
+    CHECK_EQ_I64(test, agent_bench_want(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, agent_bench_end(RUN_REFUSED, RUN, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, agent_bench_kinds(RUN_AGENT_ENDED), 0u);
+    slot = agent_bench_slot(RUN);
+    CHECK(test, slot != NULL);
+    if (slot == NULL) return;
+    CHECK_EQ_U64(test, slot->state, RUN_AGENT_SLOT_ENDED);
+    CHECK_EQ_U64(test, slot->cause, RUN_AGENT_CAUSE_REFUSED);
 }
 
 typedef struct end_case {
@@ -293,6 +304,15 @@ static void t_an_end_is_sent_once(ctest_t *test) {
     CHECK_EQ_U64(test, agent_bench_slot(RUN)->state, RUN_AGENT_SLOT_ENDED);
 }
 
+static void t_a_late_answer_after_a_lost_run_changes_nothing(ctest_t *test) {
+    CHECK(test, agent_bench_open() && streamed(RUN));
+    CHECK_EQ_I64(test, agent_bench_end(RUN_LOST, RUN, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, agent_bench_end(RUN_PROC_KILLED, RUN, PROC_KILL_CANCEL), EVTEST_OK);
+    CHECK_EQ_U64(test, agent_bench_kinds(RUN_AGENT_ENDED), 1u);
+    CHECK(test, ended_is(RUN, RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST));
+    CHECK_EQ_U64(test, agent_bench_slot(RUN)->state, RUN_AGENT_SLOT_ENDED);
+}
+
 static void t_a_full_table_evicts_ended_then_oldest(ctest_t *test) {
     CHECK(test, agent_bench_open());
     for (uint64_t run = 1u; run <= RUN_AGENT_SLOTS; run++) CHECK_EQ_I64(test, agent_bench_want(run), EVTEST_OK);
@@ -319,7 +339,9 @@ CTEST_SUITE("run_agent",
             {"a_timeout_is_a_timeout", t_a_timeout_is_a_timeout},
             {"a_stop_fails_and_other_kills_crash", t_a_stop_fails_and_other_kills_crash},
             {"lost_and_refused_runs_crash", t_lost_and_refused_runs_crash},
+            {"a_run_the_table_refuses_ends_without_an_event", t_a_run_the_table_refuses_ends_without_an_event},
             {"the_exit_and_the_lines_decide", t_the_exit_and_the_lines_decide},
             {"the_last_line_needs_no_newline", t_the_last_line_needs_no_newline},
             {"an_end_is_sent_once", t_an_end_is_sent_once},
+            {"a_late_answer_after_a_lost_run_changes_nothing", t_a_late_answer_after_a_lost_run_changes_nothing},
             {"a_full_table_evicts_ended_then_oldest", t_a_full_table_evicts_ended_then_oldest})

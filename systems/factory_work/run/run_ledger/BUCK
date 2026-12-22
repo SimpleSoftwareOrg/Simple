@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "run_ledger",
+    srcs = [
+        "src/run_ledger_fold.c",
+        "src/run_ledger_glue.c",
+        "src/run_ledger_rules.c",
+    ],
+    headers = [
+        "run_ledger.h",
+        "src/run_ledger_glue.h",
+    ],
+    deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/ledger_bench.c"],
+    headers = ["tests/ledger_bench.h"],
+    exported_deps = [
+        ":run_ledger",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "run_ledger_rules_test",
+    srcs = ["tests/run_ledger_rules_test.c"],
+    deps = [":run_ledger"],
+)
+
+c_test(
+    name = "run_ledger_test",
+    srcs = ["tests/run_ledger_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/steps:steps",
+    ],
+)
+
+c_fuzz(
+    name = "run_ledger_fuzz",
+    srcs = ["tests/run_ledger_fuzz.c"],
+    deps = [":bench"],
+)

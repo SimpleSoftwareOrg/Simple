@@ -30,11 +30,11 @@ void run_agent_on_killed(const ev_view *view, const ev_head *head, const proc_ki
 void run_agent_on_timed_out(const ev_view *view, const ev_head *head, const proc_timed_out *event, ev_out *out);
 void run_agent_on_unknown(const ev_view *view, const ev_head *head, const proc_unknown *event, ev_out *out);
 void run_agent_on_start_refused(const ev_view *view, const ev_head *head, const proc_start_refused *event, ev_out *out);
-void run_agent_on_refused(const ev_view *view, const ev_head *head, const run_refused *event, ev_out *out);
 void run_agent_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out);
 
 void run_agent_table_on_wanted(run_agent_table *agents, const ev_head *head, const run_container_wanted *event);
 void run_agent_table_on_read(run_agent_table *agents, const ev_head *head, const run_agent_read *event, ev_bytes tail);
 void run_agent_table_on_ended(run_agent_table *agents, const ev_head *head, const run_agent_ended *event);
+void run_agent_table_on_refused(run_agent_table *agents, const ev_head *head, const run_refused *event);
 
 #endif

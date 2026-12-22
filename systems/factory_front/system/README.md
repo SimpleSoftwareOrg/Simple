@@ -6,4 +6,5 @@ with the nine standard Front instances (`http.route`, `mcpserve.serve`, `mcpserv
 `MCPSERVE_ENVELOPE_SLOT_FIRST` to `FACTORY_MCP_CALL_REQUEST_1` (system 1, `factory`).
 
 Its declare table registers server `factory` `0.1.0`, family `factory`, actions `status` (tool `factory_status`)
-and `add` (tool `factory_add`), and endpoint `/mcp` (POST).
+and `add` (tool `factory_add`) of the task subsystem, `issues`, `start`, `stop`, `runs`, `run`, `log`, `publish`,
+`discard` and `retry` (tool `factory_<action>`) of the run subsystem, and endpoint `/mcp` (POST).

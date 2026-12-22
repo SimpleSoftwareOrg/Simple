@@ -78,7 +78,7 @@ static uint32_t text_copy(char *text, uint64_t *used, char *const words[]) {
 }
 
 static int64_t exec_program(simproc *world, simproc_child *child, const char *path) {
-    int32_t index = simproc_program_find(world, path);
+    int32_t index = simproc_program_find(world, path, child);
     if (index < 0) {
         return -(int64_t)ENOENT;
     }

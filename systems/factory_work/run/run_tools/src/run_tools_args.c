@@ -1,0 +1,59 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
+
+enum { ARGS_MINUTE_MS = 60000 };
+
+static const char *const start_names[] = {"issue", "minutes"};
+static const char *const run_names[] = {"run"};
+
+static const args_keys start_keys = {.names = start_names, .count = 2, .echo = ARGS_ECHO_NONE,
+                                     .before = "unknown argument; the arguments are issue and minutes", .after = ""};
+static const args_keys run_keys = {.names = run_names, .count = 1, .echo = ARGS_ECHO_NONE,
+                                   .before = "unknown argument; the only argument is run", .after = ""};
+static const args_keys no_keys = {.names = run_names, .count = 0, .echo = ARGS_ECHO_NONE,
+                                  .before = "unknown argument; this tool takes no arguments", .after = ""};
+
+static const args_field issue_field = {.name = "issue", .missing = "issue is required",
+                                       .wrong = "issue must be an integer from 1 to 99999999", .bad = NULL,
+                                       .low = 1, .high = LISTING_NUMBER_MAX};
+static const args_field minutes_field = {.name = "minutes", .missing = NULL,
+                                         .wrong = "minutes must be an integer from 1 to 60", .bad = NULL,
+                                         .low = 1, .high = RUN_TOOLS_MINUTES_MAX};
+static const args_field run_field = {.name = "run", .missing = NULL,
+                                     .wrong = "run must be a run number, a positive integer; leave it out for the newest run",
+                                     .bad = NULL, .low = 1, .high = INT64_MAX};
+
+static const uint8_t tool_verbs[RUN_TOOLS_COUNT] = {
+    [RUN_TOOLS_START] = RUN_VERB_START, [RUN_TOOLS_STOP] = RUN_VERB_STOP, [RUN_TOOLS_PUBLISH] = RUN_VERB_PUBLISH,
+    [RUN_TOOLS_DISCARD] = RUN_VERB_DISCARD, [RUN_TOOLS_RETRY] = RUN_VERB_RETRY};
+
+bool run_tools_is_order(uint16_t tool) {
+    return tool < RUN_TOOLS_COUNT && tool_verbs[tool] != 0u;
+}
+
+static void read_start(args_reader *reader, run_asked *order) {
+    uint64_t issue = 0;
+    uint64_t minutes = 0;
+    (void)args_known(reader, &start_keys);
+    (void)args_u64(reader, &issue_field, &issue);
+    (void)args_u64(reader, &minutes_field, &minutes);
+    order->issue = issue & UINT32_MAX;
+    order->wall_limit_ms = (minutes * ARGS_MINUTE_MS) & UINT32_MAX;
+}
+
+bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order) {
+    order->source = RUN_SOURCE_TOOL;
+    order->verb = tool_verbs[tool];
+    if (tool == RUN_TOOLS_START) {
+        read_start(reader, order);
+    } else if (run_tools_is_order(tool) || tool == RUN_TOOLS_RUN) {
+        (void)args_known(reader, &run_keys);
+        (void)args_u64(reader, &run_field, &order->run_id);
+    } else {
+        (void)args_known(reader, &no_keys);
+    }
+    return !args_failing(reader);
+}

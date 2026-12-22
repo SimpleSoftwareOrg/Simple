@@ -43,6 +43,14 @@ static void t_factory_tables_check_passes(ctest_t *test) {
     CHECK(test, factory_check(NULL, problem, sizeof problem));
 }
 
+static void t_a_step_fits_the_files_that_exist(ctest_t *test) {
+    for (uint16_t index = 0; index < factory_application.system_count; index++) {
+        CHECK(test, factory_application.systems[index]->step_bytes <= FACTORY_FIRST_FILE_GROUP_BYTES);
+    }
+    CHECK(test, factory_host.group_bytes >= 2u * FACTORY_FIRST_FILE_GROUP_BYTES);
+}
+
 CTEST_SUITE("factory_plan",
+            {"a_step_fits_the_files_that_exist", t_a_step_fits_the_files_that_exist},
             {"factory_plan_sizes_and_build", t_factory_plan_sizes_and_build},
             {"factory_tables_check_passes", t_factory_tables_check_passes})

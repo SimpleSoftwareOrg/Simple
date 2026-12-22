@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "listing",
+    srcs = ["src/listing.c"],
+    headers = ["listing.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "listing_test",
+    srcs = ["tests/listing_test.c"],
+    deps = [":listing"],
+)
+
+c_fuzz(
+    name = "listing_fuzz",
+    srcs = ["tests/listing_fuzz.c"],
+    deps = [
+        ":listing",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

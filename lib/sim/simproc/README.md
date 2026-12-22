@@ -9,10 +9,12 @@ allocation and no static mutable state. Time is the caller's monotonic clock por
 
 ## Programs
 
-`simproc_program_add` declares up to 16 programs by absolute path; a path is declared once. A program is
-`{path, chunks, chunk_count, end, code, exec_error, end_ms, hold_ms, user_us, system_us, rss_bytes, ignores_term,
+`simproc_program_add` declares up to 16 programs by absolute path; a path and word pair is declared once. A program is
+`{path, word, chunks, chunk_count, end, code, exec_error, end_ms, hold_ms, user_us, system_us, rss_bytes, ignores_term,
 leaves_orphan, orphan_stuck}`:
 
+- `word`: NULL, or the start of an argument the child must have; the first declared program that fits is taken, so
+  the one without a word comes last;
 - `chunks`: `{at_ms, bytes, len, stream}` in order of `at_ms`, each 1 to 65,536 bytes on stdout (0) or stderr (1);
   times count from the child's `execve`; the bytes stay the caller's;
 - `end`: `SIMPROC_EXITS` with status `code`, `SIMPROC_DIES` by signal `code`, or `SIMPROC_HANGS` until killed; an
@@ -24,7 +26,8 @@ leaves_orphan, orphan_stuck}`:
   shell's background job does), see "Parent death";
 - `orphan_stuck`: no signal ends that orphan (a process stuck in the kernel).
 
-`simproc_starts(world, path)` counts the `execve` calls that named a declared program.
+`simproc_starts(world, path)` counts the `execve` calls that named a declared program;
+`simproc_starts_with(world, path, word)` counts those of one program.
 
 ## A start
 

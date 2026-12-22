@@ -4,7 +4,7 @@ Stateless handler module for the `factory` system. It declares two tools of fami
 
 - `factory_status` (action `status`, read-only), answered by `task.keep` with the task list;
 - `factory_add` (action `add`): it reads `{"issue": 1..99999999, "title": 1 to 200 bytes}` and emits `task.asked`
-  (repo `SimpleSoftwareOrg/Simple`, branch `main`, priority normal, source cli, no spec, `caller_id` the
+  (repo `SimpleSoftwareOrg/jui`, branch `main`, priority normal, source cli, no spec, `caller_id` the
   caller's person). Bad arguments get one `call.reply` with `isError` and the reason; `task.keep` answers the rest.
 
 It also answers `caller.ask`. It authenticates nothing: any identity the sign-in admits (any non-empty email)
