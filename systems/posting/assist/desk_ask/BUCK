@@ -114,6 +114,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_ask_send_check_test",
+    srcs = ["tests/desk_ask_send_check_test.c"],
+    deps = [":bench", "//systems/posting/shared/posting_content:kit"],
+)
+
+c_test(
     name = "desk_ask_audit_blob_args_test",
     srcs = ["tests/desk_ask_audit_blob_args_test.c"],
     deps = [":bench"],

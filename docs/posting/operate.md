@@ -473,6 +473,11 @@ The desk itself calls only `posting_desk_claim` (`{}`), `posting_desk_renew` (`j
 `posting_desk_report` (`job_id`, `pub_id`, `lease_seq`, `result`, `stop_reason`, `submitted`, `evidence_hashes`,
 optional `reason` <= 64 B and `url` <= 512 B).
 Lease expiry moves the publication to `unknown` (`reason = 5`) and refuses the old lease with `lease_lost`.
+Every desk call asks the same check as a send. `desk_renew` of a post that may no longer go out is refused with
+`bad_content: ` and the reason (withdrawn, not approved, changed, event cancelled, moved, over or gone, channel off); the
+desk then stops if it has not yet clicked submit. It asks at each lease renewal (`lease_renew_s`; `0` switches this off),
+not right before the click. If the desk had already submitted, its `live` report is kept, the publication
+counts as live, and `alerts` shows a `pub_attention` row with `address=<url>`: remove or edit that post by hand.
 A `stopped` report opens one desk-stop alert per mapped `(site_id, stop_reason)` until an approver calls
 `posting_clear`; `where` and `waiting_all` show the site, reason and clear action while it is open.
 
@@ -543,6 +548,9 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
   `last_report_utc` / `last_report_outcome` (`none`, `acked`, `lease_lost`, `job_unknown`, `not_allowed`).
+- `last_club_stop_utc` / `last_club_stop`: when and why the club last told the desk to stop a running post (`none`, `other`,
+  `withdrawn`, `cancelled`, `moved`, `event_gone`, `event_over`, `not_public`, `not_approved`, `changed`, `channel_off`,
+  `closed`, `not_known`). It stays until the next one or a restart of the worker.
 - `settings_errors`, `settings_error_line`, `settings_error_reason`: last settings error (or `none`).
 - `spool_ignored`, `last_clear_site`, `last_clear_outcome` (`cleared`, `refused`), `last_clear_reason`.
 - Per-site lines `site.<name>.*`: `enabled`, `in_hours`, `resting_until_utc`, `stopped`, `stop_reason`,

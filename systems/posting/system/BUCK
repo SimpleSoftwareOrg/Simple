@@ -507,6 +507,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_desk_check_system_test",
+    srcs = ["tests/posting_desk_check_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_setup_system_test",
     srcs = ["tests/posting_setup_system_test.c", "tests/posting_setup_system_rows.c"],
     deps = _TEST_DEPS + [

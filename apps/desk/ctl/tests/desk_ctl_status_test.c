@@ -211,6 +211,8 @@ static void desk_ctl_status_test_fill_max_ctl(desk_ctl_state *ctl) {
     ctl->obs.last_claim_outcome = 5u;
     ctl->obs.last_report_utc = INT64_MAX;
     ctl->obs.last_report_outcome = 4u;
+    ctl->obs.last_club_stop_utc = INT64_MAX;
+    ctl->obs.last_club_stop = 8u;
     ctl->settings_errors = UINT64_MAX;
     ctl->settings_error_line = UINT32_MAX;
     ctl->spool_ignored = UINT64_MAX;

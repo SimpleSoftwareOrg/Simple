@@ -121,6 +121,7 @@ static void bench_clear_states(void) {
 bool pub_follow_bench_open(void) {
     evplan_args args;
     memset(&bench_kit, 0, sizeof bench_kit);
+    memset(bench_area, 0, sizeof bench_area);
     bench_clear_states();
     bench_kit.bench.config = bench_config();
     bench_kit.bench.system = bench_system;

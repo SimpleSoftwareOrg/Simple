@@ -30,6 +30,7 @@ void desk_st_put_i64(core_buf_t *out, const char *key, int64_t val);
 const char *desk_st_lock_reason_name(uint8_t reason);
 const char *desk_ctl_status_stop_reason_name(uint8_t reason);
 const char *desk_st_claim_outcome_name(uint8_t code);
+const char *desk_st_club_stop_name(uint8_t code);
 const char *desk_st_report_outcome_name(uint8_t code);
 void desk_st_put_job(core_buf_t *out, const club_calls_state *club, const run_state *run);
 void desk_st_put_site_u64(core_buf_t *out, core_str_t name, const char *field, uint64_t val);

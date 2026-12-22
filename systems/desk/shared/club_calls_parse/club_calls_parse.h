@@ -11,11 +11,17 @@ enum { CLUB_OP_CLAIM = 1, CLUB_OP_REPORT = 2, CLUB_OP_RENEW = 3, CLUB_OP_MAX = 3
 enum {
     CLUB_VERDICT_NONE = 0, CLUB_VERDICT_NO_JOB = 1, CLUB_VERDICT_JOB = 2, CLUB_VERDICT_BAD_JOB = 3,
     CLUB_VERDICT_ACKED = 4, CLUB_VERDICT_LEASE_LOST = 5, CLUB_VERDICT_JOB_UNKNOWN = 6,
-    CLUB_VERDICT_NOT_ALLOWED = 7, CLUB_VERDICT_RENEWED = 8, CLUB_VERDICT_REFUSED = 9
+    CLUB_VERDICT_NOT_ALLOWED = 7, CLUB_VERDICT_RENEWED = 8, CLUB_VERDICT_REFUSED = 9,
+    CLUB_VERDICT_NOT_SENDABLE = 10
 };
 enum {
     CLUB_BAD_NONE = 0, CLUB_BAD_JSON = 1, CLUB_BAD_MISSING = 2, CLUB_BAD_RANGE = 3,
     CLUB_BAD_UNKNOWN_FIELD = 4, CLUB_BAD_DUPLICATE = 5, CLUB_BAD_TYPE = 6, CLUB_BAD_HEX = 7, CLUB_BAD_MIXED_TEXT = 8
+};
+enum {
+    CLUB_WHY_NONE = 0, CLUB_WHY_OTHER = 1, CLUB_WHY_WITHDRAWN = 2, CLUB_WHY_CANCELLED = 3, CLUB_WHY_MOVED = 4,
+    CLUB_WHY_EVENT_GONE = 5, CLUB_WHY_EVENT_OVER = 6, CLUB_WHY_NOT_PUBLIC = 7, CLUB_WHY_NOT_APPROVED = 8,
+    CLUB_WHY_CHANGED = 9, CLUB_WHY_CHANNEL_OFF = 10, CLUB_WHY_CLOSED = 11, CLUB_WHY_NOT_KNOWN = 12
 };
 enum {
     CLUB_CALLS_ID_BYTES = 16, CLUB_CALLS_HASH_BYTES = 32, CLUB_CALLS_TEXT_MAX = 8192,
@@ -76,6 +82,7 @@ uint16_t club_calls_u16_of(uint32_t value);
 uint32_t club_calls_u32_of(size_t value);
 bool club_calls_all_zero(const uint8_t *bytes, size_t count);
 uint8_t club_calls_classify_error(core_str_t text);
+uint8_t club_calls_refusal_why(core_str_t text);
 bool club_calls_json_parse_outer(core_str_t body, unsigned char *text_room, size_t text_cap,
                                  club_calls_outer_out *outer);
 bool club_calls_json_parse_inner(const club_calls_inner_in *input, club_calls_done_arg *done,

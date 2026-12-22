@@ -37,6 +37,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
+- `editorial.pub_live` on a desk channel for a post that was withdrawn, went stale or got a newer revision, or whose event
+  was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
+  submitted it before it heard of the change, so something is online. A follow record that already exists is not repeated.
 - Folded follow operations allocate or update an action in `PENDING`, alert folds create a `MANUAL` action,
   `channels.started` moves matching actions to `IN_FLIGHT`, `pub_live`/`pub_failed`/`pub_unknown` update edit
   actions, and `channels.ended` sets `APPLIED`/`FAILED`/`UNKNOWN`/`WITHDRAWN` and writes sticky marks
@@ -54,3 +57,5 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   lengths are ignored without changing state.
 - Out-of-range remote ids (over 128 B) or missing `CAN_EDIT`/`CAN_DELETE` flags fall back to alerts; unknown
   channel outcomes become `UNKNOWN` and are never retried.
+
+`tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed.

@@ -302,21 +302,36 @@ static void club_calls_handle_report_done(const club_calls_state *state, const o
     (void)club_calls_emit_report_done(out, &done);
 }
 
+static void club_calls_emit_stop(const club_calls_state *state, uint8_t reason, ev_out *out) {
+    work_run_stop_wanted stop = {.lease_seq = state->active_job.lease_seq, .run_id = state->active_run_id, .reason = reason};
+    memcpy(stop.job_id, state->active_job.job_id, WORK_CLUB_ID_BYTES);
+    memcpy(stop.pub_id, state->active_job.pub_id, WORK_CLUB_ID_BYTES);
+    (void)club_calls_emit_stop_wanted(out, &stop);
+}
+
+static void club_calls_renew_not_sendable(const club_calls_state *state, const outcall_done *event,
+                                          const club_calls_done_arg *arg, ev_out *out) {
+    work_club_claim_done claim_ev = {.lease_seq = state->active_job.lease_seq, .http_status = event->http_status,
+                                     .outcome = WORK_CLUB_CLAIM_STOPPED, .detail = arg->bad_detail};
+    (void)club_calls_emit_claim_done(out, &claim_ev);
+    club_calls_emit_stop(state, WORK_STOP_REQ_NOT_SENDABLE, out);
+}
+
 static void club_calls_handle_renew_done(const club_calls_state *state, const outcall_done *event,
                                          const club_calls_done_arg *arg, ev_out *out) {
     uint8_t ref_code = club_calls_rep_refusal_code(arg->verdict);
-    work_run_stop_wanted stop = {.lease_seq = state->active_job.lease_seq, .run_id = state->active_run_id};
     if (event->outcome == OUTCALL_OUTCOME_OK && arg->verdict == CLUB_VERDICT_RENEWED) {
         club_calls_emit_claim_done_ev(out, state->active_job.lease_seq, event->http_status, WORK_CLUB_CLAIM_RENEWED);
         return;
     }
+    if (arg->verdict == CLUB_VERDICT_NOT_SENDABLE) {
+        club_calls_renew_not_sendable(state, event, arg, out);
+        return;
+    }
     if (ref_code == 0u && event->outcome != OUTCALL_OUTCOME_UNAUTHORIZED) return;
     club_calls_emit_claim_done_ev(out, state->active_job.lease_seq, event->http_status, WORK_CLUB_CLAIM_LEASE_LOST);
-    memcpy(stop.job_id, state->active_job.job_id, WORK_CLUB_ID_BYTES);
-    memcpy(stop.pub_id, state->active_job.pub_id, WORK_CLUB_ID_BYTES);
-    stop.reason = ref_code == WORK_CLUB_REP_JOB_UNKNOWN ? WORK_STOP_REQ_JOB_UNKNOWN
-                : (ref_code == WORK_CLUB_REP_NOT_ALLOWED ? WORK_STOP_REQ_NOT_ALLOWED : WORK_STOP_REQ_LEASE_LOST);
-    (void)club_calls_emit_stop_wanted(out, &stop);
+    club_calls_emit_stop(state, ref_code == WORK_CLUB_REP_JOB_UNKNOWN ? WORK_STOP_REQ_JOB_UNKNOWN
+        : (ref_code == WORK_CLUB_REP_NOT_ALLOWED ? WORK_STOP_REQ_NOT_ALLOWED : WORK_STOP_REQ_LEASE_LOST), out);
 }
 
 static void club_calls_snap_done_claim(const club_calls_state *state, const outcall_done *event,
@@ -350,7 +365,7 @@ static void club_calls_snap_done_report(const club_calls_state *state, const out
 static void club_calls_snap_done_renew(const club_calls_state *state, const outcall_done *event,
                                        uint8_t verdict, club_calls_wake_snap *snap) {
     uint8_t ref_code = club_calls_rep_refusal_code(verdict);
-    if (event->outcome == OUTCALL_OUTCOME_OK && verdict == CLUB_VERDICT_RENEWED) {
+    if ((event->outcome == OUTCALL_OUTCOME_OK && verdict == CLUB_VERDICT_RENEWED) || verdict == CLUB_VERDICT_NOT_SENDABLE) {
         snap->renew_wait_s = state->config.lease_renew_s; snap->renew_fresh = 1u;
     } else if (ref_code != 0u || event->outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         snap->lease_lost = 1u;

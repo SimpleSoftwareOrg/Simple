@@ -223,7 +223,8 @@ Intent inputs leave enum/flag fields open where the `run` module rejects or stop
 Read-back wait limit (`work.readback_wait_set`): default 600 ticks, bounds 1..86400 ticks.
 
 Stop request reasons (`work.run_stop_wanted`):
-`WORK_STOP_REQ_LEASE_LOST` (1), `WORK_STOP_REQ_JOB_UNKNOWN` (2), `WORK_STOP_REQ_NOT_ALLOWED` (3).
+`WORK_STOP_REQ_LEASE_LOST` (1), `WORK_STOP_REQ_JOB_UNKNOWN` (2), `WORK_STOP_REQ_NOT_ALLOWED` (3),
+`WORK_STOP_REQ_NOT_SENDABLE` (4).
 
 Club call results (`work.club_report_queued`, `work.club_report_done`):
 `WORK_CLUB_RES_LIVE` (1), `WORK_CLUB_RES_FAILED` (2), `WORK_CLUB_RES_UNKNOWN` (3), `WORK_CLUB_RES_STOPPED` (4).
@@ -234,7 +235,8 @@ Club report outcomes (`work.club_report_done`):
 
 Club claim/renew outcomes (`work.club_claim_done`):
 `WORK_CLUB_CLAIM_EMPTY` (1), `WORK_CLUB_CLAIM_BAD_JOB` (2), `WORK_CLUB_CLAIM_REFUSED` (3),
-`WORK_CLUB_CLAIM_FAILED` (4), `WORK_CLUB_CLAIM_LEASE_LOST` (5), `WORK_CLUB_CLAIM_RENEWED` (6).
+`WORK_CLUB_CLAIM_FAILED` (4), `WORK_CLUB_CLAIM_LEASE_LOST` (5), `WORK_CLUB_CLAIM_RENEWED` (6),
+`WORK_CLUB_CLAIM_STOPPED` (7). With 7, `detail` is one of `WORK_CLUB_WHY_*` (`1..12`): why the club refused the post.
 
 ## Fuzz smoke
 

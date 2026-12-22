@@ -28,7 +28,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum { VENUE_BOUND = 2402768, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 816576, FRONT_BOUND = 2311176,
-       TRADE_BOUND = 790056, HOUSE_BOUND = 706048, POSTING_BOUND = 3542848, INBOX_BOUND = 3251112 };
+       TRADE_BOUND = 790056, HOUSE_BOUND = 706048, POSTING_BOUND = 3551168, INBOX_BOUND = 3251112 };
 
 static club_bench bench;
 static evwire_report report;

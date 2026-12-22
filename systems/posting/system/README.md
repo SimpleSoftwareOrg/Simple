@@ -85,6 +85,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_desk_system_test.c` — end-to-end desk actions: empty claim, claim by reference, renew, report
   live, repeated report idempotency, report stopped moving to `waits_person`, lease expiry moving to `unknown`
   and refusing old lease, cross-action caller isolation, and non-desk caller refusals.
+- `tests/posting_desk_check_system_test.c` — the desk's standing table: the post is withdrawn, its event cancelled, moved or
+  removed, or the channel halted between claim and renew, renew and blob, and blob and report, at once and after a restart.
 - `tests/posting_setup_system_test.c` — owner-only setup actions from an empty system: combined tool tables and
   single-module dispatch for every action index, non-owner refusals, draft-to-approve after setup, switch ON/OFF
   prerequisites and reactor effect, restart replay, and blob reply for long `setup_show`.
