@@ -27,6 +27,8 @@ address questions of the posting system, the writers of `channels.key_changed` a
 `page/keys.html`, `page/keys.js` and `page/keys.css`. It is served only with the four `KEYS_*` lines
 (`lib/drv/rootkeys/README.md`). `keys_test` holds the events to the catalog; `keys_flow_test` sets, replaces and removes a
 bot token on the page and looks at the next scheduled post, then searches the event file, every blob and every line for the values.
+`keys_again_test` holds the page's words "switch the channel on again" to the behaviour: a post that was due without a usable key leaves
+once, after a key is there and the channel is switched on, not before.
 The lengths in `clubd_keys.h` are those of the three files: change them together (`keys_test`).
 
 Before `clubd_dispatch` starts the server, and so before a secret is read, it sets `PR_SET_DUMPABLE` to 0: no core file, and other

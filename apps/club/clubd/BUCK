@@ -122,6 +122,8 @@ c_library(
 
 c_test(name = "keys_flow_test", srcs = ["tests/keys_flow_test.c"], deps = [":keys_kit"])
 
+c_test(name = "keys_again_test", srcs = ["tests/keys_again_test.c"], deps = [":keys_kit"])
+
 c_test(name = "people_test", srcs = ["tests/people_test.c"], deps = [":kit"])
 
 c_test(

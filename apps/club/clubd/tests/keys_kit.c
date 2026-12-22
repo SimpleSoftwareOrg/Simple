@@ -34,6 +34,8 @@ static const char no_rows[] = "{\"result\":[{\"results\":[],\"success\":true,\"m
                               "\"errors\":[],\"messages\":[],\"success\":true}";
 static const char post_taken[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 
+static const char key_refused[] = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}";
+
 static const char kit_channel_words[] =
     "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
     "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"";
@@ -81,6 +83,12 @@ static https_outcome kit_serve(void *context, const https_exchange *call, https_
         return kit_answer(call, reply, kit_has(call->wire->body, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows));
     }
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
+    if (net->refused != NULL && kit_has(call->wire->path, net->refused)) {
+        net->turned_away++;
+        (void)kit_answer(call, reply, core_str_from_cstr(key_refused));
+        reply->status = 401u;
+        return HTTPS_ANSWERED;
+    }
     net->posts++;
     net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
     net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
