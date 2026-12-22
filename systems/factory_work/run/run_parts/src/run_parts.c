@@ -164,7 +164,6 @@ static const run_screen_prop run_stop_label_props[] = {
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
     {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
-    {"variant", "\"primary\""},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch can be published\"}]"},
 };
 static const run_screen_prop run_publish_label_props[] = {
@@ -229,7 +228,6 @@ static const run_screen_prop patch_words_props[] = {
 static const run_screen_prop patch_publish_props[] = {
     {"child", "\"patch_publish_label\""},
     {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
-    {"variant", "\"primary\""},
     {"@checks", "[{\"condition\":{\"@path\":\"/patch/publish\"},\"message\":\"Needs all parts opened, a ready run, a good patch and no final refusal\"}]"},
 };
 static const run_screen_prop patch_publish_label_props[] = {
@@ -352,7 +350,7 @@ static const run_screen_part run_screen_parts[] = {
     {"run_buttons", "Row", run_buttons_props, sizeof run_buttons_props / sizeof run_buttons_props[0], RUN_SCREEN_FIXED},
     {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0], RUN_SCREEN_FIXED},
     {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0], RUN_SCREEN_FIXED},
-    {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0], RUN_SCREEN_FIXED},
+    {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},
     {"run_publish_label", "Text", run_publish_label_props, sizeof run_publish_label_props / sizeof run_publish_label_props[0], RUN_SCREEN_FIXED},
     {"run_discard", "Button", run_discard_props, sizeof run_discard_props / sizeof run_discard_props[0], RUN_SCREEN_FIXED},
     {"run_discard_label", "Text", run_discard_label_props, sizeof run_discard_label_props / sizeof run_discard_label_props[0], RUN_SCREEN_FIXED},
@@ -371,7 +369,7 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_note", "Text", patch_note_props, sizeof patch_note_props / sizeof patch_note_props[0], RUN_SCREEN_FIXED},
     {"patch_words", "Text", patch_words_props, sizeof patch_words_props / sizeof patch_words_props[0], RUN_SCREEN_FIXED},
     {"patch_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_PARTS},
-    {"patch_publish", "Button", patch_publish_props, sizeof patch_publish_props / sizeof patch_publish_props[0], RUN_SCREEN_FIXED},
+    {"patch_publish", "Button", patch_publish_props, sizeof patch_publish_props / sizeof patch_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},
     {"patch_publish_label", "Text", patch_publish_label_props, sizeof patch_publish_label_props / sizeof patch_publish_label_props[0], RUN_SCREEN_FIXED},
     {"patch_said", "Button", patch_said_props, sizeof patch_said_props / sizeof patch_said_props[0], RUN_SCREEN_FIXED},
     {"patch_said_label", "Text", patch_said_label_props, sizeof patch_said_label_props / sizeof patch_said_label_props[0], RUN_SCREEN_FIXED},

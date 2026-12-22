@@ -295,6 +295,27 @@ static void t_an_earlier_run_says_why(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
 }
 
+static bool unfinished_is(uint8_t outcome, uint8_t cause, const char *phase, const char *line) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    core_buf_t text;
+    row->outcome = outcome;
+    row->cause = cause;
+    if (!said(run_screen_say_phase, phase)) return false;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_earlier(&text, row);
+    return strcmp(core_buf_cstr(&text), line) == 0;
+}
+
+static void t_a_ready_run_says_that_its_agent_did_not_finish(ctest_t *test) {
+    CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent crashed", "#576, Ready, agent crashed"));
+    CHECK(test, unfinished_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "Ready, but the agent ran out of time", "#576, Ready, agent ran out of time"));
+    CHECK(test, unfinished_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "Ready, but the agent ran out of quota", "#576, Ready, agent ran out of quota"));
+    CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, "Ready, but the agent failed", "#576, Ready, agent failed"));
+    CHECK(test, unfinished_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "Ready, but the agent was stopped", "#576, Ready, agent was stopped"));
+    CHECK(test, unfinished_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Ready, but the factory was restarted", "#576, Ready, factory was restarted"));
+    CHECK(test, unfinished_is(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "Ready", "#576, Ready"));
+}
+
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
     run_ledger_row row = {.issue = 570, .phase = phase, .files = 3, .added = 12, .removed = 4, .pull = pull};
     core_buf_t text;
@@ -326,6 +347,7 @@ CTEST_SUITE("run_words",
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
             {"an_earlier_run_says_why", t_an_earlier_run_says_why},
+            {"a_ready_run_says_that_its_agent_did_not_finish", t_a_ready_run_says_that_its_agent_did_not_finish},
             {"an_earlier_run_in_one_line", t_an_earlier_run_in_one_line},
             {"a_file_row", t_a_file_row},
             {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})

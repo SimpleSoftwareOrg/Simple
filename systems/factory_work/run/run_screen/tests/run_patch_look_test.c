@@ -53,9 +53,9 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
-    CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, issue #576: Ready\","
-                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 opened."
-                    " Publish needs all parts opened.\",\"note\":\"\","
+    CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
+                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 shown."
+                    " Publish needs all.\",\"note\":\"\","
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
                     "or too many were open.\",\"what\":\"2\","
                     "\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
@@ -95,11 +95,11 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
 static void t_publish_waits_for_the_last_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
-    CHECK(test, shows("Part 1 of 2, 1 opened. Publish needs all parts opened.\"") && has("\"publish\":false,\"earlier\":false"));
+    CHECK(test, shows("Part 1 of 2, 1 shown. Publish needs all.\"") && has("\"publish\":false,\"earlier\":false"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read.parts = 0;
-    CHECK(test, shows("Part 2 of 2, 0 opened. Publish") && has("\"publish\":false,\"earlier\":true"));
+    CHECK(test, shows("Part 2 of 2, 0 shown. Publish") && has("\"publish\":false,\"earlier\":true"));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
@@ -155,7 +155,7 @@ static void t_an_earlier_run_is_published_from_its_own_page(ctest_t *test) {
     look_kit_view.patch.run_id = OLDER_RUN;
     row[1].phase = RUN_PHASE_RUNNING;
     look_kit_ledger.used = 2;
-    CHECK(test, shows("\"patch\":{\"run\":\"990\",\"title\":\"Patch of run 990, issue #576: Ready\""));
+    CHECK(test, shows("\"patch\":{\"run\":\"990\",\"title\":\"Patch of run 990, #576: Ready\""));
     CHECK(test, has("\"publish\":true,\"earlier\":false") && has("\"run\":\"1000\""));
     CHECK(test, has("\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}"));
 }
@@ -165,7 +165,7 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     run_screen_patch *patch = look_kit_patch(0, 2);
     row->refused = RUN_WHY_SECRET;
     CHECK(test, shows("Part 1 of 2.\"") && has("\"publish\":false,\"earlier\":false,\"later\":true"));
-    CHECK(test, !has("Publish needs all parts opened"));
+    CHECK(test, !has("Publish needs all"));
     CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains the model key.\""));
     CHECK(test, has("[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
     patch->marked = 1;
@@ -207,7 +207,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"children\":[\"patch_show\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
-    CHECK(test, has("\"title\":\"What the agent says, run 1000, issue #576: Ready\","
+    CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
     CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));

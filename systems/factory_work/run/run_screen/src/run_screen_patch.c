@@ -57,7 +57,7 @@ static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_l
 static void say_title(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
     run_words_count(into, is_said(patch) ? "What the agent says, run " : "Patch of run ", patch->run_id, "");
     if (row == NULL) return;
-    run_words_count(into, ", issue #", row->issue, ": ");
+    run_words_count(into, ", #", row->issue, ": ");
     run_screen_put_state(into, row);
 }
 
@@ -96,7 +96,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
         run_words_put(into, ".");
         return;
     }
-    run_words_count(into, ", ", patch->read.parts, " opened. Publish needs all parts opened.");
+    run_words_count(into, ", ", patch->read.parts, " shown. Publish needs all.");
 }
 
 static void say_refused(core_buf_t *into, const run_ledger_row *row) {
