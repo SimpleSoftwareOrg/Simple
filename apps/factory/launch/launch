@@ -162,7 +162,7 @@ end_child() {
   alive "$pid" || return 0
   kill -TERM "$pid" 2> /dev/null || true
   while alive "$pid" && [ "$left" -gt 0 ]; do
-    sleep 0.1
+    sleep 0.1 || true
     left=$((left - 1))
   done
   ! alive "$pid" || kill -KILL "$pid" 2> /dev/null || true
@@ -195,7 +195,7 @@ start_factory() {
       log_end "the factory made no socket in 60 s"
       exit 1
     fi
-    sleep 0.1
+    sleep 0.1 || true
     left=$((left - 1))
   done
   [ "$(stat -c %a "$dir/ui.sock")" = 600 ] || die "the socket $dir/ui.sock is not mode 0600"
@@ -244,7 +244,7 @@ main() {
   start_factory
   [ "$stop" = 1 ] || start_window
   while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
-    sleep 0.2
+    sleep 0.2 || true
   done
   finish
 }
