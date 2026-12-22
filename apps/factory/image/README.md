@@ -47,7 +47,8 @@ runs during the harvest could print any text in place of the patch. So the harve
 of its own in `/cache`, with its own settings and a fresh index of the base, and removes it at the end. From the clone it takes:
 
 - the objects, read through `objects/info/alternates`;
-- the list of files that the sparse checkout hides, from the index, and only to leave out those that are not there;
+- the list of files that the sparse checkout hides, from the index, and only to leave out those that are not there. The index must
+  be a plain file of at most 64 MiB, not a link, and must stand alone (no split index), else the harvest ends with 70;
 - the commit that each submodule of the base stands at. A submodule is never opened with a git that reads its settings.
 
 Attributes come from the base commit when files are read and from nowhere when the diff is printed, with the same fixed options

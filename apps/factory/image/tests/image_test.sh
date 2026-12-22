@@ -104,6 +104,17 @@ check "a moved submodule is harvested" 0 "$(status inside "$tag" factory-harvest
 check "a moved submodule is in the patch" 1 "$(grep -c '^diff --git a/gate b/gate$' "$work/out")"
 check "still no program ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
 
+inside "$tag" bash -euc 'cd /work/repo; mv .git/index .git/kept; ln -s /dev/zero .git/index'
+check "an index that links to /dev/zero is refused" 70 "$(status inside "$tag" factory-harvest)"
+inside "$tag" bash -euc 'cd /work/repo; rm .git/index; mkfifo .git/index'
+check "an index that is no file is refused" 70 "$(status timeout 20 docker run --rm --init --user=1000:1000 --cap-drop=ALL \
+  --read-only --tmpfs=/tmp --network=none --env=HOME=/tmp/home --volume="$work/repo:/work/repo" --volume="$work/cache:/cache" \
+  --volume="$work/brief:/work/brief:ro" "$tag" timeout 10 factory-harvest)"
+inside "$tag" bash -euc 'cd /work/repo; rm .git/index; truncate -s 67108865 .git/index'
+check "an index over the limit is refused" 70 "$(status inside "$tag" factory-harvest)"
+check "a refused index leaves nothing in the cache" "" "$(find "$work/cache" -maxdepth 1 -name "harvest.*")"
+inside "$tag" bash -euc 'cd /work/repo; mv .git/kept .git/index'
+
 inside "$tag" bash -euc 'cd /work/repo; ln -sf /etc/hostname .git/factory/result.json; head -c 600000 /dev/zero | tr "\0" a > big.txt'
 check "a large harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"
 check "a large patch is cut one byte over the limit" 262145 "$(stat -c %s "$work/out")"
