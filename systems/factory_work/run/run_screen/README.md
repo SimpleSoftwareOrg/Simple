@@ -74,6 +74,9 @@ publish sends, never of a work directory. Above the rows:
   because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
 
+A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
+and the reason, and the facts no longer ask for all parts to be opened.
+
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
 the page says "Part 1 of 3, 1 opened"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
 not check it on a press), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only

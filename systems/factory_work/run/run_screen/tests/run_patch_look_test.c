@@ -160,6 +160,21 @@ static void t_an_earlier_run_is_published_from_its_own_page(ctest_t *test) {
     CHECK(test, has("\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}"));
 }
 
+static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    run_screen_patch *patch = look_kit_patch(0, 2);
+    row->refused = RUN_WHY_SECRET;
+    CHECK(test, shows("Part 1 of 2.\"") && has("\"publish\":false,\"earlier\":false,\"later\":true"));
+    CHECK(test, !has("Publish needs all parts opened"));
+    CHECK(test, has("\"note\":\"Publish is off for good: the patch or the text of the pull request contains the model key.\""));
+    CHECK(test, has("[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    CHECK(test, shows("contains the model key. 1 place looks like a key or a path of this machine: line 12\""));
+    patch->what = RUN_SHOW_SAID;
+    CHECK(test, emits() && !has("Publish is off for good"));
+}
+
 static void t_the_ends_have_no_further_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
@@ -244,6 +259,7 @@ CTEST_SUITE("run_patch_look",
             {"a_lost_patch_shows_no_text_and_no_publish", t_a_lost_patch_shows_no_text_and_no_publish},
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
+            {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
