@@ -27,7 +27,10 @@ typedef enum club_life_side {
     CLUB_LIFE_SIDE_401,
     CLUB_LIFE_SIDE_403,
     CLUB_LIFE_SIDE_503,
-    CLUB_LIFE_SIDE_LOST
+    CLUB_LIFE_SIDE_LOST,
+    CLUB_LIFE_SIDE_NO_CHAT,
+    CLUB_LIFE_SIDE_NO_RIGHTS,
+    CLUB_LIFE_SIDE_NO_SUCH_BOT
 } club_life_side;
 
 typedef struct club_life_asked {

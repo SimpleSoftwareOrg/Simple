@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
     ],
     exported_deps = [

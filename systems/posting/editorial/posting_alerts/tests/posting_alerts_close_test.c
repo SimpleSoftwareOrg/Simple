@@ -217,16 +217,32 @@ static void t_channel_halted_stays_open_until_the_switch(ctest_t *test) {
     }
 }
 
+static void close_check_stop(ctest_t *test, uint8_t reason, uint16_t status, const char *line) {
+    static char words[512];
+    posting_view_buf buf = {.data = words, .cap = sizeof words - 1u};
+    channels_alert alert = {.channel = 4u, .stopped = 1u, .reason = reason, .http_status = status};
+    posting_alerts_init(&close_state);
+    posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
+    posting_alerts_put_reason(&buf, &close_state.records[0]);
+    posting_alerts_put_action(&buf, &close_state.records[0]);
+    words[buf.used] = '\0';
+    CHECK_EQ_STR(test, words, line);
+}
+
 static void t_stopped_channel_advice_names_the_step(ctest_t *test) {
-    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 1u),
-                 "renew the key, then switch the channel on again; if it stops on this post again, withdraw it, or change it");
-    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 2u),
-                 "put the key in place, then switch the channel on again");
-    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 3u),
-                 "look at the last failure, then switch the channel on again");
-    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_REFRESH_FAILED, 0u),
+    close_check_stop(test, 1u, 401u, "the key is wrong or has expired action=switch_set channel=4 do=put the right key in"
+                                     " place, then switch the channel on again; if it stops on this post again, withdraw it,"
+                                     " or change it");
+    close_check_stop(test, 1u, 403u, "no right to post there action=switch_set channel=4 do=give the bot or the account the"
+                                     " right to post (on Telegram: make the bot an administrator of the channel), then switch"
+                                     " the channel on again; if it stops on this post again, withdraw it, or change it");
+    close_check_stop(test, 2u, 0u, "not configured action=switch_set channel=4 do=put the key in place, then switch the"
+                                   " channel on again");
+    close_check_stop(test, 3u, 503u, "repeated failure action=switch_set channel=4 do=look at the last failure, then switch"
+                                     " the channel on again");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_REFRESH_FAILED),
                  "renew the key, then switch the channel on again");
-    CHECK(test, posting_alerts_advice(POSTING_ALERT_DRAFT_WAIT, 2u) == NULL);
+    CHECK(test, posting_alerts_advice(POSTING_ALERT_DRAFT_WAIT) == NULL);
 }
 
 static void t_post_gone_and_rejected_after_close(ctest_t *test) {

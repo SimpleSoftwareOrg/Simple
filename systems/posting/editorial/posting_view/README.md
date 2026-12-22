@@ -58,6 +58,10 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
+  The post's state in `show` and `where` (`src/posting_view_state.c`): an approved or scheduled post whose revision has a
+  publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
+  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark. The
+  publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints

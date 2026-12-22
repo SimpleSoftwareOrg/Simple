@@ -75,10 +75,11 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     posting_view_buf_u64(buf, item->channel);
     posting_view_buf_cstr(buf, " state=");
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
+        posting_view_buf_cstr(buf, posting_view_pub_word(facts, item));
     }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
+    posting_view_put_follow(buf, facts, item);
     if (item->url.len > 0 && item->url.ptr != NULL) {
         posting_view_buf_cstr(buf, " address=");
         posting_view_buf_plain(buf, item->url.ptr, item->url.len);
@@ -113,7 +114,7 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_buf_cstr(buf, "\nrevision: ");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, "\nstate: ");
-    if (missed == NULL) posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
 }

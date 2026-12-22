@@ -79,6 +79,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
+| `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |

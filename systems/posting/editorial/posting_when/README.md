@@ -9,6 +9,7 @@ events; `posting_ask` chooses the time (`posting_ask/README.md`, "When a post go
   there is none.
 - `posting_when_say_state`, `posting_when_say_closed`: why a post that is not approved or was already sent cannot be planned,
   and what to do.
+- `posting_when_too_late`: whether a `due_utc` passed longer ago than the missed limit, and the refusal in words.
 - `posting_when_put_time`, `posting_when_put_channel`: the same wording for other sentences.
 
 A moment whose local time is not known is printed as `due_utc <seconds>`.

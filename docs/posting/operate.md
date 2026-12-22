@@ -196,7 +196,16 @@ Resolve every `in_flight` and `unknown` publication before re-enabling the old p
 **When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
 then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
 posts wait.
-1. Remove the cause: put the key in place, renew it, or look at the last failure.
+1. Remove the cause, as `do=...` says:
+
+   | Reason | The platform's answer | What to do |
+   |---|---|---|
+   | `not configured` | none, no key is stored | Put the key in place |
+   | `the key is wrong or has expired` | 401; on Telegram also 404 | Put the right key in place |
+   | `no right to post there` | 403 | Give the bot or the account the right to post; on Telegram: administrator of the channel |
+   | `the key, the channel's number or the right to post was refused` | 400 | Check all three |
+   | `repeated failure` | five failures in a row | Look at the last failure in `posting_status` |
+
 2. Withdraw the waiting posts that should no longer go out.
 3. Call `posting_switch_set` with `enabled` `true` again, also when the switch already reads on. The answer says why the
    channel was stopped and that it runs again.
@@ -304,7 +313,7 @@ of these forms:
 | `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
 | `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
 | `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
-| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below; refused when it passed longer ago than `missed_limit_s` |
 
 The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
 `This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
@@ -384,6 +393,12 @@ is none, whether the post has an event, the event's start, and on Google also th
 Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
+
+**The state in `show` and `where`:** until something is sent it is the post's own (`draft`, `approved`, `scheduled`, `stale`,
+`rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
+`waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
+A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; its publication line
+says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 
 **Publication states and resolving actions:**
 

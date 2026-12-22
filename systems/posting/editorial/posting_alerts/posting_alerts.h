@@ -70,7 +70,8 @@ typedef struct posting_alert_record {
     uint16_t total;
     int64_t due_utc;
     uint32_t limit_s;
-    uint8_t reserved_tail[4];
+    uint16_t http_status;
+    uint8_t reserved_tail[2];
 } posting_alert_record;
 
 typedef struct posting_alert_link {
@@ -136,7 +137,7 @@ uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
 uint8_t posting_alerts_severity(uint8_t kind);
 const char *posting_alerts_kind_name(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
-const char *posting_alerts_advice(uint8_t kind, uint8_t reason);
+const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);

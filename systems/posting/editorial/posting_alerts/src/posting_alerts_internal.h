@@ -39,6 +39,7 @@ typedef struct posting_alert_raise_req {
     uint8_t reason;
     uint8_t reserved;
     uint16_t site_id;
+    uint16_t http_status;
 } posting_alert_raise_req;
 
 void posting_alerts_note_unapplied(posting_alerts_state *state);

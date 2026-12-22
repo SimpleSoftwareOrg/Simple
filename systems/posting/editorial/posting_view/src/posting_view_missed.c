@@ -11,8 +11,3 @@ void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts 
     posting_view_buf_cstr(buf, ", not sent: ");
     posting_alerts_put_reason(buf, missed);
 }
-
-void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    bool missed = posting_view_missed(facts, entry) != NULL;
-    posting_view_buf_cstr(buf, missed ? "missed" : posting_view_post_state_name(entry->state));
-}

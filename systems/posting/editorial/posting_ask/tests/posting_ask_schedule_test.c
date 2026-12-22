@@ -78,6 +78,18 @@ static void t_ask_sched_utc_form_plans_any_second(ctest_t *test) {
     CHECK_EQ_STR(test, ask_sched_words, "");
 }
 
+static void t_ask_sched_a_time_over_the_limit_is_refused(ctest_t *test) {
+    ask_sched_setup(test, ASK_SCHED_EVENT_S);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    ask_sched_expect_due(test, ",\"due_utc\":1799978400", -21600);
+    ask_sched_expect_refused(test, ",\"due_utc\":1799978399", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: Friday, 15 January 2027 at 03:59 passed more than 6 h ago, and a post that late"
+                             " is not sent. Call schedule with at \"now\" or with a later time.");
+    posting_ask_bench_rules()->zone_set = 0u;
+    ask_sched_expect_refused(test, ",\"due_utc\":1799978399", POSTING_REASON_TIME_REFUSED,
+                             "Not planned: that time passed more than 6 h ago, and");
+}
+
 static void t_ask_sched_two_times_are_refused(ctest_t *test) {
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
     CHECK(test, posting_ask_bench_mark_approved(0u));
@@ -183,6 +195,7 @@ CTEST_SUITE("posting_ask_schedule",
             {"held_post_waits_without_a_time", t_ask_sched_held_post_waits_without_a_time},
             {"each_form_plans_its_time", t_ask_sched_each_form_plans_its_time},
             {"utc_form_plans_any_second", t_ask_sched_utc_form_plans_any_second},
+            {"a_time_over_the_limit_is_refused", t_ask_sched_a_time_over_the_limit_is_refused},
             {"two_times_are_refused", t_ask_sched_two_times_are_refused},
             {"unapproved_post_is_never_planned", t_ask_sched_unapproved_post_is_never_planned},
             {"closed_posts_say_why", t_ask_sched_closed_posts_say_why},

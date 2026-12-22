@@ -1,6 +1,11 @@
 #include <stddef.h>
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
+
+_Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
+_Static_assert(POSTING_HALT_NOT_CONFIGURED == CHANNELS_ALERT_NOT_CONFIGURED, "a missing key is the second stop reason");
+_Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE, "repeated failure is the third stop reason");
 
 static const char *const KIND_NAMES[POSTING_ALERT_MAX + 1] = {
     "none", "draft_wait", "pub_wait", "unknown_gave_up", "channel_halted", "refresh_failed",
@@ -27,10 +32,6 @@ static const char *const STOP_ACTIONS[12] = {
 
 static const char *const WAIT_REASONS[6] = {
     "none", "manual channel", "unknown unresolved", "login or challenge", "auth failed", "desk content"
-};
-
-static const char *const CHANNEL_REASONS[4] = {
-    "none", "authorization expired", "not configured", "repeated failure"
 };
 
 static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ADDRESS + 1] = {
@@ -74,7 +75,7 @@ const char *posting_alerts_kind_name(uint8_t kind) {
 }
 
 static const char *channel_reason_text(uint8_t reason) {
-    if (reason <= 3u) return CHANNEL_REASONS[reason];
+    if (reason <= POSTING_HALT_REPEATED_FAILURE) return posting_halt_word(reason, 0u);
     if (reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
     if (reason == CHANNELS_ALERT_POST_GONE) return "post gone";
     if (reason == CHANNELS_ALERT_REJECTED_AFTER) return "rejected after live";
@@ -94,15 +95,10 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     return FIXED_REASONS[kind];
 }
 
-const char *posting_alerts_advice(uint8_t kind, uint8_t reason) {
+const char *posting_alerts_advice(uint8_t kind) {
     if (kind == POSTING_ALERT_REFRESH_FAILED) return "renew the key, then switch the channel on again";
     if (kind == POSTING_ALERT_POST_MISSED) return "schedule it again with at=now or a new time, or withdraw it";
-    if (kind != POSTING_ALERT_CHANNEL_HALTED) return NULL;
-    if (reason == CHANNELS_ALERT_NOT_CONFIGURED) return "put the key in place, then switch the channel on again";
-    if (reason == CHANNELS_ALERT_AUTH_EXPIRED) {
-        return "renew the key, then switch the channel on again; if it stops on this post again, withdraw it, or change it";
-    }
-    return "look at the last failure, then switch the channel on again";
+    return NULL;
 }
 
 static void wait_action(posting_alert_action *action, uint8_t reason) {

@@ -1116,3 +1116,9 @@ c_test(
         ":sim_kit",
     ],
 )
+
+c_test(
+    name = "club_posting_first_test",
+    srcs = ["tests/club_posting_first_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit"],
+)

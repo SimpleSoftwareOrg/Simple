@@ -56,6 +56,6 @@ bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts
         return true;
     }
     posting_view_buf_cstr(buf, "waiting, the channel is stopped: ");
-    posting_view_buf_cstr(buf, posting_alerts_reason_text(stop->kind, stop->reason));
+    posting_alerts_put_reason(buf, stop);
     return true;
 }

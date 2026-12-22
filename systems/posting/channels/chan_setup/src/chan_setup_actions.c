@@ -114,7 +114,7 @@ static const char *chan_setup_switch_text(chan_setup_run *run, const channels_sw
     if (item->enabled == 0u || sync == NULL || sync->halted == 0u) return "Updated publish switch.\n";
     chan_setup_buf_kv(&buf, "Channel ", item->channel);
     chan_setup_buf_cstr(&buf, " was stopped (");
-    chan_setup_buf_cstr(&buf, chan_setup_halt_word(sync->halt_reason));
+    chan_setup_buf_cstr(&buf, chan_setup_halt_word(run->facts.sync, item->channel));
     chan_setup_buf_cstr(&buf, ") and runs again now; it stops again with a new alert if the cause is still there.\n");
     buf.data[buf.used] = '\0';
     return run->scratch->reply_buf;

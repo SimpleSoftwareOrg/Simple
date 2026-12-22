@@ -81,6 +81,7 @@ static void take_cause(posting_alert_record *record, const posting_alert_raise_r
     record->total = req->total;
     record->due_utc = req->due_utc;
     record->limit_s = req->limit_s;
+    record->http_status = req->http_status;
     if (!posting_alerts_zero(req->post_id, EDITORIAL_ID_BYTES)) {
         memcpy(record->post_id, req->post_id, EDITORIAL_ID_BYTES);
     }

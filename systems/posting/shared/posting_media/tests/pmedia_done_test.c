@@ -147,6 +147,20 @@ static void pmedia_test_done_ok_check_verdict_and_refresh(ctest_t *test) {
     CHECK_EQ_U64(test, output.result, 6);
 }
 
+static void pmedia_test_done_delete_404_of_a_refused_key_or_unreadable_is_not_live(ctest_t *test) {
+    posting_media_done_input input;
+    posting_media_done_output output;
+    memset(&input, 0, sizeof input);
+    input.operation = POSTING_MEDIA_OP_DELETE;
+    input.outcome = POSTING_MEDIA_OUTCOME_UNAUTHORIZED;
+    input.http_status = 404;
+    posting_media_done_classify(&input, &output);
+    CHECK_EQ_U64(test, output.result, POSTING_MEDIA_RESULT_AUTH_REFUSED);
+    input.outcome = POSTING_MEDIA_OUTCOME_BAD_ANSWER;
+    posting_media_done_classify(&input, &output);
+    CHECK_EQ_U64(test, output.result, POSTING_MEDIA_RESULT_UNKNOWN);
+}
+
 static void pmedia_test_done_delete_404_is_live(ctest_t *test) {
     posting_media_done_input input = pmedia_test_done_input();
     posting_media_done_output output;
@@ -309,6 +323,7 @@ CTEST_SUITE("posting_media_done",
             {"two_step_publish_step_is_live", pmedia_test_done_two_step_publish_step_is_live},
             {"ok_check_verdict_and_refresh", pmedia_test_done_ok_check_verdict_and_refresh},
             {"delete_404_is_live", pmedia_test_done_delete_404_is_live},
+            {"delete_404_of_a_refused_key_or_unreadable_is_not_live", pmedia_test_done_delete_404_of_a_refused_key_or_unreadable_is_not_live},
             {"refused_and_auth_outcomes", pmedia_test_done_refused_and_auth_outcomes},
             {"limited_queue_busy_and_rate_wait", pmedia_test_done_limited_queue_busy_and_rate_wait},
             {"transport_retry_when_not_sent", pmedia_test_done_transport_retry_when_not_sent},

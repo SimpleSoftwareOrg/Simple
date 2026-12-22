@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 bool posting_alerts_has_post(const posting_alert_record *record) {
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
@@ -10,13 +11,11 @@ bool posting_alerts_has_post(const posting_alert_record *record) {
     return false;
 }
 
-static void put_length(posting_view_buf *buf, uint32_t seconds) {
-    uint32_t unit = seconds % 3600u == 0 ? 3600u : seconds % 60u == 0 ? 60u : 1u;
-    posting_view_buf_u64(buf, seconds / unit);
-    posting_view_buf_cstr(buf, unit == 3600u ? " h" : unit == 60u ? " min" : " s");
-}
-
 void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record *record) {
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED) {
+        posting_view_buf_cstr(buf, posting_halt_word(record->reason, record->http_status));
+        return;
+    }
     if (record->kind != POSTING_ALERT_POST_MISSED) {
         posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
         return;
@@ -25,7 +24,7 @@ void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record
         posting_view_buf_cstr(buf, "the server was not running; ");
     }
     posting_view_buf_cstr(buf, "it was more than ");
-    put_length(buf, record->limit_s);
+    posting_view_buf_length(buf, record->limit_s);
     posting_view_buf_cstr(buf, " late");
 }
 
@@ -61,6 +60,14 @@ static posting_group group_of(const posting_alert_record *record, uint8_t arg) {
     return group;
 }
 
+static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
+    posting_view_buf_cstr(buf, ", then switch the channel on again");
+    if (record->reason != POSTING_HALT_KEY_REFUSED) return;
+    posting_view_buf_cstr(buf, "; if it stops on this post again, withdraw it, or change it");
+}
+
 void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
                                                          posting_alerts_has_post(record));
@@ -68,7 +75,8 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action.name);
     posting_groups_put_arg(buf, action.arg, &group);
-    if (posting_alerts_advice(record->kind, record->reason) == NULL) return;
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halt_advice(buf, record);
+    if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_cstr(buf, posting_alerts_advice(record->kind, record->reason));
+    posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
 }

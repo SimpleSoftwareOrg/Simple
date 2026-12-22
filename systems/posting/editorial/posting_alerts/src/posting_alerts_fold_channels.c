@@ -23,7 +23,7 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason};
+                                    .reason = event->reason, .http_status = event->http_status};
     posting_alerts_raise(state, &req);
 }
 

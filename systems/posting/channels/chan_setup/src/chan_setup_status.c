@@ -1,13 +1,10 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 static const char *const CHAN_SETUP_STATUS_KEYS[1] = {"channel"};
 static const char *const CHAN_SETUP_STATUS_MODES[4] = {"none", "api", "manual", "desk"};
-static const char *const CHAN_SETUP_STATUS_HALTS[4] = {
-    "none", "authorization expired", "not configured", "repeated failure"};
-static const char *const CHAN_SETUP_STATUS_STEPS[4] = {
-    "", "renew the key", "put the key in place", "look at the last failure"};
 static const char *const CHAN_SETUP_STATUS_RESULTS[10] = {
     "none", "live", "retry", "rate_limited", "queue_busy",
     "content_refused", "auth_refused", "unknown", "container_ready", "refreshed"};
@@ -71,8 +68,15 @@ static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_b
     chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
 }
 
-const char *chan_setup_halt_word(uint8_t reason) {
-    return chan_setup_status_word(CHAN_SETUP_STATUS_HALTS, 3u, reason);
+static uint16_t chan_setup_halt_status(const chan_sync_book *sync, uint8_t channel) {
+    chan_sync_failure failure;
+    if (!chan_sync_last_failure(sync, channel, &failure)) return 0u;
+    return failure.result == CHANNELS_RESULT_AUTH_REFUSED ? failure.http_status : 0u;
+}
+
+const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel) {
+    const chan_sync_channel *slot = chan_sync_channel_of(sync, channel);
+    return posting_halt_word(slot != NULL ? slot->halt_reason : 0u, chan_setup_halt_status(sync, channel));
 }
 
 static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
@@ -84,11 +88,11 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
         chan_setup_buf_kv(buf, " held=", held);
         if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
         chan_setup_buf_cstr(buf, " (waiting, the channel is stopped: ");
-        chan_setup_buf_cstr(buf, chan_setup_halt_word(sync->halt_reason));
+        chan_setup_buf_cstr(buf, chan_setup_halt_word(facts->sync, channel));
         chan_setup_buf_cstr(buf, ")");
     }
     chan_setup_buf_cstr(buf, " do=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_STEPS, 3u, sync->halt_reason));
+    chan_setup_buf_cstr(buf, posting_halt_step(sync->halt_reason, chan_setup_halt_status(facts->sync, channel)));
     chan_setup_buf_cstr(buf, ", then switch the channel on again");
 }
 
@@ -133,8 +137,7 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
     chan_setup_buf_cstr(buf, " halted=");
     chan_setup_buf_cstr(buf, sync != NULL && sync->halted != 0u ? "yes" : "no");
     chan_setup_buf_cstr(buf, " why=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_HALTS, 3u,
-                                                     sync != NULL ? sync->halt_reason : 0u));
+    chan_setup_buf_cstr(buf, chan_setup_halt_word(facts->sync, channel));
     chan_setup_status_append_ok(buf, facts->sync, channel);
     chan_setup_status_append_fail(buf, facts->sync, channel);
     chan_setup_status_append_waiting(buf, facts, channel);

@@ -34,6 +34,11 @@ static const life_answer life_answers[] = {
     [CLUB_LIFE_SIDE_403] = {"{\"ok\":false,\"error_code\":403,\"description\":\"Forbidden: bot was kicked\"}", HTTPS_ANSWERED, 403},
     [CLUB_LIFE_SIDE_503] = {"{\"ok\":false,\"error_code\":503,\"description\":\"Service Unavailable\"}", HTTPS_ANSWERED, 503},
     [CLUB_LIFE_SIDE_LOST] = {"", HTTPS_TIMEOUT, 0},
+    [CLUB_LIFE_SIDE_NO_CHAT] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}",
+                                HTTPS_ANSWERED, 400},
+    [CLUB_LIFE_SIDE_NO_RIGHTS] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: need administrator rights"
+                                  " in the channel chat\"}", HTTPS_ANSWERED, 400},
+    [CLUB_LIFE_SIDE_NO_SUCH_BOT] = {"{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}", HTTPS_ANSWERED, 404},
 };
 static const life_answer life_updates = {"{\"ok\":true,\"result\":[]}", HTTPS_ANSWERED, 200};
 static const life_answer life_deleted = {"{\"ok\":true,\"result\":true}", HTTPS_ANSWERED, 200};

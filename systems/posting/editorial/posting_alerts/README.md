@@ -69,9 +69,10 @@ message text. `E.channel_set` closes no channel alert, because it does not start
 
 ## Actions and reasons
 
-`posting_alerts_advice` gives the step before the action for `channel_halted` and `refresh_failed`, for example
-`put the key in place, then switch the channel on again`; an `alerts` row prints it as `do=...`. For a refused key it adds
-what to do when one post stops the channel each time: withdraw it, or change it.
+An `alerts` row prints the step before the action as `do=...`: for `channel_halted` from `shared/posting_halt`, which chooses
+the words by the alert's reason and the platform's HTTP status, for example `put the key in place, then switch the channel on
+again`; for the other kinds from `posting_alerts_advice`. For a refused key it adds what to do when one post stops the
+channel each time: withdraw it, or change it.
 
 `alerts` lists open alerts newest first (`last_us`, then kind, then subject), with paging (`offset`, `limit` 1..16),
 the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row gives kind, subject, severity,

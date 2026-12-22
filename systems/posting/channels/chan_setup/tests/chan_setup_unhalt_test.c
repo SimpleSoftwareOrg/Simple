@@ -7,8 +7,8 @@
 enum { UNHALT_SETUP_SWITCH = 1, UNHALT_SETUP_STATUS = 3, UNHALT_SETUP_CHANNELS = 16 };
 
 static const char unhalt_setup_on[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
-static const char *const unhalt_setup_whys[4] = {"none", "authorization expired", "not configured", "repeated failure"};
-static const char *const unhalt_setup_steps[4] = {"", "renew the key", "put the key in place", "look at the last failure"};
+static const char *const unhalt_setup_whys[4] = {"none", "the key is wrong or has expired", "not configured", "repeated failure"};
+static const char *const unhalt_setup_steps[4] = {"", "put the right key in place", "put the key in place", "look at the last failure"};
 static chan_setup_bench unhalt_setup_bench;
 
 static void unhalt_setup_stop(uint8_t channel, uint8_t reason) {
