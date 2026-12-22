@@ -50,6 +50,13 @@ static bool finish_until(uint64_t run_id, uint8_t last) {
     return true;
 }
 
+static bool asked_in_turn(uint8_t last) {
+    for (uint8_t step = 0; step < last; step++) {
+        if (!finish_step(RUN, step) || !step_asked((uint8_t)(step + 1u))) return false;
+    }
+    return true;
+}
+
 static void t_a_want_starts_the_copy(ctest_t *test) {
     const run_clone_slot *slot;
     run_wanted fixed;
@@ -79,10 +86,7 @@ static void t_each_step_follows_the_last(ctest_t *test) {
     run_wanted fixed;
     CHECK(test, clone_bench_open());
     CHECK_EQ_I64(test, clone_bench_want(RUN, NULL), EVTEST_OK);
-    for (uint8_t step = 0; step < CLONE_STEP_SIZE; step++) {
-        CHECK(test, finish_step(RUN, step));
-        CHECK(test, step_asked((uint8_t)(step + 1u)));
-    }
+    CHECK(test, asked_in_turn(CLONE_STEP_SIZE));
     CHECK_EQ_I64(test, clone_bench_output(clone_step_id(RUN, CLONE_STEP_SIZE), size_line), EVTEST_OK);
     CHECK(test, clone_bench_has(RUN_CLONE_SIZED, &sized, sizeof sized));
     CHECK_EQ_I64(test, clone_bench_exit(clone_step_id(RUN, CLONE_STEP_SIZE), 0), EVTEST_OK);
