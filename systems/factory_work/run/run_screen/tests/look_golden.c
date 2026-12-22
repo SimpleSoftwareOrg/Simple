@@ -83,11 +83,11 @@ const char look_golden_second[] =
     "_buttons\",\"component\":\"Row\",\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]},{\"id\":\"patc"
     "h_publish\",\"component\":\"Button\",\"child\":\"patch_publish_label\",\"action\":{\"event\":{\"name\":\"publish"
     "\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}},\"variant\":\"primary\",\"@checks\":[{\"condition\":{\"@pa"
-    "th\":\"/patch/publish\"},\"message\":\"Open all parts first; only a ready run with a good patch can be published"
-    "\"}]},{\"id\":\"patch_publish_label\",\"component\":\"Text\",\"text\":\"Publish\"},{\"id\":\"patch_said\",\"comp"
-    "onent\":\"Button\",\"child\":\"patch_said_label\",\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\""
-    ":{\"@path\":\"/patch/run\"},\"what\":3}}},\"@checks\":[{\"condition\":{\"@path\":\"/patch/said\"},\"message\":\""
-    "Nothing the agent said is stored\"}]},";
+    "th\":\"/patch/publish\"},\"message\":\"Needs all parts opened, a ready run, a good patch and no final refusal\"}"
+    "]},{\"id\":\"patch_publish_label\",\"component\":\"Text\",\"text\":\"Publish\"},{\"id\":\"patch_said\",\"compone"
+    "nt\":\"Button\",\"child\":\"patch_said_label\",\"action\":{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{"
+    "\"@path\":\"/patch/run\"},\"what\":3}}},\"@checks\":[{\"condition\":{\"@path\":\"/patch/said\"},\"message\":\"No"
+    "thing the agent said is stored\"}]},";
 
 const char look_golden_third[] =
     "{\"id\":\"patch_said_label\",\"component\":\"Text\",\"text\":\"Agent says\"},{\"id\":\"patch_show\",\"component"

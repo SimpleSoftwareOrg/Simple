@@ -69,6 +69,9 @@ the run and its state, the first 8 digits of the patch's hash (the card says the
 rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
 publish sends, never of a work directory. Above the rows:
 
+A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
+and the reason, and the facts no longer ask for all parts to be opened.
+
 - the title the pull request will get, by the same function and from the same issue list as a publish;
 - how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
   because it becomes public;
