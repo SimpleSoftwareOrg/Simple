@@ -27,6 +27,19 @@ static void t_a_pull_published_after_idle_hours_is_followed(ctest_t *test) {
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    uint64_t step;
+    CHECK(test, pull_bench_open());
+    CHECK_EQ_I64(test, pull_bench_published(RUN, 42u, PULL), EVTEST_OK);
+    CHECK_EQ_U64(test, pull_bench_idle(), EVTEST_IDLE_OK);
+    step = pull_bench_asking_step();
+    CHECK_EQ_I64(test, pull_bench_output(step, pending_line), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_exit(step, 0, 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, pull_bench_idle(), EVTEST_IDLE_OK);
+    CHECK_EQ_I64(test, pull_bench_end(RUN_PROC_TIMED_OUT, pull_bench_asking_step()), EVTEST_OK);
+    CHECK_EQ_U64(test, pull_bench_idle(), EVTEST_IDLE_OK);
+}
+
 static void t_the_wait_after_an_answer_is_full_and_the_life_goes_on(ctest_t *test) {
     uint64_t step;
     uint32_t life_s;
@@ -68,6 +81,7 @@ static void t_a_day_of_waiting_ends_the_questions(ctest_t *test) {
 
 CTEST_SUITE("run_pull_time",
             {"a_pull_published_after_idle_hours_is_followed", t_a_pull_published_after_idle_hours_is_followed},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time},
             {"the_wait_after_an_answer_is_full_and_the_life_goes_on",
              t_the_wait_after_an_answer_is_full_and_the_life_goes_on},
             {"the_wait_after_a_miss_is_full", t_the_wait_after_a_miss_is_full},

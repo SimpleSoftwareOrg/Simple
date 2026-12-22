@@ -156,6 +156,20 @@ typedef struct evtest_kit {
     uint8_t delivered_reserved[6];
 } evtest_kit;
 
+typedef enum evtest_idle {
+    EVTEST_IDLE_OK = 0,
+    EVTEST_IDLE_EARLY,
+    EVTEST_IDLE_ENDLESS,
+    EVTEST_IDLE_STEP
+} evtest_idle;
+
+typedef struct evtest_idle_clock {
+    int64_t time_us;
+    uint16_t tick_kind;
+    uint16_t wake_kind;
+    uint32_t reserved;
+} evtest_idle_clock;
+
 evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
                           evwire_report *report);
 evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event);
@@ -171,6 +185,7 @@ bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
 evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
 evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
 bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
+evtest_idle evtest_kit_idle(evtest_kit *kit, const evtest_idle_clock *clock);
 evtest_need_fault evtest_kit_need_fault(const evtest_kit *kit);
 uint32_t evtest_wake_count(const evtest *bench);
 bool evtest_wake(const evtest *bench, uint32_t index, evtest_wake_record *wake);

@@ -121,6 +121,11 @@ evtest_rc pull_bench_published(uint64_t run_id, uint32_t issue, uint32_t pull) {
     return bench_step(RUN_PUBLISHED, &published, sizeof published);
 }
 
+evtest_idle pull_bench_idle(void) {
+    evtest_idle_clock clock = {.time_us = bench_now, .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE};
+    return evtest_kit_idle(&bench_kit, &clock);
+}
+
 evtest_rc pull_bench_tick(uint32_t missed, uint32_t at_s) {
     clock_tick tick = {.missed = missed, .at_s = at_s, .asked_s = at_s};
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);

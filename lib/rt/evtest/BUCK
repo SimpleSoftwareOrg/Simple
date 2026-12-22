@@ -163,6 +163,12 @@ c_library(
 )
 
 c_test(
+    name = "evtest_kit_idle_test",
+    srcs = ["tests/evtest_kit_idle_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_test(
     name = "evtest_need_hook_test",
     srcs = ["tests/evtest_need_hook_test.c"],
     deps = [":evtest", ":need"],
