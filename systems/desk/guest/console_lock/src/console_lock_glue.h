@@ -18,6 +18,7 @@ bool console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requ
 uint32_t console_lock_site_count(const console_lock_state *state);
 uint32_t console_lock_probe_limit(const console_lock_state *state);
 uint32_t console_lock_rest_ticks(const console_lock_state *state);
+uint32_t console_lock_rest_after_tick(const console_lock_state *state, uint64_t advance);
 uint8_t console_lock_norm_probe(uint8_t raw_status);
 uint64_t console_lock_next_check_id(const console_lock_state *state);
 uint32_t console_lock_sat_add_u32(uint32_t left, uint64_t right);

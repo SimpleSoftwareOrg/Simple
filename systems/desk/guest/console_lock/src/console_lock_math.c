@@ -19,6 +19,11 @@ uint32_t console_lock_rest_ticks(const console_lock_state *state) {
     return state->rest_ticks;
 }
 
+uint32_t console_lock_rest_after_tick(const console_lock_state *state, uint64_t advance) {
+    uint64_t step = state->rest_fresh != 0u ? 1u : advance;
+    return console_lock_sat_sub_u32(state->rest_remaining, step);
+}
+
 uint8_t console_lock_norm_probe(uint8_t raw_status) {
     if (raw_status == GUEST_CONSOLE_PROBE_HELD) return GUEST_CONSOLE_PROBE_HELD;
     if (raw_status == GUEST_CONSOLE_PROBE_FREE) return GUEST_CONSOLE_PROBE_FREE;

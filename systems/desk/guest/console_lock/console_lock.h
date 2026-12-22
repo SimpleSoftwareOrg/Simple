@@ -68,7 +68,8 @@ typedef struct console_lock_state {
     uint8_t stop_emitted;
     uint8_t last_landmark;
     uint8_t settings_set;
-    uint8_t reserved[5];
+    uint8_t rest_fresh;
+    uint8_t reserved[4];
     console_site_entry sites[CONSOLE_SITES_MAX];
 } console_lock_state;
 

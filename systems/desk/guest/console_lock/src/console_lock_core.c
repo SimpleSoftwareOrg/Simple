@@ -15,6 +15,7 @@ static void console_lock_emit_site_check(const console_lock_state *state, const 
 static void console_lock_clear_active_flow(console_lock_state *state) {
     state->work_allowed = 0;
     state->rest_remaining = 0;
+    state->rest_fresh = 0u;
     state->awaiting_check = 0;
     state->stop_emitted = 0;
     console_lock_reset_sites(state);
@@ -60,7 +61,7 @@ static bool console_lock_step_tick(const console_lock_state *state, uint32_t mis
     }
     if (!console_lock_probe_free_fresh(state)) return state->locked_emitted == 0u;
     if (state->work_allowed == 0u && state->stop_emitted == 0u && state->awaiting_check == 0u &&
-        console_lock_sat_sub_u32(state->rest_remaining, advance) == 0u) {
+        console_lock_rest_after_tick(state, advance) == 0u) {
         uint32_t next = console_lock_next_pending(state, 0u, false);
         if (next < CONSOLE_SITES_MAX) console_lock_emit_site_check(state, &state->sites[next], out);
     }
@@ -137,6 +138,7 @@ static void console_lock_fold_free_probe(console_lock_state *state, const guest_
     state->in_held_episode = 0u;
     console_lock_clear_active_flow(state);
     state->rest_remaining = console_lock_rest_ticks(state);
+    state->rest_fresh = state->rest_remaining > 0u ? 1u : 0u;
 }
 
 void console_lock_state_on_probed(console_lock_state *state, const ev_head *head, const guest_console_probed *event) {
@@ -180,8 +182,9 @@ void console_lock_state_on_tick(console_lock_state *state, const ev_head *head, 
         return;
     }
     if (state->work_allowed == 0u && state->rest_remaining > 0u) {
-        state->rest_remaining = console_lock_sat_sub_u32(state->rest_remaining, advance);
+        state->rest_remaining = console_lock_rest_after_tick(state, advance);
     }
+    state->rest_fresh = 0u;
 }
 
 void console_lock_state_on_clock_tick(console_lock_state *state, const ev_head *head, const clock_tick *event) {

@@ -14,6 +14,8 @@ It does no I/O, reads no clock, holds no writable static data, and calls no othe
   Repeated held, unknown, or timed-out events do not emit `guest.console_locked` again.
 - **Rest period:** On transition from held, unknown, or timed out to `FREE`, a rest countdown starts
   (`rest_ticks`, default 30, bounds 0..3600). No landmark check is requested until rest reaches zero.
+  The first tick after the free probe counts as one second regardless of `missed`, so idle time before the
+  probe does not shorten the rest; later ticks count `1 + missed` as before.
 - **Landmark check gate:** Once `FREE` and rest reaches zero, the module emits `guest.console_landmark_wanted` for each
   configured site (up to 32 sites set by `guest.console_landmark_set`), carrying `check_id`, `playbook_hash`,
   `landmark_code`, and `site_id`.

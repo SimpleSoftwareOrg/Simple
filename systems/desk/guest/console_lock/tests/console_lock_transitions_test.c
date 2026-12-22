@@ -100,6 +100,26 @@ static void t_free_then_held_again_counts_two_connections(ctest_t *test) {
     CHECK_EQ_U64(test, console_lock_held_ticks(clk_bench_state()), 5);
 }
 
+static void t_first_tick_after_free_probe_counts_as_one_second(ctest_t *test) {
+    guest_console_landmark_wanted wanted;
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_settings(10u, 3u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(1u, 42u, 0x11u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(10), GUEST_CONSOLE_PROBE_HELD), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(20), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_tick(9u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_state()->rest_remaining, 2);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(30), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_tick(0u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_state()->rest_remaining, 1);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_I64(test, clk_bench_tick(0u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_state()->rest_remaining, 0);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_U64(test, wanted.site_id, 1);
+}
+
 static void t_null_selectors_fail_closed(ctest_t *test) {
     console_lock_status status;
     CHECK(test, !console_lock_work_allowed(NULL));
@@ -121,4 +141,5 @@ CTEST_SUITE("console_lock_transitions",
             {"silence_beyond_default_limit_fails_closed_once", t_silence_beyond_default_limit_fails_closed_once},
             {"invalid_settings_are_ignored", t_invalid_settings_are_ignored},
             {"free_then_held_again_counts_two_connections", t_free_then_held_again_counts_two_connections},
+            {"first_tick_after_free_probe_counts_as_one_second", t_first_tick_after_free_probe_counts_as_one_second},
             {"null_selectors_fail_closed", t_null_selectors_fail_closed})
