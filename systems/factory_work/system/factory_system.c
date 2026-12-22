@@ -21,6 +21,7 @@
 #include "systems/factory_work/run/run_publish/run_publish.h"
 #include "systems/factory_work/run/run_result/run_result.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
@@ -28,7 +29,7 @@
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-enum { FACTORY_STEP_BYTES = 2097152, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
+enum { FACTORY_STEP_BYTES = 3145728, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;
@@ -45,10 +46,18 @@ static run_issues_state factory_run_issues;
 static run_result_state factory_run_results;
 static run_publish_state factory_run_publishes;
 static run_discard_state factory_run_discards;
+static call_state factory_run_calls;
+static declare_state factory_run_declares;
+static run_tools_state factory_run_tools;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
     .progress = {.own = {.system = FACTORY_SYSTEM_NUMBER, .slot = FACTORY_TASK_SLOT}},
+};
+
+static const declare_state factory_run_declare_initial = {
+    .table = {.tools = run_tools_rows, .tool_count = RUN_TOOLS_COUNT},
+    .progress = {.own = {.system = FACTORY_SYSTEM_NUMBER, .slot = FACTORY_RUN_SLOT}},
 };
 
 static const ev_instance factory_instances[FACTORY_INSTANCES] = {
@@ -80,6 +89,12 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_result_module, .state = &factory_run_results, .state_bytes = sizeof factory_run_results},
     {.module = &run_publish_module, .state = &factory_run_publishes, .state_bytes = sizeof factory_run_publishes},
     {.module = &run_discard_module, .state = &factory_run_discards, .state_bytes = sizeof factory_run_discards},
+    {.module = &call_module, .state = &factory_run_calls, .state_bytes = sizeof factory_run_calls},
+    {.module = &declare_module,
+     .state = &factory_run_declares,
+     .initial = &factory_run_declare_initial,
+     .state_bytes = sizeof factory_run_declares},
+    {.module = &run_tools_module, .state = &factory_run_tools, .state_bytes = sizeof factory_run_tools},
 };
 
 static const ev_subsystem factory_subsystems[] = {

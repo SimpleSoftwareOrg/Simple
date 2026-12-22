@@ -4,14 +4,14 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/task/task_keep/tests/task_bench.h"
 
-enum { TAIL_279 = 51, ROWS_FULL = 64, LISTING_PAST_RING = 9, DIGIT_AT = 9 };
+enum { TAIL_279 = 48, ROWS_FULL = 64, LISTING_PAST_RING = 9, DIGIT_AT = 9 };
 
 static const char ADD_ONE[] = "{\"issue\":0,\"title\":\"t\"}";
 static const char DIGITS[] = "0123456789";
 static const char ADD_279[] = "{\"issue\":279,\"title\":\"Add the tasks module\"}";
 static const char ADD_280[] = "{\"issue\":280,\"title\":\"Serve the skeleton screen\"}";
 static const char ADD_281[] = "{\"issue\":281,\"title\":\"Third task\"}";
-static const char TEXT_279[] = "279SimpleSoftwareOrg/SimplemainAdd the tasks module";
+static const char TEXT_279[] = "279SimpleSoftwareOrg/juimainAdd the tasks module";
 static const char LIST_THREE[] = "task 1: issue 279: Add the tasks module\n"
                                  "task 2: issue 280: Serve the skeleton screen\n"
                                  "task 3: issue 281: Third task";
@@ -27,7 +27,7 @@ static evtest_rc status(uint32_t which) {
 }
 
 static task_asked asked_279(void) {
-    task_asked asked = {.caller_id = TASK_BENCH_PERSON, .issue_ref_bytes = 3, .repo_bytes = 24, .branch_bytes = 4,
+    task_asked asked = {.caller_id = TASK_BENCH_PERSON, .issue_ref_bytes = 3, .repo_bytes = 21, .branch_bytes = 4,
                         .title_bytes = 20, .priority = TASK_PRIORITY_NORMAL, .source = TASK_SOURCE_CLI};
     return asked;
 }

@@ -6,7 +6,7 @@
 
 enum { TASK_ASK_DIGITS = 8, TASK_ASK_TEN = 10 };
 
-static const char TASK_ASK_REPO[] = "SimpleSoftwareOrg/Simple";
+static const char TASK_ASK_REPO[] = "SimpleSoftwareOrg/jui";
 static const char TASK_ASK_BRANCH[] = "main";
 static const char TASK_ASK_DIGIT_TEXT[] = "0123456789";
 

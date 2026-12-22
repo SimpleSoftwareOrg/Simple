@@ -1,0 +1,203 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/factory/app/factory_app.h"
+#include "apps/factory/root/factory_root.h"
+#include "apps/factory/root/factory_stream.h"
+#include "apps/factory/root/tests/procs_twin.h"
+#include "ctest/ctest.h"
+#include "lib/base/core/str.h"
+#include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/hostsim/hostsim_unix.h"
+#include "systems/factory_work/run/run_issues/run_issues.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+
+enum {
+    SIM_STDOUT = 0,
+    SIM_STDERR = 1,
+    TOOL_MS = 10,
+    TOOL_END_MS = 20,
+    AGENT_END_MS = 3000,
+    RUN_MS = 15000,
+    TOOLS = 11,
+    TOOL_SCAN = 10,
+    PULL_NUMBER = 812,
+    BLOB_DATA_BYTES = 33554432,
+    BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
+};
+
+#define CALL_OF(arguments)                                                                                             \
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"factory\",\"arguments\":" arguments "}}"
+
+static const char ASK_STATUS[] = CALL_OF("{\"action\":\"status\"}");
+static const char ASK_RUNS[] = CALL_OF("{\"action\":\"runs\"}");
+static const char ASK_ISSUES[] = CALL_OF("{\"action\":\"issues\"}");
+static const char ASK_START[] = CALL_OF("{\"action\":\"start\",\"issue\":576}");
+static const char ASK_PUBLISH[] = CALL_OF("{\"action\":\"publish\"}");
+static const char ASK_DISCARD[] = CALL_OF("{\"action\":\"discard\"}");
+
+static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
+                            "\"title\":\"Say it\"}\n";
+static const char LIST[] = "576\tSay it\n648\tDraw it\n";
+static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
+static const char SIZE[] = "4096\t.\n";
+static const char NO_PULL[] = "0\n";
+static const char PULL[] = "812\n";
+static const char LINES[] = "working\n";
+static const char PATCH[] = "diff --git a/README.md b/README.md\n"
+                            "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
+                            "--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n one\n+two\n";
+
+#define CHUNK_OF(text, pipe) {.at_ms = TOOL_MS, .bytes = text, .len = sizeof text - 1u, .stream = pipe}
+#define PROGRAM_OF(where, argument, chunk)                                                                             \
+    {.path = where, .word = argument, .chunks = chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}
+
+static const simproc_chunk patch_chunk = CHUNK_OF(PATCH, SIM_STDOUT);
+static const simproc_chunk agent_chunk = CHUNK_OF(LINES, SIM_STDERR);
+static const simproc_chunk view_chunk = CHUNK_OF(ISSUE, SIM_STDOUT);
+static const simproc_chunk list_chunk = CHUNK_OF(LIST, SIM_STDOUT);
+static const simproc_chunk find_chunk = CHUNK_OF(NO_PULL, SIM_STDOUT);
+static const simproc_chunk make_chunk = CHUNK_OF(PULL, SIM_STDOUT);
+static const simproc_chunk commit_chunk = CHUNK_OF(COMMIT, SIM_STDOUT);
+static const simproc_chunk size_chunk = CHUNK_OF(SIZE, SIM_STDOUT);
+
+static const simproc_program tools[TOOLS] = {
+    PROGRAM_OF("/usr/bin/docker", "--name=factory-harvest-", &patch_chunk),
+    {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
+    PROGRAM_OF("/usr/bin/gh", "view", &view_chunk),
+    PROGRAM_OF("/usr/bin/gh", "list", &list_chunk),
+    PROGRAM_OF("/usr/bin/gh", "GET", &find_chunk),
+    PROGRAM_OF("/usr/bin/gh", "POST", &make_chunk),
+    {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    PROGRAM_OF("/usr/bin/git", NULL, &commit_chunk),
+    PROGRAM_OF("/usr/bin/du", NULL, &size_chunk),
+    {.path = "/usr/bin/install", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/factory-scan", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS}};
+static const simproc_program remover = {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS};
+
+static hostsim sim_host;
+static hostsim_unix twin;
+static simproc procs_world;
+static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
+
+static void parent_died(void *context) {
+    simproc_parent_died(context);
+}
+
+static bool add_tools(int32_t scan_code) {
+    for (uint32_t index = 0; index < TOOLS; index++) {
+        simproc_program tool = tools[index];
+        if (index == TOOL_SCAN) tool.code = scan_code;
+        if (!simproc_program_add(&procs_world, &tool)) return false;
+    }
+    return simproc_program_add(&procs_world, &remover);
+}
+
+static bool start_factory(int32_t scan_code) {
+    hostsim_config given = {.root = &factory_root_config,
+                            .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
+                            .process_ended = parent_died,
+                            .process_context = &procs_world};
+    if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
+    hostsim_unix_init_clock(&twin, &sim_host.clock);
+    factory_stream_use(hostsim_unix_table(), &twin);
+    if (!procs_twin_use(&procs_world, &sim_host.clock) || !add_tools(scan_code)) return false;
+    if (hostsim_serve_keys(&sim_host) != 1 || hostsim_start(&sim_host) != HOSTSIM_RUNNING) return false;
+    return hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING;
+}
+
+static bool holds(core_str_t text, const char *want) {
+    return core_str_find(text, core_str_from_cstr(want)) != CORE_NPOS;
+}
+
+static bool says(const char *body, const char *want, bool error) {
+    hostsim_request request = {.body = core_str_from_cstr(body), .token = hostsim_token("caller01")};
+    uint32_t client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
+    core_str_t got;
+    if (client == 0 || hostsim_settle(&sim_host) != HOSTSIM_RUNNING) return false;
+    got = hostsim_body_of(&sim_host, client);
+    if (!holds(got, want)) return false;
+    return holds(got, error ? "\"isError\":true" : "\"isError\":false");
+}
+
+static bool waited(void) {
+    return hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING;
+}
+
+static run_ledger_row newest_row(void) {
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+    return row == NULL ? (run_ledger_row){.phase = RUN_PHASE_FREE} : *row;
+}
+
+static uint32_t starts_of(const char *path) {
+    return simproc_starts(&procs_world, path);
+}
+
+static void t_each_subsystem_answers_only_its_own_tools(ctest_t *test) {
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_STATUS, "no tasks", false));
+    CHECK(test, says(ASK_RUNS, "no runs", false));
+    CHECK(test, says(ASK_ISSUES, "648", false));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
+static void t_a_found_key_makes_publishing_impossible(ctest_t *test) {
+    uint32_t git;
+    uint32_t hub;
+    CHECK(test, start_factory(1));
+    CHECK(test, says(ASK_START, "started for issue 576", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, starts_of("/usr/bin/factory-scan"), 1u);
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, newest_row().stage, RUN_STAGE_HARVEST);
+    CHECK_EQ_U64(test, newest_row().reason, RUN_PATCH_WHY_SECRET);
+    git = starts_of("/usr/bin/git");
+    hub = starts_of("/usr/bin/gh");
+    CHECK(test, says(ASK_PUBLISH, "this is not possible now", true));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, starts_of("/usr/bin/git"), git);
+    CHECK_EQ_U64(test, starts_of("/usr/bin/gh"), hub);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
+static void t_a_scan_that_cannot_check_fails_the_run(ctest_t *test) {
+    CHECK(test, start_factory(2));
+    CHECK(test, says(ASK_START, "started for issue 576", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, newest_row().reason, RUN_PATCH_WHY_UNCHECKED);
+    CHECK(test, says(ASK_PUBLISH, "this is not possible now", true));
+    CHECK_EQ_U64(test, simproc_starts_with(&procs_world, "/usr/bin/git", "ls-remote"), 0u);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
+static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
+    evreplay_report report;
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_START, "started for issue 576", false));
+    CHECK(test, says(ASK_START, "busy: run", true));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
+    CHECK_EQ_U64(test, newest_row().verdict, RUN_PATCH_GOOD);
+    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_PUBLISHED);
+    CHECK_EQ_U64(test, newest_row().pull, PULL_NUMBER);
+    CHECK(test, says(ASK_DISCARD, "discarding", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_DISCARDED);
+    CHECK_EQ_U64(test, starts_of("/usr/bin/rm"), 4u);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+    memset(&report, 0, sizeof report);
+    CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
+}
+
+CTEST_SUITE("factory_orders",
+            {"each_subsystem_answers_only_its_own_tools", t_each_subsystem_answers_only_its_own_tools},
+            {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
+            {"a_scan_that_cannot_check_fails_the_run", t_a_scan_that_cannot_check_fails_the_run},
+            {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request})

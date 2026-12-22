@@ -12,11 +12,12 @@
 #include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/run/run_publish/run_publish.h"
 #include "systems/factory_work/run/run_result/run_result.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 
 enum {
-    FACTORY_GROUP_BYTES = 2097152,
+    FACTORY_GROUP_BYTES = 3145728,
     FACTORY_WINDOW_BYTES = 73728,
     FACTORY_BLOCK_BYTES = 4096,
     FACTORY_WINDOWS = FACTORY_FRONT + 2,
@@ -52,6 +53,8 @@ enum {
     FACTORY_SCRATCH_ALL = FACTORY_SCRATCH_WORK > FACTORY_SCRATCH_RUNS ? FACTORY_SCRATCH_WORK : FACTORY_SCRATCH_RUNS,
     FACTORY_SCRATCH_ROOM = FACTORY_SCRATCH_SIZE > FACTORY_SCRATCH_ALL ? FACTORY_SCRATCH_SIZE : FACTORY_SCRATCH_ALL
 };
+
+_Static_assert(FACTORY_SCRATCH_ROOM >= sizeof(run_tools_scratch), "the run tools fit the scratch");
 
 static _Alignas(8) unsigned char factory_memory[FACTORY_MEMORY_BYTES];
 static _Alignas(16) unsigned char factory_room[FACTORY_SCRATCH_ROOM];

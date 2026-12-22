@@ -14,6 +14,7 @@
 #include "systems/factory_work/run/run_publish/run_publish.h"
 #include "systems/factory_work/run/run_result/run_result.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
 #include "systems/factory_work/system/factory_system.h"
@@ -41,7 +42,8 @@ static void t_factory_system_shape(ctest_t *test) {
 static const ev_module *const run_modules[] = {
     &run_keep_module, &run_container_module, &run_output_module, &run_clone_module, &run_brief_module, &run_agent_module,
     &run_screen_module, &run_ledger_module, &run_issues_module, &run_order_module,
-    &run_result_module, &run_publish_module, &run_discard_module};
+    &run_result_module, &run_publish_module, &run_discard_module,
+    &call_module, &declare_module, &run_tools_module};
 
 static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[2];

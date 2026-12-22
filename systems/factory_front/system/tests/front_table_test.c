@@ -7,7 +7,7 @@
 static void t_table_is_well_formed(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&factory_front_table), DECLARE_FINE);
     CHECK_EQ_U64(test, factory_front_table.family_count, 1);
-    CHECK_EQ_U64(test, factory_front_table.action_count, 2);
+    CHECK_EQ_U64(test, factory_front_table.action_count, 11);
     CHECK_EQ_STR(test, factory_front_table.actions[1].name, "add");
     CHECK_EQ_STR(test, factory_front_table.actions[1].tool, "factory_add");
     CHECK_EQ_U64(test, factory_front_table.endpoint_count, 1);
