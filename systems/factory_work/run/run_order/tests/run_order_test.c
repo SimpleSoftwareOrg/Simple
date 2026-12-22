@@ -1,0 +1,106 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_order/tests/order_bench.h"
+
+enum { ISSUE = 576, ROW = 100 };
+
+static const uint8_t ready[] = {RUN_PHASE_READY};
+static const uint8_t running[] = {RUN_PHASE_RUNNING};
+
+static void t_a_start_answers_first_and_asks_for_the_brief(ctest_t *test) {
+    run_answered answer;
+    run_brief_wanted want;
+    uint32_t len = 0;
+    const unsigned char *payload;
+    memset(&answer, 0, sizeof answer);
+    memset(&want, 0, sizeof want);
+    CHECK(test, order_bench_open());
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_START, 0, ISSUE), EVTEST_OK);
+    CHECK(test, order_bench_answer(&answer));
+    CHECK_EQ_U64(test, answer.answer, RUN_ANSWER_TAKEN);
+    CHECK_EQ_U64(test, answer.issue, ISSUE);
+    payload = order_bench_sent(RUN_BRIEF_WANTED, &len);
+    CHECK_EQ_U64(test, len, sizeof want);
+    if (payload != NULL) memcpy(&want, payload, sizeof want);
+    CHECK_EQ_U64(test, want.run_id, answer.run_id);
+    CHECK_EQ_U64(test, want.task_id, answer.run_id);
+    CHECK_EQ_U64(test, want.issue, ISSUE);
+    CHECK_EQ_U64(test, want.wall_limit_ms, RUN_ASKED_WALL_DEFAULT_MS);
+    CHECK_EQ_U64(test, order_bench_ledger()->used, 1u);
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[0].wall_limit_ms, RUN_ASKED_WALL_DEFAULT_MS);
+}
+
+static void t_the_second_start_is_busy(ctest_t *test) {
+    run_answered answer;
+    uint64_t first;
+    memset(&answer, 0, sizeof answer);
+    CHECK(test, order_bench_open());
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_START, 0, ISSUE), EVTEST_OK);
+    CHECK(test, order_bench_answer(&answer));
+    first = answer.run_id;
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_START, 0, ISSUE + 1), EVTEST_OK);
+    CHECK(test, order_bench_answer(&answer));
+    CHECK_EQ_U64(test, answer.answer, RUN_ANSWER_BUSY);
+    CHECK_EQ_U64(test, answer.run_id, first);
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK_EQ_U64(test, order_bench_ledger()->used, 1u);
+}
+
+static void t_a_publish_carries_the_row_and_the_title(ctest_t *test) {
+    run_publish_wanted want;
+    uint32_t len = 0;
+    const unsigned char *payload;
+    memset(&want, 0, sizeof want);
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ready, 1u) && order_bench_listed("1\tA title\n"));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_PUBLISH, 0, 0), EVTEST_OK);
+    payload = order_bench_sent(RUN_PUBLISH_WANTED, &len);
+    CHECK_EQ_U64(test, len, RUN_PUBLISH_WANTED_BYTES + 7u);
+    if (payload == NULL) return;
+    memcpy(&want, payload, sizeof want);
+    CHECK_EQ_MEM(test, payload + sizeof want, len - sizeof want, "A title", 7u);
+    CHECK_EQ_U64(test, want.run_id, ROW);
+    CHECK_EQ_U64(test, want.patch_bytes, 9u);
+    CHECK_EQ_U64(test, want.has_report, 1u);
+    CHECK_EQ_I64(test, want.patch[0], 'p');
+    CHECK_EQ_I64(test, want.report[31], 'r');
+    CHECK_EQ_I64(test, want.base[39], 'b');
+    CHECK_EQ_U64(test, order_bench_ledger()->rows[0].phase, RUN_PHASE_PUBLISHING);
+}
+
+static void t_an_unlisted_issue_has_no_title(ctest_t *test) {
+    uint32_t len = 0;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(ready, 1u) && order_bench_listed("12\tOther\n"));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_PUBLISH, ROW, 0), EVTEST_OK);
+    CHECK(test, order_bench_sent(RUN_PUBLISH_WANTED, &len) != NULL);
+    CHECK_EQ_U64(test, len, RUN_PUBLISH_WANTED_BYTES);
+}
+
+static void t_stop_discard_and_issues_send_one_event(ctest_t *test) {
+    run_container_stop stop = {.run_id = 0};
+    uint32_t len = 0;
+    const unsigned char *payload;
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(running, 1u));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_STOP, 0, 0), EVTEST_OK);
+    payload = order_bench_sent(RUN_CONTAINER_STOP, &len);
+    if (payload != NULL) memcpy(&stop, payload, sizeof stop);
+    CHECK_EQ_U64(test, stop.run_id, ROW);
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_DISCARD, 0, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK(test, order_bench_rows(ready, 1u));
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_DISCARD, 0, 0), EVTEST_OK);
+    CHECK(test, order_bench_sent(RUN_DISCARD_WANTED, &len) != NULL);
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_ISSUES, 0, 0), EVTEST_OK);
+    CHECK(test, order_bench_sent(RUN_ISSUES_WANTED, &len) != NULL);
+}
+
+CTEST_SUITE("run_order",
+            {"a_start_answers_first_and_asks_for_the_brief", t_a_start_answers_first_and_asks_for_the_brief},
+            {"the_second_start_is_busy", t_the_second_start_is_busy},
+            {"a_publish_carries_the_row_and_the_title", t_a_publish_carries_the_row_and_the_title},
+            {"an_unlisted_issue_has_no_title", t_an_unlisted_issue_has_no_title},
+            {"stop_discard_and_issues_send_one_event", t_stop_discard_and_issues_send_one_event})

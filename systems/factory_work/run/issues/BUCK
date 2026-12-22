@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "issues",
+    srcs = ["src/issues.c"],
+    headers = ["issues.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "issues_test",
+    srcs = ["tests/issues_test.c"],
+    deps = [":issues"],
+)
+
+c_fuzz(
+    name = "issues_fuzz",
+    srcs = ["tests/issues_fuzz.c"],
+    deps = [
+        ":issues",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

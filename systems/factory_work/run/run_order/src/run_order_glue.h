@@ -1,0 +1,21 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_SRC_RUN_ORDER_GLUE_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_ORDER_SRC_RUN_ORDER_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/factory_work/run/run_order/run_order.h"
+
+const run_ledger_book *run_order_read_ledger(const ev_view *view);
+const run_issues_book *run_order_read_issues(const ev_view *view);
+bool run_order_emit_answered(ev_out *out, const run_answered *event);
+bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event);
+bool run_order_emit_stop(ev_out *out, const run_container_stop *event);
+unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *event, uint32_t tail_bytes);
+bool run_order_emit_discard(ev_out *out, const run_discard_wanted *event);
+bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event);
+
+void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out);
+
+#endif
