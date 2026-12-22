@@ -53,6 +53,23 @@ bool run_plan_frame_ready(const run_state *state) {
     return run_step_kind_ok(state->steps[state->step_index].kind);
 }
 
+bool run_plan_locate_step(const run_state *state) {
+    const work_step *step;
+    if (!run_plan_step_at(state, state == NULL ? 0u : state->step_index, &step)) return false;
+    if (step->kind != WORK_STEP_MOVE) return false;
+    return (step->flags & WORK_STEP_FLAG_LOCATE) != 0u;
+}
+
+bool run_plan_locate_frame_ready(const run_state *state) {
+    if (state == NULL || state->active == 0u) return false;
+    if (state->step_phase != WORK_PHASE_LOCATE) return false;
+    return run_plan_locate_step(state);
+}
+
+bool run_plan_locate_point_ok(uint16_t point_x, uint16_t point_y) {
+    return point_x < WORK_CONTROL_FRAME_WIDTH && point_y < WORK_CONTROL_FRAME_HEIGHT;
+}
+
 bool run_plan_submit_step(const run_state *state) {
     if (state == NULL) return false;
     if (state->waiting_readback != 0u) return true;

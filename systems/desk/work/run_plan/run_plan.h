@@ -102,6 +102,9 @@ bool run_plan_bound_ready(const run_state *state, const uint8_t job_id[WORK_JOB_
                           uint16_t step_index);
 bool run_plan_step_runnable(const run_state *state, uint16_t step_index);
 bool run_plan_frame_ready(const run_state *state);
+bool run_plan_locate_step(const run_state *state);
+bool run_plan_locate_frame_ready(const run_state *state);
+bool run_plan_locate_point_ok(uint16_t point_x, uint16_t point_y);
 bool run_plan_submit_step(const run_state *state);
 bool run_plan_stop_matches(const run_state *state, const work_run_stop_wanted *event);
 bool run_plan_bound_type(const run_state *state, uint16_t site_id, uint16_t step_index,

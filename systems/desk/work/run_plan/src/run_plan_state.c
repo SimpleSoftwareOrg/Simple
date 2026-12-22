@@ -68,12 +68,18 @@ static uint8_t run_plan_readback_tick(const run_state *state, uint32_t delta, ru
     return RUN_PLAN_TICK_STOP;
 }
 
+static uint8_t run_plan_verify_stop_reason(const run_state *state) {
+    if (state->step_phase == WORK_PHASE_LOCATE) return WORK_STOP_CONTROL_MISSING;
+    return WORK_STOP_VERIFIER_UNAVAILABLE;
+}
+
 static uint8_t run_plan_verify_tick(const run_state *state, uint32_t delta, run_plan_stop *stop) {
     if (state->verify_asked_pending == 0u) return RUN_PLAN_TICK_NONE;
     if (run_add_ticks_sat(state->verify_wait_ticks, delta) < run_plan_verify_timeout_limit(state)) {
         return RUN_PLAN_TICK_NONE;
     }
-    *stop = (run_plan_stop){WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_VERIFIER_UNAVAILABLE, WORK_NEXT_PERSON};
+    *stop = (run_plan_stop){WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, run_plan_verify_stop_reason(state),
+                            WORK_NEXT_PERSON};
     return RUN_PLAN_TICK_STOP;
 }
 

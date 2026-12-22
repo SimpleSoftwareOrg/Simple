@@ -131,11 +131,25 @@ static void run_emit_check_phase(const run_state *state, const uint8_t frame_has
     (void)run_emit_work_verify_asked(out, &asked);
 }
 
+static void run_emit_locate_ask(const run_state *state, const uint8_t frame_hash[WORK_HASH_BYTES], ev_out *out) {
+    work_verify_asked asked = {0};
+    memcpy(asked.frame_hash, frame_hash, sizeof asked.frame_hash);
+    asked.run_id = state->run_id;
+    asked.step_index = state->step_index;
+    asked.question_code = WORK_QID_LOCATE_CONTROL;
+    (void)run_emit_work_verify_asked(out, &asked);
+    run_wake_after_step(state, out);
+}
+
 void run_on_screen_frame(const ev_view *view, const ev_head *head,
                          const work_guest_screen_frame *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     (void)head;
     if (event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
+    if (run_plan_locate_frame_ready(state)) {
+        if (event->step_num == (uint32_t)state->step_index) run_emit_locate_ask(state, event->hash, out);
+        return;
+    }
     if (!run_plan_frame_ready(state)) return;
     run_emit_check_phase(state, event->hash, out);
     run_wake_after_step(state, out);
@@ -164,6 +178,29 @@ static bool run_answer_matches_active(const run_state *state, const work_verify_
     if (state->active == 0u || state->step_phase != WORK_PHASE_CHECK) return false;
     if (state->step_index >= state->step_count || state->step_index >= RUN_MAX_STEPS) return false;
     return event->run_id == state->run_id && event->step_index == state->step_index;
+}
+
+static bool run_locate_answer_matches(const run_state *state, const work_verify_answered *event) {
+    if (state->active == 0u || state->step_phase != WORK_PHASE_LOCATE) return false;
+    if (!run_plan_locate_step(state)) return false;
+    return event->run_id == state->run_id && event->step_index == state->step_index;
+}
+
+static bool run_emit_located_move(const run_state *state, const work_verify_answered *event, ev_out *out) {
+    guest_input_move_wanted move = {.pos_x = event->point_x, .pos_y = event->point_y,
+                                    .site_id = state->active_site_id};
+    if (!run_emit_guest_input_move_wanted(out, &move)) return false;
+    run_wake_after_step(state, out);
+    return true;
+}
+
+static void run_handle_locate_answer(const run_state *state, const work_verify_answered *event, ev_out *out) {
+    run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CONTROL_MISSING, WORK_NEXT_PERSON};
+    if (event->answer_code == WORK_VERIFY_POINT && run_plan_locate_point_ok(event->point_x, event->point_y)) {
+        (void)run_emit_located_move(state, event, out);
+        return;
+    }
+    run_emit_stop(state, out, state->step_index, spec);
 }
 
 
@@ -238,16 +275,8 @@ static run_stop_spec run_refusal_stop(const run_state *state) {
     return run_plan_stop_refusal(state);
 }
 
-void run_on_verify_answered(const ev_view *view, const ev_head *head,
-                            const work_verify_answered *event, ev_out *out) {
-    const run_state *state = run_read_state(view);
+static void run_verify_answered_outcome(const run_state *state, const work_verify_answered *event, ev_out *out) {
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_VERIFIER_UNAVAILABLE, WORK_NEXT_PERSON};
-    (void)head;
-    if (state == NULL) return;
-    if (!run_answer_matches_active(state, event)) {
-        run_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->answer_code);
-        return;
-    }
     if (event->answer_code == WORK_VERIFY_REFUSED || run_answer_is_unavailable(event->answer_code)) {
         run_emit_stop(state, out, state->step_index,
                       event->answer_code == WORK_VERIFY_REFUSED ? run_refusal_stop(state) : spec);
@@ -258,6 +287,22 @@ void run_on_verify_answered(const ev_view *view, const ev_head *head,
         return;
     }
     run_handle_verify_positive(state, out);
+}
+
+void run_on_verify_answered(const ev_view *view, const ev_head *head,
+                            const work_verify_answered *event, ev_out *out) {
+    const run_state *state = run_read_state(view);
+    (void)head;
+    if (state == NULL) return;
+    if (run_locate_answer_matches(state, event)) {
+        run_handle_locate_answer(state, event, out);
+        return;
+    }
+    if (!run_answer_matches_active(state, event)) {
+        run_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->answer_code);
+        return;
+    }
+    run_verify_answered_outcome(state, event, out);
 }
 
 void run_on_console_locked(const ev_view *view, const ev_head *head,

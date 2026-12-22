@@ -36,10 +36,10 @@ const char *desk_st_lock_reason_name(uint8_t reason) {
 }
 
 const char *desk_ctl_status_stop_reason_name(uint8_t reason) {
-    static const char *const names[11] = {
+    static const char *const names[12] = {
         "none", "landmark_failed", "unexpected_screen", "preview_differs", "cap_reached",
         "person_at_console", "verifier_unavailable", "submit_gate_closed", "monitor_down", "vm_gone",
-        "verifier_refused",
+        "verifier_refused", "control_missing",
     };
     return (size_t)reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
 }

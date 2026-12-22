@@ -33,13 +33,18 @@ void run_stop_monitor_down_start(const work_run_started *started, ev_out *out) {
     run_emit_stop_ctx(&ctx, out, 0u, spec);
 }
 
+static bool run_input_phase_ready(const run_state *state) {
+    if (state->step_phase == WORK_PHASE_ACT) return true;
+    return state->step_phase == WORK_PHASE_LOCATE && run_plan_locate_step(state);
+}
+
 void run_on_input_done(const ev_view *view, const ev_head *head, const work_guest_input_done *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     work_step_started started = {0};
     (void)head;
     (void)event;
     if (state == NULL || state->active == 0u || state->console_locked != 0u) return;
-    if (state->step_phase != WORK_PHASE_ACT || state->step_index >= state->step_count) return;
+    if (!run_input_phase_ready(state) || state->step_index >= state->step_count) return;
     if (state->step_index >= RUN_MAX_STEPS || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
     started.run_id = state->run_id;
     started.step_index = state->step_index;
@@ -100,6 +105,9 @@ void run_state_on_input_done(run_state *state, const ev_head *head, const work_g
     (void)head;
     (void)event;
     if (state->active != 0u && state->step_phase == WORK_PHASE_ACT) state->input_done = 1u;
+    if (state->active != 0u && state->step_phase == WORK_PHASE_LOCATE && run_plan_locate_step(state)) {
+        state->input_done = 1u;
+    }
 }
 
 void run_state_on_monitor_down(run_state *state, const ev_head *head, const work_guest_monitor_down *event) {

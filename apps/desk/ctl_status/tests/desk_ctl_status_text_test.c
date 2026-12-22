@@ -50,7 +50,12 @@ static void t_desk_ctl_status_refusal_stop_name(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10u);
     CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(WORK_STOP_VERIFIER_REFUSED), "verifier_refused");
     CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(9u), "vm_gone");
-    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(11u), "unknown");
+    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(12u), "unknown");
+}
+
+static void t_desk_ctl_status_control_missing_name(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_STOP_CONTROL_MISSING, 11u);
+    CHECK_EQ_STR(test, desk_ctl_status_stop_reason_name(WORK_STOP_CONTROL_MISSING), "control_missing");
 }
 
 static void t_desk_st_claim_outcome_name_table(ctest_t *test) {
@@ -128,6 +133,7 @@ CTEST_SUITE("desk_ctl_status_text",
             {"desk_st_put_i64_lines", t_desk_st_put_i64_lines},
             {"desk_st_lock_reason_name_table", t_desk_st_lock_reason_name_table},
             {"desk_ctl_status_refusal_stop_name", t_desk_ctl_status_refusal_stop_name},
+            {"desk_ctl_status_control_missing_name", t_desk_ctl_status_control_missing_name},
             {"desk_st_claim_outcome_name_table", t_desk_st_claim_outcome_name_table},
             {"desk_st_report_outcome_name_table", t_desk_st_report_outcome_name_table},
             {"desk_st_put_job_none", t_desk_st_put_job_none},

@@ -41,7 +41,8 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_MONITOR_DOWN, 8);
     CHECK_EQ_U64(test, WORK_STOP_VM_GONE, 9);
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_REFUSED, 10);
-    CHECK_EQ_U64(test, WORK_STOP_MAX, 10);
+    CHECK_EQ_U64(test, WORK_STOP_CONTROL_MISSING, 11);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 11);
     CHECK_EQ_U64(test, WORK_RESULT_NONE, 0);
     CHECK_EQ_U64(test, WORK_RESULT_DONE, 1);
     CHECK_EQ_U64(test, WORK_RESULT_STOPPED, 2);
@@ -115,7 +116,7 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
-    ended.stop_reason = 11;
+    ended.stop_reason = 12;
     started.step_kind = 7;
     rejected.reason = 10;
     memcpy(raw_ended, &ended, sizeof ended);
@@ -124,6 +125,9 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_OUT_OF_RANGE);
+    ended.stop_reason = 11;
+    memcpy(raw_ended, &ended, sizeof ended);
+    CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
 }
 
 static void t_work_reserved_bytes_must_be_zero(ctest_t *test) {
@@ -415,10 +419,21 @@ static void t_work_keys_entries_pin_kinds_and_sizes(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_playbook_mods_set_entry, raw_mods, 40), EVCAT_OUT_OF_RANGE);
 }
 
+
+static void t_work_catalog_pins_locate_and_control_values(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_PHASE_LOCATE, 4);
+    CHECK_EQ_U64(test, WORK_PHASE_MAX, 4);
+    CHECK_EQ_U64(test, WORK_STEP_FLAG_LOCATE, 8);
+    CHECK_EQ_U64(test, WORK_STOP_CONTROL_MISSING, 11);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 11);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
             {"work_catalog_pins_step_and_verify_enums", t_work_catalog_pins_step_and_verify_enums},
+            {"work_catalog_pins_locate_and_control_values",
+             t_work_catalog_pins_locate_and_control_values},
             {"work_playbook_tail_bounds", t_work_playbook_tail_bounds},
             {"work_output_ranges_checked", t_work_output_ranges_checked},
             {"work_reserved_bytes_must_be_zero", t_work_reserved_bytes_must_be_zero},
