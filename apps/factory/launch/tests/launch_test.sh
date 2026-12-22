@@ -67,7 +67,7 @@ await test -s "$work/jui.pid"
 check "the directory mode" 700 "$(stat -c %a "$work/dir")"
 check "the credentials mode" 600 "$(stat -c %a "$work/dir/credentials")"
 check "the socket mode" 600 "$(stat -c %a "$work/dir/ui.sock")"
-check "the window connects to the socket" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
+check "an older window connects to the socket and gets no title" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
 check "the URL is text" "FACTORY_JUI_URL=https://example.invalid/jui a b \"quoted\" \$(touch $work/injected)" \
   "$(grep '^FACTORY_JUI_URL=' "$work/dir/credentials")"
 [ ! -e "$work/injected" ] || fail "a setting was run as a command"
