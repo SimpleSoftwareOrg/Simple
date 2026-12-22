@@ -39,8 +39,7 @@ const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
 }
 
 static bool stoppable(const run_ledger_row *row) {
-    if (row->phase == RUN_PHASE_RUNNING) return true;
-    return row->phase == RUN_PHASE_PREPARING && row->base[0] != 0;
+    return row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_PREPARING;
 }
 
 static bool discardable(uint8_t phase) {

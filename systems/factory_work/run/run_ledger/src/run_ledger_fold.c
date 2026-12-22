@@ -203,6 +203,11 @@ void run_ledger_book_on_discard_wanted(run_ledger_book *book, const ev_head *hea
     row->phase = RUN_PHASE_DISCARDING;
 }
 
+static uint8_t phase_still_held(const run_ledger_row *row) {
+    if (row->pull != 0u) return RUN_PHASE_PUBLISHED;
+    return row->patch_bytes > 0u ? RUN_PHASE_READY : RUN_PHASE_FAILED;
+}
+
 void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, const run_discarded *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_DISCARDING);
     (void)head;
@@ -211,7 +216,7 @@ void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, co
         row->phase = RUN_PHASE_DISCARDED;
         return;
     }
-    row->phase = RUN_PHASE_FAILED;
+    row->phase = phase_still_held(row);
     row->stage = RUN_STAGE_DISCARD;
     row->reason = event->reason;
 }

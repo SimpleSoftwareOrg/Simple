@@ -21,7 +21,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 12 | `clock.tick` | 16 bytes | none | the clock driver | `run.keep` |
 | 13 | `clock.wake` | 8 bytes | none | `run.keep` | the clock driver |
 | 14 | `run.container.wanted` | 24 bytes | none | an asker (the run screen) | `run.container` handles it |
-| 15 | `run.container.stop` | 8 bytes | none | an asker (the run screen) | `run.container` handles it |
+| 15 | `run.container.stop` | 8 bytes | none | an asker (the run screen) | `run.container`, `run.clone` and `run.brief` handle it |
 | 16 | `run.output.wanted` | 24 bytes | none | an asker (the run screen) | `run.output` handles it |
 | 17 | `run.output.window` | 48 bytes | text: the lines, at most 49,344 bytes | `run.output` | the asker |
 | 18 | `run.output.indexed` | 56 bytes | none | `run.output` | `run.output` folds it |

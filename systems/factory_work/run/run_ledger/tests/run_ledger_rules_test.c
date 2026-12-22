@@ -37,7 +37,7 @@ static void t_can_edges(ctest_t *test) {
     (void)memset(&row, 0, sizeof row);
     CHECK(test, !run_ledger_can(NULL, RUN_VERB_STOP));
     row.phase = RUN_PHASE_PREPARING;
-    CHECK(test, !run_ledger_can(&row, RUN_VERB_STOP));
+    CHECK(test, run_ledger_can(&row, RUN_VERB_STOP));
     row.base[0] = 'a';
     CHECK(test, run_ledger_can(&row, RUN_VERB_STOP));
     row.phase = RUN_PHASE_READY;

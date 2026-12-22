@@ -21,6 +21,8 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
+    PREPARING_TURNS = 400,
+    STOP_STRIDE = 4,
     TOOLS = 15,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
@@ -33,6 +35,7 @@ static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_PUBLISH[] = "\"publish\"";
 static const char ASK_DISCARD[] = "\"discard\"";
+static const char ASK_STOP[] = "\"stop\"";
 
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
@@ -106,6 +109,7 @@ typedef struct restart_seen {
     uint32_t orphans;
     uint32_t stuck;
     uint32_t changed;
+    uint32_t failed;
 } restart_seen;
 
 static restart_seen seen;
@@ -204,12 +208,63 @@ static bool restart_at(const char *order, uint32_t turns) {
     before = outside();
     if (!waited()) return false;
     seen.restarts++;
+    seen.failed += phase_now() == RUN_PHASE_FAILED ? 1u : 0u;
     seen.hung += resting() ? 0u : 1u;
     seen.started += outside() - before;
     seen.orphans += simproc_orphans_alive(&procs_world);
     seen.stuck += next_order_works() ? 0u : 1u;
     seen.changed += replays() ? 0u : 1u;
     return true;
+}
+
+static bool preparing_after(uint32_t turns) {
+    if (!start_factory() || !taken(ASK_START)) return false;
+    for (uint32_t index = 0; index < turns; index++) {
+        if (hostsim_turn(&sim_host) != HOSTSIM_RUNNING) return false;
+    }
+    return phase_now() == RUN_PHASE_PREPARING;
+}
+
+static bool ended_by_the_stop(void) {
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+    if (row == NULL) return false;
+    if (row->phase == RUN_PHASE_FAILED) return true;
+    return row->phase == RUN_PHASE_READY && row->cause == RUN_AGENT_CAUSE_STOPPED;
+}
+
+static bool stops_and_starts_again(void) {
+    if (!taken(ASK_STOP) || !waited() || !ended_by_the_stop()) return false;
+    return taken(ASK_START) && waited() && phase_now() == RUN_PHASE_READY;
+}
+
+static void stop_at_every_stride(ctest_t *test, uint32_t first) {
+    uint32_t turns = first;
+    uint32_t stuck = 0;
+    while (turns < PREPARING_TURNS && preparing_after(turns)) {
+        stuck += stops_and_starts_again() ? 0u : 1u;
+        CHECK(test, replays());
+        turns += STOP_STRIDE;
+    }
+    CHECK(test, turns > first && turns < PREPARING_TURNS);
+    CHECK_EQ_U64(test, stuck, 0u);
+}
+
+static void t_a_stop_works_all_through_the_preparing_a(ctest_t *test) {
+    stop_at_every_stride(test, 0u);
+}
+
+static void t_a_stop_works_all_through_the_preparing_b(ctest_t *test) {
+    stop_at_every_stride(test, 1u);
+}
+
+static void t_a_stop_works_all_through_the_preparing_c(ctest_t *test) {
+    stop_at_every_stride(test, 2u);
+}
+
+static void t_a_stop_works_all_through_the_preparing_d(ctest_t *test) {
+    stop_at_every_stride(test, 3u);
 }
 
 static void check_seen(ctest_t *test, uint32_t restarts) {
@@ -245,10 +300,15 @@ static void t_a_restart_during_a_discard_leaves_nothing_behind(ctest_t *test) {
     for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
         CHECK(test, restart_at(ASK_DISCARD, turns[index]));
     }
+    CHECK_EQ_U64(test, seen.failed, 0u);
     check_seen(test, sizeof turns / sizeof turns[0]);
 }
 
 CTEST_SUITE("factory_restart",
+            {"a_stop_works_all_through_the_preparing_a", t_a_stop_works_all_through_the_preparing_a},
+            {"a_stop_works_all_through_the_preparing_b", t_a_stop_works_all_through_the_preparing_b},
+            {"a_stop_works_all_through_the_preparing_c", t_a_stop_works_all_through_the_preparing_c},
+            {"a_stop_works_all_through_the_preparing_d", t_a_stop_works_all_through_the_preparing_d},
             {"a_restart_during_a_run_leaves_nothing_behind", t_a_restart_during_a_run_leaves_nothing_behind},
             {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
             {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind})

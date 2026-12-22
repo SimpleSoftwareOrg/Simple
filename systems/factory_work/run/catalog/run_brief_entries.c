@@ -46,7 +46,7 @@ static const ev_field run_brief_failed_fields[] = {
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_brief_failed, step), .count = 1, .bounded = true,
      .low = 0, .high = RUN_BRIEF_LAST_STEP},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_brief_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_BRIEF_WHY_BAD, .high = RUN_BRIEF_WHY_STORE},
+     .low = RUN_BRIEF_WHY_BAD, .high = RUN_BRIEF_WHY_STOPPED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_brief_failed, reserved),
      .count = RUN_BRIEF_FAILED_RESERVED},
 };

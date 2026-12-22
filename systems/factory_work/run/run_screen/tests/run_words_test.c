@@ -20,6 +20,13 @@ static bool said(say words, const char *want) {
     return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
 }
 
+static bool says_part(say words, const char *part) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    words(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strstr(core_buf_cstr(&text), part) != NULL;
+}
+
 static void t_the_status(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_phase, "") && said(run_screen_say_time, "") && said(run_screen_say_facts, ""));
@@ -49,8 +56,7 @@ static void t_why_a_button_is_off(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
     CHECK(test, said(run_screen_say_why, ""));
     row = look_kit_open(RUN_PHASE_PREPARING);
-    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended. Stop works once the "
-                                         "repository is cloned."));
+    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
     row->base[0] = 'a';
     CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
     row = look_kit_open(RUN_PHASE_READY);
@@ -60,6 +66,16 @@ static void t_why_a_button_is_off(ctest_t *test) {
                           " Retry starts the issue again, Discard removes the files of this run."));
     (void)look_kit_open(RUN_PHASE_DISCARDED);
     CHECK(test, said(run_screen_say_why, "The files of the run are gone: only Retry is left."));
+}
+
+static void t_a_failed_discard_is_said_where_publish_stays(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_READY, RUN_PHASE_PUBLISHED};
+    for (size_t index = 0; index < sizeof phases / sizeof phases[0]; index++) {
+        run_ledger_row *row = look_kit_open(phases[index]);
+        row->stage = RUN_STAGE_DISCARD;
+        row->reason = RUN_WHY_EXIT;
+        CHECK(test, says_part(run_screen_say_why, "Discarding failed: a program failed."));
+    }
 }
 
 static bool failed_by(uint8_t stage, uint8_t reason, const char *want) {
@@ -209,6 +225,7 @@ CTEST_SUITE("run_words",
             {"the_status", t_the_status},
             {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},
+            {"a_failed_discard_is_said_where_publish_stays", t_a_failed_discard_is_said_where_publish_stays},
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},

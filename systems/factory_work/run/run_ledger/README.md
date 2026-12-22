@@ -47,7 +47,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.pull.seen` | 6 | `total`, `passed`, `failed`, `pull_state` |
 | `run.pull.merge` | 6 | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
 | `run.discard.wanted` | 4, 6, 7 | phase 8 |
-| `run.discarded` | 8 | reason 0: phase 9; else phase 7, stage 6, `reason` |
+| `run.discarded` | 8 | reason 0: phase 9; else stage 6, `reason`, and the phase of what the row still holds: 6 with a pull request, else 4 with a patch, else 7 |
 
 A 65th row removes the oldest row in phase 4, 6, 7 or 9, or, if there is none, the oldest row. The remaining rows
 move up and `evicted` counts the removal.

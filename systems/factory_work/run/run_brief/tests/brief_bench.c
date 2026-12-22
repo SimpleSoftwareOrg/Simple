@@ -133,6 +133,11 @@ evtest_rc brief_bench_stored(uint64_t run_id, uint8_t outcome, uint32_t bytes) {
     return bench_step(RUN_IO_BLOB_STORED, &stored, sizeof stored);
 }
 
+evtest_rc brief_bench_stop(uint64_t run_id) {
+    run_container_stop stop = {.run_id = run_id};
+    return bench_step(RUN_CONTAINER_STOP, &stop, sizeof stop);
+}
+
 evtest_rc brief_bench_restart(void) {
     bench_starts++;
     return evtest_kit_start(&bench_kit, bench_starts, bench_now);

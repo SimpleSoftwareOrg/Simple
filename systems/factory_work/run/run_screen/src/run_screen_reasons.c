@@ -18,6 +18,7 @@ static const run_screen_reason run_screen_own[] = {
     {.words = "the issue has no \"Done when\" list", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_NO_DONE},
     {.words = "the repository's AGENTS.md is too long", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_RULES},
     {.words = "the brief could not be stored", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STORE},
+    {.words = "it was stopped", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STOPPED},
     {.words = "the clone is not at the commit of the brief", .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_MISMATCH},
     {.words = "it was stopped", .stage = RUN_STAGE_CLONE, .reason = RUN_CLONE_WHY_STOPPED},
     {.words = "the model key is in the patch or in the report", .stage = RUN_STAGE_HARVEST, .reason = RUN_PATCH_WHY_SECRET},

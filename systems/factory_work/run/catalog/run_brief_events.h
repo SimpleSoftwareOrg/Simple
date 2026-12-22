@@ -31,7 +31,8 @@ enum {
     RUN_BRIEF_WHY_ISSUE = 8,
     RUN_BRIEF_WHY_NO_DONE = 9,
     RUN_BRIEF_WHY_RULES = 10,
-    RUN_BRIEF_WHY_STORE = 11
+    RUN_BRIEF_WHY_STORE = 11,
+    RUN_BRIEF_WHY_STOPPED = 12
 };
 
 typedef struct run_brief_wanted {

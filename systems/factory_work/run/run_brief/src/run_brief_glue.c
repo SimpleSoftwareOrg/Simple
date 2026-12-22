@@ -72,6 +72,12 @@ static void run_brief_thunk_blob(const ev_view *view, const ev_head *head, const
     run_brief_on_blob(view, head, &event, out);
 }
 
+static void run_brief_thunk_stop(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_container_stop event;
+    memcpy(&event, payload, sizeof event);
+    run_brief_on_stop(view, head, &event, out);
+}
+
 static void run_brief_table_thunk_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_brief_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -146,6 +152,11 @@ static const ev_emit run_brief_blob_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
 };
 
+static const ev_emit run_brief_stop_emits[] = {
+    {.kind = RUN_BRIEF_FAILED, .most = 1, .entry = &run_brief_failed_entry},
+    {.kind = RUN_PROC_KILL_WANTED, .most = 1, .entry = &proc_kill_wanted_entry},
+};
+
 static const ev_handler run_brief_handlers[] = {
     {.kind = RUN_BRIEF_WANTED, .least = sizeof(run_brief_wanted), .entry = &run_brief_wanted_entry,
      .handle = run_brief_thunk_wanted, .emits = run_brief_wanted_emits,
@@ -180,6 +191,9 @@ static const ev_handler run_brief_handlers[] = {
     {.kind = RUN_IO_BLOB_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry,
      .handle = run_brief_thunk_blob, .emits = run_brief_blob_emits,
      .emit_count = sizeof run_brief_blob_emits / sizeof run_brief_blob_emits[0]},
+    {.kind = RUN_CONTAINER_STOP, .least = sizeof(run_container_stop), .entry = &run_container_stop_entry,
+     .handle = run_brief_thunk_stop, .emits = run_brief_stop_emits,
+     .emit_count = sizeof run_brief_stop_emits / sizeof run_brief_stop_emits[0]},
 };
 
 static const ev_fold run_brief_table_folds[] = {
@@ -285,6 +299,14 @@ unsigned char *run_brief_emit_part(ev_out *out, const io_blob_part *event, uint3
 
 bool run_brief_emit_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, RUN_IO_BLOB_CLOSE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_brief_emit_kill(ev_out *out, const proc_kill_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_PROC_KILL_WANTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

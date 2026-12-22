@@ -182,7 +182,7 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
     run_tools_say_run(&text, &view);
     CHECK(test, reads("run: 9\nissue: 5\nstate: preparing\ntime: 2 s\n"
                       "tokens: input 0, output 0, reasoning 0, cache read 0, cache write 0\ncost: 0.000000 USD\n"
-                      "base: none yet\npatch: none\nreport: no\npull request: none\npossible now: nothing, wait"));
+                      "base: none yet\npatch: none\nreport: no\npull request: none\npossible now: stop"));
 }
 
 static void t_files_of_another_run_are_not_shown(ctest_t *test) {
@@ -319,6 +319,7 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_STORE), "lost from the store");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE), "the issue has no Done-when list");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STORE), "the brief cannot be stored");
+    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STOPPED), "stopped by order");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED), "stopped by order");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED + 1), "unknown");
 }

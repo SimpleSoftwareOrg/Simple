@@ -204,20 +204,42 @@ static void t_publish_failure_allows_second_publish(ctest_t *test) {
     CHECK_EQ_U64(test, row->pull, LEDGER_BENCH_PULL);
 }
 
-static void t_discard_failure_allows_second_discard(ctest_t *test) {
-    const run_ledger_row *row;
-    open_and_ready(test, LEDGER_RUN);
+static void discard_fails(ctest_t *test) {
     CHECK_EQ_I64(test, ledger_bench_discard_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
     CHECK_EQ_I64(test, ledger_bench_discarded(LEDGER_RUN, RUN_WHY_STORE, LEDGER_PUBLISH_US), EVTEST_OK);
-    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+}
+
+static void left_in(ctest_t *test, uint8_t phase) {
+    const run_ledger_row *row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
     CHECK(test, row != NULL);
     if (row == NULL) return;
-    CHECK_EQ_U64(test, row->phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, row->phase, phase);
     CHECK_EQ_U64(test, row->stage, RUN_STAGE_DISCARD);
     CHECK_EQ_U64(test, row->reason, RUN_WHY_STORE);
+}
+
+static void t_discard_failure_keeps_a_patch_publishable(ctest_t *test) {
+    open_and_ready(test, LEDGER_RUN);
+    discard_fails(test);
+    left_in(test, RUN_PHASE_READY);
     CHECK_EQ_I64(test, ledger_bench_discard_wanted(LEDGER_RUN, LEDGER_PUBLISHED_US), EVTEST_OK);
     CHECK_EQ_I64(test, ledger_bench_discarded(LEDGER_RUN, RUN_DISCARDED_DONE, LEDGER_PULL_US), EVTEST_OK);
-    CHECK_EQ_U64(test, row->phase, RUN_PHASE_DISCARDED);
+    CHECK_EQ_U64(test, run_ledger_find(ledger_bench_book(), LEDGER_RUN)->phase, RUN_PHASE_DISCARDED);
+}
+
+static void t_discard_failure_keeps_a_pull_request_followed(ctest_t *test) {
+    open_and_ready(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_publish_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_published(LEDGER_RUN, LEDGER_BENCH_PULL, LEDGER_PUBLISHED_US), EVTEST_OK);
+    discard_fails(test);
+    left_in(test, RUN_PHASE_PUBLISHED);
+}
+
+static void t_discard_failure_of_a_run_without_a_patch_stays_failed(ctest_t *test) {
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_brief_failed(LEDGER_RUN, RUN_BRIEF_WHY_ENDED, LEDGER_BRIEF_US), EVTEST_OK);
+    discard_fails(test);
+    left_in(test, RUN_PHASE_FAILED);
 }
 
 static void t_answer_needs_taken_start_or_retry_once(ctest_t *test) {
@@ -428,7 +450,9 @@ CTEST_SUITE("run_ledger",
             {"a_refused_container_ends_the_run", t_a_refused_container_ends_the_run},
             {"patch_failure_ends_harvesting", t_patch_failure_ends_harvesting},
             {"publish_failure_allows_second_publish", t_publish_failure_allows_second_publish},
-            {"discard_failure_allows_second_discard", t_discard_failure_allows_second_discard},
+            {"discard_failure_keeps_a_patch_publishable", t_discard_failure_keeps_a_patch_publishable},
+            {"discard_failure_keeps_a_pull_request_followed", t_discard_failure_keeps_a_pull_request_followed},
+            {"discard_failure_of_a_run_without_a_patch_stays_failed", t_discard_failure_of_a_run_without_a_patch_stays_failed},
             {"answer_needs_taken_start_or_retry_once", t_answer_needs_taken_start_or_retry_once},
             {"step_id_start_changes_nothing", t_step_id_start_changes_nothing},
             {"unknown_ids_keep_the_book_first", t_unknown_ids_keep_the_book_first},
