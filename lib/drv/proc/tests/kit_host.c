@@ -102,6 +102,7 @@ static const simproc_program kit_scripts[] = {
     {.path = "/sim/bin/sticky", .end = SIMPROC_HANGS, .ignores_term = true, .leaves_orphan = true},
     {.path = "/sim/bin/stuck", .end = SIMPROC_HANGS, .leaves_orphan = true, .orphan_stuck = true},
 };
+_Static_assert(sizeof kit_scripts / sizeof kit_scripts[0] <= SIMPROC_PROGRAMS, "a script past the table's end is refused and lost");
 
 static int64_t kit_open_dir(void *ctx, const char *handle, size_t len) {
     kit_env *env = ctx;
