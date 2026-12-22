@@ -73,6 +73,15 @@ void run_ledger_book_on_brief_wanted(run_ledger_book *book, const ev_head *head,
     row->wall_limit_ms = event->wall_limit_ms;
 }
 
+void run_ledger_book_on_brief_titled(run_ledger_book *book, const ev_head *head, const run_brief_titled *event, ev_bytes title) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
+    (void)head;
+    if (row == NULL || title.len > sizeof row->title) return;
+    memset(row->title, 0, sizeof row->title);
+    memcpy(row->title, title.bytes, title.len);
+    row->title_bytes = title.len & UINT16_MAX;
+}
+
 void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, const run_clone_based *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
     (void)head;

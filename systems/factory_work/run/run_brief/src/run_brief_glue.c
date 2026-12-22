@@ -143,6 +143,7 @@ static const ev_emit run_brief_end_emits[] = {
 
 static const ev_emit run_brief_compose_emits[] = {
     {.kind = RUN_BRIEF_FAILED, .most = 1, .entry = &run_brief_failed_entry},
+    {.kind = RUN_BRIEF_TITLED, .most = 1, .entry = &run_brief_titled_entry},
     {.kind = RUN_IO_BLOB_PART, .most = 1, .entry = &io_blob_part_entry},
     {.kind = RUN_IO_BLOB_CLOSE, .most = 1, .entry = &io_blob_close_entry},
 };
@@ -272,6 +273,13 @@ bool run_brief_emit_compose(ev_out *out, const run_brief_compose *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *run_brief_emit_titled(ev_out *out, const run_brief_titled *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_BRIEF_TITLED, RUN_BRIEF_TITLED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool run_brief_emit_ready(ev_out *out, const run_brief_ready *event) {

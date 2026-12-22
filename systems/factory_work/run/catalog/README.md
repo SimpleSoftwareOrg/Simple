@@ -64,6 +64,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | `run.result` |
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
 | 57 | `run.pull.merge` | 16 bytes | none | the pull watcher | `run.pull`, `run.ledger` |
+| 58 | `run.brief.titled` | 16 bytes | text: the issue's title, at most 200 bytes | `run.brief` | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -179,7 +180,7 @@ the publisher read in a step's output: the commit of the branch, or the number o
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-seven entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-nine entries become permanent.
 
 `run.lock` is generated with:
 

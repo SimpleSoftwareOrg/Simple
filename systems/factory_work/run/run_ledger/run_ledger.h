@@ -7,7 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 232, RUN_LEDGER_BOOK_BYTES = 14856, RUN_LEDGER_RESERVED = 3 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 432, RUN_LEDGER_BOOK_BYTES = 27656, RUN_LEDGER_RESERVED = 1 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -55,6 +55,8 @@ typedef struct run_ledger_row {
     uint8_t report[RUN_OUTPUT_HASH_BYTES];
     uint8_t merge;
     uint8_t reserved[RUN_LEDGER_RESERVED];
+    uint16_t title_bytes;
+    char title[RUN_BRIEF_TITLE_KEPT];
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -67,9 +69,9 @@ typedef struct run_ledger_state {
     run_ledger_book book;
 } run_ledger_state;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 232 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 14,856 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 14,856 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 432 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 27,656 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 27,656 bytes");
 
 extern const ev_module run_ledger_module;
 

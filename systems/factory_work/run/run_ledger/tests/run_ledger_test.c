@@ -66,6 +66,22 @@ static const run_ledger_row *whole_life_row(ctest_t *test) {
     return run_ledger_find(ledger_bench_book(), LEDGER_RUN);
 }
 
+static void t_the_row_keeps_the_title_of_the_brief(ctest_t *test) {
+    const run_ledger_row *row;
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_titled(LEDGER_OTHER, "Other", LEDGER_BRIEF_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL && row->title_bytes == 0u);
+    CHECK_EQ_I64(test, ledger_bench_titled(LEDGER_RUN, "Say it", LEDGER_BRIEF_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL);
+    if (row != NULL) CHECK_EQ_MEM(test, row->title, row->title_bytes, "Say it", 6u);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_titled(LEDGER_RUN, "Changed", LEDGER_END_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL && row->title_bytes == 6u);
+}
+
 static void t_sizes_and_no_handler(ctest_t *test) {
     const ev_selector *selector;
     CHECK_EQ_U64(test, sizeof(run_ledger_row), RUN_LEDGER_ROW_BYTES);
@@ -441,6 +457,7 @@ static void t_refold_rebuilds_the_same_state(ctest_t *test) {
 }
 
 CTEST_SUITE("run_ledger",
+            {"the_row_keeps_the_title_of_the_brief", t_the_row_keeps_the_title_of_the_brief},
             {"sizes_and_no_handler", t_sizes_and_no_handler},
             {"whole_life_identity", t_whole_life_identity},
             {"whole_life_patch", t_whole_life_patch},

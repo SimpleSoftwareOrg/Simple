@@ -12,6 +12,9 @@ work (the card reader, the Done-when list, the render) is `../brief`.
 | 3 store | none | `run.brief.compose`, then the brief as `io.blob_part` and `io.blob_close` |
 | 4 put | `install-brief` in `briefs/<run_id>` | `install -m 0444 <--dir>/blobs/<hash> brief.md` |
 
+When the brief is composed, `run.brief.titled {run_id, title_bytes}` gives the issue's title as `gh` printed it at Start,
+cut to 200 bytes at a whole character (none for an empty title). `run.ledger` keeps it for the pull request.
+
 Each step is a run of its own (`../brief` has the ids) with a 120-second wall limit. Then the module emits
 `run.brief.ready` and `run.clone.wanted {run_id, task_id, wall_limit_ms, base}`.
 

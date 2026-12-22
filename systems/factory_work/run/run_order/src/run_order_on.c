@@ -14,8 +14,15 @@ static void send_brief(ev_out *out, const run_order_choice *choice) {
     (void)run_order_emit_brief(out, &want);
 }
 
+static core_str_t title_of(const ev_view *view, const run_ledger_row *row) {
+    if (row->title_bytes > 0u && row->title_bytes <= sizeof row->title) {
+        return (core_str_t){.ptr = row->title, .len = row->title_bytes};
+    }
+    return listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
+}
+
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
-    core_str_t title = listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
+    core_str_t title = title_of(view, row);
     uint32_t title_bytes = title.len & UINT16_MAX;
     run_publish_wanted want = {.run_id = row->run_id, .issue = row->issue, .patch_bytes = row->patch_bytes,
                                .title_bytes = title_bytes & UINT16_MAX, .has_report = row->has_report};

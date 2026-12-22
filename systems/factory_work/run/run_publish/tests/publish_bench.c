@@ -115,16 +115,20 @@ void publish_bench_report(run_publish_wanted *want, const char *text) {
     want->has_report = 1;
 }
 
-run_ledger_row publish_bench_row(const run_publish_wanted *want) {
-    run_ledger_row row = {.run_id = want->run_id, .issue = want->issue, .phase = RUN_PHASE_READY,
-                          .verdict = RUN_PATCH_GOOD, .has_report = want->has_report};
-    memcpy(row.patch, want->patch, sizeof row.patch);
-    memcpy(row.report, want->report, sizeof row.report);
-    return row;
+void publish_bench_row(const run_publish_wanted *want, run_ledger_row *row) {
+    memset(row, 0, sizeof *row);
+    row->run_id = want->run_id;
+    row->issue = want->issue;
+    row->phase = RUN_PHASE_READY;
+    row->verdict = RUN_PATCH_GOOD;
+    row->has_report = want->has_report;
+    memcpy(row->patch, want->patch, sizeof row->patch);
+    memcpy(row->report, want->report, sizeof row->report);
 }
 
 evtest_rc publish_bench_want(const run_publish_wanted *want) {
-    run_ledger_row row = publish_bench_row(want);
+    static run_ledger_row row;
+    publish_bench_row(want, &row);
     return publish_bench_want_as(want, &row);
 }
 

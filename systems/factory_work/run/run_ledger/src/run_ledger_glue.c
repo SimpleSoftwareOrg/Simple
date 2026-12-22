@@ -17,6 +17,14 @@ static void run_ledger_book_thunk_brief_wanted(void *state, const ev_head *head,
     run_ledger_book_on_brief_wanted(state, head, &event);
 }
 
+static void run_ledger_book_thunk_brief_titled(void *state, const ev_head *head, const unsigned char *payload) {
+    run_brief_titled event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_ledger_book_on_brief_titled(state, head, &event, tail);
+}
+
 static void run_ledger_book_thunk_clone_based(void *state, const ev_head *head, const unsigned char *payload) {
     run_clone_based event;
     memcpy(&event, payload, sizeof event);
@@ -118,6 +126,8 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_answered},
     {.kind = RUN_BRIEF_WANTED, .least = sizeof(run_brief_wanted), .entry = &run_brief_wanted_entry,
      .fold = run_ledger_book_thunk_brief_wanted},
+    {.kind = RUN_BRIEF_TITLED, .least = sizeof(run_brief_titled), .entry = &run_brief_titled_entry,
+     .fold = run_ledger_book_thunk_brief_titled},
     {.kind = RUN_CLONE_BASED, .least = sizeof(run_clone_based), .entry = &run_clone_based_entry,
      .fold = run_ledger_book_thunk_clone_based},
     {.kind = RUN_PROC_STARTED, .least = sizeof(proc_started), .entry = &proc_started_entry,

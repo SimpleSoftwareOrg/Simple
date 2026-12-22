@@ -34,6 +34,8 @@ static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tool
                                 "\"params\":{\"name\":\"factory\",\"arguments\":{\"action\":";
 static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
+static const char ASK_UNLISTED[] = "\"start\",\"issue\":700";
+static const char TITLED[] = "\"title\":\"Say it\",\"head\":\"agent/";
 static const char ASK_PUBLISH[] = "\"publish\"";
 static const char ASK_DISCARD[] = "\"discard\"";
 static const char ASK_STOP[] = "\"stop\"";
@@ -313,6 +315,29 @@ static void t_two_restarts_during_the_collection_end_the_run(ctest_t *test) {
     collect_gives_up(test, scans);
 }
 
+static bool stored(const char *text) {
+    size_t len = strlen(text);
+    for (size_t start = 0; start + len <= sizeof blob_room; start++) {
+        if (blob_room[start] == (unsigned char)text[0] && memcmp(blob_room + start, text, len) == 0) return true;
+    }
+    return false;
+}
+
+static bool ran_and_restarted(const char *order) {
+    if (!start_factory() || !taken(order) || !waited()) return false;
+    return crash_after(0) && waited();
+}
+
+static void t_an_unlisted_issue_keeps_its_title_over_a_restart(ctest_t *test) {
+    memset(blob_room, 0, sizeof blob_room);
+    CHECK(test, ran_and_restarted(ASK_UNLISTED));
+    CHECK(test, !stored(TITLED));
+    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
+    CHECK(test, stored(TITLED));
+    CHECK(test, replays());
+}
+
 static void check_seen(ctest_t *test, uint32_t restarts) {
     CHECK_EQ_U64(test, seen.restarts, restarts);
     CHECK_EQ_U64(test, seen.hung, 0u);
@@ -355,6 +380,7 @@ CTEST_SUITE("factory_restart",
             {"a_stop_works_all_through_the_preparing_b", t_a_stop_works_all_through_the_preparing_b},
             {"a_stop_works_all_through_the_preparing_c", t_a_stop_works_all_through_the_preparing_c},
             {"a_stop_works_all_through_the_preparing_d", t_a_stop_works_all_through_the_preparing_d},
+            {"an_unlisted_issue_keeps_its_title_over_a_restart", t_an_unlisted_issue_keeps_its_title_over_a_restart},
             {"a_restart_during_a_run_leaves_nothing_behind", t_a_restart_during_a_run_leaves_nothing_behind},
             {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
             {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind},

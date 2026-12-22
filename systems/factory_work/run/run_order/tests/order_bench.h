@@ -15,6 +15,7 @@ enum { ORDER_BENCH_CALL = 77 };
 bool order_bench_open(void);
 bool order_bench_rows(const uint8_t *phases, uint32_t count);
 bool order_bench_listed(const char *text);
+bool order_bench_titled(const char *title);
 evtest_rc order_bench_ask(const run_asked *asked);
 evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue);
 bool order_bench_answer(run_answered *answer);

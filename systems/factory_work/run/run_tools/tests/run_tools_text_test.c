@@ -57,6 +57,10 @@ static void t_issues_are_listed_with_their_age(ctest_t *test) {
                       "the last reading failed: a step failed\nrefreshing, ask again"));
 }
 
+__attribute__((noinline)) static void put_full_row(run_ledger_row *row) {
+    *row = full_row();
+}
+
 static void t_no_issues_says_ask_again(ctest_t *test) {
     memset(&list, 0, sizeof list);
     fresh();
@@ -90,7 +94,7 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
     run_tools_row_view view = {.row = &book.rows[0], .patch = NULL, .now_us = now_us};
     memset(&book, 0, sizeof book);
     book.used = 1;
-    book.rows[0] = full_row();
+    put_full_row(&book.rows[0]);
     book.rows[0].merge = RUN_MERGE_CONFLICT;
     fresh();
     run_tools_say_runs(&text, &book, now_us);
@@ -109,12 +113,17 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
 }
 
 static bool state_is(uint8_t outcome, uint8_t cause, const char *want) {
-    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
+    static run_ledger_row row;
+    row.phase = RUN_PHASE_READY;
+    row.outcome = outcome;
+    row.cause = cause;
+    row.verdict = RUN_PATCH_EMPTY;
     return strcmp(run_tools_state_word(&row), want) == 0;
 }
 
 static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
-    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_LOST};
+    static const run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED,
+                                       .cause = RUN_AGENT_CAUSE_LOST};
     CHECK_EQ_STR(test, run_tools_state_word(&row), "ready");
     CHECK(test, state_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "crashed: the factory was restarted"));
     CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "stopped"));

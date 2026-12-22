@@ -5,6 +5,8 @@
 
 #include "systems/factory_work/run/run_brief/src/run_brief_send.h"
 
+enum { UTF8_LEAD_BITS = 0xC0, UTF8_FOLLOWING = 0x80 };
+
 typedef struct run_brief_store {
     uint64_t stream;
     const char *text;
@@ -36,6 +38,19 @@ static uint8_t compose_text(const ev_view *view, const run_brief_compose *event,
     return brief_render(&input, room->text, sizeof room->text, &store->len);
 }
 
+static void send_title(ev_out *out, uint64_t run_id, const brief_card *card) {
+    run_brief_titled titled = {.run_id = run_id};
+    uint32_t kept = card->title_len > RUN_BRIEF_TITLE_KEPT ? RUN_BRIEF_TITLE_KEPT : card->title_len;
+    unsigned char *rest;
+    while (kept > 0u && kept < card->title_len && ((unsigned char)card->title[kept] & UTF8_LEAD_BITS) == UTF8_FOLLOWING) kept--;
+    if (kept == 0u) return;
+    titled.title_bytes = kept & UINT16_MAX;
+    rest = run_brief_emit_titled(out, &titled, kept);
+    if (rest == NULL) return;
+    memcpy(rest, card->title, kept);
+    ev_commit(out);
+}
+
 static void send_store(ev_out *out, const run_brief_store *store, uint64_t starts) {
     io_blob_part part = {.starts = starts, .stream = store->stream, .index = 0, .bytes = store->len & UINT32_MAX};
     io_blob_close ending = {.starts = starts, .stream = store->stream, .parts = 1, .bytes = store->len};
@@ -52,18 +67,18 @@ void run_brief_on_compose(const ev_view *view, const ev_head *head, const run_br
     uint32_t index = run_brief_index(briefs, event->run_id);
     run_brief_room *room = room_open(out);
     run_brief_store store = {.stream = brief_step_id(event->run_id, BRIEF_STEP_STORE)};
-    uint8_t result;
     (void)head;
     if (index >= RUN_BRIEF_SLOTS || briefs->slots[index].state != RUN_BRIEF_SLOT_WORKING) return;
     if (room == NULL || runs == NULL) {
         run_brief_send_failed(out, &briefs->slots[index], BRIEF_STEP_STORE, RUN_BRIEF_WHY_STORE);
         return;
     }
-    result = compose_text(view, event, room, &store);
+    uint8_t result = compose_text(view, event, room, &store);
     if (result != BRIEF_OK) {
         run_brief_send_failed(out, &briefs->slots[index], BRIEF_STEP_STORE, why_of(result));
         return;
     }
+    send_title(out, event->run_id, &room->card);
     send_store(out, &store, runs->starts);
 }
 

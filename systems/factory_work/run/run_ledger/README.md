@@ -1,7 +1,7 @@
 # run.ledger
 
 The run ledger of the `run` subsystem of the `factory` system (#303). It is pure: no I/O, no allocation, no handlers,
-no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 14,856 bytes), a
+no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 27,656 bytes), a
 `run_ledger_book` of 64 rows, oldest first, plus `used` and `evicted`.
 
 | Part | Content |
@@ -9,15 +9,16 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
-| state | `run_ledger_book`, 14,856 bytes: `used`, `evicted`, 64 rows of 232 bytes |
+| folds | `run.answered`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
+| state | `run_ledger_book`, 27,656 bytes: `used`, `evicted`, 64 rows of 432 bytes |
 | scratch | none |
 
 ## A row
 
-`run_ledger_row` is 232 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
+`run_ledger_row` is 432 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
-verdict, report flag, base and report hash, whether the pull conflicts with main, and 3 reserved bytes.
+verdict, report flag, base and report hash, whether the pull conflicts with main, the issue's title at Start (`title_bytes`,
+at most 200 bytes) and 1 reserved byte.
 
 The phases are free (0), preparing (1), running (2), harvesting (3), ready (4), publishing (5), published (6), failed
 (7), discarding (8) and discarded (9). The stages are none (0), brief (1), clone (2), run (3), harvest (4), publish (5)
@@ -35,6 +36,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.answered` (40), taken, start or retry | id unknown | new last row: `run_id`, `issue`, phase 1, `asked_us = head->time_us` |
 | `run.brief.wanted` | 1 | `wall_limit_ms` |
 | `run.clone.based` | 1 | `base` |
+| `run.brief.titled` | 1 | `title_bytes`, `title` |
 | `proc.started` | 1 | phase 2, `started_us` (only for the row's own run id) |
 | `run.brief.failed`, `run.clone.failed` | 1 | phase 7, stage 1 or 2, `reason`, `ended_us` |
 | `run.agent.usage` | 1, 2 | add `tokens[i]`, and `cost_micro` when `has_cost`; saturate at `UINT64_MAX` |

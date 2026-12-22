@@ -68,6 +68,17 @@ evtest_rc ledger_bench_brief_wanted(uint64_t run_id, uint32_t wall_limit_ms, int
     return ledger_bench_fold(RUN_BRIEF_WANTED, &event, sizeof event, time_us);
 }
 
+evtest_rc ledger_bench_titled(uint64_t run_id, const char *title, int64_t time_us) {
+    static unsigned char room[RUN_BRIEF_TITLED_BYTES + RUN_BRIEF_TITLE_KEPT];
+    run_brief_titled event = {.run_id = run_id};
+    size_t len = strlen(title);
+    if (len > RUN_BRIEF_TITLE_KEPT) return EVTEST_ARG;
+    event.title_bytes = len & UINT16_MAX;
+    memcpy(room, &event, sizeof event);
+    memcpy(room + sizeof event, title, len);
+    return ledger_bench_fold(RUN_BRIEF_TITLED, room, (sizeof event + len) & UINT32_MAX, time_us);
+}
+
 evtest_rc ledger_bench_clone_based(uint64_t run_id, const char *base, int64_t time_us) {
     run_clone_based event = {.run_id = run_id};
     (void)memcpy(event.base, base, RUN_CLONE_HEX);
