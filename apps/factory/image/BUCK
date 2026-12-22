@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "image_dockerignore", src = ".dockerignore", symbol = "factory_image_dockerignore_bytes", max_bytes = 65536)
+
+c_embed(name = "image_dockerfile", src = "Dockerfile", symbol = "factory_image_dockerfile_bytes", max_bytes = 65536)
+
+c_embed(name = "image_build_sh", src = "build.sh", symbol = "factory_image_build_sh_bytes", max_bytes = 65536)
+
+c_embed(name = "image_factory_agent", src = "factory-agent", symbol = "factory_image_factory_agent_bytes", max_bytes = 65536)
+
+c_embed(name = "image_factory_harvest", src = "factory-harvest", symbol = "factory_image_factory_harvest_bytes", max_bytes = 65536)
+
+c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image_factory_log_bytes", max_bytes = 65536)
+
+c_embed(name = "image_opencode_json", src = "opencode.json", symbol = "factory_image_opencode_json_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_events_jsonl", src = "tests/events.jsonl", symbol = "factory_image_tests_events_jsonl_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_events_log", src = "tests/events.log", symbol = "factory_image_tests_events_log_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_image_test_sh", src = "tests/image_test.sh", symbol = "factory_image_tests_image_test_sh_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_stub_opencode_sh", src = "tests/stub_opencode.sh", symbol = "factory_image_tests_stub_opencode_sh_bytes", max_bytes = 65536)
