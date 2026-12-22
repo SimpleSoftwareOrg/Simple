@@ -121,7 +121,7 @@ const declare_tool run_tools_rows[] = {
          .description =
              "Shows the patch that factory_publish would send, in parts of at most 31,000 bytes: read all parts before you "
              "publish. The first line names the patch by the first 8 digits of its hash, as factory_run does, and says 'part "
-             "1 of 3'; the second is the title the pull request would get. In the rows of the patch, the "
+             "1 of 3'; when the run can be published, the title of its pull request follows. In the rows of the patch, the "
              "first character says what a row is: '#' the patch's own lines (file names, positions), '+' added, '-' removed, "
              "a space unchanged; a row with three dots after that goes on from the row above. Invisible characters are "
              "shown as '<U+202E>', a tab as '<tab>'; where a file itself has such a text, its first character is shown as "

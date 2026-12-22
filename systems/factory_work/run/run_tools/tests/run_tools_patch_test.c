@@ -22,6 +22,7 @@ static const char LOST[] =
 static run_ledger_book book;
 static run_show_read asked;
 static char many[LONG_BYTES];
+static core_str_t newest;
 
 static bool open_run(const char *text) {
     if (!run_tools_bench_open(false)) return false;
@@ -54,6 +55,13 @@ static void t_the_places_to_look_at_are_named_first(ctest_t *test) {
                                      "2 places look like a key or a path of this machine: lines 2, 3\n"
                                      "# @@ -0,0 +1,2 @@\n+sk-abcdefghijklmnopqrstuv\n# ^ line 2 looks like a key or a path of this machine\n"
                                      "+TOKEN=abc\n# ^ line 3 looks like a key or a path of this machine\n"));
+}
+
+static void t_a_published_run_has_no_title_to_come(ctest_t *test) {
+    CHECK(test, open_run(TELLING));
+    book.rows[1].phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, run_tools_bench_rows(&book) && answered("{\"run\":1234}"));
+    CHECK(test, run_tools_bench_said(1, 0, &newest) && core_str_find(newest, core_str_from_cstr("title")) == CORE_NPOS);
 }
 
 static void t_the_run_must_be_named(ctest_t *test) {
@@ -102,6 +110,7 @@ static void t_the_run_names_the_same_hash(ctest_t *test) {
 CTEST_SUITE("run_tools_patch",
             {"the_newest_patch_is_shown", t_the_newest_patch_is_shown},
             {"the_places_to_look_at_are_named_first", t_the_places_to_look_at_are_named_first},
+            {"a_published_run_has_no_title_to_come", t_a_published_run_has_no_title_to_come},
             {"the_run_must_be_named", t_the_run_must_be_named},
             {"a_patch_that_does_not_match_is_refused", t_a_patch_that_does_not_match_is_refused},
             {"a_run_without_a_patch_says_so", t_a_run_without_a_patch_says_so},
