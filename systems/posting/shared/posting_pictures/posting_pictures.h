@@ -103,8 +103,6 @@ posting_pictures_why posting_pictures_would_set(const posting_pictures_book *boo
 posting_pictures_why posting_pictures_set(posting_pictures_book *book, const posting_pictures_change *change,
                                           const posting_pictures_held *held);
 
-uint8_t posting_pictures_ready(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,
-                               core_str_t base);
 size_t posting_pictures_name_bytes(const char slot[POSTING_PICTURES_NAME_BYTES]);
 core_str_t posting_pictures_pick(posting_pictures_list list, core_str_t name);
 void posting_pictures_addresses(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,

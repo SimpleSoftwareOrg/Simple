@@ -209,6 +209,13 @@ typedef struct posting_content_pictures {
     uint8_t ready;
 } posting_content_pictures;
 
+typedef struct posting_content_picture {
+    const uint8_t *event_id;
+    core_str_t stored;
+    uint8_t channel;
+    uint8_t reserved[7];
+} posting_content_picture;
+
 typedef struct posting_content_approval {
     int64_t written_start_utc;
     int64_t event_start_utc;
@@ -270,30 +277,12 @@ typedef struct posting_content_shape_out {
     uint8_t reserved[5];
 } posting_content_shape_out;
 
-typedef struct posting_content_desk_data {
-    core_str_t post_text;
-    core_str_t title;
-    core_str_t short_text;
-    core_str_t lineup;
-    core_str_t dress_code;
-    const calendar_ticket_row *tickets;
-    uint8_t ticket_count;
-    uint8_t use_bg;
-    uint8_t has_start_local;
-    uint8_t has_end_local;
-    uint8_t reserved[4];
-    post_local_date start_local;
-    post_local_date end_local;
-} posting_content_desk_data;
-
 _Static_assert(sizeof(posting_content_state) <= EV_MAX_STATE_BYTES, "posting_content_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posting_content_module;
 
 bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                             posting_content_view *out);
-bool posting_content_desk_facts(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                posting_content_desk_data *out);
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_approval_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -306,6 +295,8 @@ bool posting_content_route_ids_of(const posting_content_state *state, uint8_t ch
 uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel);
 uint8_t posting_content_post_story_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                       uint8_t channel);
+bool posting_content_post_form_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                  posting_route_form *dest);
 bool posting_content_shape(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                            const posting_content_shape_req *req, posting_content_shape_out *out);
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
@@ -315,6 +306,8 @@ bool posting_content_picture_count(const posting_content_state *state, const uin
                                    posting_content_pictures *dest);
 posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,
                                                     ev_bytes tail);
+bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
+                                 posting_route_address *dest);
 uint8_t posting_content_role_of(const posting_content_state *state, uint32_t person);
 
 #endif

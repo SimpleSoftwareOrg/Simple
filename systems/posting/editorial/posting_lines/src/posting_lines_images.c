@@ -15,34 +15,37 @@ const posting_content_event *posting_lines_event(const posting_content_state *co
 }
 
 static const char *images_why_not(core_str_t base, core_str_t address, bool composed) {
-    if (posting_pictures_under_base(base, address)) return NULL;
+    if (posting_pictures_under_base(base, address)) return " (will not be sent: its address cannot take the channel's picture prefix)";
     if (!composed) return " (no address)";
     if (address.ptr == NULL) return " (will not be sent: no picture of this name is stored)";
     if (base.len == 0) return " (will not be sent: no picture folder is set)";
     return " (will not be sent: its address is outside the picture folder)";
 }
 
-static void images_line(posting_view_buf *buf, core_str_t variant, core_str_t address, const char *why_not) {
+static void images_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_picture *picture,
+                        core_str_t variant) {
+    bool composed = posting_approval_has_no_event(picture->event_id);
+    posting_route_address address;
     posting_view_buf_cstr(buf, "image: ");
     posting_view_buf_plain(buf, variant.ptr, variant.len);
-    if (why_not != NULL) {
-        posting_view_buf_cstr(buf, why_not);
-    } else {
+    if (posting_content_picture_out(content, picture, &address)) {
         posting_view_buf_raw(buf, " ", 1u);
-        posting_view_buf_plain(buf, address.ptr, address.len);
+        posting_view_buf_plain(buf, address.text, address.len);
+    } else {
+        posting_view_buf_cstr(buf, images_why_not(posting_content_image_base(content), picture->stored, composed));
     }
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
-                                 const uint8_t event_id[EDITORIAL_ID_BYTES], core_str_t images) {
-    posting_pictures_list list = posting_content_pictures_of(content, event_id);
-    core_str_t base = posting_content_image_base(content);
-    bool composed = posting_approval_has_no_event(event_id);
-    for (size_t start = 0; start + EDITORIAL_IMAGE_NAME_BYTES <= images.len; start += EDITORIAL_IMAGE_NAME_BYTES) {
-        const char *slot = images.ptr + start;
+                                 const posting_lines_pictures *pictures) {
+    posting_pictures_list list = posting_content_pictures_of(content, pictures->event_id);
+    core_str_t names = pictures->names;
+    for (size_t start = 0; start + EDITORIAL_IMAGE_NAME_BYTES <= names.len; start += EDITORIAL_IMAGE_NAME_BYTES) {
+        const char *slot = names.ptr + start;
         core_str_t variant = {.ptr = slot, .len = posting_pictures_name_bytes(slot)};
-        core_str_t address = posting_pictures_pick(list, variant);
-        if (variant.len > 0) images_line(buf, variant, address, images_why_not(base, address, composed));
+        posting_content_picture picture = {.event_id = pictures->event_id, .channel = pictures->channel,
+                                           .stored = posting_pictures_pick(list, variant)};
+        if (variant.len > 0) images_line(buf, content, &picture, variant);
     }
 }

@@ -33,6 +33,8 @@ void posting_content_book_on_rset(void *state, const ev_head *head, const editor
 void posting_content_book_on_rids(void *state, const ev_head *head, const editorial_route_ids_set *event,
                                   ev_bytes tail);
 void posting_content_book_on_rstory(void *state, const ev_head *head, const editorial_route_story_set *event);
+void posting_content_book_on_rform(void *state, const ev_head *head, const editorial_route_form_set *event);
+void posting_content_book_on_iform(void *state, const ev_head *head, const editorial_image_form_set *event, ev_bytes tail);
 void posting_content_book_on_ibase(void *state, const ev_head *head, const editorial_image_base_set *event,
                                    ev_bytes tail);
 void posting_content_book_on_pics(void *raw, const ev_head *head, const editorial_post_images_set *event, ev_bytes tail);

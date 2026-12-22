@@ -48,7 +48,6 @@ The caller says which rows are held (`posting_pictures_hold`), from its own post
 
 `posting_pictures_pick` takes the row with the name and the lowest `order`; the first one wins a tie. No row gives an empty address.
 `posting_pictures_would_change` says whether a new list changes an address that the named pictures use.
-`posting_pictures_ready` counts the names with an address under the base.
 
 The address is all this package knows. It does not know what a server returns for it.
 

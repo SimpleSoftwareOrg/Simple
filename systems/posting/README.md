@@ -27,7 +27,7 @@ Subsystems and shared instances in `posting_system`:
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
   `declare.rows`, `call.unwrap_7`, `chan_keys`; helper `chan_sync_base`.
 - `assist` (slot 4) — built: catalog (26 entries), 7 instances: `desk_jobs`, `manual`, `desk_ask`, `declare.rows`,
-  `call.unwrap_7`, `desk_setup`, `manual_ask`.
+  `call.unwrap_7`, `desk_setup`, `manual_ask`; helper `posting_content_desk`.
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
 - shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_keys`, `posting_media`,
@@ -49,7 +49,7 @@ Subsystems and shared instances in `posting_system`:
   `posting_groups`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
-- `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, and `desk_setup`.
+- `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
 - shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_media`, `posting_missed`,
   `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`, and `posting_utf8`.
 - `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings

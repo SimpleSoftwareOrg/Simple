@@ -12,3 +12,30 @@ holds for one post. `posting.content` keeps the table in its state.
   says. `posting_route_story_of(table, route_id, channel)` asks one route.
 - `posting_route_read_ids(input, ids)`: up to 4 ids of kinds 1 to 8, each 1 to 64 printable bytes; all of them or none.
 - `posting_route_id_of(ids, kind)`: the id of one kind, or an empty text.
+
+## The form of a post
+
+`posting_route_form` says how the draft of a route is built: parts, date style, second language, length, pictures. It is 140 bytes,
+the same as `editorial.route_form_set`, so that no catalog is needed here. The caller checks the values
+(`editorial_route_form_valid`) before `posting_route_take_form` keeps them; `enabled` 0 removes the form of that route.
+
+| Function | Answer |
+|---|---|
+| `posting_route_form_of(table, route_id, channel, &form)` | the form of one route; false: none, or it was set for another channel |
+| `posting_route_form_for(table, subject, change, &form)` | the form of a post: of the first fitting route that has one |
+
+Two routes of one channel and language that fit the same event make one post. `form_for` gives both the same form. `change` holds
+what was just heard and is not in the table yet: a new row of a route, a new form, or neither (NULL).
+
+## The address of a picture
+
+A channel can have a picture prefix (at most 160 bytes, `editorial.image_form_set`): the picture host then returns the form the
+service accepts. `posting_route_outgoing(table, channel, picture, &address)` turns `<base>/<path>` into `<base>/<prefix><path>`.
+
+- No prefix, or a path that ends in `.jpg` or `.jpeg` (any case, before `?` or `#`): the stored address, byte for byte.
+- Longer than 256 bytes with the prefix, or no path behind the base: false, and no address.
+- The caller has checked that the stored address is under the base.
+- Viber is the exception: it takes only an address that ends in `.jpg` or `.jpeg`, so a prefix before a `.webp` does not help there.
+  The Viber request is refused with `CONTENT_MISSING` before any call. Viber needs a finished `.jpg` or `.jpeg`.
+
+`posting_route_prefix_changes(table, channel)` counts up only when the prefix really becomes another one.

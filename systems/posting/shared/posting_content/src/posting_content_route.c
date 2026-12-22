@@ -11,6 +11,10 @@ _Static_assert(POSTING_ROUTE_IDS == EDITORIAL_ROUTE_IDS_MAX, "a route holds ever
 _Static_assert(POSTING_ROUTE_ID_BYTES == EDITORIAL_ROUTE_ID_BYTES_MAX, "an id fits as it is");
 _Static_assert(POSTING_ROUTE_ID_KINDS == EDITORIAL_ROUTE_ID_KIND_MAX, "every kind of id is known");
 
+_Static_assert(sizeof(posting_route_form) == sizeof(editorial_route_form_set), "a form is kept as it was written");
+_Static_assert(offsetof(posting_route_form, variants) == offsetof(editorial_route_form_set, variants), "both forms have one head");
+_Static_assert(POSTING_ROUTE_PREFIX_BYTES == EDITORIAL_IMAGE_PREFIX_MAX, "every valid prefix fits");
+
 static posting_route_subject pc_subject_of(const posting_content_state *state, const posting_content_post *post) {
     uint32_t slot = pc_find_event(state, post->event_id);
     posting_route_subject subject = {.channel = post->channel, .brand = post->brand, .kind = post->kind, .is_named = 1,
@@ -51,6 +55,16 @@ uint8_t posting_content_post_story_of(const posting_content_state *state, const 
     subject = pc_subject_of(state, &state->posts[slot]);
     if (subject.channel != channel) return posting_route_story_of(&state->places, 0, channel);
     return posting_route_story_for(&state->places, &subject);
+}
+
+bool posting_content_post_form_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                  posting_route_form *dest) {
+    uint32_t slot = pc_find_post(state, post_id);
+    posting_route_subject subject;
+    memset(dest, 0, sizeof *dest);
+    if (slot == PC_NO_SLOT) return false;
+    subject = pc_subject_of(state, &state->posts[slot]);
+    return posting_route_form_for(&state->places, &subject, NULL, dest);
 }
 
 uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel) {

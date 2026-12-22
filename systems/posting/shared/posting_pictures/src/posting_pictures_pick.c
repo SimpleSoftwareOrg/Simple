@@ -48,17 +48,6 @@ void posting_pictures_addresses(posting_pictures_list list, const char names[POS
     }
 }
 
-uint8_t posting_pictures_ready(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,
-                               core_str_t base) {
-    core_str_t urls[POSTING_PICTURES_PER_POST];
-    uint8_t ready = 0;
-    posting_pictures_addresses(list, names, name_count, urls);
-    for (size_t index = 0; index < POSTING_PICTURES_PER_POST; index++) {
-        if (posting_pictures_under_base(base, urls[index])) ready += 1u;
-    }
-    return ready;
-}
-
 bool posting_pictures_would_change(posting_pictures_list list, const char names[POSTING_PICTURES_NAMES_BYTES], uint8_t name_count,
                                    const posting_pictures_change *change) {
     posting_pictures_list next = {.images = change->images, .count = change->count};

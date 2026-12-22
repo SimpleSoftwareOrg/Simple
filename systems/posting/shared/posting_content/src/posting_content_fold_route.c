@@ -62,3 +62,24 @@ void posting_content_book_on_rstory(void *raw, const ev_head *head, const editor
     value = event->story != 0 ? 2u : 1u;
     if (event->route_id == 0) state->places.channel_story[event->channel - 1u] = value; else state->places.route_story[event->route_id - 1u] = value;
 }
+
+void posting_content_book_on_rform(void *raw, const ev_head *head, const editorial_route_form_set *event) {
+    posting_content_state *state = raw;
+    posting_route_form form;
+    (void)head;
+    memcpy(&form, event, sizeof form);
+    if (!editorial_route_form_valid(event) || !posting_route_take_form(&state->places, &form)) pc_bump_unapplied(state);
+}
+
+static bool take_prefix(posting_content_state *state, const editorial_image_form_set *event, ev_bytes tail) {
+    const void *bytes = tail.bytes;
+    core_str_t prefix = {bytes, tail.len};
+    if (event->prefix_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) return false;
+    return editorial_image_prefix_valid(prefix.ptr, prefix.len) && posting_route_take_prefix(&state->places, event->channel, prefix);
+}
+
+void posting_content_book_on_iform(void *raw, const ev_head *head, const editorial_image_form_set *event, ev_bytes tail) {
+    posting_content_state *state = raw;
+    (void)head;
+    if (!take_prefix(state, event, tail)) pc_bump_unapplied(state);
+}

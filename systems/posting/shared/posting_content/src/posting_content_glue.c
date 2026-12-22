@@ -137,6 +137,20 @@ static void posting_content_book_thunk_rstory(void *state, const ev_head *head, 
     editorial_route_story_set event; memcpy(&event, payload, sizeof event); posting_content_book_on_rstory(state, head, &event);
 }
 
+static void posting_content_book_thunk_rform(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_route_form_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_rform(state, head, &event);
+}
+
+static void posting_content_book_thunk_iform(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_image_form_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_iform(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_ibase(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_image_base_set event;
     memcpy(&event, payload, sizeof event);
@@ -268,6 +282,10 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_post_images_set_entry, .fold = posting_content_book_thunk_pics},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
+    {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set),
+     .entry = &editorial_route_form_set_entry, .fold = posting_content_book_thunk_rform},
+    {.kind = EDITORIAL_IMAGE_FORM_SET, .least = sizeof(editorial_image_form_set),
+     .entry = &editorial_image_form_set_entry, .fold = posting_content_book_thunk_iform},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
      .entry = &editorial_rule_zone_set_entry, .fold = posting_content_book_thunk_zone},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},

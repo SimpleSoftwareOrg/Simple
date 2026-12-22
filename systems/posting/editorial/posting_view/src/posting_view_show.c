@@ -144,6 +144,13 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     approval_words_show(reply, &post);
 }
 
+static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    posting_lines_pictures pictures = {.event_id = entry->event_id, .names = {entry->images, image_name_bytes(entry)},
+                                       .channel = entry->channel};
+    append_images(reply, entry);
+    posting_lines_append_images(reply, ctx->facts.content, &pictures);
+}
+
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
@@ -156,9 +163,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
-    append_images(reply, entry);
-    posting_lines_append_images(reply, ctx->facts.content, entry->event_id,
-                                (core_str_t){entry->images, image_name_bytes(entry)});
+    append_show_pictures(ctx, entry, reply);
     append_cuts(reply, ctx->facts.drafting, entry);
     append_show_pubs(ctx, reply, entry);
     append_show_text(reply, text, text_len);
