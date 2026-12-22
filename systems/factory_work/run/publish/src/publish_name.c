@@ -65,10 +65,15 @@ static bool link_colon(core_str_t rest) {
     return second.len > 0u && second.ptr[0] == '/';
 }
 
+static bool digit(char byte) {
+    unsigned char value = (unsigned char)byte;
+    return value >= '0' && value <= '9';
+}
+
 static bool letter_or_digit(char byte) {
     unsigned char value = (unsigned char)byte;
     unsigned char lower = value | PUBLISH_LOWER;
-    return (value >= '0' && value <= '9') || (lower >= 'a' && lower <= 'z');
+    return digit(byte) || (lower >= 'a' && lower <= 'z');
 }
 
 static bool issue_dash(core_str_t before, core_str_t rest) {
@@ -78,15 +83,12 @@ static bool issue_dash(core_str_t before, core_str_t rest) {
     if (((unsigned char)before.ptr[before.len - 1u] | PUBLISH_LOWER) != 'h') return false;
     if (before.len > 2u && letter_or_digit(before.ptr[before.len - 3u])) return false;
     next = kept_after(rest);
-    return next.len > 0u && next.ptr[0] >= '0' && next.ptr[0] <= '9';
+    return next.len > 0u && digit(next.ptr[0]);
 }
 
-static size_t title_step(core_buf_t *title, core_str_t rest) {
+static size_t title_put(core_buf_t *title, core_str_t rest) {
     const unsigned char *bytes = (const unsigned char *)rest.ptr;
     size_t size = json_utf8_seq_len(bytes, rest.len);
-    size_t gone = left_out(rest);
-    if (gone > 0u) return gone;
-    if (link_colon(rest) || issue_dash(core_buf_str(title), rest)) return 1;
     if (size == 0u && rest.len < UTF8_MAX_LENGTH && bytes[0] >= UTF8_TWO_BYTE_LEAD) return rest.len;
     if (core_buf_len(title) + (size == 0u ? 1u : size) > PUBLISH_TITLE_MAX) return rest.len;
     if (size == 0u) {
@@ -99,6 +101,13 @@ static size_t title_step(core_buf_t *title, core_str_t rest) {
     }
     core_buf_put(title, bytes, size);
     return size;
+}
+
+static size_t title_step(core_buf_t *title, core_str_t rest) {
+    size_t gone = left_out(rest);
+    if (gone > 0u) return gone;
+    if (link_colon(rest) || issue_dash(core_buf_str(title), rest)) return 1;
+    return title_put(title, rest);
 }
 
 static bool blank(core_str_t text) {
