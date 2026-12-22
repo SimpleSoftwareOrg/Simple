@@ -73,6 +73,12 @@ evtest_rc container_bench_answer(uint16_t kind, uint64_t run_id) {
     return EVTEST_ARG;
 }
 
+evtest_rc container_bench_restart(uint64_t starts) {
+    bench_last = bench_now;
+    bench_now += BENCH_SECOND;
+    return evtest_kit_start(&container_bench_kit, starts, bench_last);
+}
+
 const run_table *container_bench_table(void) {
     return &bench_table;
 }

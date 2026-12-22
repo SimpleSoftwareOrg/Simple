@@ -31,8 +31,7 @@ A handler decides on the table as it was before its record; only folds change th
 | any but free | `proc.output_stored` | stream 1 or 2 | nothing | unchanged; the stream's chunk count + 1 and its last index |
 | requested or started, no kill sent | `clock.tick` | the tick brings `left_s` to 0 | `proc.kill_wanted {reason 2 timeout_policy, grace 5,000 ms}` | unchanged; kill sent, `left_s` 8 |
 | requested or started, kill sent | `clock.tick` | the tick brings `left_s` to 0 | `run.lost {reason 2 deadline}` | unknown |
-| requested | `rt.started` | | `run.lost {reason 1 restarted}` | unknown |
-| started | `rt.started` | | nothing | started; its deadline keeps counting |
+| requested or started | `rt.started` | | `run.lost {reason 1 restarted}`, naming the kill request when one was sent, else the start request | unknown |
 | ended, or no such run | a driver answer | | nothing | unchanged; `strays` + 1 |
 
 "Live" is requested or started. "Ended" is exited, killed, timed out, unknown or refused. A run is in exactly one
@@ -78,8 +77,8 @@ its deadline ends it.
 
 **Stop helpers.** A run id with bit 63 set is a stop helper: a short run (such as `docker kill`) that ends another
 run, started by `run.container` (#292). Ordinary run ids stay below 2^63. A helper is accepted only while its target
-(the id without bit 63) is live and being killed and fewer than 4 helpers are live, whatever the number of ordinary
-runs, so a stop always has room. An ordinary want is refused once 4 ordinary runs are live. At most 8 runs are live
+(the id without bit 63) is live and being killed, or was lost at a restart (live or unknown, from an older start),
+and fewer than 4 helpers are live, whatever the number of ordinary runs, so a stop always has room. An ordinary want is refused once 4 ordinary runs are live. At most 8 runs are live
 at once, so an app that starts helpers sets the process driver's `run_limit` to 8.
 
 ## Selectors

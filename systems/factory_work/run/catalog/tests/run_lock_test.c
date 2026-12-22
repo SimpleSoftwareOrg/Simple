@@ -1,7 +1,9 @@
 #include <stddef.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
@@ -21,7 +23,10 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 16u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 39u);
+    CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
+    CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
+    CHECK_EQ_STR(test, factory_run_catalog.entries[RUN_IO_BLOB_STORED - base]->name, "io.blob_stored");
     CHECK(test, factory_run_catalog.entries[RUN_CONTAINER_WANTED - base] == &run_container_wanted_entry);
     CHECK(test, factory_run_catalog.entries[RUN_CONTAINER_STOP - base] == &run_container_stop_entry);
     CHECK(test, factory_run_catalog.entries[RUN_WANTED - base] == &run_wanted_entry);
@@ -33,7 +38,145 @@ static void t_the_entries_keep_their_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, 32u + RUN_WANTED_BYTES + run_wanted_entry.tail_max_bytes, 65520u);
 }
 
+static void t_the_output_entries_keep_their_kinds(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK(test, factory_run_catalog.entries[RUN_OUTPUT_WANTED - base] == &run_output_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_OUTPUT_WINDOW - base] == &run_output_window_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_OUTPUT_INDEXED - base] == &run_output_indexed_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_OUTPUT_DROPPED - base] == &run_output_dropped_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_OUTPUT_READ - base] == &run_output_read_entry);
+    CHECK_EQ_U64(test, 32u + RUN_OUTPUT_WINDOW_BYTES + run_output_window_entry.tail_max_bytes, 49424u);
+}
+
+static evcat_validity pressed_values(uint8_t button, uint8_t reserved) {
+    unsigned char room[RUN_SCREEN_PRESSED_BYTES];
+    run_screen_pressed pressed = {.conn = 5u, .button = button};
+    pressed.reserved[RUN_SCREEN_PRESSED_RESERVED - 1] = reserved;
+    memcpy(room, &pressed, sizeof pressed);
+    if (reserved != 0u) return evcat_layout(&run_screen_pressed_entry, room, sizeof room);
+    return evcat_values(&run_screen_pressed_entry, room, sizeof room);
+}
+
+static void t_screen_pressed_values_hold(ctest_t *test) {
+    CHECK_EQ_I64(test, pressed_values(RUN_BUTTON_START, 0u), EVCAT_VALID);
+    CHECK_EQ_I64(test, pressed_values(RUN_BUTTON_STOP, 0u), EVCAT_VALID);
+    CHECK_EQ_I64(test, pressed_values(0u, 0u), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, pressed_values(3u, 0u), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, pressed_values(RUN_BUTTON_START, 1u), EVCAT_NOT_ZERO);
+}
+
+static void t_the_clone_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_CLONE_WANTED, 12311u);
+    CHECK_EQ_U64(test, RUN_CLONE_FAILED, 12314u);
+    CHECK(test, factory_run_catalog.entries[RUN_CLONE_WANTED - base] == &run_clone_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_CLONE_BASED - base] == &run_clone_based_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_CLONE_SIZED - base] == &run_clone_sized_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_CLONE_FAILED - base] == &run_clone_failed_entry);
+}
+
+static evcat_validity clone_values(const ev_entry *entry, const void *event, uint32_t len) {
+    unsigned char room[RUN_CLONE_WANTED_BYTES];
+    memcpy(room, event, len);
+    return evcat_values(entry, room, len);
+}
+
+static void t_clone_values_hold(ctest_t *test) {
+    run_clone_wanted want = {.run_id = 7u, .wall_limit_ms = 1u};
+    run_clone_failed failed = {.run_id = 7u, .step = RUN_CLONE_LAST_STEP, .reason = RUN_CLONE_WHY_STOPPED};
+    CHECK_EQ_I64(test, clone_values(&run_clone_wanted_entry, &want, sizeof want), EVCAT_VALID);
+    want.wall_limit_ms = 0u;
+    CHECK_EQ_I64(test, clone_values(&run_clone_wanted_entry, &want, sizeof want), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, clone_values(&run_clone_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = 0u;
+    CHECK_EQ_I64(test, clone_values(&run_clone_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+    failed.reason = RUN_CLONE_WHY_STOPPED + 1u;
+    CHECK_EQ_I64(test, clone_values(&run_clone_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+    failed.reason = RUN_CLONE_WHY_BAD;
+    failed.step = RUN_CLONE_LAST_STEP + 1u;
+    CHECK_EQ_I64(test, clone_values(&run_clone_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_agent_entries_follow(ctest_t *test) {
+    uint32_t base = (uint32_t)RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_AGENT_READ, 12315u);
+    CHECK_EQ_U64(test, RUN_AGENT_ENDED, 12319u);
+    CHECK(test, factory_run_catalog.entries[RUN_AGENT_READ - base] == &run_agent_read_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_AGENT_STEP - base] == &run_agent_step_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_AGENT_TOOL - base] == &run_agent_tool_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_AGENT_USAGE - base] == &run_agent_usage_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_AGENT_ENDED - base] == &run_agent_ended_entry);
+    CHECK_EQ_U64(test, run_agent_read_entry.tail_max_bytes, 224u);
+}
+
+static evcat_validity agent_values(const ev_entry *entry, const void *event, uint32_t len) {
+    unsigned char room[RUN_AGENT_ENDED_BYTES];
+    memcpy(room, event, len);
+    return evcat_values(entry, room, len);
+}
+
+static void t_agent_values_hold(ctest_t *test) {
+    run_agent_tool tool = {.run_id = 7u, .state = RUN_AGENT_LAST_STATE};
+    run_agent_ended ended = {.run_id = 7u, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_SILENT};
+    CHECK_EQ_I64(test, agent_values(&run_agent_tool_entry, &tool, sizeof tool), EVCAT_VALID);
+    tool.state = RUN_AGENT_LAST_STATE + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_agent_tool_entry, &tool, sizeof tool), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_VALID);
+    ended.outcome = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
+    ended.outcome = RUN_AGENT_CRASHED + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
+    ended.outcome = RUN_AGENT_SUCCESS;
+    ended.cause = RUN_AGENT_CAUSE_SILENT + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
+    ended.cause = RUN_AGENT_CAUSE_NONE;
+    ended.tally.first_error = RUN_AGENT_LAST_ERROR + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_agent_ended_entry, &ended, sizeof ended), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_brief_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_BRIEF_WANTED, 12320u);
+    CHECK_EQ_U64(test, RUN_IO_BLOB_CLOSE, 12326u);
+    CHECK(test, factory_run_catalog.entries[RUN_BRIEF_WANTED - base] == &run_brief_wanted_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_BRIEF_BASED - base] == &run_brief_based_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_BRIEF_COMPOSE - base] == &run_brief_compose_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_BRIEF_READY - base] == &run_brief_ready_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_BRIEF_FAILED - base] == &run_brief_failed_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_IO_BLOB_PART - base] == &io_blob_part_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_IO_BLOB_CLOSE - base] == &io_blob_close_entry);
+    CHECK(test, run_brief_compose_entry.border == EV_INTERNAL);
+    CHECK(test, run_brief_ready_entry.border == EV_EXTERNAL);
+    CHECK_EQ_U64(test, io_blob_part_entry.tail_max_bytes, IO_BLOB_PART_MAX);
+}
+
+static void t_brief_values_hold(ctest_t *test) {
+    run_brief_wanted want = {.run_id = 7u, .wall_limit_ms = 1u, .issue = 1u};
+    run_brief_failed failed = {.run_id = 7u, .step = RUN_BRIEF_LAST_STEP, .reason = RUN_BRIEF_WHY_STORE};
+    run_brief_ready ready = {.run_id = 7u, .bytes = RUN_BRIEF_TEXT_MAX, .issue = 1u};
+    CHECK_EQ_I64(test, agent_values(&run_brief_wanted_entry, &want, sizeof want), EVCAT_VALID);
+    want.issue = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_brief_wanted_entry, &want, sizeof want), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_VALID);
+    failed.reason = RUN_BRIEF_WHY_STORE + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+    failed.reason = RUN_BRIEF_WHY_BAD;
+    failed.step = RUN_BRIEF_LAST_STEP + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_brief_failed_entry, &failed, sizeof failed), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_brief_ready_entry, &ready, sizeof ready), EVCAT_VALID);
+    ready.bytes = RUN_BRIEF_TEXT_MAX + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_brief_ready_entry, &ready, sizeof ready), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("factory_run_lock",
             {"factory_run_catalog_layout_holds", t_factory_run_catalog_layout_holds},
             {"factory_run_lock_matches_catalog", t_factory_run_lock_matches_catalog},
-            {"the_entries_keep_their_kinds", t_the_entries_keep_their_kinds})
+            {"the_entries_keep_their_kinds", t_the_entries_keep_their_kinds},
+            {"the_output_entries_keep_their_kinds", t_the_output_entries_keep_their_kinds},
+            {"screen_pressed_values_hold", t_screen_pressed_values_hold},
+            {"the_clone_entries_follow", t_the_clone_entries_follow},
+            {"clone_values_hold", t_clone_values_hold},
+            {"the_agent_entries_follow", t_the_agent_entries_follow},
+            {"agent_values_hold", t_agent_values_hold},
+            {"the_brief_entries_follow", t_the_brief_entries_follow},
+            {"brief_values_hold", t_brief_values_hold})

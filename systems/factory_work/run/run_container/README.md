@@ -33,4 +33,4 @@ are built in `apps/factory/container`; a test of the app checks that the names a
 | File | Holds |
 |---|---|
 | `src/run_container_glue.c` | the glue of section 5.2: thunks, tables, the read accessor and the two emits |
-| `src/run_container_on.c` | the handlers: building the tail, the kill and the helper's `run.wanted` |
+| `src/run_container_on.c` | the handlers: building the tail, the kill, the helper's `run.wanted`, and the helpers at a restart |

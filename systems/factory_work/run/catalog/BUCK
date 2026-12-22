@@ -2,10 +2,19 @@ load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "catalog",
-    srcs = ["run_catalog.c"],
-    headers = ["run_catalog.h"],
+    srcs = [
+        "run_catalog.c",
+        "run_agent_entries.c",
+        "run_brief_entries.c",
+        "run_clone_entries.c",
+    ],
+    headers = [
+        "run_brief_events.h",
+        "run_catalog.h",
+    ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
@@ -21,6 +30,7 @@ c_test(
         ":catalog",
         ":run_lock",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcat:evcat",
     ],

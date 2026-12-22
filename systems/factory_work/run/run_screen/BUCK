@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_screen",
+    srcs = [
+        "src/run_screen_fold.c",
+        "src/run_screen_glue.c",
+        "src/run_screen_log.c",
+        "src/run_screen_on.c",
+    ],
+    headers = [
+        "run_screen.h",
+        "src/run_screen_glue.h",
+    ],
+    deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_output:run_output",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/screen_bench.c"],
+    headers = ["tests/screen_bench.h"],
+    exported_deps = [
+        ":run_screen",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_container:run_container",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_output:run_output",
+    ],
+)
+
+c_test(
+    name = "run_screen_test",
+    srcs = ["tests/run_screen_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "look",
+    srcs = [
+        "src/run_screen_append.c",
+        "src/run_screen_look.c",
+    ],
+    headers = ["run_screen_look.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        ":run_screen",
+        "//lib/view/uiscreens:uiscreens",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_look_test",
+    srcs = ["tests/run_look_test.c"],
+    deps = [
+        ":look",
+        "//lib/base/core:core",
+    ],
+)
