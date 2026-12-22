@@ -20,6 +20,7 @@ typedef struct sets_row_expect {
 typedef struct sets_entry_expect {
     const ev_entry *entry;
     const char *name;
+    ev_border border;
     const sets_row_expect *rows;
     uint32_t row_count;
     uint32_t fixed_bytes;
@@ -82,12 +83,12 @@ static const sets_row_expect size_waived_rows[] = {
 };
 
 static const sets_entry_expect own_entries[] = {
-    {&sets_attached_entry, "sets.attached", attached_rows, sizeof attached_rows / sizeof attached_rows[0], 128, EV_TAIL_NONE, 0, 0},
-    {&sets_ok_given_entry, "sets.ok_given", ok_given_rows, sizeof ok_given_rows / sizeof ok_given_rows[0], 16, EV_TAIL_RECORDS, 20480, 320},
-    {&sets_ok_taken_back_entry, "sets.ok_taken_back", ok_taken_back_rows, sizeof ok_taken_back_rows / sizeof ok_taken_back_rows[0], 8,
+    {&sets_attached_entry, "sets.attached", EV_INTERNAL, attached_rows, sizeof attached_rows / sizeof attached_rows[0], 128, EV_TAIL_NONE, 0, 0},
+    {&sets_ok_given_entry, "sets.ok_given", EV_EXTERNAL, ok_given_rows, sizeof ok_given_rows / sizeof ok_given_rows[0], 16, EV_TAIL_RECORDS, 20480, 320},
+    {&sets_ok_taken_back_entry, "sets.ok_taken_back", EV_EXTERNAL, ok_taken_back_rows, sizeof ok_taken_back_rows / sizeof ok_taken_back_rows[0], 8,
      EV_TAIL_NONE, 0, 0},
-    {&sets_note_set_entry, "sets.note_set", note_set_rows, sizeof note_set_rows / sizeof note_set_rows[0], 24, EV_TAIL_TEXT, 1120, 0},
-    {&sets_size_waived_entry, "sets.size_waived", size_waived_rows, sizeof size_waived_rows / sizeof size_waived_rows[0], 24,
+    {&sets_note_set_entry, "sets.note_set", EV_INTERNAL, note_set_rows, sizeof note_set_rows / sizeof note_set_rows[0], 24, EV_TAIL_TEXT, 1120, 0},
+    {&sets_size_waived_entry, "sets.size_waived", EV_INTERNAL, size_waived_rows, sizeof size_waived_rows / sizeof size_waived_rows[0], 24,
      EV_TAIL_NONE, 0, 0},
 };
 
@@ -153,11 +154,11 @@ static void t_every_row_of_an_ok_record_is_the_documented_one(ctest_t *test) {
     for (uint32_t row = 0; row < 7; row++) sets_check_row(test, &sets_ok_given_entry.tail_fields[row], &ok_record_rows[row]);
 }
 
-static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
+static void t_the_own_entries_have_their_border_and_size(ctest_t *test) {
     for (uint32_t index = 0; index < OWN_ENTRIES; index++) {
         const sets_entry_expect *want = &own_entries[index];
         CHECK_EQ_STR(test, want->entry->name, want->name);
-        CHECK_EQ_I64(test, want->entry->border, EV_INTERNAL);
+        CHECK_EQ_I64(test, want->entry->border, want->border);
         CHECK_EQ_I64(test, want->entry->use, EV_CONSUMED);
         CHECK_EQ_U64(test, want->entry->fixed_bytes, want->fixed_bytes);
         CHECK_EQ_I64(test, want->entry->tail, want->tail);
@@ -173,4 +174,4 @@ CTEST_SUITE("sets_rows",
             {"the_libraries_are_the_clock_and_the_page", t_the_libraries_are_the_clock_and_the_page},
             {"every_row_is_the_documented_one", t_every_row_is_the_documented_one},
             {"every_row_of_an_ok_record_is_the_documented_one", t_every_row_of_an_ok_record_is_the_documented_one},
-            {"the_own_entries_are_internal_and_sized", t_the_own_entries_are_internal_and_sized})
+            {"the_own_entries_have_their_border_and_size", t_the_own_entries_have_their_border_and_size})
