@@ -1,0 +1,39 @@
+# systems/factory_work/run/run_publish
+
+The module `run.publish` (#307) turns a run's checked patch into a branch and a pull request. It handles
+`run.publish.wanted`, checks the patch again with `../patch`, stores the commit message and the request (`../publish`
+writes them) and then takes these steps, each a run of its own:
+
+| Step | Row | cwd | What |
+|---|---|---|---|
+| 9, 10 | none | | the message and the request as blobs, before anything else |
+| 0 | `git-remote-ref` | `mirror` | is the branch there? One line: keep its commit, go to 7. Nothing: go to 1 |
+| 1 | `git-clone` | the attempt's | 300 s |
+| 2 | `git-switch` | the attempt's | the run's base |
+| 3 | `git-apply` | the attempt's | the patch blob |
+| 4 | `git-commit` | the attempt's | the message blob |
+| 5 | `git-head` | the attempt's | the new commit |
+| 6 | `git-push` | the attempt's | no force, 300 s |
+| 7 | `gh-pull-find` | `gh` | the number of the branch's pull request; over 0: done |
+| 8 | `gh-pull-make` | `gh` | makes it; its number: done |
+
+The attempt's directory is `publish/<run_id>/<seq of run.publish.wanted>`. The steps' ids are `steps_id(<that seq>, 24 + step)`
+and not the run's: `run.keep` refuses an id it still holds, so a second attempt needs new ones. The end is
+`run.published {run_id, issue, pull, head}`. `run.publish.found` keeps what a step printed.
+
+The key scan runs in `run.result`, and only a scanned run gets a `run.patch.ready` with verdict 0. So this module takes a
+request only when the run's row in `run.ledger` is ready with verdict 0 and holds the same patch hash and, with a report,
+the same report hash. It does not matter who asked: bytes that were not scanned end with reason 8 and start nothing.
+
+## Failures
+
+`run.publish.failed {run_id, step, reason}`: 1 bad (run id, issue 0, no patch, base), 2 taken, 3 full (two at work),
+4 refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given length), 9 store
+(a blob is gone or was not stored). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were
+being stored (step 9, reason 6). Nothing is retried here. Asking again is safe at any point: the name of the branch is
+the same, so step 0 finds a branch that was pushed and step 7 a pull request that was made.
+
+## State
+
+`run.publish` (448 bytes): two slots of 216 bytes; an ended slot is reused, oldest first. The scratch holds the report
+reader, the patch's counts and the texts.
