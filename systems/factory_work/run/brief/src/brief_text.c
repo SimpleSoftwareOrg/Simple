@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/brief/src/brief_text.h"
 
 static const char text_digits[] = "0123456789";
@@ -35,11 +36,21 @@ static char clean_byte(char byte) {
     return byte;
 }
 
-void brief_put_clean(brief_writer *writer, const char *bytes, size_t len) {
-    for (size_t index = 0; index < len; index++) {
-        char byte = clean_byte(bytes[index]);
-        brief_put(writer, &byte, 1u);
+static size_t put_character(brief_writer *writer, const char *bytes, size_t len) {
+    const unsigned char *raw = (const unsigned char *)bytes;
+    size_t size = json_utf8_seq_len(raw, len);
+    if (size > 1u) {
+        if (!json_utf8_hidden(raw, size)) brief_put(writer, bytes, size);
+        return size;
     }
+    char byte = clean_byte(bytes[0]);
+    brief_put(writer, &byte, 1u);
+    return 1;
+}
+
+void brief_put_clean(brief_writer *writer, const char *bytes, size_t len) {
+    size_t index = 0;
+    while (index < len) index += put_character(writer, bytes + index, len - index);
 }
 
 void brief_put_number(brief_writer *writer, uint64_t number) {
