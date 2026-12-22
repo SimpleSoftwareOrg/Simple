@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case "${0##*/}" in
+  docker) ;;
+  gh) ;;
+  git)
+    case "$*" in
+      *" clone "* | clone*) mkdir -p "${*: -1}" ;;
+    esac
+    ;;
+  curl)
+    printf '%s\n' "$*" > "$STAND_IN/curl.words"
+    cat > "$STAND_IN/curl.config"
+    cat "$STAND_IN/answer" 2> /dev/null || exit 7
+    ;;
+  factory)
+    echo "$$" > "$STAND_IN/factory.pid"
+    if [ "${STAND_IN_FACTORY:-}" = dies ]; then
+      echo "stand-in factory: broken"
+      exit 3
+    fi
+    dir=""
+    while [ "$#" -gt 0 ]; do
+      [ "$1" != --dir ] || dir="$2"
+      shift
+    done
+    sleep 1
+    exec python3 -I -c '
+import os, signal, socket, sys
+os.umask(0o177)
+server = socket.socket(socket.AF_UNIX)
+server.bind(sys.argv[1])
+signal.signal(signal.SIGTERM, lambda *given: sys.exit(0))
+while True:
+    signal.pause()
+' "$dir/ui.sock"
+    ;;
+  jui)
+    printf '%s\n' "$*" > "$STAND_IN/jui.words"
+    echo "$$" > "$STAND_IN/jui.pid"
+    exec sleep 60
+    ;;
+esac

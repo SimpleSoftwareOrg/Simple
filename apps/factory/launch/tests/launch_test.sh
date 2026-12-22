@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+launch="$here/../launch"
+call="$here/../factory-call"
+work="$(mktemp -d "${TMPDIR:-/tmp}/launch-test.XXXXXX")"
+started=()
+cleanup() {
+  local pid
+  for pid in "${started[@]}"; do kill -KILL "$pid" 2> /dev/null || true; done
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+mkdir -p "$work/bin" "$work/toolchains" "$work/gh"
+cp "$here/stand_in" "$work/bin/stand_in"
+for name in docker git factory jui; do ln -s stand_in "$work/bin/$name"; done
+for name in gh curl; do ln -s stand_in "$work/bin/$name"; done
+export PATH="$work/bin:$PATH" STAND_IN="$work"
+printf '%s\n' planted-model-key-0123456789 > "$work/key"
+chmod 600 "$work/key"
+digest="sha256:$(printf 'a%.0s' {1..64})"
+cat > "$work/settings" <<SETTINGS
+FACTORY_IMAGE=factory-run@$digest
+FACTORY_MODEL_KEY_FILE=$work/key
+FACTORY_TOOLCHAINS=$work/toolchains
+FACTORY_GH_CONFIG_DIR=$work/gh
+FACTORY_JUI_URL=https://example.invalid/jui a b "quoted" \$(touch $work/injected)
+FACTORY_GATE_URL=https://example.invalid/gate
+SETTINGS
+
+fail() {
+  echo "launch_test: $*" >&2
+  exit 1
+}
+check() {
+  local name="$1" want="$2" have="$3"
+  [ "$have" = "$want" ] || fail "$name is \"$have\", not \"$want\""
+  echo "launch_test: $name ok"
+}
+await() {
+  local left=200
+  until "$@" 2> /dev/null; do
+    left=$((left - 1))
+    [ "$left" -gt 0 ] || fail "waited too long for: $*"
+    sleep 0.1
+  done
+}
+gone() { ! kill -0 "$(cat "$work/$1.pid")" 2> /dev/null; }
+run() {
+  rm -f "$work/factory.pid" "$work/jui.pid"
+  "$launch" --dir "$work/dir" --factory "$work/bin/factory" --jui "$work/bin/jui" --settings "$work/settings" "$@" \
+    > "$work/out" 2>&1 &
+  runner=$!
+  started+=("$runner")
+}
+ended() {
+  code=0
+  wait "$runner" || code=$?
+}
+
+run
+await test -s "$work/jui.pid"
+check "the directory mode" 700 "$(stat -c %a "$work/dir")"
+check "the credentials mode" 600 "$(stat -c %a "$work/dir/credentials")"
+check "the socket mode" 600 "$(stat -c %a "$work/dir/ui.sock")"
+check "the window connects to the socket" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
+check "the URL is text" "FACTORY_JUI_URL=https://example.invalid/jui a b \"quoted\" \$(touch $work/injected)" \
+  "$(grep '^FACTORY_JUI_URL=' "$work/dir/credentials")"
+[ ! -e "$work/injected" ] || fail "a setting was run as a command"
+second=0
+"$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" --no-window > "$work/second" 2>&1 || second=$?
+check "a second launch is refused" 2 "$second"
+grep -q 'another launch' "$work/second" || fail "the refusal does not say why"
+
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"two runs"}],"isError":false}}' > "$work/answer"
+check "factory-call prints the text" "two runs" "$("$call" --dir "$work/dir" status '{"issue":7}')"
+token="$(sed -n 's/^ACCESS_LOCAL_TOKEN=//p' "$work/dir/credentials")"
+grep -q "Cf-Access-Jwt-Assertion: $token" "$work/curl.config" || fail "the token is not in curl's config"
+if grep -q "$token" "$work/curl.words"; then fail "the token is in curl's arguments"; fi
+grep -q '"name":"factory","arguments":{"action":"status","issue":7}' "$work/curl.words" || fail "the body is not the call"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"refused"}],"isError":true}}' > "$work/answer"
+check "a tool error exits 1" 1 "$(set +e; "$call" --dir "$work/dir" add > /dev/null 2>&1; echo $?)"
+rm "$work/answer"
+check "no answer exits 2" 2 "$(set +e; "$call" --dir "$work/dir" status > /dev/null 2>&1; echo $?)"
+
+kill -TERM "$(cat "$work/jui.pid")"
+ended
+check "a closed window ends the factory with 0" 0 "$code"
+gone factory || fail "the factory is still running"
+for secret in "$token" planted-model-key; do
+  if grep -r -q "$secret" "$work/out" "$work/dir/factory.log"; then fail "a secret was printed"; fi
+done
+echo "launch_test: no secret in the output ok"
+
+run
+await test -s "$work/jui.pid"
+check "the token is kept" "$token" "$(sed -n 's/^ACCESS_LOCAL_TOKEN=//p' "$work/dir/credentials")"
+kill -TERM "$runner"
+ended
+check "SIGTERM ends the launcher with the factory's code" 0 "$code"
+gone factory || fail "the factory is still running"
+gone jui || fail "the window is still running"
+
+run
+await test -s "$work/jui.pid"
+kill -TERM "$(cat "$work/factory.pid")"
+ended
+check "a factory that ends first is an error" 1 "$code"
+gone jui || fail "the window is still running"
+
+export STAND_IN_FACTORY=dies
+run
+ended
+check "a factory that dies before its socket is an error" 1 "$code"
+grep -q 'ended before' "$work/out" || fail "it does not say that the factory ended"
+grep -q 'stand-in factory: broken' "$work/out" || fail "the log's last lines are not shown"
+unset STAND_IN_FACTORY
+
+: > "$work/settings"
+rm -rf "$work/dir"
+run
+ended
+check "missing settings are refused" 2 "$code"
+for name in FACTORY_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
+  grep -q "$name is missing" "$work/out" || fail "$name is not named"
+done
+echo "launch_test: ok"

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: factory-call --dir DIR ACTION [JSON]"
+[ "$#" -ge 3 ] && [ "$#" -le 4 ] && [ "$1" = --dir ] || {
+  echo "$usage" >&2
+  exit 2
+}
+dir="$2" action="$3" more="${4:-}"
+[ -n "$more" ] || more="{}"
+fail() {
+  echo "factory-call: $*" >&2
+  exit 2
+}
+port="$(cat "$dir/port" 2> /dev/null)" || fail "no $dir/port: is the factory running?"
+[[ "$port" =~ ^[0-9]{1,5}$ ]] || fail "$dir/port does not hold a port"
+token="$(sed -n 's/^ACCESS_LOCAL_TOKEN=//p' "$dir/credentials" 2> /dev/null)" || fail "cannot read $dir/credentials"
+[[ "$token" =~ ^[0-9a-f]{32,128}$ ]] || fail "no local token in $dir/credentials"
+body="$(jq -cn --arg action "$action" --argjson more "$more" \
+  '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: "factory", arguments: ({action: $action} + $more)}}')" \
+  || fail "the arguments are not a JSON object"
+answer="$(printf '%s\n' "header = \"Cf-Access-Jwt-Assertion: $token\"" 'header = "Content-Type: application/json"' \
+  'header = "Accept: application/json, text/event-stream"' \
+  | curl --silent --fail --max-time 60 --config - --data-binary "$body" "http://127.0.0.1:$port/mcp")" \
+  || fail "no answer from http://127.0.0.1:$port/mcp"
+if ! text="$(jq -er '.result.content | map(select(.type == "text") | .text) | join("\n")' <<< "$answer" 2> /dev/null)"; then
+  fail "the answer is not a tool result: $(jq -r '.error.message // "unreadable"' <<< "$answer" 2> /dev/null)"
+fi
+printf '%s\n' "$text"
+[ "$(jq -r '.result.isError // false' <<< "$answer")" != true ] || exit 1
