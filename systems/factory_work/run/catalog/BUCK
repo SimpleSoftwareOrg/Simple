@@ -9,6 +9,7 @@ c_library(
         "run_clone_entries.c",
         "run_order_entries.c",
         "run_result_entries.c",
+        "run_said_entries.c",
         "run_show_entries.c",
     ],
     headers = [
@@ -16,6 +17,7 @@ c_library(
         "run_catalog.h",
         "run_order_events.h",
         "run_result_events.h",
+        "run_said_events.h",
         "run_show_events.h",
     ],
     deps = [

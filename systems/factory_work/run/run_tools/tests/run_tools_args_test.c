@@ -54,6 +54,10 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_PATCH, "{\"offset\":1}", "unknown argument; the arguments are run and part"},
     {RUN_TOOLS_PATCH, "{}", run_missing},
     {RUN_TOOLS_PATCH, "{\"run\":7}", "no such run"},
+    {RUN_TOOLS_SAID, "{}", run_missing},
+    {RUN_TOOLS_SAID, "{\"run\":7,\"part\":1001}", "part must be an integer from 1 to 1000"},
+    {RUN_TOOLS_SAID, "{\"lines\":1}", "unknown argument; the arguments are run and part"},
+    {RUN_TOOLS_SAID, "{\"run\":7}", "no such run"},
     {RUN_TOOLS_COUNT, "{}", "no such tool"},
 };
 

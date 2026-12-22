@@ -14,6 +14,7 @@
 void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out);
 void run_tools_on_show_read(const ev_view *view, const ev_head *head, const run_show_read *event, ev_out *out);
+void run_tools_on_said_read(const ev_view *view, const ev_head *head, const run_said_read *event, ev_out *out);
 
 void run_tools_waits_on_call_asked(run_tools_waits *ring, const ev_head *head, const call_request *event);
 void run_tools_waits_on_asked(run_tools_waits *ring, const ev_head *head, const run_asked *event);
@@ -35,6 +36,7 @@ void run_tools_reply(ev_out *out, uint64_t conn, core_str_t said, uint8_t is_err
 
 unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 bool run_tools_emit_show(ev_out *out, const run_show_read *event);
+bool run_tools_emit_said(ev_out *out, const run_said_read *event);
 bool run_tools_emit_asked(ev_out *out, const run_asked *event);
 
 #endif

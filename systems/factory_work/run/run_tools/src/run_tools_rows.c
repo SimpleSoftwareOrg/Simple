@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "lib/fmt/said/said.h"
 
 enum { ROWS_SECOND_MS = 1000, ROWS_DOLLAR = 1000000, ROWS_TENTH = 100000, ROWS_TEN = 10 };
 
@@ -138,6 +139,30 @@ static void say_result(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, row->has_report != 0u ? "\nreport: yes" : "\nreport: no");
 }
 
+static const char *message_word(uint8_t message) {
+    static const char *const words[] = {"left no last message", "left a last message", "left a last message that is hidden (it contains the model key)",
+                                        "may have left a last message (the end of its output is not known)"};
+    return message < sizeof words / sizeof words[0] ? words[message] : words[SAID_MESSAGE_LOST];
+}
+
+void run_tools_say_said(core_buf_t *text, const run_ledger_row *row) {
+    if (!run_ledger_has_said(row)) {
+        run_tools_put(text, row->said.status == 0u ? "The agent's output is not read yet" : "The agent's output could not be read");
+        return;
+    }
+    run_tools_put(text, "The agent ");
+    run_tools_put(text, message_word(row->said.message));
+    run_tools_put(text, row->said.status == RUN_SAID_WHOLE ? " and ran " : " and ran at least ");
+    run_tools_put_number(text, "", row->said.commands, row->said.commands == 1u ? " command" : " commands");
+    if (row->said.commands > 0u) run_tools_put_number(text, ", ", row->said.failed, " failed");
+}
+
+static void say_words(core_buf_t *text, const run_ledger_row *row) {
+    if (row->outcome == 0u && row->said.status == 0u) return;
+    run_tools_put(text, "\n");
+    run_tools_say_said(text, row);
+}
+
 static void say_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, "\npull request: ");
     if (row->pull == 0u) {
@@ -208,6 +233,7 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
+    say_words(text, row);
     say_pull(text, row);
     say_possible(text, row);
     say_files(text, asked);

@@ -418,6 +418,38 @@ static void t_refold_rebuilds_the_same_state(ctest_t *test) {
     CHECK_EQ_MEM(test, ledger_bench_book(), sizeof ledger_saved_book, &ledger_saved_book, sizeof ledger_saved_book);
 }
 
+static const run_ledger_row *said_row(ctest_t *test, run_said_ready event) {
+    memset(event.hash, LEDGER_BENCH_REPORT_FILL, sizeof event.hash);
+    CHECK_EQ_I64(test, ledger_bench_fold(RUN_SAID_READY, &event, sizeof event, LEDGER_PATCH_US), EVTEST_OK);
+    return run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+}
+
+static void check_kept(ctest_t *test, const run_ledger_said *said) {
+    CHECK(test, said->message == 1u && said->bytes == 900u);
+    CHECK(test, said->commands == UINT16_MAX && said->failed == 9u);
+    CHECK(test, bytes_are(said->hash, sizeof said->hash, LEDGER_BENCH_REPORT_FILL));
+}
+
+static void t_what_the_agent_said_is_kept_beside_the_phase(ctest_t *test) {
+    const run_ledger_row *row;
+    open_and_ready(test, LEDGER_RUN);
+    CHECK(test, !run_ledger_has_said(run_ledger_find(ledger_bench_book(), LEDGER_RUN)));
+    row = said_row(test, (run_said_ready){.run_id = LEDGER_RUN, .bytes = 900, .commands = UINT32_MAX, .failed = 9, .status = RUN_SAID_WHOLE,
+                                          .message = 1});
+    CHECK(test, row != NULL && run_ledger_has_said(row) && row->phase == RUN_PHASE_READY);
+    if (row != NULL) check_kept(test, &row->said);
+}
+
+static void t_words_that_were_not_read_are_known_too(ctest_t *test) {
+    const run_ledger_row *row;
+    open_and_ready(test, LEDGER_RUN);
+    row = said_row(test, (run_said_ready){.run_id = LEDGER_RUN, .status = RUN_SAID_UNREAD});
+    CHECK(test, !run_ledger_has_said(row) && run_ledger_has_words(row));
+    (void)said_row(test, (run_said_ready){.run_id = LEDGER_OTHER, .bytes = 1, .status = RUN_SAID_WHOLE});
+    CHECK_EQ_U64(test, ledger_bench_book()->used, 1u);
+    CHECK(test, !run_ledger_has_said(NULL) && !run_ledger_has_words(NULL));
+}
+
 CTEST_SUITE("run_ledger",
             {"sizes_and_no_handler", t_sizes_and_no_handler},
             {"whole_life_identity", t_whole_life_identity},
@@ -434,6 +466,8 @@ CTEST_SUITE("run_ledger",
             {"unknown_ids_keep_the_book_first", t_unknown_ids_keep_the_book_first},
             {"unknown_ids_keep_the_book_second", t_unknown_ids_keep_the_book_second},
             {"an_unknown_merge_keeps_what_was_known", t_an_unknown_merge_keeps_what_was_known},
+            {"what_the_agent_said_is_kept_beside_the_phase", t_what_the_agent_said_is_kept_beside_the_phase},
+            {"words_that_were_not_read_are_known_too", t_words_that_were_not_read_are_known_too},
             {"wrong_phase_changes_nothing", t_wrong_phase_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},

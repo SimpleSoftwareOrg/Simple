@@ -9,7 +9,10 @@ c_library(
         "src/run_tools_words.c",
     ],
     headers = ["run_tools_text.h"],
-    deps = ["//systems/factory_work/run/publish:publish"],
+    deps = [
+        "//systems/factory_work/run/publish:publish",
+        "//lib/fmt/said:said",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/factory_work/run/catalog:catalog",
@@ -45,6 +48,7 @@ c_library(
     ],
     exported_deps = [
         ":text",
+        "//systems/factory_work/run/said_page:said_page",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
     ],
@@ -100,6 +104,15 @@ c_test(
     name = "run_tools_patch_test",
     srcs = ["tests/run_tools_patch_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "run_tools_said_test",
+    srcs = ["tests/run_tools_said_test.c"],
+    deps = [
+        ":bench",
+        "//lib/fmt/said:said",
+    ],
 )
 
 c_fuzz(

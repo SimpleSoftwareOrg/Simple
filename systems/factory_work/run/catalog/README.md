@@ -67,6 +67,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 58 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
 | 59 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
 | 60 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
+| 61 | `run.said.ready` | 64 bytes | none | `run.said` | `run.ledger` folds it |
+| 62 | `run.said.read` | 96 bytes | none | `run.screen`, `run.tools` (internal) | `run.screen` and `run.tools` handle their own |
 
 ### `run.wanted`
 
@@ -189,10 +191,16 @@ which lines of the patch look like a key or a path of this machine; status 1 mea
 has no blob with that hash and size, and then there is no text. `what` has no bound in the catalog, so that another text of a run can be
 added; a reader drops what it does not know. The three were appended as entries 58 to 60.
 
+`run.said.ready {run_id, bytes, message_bytes, commands, failed, status, message, hash}` says that a host program has taken the last message and
+the commands out of the agent's stored stdout and found no model key in what it kept (`../run_said`); `hash` names the stored result. Status 1:
+it could not be read, and nothing of it is shown; 2: the output was too long or cut, so counts are a least number; 3: read whole. `message`: 0
+none, 1 kept, 2 hidden because it holds the key, 3 not known. `run.said.read {run_id, conn, part, bytes, hash, report, source}` is the second
+step of a press or a call that asks for these words, as `run.show.read` is for a patch, and names the report too. Entries 61 and 62.
+
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these sixty entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-three entries become permanent.
 
 `run.lock` is generated with:
 

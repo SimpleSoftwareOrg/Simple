@@ -25,6 +25,7 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_output:run_output",
+        "//systems/factory_work/run/said_page:said_page",
     ],
     visibility = ["PUBLIC"],
 )
@@ -54,7 +55,10 @@ c_test(
 c_test(
     name = "run_show_test",
     srcs = ["tests/run_show_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//lib/fmt/said:said",
+    ],
 )
 
 c_library(
@@ -66,7 +70,6 @@ c_library(
         "src/run_screen_look.c",
         "src/run_screen_page.c",
         "src/run_screen_patch.c",
-        "src/run_screen_reasons.c",
         "src/run_screen_words.c",
     ],
     headers = [
@@ -85,6 +88,7 @@ c_library(
         "//lib/view/uiscreens:uiscreens",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/run_words:run_words",
         "//systems/factory_work/run/viewlog:viewlog",
     ],
     visibility = ["PUBLIC"],
@@ -128,6 +132,7 @@ c_test(
     deps = [
         ":look_kit",
         "//lib/base/core:core",
+        "//lib/fmt/said:said",
     ],
 )
 

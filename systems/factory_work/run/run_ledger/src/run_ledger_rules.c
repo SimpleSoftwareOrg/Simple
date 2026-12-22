@@ -62,6 +62,14 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
     return false;
 }
 
+bool run_ledger_has_said(const run_ledger_row *row) {
+    return row != NULL && row->said.bytes > 0u && row->said.status >= RUN_SAID_PART;
+}
+
+bool run_ledger_has_words(const run_ledger_row *row) {
+    return run_ledger_has_said(row) || (row != NULL && row->has_report != 0u);
+}
+
 bool run_ledger_has_patch(const run_ledger_row *row) {
     uint32_t bits = 0;
     if (row == NULL || row->patch_bytes == 0u) return false;

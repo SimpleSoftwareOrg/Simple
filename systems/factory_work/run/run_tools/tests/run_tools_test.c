@@ -232,8 +232,12 @@ static void t_the_raw_output_is_in_no_reply(ctest_t *test) {
     CHECK(test, leaks(RUN_TOOLS_LOG, "\nreadable"));
 }
 
+static bool may_handle(uint16_t kind) {
+    return kind == RUN_CALL_ASKED || kind == RUN_ANSWERED || kind == RUN_SHOW_READ || kind == RUN_SAID_READ;
+}
+
 static bool may_emit(uint16_t kind) {
-    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_SHOW_READ;
+    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_SHOW_READ || kind == RUN_SAID_READ;
 }
 
 static void t_the_module_cannot_reach_the_raw_output(ctest_t *test) {
@@ -242,7 +246,7 @@ static void t_the_module_cannot_reach_the_raw_output(ctest_t *test) {
     }
     for (uint32_t index = 0; index < run_tools_module.handler_count; index++) {
         const ev_handler *handler = &run_tools_module.handlers[index];
-        CHECK(test, handler->kind == RUN_CALL_ASKED || handler->kind == RUN_ANSWERED || handler->kind == RUN_SHOW_READ);
+        CHECK(test, may_handle(handler->kind));
         for (uint32_t emit = 0; emit < handler->emit_count; emit++) {
             CHECK(test, may_emit(handler->emits[emit].kind));
         }

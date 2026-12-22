@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "said_work",
+    srcs = [
+        "src/said_event.c",
+        "src/said_work.c",
+    ],
+    headers = [
+        "said_work.h",
+        "src/said_event.h",
+    ],
+    exported_deps = [
+        "//apps/factory/scan:scan_key",
+        "//lib/base/core:core",
+        "//lib/fmt/said:said",
+    ],
+    deps = ["//lib/fmt/jdom:jdom"],
+)
+
+c_library(
+    name = "said_run",
+    srcs = ["src/said_run.c"],
+    headers = ["said_run.h"],
+    exported_deps = ["//lib/base/core:core"],
+    deps = [
+        ":said_work",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "factory-said",
+    srcs = ["src/main.c"],
+    deps = [
+        ":said_run",
+        "//lib/fmt/said:said",
+    ],
+)
+
+c_test(
+    name = "said_work_test",
+    srcs = ["tests/said_work_test.c"],
+    deps = [":said_work"],
+)
+
+c_test(
+    name = "said_run_test",
+    srcs = ["tests/said_run_test.c"],
+    deps = [
+        ":said_run",
+        "//lib/fmt/said:said",
+    ],
+)
+
+c_fuzz(
+    name = "said_work_fuzz",
+    srcs = ["tests/said_work_fuzz.c"],
+    deps = [":said_work"],
+)

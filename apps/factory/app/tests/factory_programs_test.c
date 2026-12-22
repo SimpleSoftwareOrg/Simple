@@ -29,6 +29,7 @@ static factory_programs_spec small_spec(void) {
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
                    .label = list_rows_label},
         .scan = {.scan = "/usr/bin/factory-scan", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
+        .said = {.said = "/usr/bin/factory-said", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
         .publish = {.git = "/usr/bin/git", .hub = "/usr/bin/gh", .blobs = "/srv/factory/blobs",
                     .home = "/srv/factory/work/gh", .config = "/srv/settings/gh"},
         .discard = {.remove = "/usr/bin/rm", .work = "/srv/factory/work"},
@@ -135,13 +136,13 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 
 static const char *const last_names[] = {"docker-harvest", "factory-scan", "git-remote-ref", "git-apply", "git-commit",
                                          "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "rm-run", "rm-cache",
-                                         "rm-brief", "rm-publish", "gh-pull"};
+                                         "rm-brief", "rm-publish", "gh-pull", "factory-said"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 28u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 29u);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);

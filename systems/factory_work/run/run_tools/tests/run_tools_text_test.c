@@ -109,7 +109,8 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
 }
 
 static bool state_is(uint8_t outcome, uint8_t cause, const char *want) {
-    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
     return strcmp(run_tools_state_word(&row), want) == 0;
 }
 
@@ -169,7 +170,7 @@ static void t_a_run_is_shown_in_full(ctest_t *test) {
                       "cause: none\nexit code: 0\n"
                       "tokens: input 1, output 22, reasoning 333, cache read 4444, cache write 55555\n"
                       "cost: 1.020304 USD\nbase: 0123456789abcdef0123456789abcdef01234567\n"
-                      "patch: 3 files +120 -4, 5321 bytes\nreport: yes\n"
+                      "patch: 3 files +120 -4, 5321 bytes\nreport: yes\nThe agent's output is not read yet\n"
                       "pull request: #812 open, checks: 28 of 31 passed, 1 failed\npossible now: discard, retry\n"
                       "changed files (A added, M modified, D deleted; lines added, lines removed, path):\n"
                       "M 100 4 README.md\nA 20 0 docs/new file.md\n(1 more files not shown)"));
