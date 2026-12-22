@@ -24,8 +24,8 @@ enum {
     RUN_MS = 15000,
     MINUTE_AND_MORE_MS = 90000,
     LIMIT_TURNS = 400,
-    TOOLS = 9,
-    TOOL_AGENT = 2,
+    TOOLS = 10,
+    TOOL_AGENT = 3,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
@@ -87,6 +87,7 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1,
      .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .end = SIMPROC_EXITS},
     {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
@@ -183,7 +184,7 @@ static bool replays(void) {
 
 static void t_the_last_step_allowed_ends_as_usual(ctest_t *test) {
     CHECK(test, start_factory(&at_the_limit) && taken(ASK_THREE) && waited(RUN_MS));
-    CHECK(test, ended_as(RUN_AGENT_CAUSE_NONE, RUN_HALT_NONE));
+    CHECK(test, ended_as(RUN_AGENT_CAUSE_SILENT, RUN_HALT_NONE));
     CHECK_EQ_U64(test, container_stops(), 0u);
     CHECK(test, says(ASK_RUN, "step limit: 3") && !says(ASK_RUN, REACHED));
     CHECK(test, replays());

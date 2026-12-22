@@ -128,7 +128,7 @@ static void t_the_rules_store_the_brief(ctest_t *test) {
 
 static size_t golden_with(const char *line) {
     static const char before[] = "for the checks and the result.\n";
-    core_str_t golden = core_str((const char *)brief_golden_42, brief_golden_42_len);
+    core_str_t golden = {(const char *)brief_golden_42, brief_golden_42_len};
     size_t spot = core_str_find(golden, core_str_from_cstr(before)) + sizeof before - 1u;
     size_t len = strlen(line);
     memcpy(limited, brief_golden_42, spot);
