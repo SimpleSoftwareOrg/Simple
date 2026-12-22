@@ -510,7 +510,6 @@ c_test(
         ":sim_kit",
         ":six_kit",
         "//lib/mod/mcpserve:mcpserve",
-        "//systems/outside/d1/catalog:catalog",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
