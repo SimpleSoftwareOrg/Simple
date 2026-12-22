@@ -101,9 +101,10 @@ typedef struct reviews_answer_work {
     reviews_answer_stamp cutoff;
     reviews_answer_sink sink;
     void *sink_context;
-    char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX];
+    char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX + 1];
     char key_room[32];
     jpull_tok_t key_tok;
+    uint32_t seen_item_keys;
     char target_account[SOURCES_REVIEWS_TARGET_MAX_BYTES];
     char target_location[SOURCES_REVIEWS_TARGET_MAX_BYTES];
     uint8_t target_account_bytes;

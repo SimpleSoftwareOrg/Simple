@@ -36,6 +36,48 @@ c_test(
     deps = [":reviews_answer"],
 )
 
+c_test(
+    name = "reviews_answer_audit_json_test",
+    srcs = ["tests/reviews_answer_audit_json_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_time_test",
+    srcs = ["tests/reviews_answer_audit_time_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_item_test",
+    srcs = ["tests/reviews_answer_audit_item_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_comment_test",
+    srcs = ["tests/reviews_answer_audit_comment_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_array_test",
+    srcs = ["tests/reviews_answer_audit_array_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_root_test",
+    srcs = ["tests/reviews_answer_audit_root_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_audit_step_test",
+    srcs = ["tests/reviews_answer_audit_step_test.c"],
+    deps = [":reviews_answer"],
+)
+
 c_fuzz(
     name = "reviews_answer_parse_fuzz",
     srcs = ["tests/reviews_answer_fuzz.c"],

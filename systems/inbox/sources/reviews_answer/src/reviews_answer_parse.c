@@ -62,19 +62,27 @@ bool reviews_answer_parse_reviews_array(reviews_answer_work *work, core_str_t bo
     }
 }
 
+static bool reviews_answer_read_error_code(reviews_answer_work *work, jpull_kind_t kind) {
+    uint64_t code = 0;
+    if (!reviews_answer_read_u64(&work->reader, kind, OUTCALL_STATUS_MAX, &code)) return false;
+    memcpy(&work->sum.error_code, &code, sizeof work->sum.error_code);
+    return true;
+}
+
 bool reviews_answer_parse_error_obj(reviews_answer_work *work) {
+    uint8_t has_code = 0U;
     for (;;) {
         jpull_kind_t kind = reviews_answer_next_tok(&work->reader);
-        if (kind == JP_END_OBJ) return true;
+        if (kind == JP_END_OBJ) return has_code != 0U;
         if (kind != JP_KEY) return false;
-        bool is_code = reviews_answer_key_is(&work->reader.tok, "code");
-        kind = reviews_answer_next_tok(&work->reader);
-        if (is_code) {
-            uint64_t code = 0;
-            if (!reviews_answer_read_u64(&work->reader, kind, OUTCALL_STATUS_MAX, &code)) return false;
-            memcpy(&work->sum.error_code, &code, sizeof work->sum.error_code);
-        } else if (!reviews_answer_skip_value(&work->reader, kind)) {
-            return false;
+        if (reviews_answer_key_is(&work->reader.tok, "code")) {
+            if (has_code != 0U) return false;
+            has_code = 1U;
+            kind = reviews_answer_next_tok(&work->reader);
+            if (!reviews_answer_read_error_code(work, kind)) return false;
+        } else {
+            kind = reviews_answer_next_tok(&work->reader);
+            if (!reviews_answer_skip_value(&work->reader, kind)) return false;
         }
     }
 }
