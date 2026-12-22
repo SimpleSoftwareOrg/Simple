@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS]"
-names=(FACTORY_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL)
+names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600
 factory_pid="" jui_pid="" refresh_pid="" stop=0
 declare -A given=()
@@ -84,11 +84,11 @@ check_machine() {
   done
   if ! docker info > /dev/null 2>&1; then
     problems+=("docker does not answer: start it, and check that you may use it")
-  elif [ -n "${given[FACTORY_IMAGE]:-}" ]; then
-    if [[ "${given[FACTORY_IMAGE]}" != *@sha256:* ]]; then
-      problems+=("FACTORY_IMAGE must be <name>@sha256:<64 hex>")
-    elif ! docker image inspect "${given[FACTORY_IMAGE]}" > /dev/null 2>&1; then
-      problems+=("the image of FACTORY_IMAGE is not here: build it (apps/factory/image/README.md)")
+  elif [ -n "${given[FACTORY_AGENT_IMAGE]:-}" ]; then
+    if [[ "${given[FACTORY_AGENT_IMAGE]}" != *@sha256:* ]]; then
+      problems+=("FACTORY_AGENT_IMAGE must be <name>@sha256:<64 hex>")
+    elif ! docker image inspect "${given[FACTORY_AGENT_IMAGE]}" > /dev/null 2>&1; then
+      problems+=("the image of FACTORY_AGENT_IMAGE is not here: build it (apps/factory/image/README.md)")
     fi
   fi
   free="$(df --output=avail -BG "$dir" | tail -n 1 | tr -dc 0-9)"
@@ -207,7 +207,7 @@ start_window() {
   here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   echo "socket: $dir/ui.sock"
   echo "mcp: http://127.0.0.1:$port/mcp"
-  echo "agents: $here/factory-call --dir $dir runs"
+  echo "agents: $here/factory-call --dir $dir status"
   [ "$window" = 1 ] || return 0
   "$jui" --connect "unix:$dir/ui.sock" 9>&- &
   jui_pid=$!

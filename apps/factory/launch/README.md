@@ -6,7 +6,7 @@ checks, clones and supervises processes, and needs no build.
 ## Build both programs
 
 In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`. In JUI: build the Linux app as its README says.
-Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_IMAGE`).
+Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
 
 ## Settings
 
@@ -15,7 +15,7 @@ stands. Empty lines and lines that start with `#` are skipped.
 
 | Name | Value |
 |---|---|
-| `FACTORY_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
+| `FACTORY_AGENT_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
 | `FACTORY_MODEL_KEY_FILE` | a file holding the model key, readable by you alone (mode 0600) |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain trees |
 | `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
