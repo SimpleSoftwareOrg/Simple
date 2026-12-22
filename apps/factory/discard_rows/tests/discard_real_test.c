@@ -1,4 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
 #include <fcntl.h>
 #include <poll.h>
 #include <stdbool.h>
@@ -15,6 +14,9 @@
 #include "lib/io/posix_proc/posix_proc.h"
 
 enum { ROOT_BYTES = 40, PATH_BYTES = 256, TEXT_BYTES = 320, WAIT_ROUNDS = 100, WAIT_MS = 20, START_ROUNDS = 1000, DRAIN_BYTES = 1024 };
+
+extern char *mkdtemp(char *template_name);
+extern int symlink(const char *target, const char *path);
 
 static const char remove_path[] = "/usr/bin/rm";
 static const char *const made_dirs[] = {"/runs", "/runs/7", "/runs/7/deep", "/runs/77", "/outside"};
@@ -33,7 +35,7 @@ static const char *under(const char *name) {
 
 static bool there(const char *name) {
     struct stat info;
-    return lstat(under(name), &info) == 0;
+    return stat(under(name), &info) == 0;
 }
 
 static bool make_file(const char *name) {
