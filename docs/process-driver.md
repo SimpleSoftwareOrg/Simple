@@ -260,6 +260,17 @@ until gone; no scan call allocates. Whether the environment tag is enough agains
 group is required, is **proposed, open for the maintainer**: use a control group where available, the tag
 otherwise; a cgroup needs a delegated directory, which is a deployment prerequisite.
 
+**What #292 built instead of daemon rows.** The factory runs a container as an ordinary row of the process
+driver. The row `docker` is `docker run --rm --init --name=<prefix>-<run_id> ... <image> <command>`, attached in
+the foreground, and the row `docker-kill` is `docker kill --signal=KILL <prefix>-<value>`. Both are built by
+`apps/factory/container` from the app's container settings (the `run` modules take the same names from
+`systems/factory_work/run/run_names`). The driver has no daemon rows, list
+helper or helper cap. A stop is the module `run.container`: it sends `proc.kill_wanted` for the run and starts
+`docker-kill` as a second run through `run.wanted`, and the run ends `proc.killed`. The daemon removes the
+container (`--rm`) when it ends. The helper is a stop helper of `run.keep` (its run id has bit 63 set) with its own
+room of four on top of the four ordinary runs, and the factory sets the driver's `run_limit` to 8, so a stop always
+has a child slot for `docker kill`. Finding containers left behind by a restart is #291.
+
 ## 5. Waits, deadlines and simulation
 
 On `main` the loop has no descriptor wait set. A driver is `{take, idle_ms, turn, busy, inlet}`
@@ -285,8 +296,8 @@ What `lib/drv/proc` needs from #266's wait set, none of which is described as bu
 
 While `drv_inlet_holding` is true the driver retries the inlet first and starts nothing new (D22,
 `lib/drv/loop/README.md:106-107`) and stops pipe reads; a held inlet is separate from the blob-store answer below. A
-refused `blobs_put` never stops pipe reads: the driver skips that chunk's index, sets the stream's `store_failed`
-bit and goes on reading (§6, Decision 9 at `docs/factory-events.md:82`). `take` holds at most `PROC_RUNS_MAX`
+refused `blobs_put` holds that stream's full buffer and stops reading its pipe until a put succeeds (§6; Decision 9
+at `docs/factory-events.md:82` as replaced by #288). `take` holds at most `PROC_RUNS_MAX`
 pending starts (one per run slot) before a turn; a further start is answered `proc.start_refused` (`reason = 1`,
 `at_limit`). Until #266 lands, #287 can use a short `idle_ms` with non-blocking polling while runs are live; it
 still never wakes the loop with no runs.
@@ -362,30 +373,27 @@ Values are defaults tunable at init (`AGENTS.md:11`).
 | Runs at once (`PROC_RUNS_MAX`) | **4** active runs (**proposed, open for the maintainer**, OQ 8 revised below) | 4th run starts normally | `proc.start_refused` (`reason = 1`, `at_limit`); no child; the run gets no `run.verdict` and is withdrawn, its task stays `queued` (`docs/factory-events.md:256`, sentence below the verdict table); driver slot frees after the terminal event and confirmed child gone (daemon: list no longer shows name), module slot only on terminal event or `rt.started` |
 | Argument bytes per run | fixed templates plus per-run arguments **65,536** bytes together; per-run cap per row = 65,536 minus fixed templates, also bounded by `args_bytes` max 64,976 (`docs/factory-events.md:456`); fixed templates at most 4,096 | request accepted | `proc.start_refused` (`reason = 5`, `bad_args`); also `arg_count > 256`, non-NUL-terminated or count mismatch |
 | Output buffered per run before stored (`PROC_OUTPUT_BYTES_MAX`) | **1,048,576** bytes per stream (`BLOBS_BYTES_MAX`, `lib/drv/blobs/blobs.h:12`, `lib/drv/blobs/README.md:108`), 2 MiB per run for stdout and stderr | full stream buffer is flushed to `blobs_put` as one chunk | no growth: the pipe is left unread so the child blocks. A refused `blobs_put` has one behaviour: the driver does not emit `proc.output_stored` for that chunk, skips its index, sets that stream's `store_failed` bit in terminal `output_truncated`, and goes on reading; the refused chunk is lost and there is no stop of reading or retry loop (`docs/factory-events.md:82`, Decision 9). A held inlet still stops pipe reads |
-| Output limits per stream (`output_limit_bytes`, `output_limit_chunks`) | event values; `0` means the driver's default, as `docs/factory-events.md:450-451` says: default **4 GiB** per stream (`output_limit_bytes`) and **4,096** chunks per stream (`output_limit_chunks`) | chunk stored and emitted | stop storing that stream, set bit 0/1 of `output_truncated`, continue draining/discarding so the child completes |
+| Output limits per stream (`output_limit_bytes`, `output_limit_chunks`); not yet enforced, see the follow-up | event values; `0` means the driver's default, as `docs/factory-events.md:450-451` says: default **4 GiB** per stream (`output_limit_bytes`) and **4,096** chunks per stream (`output_limit_chunks`) | chunk stored and emitted | stop storing that stream, set bit 0/1 of `output_truncated`, continue draining/discarding so the child completes |
 | Helper children (`PROC_HELPERS_MAX`) | **4** at once, one per run slot | helper starts | a helper past the cap waits for a turn; its helper timeout still applies |
 
-Chunks are at most 1 MiB, equal to `BLOBS_BYTES_MAX`, decided because #288 already requires timed and exit
-flushes (`docs/factory-events.md:164-168`, OQ 10 Option A), and a full 1 MiB buffer is flushed at once; chunks are
-also flushed after the time interval below and at exit, with one `proc.output_stored` per stored chunk. Each
+Chunks are at most 256 KiB (`PROCD_CHUNK_BYTES`, under `BLOBS_BYTES_MAX`), decided in #288 so that 16 run slots
+keep 8 MiB of buffers; a full buffer is stored at once, and chunks are also stored after the flush interval below
+and at exit, with one `proc.output_stored` per stored chunk. Each
 stored chunk also makes `blobs_put` push an `io.blob_stored` through the blobs row whose `stored_kind` the driver
 names (`lib/drv/blobs/README.md:59-64`, `lib/drv/blobs/blobs.h:105-109`), so each flush costs two events and two
 fsyncs per stream.
 
-The time flush interval of a run is `max(1,000 ms, ceil(wall_limit_ms / chunk_cap))`, so time flushes alone cannot
-reach the chunk cap before the wall limit. For 24 h: `86,400,000 / 4,096 = 21,093.75`, so the interval is
-21,094 ms and `4,096 x 21,094 ms = 86,401,024 ms`, at least 24 h. A full 1 MiB buffer is still flushed at once.
-The 1,000 ms minimum interval is decided: it bounds visibility and crash loss while costing two events and two
-fsyncs per stream per flush, and at 4 runs and one line a second that is 8 puts a second on the single loop
+The flush interval is a fixed 2,000 ms (`flush_ms`, set at init up to 60,000 ms), decided in #288: output that has
+waited that long in a buffer is stored. A full 256 KiB buffer is still stored at once. Each flush costs two events
+and two fsyncs per stream, and at 4 runs and one line a second that is at most 4 puts a second on the single loop
 thread. The chunk-cap policy of draining rather than killing is also decided (`docs/factory-events.md:149-151`,
 OQ 7 Option A): a noisy child still finishes and no `cap_policy` field is added.
 
 The default of 4 concurrent runs replaces the earlier 32 and is **proposed, open for the maintainer** (owner run
 count and memory budget): the events note records that 32 containers can need tens to hundreds of GB of RAM and
-overcommit the host (`docs/factory-events.md:155`). The static output buffers are 2 MiB per run (1 MiB per
-stream): 4 runs use 8 MiB, and the buffers reach 64 MiB at 32 runs, 256 MiB at 128 runs and 512 MiB at 256 runs,
-before any container memory. Start at 4 runs (8 MiB) and size from the host's memory budget later (OQ 8 Option B
-as a future setting).
+overcommit the host (`docs/factory-events.md:155`). The driver has 16 run
+slots with a static 256 KiB buffer per stream, 8 MiB in all whatever the limit; the run limit (`run_limit`) starts
+at 4 and is set at init up to 16 (#288; OQ 8 Option B as a future setting).
 
 ## 7. Packages
 
@@ -413,7 +421,7 @@ The target platform is Linux 5.9 or later: `pidfd_open` needs 5.3, `openat2` nee
   (`lib/drv/root/README.md:31-38`): app-declared program table with ordered argument templates and typed slots
   (identifier, unsigned integer, path; no text slot) and fixed `name=value` environment rows, credential option,
   argument/limit validation, `again` answers, at-limit and other `start_refused` answers, wait-set use from #266,
-  output buffering through `blobs_put` with one refusal policy (skip index, set `store_failed`, keep reading),
+  output buffering through `blobs_put` with one refusal policy (hold the buffer, stop that pipe's reads, retry),
   wall-time kill and `proc.timed_out`, kill ladder, daemon helper rows (stop/list with own cap, timeout and failure
   answer) and slot freeing only after the list shows the container gone, start-up sweep of orphaned children, and
   `idle_ms = UINT32_MAX` with no runs. The app wires it through root's declared driver table (`root_driver_spec`,
@@ -449,13 +457,12 @@ entries of Decision 2, no PID, `run_id` as identity, `starts` and `request_seq`,
 - **Provisional `proc.start_refused` (OQ 9 Option A, §1, §2, §6):** keep the entry for known not-started
   refusals, because `proc.unknown` must mean the child may have run (`docs/factory-events.md:159-162`), with
   `reason = 1` (`at_limit`) withdrawing the run and keeping the task `queued` (changes (d), (f), (g)).
-- **1 MiB chunks (OQ 10 Option A, §6):** allow chunks up to `BLOBS_BYTES_MAX`, because #288 already requires
-  timed and exit flushes (`docs/factory-events.md:164-168`); a full 1 MiB buffer flushes at once.
-- **1,000 ms minimum flush interval (§6):** technical floor for visibility and crash loss, decided in §6.
+- **256 KiB chunks and a 2,000 ms flush (#288, §6):** chunks up to 256 KiB so that 16 slots keep 8 MiB of
+  buffers; output is stored when a buffer is full, after 2,000 ms, and at exit.
 - **Clean host stop (§5):** run the `SIGTERM`/`SIGKILL` ladder before exit, because runs end as `run.lost`
   either way and only the timing differs.
-- **Refused `blobs_put` (Decision 9):** skip that chunk's index, set `store_failed`, and keep reading, because a
-  stop or retry could hold a child until its wall limit (`docs/factory-events.md:82`).
+- **Refused `blobs_put` (Decision 9, replaced by #288):** hold the full buffer and stop reading that pipe until a put
+  succeeds, so the child blocks and no output is lost; the wall limit still ends the run (#288).
 
 The defaults still **proposed, open for the maintainer** are listed under "Questions only the maintainer can
 answer" below.
@@ -549,15 +556,15 @@ Only what needs the owner; every item marked proposed in this note appears here 
 - **#287 (`lib/drv/proc`):** add the driver with app-declared program rows of ordered argument templates and typed
   slots (identifier, unsigned integer, path; no text slot), fixed `name=value` environment rows, credential option,
   argument/limit and cwd confinement checks, request storing/`again` answers, known-not-started refusals, output
-  through `blobs_put` whose refusal skips that chunk's index, sets `store_failed` and keeps reading, a blobs row
+  through `blobs_put` whose refusal holds the buffer and stops that pipe's reads until a put succeeds, a blobs row
   naming its `stored_kind`, wall-limit timeout, #266 wait integration, idle-with-no-runs behaviour, held-inlet
   behaviour, daemon helper stop/list rows with their own cap, timeouts and failure answers, slot freeing only
   after the list no longer shows the container, start-up orphan sweep counting runs, clean-exit kill ladder, and
   tests, under the 1,000-line cap.
-- **#288 (output in `lib/drv/proc`):** implement 1 MiB chunks, immediate full-buffer flush, computed time interval
-  and exit flush, one `proc.output_stored` plus one `io.blob_stored` per stored chunk, a refused `blobs_put`
-  skipping that chunk's index, setting `store_failed` and going on reading (no stop of reading, no retry loop,
-  the refused chunk is lost), and tests.
+- **#288 (output in `lib/drv/proc`):** implement 256 KiB chunks, immediate full-buffer store, a 2,000 ms flush
+  and exit store, one `proc.output_stored` plus one `io.blob_stored` per stored chunk, a refused `blobs_put`
+  holding the buffer and stopping that pipe's reads until a put succeeds, and tests; per-stream output
+  limits are not yet enforced, see the follow-up.
 - **#290 (factory's own pure run module):** implement the run table and `run_id -> {task_id, purpose}` mapping,
   defaults for `0` caps stated as 4 GiB and 4,096 chunks per stream, tick-counted deadlines in `lib/mod/clock`,
   `rt.started` unknown/no-restart recovery, `run.lost`, slot freeing only on terminal `proc` event or at
@@ -569,3 +576,26 @@ Only what needs the owner; every item marked proposed in this note appears here 
   `request_seq = 0`, `request_kind` from the direct tag or `0` for a container, list output one name per line
   matched by the instance-key prefix) per old run, bounded watching rather than reaping, the failed-stop refusal
   decision, and crash/restart tests over `simproc`.
+
+## As built: restart cleanup (#291)
+
+- **Tag.** A keyed driver (`procd_config.instance`, 1 to 32 letters or digits) puts
+  `SIMPLE_PROC_TAG=<instance>:<start kind>:<run_id>` first in every child's environment. The app keeps the
+  instance in its state directory; creating that key file comes with the factory app's wiring (#294).
+- **Scan.** A separate port, `pproc_scan_fn`, not a 25th member of `pproc_sys_t`. `pproc_scan_libc` walks `/proc`
+  with `getdents64`, reads each `environ` in small pieces until the tagged entry ends, and groups matches by
+  process group, skipping its own group; `simproc_scan` is the simulated one.
+- **Sweep.** It runs on the driver's first turns rather than before the loop, but no child starts until it is
+  done, so no new child runs next to an old one. Each group found gets `SIGTERM`, then `SIGKILL` every turn after
+  the 5 s kill grace, and is watched for 5 s more. One `proc.unknown {run_id, request_seq 0, request_kind from the
+  tag, reason 2}` per old run. A failed scan, more than 64 groups, or a group that outlives `SIGKILL` fails the
+  sweep, and every start is then refused `at_limit` until the next restart (owner question 5, "refuse the start").
+- **Run module.** At `rt.started` every open run, requested or started, becomes unknown through `run.lost`
+  (restarted), so no run is started twice; the driver's later lost-child report changes nothing.
+- **Containers.** A container is not a child and carries no tag; the docker client is a tagged child and is swept
+  like any other. At `rt.started`, `run.container` asks for a `docker kill` helper for every container run that
+  was open.
+- **Simulation.** `simproc` programs may leave an orphan group (`leaves_orphan`) or one no signal ends
+  (`orphan_stuck`); the driver kit crashes at every write point and checks no second start, no surviving orphan
+  and one report per started run. The real test kills a forked host and shows the scan finds and ends the one
+  surviving group.
