@@ -47,7 +47,7 @@ case "${0##*/}" in
       [ "$1" != --dir ] || dir="$2"
       shift
     done
-    sleep 1
+    sleep 0.2
     exec python3 -I -c '
 import os, signal, socket, sys
 os.umask(0o177)
