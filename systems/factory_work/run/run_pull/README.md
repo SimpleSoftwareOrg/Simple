@@ -15,7 +15,7 @@ change. It is pure: no I/O, no allocation, no writable data.
 
 The table has eight slots of 48 bytes (`RUN_PULL_SLOT_BYTES`), `wake_s`, `evicted` and `claims`. A slot holds the
 published `run_id`, the `step_run` of its current child step, `pull`, `left_s`, `life_s`, counters `used`, `asking`,
-`misses`, `has`, and the last parsed `pull_state seen`. `pull.h` is the pure parser of the `gh` line.
+`misses`, `has`, the last parsed `pull_state seen`, and the marks `fresh_left` and `fresh_life`. `pull.h` is the pure parser of the `gh` line.
 
 ## Claim
 
@@ -26,7 +26,12 @@ no misses, no `seen`, `asking` 0 and `step_run` 0.
 
 ## Time and questions
 
-A tick takes `missed + 1` seconds from every used slot's `left_s` and `life_s`, not below 0. A slot is **waiting**
+`missed` reaches back to the clock's previous tick, which may lie long before a claim or an answer: the clock is
+silent while nobody asks. So every record that sets `left_s` or `life_s` outside a tick (the claim, an ending, a
+restart) also sets its mark, and the next tick clears the mark and takes nothing off that count (ruling BJ5). The
+marks are separate: after an answer the wait starts anew while the life goes on. While a waiting slot has
+`fresh_left` the need is 1. A wait can end late, by the time to that first tick, never early. Every other tick takes
+`missed + 1` seconds from a used slot's `left_s` and `life_s`, not below 0. A slot is **waiting**
 while used, `life_s > 0` and not merged or closed; it is *resting* otherwise. The need is the least `left_s` of the
 waiting slots, 1 when that least is 0, and none while a slot is asking. A tick whose folded copy has a waiting slot
 with `left_s` 0 and no slot asking sends one `run.wanted` for the first such slot: program `gh-pull`, cwd `gh`, one
@@ -52,7 +57,7 @@ wake with `clockwake_after_step`; the tick handler posts with `clockwake_after_t
 
 ## Restart
 
-The fold of `rt.started` sets `wake_s` 0, clears `asking` and sets `left_s` 1 on every waiting slot; its handler
+The fold of `rt.started` sets `wake_s` 0, clears `asking` and sets `left_s` 1, fresh, on every waiting slot; its handler
 posts the wake with `clockwake_after_start`. `run_pull_clock_probe` names `run.pull` and `wake_s`.
 
 ## Handlers and folds
@@ -64,8 +69,11 @@ endings and restarts.
 
 ## Tests
 
-`tests/pull_bench.*` is the bench over `run.keep` and `run.pull`. `tests/run_pull_test.c` covers the first question
+`tests/pull_bench.*` is the bench over `run.keep` and `run.pull`, with the kit's `need` hook on. `tests/run_pull_test.c` covers the first question
 after 30 s, 60 s while pending, 300 s when settled, no question after merged or 24 h, repeated answers, pending /
 failed / merged answers, the miss waits and clearing them, two due pull requests one child at a time, an ignored
 field 24 step id and refolding. `tests/run_pull_end_test.c` covers each of the seven endings, restart within 1 s,
-eviction by the rule and the same step twice on a bench with `run.keep`.
+eviction by the rule and the same step twice on a bench with `run.keep`. `tests/run_pull_time_test.c` covers idle
+time before a claim, an answer and a miss, a stall in the wait and the end of the day. `tests/run_pull_odd_test.c`
+covers malformed and huge output, a rate limit, a pull request closed by hand, checks that never appear, four live
+runs (`run.keep` refuses: a miss) and the answer for an evicted slot.

@@ -24,7 +24,9 @@ typedef struct run_pull_slot {
     uint8_t misses;
     uint8_t has;
     pull_state seen;
-    uint8_t reserved[4];
+    uint8_t fresh_left;
+    uint8_t fresh_life;
+    uint8_t reserved[2];
 } run_pull_slot;
 
 typedef struct run_pull_table {

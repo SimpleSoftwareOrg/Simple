@@ -13,11 +13,13 @@
 #include "systems/factory_work/run/run_pull/run_pull.h"
 #include "systems/factory_work/run/steps/steps.h"
 
-enum { PULL_BENCH_BLOBS = 32 };
+enum { PULL_BENCH_BLOBS = 64 };
 
 bool pull_bench_open(void);
 evtest_rc pull_bench_published(uint64_t run_id, uint32_t issue, uint32_t pull);
 evtest_rc pull_bench_tick(uint32_t missed, uint32_t at_s);
+bool pull_bench_asks_after(uint32_t wait_s);
+evtest_rc pull_bench_live(uint64_t run_id);
 evtest_rc pull_bench_output(uint64_t step_id, const char *text);
 evtest_rc pull_bench_output_stream(uint64_t step_id, uint8_t stream, uint32_t index, const char *text);
 evtest_rc pull_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks);

@@ -25,7 +25,7 @@ clockwake_need run_pull_need(const run_pull_table *table) {
         const run_pull_slot *slot = &table->slots[index];
         uint32_t wait;
         if (!run_pull_waiting(slot)) continue;
-        wait = slot->left_s > 0u ? slot->left_s : 1u;
+        wait = slot->fresh_left == 0u && slot->left_s > 0u ? slot->left_s : 1u;
         if (least == 0u || wait < least) least = wait;
     }
     need.seconds = least;
@@ -87,13 +87,19 @@ static uint32_t room_index(run_pull_table *table) {
     return 0u;
 }
 
+void run_pull_wait(run_pull_slot *slot, uint32_t left_s) {
+    slot->left_s = left_s;
+    slot->fresh_left = 1u;
+}
+
 run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event) {
     uint32_t index = run_pull_index(table, event->run_id);
     run_pull_slot *slot;
     if (index >= RUN_PULL_SLOTS) index = room_index(table);
     slot = &table->slots[index];
-    *slot = (run_pull_slot){.run_id = event->run_id, .pull = event->pull, .left_s = RUN_PULL_FIRST_S,
-                            .life_s = RUN_PULL_LIFE_S, .used = 1u};
+    *slot = (run_pull_slot){.run_id = event->run_id, .pull = event->pull, .life_s = RUN_PULL_LIFE_S, .used = 1u,
+                            .fresh_life = 1u};
+    run_pull_wait(slot, RUN_PULL_FIRST_S);
     if (table->claims < UINT64_MAX) table->claims++;
     return slot;
 }
@@ -116,10 +122,10 @@ void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good) {
     if (slot == NULL) return;
     if (good) {
         slot->misses = 0;
-        slot->left_s = slot->seen.pending > 0u || slot->seen.total == 0u ? RUN_PULL_PENDING_S : RUN_PULL_SETTLED_S;
+        run_pull_wait(slot, slot->seen.pending > 0u || slot->seen.total == 0u ? RUN_PULL_PENDING_S : RUN_PULL_SETTLED_S);
     } else {
         if (slot->misses < RUN_PULL_MISSES_MAX) slot->misses++;
-        slot->left_s = miss_wait(slot->misses);
+        run_pull_wait(slot, miss_wait(slot->misses));
     }
     slot->asking = 0u;
 }

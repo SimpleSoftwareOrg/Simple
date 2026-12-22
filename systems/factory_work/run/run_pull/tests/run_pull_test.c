@@ -17,8 +17,7 @@ static const char partial_merged_line[] = "MERGED 5 4 0\n";
 static bool start_question(ctest_t *test, uint64_t run_id, uint32_t pull) {
     CHECK(test, pull_bench_open());
     CHECK_EQ_I64(test, pull_bench_published(run_id, 42u, pull), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(29u, 30u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
+    CHECK(test, pull_bench_asks_after(30u));
     return pull_bench_asking_step() != 0u;
 }
 
@@ -33,9 +32,8 @@ static bool silent_answer(ctest_t *test, uint64_t step_id, const char *text) {
     return pull_bench_kinds(RUN_PULL_SEEN) == 0u;
 }
 
-static bool next_question(ctest_t *test, uint32_t missed) {
-    CHECK_EQ_I64(test, pull_bench_tick(missed, 0u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
+static bool next_question(ctest_t *test, uint32_t wait_s) {
+    CHECK(test, pull_bench_asks_after(wait_s));
     return pull_bench_asking_step() != 0u;
 }
 
@@ -47,10 +45,12 @@ static void t_first_question_is_thirty_seconds_after_published(ctest_t *test) {
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 30u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->life_s, RUN_PULL_LIFE_S);
-    CHECK_EQ_I64(test, pull_bench_tick(28u, 29u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 30u);
+    CHECK_EQ_I64(test, pull_bench_tick(28u, 30u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 1u);
-    CHECK_EQ_I64(test, pull_bench_tick(0u, 30u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 31u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
     step = pull_bench_asking_step();
     CHECK(test, step != 0u);
@@ -77,9 +77,7 @@ static void t_a_pending_answer_waits_sixty_seconds(ctest_t *test) {
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->asking, 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->misses, 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 60u);
-    CHECK_EQ_I64(test, pull_bench_tick(58u, 118u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
-    CHECK(test, next_question(test, 0u));
+    CHECK(test, next_question(test, 60u));
     CHECK(test, pull_bench_asking_step() != step);
 }
 
@@ -92,9 +90,7 @@ static void t_a_settled_answer_waits_three_hundred_seconds(ctest_t *test) {
     CHECK(test, one_answer(test, step, "OPEN 5 5 0\n", &seen));
     CHECK_EQ_I64(test, pull_bench_exit(step, 0, 1u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 300u);
-    CHECK_EQ_I64(test, pull_bench_tick(298u, 600u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
-    CHECK(test, next_question(test, 0u));
+    CHECK(test, next_question(test, 300u));
 }
 
 static void t_a_merged_pull_is_not_asked_again(ctest_t *test) {
@@ -120,11 +116,12 @@ static void t_no_question_after_a_day(ctest_t *test) {
     step = pull_bench_asking_step();
     CHECK(test, one_answer(test, step, pending_line, &seen));
     CHECK_EQ_I64(test, pull_bench_exit(step, 0, 1u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(86369u, 86400u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 32u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(86368u, 86401u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->life_s, 0u);
-    CHECK_EQ_I64(test, pull_bench_tick(0u, 86401u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 86402u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
 }
 
@@ -137,12 +134,12 @@ static void t_the_same_answer_twice_gives_one_event(ctest_t *test) {
     one = pull_bench_asking_step();
     CHECK(test, one_answer(test, one, "OPEN 5 4 1\n", &first));
     CHECK_EQ_I64(test, pull_bench_exit(one, 0, 1u), EVTEST_OK);
-    CHECK(test, next_question(test, 59u));
+    CHECK(test, next_question(test, 60u));
     two = pull_bench_asking_step();
     CHECK(test, two != one);
     CHECK(test, silent_answer(test, two, "OPEN 5 4 1\n"));
     CHECK_EQ_I64(test, pull_bench_exit(two, 0, 1u), EVTEST_OK);
-    CHECK(test, next_question(test, 59u));
+    CHECK(test, next_question(test, 60u));
     CHECK(test, pull_bench_kinds(RUN_WANTED) == 1u && pull_bench_asking_step() != two);
 }
 
@@ -162,10 +159,10 @@ static void t_pending_failed_merged_give_three_events(ctest_t *test) {
     CHECK(test, start_question(test, 1000u, 77u));
     step = pull_bench_asking_step();
     CHECK(test, answer_cycle(test, step, "OPEN 5 4 1\n", &pending));
-    CHECK(test, next_question(test, 59u));
+    CHECK(test, next_question(test, 60u));
     step = pull_bench_asking_step();
     CHECK(test, answer_cycle(test, step, failure_line, &failed));
-    CHECK(test, next_question(test, 299u));
+    CHECK(test, next_question(test, 300u));
     step = pull_bench_asking_step();
     CHECK(test, answer_cycle(test, step, partial_merged_line, &merged));
 }
@@ -183,13 +180,9 @@ static void t_misses_wait_60_120_240_300_300_and_a_good_answer_clears_them(ctest
         CHECK_EQ_U64(test, pull_bench_slot(1000u)->misses, index + 1u);
         CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, waits[index]);
         if (index == 4u) break;
-        CHECK_EQ_I64(test, pull_bench_tick(waits[index] - 2u, 100u), EVTEST_OK);
-        CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
-        CHECK(test, next_question(test, 0u));
+        CHECK(test, next_question(test, waits[index]));
     }
-    CHECK_EQ_I64(test, pull_bench_tick(298u, 500u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
-    CHECK(test, next_question(test, 0u));
+    CHECK(test, next_question(test, 300u));
     step = pull_bench_asking_step();
     CHECK(test, one_answer(test, step, "OPEN 5 5 0\n", &settled));
     CHECK_EQ_I64(test, pull_bench_exit(step, 0, 1u), EVTEST_OK);
@@ -204,18 +197,17 @@ static void t_two_pulls_due_at_once_ask_one_child_at_a_time(ctest_t *test) {
     CHECK(test, pull_bench_open());
     CHECK_EQ_I64(test, pull_bench_published(1000u, 42u, 11u), EVTEST_OK);
     CHECK_EQ_I64(test, pull_bench_published(1001u, 43u, 12u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(29u, 30u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
+    CHECK(test, pull_bench_asks_after(30u));
     CHECK(test, pull_bench_wanted(tail_11, sizeof tail_11, &fixed));
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->asking, 1u);
     CHECK_EQ_U64(test, pull_bench_slot(1001u)->asking, 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1001u)->left_s, 0u);
-    CHECK_EQ_I64(test, pull_bench_tick(0u, 31u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 32u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
     first = pull_bench_asking_step();
     CHECK_EQ_I64(test, pull_bench_end(RUN_PROC_KILLED, first), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->asking, 0u);
-    CHECK_EQ_I64(test, pull_bench_tick(0u, 32u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 33u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
     CHECK(test, pull_bench_wanted(tail_12, sizeof tail_12, &fixed));
     second = pull_bench_asking_step();
@@ -250,7 +242,7 @@ static void t_a_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, start_question(test, 1000u, 77u));
     step = pull_bench_asking_step();
     CHECK(test, answer_cycle(test, step, pending_line, &pending));
-    CHECK(test, next_question(test, 59u));
+    CHECK(test, next_question(test, 60u));
     step = pull_bench_asking_step();
     CHECK(test, silent_answer(test, step, pending_line));
     CHECK_EQ_I64(test, pull_bench_exit(step, 0, 1u), EVTEST_OK);
