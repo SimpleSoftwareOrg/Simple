@@ -8,6 +8,7 @@ enum {
     POSTING_FAMILY_INDEX = 20,
     POSTING_ACTION_INDEX = 161,
     POSTING_ACTION_COUNT = 39,
+    POSTING_COMPOSE_INDEX = 225,
     CONTENT_PREV_INDEX = 160,
     POSTING_BIND_INDEX = 6,
     POSTING_SERVE_INSTANCE = 1
@@ -19,7 +20,7 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
     {.family = "posting", .name = "show", .tool = "posting_show",
      .summary = "Show one post's metadata, text blob reference, hash, cuts and publications."},
     {.family = "posting", .name = "edit", .tool = "posting_edit",
-     .summary = "Create a new post revision from an uploaded text blob reference."},
+     .summary = "Create a new post revision from inline text or an uploaded text blob."},
     {.family = "posting", .name = "approve", .tool = "posting_approve",
      .summary = "Approve one draft post matching the content hash the caller saw."},
     {.family = "posting", .name = "approve_period", .tool = "posting_approve_period",
@@ -116,6 +117,16 @@ static void front_posting_rows_actions_pinned(ctest_t *test) {
     }
 }
 
+static void front_posting_rows_compose_is_the_last_row(ctest_t *test) {
+    const declare_action *action = &front_table.actions[POSTING_COMPOSE_INDEX];
+    CHECK_EQ_STR(test, front_table.actions[POSTING_COMPOSE_INDEX - 1u].tool, "inbox_caller_remove");
+    CHECK_EQ_STR(test, action->family, "posting");
+    CHECK_EQ_STR(test, action->name, "compose");
+    CHECK_EQ_STR(test, action->summary,
+                 "Create a draft post from given text, tied to no calendar event; one key makes one post.");
+    CHECK_EQ_STR(test, action->tool, "posting_compose");
+}
+
 static void front_posting_rows_bind_pinned(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[POSTING_SERVE_INSTANCE];
     CHECK_EQ_U64(test, FRONT_SERVE_BINDS, POSTING_BIND_INDEX + 2u);
@@ -127,7 +138,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 225);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 226);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }
@@ -135,5 +146,6 @@ static void front_posting_rows_totals_pinned(ctest_t *test) {
 CTEST_SUITE("front_posting_rows",
             {"family_pinned", front_posting_rows_family_pinned},
             {"actions_pinned", front_posting_rows_actions_pinned},
+            {"compose_is_the_last_row", front_posting_rows_compose_is_the_last_row},
             {"bind_pinned", front_posting_rows_bind_pinned},
             {"totals_pinned", front_posting_rows_totals_pinned})

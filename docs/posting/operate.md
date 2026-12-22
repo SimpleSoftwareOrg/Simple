@@ -15,7 +15,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | Part | State today | Notes and exact limits |
 |---|---|---|
 | `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
-| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`) | works in tests | No `unschedule` |
+| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`, `compose`) | works in tests | No `unschedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
 | API channel `telegram` (`service` 1) | works in tests with twins | Text or one photo; edit/delete; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | works in tests with twins | Sends `X-Viber-Auth-Token`; text and one JPEG picture; no edit/delete/check/refresh |
@@ -84,6 +84,8 @@ Do steps 1 through 10 in order.
    `lang` (2 lowercase letters). Optional: `lead_s` (`u32`), `flags` (`0..7`).
    Example: `{"route_id":1,"channel":1,"brand":1,"kind_mask":15,"enabled":true,"lang":"en","lead_s":86400,"flags":0}`.
    Refusal: `Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.`.
+   A route with `kind_mask` 0 matches no calendar event. Use it to switch a channel on for `compose` posts only: the
+   switch needs an enabled route, and this one drafts nothing.
 
 4. **Set far-side destination ids (`posting_route_ids_set`).**
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
@@ -169,7 +171,7 @@ Post text and event text are always treated as data and never parsed as commands
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Oldest-first drafts, stale, failed, unknown, waiting pubs |
 | `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
-| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision; inline `text` refused |
+| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves exact v2 hash; checks cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
@@ -179,6 +181,30 @@ Post text and event text are always treated as data and never parsed as commands
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts newest first with kind, subject, reason, times, action |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
+| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`; all required | Creates a draft from the given text, tied to no event |
+
+### A post a person writes (`compose`)
+
+Use it for a message that no single calendar event makes, for example a weekly round-up. Text only, no picture.
+
+- `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
+- `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
+- `start_utc`: the time the message is about in UTC seconds, `1..7258031999`; for a round-up, the first day of the week.
+  Automatic scheduling does not send after it, and `approve_period` and the weekly batch count the post by it.
+
+Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
+
+The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`.
+One key makes one post for a brand, channel and language, for good. To change the text, use `edit`, not a new key:
+a new key is a new post and is sent as well.
+
+The post goes to the channel's default destination (`posting_route_ids_set` with `route_id` 0), unless a route with the
+same brand and language, whose `kind_mask` contains the value 1 (kind 0), has its own ids.
+
+A composed draft stays as it is when calendar events arrive or a route is switched on. Switching off a route or a
+channel makes an unapproved draft stale when no enabled route fits it. `waiting` shows it as `state=stale action=edit`
+and `show` as `state: stale`. `approve` refuses it; `edit` with the text makes it a draft again. An approved or
+scheduled post does not change.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -549,7 +575,10 @@ HTTP answer and nothing is stored.
 | `Refused: content hash does not match the current revision; review and try again.` | Draft changed or stale hash | Call `posting_show`, review, re-approve |
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
-| `Refused: upload the text and pass its blob reference.` | Inline `text` sent to `posting_edit` | Upload blob and pass `text_blob` |
+| `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
+| `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; an emoji counts as 2 | Shorten the text |
+| `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |
+| `Refused: upload the text and pass its blob reference.` | `posting_edit` got neither `text` nor `text_blob` | Pass the text inline or as `text_blob` |
 | `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
 | `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |
 | `lease_lost` (`desk_report` / `desk_renew`) | Lease expired or held by another worker | Do not resubmit; resolve `unknown` |

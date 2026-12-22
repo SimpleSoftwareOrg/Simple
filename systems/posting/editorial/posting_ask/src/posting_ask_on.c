@@ -3,6 +3,8 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
+enum { POSTING_ASK_COMPOSE_TOOL = 22 };
+
 typedef struct posting_ask_work {
     core_arena_t arena;
     core_buf_t text;
@@ -126,6 +128,7 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     if (view == NULL || event == NULL || out == NULL) return;
     if (!ticket_valid(event) || !address_own(view, event)) return;
     if (event->ticket.tool >= EDITORIAL_SETUP_TOOL_FIRST && event->ticket.tool <= EDITORIAL_SETUP_TOOL_LAST) return;
+    if (event->ticket.tool == POSTING_ASK_COMPOSE_TOOL) return;
     if (tool_known(event->ticket.tool)) (void)posting_ask_narrow_u8(event->ticket.tool, &action);
     run = (posting_ask_run){.call = event, .out = out, .action = action};
     dispatch_call(view, &run, &work);
