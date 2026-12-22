@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library")
+
+c_library(
+    name = "ctl_spool",
+    srcs = [
+        "desk_ctl_spool.c",
+        "desk_ctl_spool_apply.c",
+        "desk_ctl_spool_request.c",
+    ],
+    headers = [
+        "desk_ctl_spool.h",
+    ],
+    deps = [
+        "//systems/desk/guest/console_lock:console_lock",
+        "//systems/desk/work/run:run",
+    ],
+    exported_deps = [
+        "//apps/desk/app:app",
+        "//apps/desk/ctl_cfg:ctl_cfg",
+        "//apps/desk/ctl_status:ctl_status",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//systems/desk/work/evidence:evidence",
+        "//systems/desk/work/site_rest:site_rest",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_fuzz(
+    name = "desk_ctl_spool_request_fuzz",
+    srcs = ["tests/desk_ctl_spool_request_fuzz.c"],
+    deps = [":ctl_spool"],
+)

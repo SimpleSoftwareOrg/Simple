@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "tools/e2e/desk/desk_scene.h"
+#include "tools/e2e/desk/kit/desk_scene_kit.h"
 
 static desk_scene stage_scene;
 static char stage_status[1024];

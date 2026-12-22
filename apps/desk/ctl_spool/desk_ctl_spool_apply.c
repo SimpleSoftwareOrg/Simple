@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl/desk_ctl.h"
+#include "apps/desk/ctl_spool/desk_ctl_spool.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 #include "systems/desk/work/run/run.h"
 

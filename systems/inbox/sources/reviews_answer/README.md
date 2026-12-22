@@ -28,6 +28,8 @@ only hashed or measured; they are never copied into output events by this helper
 - Malformed JSON, trailing data, wrong shapes, unknown star ratings, invalid timestamps, out-of-range numbers
   or overflow make the parse fail and leave the caller to report a bad answer. No partial event is produced by
   this helper.
+- Duplicate keys in a review object are refused, as are an error object without `code` and a duplicate error
+  `code`. A leap-second time-second `60` is accepted and counts as the following second.
 - The parser never allocates, recurses, or keeps mutable static state; callers provide a `reviews_answer_work`.
   `reviews_answer_parse_begin` and `reviews_answer_parse_step` stream accepted items one at a time to the caller;
   `reviews_answer_parse_envelope` is the sink wrapper over that stream.
@@ -43,4 +45,11 @@ only hashed or measured; they are never copied into output events by this helper
 - `src/reviews_answer_root.c` — root object keys and the envelope sink wrapper.
 - `tests/reviews_answer_test.c` — pinned hash, time, rating, JSON helper, and limit tests.
 - `tests/reviews_answer_parse_test.c` — item, array, error, scalar, root, envelope, and capacity tests.
-- `tests/reviews_answer_fuzz.c` — fuzz target for arbitrary answer bodies.
+- `tests/reviews_answer_audit_json_test.c` — hash preimage, JSON reader, key and raw-span refusals.
+- `tests/reviews_answer_audit_time_test.c` — RFC 3339, rating and update-time edge refusals.
+- `tests/reviews_answer_audit_item_test.c` — item key, type, length, star and recipient refusals.
+- `tests/reviews_answer_audit_comment_test.c` — comment scratch limits, escapes and text-free output.
+- `tests/reviews_answer_audit_array_test.c` — review count, page, cutoff and ordering refusals.
+- `tests/reviews_answer_audit_root_test.c` — root shape, scalar, token, error, depth and trailing refusals.
+- `tests/reviews_answer_audit_step_test.c` — root key dispatch and parse begin/step refusals.
+- `tests/reviews_answer_fuzz.c` — fuzz target for answer bodies, direct helpers and synthesized limits.

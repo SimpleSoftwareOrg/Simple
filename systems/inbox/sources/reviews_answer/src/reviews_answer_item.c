@@ -3,6 +3,16 @@
 #include "systems/inbox/sources/reviews_answer/reviews_answer.h"
 #include "systems/inbox/sources/reviews_shared/reviews_shared.h"
 
+enum {
+    REVIEWS_ANSWER_ITEM_KEY_REVIEW_ID = 1,
+    REVIEWS_ANSWER_ITEM_KEY_NAME = 2,
+    REVIEWS_ANSWER_ITEM_KEY_CREATE_TIME = 4,
+    REVIEWS_ANSWER_ITEM_KEY_UPDATE_TIME = 8,
+    REVIEWS_ANSWER_ITEM_KEY_STAR_RATING = 16,
+    REVIEWS_ANSWER_ITEM_KEY_COMMENT = 32,
+    REVIEWS_ANSWER_ITEM_KEY_REVIEW_REPLY = 64
+};
+
 static bool reviews_answer_capture_comment(const reviews_answer_reader *reader, core_str_t body,
                                            reviews_answer_item *item) {
     uint64_t raw_off = reader->tok.offset;
@@ -86,6 +96,25 @@ static bool reviews_answer_handle_reply_field(reviews_answer_reader *reader, jpu
     return reviews_answer_skip_value(reader, kind);
 }
 
+static uint32_t reviews_answer_item_key_bit(const jpull_tok_t *key) {
+    if (reviews_answer_key_is(key, "reviewId")) return REVIEWS_ANSWER_ITEM_KEY_REVIEW_ID;
+    if (reviews_answer_key_is(key, "name")) return REVIEWS_ANSWER_ITEM_KEY_NAME;
+    if (reviews_answer_key_is(key, "createTime")) return REVIEWS_ANSWER_ITEM_KEY_CREATE_TIME;
+    if (reviews_answer_key_is(key, "updateTime")) return REVIEWS_ANSWER_ITEM_KEY_UPDATE_TIME;
+    if (reviews_answer_key_is(key, "starRating")) return REVIEWS_ANSWER_ITEM_KEY_STAR_RATING;
+    if (reviews_answer_key_is(key, "comment")) return REVIEWS_ANSWER_ITEM_KEY_COMMENT;
+    if (reviews_answer_key_is(key, "reviewReply")) return REVIEWS_ANSWER_ITEM_KEY_REVIEW_REPLY;
+    return 0U;
+}
+
+static bool reviews_answer_mark_item_key(reviews_answer_work *work, const jpull_tok_t *key) {
+    uint32_t bit = reviews_answer_item_key_bit(key);
+    if (bit == 0U) return true;
+    if ((work->seen_item_keys & bit) != 0U) return false;
+    work->seen_item_keys |= bit;
+    return true;
+}
+
 static bool reviews_answer_handle_item_key(reviews_answer_work *work, const jpull_tok_t *key,
                                            core_str_t body, reviews_answer_item *item) {
     jpull_kind_t kind = reviews_answer_next_tok(&work->reader);
@@ -134,12 +163,14 @@ uint8_t reviews_answer_parse_item(reviews_answer_work *work, core_str_t body, re
     char key_room[32];
     jpull_tok_t key;
     memset(item, 0, sizeof *item);
+    work->seen_item_keys = 0U;
     for (;;) {
         jpull_kind_t kind = reviews_answer_next_tok(&work->reader);
         if (kind == JP_END_OBJ) break;
         if (kind != JP_KEY || !reviews_answer_save_key(&work->reader, key_room, &key)) {
             return REVIEWS_ANSWER_ITEM_BAD;
         }
+        if (!reviews_answer_mark_item_key(work, &key)) return REVIEWS_ANSWER_ITEM_BAD;
         if (!reviews_answer_handle_item_key(work, &key, body, item)) return REVIEWS_ANSWER_ITEM_BAD;
     }
     return reviews_answer_finalize_item(item);

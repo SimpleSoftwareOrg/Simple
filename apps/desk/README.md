@@ -10,7 +10,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
   driver loop wiring, external input gate, replay).
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
-- `apps/desk/ctl`: settings applier, status file renderer/reader, spool clear processor, and observer.
+- `apps/desk/ctl_spool`: control request codec, spool clear processor, and shared desk control state types.
+- `apps/desk/ctl`: settings applier, status file renderer/reader, and observer.
 - `apps/desk/root`: CLI parser and validator, POSIX world, `desk_worker` binary, and end-to-end tests.
 - `tools/e2e/desk`: the end-to-end scenario from a due job to its report with scripted monitor, club, and verifier.
 

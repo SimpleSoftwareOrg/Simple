@@ -73,12 +73,13 @@ bool reviews_answer_key_is(const jpull_tok_t *tok, const char *name) {
 
 bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[32], jpull_tok_t *out_key) {
     *out_key = reader->tok;
-    if (reader->tok.overlong || reader->tok.text.len >= 32) {
+    if (reader->tok.overlong || reader->tok.text.len >= 32 ||
+        (reader->tok.text.len > 0 && reader->tok.text.ptr == NULL)) {
         out_key->overlong = true;
         out_key->text = (core_str_t){NULL, 0};
         return true;
     }
-    memcpy(room, reader->tok.text.ptr, reader->tok.text.len);
+    if (reader->tok.text.len > 0) memcpy(room, reader->tok.text.ptr, reader->tok.text.len);
     room[reader->tok.text.len] = '\0';
     out_key->text = (core_str_t){room, reader->tok.text.len};
     return true;

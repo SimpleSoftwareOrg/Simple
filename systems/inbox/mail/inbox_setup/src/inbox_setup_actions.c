@@ -224,17 +224,16 @@ static bool inbox_setup_confirm_matches(const inbox_setup_run *run, const uint8_
     return memcmp(given.ptr, want, writer.used) == 0;
 }
 
-static void inbox_setup_count_thread(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES],
-                                     uint32_t *total, uint32_t *live) {
-    *total = 0U;
-    *live = 0U;
+static uint32_t inbox_setup_count_live(const mail_messages_book *messages,
+                                       const uint8_t thread_id[MAIL_ID_BYTES]) {
+    uint32_t live = 0U;
     for (uint32_t index = 0; index < MAIL_MESSAGES_CAP; index++) {
         const mail_message_slot *slot = &messages->messages[index];
-        if (slot->state == MAIL_STATE_EMPTY) continue;
+        if (slot->state == MAIL_STATE_EMPTY || slot->state == MAIL_STATE_REMOVED) continue;
         if (memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) != 0) continue;
-        *total += 1U;
-        if (slot->state != MAIL_STATE_REMOVED) *live += 1U;
+        live += 1U;
     }
+    return live;
 }
 
 static uint16_t inbox_setup_sweep_thread(const inbox_setup_run *run, const uint8_t thread_id[MAIL_ID_BYTES]) {
@@ -285,11 +284,9 @@ static void inbox_setup_exec_erase(inbox_setup_run *run, const uint8_t thread_id
 }
 
 static void inbox_setup_run_erase(inbox_setup_run *run, const uint8_t thread_id[MAIL_ID_BYTES]) {
-    uint32_t total = 0;
-    uint32_t live = 0;
     bool already = inbox_view_thread_erased(run->access, thread_id);
-    inbox_setup_count_thread(run->messages, thread_id, &total, &live);
-    if ((already && live == 0U) || (!already && total == 0U)) {
+    uint32_t live = inbox_setup_count_live(run->messages, thread_id);
+    if (live == 0U) {
         inbox_setup_reply(run, inbox_view_not_found_text(), 1U, MAIL_INBOX_AUDIT_NOT_FOUND);
         return;
     }

@@ -67,7 +67,7 @@ static bool reviews_answer_parse_clock_part(core_str_t text, int64_t *out_second
     if (!reviews_answer_parse_fixed_digits(text, 11, 2, &hour)) return false;
     if (!reviews_answer_parse_fixed_digits(text, 14, 2, &minute)) return false;
     if (!reviews_answer_parse_fixed_digits(text, 17, 2, &second)) return false;
-    if (hour > 23U || minute > 59U || second > 59U) return false;
+    if (hour > 23U || minute > 59U || second > 60U) return false;
     *out_seconds = (int64_t)hour * 3600 + (int64_t)minute * 60 + (int64_t)second;
     return true;
 }

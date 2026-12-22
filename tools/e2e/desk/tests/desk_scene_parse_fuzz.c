@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "tools/e2e/desk/desk_scene.h"
+#include "tools/e2e/desk/kit/desk_scene_kit.h"
 
 static char desk_scene_fuzz_room[4096];
 static char desk_scene_fuzz_out[256];

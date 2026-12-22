@@ -327,3 +327,68 @@ bool chan_watch_bench_find_output_tail(uint16_t kind, uint32_t nth, const chan_w
     }
     return false;
 }
+
+void chan_watch_audit_snapshot(chan_watch_book *out) {
+    memcpy(out, &bench_state.book, sizeof *out);
+}
+
+bool chan_watch_audit_unchanged(const chan_watch_book *before) {
+    return memcmp(before, &bench_state.book, sizeof *before) == 0;
+}
+
+bool chan_watch_audit_no_outputs(void) {
+    return chan_watch_bench_out_count() == 0;
+}
+
+static const uint16_t chan_watch_audit_sizes_kinds[15] = {
+    CHANNELS_WATCH_CONFIG,
+    CHANNELS_WATCH_STARTED,
+    CHANNELS_CONFIRMED,
+    CHANNELS_GONE,
+    CHANNELS_REJECTED_AFTER,
+    CHANNELS_WATCH_UNTIL_SET,
+    CHANNELS_ALERT,
+    CHANNELS_STARTED,
+    CHANNELS_ENDED,
+    CHAN_WATCH_BENCH_PUB_LIVE_KIND,
+    CHAN_WATCH_BENCH_PUB_FAILED_KIND,
+    CHAN_WATCH_BENCH_POST_WITHDRAWN_KIND,
+    CHAN_WATCH_BENCH_PUB_DUE_KIND,
+    CHAN_WATCH_BENCH_CHANNEL_DESC_KIND,
+    CHAN_WATCH_BENCH_CHANNEL_SET_KIND,
+};
+
+static const uint32_t chan_watch_audit_sizes_bytes[15] = {
+    sizeof(channels_watch_config),
+    sizeof(channels_watch_started),
+    sizeof(channels_confirmed),
+    sizeof(channels_gone),
+    sizeof(channels_rejected_after),
+    sizeof(channels_watch_until_set),
+    sizeof(channels_alert),
+    sizeof(channels_started),
+    sizeof(channels_ended),
+    sizeof(editorial_pub_live),
+    sizeof(editorial_pub_failed),
+    sizeof(editorial_post_withdrawn),
+    sizeof(editorial_pub_due),
+    sizeof(editorial_channel_desc),
+    sizeof(editorial_channel_set),
+};
+
+static uint32_t chan_watch_audit_fixed_size(uint16_t kind) {
+    for (uint32_t index = 0; index < 15; index++) {
+        if (chan_watch_audit_sizes_kinds[index] == kind) return chan_watch_audit_sizes_bytes[index];
+    }
+    return 0;
+}
+
+bool chan_watch_audit_fold_event(uint16_t kind, const void *fixed, const void *tail, uint32_t tail_len) {
+    static unsigned char buffer[1024];
+    uint32_t fixed_len = chan_watch_audit_fixed_size(kind);
+    if (fixed_len == 0 || fixed_len > sizeof buffer || tail_len > sizeof buffer - fixed_len) return false;
+    memset(buffer, 0, sizeof buffer);
+    if (fixed != NULL) memcpy(buffer, fixed, fixed_len);
+    if (tail_len > 0 && tail != NULL) memcpy(buffer + fixed_len, tail, tail_len);
+    return chan_watch_bench_fold(kind, buffer, fixed_len + tail_len);
+}

@@ -16,7 +16,7 @@ and `clear`).
 | 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
 | 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
 | 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
-| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted`, `posting_answered`, `posting_audited` |
+| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
 | 7 | `posting_schedule` | `schedule` | editor (2) | `schedule_wanted`, `posting_answered`, `posting_audited` |
 | 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
@@ -110,17 +110,28 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 45 | `POSTING_REASON_RESTRICTED_TERM` | `Refused: post text contains a restricted term.` |
 | 46 | `POSTING_REASON_FORBIDDEN_PRICE` | `Refused: post text contains a forbidden price.` |
 | 47 | `POSTING_REASON_INVALID_UTF8` | `Refused: post text is not valid UTF-8.` |
-| 48 | `POSTING_REASON_BLIND_APPROVAL` | `Refused: every post in the period must be listed with its current content hash.` |
+| 48 | `POSTING_REASON_BLIND_APPROVAL` (not returned) | `Refused: every post in the period must be listed with its current content hash.` |
 | 49 | `POSTING_REASON_OUT_OF_PERIOD` | `Refused: post event start is outside the requested period.` |
 | 50 | `POSTING_REASON_DESK_UNTYPEABLE` | `Refused: desk cannot type this post.` (with count and first field name) |
 | 51 | `POSTING_REASON_DESK_TOO_LONG` | `Refused: desk field object exceeds 8192 bytes.` |
 
+Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
+the period that were not listed are never approved and are counted in `revision`.
+
 ## Limits
 
 - Approvers: 64; editors/readers: 128; audit ring: 64 (metadata only; `audit_total` saturates at `UINT32_MAX`).
-- `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s.
+- `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s. It approves each
+  listed draft whose hash still matches and refuses each other listed pair with its reason (`49` when outside the
+  period). Drafts in the period not listed in `items` are counted in `revision` (`unlisted_in_period`), never approved,
+  and the call still answers OK when a listed pair is approved or no pairs are listed.
 - `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
-- `reject` / `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes.
+- `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
+  any other state is refused with reason `6`.
+- `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
+  scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6`. A withdrawn post with live
+  publications emits one `pub_follow_closed` (reason `2`) per live publication, up to 16, emits no `withdraw_wanted`,
+  and answers OK; a withdrawn post without a live publication is refused with reason `6`.
 - `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one
   `editorial.desk_cleared` with the caller person, site id, and reason, and answers
   `Cleared stop site_id=<n> reason=<n>` with `revision` site id and `count` reason. The published schema names
@@ -131,3 +142,19 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
   `approve_period` appends `<count> <field>` on refused lines for code `50`. API channels are unaffected. Audit entries
   store the reason code only, never post text.
 - State size: `posting_ask_state` is 3,616 bytes.
+
+## Tests
+
+- `tests/posting_ask_access_test.c`, `tests/posting_ask_actions_test.c`: public access and tool flow tests.
+- `tests/posting_ask_audit_kit.c`: shared audit bench helpers and reason sentence table.
+- `tests/posting_ask_audit_access_test.c`: access refusals for every tool.
+- `tests/posting_ask_audit_read_args_test.c`: waiting, show, where, alerts and waiting_all argument refusals.
+- `tests/posting_ask_audit_edit_args_test.c`: edit argument, blob and image refusals.
+- `tests/posting_ask_audit_write_args_test.c`: approve, approve_period, reject, withdraw and schedule argument
+  refusals.
+- `tests/posting_ask_audit_clear_args_test.c`: clear argument and alias refusals.
+- `tests/posting_ask_audit_state_test.c`: stored state, rule, cut, period and finding tests.
+- `tests/posting_ask_audit_fold_test.c`: stored access and audit fold refusals.
+- `tests/posting_ask_audit_direct_test.c`: unavailable and defensive handler refusals.
+- `tests/posting_ask_audit_audit_test.c`: accepted and refused audit records and README reason sentences.
+- `tests/posting_ask_fuzz.c`, `tests/posting_ask_audit_fuzz.c`: raw and structured input fuzz target.

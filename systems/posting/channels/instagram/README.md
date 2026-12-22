@@ -39,7 +39,8 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - Carousel posts carry 2..4 images. The first item uses an empty ref or `"0"`, later items use `"0".."3"` (the item
   index), and the carousel container uses `"carousel"` with `children` in item order. One image keeps the single-image
   form. More than 4 images are refused as `bad content`. The calendar holds no alt text, so none is sent.
-- Story posts (`content->story != 0`) require step 0, an empty ref, and exactly one valid HTTPS image. They send
+- Story posts (`content->story != 0`) require step 1 (`CHANNELS_STEP_CONTAINER`), an empty ref, and exactly one valid
+  HTTPS image. They send
   `media_type=STORIES&image_url=<pct>` with no caption and use the ordinary `media_publish` step with the container id.
   Zero images refuse as `INSTAGRAM_REFUSE_STORY_NO_IMAGE` (`done_arg.error_code = 5`), more than one as
   `INSTAGRAM_REFUSE_STORY_MANY_IMAGES` (`6`), and an invalid URL as a bad image; caption limits do not apply.
