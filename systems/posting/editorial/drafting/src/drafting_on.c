@@ -28,6 +28,9 @@ static void init_ctx(drafting_emit_ctx *ctx, const ev_view *view, const ev_head 
     ctx->now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : 0;
     ctx->seq = head != NULL ? head->seq : 0;
 }
+static bool drafting_ended_and_unknown(const drafting_emit_ctx *ctx, const calendar_event_set *event) {
+    return event->end_utc < ctx->now_utc && !drafting_find_event_slot(ctx->state, event->event_id).found;
+}
 static void load_merged(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], drafting_event *merged) {
     drafting_slot slot = drafting_find_event_slot(state, event_id);
     if (slot.found) { *merged = state->events[slot.index]; return; }
@@ -196,6 +199,7 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
     load_merged(ctx.state, event->event_id, &ctx.room->merged);
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
+        if (drafting_ended_and_unknown(&ctx, event)) return;
         sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
     } else if (event->status == DRAFTING_STATUS_CANCELLED) {
         withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
