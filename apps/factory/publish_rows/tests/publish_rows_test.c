@@ -18,7 +18,10 @@ static const char *const want_lines[PUBLISH_ROWS_COUNT] = {
     "-c user.name=agent -c user.email=agent@local commit --quiet --no-verify --cleanup=verbatim -F /srv/factory/blobs/{} ",
     push_line,
     "api --method GET repos/SimpleSoftwareOrg/jui/pulls -f state=all -f head=SimpleSoftwareOrg:agent/{} --jq .[0].number // 0 ",
-    "api --method POST repos/SimpleSoftwareOrg/jui/pulls --input /srv/factory/blobs/{} --jq .number "};
+    "api --method POST repos/SimpleSoftwareOrg/jui/pulls --input /srv/factory/blobs/{} --jq .number ",
+    "--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff-tree -r -p --no-ext-diff --no-textconv --binary "
+    "--no-renames --no-color --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic "
+    "--src-prefix=a/ --dst-prefix=b/ {} HEAD "};
 static const char *const push_env[PUBLISH_ROWS_PUSH_ENV] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0",
     "HOME=/srv/factory/work/gh", "GH_CONFIG_DIR=/srv/hub-setting", "GH_PROMPT_DISABLED=1"};
@@ -62,7 +65,7 @@ static void t_every_row_is_pinned(ctest_t *test) {
         line_of(&rows.rows[row], line);
         CHECK_EQ_STR(test, line, want_lines[row]);
         CHECK_EQ_STR(test, rows.rows[row].name, publish_rows_programs[row]);
-        CHECK_EQ_STR(test, rows.rows[row].path, row < PUBLISH_ROWS_FIND ? "/usr/bin/git" : "/usr/bin/gh");
+        CHECK_EQ_STR(test, rows.rows[row].path, row == PUBLISH_ROWS_FIND || row == PUBLISH_ROWS_MAKE ? "/usr/bin/gh" : "/usr/bin/git");
         CHECK(test, rows.rows[row].template_count <= PUBLISH_ROWS_TEMPLATES);
     }
 }
@@ -73,6 +76,7 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
     for (uint32_t row = PUBLISH_ROWS_REF; row <= PUBLISH_ROWS_COMMIT; row++) {
         check_env(test, &rows.rows[row], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
     }
+    check_env(test, &rows.rows[PUBLISH_ROWS_DIFF], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
     check_env(test, &rows.rows[PUBLISH_ROWS_PUSH], push_env, PUBLISH_ROWS_PUSH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_FIND], hub_env, PUBLISH_ROWS_GH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_MAKE], hub_env, PUBLISH_ROWS_GH_ENV);
@@ -85,7 +89,8 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
 
 static void t_the_names_are_those_of_the_module(ctest_t *test) {
     static const uint8_t steps[PUBLISH_ROWS_COUNT] = {PUBLISH_STEP_REF, PUBLISH_STEP_APPLY, PUBLISH_STEP_COMMIT,
-                                                      PUBLISH_STEP_PUSH, PUBLISH_STEP_FIND, PUBLISH_STEP_MAKE};
+                                                      PUBLISH_STEP_PUSH, PUBLISH_STEP_FIND, PUBLISH_STEP_MAKE,
+                                                      PUBLISH_STEP_DIFF};
     for (uint32_t row = 0; row < PUBLISH_ROWS_COUNT; row++) {
         CHECK_EQ_STR(test, publish_rows_programs[row], publish_programs[steps[row]]);
     }

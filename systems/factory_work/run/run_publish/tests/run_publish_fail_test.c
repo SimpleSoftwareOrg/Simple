@@ -11,10 +11,17 @@ enum { RUN = 1000, NO_BLOB_FILL = 0x77 };
 static const char patch[] = "diff --git a/README.md b/README.md\nindex 1111111111111111111111111111111111111111.."
                             "2222222222222222222222222222222222222222 100644\n--- a/README.md\n+++ b/README.md\n"
                             "@@ -1 +1 @@\n-one\n+two\n";
+static const char moved_patch[] = "diff --git a/README.md b/README.md\nindex 1111111111111111111111111111111111111111.."
+                                  "2222222222222222222222222222222222222222 100644\n--- a/README.md\n+++ b/README.md\n"
+                                  "@@ -9 +9 @@\n-one\n+two\n";
 static const char head_line[] = "89abcdef0123456789abcdef0123456789abcdef\n";
 static const char two_refs[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n"
                                "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n";
 static const char other_ref[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1001-00000000\n";
+
+static const uint8_t steps[] = {PUBLISH_STEP_REF, PUBLISH_STEP_COPY, PUBLISH_STEP_SWITCH, PUBLISH_STEP_APPLY,
+                                PUBLISH_STEP_COMMIT, PUBLISH_STEP_HEAD, PUBLISH_STEP_DIFF, PUBLISH_STEP_PUSH,
+                                PUBLISH_STEP_FIND, PUBLISH_STEP_MAKE};
 
 static uint64_t id_of(uint8_t step) {
     return steps_id(publish_bench_seq(), (STEPS_PUBLISH_FIRST + step) & UINT8_MAX);
@@ -46,13 +53,14 @@ static bool said(uint8_t step, const char *text) {
 static bool pass(uint8_t step) {
     if (step == PUBLISH_STEP_HEAD) return said(step, head_line);
     if (step == PUBLISH_STEP_FIND) return said(step, "0\n");
-    return publish_bench_exit(id_of(step), 0, 0u) == EVTEST_OK;
+    if (step != PUBLISH_STEP_DIFF) return publish_bench_exit(id_of(step), 0, 0u) == EVTEST_OK;
+    return publish_bench_same(id_of(step)) == EVTEST_OK && publish_bench_exit(id_of(step), 0, 1u) == EVTEST_OK;
 }
 
 static bool until(uint8_t last) {
     if (!order() || !stored()) return false;
-    for (uint8_t step = PUBLISH_STEP_REF; step < last; step++) {
-        if (!pass(step)) return false;
+    for (size_t index = 0; index < sizeof steps && steps[index] != last; index++) {
+        if (!pass(steps[index])) return false;
     }
     return publish_bench_kinds(RUN_WANTED) == 1u;
 }
@@ -148,11 +156,36 @@ static void t_a_failed_store_ends_it(ctest_t *test) {
 }
 
 static void t_every_step_can_fail(ctest_t *test) {
-    for (uint8_t step = PUBLISH_STEP_REF; step <= PUBLISH_STEP_MAKE; step++) {
-        CHECK(test, until(step));
-        CHECK_EQ_I64(test, publish_bench_exit(id_of(step), 1, 0u), EVTEST_OK);
-        CHECK(test, failed_with(RUN, step, RUN_WHY_EXIT));
+    for (size_t index = 0; index < sizeof steps; index++) {
+        CHECK(test, until(steps[index]));
+        CHECK_EQ_I64(test, publish_bench_exit(id_of(steps[index]), 1, 0u), EVTEST_OK);
+        CHECK(test, failed_with(RUN, steps[index], RUN_WHY_EXIT));
     }
+}
+
+static void t_a_commit_unlike_the_shown_patch_is_not_pushed(ctest_t *test) {
+    CHECK(test, until(PUBLISH_STEP_DIFF));
+    CHECK(test, said(PUBLISH_STEP_DIFF, moved_patch));
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_DIFF, RUN_WHY_DIFFERENT));
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].state, RUN_PUBLISH_SLOT_FAILED);
+    CHECK(test, until(PUBLISH_STEP_DIFF));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_DIFF), 0, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_DIFF, RUN_WHY_DIFFERENT));
+}
+
+static void t_a_comparison_in_two_parts_is_none(ctest_t *test) {
+    CHECK(test, until(PUBLISH_STEP_DIFF));
+    CHECK_EQ_I64(test, publish_bench_same(id_of(PUBLISH_STEP_DIFF)), EVTEST_OK);
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_DIFF), 0, 2u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_DIFF, RUN_WHY_OUTPUT));
+}
+
+static void t_a_push_of_an_older_build_ends_after_a_restart(ctest_t *test) {
+    CHECK(test, until(PUBLISH_STEP_DIFF));
+    CHECK_EQ_I64(test, publish_bench_asked(PUBLISH_STEP_PUSH), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].step, PUBLISH_STEP_PUSH);
+    CHECK_EQ_I64(test, publish_bench_restart(), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_PUSH, RUN_WHY_ENDED));
 }
 
 static void t_every_ending_frees_the_run(ctest_t *test) {
@@ -198,6 +231,9 @@ CTEST_SUITE("run_publish_fail",
             {"only_the_scanned_report_is_taken", t_only_the_scanned_report_is_taken},
             {"a_failed_store_ends_it", t_a_failed_store_ends_it},
             {"every_step_can_fail", t_every_step_can_fail},
+            {"a_commit_unlike_the_shown_patch_is_not_pushed", t_a_commit_unlike_the_shown_patch_is_not_pushed},
+            {"a_comparison_in_two_parts_is_none", t_a_comparison_in_two_parts_is_none},
+            {"a_push_of_an_older_build_ends_after_a_restart", t_a_push_of_an_older_build_ends_after_a_restart},
             {"every_ending_frees_the_run", t_every_ending_frees_the_run},
             {"odd_answers_fail", t_odd_answers_fail},
             {"other_steps_are_ignored", t_other_steps_are_ignored})

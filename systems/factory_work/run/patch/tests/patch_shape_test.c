@@ -179,6 +179,22 @@ static const refused_shape refused[] = {
     {"diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\ntext\n", PATCH_MALFORMED, {0}},
     {"diff --git a/x b/x\nnew file mode 100644\nold mode 100644\nnew mode 100755\n", PATCH_MALFORMED, {0}},
     {"diff --git a/x b/x\ndeleted file mode 100644\nold mode 100644\nnew mode 100755\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1,3 @@\n old\n+new\n\\ No newline at end of file\n+more\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1,3 @@\n old\n+new\n\\ a word that is no mark\n+more\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1,2 +1 @@\n-old\n\\ No newline at end of file\n-more\n+new\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1,2 +1,3 @@\n old\n\\ No newline at end of file\n same\n+new\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1 @@\n\\ No newline at end of file\n-old\n+new\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1 @@\n-old\n\\ No newline at end of file\n\\ No newline at end of file\n+new\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1 @@\n-old\n+new\n\\ No newline at the end\n", PATCH_MALFORMED, {0}},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1 @@\n-old\n+new\n\\\n", PATCH_MALFORMED, {0}},
 };
 
 static const good_shape good[] = {
@@ -199,6 +215,13 @@ static const good_shape good[] = {
     {"diff --git a/x b/x\nindex 1111111..2222222 100755\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new\n", "M 1 1 x\n"},
     {"diff --git a/x b/x\nindex 0123456789..abcdefABCDEF 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@ text\n same\n"
      "-old\n+new\n", "M 1 1 x\n"},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1 @@\n-old\n\\ No newline at end of file\n"
+     "+new\n\\ No newline at end of file\n", "M 1 1 x\n"},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1 +1,2 @@\n-old\n\\ No newline at end of file\n+old\n+new\n", "M 2 1 x\n"},
+    {"diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n"
+     "@@ -1,2 +1,2 @@\n-old\n+new\n same\n\\ No newline at end of file\n", "M 1 1 x\n"},
 };
 
 static const char zero_in_path[] = "diff --git a/x\0n b/x\0n\nnew file mode 100644\n";

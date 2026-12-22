@@ -37,6 +37,7 @@ typedef struct patch_file {
 typedef struct hunk_counts {
     size_t old_lines;
     size_t new_lines;
+    unsigned char last;
 } hunk_counts;
 
 bool patch_path_ok_bytes(const unsigned char *path, size_t len);

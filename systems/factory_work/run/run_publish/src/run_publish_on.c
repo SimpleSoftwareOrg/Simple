@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/run_publish/src/run_publish_send.h"
 
@@ -51,6 +52,10 @@ void run_publish_on_stored(const ev_view *view, const ev_head *head, const proc_
     if (index >= RUN_PUBLISH_SLOTS || event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
     found.run_id = table->slots[index].run_id;
     found.step = table->slots[index].step;
+    if (found.step == PUBLISH_STEP_DIFF) {
+        if (memcmp(event->hash, table->slots[index].patch, sizeof event->hash) == 0) (void)run_publish_emit_found(out, &found);
+        return;
+    }
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || !read_step(&table->slots[index], bytes, len, &found)) return;
     (void)run_publish_emit_found(out, &found);
@@ -93,7 +98,7 @@ void run_publish_on_boot(const ev_view *view, const ev_head *head, const ev_star
     if (table == NULL) return;
     for (uint32_t index = 0; index < RUN_PUBLISH_SLOTS; index++) {
         const run_publish_slot *slot = &table->slots[index];
-        if (slot->state != RUN_PUBLISH_SLOT_WORKING || slot->step < PUBLISH_STEP_MESSAGE) continue;
+        if (slot->state != RUN_PUBLISH_SLOT_WORKING || !run_publish_stores(slot->step)) continue;
         run_publish_send_failed(out, slot, RUN_WHY_ENDED);
     }
 }

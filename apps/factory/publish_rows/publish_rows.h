@@ -8,8 +8,8 @@
 #include "lib/drv/proc/proc.h"
 
 enum {
-    PUBLISH_ROWS_COUNT = 6,
-    PUBLISH_ROWS_TEMPLATES = 10,
+    PUBLISH_ROWS_COUNT = 7,
+    PUBLISH_ROWS_TEMPLATES = 18,
     PUBLISH_ROWS_TEXT_BYTES = 320,
     PUBLISH_ROWS_PUSH_ENV = 8,
     PUBLISH_ROWS_GH_ENV = 7
@@ -21,7 +21,8 @@ typedef enum publish_rows_index {
     PUBLISH_ROWS_COMMIT = 2,
     PUBLISH_ROWS_PUSH = 3,
     PUBLISH_ROWS_FIND = 4,
-    PUBLISH_ROWS_MAKE = 5
+    PUBLISH_ROWS_MAKE = 5,
+    PUBLISH_ROWS_DIFF = 6
 } publish_rows_index;
 
 typedef struct publish_rows_spec {
