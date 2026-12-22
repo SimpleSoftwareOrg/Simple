@@ -132,6 +132,13 @@ static uint32_t wait_seconds_clamped(int64_t wait_s) {
     return result;
 }
 
+bool drafting_any_route_on(const drafting_state *state) {
+    for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
+        if (state->routes[index].used != 0 && state->routes[index].enabled != 0) return true;
+    }
+    return false;
+}
+
 uint32_t drafting_next_window_wait(const drafting_state *state, int64_t now_utc) {
     int64_t window_s = (int64_t)drafting_window_days(state) * DRAFTING_SECONDS_PER_DAY;
     int64_t best = 0;

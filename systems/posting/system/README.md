@@ -11,7 +11,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7`, `chan_keys` (14 instances; catalog `posting.channels`, 35 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (54) | 34 `editorial.*` (including `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
+| inputs (55) | 35 `editorial.*` (including `post_images_set`, `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
 | outlets (9) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.outcall.request_headers`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 

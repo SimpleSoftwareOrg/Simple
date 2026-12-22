@@ -31,10 +31,10 @@ c_library(
     srcs = ["tests/desk_ask_bench.c"],
     headers = ["tests/desk_ask_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":desk_ask",

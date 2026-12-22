@@ -89,6 +89,7 @@ bool posting_ask_bench_mark_approved(uint32_t slot);
 bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out);
 bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out);
 bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
+bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_ask_bench_seed_event_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
 bool posting_ask_bench_records_valid(const posting_ask_bench *bench);
 

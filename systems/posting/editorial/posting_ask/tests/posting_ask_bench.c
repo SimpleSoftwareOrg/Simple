@@ -4,6 +4,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evcat/evcat.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 static posting_ask_state ask_bench_ask_state;
 static posts_state ask_bench_posts_state;
@@ -277,8 +278,12 @@ bool posting_ask_bench_mark_approved(uint32_t slot) {
     posts_entry *entry = &ask_bench_posts_state.entries[slot];
     editorial_post_approved approved = {.revision = entry->revision, .person = 5u};
     ev_head head = {.kind = EDITORIAL_POST_APPROVED, .len = sizeof approved, .seq = 1u};
+    static posting_content_approval found;
     memcpy(approved.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    if (!posts_post_content_hash(&ask_bench_posts_state, entry->post_id, approved.content_hash)) return false;
+    if (!posting_content_kit_approve(&ask_bench_content_state, entry->post_id) ||
+        !posting_content_approval_of(&ask_bench_content_state, entry->post_id, &found)) return false;
+    memcpy(approved.content_hash, found.hash, EDITORIAL_HASH_BYTES);
+    entry->hash_version = POSTS_HASH_V3;
     entry->state = EDITORIAL_POST_APPROVED_STATE;
     entry->approver = 5u;
     memcpy(entry->approved_hash, approved.content_hash, EDITORIAL_HASH_BYTES);
@@ -301,6 +306,15 @@ bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cl
     return true;
 }
 
+static bool ask_bench_seed_content(const editorial_post_drafted *fact, const char *text, uint8_t *out_hash) {
+    static posting_content_approval found;
+    if (!posting_content_kit_event(&ask_bench_content_state, fact->event_id, fact->event_start_utc) ||
+        !posting_content_kit_post(&ask_bench_content_state, fact, text) ||
+        !posting_content_approval_of(&ask_bench_content_state, fact->post_id, &found)) return false;
+    if (out_hash != NULL) memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    return true;
+}
+
 bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
     editorial_post_drafted fact = {.event_start_utc = spec->start_utc, .revision = 1u, .channel = spec->channel,
                                    .brand = 1u, .origin = EDITORIAL_ORIGIN_SYSTEM, .lang = {'e', 'n'}};
@@ -308,17 +322,27 @@ bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_
     uint32_t total = 0;
     ev_head head = {.kind = EDITORIAL_POST_DRAFTED, .seq = spec->num,
                     .time_us = (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000};
-    posts_content_ref ref = {.text = spec->text, .lang = {'e', 'n'}};
     if (!ask_bench_u16(strlen(spec->text), &text_len) || !ask_bench_u32(sizeof fact + text_len, &total)) return false;
     posting_ask_bench_id(fact.post_id, 0x10u, spec->num);
     posting_ask_bench_id(fact.event_id, 0x20u, spec->num);
     fact.text_bytes = text_len;
-    ref.text_bytes = text_len;
     head.len = total;
     memcpy(ask_bench_seed_buf, &fact, sizeof fact);
     if (text_len > 0) memcpy(ask_bench_seed_buf + sizeof fact, spec->text, text_len);
     if (!posts_fold(&ask_bench_posts_state, &head, ask_bench_seed_buf)) return false;
-    return out_hash == NULL || posts_content_hash(&ref, out_hash);
+    return ask_bench_seed_content(&fact, spec->text, out_hash);
+}
+
+bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
+    static posting_content_approval found;
+    const posts_entry *entry = &ask_bench_posts_state.entries[slot];
+    posting_content_post *post = &ask_bench_content_state.posts[slot];
+    if (memcmp(post->post_id, entry->post_id, EDITORIAL_ID_BYTES) != 0) return false;
+    post->image_count = entry->image_count;
+    memcpy(post->images, entry->images, EDITORIAL_IMAGES_BYTES);
+    if (!posting_content_approval_of(&ask_bench_content_state, entry->post_id, &found)) return false;
+    memcpy(out_hash, found.hash, EDITORIAL_HASH_BYTES);
+    return found.has_hash != 0;
 }
 
 bool posting_ask_bench_seed_event_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask) {

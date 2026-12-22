@@ -145,9 +145,11 @@ static void t_ask_sched_approving_plans_nothing(ctest_t *test) {
     posting_ask_bench_call call = {.tool = POSTING_TOOL_APPROVE, .caller = CALL_CALLER_PERSON, .person = 5u,
                                    .args = ask_sched_args};
     editorial_posting_answered answer;
+    uint8_t raw[EDITORIAL_HASH_BYTES] = {0};
     char hash[65];
     ask_sched_setup(test, ASK_SCHED_EVENT_S);
-    posting_ask_bench_hex(posting_ask_bench_posts()->entries[0].content_hash, 32, hash);
+    CHECK(test, posting_ask_bench_approval_hash(0u, raw));
+    posting_ask_bench_hex(raw, 32, hash);
     (void)snprintf(ask_sched_args, sizeof ask_sched_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", ASK_SCHED_ID,
                    hash);
     CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_sched_bench, &call), EVTEST_OK);

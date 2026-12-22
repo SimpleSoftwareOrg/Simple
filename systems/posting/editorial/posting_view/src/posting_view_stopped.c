@@ -27,11 +27,21 @@ bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub
     return stop_of_pub(facts, rec) != NULL && still_wanted(facts, rec);
 }
 
+static bool append_refused_words(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    core_str_t words;
+    if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || rec->mode != EDITORIAL_MODE_API) return false;
+    words = publications_text(facts->pubs, rec);
+    if (words.len == 0) return false;
+    posting_view_buf_cstr(buf, "failed, ");
+    posting_view_buf_plain(buf, words.ptr, words.len);
+    return true;
+}
+
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const publications_record *rec = publications_by_id(facts->pubs, pub_id);
     const posting_alert_record *stop = stop_of_pub(facts, rec);
-    if (stop == NULL) return false;
+    if (stop == NULL) return append_refused_words(buf, facts, rec);
     if (!still_wanted(facts, rec)) {
         posting_view_buf_cstr(buf, "never sent, the post was withdrawn or changed");
         return true;

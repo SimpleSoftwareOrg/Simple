@@ -82,10 +82,11 @@ static void club_order_hex(const uint8_t *bytes, uint32_t len, char *target) {
 static bool club_order_approve(uint32_t number) {
     const posts_entry *entry = club_order_post(number);
     char post[EDITORIAL_ID_BYTES * 2 + 1];
-    char hash[EDITORIAL_HASH_BYTES * 2 + 1];
+    char hash[65];
     if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
     club_order_hex(entry->post_id, EDITORIAL_ID_BYTES, post);
-    club_order_hex(entry->content_hash, EDITORIAL_HASH_BYTES, hash);
+    (void)snprintf(club_order_args, sizeof club_order_args, "\"action\":\"show\",\"post_id\":\"%s\"", post);
+    if (!club_order_tool("posting", club_order_args) || !club_order_answer_hex("content_hash: ", hash, 64)) return false;
     (void)snprintf(club_order_args, sizeof club_order_args,
                    "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", post, hash);
     if (!club_order_tool("posting", club_order_args)) return false;

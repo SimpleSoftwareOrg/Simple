@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static void append_images(posting_view_buf *buf, const posts_entry *entry) {
@@ -99,9 +100,7 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
-static void append_show_head(posting_view_buf *buf, const posts_state *posts, const posts_entry *entry) {
-    uint8_t digest[EDITORIAL_HASH_BYTES];
-    if (!posts_post_content_hash(posts, entry->post_id, digest)) memcpy(digest, entry->content_hash, 32u);
+static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "post: ");
     posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, "\nevent: ");
@@ -114,8 +113,6 @@ static void append_show_head(posting_view_buf *buf, const posts_state *posts, co
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, "\nstate: ");
     posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
-    posting_view_buf_cstr(buf, "\ncontent_hash: ");
-    posting_view_buf_hex(buf, digest, EDITORIAL_HASH_BYTES);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -138,6 +135,13 @@ static void append_show_text(posting_view_buf *buf, core_str_t text, uint32_t te
     }
 }
 
+static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
+                                .event_start_utc = entry->event_start_utc, .revision = entry->revision,
+                                .channel = entry->channel, .state = entry->state, .reason = entry->reason};
+    approval_words_show(reply, &post);
+}
+
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
@@ -145,7 +149,8 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
-    append_show_head(reply, ctx->facts.posts, entry);
+    append_show_head(reply, entry);
+    append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);

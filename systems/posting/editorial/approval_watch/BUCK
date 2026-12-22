@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "approval_watch",
+    srcs = ["src/approval_watch.c"],
+    headers = ["approval_watch.h"],
+    exported_deps = ["//systems/posting/shared/posting_content:posting_content"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "approval_watch_test",
+    srcs = ["tests/approval_watch_test.c"],
+    deps = [":approval_watch"],
+)

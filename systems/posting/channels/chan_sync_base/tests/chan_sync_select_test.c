@@ -54,16 +54,16 @@ static void t_waiting_selector_reports_disabled_and_switch_off(ctest_t *test) {
     CHECK_EQ_I64(test, wait.reason, CHAN_WAIT_DISABLED);
 }
 
-static void t_queue_cap_is_64_and_drops_overflow_visibly(ctest_t *test) {
+static void t_queue_takes_48_posts_and_counts_the_rest(ctest_t *test) {
     CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
-    for (uint32_t num = 1; num <= 64; num++) {
+    for (uint32_t num = 1; num <= 48; num++) {
         CHECK(test, bench_queue_pub(num, 1, EDITORIAL_MODE_API));
     }
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 64);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
     CHECK_EQ_U64(test, bench_book()->dropped, 0);
     CHECK(test, bench_queue_pub(65, 1, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 64);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
     CHECK_EQ_U64(test, bench_book()->dropped, 1);
 }
 
@@ -93,9 +93,9 @@ static void t_limits_and_sizes_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHAN_SYNC_RATE_MAX_S, 3600);
     CHECK_EQ_U64(test, CHAN_SYNC_ALERT_STREAK, 5);
     CHECK_EQ_U64(test, CHAN_SYNC_REFRESH_FLOOR_S, 600);
-    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1240);
+    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1248);
     CHECK_EQ_U64(test, sizeof(chan_sync_item), 248);
-    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35736);
+    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35872);
 }
 
 
@@ -127,7 +127,7 @@ static void t_selectors_report_last_success_remote_id(ctest_t *test) {
 CTEST_SUITE("chan_sync_select",
             {"selectors_report_last_success_and_last_failure", t_selectors_report_last_success_and_last_failure},
             {"waiting_selector_reports_disabled_and_switch_off", t_waiting_selector_reports_disabled_and_switch_off},
-            {"queue_cap_is_64_and_drops_overflow_visibly", t_queue_cap_is_64_and_drops_overflow_visibly},
+            {"queue_takes_48_posts_and_counts_the_rest", t_queue_takes_48_posts_and_counts_the_rest},
             {"backoff_schedule_pinned_by_literal_values", t_backoff_schedule_pinned_by_literal_values},
             {"out_of_range_channel_returns_empty", t_out_of_range_channel_returns_empty},
             {"limits_and_sizes_pinned_by_literal", t_limits_and_sizes_pinned_by_literal},

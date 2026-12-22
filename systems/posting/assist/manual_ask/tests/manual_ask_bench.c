@@ -1,11 +1,11 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/manual_ask/tests/manual_ask_bench.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/venue/people/catalog/people_catalog.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 static manual_ask_state manual_ask_bench_own_storage;
 static manual_state manual_ask_bench_manual_storage;
@@ -229,25 +229,6 @@ static uint32_t manual_ask_bench_free_pub(void) {
     return POSTING_CONTENT_PUBS_CAP;
 }
 
-static void manual_ask_bench_fill_hash(const char *text, size_t text_len, uint8_t image_count,
-                                       uint8_t out_hash[ASSIST_HASH_BYTES]) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t images[EDITORIAL_IMAGES_MAX * EDITORIAL_IMAGE_NAME_BYTES] = {0};
-    uint8_t joined[SHA256_BYTES * 2u + 5u] = {0};
-    uint16_t len16 = manual_ask_bench_u16(text_len);
-    if (image_count > 0u) memcpy(images, "poster", 6u);
-    (void)sha256_of(text, text_len, text_digest);
-    (void)sha256_of(images, (size_t)image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = image_count;
-    memcpy(joined + 65u, &len16, 2u);
-    joined[67] = 'e';
-    joined[68] = 'n';
-    (void)sha256_of(joined, sizeof joined, out_hash);
-}
-
 static void manual_ask_bench_fill_post(posting_content_post *post, const manual_ask_bench_pack_spec *spec,
                                        const uint8_t post_id[ASSIST_ID_BYTES], size_t text_len) {
     uint8_t state = spec->approved != 0u ? EDITORIAL_POST_SCHEDULED_STATE : EDITORIAL_POST_DRAFT;
@@ -286,8 +267,8 @@ static bool manual_ask_bench_seed_content(const manual_ask_bench_pack_spec *spec
     if (text_len > EDITORIAL_TEXT_MAX) return false;
     post = &manual_ask_bench_content_storage.posts[post_slot];
     manual_ask_bench_fill_post(post, spec, post_id, text_len);
-    manual_ask_bench_fill_hash(post->text, text_len, spec->image_count, approval_hash);
-    memcpy(post->approved_hash, approval_hash, ASSIST_HASH_BYTES);
+    if (!posting_content_kit_approve_held(&manual_ask_bench_content_storage, post_id)) return false;
+    memcpy(approval_hash, post->approved_hash, ASSIST_HASH_BYTES);
     manual_ask_bench_fill_pub(&manual_ask_bench_content_storage.pubs[pub_slot], spec, post_id, pub_id);
     return true;
 }

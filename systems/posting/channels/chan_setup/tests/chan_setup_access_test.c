@@ -64,7 +64,7 @@ static void t_chan_setup_status_allows_owner_and_reader_only(ctest_t *test) {
                  EVTEST_OK);
     CHECK_EQ_I64(test, chan_setup_bench_add_person(&chan_acc_bench, 3u, "Guest", "guest@venue-example.test"),
                  EVTEST_OK);
-    chan_setup_bench_content()->roles[0] = (posting_content_role){
+    chan_setup_bench_content()->roles[0] = (posting_roles_row){
         .person = 2u, .role = POSTING_ROLE_READER, .used = 1u};
     CHECK_EQ_I64(test, chan_setup_bench_ask(&chan_acc_bench,
                                             &(chan_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,

@@ -27,6 +27,12 @@ void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t wid
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 
+bool posting_view_narrow_u32(size_t value, uint32_t *out);
+bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
+void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
+void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
+int64_t posting_view_utc(int64_t time_us);
+
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,

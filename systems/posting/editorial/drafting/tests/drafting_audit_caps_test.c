@@ -121,12 +121,18 @@ static void t_constants_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(drafting_scratch), 34624);
 }
 
-static void t_tick_batch_sixteen_at_value_no_wake(ctest_t *test) {
+static void t_tick_batch_sixteen_at_value_wakes_in_an_hour(ctest_t *test) {
+    clock_wake wake = {0};
+    const unsigned char *raw;
+    uint32_t length = 0;
     drafting_audit_bench_open(test);
     drafting_audit_caps_seed_waiting(test, 16);
     CHECK_EQ_I64(test, drafting_bench_tick(6 * 86400), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 16);
-    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+    raw = drafting_bench_record(EDITORIAL_CLOCK_WAKE, 0, &length);
+    if (raw != NULL && length == sizeof wake) memcpy(&wake, raw, sizeof wake);
+    CHECK_EQ_U64(test, wake.after_s, 3600);
 }
 
 static void t_tick_batch_seventeen_caps_at_16_and_wakes(ctest_t *test) {
@@ -205,7 +211,7 @@ static void t_unapplied_saturates_at_uint32_max(ctest_t *test) {
 
 CTEST_SUITE("drafting_audit_caps",
             {"constants_and_sizes_pinned", t_constants_and_sizes_pinned},
-            {"tick_batch_sixteen_at_value_no_wake", t_tick_batch_sixteen_at_value_no_wake},
+            {"tick_batch_sixteen_at_value_wakes_in_an_hour", t_tick_batch_sixteen_at_value_wakes_in_an_hour},
             {"tick_batch_seventeen_caps_at_16_and_wakes", t_tick_batch_seventeen_caps_at_16_and_wakes},
             {"stale_batch_cap_64_at_value", t_stale_batch_cap_64_at_value},
             {"stale_batch_cap_64_one_past", t_stale_batch_cap_64_one_past},

@@ -2,10 +2,10 @@
 
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
     BENCH_STEP_BYTES = 131072,
@@ -99,23 +99,6 @@ bool bench_open(void) {
     return true;
 }
 
-static void fb_fill_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 static void fb_seed_pub(const posting_content_view *item) {
     posting_content_pub *pub = &bench_pc_state.pubs[0];
     pub->used = 1u;
@@ -172,8 +155,8 @@ void bench_set_content(const posting_content_view *item) {
     post->text_bytes = text_len;
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     fb_seed_images(item, post);
-    fb_fill_hash(post);
     fb_seed_pub(item);
+    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
 static unsigned char *fb_reserve_fn(ev_out *evout, uint16_t kind, uint32_t len) {

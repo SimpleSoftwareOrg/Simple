@@ -1,0 +1,44 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_APPROVAL_KIT_H
+#define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_APPROVAL_KIT_H
+
+#include "ctest/ctest.h"
+#include "systems/posting/system/tests/posting_e2e_helpers.h"
+
+enum {
+    APPROVAL_KIT_EVENT = 41,
+    APPROVAL_KIT_PERSON = 20,
+    APPROVAL_KIT_PICTURES = 3,
+    APPROVAL_KIT_START = POSTING_BENCH_START_UTC + 7200
+};
+
+extern const char APPROVAL_KIT_BASE[];
+extern const char APPROVAL_KIT_OTHER_BASE[];
+
+posting_bench *approval_kit_bench(void);
+void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags);
+void approval_kit_address(ctest_t *test, const char *base);
+void approval_kit_slug(ctest_t *test, const char *slug);
+void approval_kit_slug_of(ctest_t *test, uint32_t event_num, const char *slug);
+void approval_kit_name(ctest_t *test, const char *name);
+void approval_kit_restart(ctest_t *test);
+void approval_kit_approve_in_the_old_form(void);
+void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status);
+void approval_kit_remove_event(ctest_t *test);
+void approval_kit_schedule(ctest_t *test, uint8_t channel, int64_t due_utc);
+void approval_kit_draft(ctest_t *test, uint8_t channel);
+void approval_kit_draft_pictures(ctest_t *test, uint8_t channel, uint8_t count);
+void approval_kit_schedule_pictures(ctest_t *test, uint8_t channel, uint8_t count, int64_t due_utc);
+void approval_kit_run_to_call(ctest_t *test);
+void approval_kit_answer(ctest_t *test, const char *body);
+uint32_t approval_kit_calls(void);
+bool approval_kit_repeat_call(uint16_t operation);
+uint32_t approval_kit_count(uint16_t kind);
+
+bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args);
+bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more);
+bool approval_kit_approve(ctest_t *test);
+bool approval_kit_says(const char *needle);
+const char *approval_kit_reply(void);
+const posts_entry *approval_kit_post(void);
+
+#endif

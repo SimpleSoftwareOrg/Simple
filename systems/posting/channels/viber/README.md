@@ -126,7 +126,7 @@ posting, and no live request was made, so that part is unverified.
 - `viber_request_limits_test`: literal limits, Cyrillic at and over 768, fallback 7,000, URL 2,000,
   bad URL/format/count, picture extension rule, JSON escaping, bad UTF-8.
 - `viber_request_image_test`: non-JPEG and oversize references refused before any call, the 2,000-byte reference
-  boundary, image count over the descriptor limit, and a good JPEG still sent.
+  boundary, a second picture (the descriptor cannot raise the limit of 1), and a good JPEG still sent.
 - `viber_request_secret_test`: header template names the secret, fills with a fake token, and no emitted event holds a credential byte.
 - `viber_request_stored_test`: missing reads, mismatched draft, bad member id, extreme budget clamp, descriptor service mismatch.
 - `viber_parse_answer_test`: status 0 with 19-digit token above `INT64_MAX`, statuses 1/2/3/4/7/10/12,

@@ -67,7 +67,7 @@ c_library(
     srcs = ["tests/viber_bench.c"],
     headers = ["tests/viber_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":viber_parse",

@@ -121,6 +121,17 @@ bool club_order_push(uint16_t system, uint16_t kind, const void *payload, uint32
            hostsim_turn(&club_sim_host) == HOSTSIM_RUNNING && hostsim_settle(&club_sim_host) == HOSTSIM_RUNNING;
 }
 
+static core_str_t club_order_answered;
+
+bool club_order_answer_hex(const char *label, char *out, size_t digits) {
+    size_t found_at = core_str_find(club_order_answered, core_str_from_cstr(label));
+    size_t digits_from = found_at == CORE_NPOS ? 0 : found_at + strlen(label);
+    if (found_at == CORE_NPOS || digits > club_order_answered.len - digits_from) return false;
+    memcpy(out, club_order_answered.ptr + digits_from, digits);
+    out[digits] = '\0';
+    return strspn(out, "0123456789abcdef") == digits;
+}
+
 bool club_order_tool(const char *tool, const char *arguments) {
     hostsim_request request = {.token = hostsim_token("caller01")};
     uint32_t client;
@@ -134,6 +145,7 @@ bool club_order_tool(const char *tool, const char *arguments) {
     client = hostsim_post(&club_sim_host, hostsim_now(&club_sim_host), &request);
     if (client == 0u || hostsim_settle(&club_sim_host) != HOSTSIM_RUNNING) return false;
     core_str_t answer = hostsim_answer_of(&club_sim_host, client);
+    club_order_answered = answer;
     return answer.len > 0 && core_str_find(answer, core_str_from_cstr("\"isError\":true")) == CORE_NPOS;
 }
 

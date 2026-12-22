@@ -56,6 +56,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "pub_follow_offer_test",
+    srcs = ["tests/pub_follow_offer_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "pub_follow_fuzz",
     srcs = ["tests/pub_follow_fuzz.c"],

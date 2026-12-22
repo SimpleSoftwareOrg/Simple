@@ -54,7 +54,7 @@ static ev_bytes find_refusal(const publications_book *book, const uint8_t pub_id
         const publications_refusal *row = &book->refusals[pos];
         if (row->used == 0 || row->channel != channel || row->text_bytes > PUBLICATIONS_REFUSAL_TEXT_MAX) continue;
         if (memcmp(row->pub_id, pub_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (call != 0 && row->call == call) return (ev_bytes){(const unsigned char *)row->text, row->text_bytes, 0};
+        if (row->call == call) return (ev_bytes){(const unsigned char *)row->text, row->text_bytes, 0};
         fallback = row;
     }
     return fallback != NULL ? (ev_bytes){(const unsigned char *)fallback->text, fallback->text_bytes, 0} : no_bytes;
@@ -81,6 +81,7 @@ void publications_book_on_chan_started(void *state, const ev_head *head, const c
     publications_book *book = state; const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
     publications_pending *slot;
     if (rec == NULL || rec->state != EDITORIAL_PUB_DUE_STATE || rec->mode != EDITORIAL_MODE_API) return;
+    publications_offer_taken(book, event->pub_id, event->channel);
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return;
     slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_FLIGHT, no_bytes);
     if (slot == NULL) return;
@@ -130,6 +131,7 @@ static bool chan_ended_applies(const publications_book *book, const publications
                                const channels_ended *event) {
     bool settles = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_CONTENT_REFUSED;
     if (rec->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
+    if (rec->state == EDITORIAL_PUB_DUE_STATE && event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->call == 0u) return true;
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
     return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
 }
@@ -137,8 +139,10 @@ void publications_book_on_chan_ended(void *state, const ev_head *head, const cha
     publications_book *book = state;
     const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
     publications_pending *slot;
+    if (publications_offer_room(book, event)) return;
     if (rec == NULL || !chan_ended_applies(book, rec, event)) return;
     slot = queue_chan_ended(book, event, tail);
+    publications_offer_ended(book, event, slot != NULL);
     if (slot == NULL) return;
     slot->time_utc = utc_of_head(head); slot->call_seq = head->seq; slot->http_status = event->http_status;
     slot->channel = event->channel; slot->outcome = event->outcall_outcome; slot->actor = EDITORIAL_PUB_ACTOR_SYSTEM;
@@ -247,6 +251,7 @@ void publications_book_on_clock_tick(void *state, const ev_head *head, const clo
     publications_book *book = state; (void)head; (void)event;
     if (book == NULL) return;
     book->wake_s = 0;
+    publications_offer_tick(book);
     if (book->pending_count > 0 && book->pending[0].op_kind == PUBLICATIONS_OP_DESK_CHECK) {
         publications_clear_pending(book, book->pending[0].pub_id, PUBLICATIONS_OP_DESK_CHECK);
     }
@@ -365,6 +370,7 @@ void publications_on_clock_tick(const ev_view *view, const ev_head *head, const 
     const publications_book *book = publications_read_book(view);
     clockwake_need need = {.seconds = 0, .data_time = false}; (void)head;
     if (book == NULL) return;
+    if (publications_offer_again(book, out) > PUBLICATIONS_OFFERS_MAX) need.seconds = 1u;
     if (book->pending_count > 0 && book->pending[0].used != 0) {
         if (book->pending[0].op_kind == PUBLICATIONS_OP_DESK_CHECK) emit_desk_check(view, out, &book->pending[0]);
         else emit_pending_item(out, &book->pending[0]);

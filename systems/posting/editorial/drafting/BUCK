@@ -8,6 +8,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/approval_watch:approval_watch",
         "//systems/posting/editorial/draft_text:draft_text",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",

@@ -67,7 +67,7 @@ static void t_what_happened_before_a_persons_post_leaves_it(ctest_t *test) {
         CHECK_EQ_I64(test, hears_post(), EVTEST_OK);
         CHECK_EQ_I64(test, hears_set(1, DRAFTING_STATUS_PUBLISHED, 50), EVTEST_OK);
         CHECK_EQ_I64(test, hears_call_off(way, 60), EVTEST_OK);
-        CHECK_EQ_U64(test, drafting_bench_total(), 0);
+        CHECK_EQ_U64(test, drafting_bench_total() - drafting_bench_count(EDITORIAL_CLOCK_WAKE), 0);
     }
 }
 

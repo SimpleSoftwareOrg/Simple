@@ -6,6 +6,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 enum { HOLD_HOUR = 3600, HOLD_SATURDAY_20H = 129600, HOLD_SATURDAY_06H = 79200, HOLD_LAST_HOUR = 126000,
        HOLD_PERSON = 7 };
@@ -56,6 +57,7 @@ static void hold_draft(ctest_t *test, uint32_t num, int64_t start_s) {
                                     .origin = EDITORIAL_ORIGIN_SYSTEM, .actor = EDITORIAL_ORIGIN_SYSTEM};
     posting_bench_id(draft.post_id, 0x10u, num);
     posting_bench_id(draft.event_id, 0x20u, num);
+    CHECK(test, posting_bench_hold_event(&hold_bench, draft.event_id, draft.event_start_utc));
     memcpy(hold_payload, &draft, sizeof draft);
     memcpy(hold_payload + sizeof draft, "Text", 4u);
     CHECK_EQ_I64(test, posting_bench_step(&hold_bench, EDITORIAL_DRAFT_WANTED, hold_payload, sizeof draft + 4u),

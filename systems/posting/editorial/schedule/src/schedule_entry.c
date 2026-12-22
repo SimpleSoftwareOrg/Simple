@@ -19,17 +19,14 @@ void schedule_init(schedule_state *state) {
 
 bool schedule_set_missed_limit(schedule_state *state, uint32_t limit_s) {
     if (state == NULL) return false;
-    if (limit_s < SCHEDULE_MISSED_MIN_S || limit_s > SCHEDULE_MISSED_MAX_S) return false;
+    if (!posting_missed_limit_valid(limit_s)) return false;
     state->missed_limit_s = limit_s;
     return true;
 }
 
 uint32_t schedule_missed_limit(const schedule_state *state) {
     if (state == NULL) return SCHEDULE_MISSED_DEFAULT_S;
-    if (state->missed_limit_s < SCHEDULE_MISSED_MIN_S || state->missed_limit_s > SCHEDULE_MISSED_MAX_S) {
-        return SCHEDULE_MISSED_DEFAULT_S;
-    }
-    return state->missed_limit_s;
+    return posting_missed_limit(state->missed_limit_s);
 }
 
 static bool fold_post_tailed(schedule_state *state, const ev_head *head, const unsigned char *bytes) {
@@ -323,7 +320,7 @@ static void collect_due_batches(const schedule_state *state, int64_t now_utc, sc
     memset(missed_batch, 0, sizeof *missed_batch);
     for (uint32_t slot = 0; slot < count; slot++) {
         if (!is_due_candidate(state, slot, now_utc)) continue;
-        if (schedule_utc_diff(now_utc, state->entries[slot].due_utc) > limit_s) {
+        if (posting_missed_is_late(state->entries[slot].due_utc, now_utc, limit_s)) {
             insert_sorted_slot(missed_batch, state, slot);
         } else {
             insert_sorted_slot(due_batch, state, slot);

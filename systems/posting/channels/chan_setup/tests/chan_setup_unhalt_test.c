@@ -86,6 +86,14 @@ static void t_unhalt_setup_status_names_the_step_and_the_held_posts(ctest_t *tes
     }
 }
 
+static void t_unhalt_setup_status_says_or_more_when_the_queue_was_full(ctest_t *test) {
+    unhalt_setup_open(test, 2u);
+    chan_setup_bench_sync()->channels[0].no_room = CHAN_NO_ROOM_SEND;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 or more (waiting, the channel is stopped: ") != NULL);
+}
+
 static void unhalt_setup_fill_long(uint8_t channel) {
     chan_sync_channel *sync = &chan_setup_bench_sync()->channels[channel - 1u];
     posting_content_channel *slot = &chan_setup_bench_content()->channels[channel - 1u];
@@ -121,4 +129,5 @@ CTEST_SUITE("chan_setup_unhalt",
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
             {"plain_switch_answers_as_before", t_unhalt_setup_plain_switch_answers_as_before},
             {"status_names_the_step_and_the_held_posts", t_unhalt_setup_status_names_the_step_and_the_held_posts},
+            {"status_says_or_more_when_the_queue_was_full", t_unhalt_setup_status_says_or_more_when_the_queue_was_full},
             {"status_of_sixteen_stopped_channels_fits", t_unhalt_setup_status_of_sixteen_stopped_channels_fits})

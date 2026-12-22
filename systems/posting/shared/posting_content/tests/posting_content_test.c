@@ -2,9 +2,9 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/posts_checks/posts_checks.h"
 #include "systems/posting/foreign/posting_foreign.h"
-#include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 static posting_content_state state;
 static posting_content_view view;
@@ -27,39 +27,28 @@ static void make_id(uint8_t out[16], uint8_t tag, uint8_t num) {
     out[15] = num;
 }
 
-typedef struct test_hash_in {
-    const char *text;
-    const char *images;
-    uint16_t tlen;
-    uint8_t icount;
-    uint8_t reserved;
-} test_hash_in;
-
-static void compute_hash(const test_hash_in *input, uint8_t out[32]) {
-    uint8_t tdig[32];
-    uint8_t idig[32];
-    uint8_t join[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(input->text, input->tlen, tdig);
-    (void)sha256_of(input->images, (size_t)input->icount * 32, idig);
-    memcpy(raw_len, &input->tlen, 2);
-    memcpy(join, tdig, 32);
-    memcpy(join + 32, idig, 32);
-    join[64] = input->icount;
-    join[65] = raw_len[0];
-    join[66] = raw_len[1];
-    join[67] = 'e';
-    join[68] = 'n';
-    (void)sha256_of(join, sizeof join, out);
+static int64_t event_start_of(const uint8_t event_id[16]) {
+    (void)posting_content_kit_event(&state, event_id, 1800127800);
+    for (uint32_t slot = 0; slot < POSTING_CONTENT_EVENTS_CAP; slot++) {
+        const posting_content_event *event = &state.events[slot];
+        if (event->used != 0 && memcmp(event->event_id, event_id, 16) == 0) return event->start_utc;
+    }
+    return 0;
 }
 
-static void push_draft_event(const char *text, const char *variant, uint8_t img_count,
-                             char saved_images[128]) {
+static void approval_hash_of(const uint8_t post_id[16], uint8_t out[32]) {
+    posting_content_approval found;
+    memset(out, 0, 32);
+    if (posting_content_approval_of(&state, post_id, &found)) memcpy(out, found.hash, 32);
+}
+
+static void push_draft_event(const char *text, const char *variant, uint8_t img_count) {
     editorial_post_drafted draft;
     uint16_t tlen = (uint16_t)strlen(text);
     memset(&draft, 0, sizeof draft);
     make_id(draft.post_id, 0x10, 1);
     make_id(draft.event_id, 0x20, 1);
+    draft.event_start_utc = event_start_of(draft.event_id);
     draft.revision = 1;
     draft.text_bytes = tlen;
     draft.channel = 1;
@@ -69,7 +58,6 @@ static void push_draft_event(const char *text, const char *variant, uint8_t img_
     draft.lang[1] = 'n';
     draft.origin = 1;
     if (img_count > 0) memcpy(draft.images, variant, strlen(variant));
-    memcpy(saved_images, draft.images, 128);
     memcpy(ev_buf, &draft, sizeof draft);
     memcpy(ev_buf + sizeof draft, text, tlen);
     fold_ev(EDITORIAL_POST_DRAFTED, ev_buf, (uint32_t)sizeof draft + tlen);
@@ -77,17 +65,14 @@ static void push_draft_event(const char *text, const char *variant, uint8_t img_
 
 static void push_draft_approve_due(const char *text, const char *variant, uint8_t img_count,
                                    bool bad_hash) {
-    char images[128];
     editorial_post_approved appr;
     editorial_pub_due due;
-    uint16_t tlen = (uint16_t)strlen(text);
-    push_draft_event(text, variant, img_count, images);
+    push_draft_event(text, variant, img_count);
     memset(&appr, 0, sizeof appr);
     make_id(appr.post_id, 0x10, 1);
     appr.revision = 1;
     appr.person = 7;
-    test_hash_in hash_in = {.text = text, .images = images, .tlen = tlen, .icount = img_count};
-    compute_hash(&hash_in, appr.content_hash);
+    approval_hash_of(appr.post_id, appr.content_hash);
     if (bad_hash) appr.content_hash[0] ^= 0xFFu;
     fold_ev(EDITORIAL_POST_APPROVED, &appr, sizeof appr);
     memset(&due, 0, sizeof due);
@@ -227,8 +212,8 @@ static void t_lookup_requires_image_base(ctest_t *test) {
                             .start_utc = 1811282400, .end_utc = 1811296800};
     memset(&state, 0, sizeof state);
     make_id(pub_id, 0x30, 1);
-    push_draft_approve_due("Live tonight", "portrait", 1, false);
     push_event_and_image(&spec);
+    push_draft_approve_due("Live tonight", "portrait", 1, false);
     push_route_ids(0, 1, 1, "@club_channel");
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 1);
@@ -299,44 +284,26 @@ static void t_missing_image_base_prefix_boundary_and_clear(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 0);
 }
 
-static char v2_images_room[128];
-
-static void compute_v2_hash(const test_hash_in *input, const char *variant, const char *url,
-                            uint8_t out[32]) {
-    static const uint8_t tag[9] = {'P', 'O', 'S', 'T', 'H', 'A', 'S', 'H', 2u};
-    uint8_t tdig[32], idig[32], item[67], pair[64], join[78];
-    size_t vlen = strlen(variant), ulen = strlen(url);
-    (void)sha256_of(input->text, input->tlen, tdig);
-    (void)sha256_of(&input->icount, 1u, idig);
-    item[0] = (uint8_t)vlen;
-    (void)sha256_of(variant, vlen, item + 1u);
-    item[33] = (uint8_t)(ulen & 0xFFu);
-    item[34] = (uint8_t)((ulen >> 8) & 0xFFu);
-    (void)sha256_of(ulen > 0 ? url : "", ulen, item + 35u);
-    (void)sha256_of(item, sizeof item, pair + 32u);
-    memcpy(pair, idig, 32u);
-    (void)sha256_of(pair, sizeof pair, idig);
-    memcpy(join, tag, 9u);
-    memcpy(join + 9u, tdig, 32u);
-    memcpy(join + 41u, idig, 32u);
-    join[73] = input->icount;
-    join[74] = (uint8_t)(input->tlen & 0xFFu);
-    join[75] = (uint8_t)((input->tlen >> 8) & 0xFFu);
-    join[76] = 'e';
-    join[77] = 'n';
-    (void)sha256_of(join, sizeof join, out);
+static void compute_v2_hash(const char *text, const char *variant, const char *url, uint8_t out[32]) {
+    char images[EDITORIAL_IMAGES_BYTES] = {0};
+    core_str_t urls[EDITORIAL_IMAGES_MAX] = {{NULL, 0}};
+    posts_content_ref content = {.text = text, .text_bytes = (uint16_t)strlen(text), .image_count = 1,
+                                 .images = images, .image_urls = urls, .lang = {'e', 'n'}};
+    memcpy(images, variant, strlen(variant));
+    urls[0] = core_str_from_cstr(url);
+    (void)posts_content_hash(&content, out);
 }
 
-static void push_v2_approve_due(const char *text, const char *variant, const char *url) {
+static void push_pictured_approve_due(const char *text, const char *variant, const char *old_form_url) {
     editorial_post_approved appr;
     editorial_pub_due due;
-    test_hash_in hash_in = {.text = text, .images = v2_images_room, .tlen = (uint16_t)strlen(text), .icount = 1};
-    push_draft_event(text, variant, 1, v2_images_room);
+    push_draft_event(text, variant, 1);
     memset(&appr, 0, sizeof appr);
     make_id(appr.post_id, 0x10, 1);
     appr.revision = 1;
     appr.person = 7;
-    compute_v2_hash(&hash_in, variant, url, appr.content_hash);
+    if (old_form_url != NULL) compute_v2_hash(text, variant, old_form_url, appr.content_hash);
+    else approval_hash_of(appr.post_id, appr.content_hash);
     fold_ev(EDITORIAL_POST_APPROVED, &appr, sizeof appr);
     memset(&due, 0, sizeof due);
     make_id(due.pub_id, 0x30, 1);
@@ -347,7 +314,7 @@ static void push_v2_approve_due(const char *text, const char *variant, const cha
     fold_ev(EDITORIAL_PUB_DUE, &due, sizeof due);
 }
 
-static void t_v2_approval_drops_when_image_url_changes(ctest_t *test) {
+static void t_approval_drops_when_image_url_changes(ctest_t *test) {
     uint8_t pub_id[16];
     test_event_spec old_spec = {.title = "Photo", .variant = "portrait",
                                 .url = "https://media.club.example/events/old.jpg",
@@ -358,12 +325,30 @@ static void t_v2_approval_drops_when_image_url_changes(ctest_t *test) {
     memset(&state, 0, sizeof state);
     make_id(pub_id, 0x30, 1);
     push_event_and_image(&old_spec);
-    push_v2_approve_due("Photo post", "portrait", old_spec.url);
+    push_pictured_approve_due("Photo post", "portrait", NULL);
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 1);
     push_event_and_image(&new_spec);
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 0);
+}
+
+static void t_an_approval_in_the_old_form_never_sends(ctest_t *test) {
+    uint8_t pub_id[16];
+    uint8_t post_id[16];
+    posting_content_approval found;
+    test_event_spec spec = {.title = "Photo", .variant = "portrait", .url = "https://media.club.example/events/old.jpg",
+                            .start_utc = 1811282400, .end_utc = 1811296800};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    make_id(post_id, 0x10, 1);
+    push_event_and_image(&spec);
+    push_pictured_approve_due("Photo post", "portrait", spec.url);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.approved, 0);
+    CHECK_EQ_U64(test, view.approved_edit, 0);
+    CHECK(test, posting_content_approval_of(&state, post_id, &found));
+    CHECK_EQ_U64(test, found.send_why, 2);
 }
 
 static void seed_desk_test_content(void) {
@@ -390,6 +375,7 @@ static void t_desk_facts_resolves_lang_zone_and_absent_event(ctest_t *test) {
     memset(&state, 0, sizeof state);
     make_id(pub_id, 0x30, 1);
     push_draft_approve_due("Desk post", "portrait", 1, false);
+    memset(state.events, 0, sizeof state.events);
     CHECK(test, posting_content_desk_facts(&state, pub_id, &facts));
     CHECK_EQ_U64(test, facts.title.len, 0u);
     CHECK_EQ_U64(test, facts.has_start_local, 0u);
@@ -434,6 +420,14 @@ static void t_role_fold_sets_updates_clears_and_caps(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 2u);
 }
 
+static void t_role_fact_with_reserved_bytes_changes_nothing(ctest_t *test) {
+    editorial_posting_editor_set event = {.person = 12u, .role = POSTING_ROLE_EDITOR, .reserved = {0u, 0u, 1u}};
+    memset(&state, 0, sizeof state);
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 0u);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+}
+
 static void t_follow_op_copies_remote_id_to_publication(ctest_t *test) {
     editorial_pub_follow_op operation;
     uint8_t pub_id[16];
@@ -474,8 +468,10 @@ CTEST_SUITE("posting_content",
              t_zone_offsets_follow_dst_and_route_slot_overrides_default},
             {"missing_image_base_prefix_boundary_and_clear",
              t_missing_image_base_prefix_boundary_and_clear},
-            {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
+            {"an_approval_in_the_old_form_never_sends", t_an_approval_in_the_old_form_never_sends},
+            {"approval_drops_when_image_url_changes", t_approval_drops_when_image_url_changes},
             {"desk_facts_resolves_lang_zone_and_absent_event",
              t_desk_facts_resolves_lang_zone_and_absent_event},
+            {"role_fact_with_reserved_bytes_changes_nothing", t_role_fact_with_reserved_bytes_changes_nothing},
             {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps},
             {"follow_op_copies_remote_id_to_publication", t_follow_op_copies_remote_id_to_publication})

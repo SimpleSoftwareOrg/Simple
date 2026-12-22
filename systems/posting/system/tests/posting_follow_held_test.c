@@ -12,6 +12,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench posting_follow_held_bench;
 static unsigned char posting_follow_held_buf[4096];
@@ -69,7 +70,7 @@ static evstep_rc posting_follow_held_approve(const uint8_t post_id[EDITORIAL_ID_
     req.revision = revision;
     req.person = 9u;
     req.actor = 2u;
-    if (!posts_post_content_hash(posting_bench_posts(&posting_follow_held_bench), post_id, req.content_hash)) {
+    if (!posting_bench_approval_hash(&posting_follow_held_bench, post_id, req.content_hash)) {
         return EVSTEP_ARG;
     }
     return posting_bench_approve_ex(&posting_follow_held_bench, &req);

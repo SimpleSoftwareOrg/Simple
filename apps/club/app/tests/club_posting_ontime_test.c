@@ -294,14 +294,14 @@ static void club_ontime_t_an_idle_club_stays_idle(ctest_t *test) {
     club_ontime_pass(test, CLUB_ONTIME_DAY_S);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &idle), RAWFILE_OK);
-    CHECK(test, idle.ticks <= 4u);
+    CHECK(test, idle.ticks >= 24u && idle.ticks <= 24u + 4u);
     CHECK(test, club_sim_again());
     club_ontime_schedule(test, post, 2u * CLUB_ONTIME_DAY_S);
     club_ontime_pass(test, 3u * CLUB_ONTIME_DAY_S);
     club_ontime_check_sent(test, 1u);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &waiting), RAWFILE_OK);
-    CHECK(test, waiting.ticks <= idle.ticks + 53u);
+    CHECK(test, waiting.ticks <= idle.ticks + 3u * 24u + 4u);
     CHECK_EQ_U64(test, waiting.missed, 0u);
 }
 

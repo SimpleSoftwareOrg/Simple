@@ -61,7 +61,7 @@ static const char *const REASONS[] = {
     "Refused: desk field object exceeds 8192 bytes.",
     "Refused: the post cannot go out at this time.",
     "Refused: the post has fewer pictures than its channel needs.",
-    "Refused: unknown reason.",
+    "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",

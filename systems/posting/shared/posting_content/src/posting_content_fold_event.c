@@ -172,31 +172,13 @@ void posting_content_book_on_etix(void *raw, const ev_head *head, const calendar
     dest->has_tickets = 1;
 }
 
-static bool image_rows_ok(ev_bytes tail, uint8_t count) {
-    calendar_image_row row;
-    for (uint8_t idx = 0; idx < count; idx++) {
-        size_t offset = (size_t)idx * CALENDAR_IMAGE_ROW_BYTES;
-        memcpy(&row, tail.bytes + offset, sizeof row);
-        if (!pc_valid_variant(row.variant, row.var_len)) return false;
-        if (!pc_valid_https_url(row.url, row.url_len, CALENDAR_IMAGE_URL_MAX)) return false;
-    }
-    return true;
-}
-
-static bool images_valid(const calendar_event_images_set *event, ev_bytes tail) {
-    uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
-    if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->count > CALENDAR_IMAGES_MAX) return false;
-    if (event->cut > 1 || need != tail.len) return false;
-    if (!pc_all_zero(event->reserved, sizeof event->reserved)) return false;
-    return need == 0 || (tail.bytes != NULL && image_rows_ok(tail, event->count));
-}
-
 void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar_event_images_set *event,
                                   ev_bytes tail) {
+    posting_pictures_change change = posting_pictures_change_of(event, tail.bytes, tail.len);
     posting_content_state *state = raw;
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
     posting_content_event *dest;
-    if (!images_valid(event, tail)) { pc_bump_unapplied(state); return; }
+    if (!posting_pictures_event_list_valid(&change)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES});
     if (dest == NULL) return;
     memset(dest->images, 0, sizeof dest->images);

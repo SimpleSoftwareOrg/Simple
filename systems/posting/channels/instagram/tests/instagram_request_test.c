@@ -67,13 +67,28 @@ static void t_step_two_builds_publish_post(ctest_t *test) {
     outcall_go event = bench_make_go(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, "ctr_998877");
     bench_secrets secrets = default_secrets();
     bench_fill_dest dest = make_dest();
-    CHECK_EQ_I64(test, bench_build(NULL, &event, &req), INSTAGRAM_REFUSE_NONE);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
     CHECK(test, core_str_eq(req.parts.type, core_str_from_cstr("application/x-www-form-urlencoded")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.path_tpl, CRED_PATH_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr("/v26.0/17840000000000001/media_publish")));
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_eq(dest.text, core_str_from_cstr("creation_id=ctr_998877")));
+}
+
+static void t_step_two_needs_the_approved_post(ctest_t *test) {
+    outcall_go event = bench_make_go(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, "ctr_998877");
+    CHECK_EQ_I64(test, bench_build(NULL, &event, &req), INSTAGRAM_REFUSE_BAD_CONTENT);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    view.approved = 0;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_BAD_CONTENT);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    view.revision += 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_BAD_CONTENT);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    view.pub_id[0] ^= 1u;
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_BAD_CONTENT);
 }
 
 static void t_check_by_listing_builds_get(ctest_t *test) {
@@ -106,8 +121,9 @@ static void t_bad_container_id_is_refused(ctest_t *test) {
     outcall_go empty = bench_make_go(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, NULL);
     outcall_go slash = bench_make_go(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, "abc/def");
     outcall_go query = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_CONTAINER, "abc?x=1");
-    CHECK_EQ_I64(test, bench_build(NULL, &empty, &req), INSTAGRAM_REFUSE_BAD_CONTAINER_ID);
-    CHECK_EQ_I64(test, bench_build(NULL, &slash, &req), INSTAGRAM_REFUSE_BAD_CONTAINER_ID);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    CHECK_EQ_I64(test, bench_build(&view, &empty, &req), INSTAGRAM_REFUSE_BAD_CONTAINER_ID);
+    CHECK_EQ_I64(test, bench_build(&view, &slash, &req), INSTAGRAM_REFUSE_BAD_CONTAINER_ID);
     CHECK_EQ_I64(test, bench_build(NULL, &query, &req), INSTAGRAM_REFUSE_BAD_CONTAINER_ID);
 }
 
@@ -162,6 +178,7 @@ CTEST_SUITE("instagram_request",
             {"step_one_encodes_specials_and_cyrillic", t_step_one_encodes_specials_and_cyrillic},
             {"container_state_builds_get", t_container_state_builds_get},
             {"step_two_builds_publish_post", t_step_two_builds_publish_post},
+            {"step_two_needs_the_approved_post", t_step_two_needs_the_approved_post},
             {"check_by_listing_builds_get", t_check_by_listing_builds_get},
             {"unsupported_and_bad_ops_are_refused", t_unsupported_and_bad_ops_are_refused},
             {"bad_container_id_is_refused", t_bad_container_id_is_refused},

@@ -17,7 +17,7 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`,
   `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `editorial.rules` |
-| emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
+| emits | `clock.tick` also up to 16 `editorial.pub_due` (see "Posts the queue had no place for"); checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
 
 ## Identity and idempotency
@@ -126,6 +126,16 @@ The reason texts, the reason-to-catalog mapping, and the transition rules live i
 `systems/posting/shared/posting_pub_rules`. `publications.h` includes its header and re-exports
 `publications_reason`, `publications_transition`, and their functions.
 
+### Posts the queue had no place for
+
+A due API publication that the full queue of `channels.sync` did not take stays `due`: it is not failed and not forgotten.
+`channels.ended(QUEUE_BUSY)` with a zero `pub_id`, no call and operation `SEND` says that its channel has room again. Every
+`due` API publication of that channel which was never started is then marked `PUBLICATIONS_OFFER_AGAIN`, and each `clock.tick`
+emits the stored `editorial.pub_due` again for up to 16 of them, with a wake after 1 s while more wait. `channels.started`
+marks a publication `PUBLICATIONS_OFFER_TAKEN`, also when the pending list is full, so a started one is never offered.
+`channels.ended(CONTENT_REFUSED)` with `call = 0` (refused before a call, for example past the missed limit) moves a `due`
+publication to `failed` with the stored `channels.refusal_text`; if the pending list is full it is offered again instead.
+
 The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
 the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
 emitted types, and small fold and apply helpers. `publications.h` includes its header and re-exports those
@@ -144,7 +154,8 @@ actor, wait, and rejected constants plus the derive constants against `editorial
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
 | `src/publications_select.c` | bounded selectors and view lookups |
+| `src/publications_offer.c` | which due posts the channel queue has not taken, and offering them again |
 | `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
-| `tests/publications_*_test.c` | key, transition, fold, and selector tests |
+| `tests/publications_*_test.c` | key, transition, fold, offer, and selector tests |
 | `tests/publications_fuzz.c` | fuzz target folding extreme stored records before requests |

@@ -10,7 +10,7 @@ static void t_corrupt_stored_records_increment_unapplied(ctest_t *test) {
     editorial_planning_window_set bad_window = {.days_before = 999};
     editorial_route_set bad_route = {.route_id = 65, .channel = 1, .enabled = 1, .lang = "en"};
     calendar_event_set bad_event = {.start_utc = 200, .end_utc = 100, .brand = 1, .status = 1};
-    editorial_pub_attention bad_attention = {.revision = 1, .channel = 1, .reason = 5};
+    editorial_pub_attention bad_attention = {.revision = 1, .channel = 1, .reason = 6};
     ev_head head;
     drafting_init(&local_state);
     memset(&head, 0, sizeof head);

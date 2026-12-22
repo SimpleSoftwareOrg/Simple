@@ -12,6 +12,7 @@
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "tools/postshadow/tests/postshadow_test_kit.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { KIT_FILES = 4, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
 
@@ -220,31 +221,6 @@ static bool send_draft_event(const postshadow_kit_draft *spec, uint16_t kind, ui
     return kit_step(kind, kit_payload, total);
 }
 
-static bool send_approve(const postshadow_kit_draft *spec, uint32_t rev, const char *text) {
-    editorial_approve_wanted req;
-    posts_content_ref ref;
-    memset(&req, 0, sizeof req);
-    memset(&ref, 0, sizeof ref);
-    kit_post_id(spec, req.post_id);
-    req.revision = rev;
-    req.person = 7u;
-    req.actor = EDITORIAL_ORIGIN_PERSON;
-    ref.text = text;
-    ref.text_bytes = (uint16_t)strlen(text);
-    ref.image_count = spec->image_count;
-    ref.lang[0] = spec->lang[0];
-    ref.lang[1] = spec->lang[1];
-    if (spec->image_count > 0) {
-        editorial_draft_wanted tmp;
-        fill_images(spec, &tmp);
-        ref.images = tmp.images;
-        if (!posts_content_hash(&ref, req.content_hash)) return false;
-    } else if (!posts_content_hash(&ref, req.content_hash)) {
-        return false;
-    }
-    return kit_step(EDITORIAL_APPROVE_WANTED, &req, sizeof req);
-}
-
 static bool send_schedule(const postshadow_kit_draft *spec, uint32_t rev) {
     editorial_schedule_wanted req;
     memset(&req, 0, sizeof req);
@@ -282,20 +258,6 @@ static bool send_closing(const postshadow_kit_draft *spec, uint32_t rev) {
     return true;
 }
 
-bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
-    const char *final_text = spec->text;
-    uint32_t rev = 1u;
-    if (!send_draft_event(spec, EDITORIAL_DRAFT_WANTED, rev, spec->text)) return false;
-    if (spec->edit_count > 0) {
-        rev += 1u;
-        final_text = spec->edit_text;
-        if (!send_draft_event(spec, EDITORIAL_EDIT_WANTED, rev, final_text)) return false;
-    }
-    if ((spec->approve || spec->schedule) && !send_approve(spec, rev, final_text)) return false;
-    if (spec->schedule && !send_schedule(spec, rev)) return false;
-    return send_closing(spec, rev);
-}
-
 static bool kit_commit_venue_event(uint16_t venue_kind, const void *payload, uint32_t len,
                                    rawfile_origin *origin) {
     evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
@@ -331,6 +293,40 @@ static bool kit_route_step(uint16_t venue_kind, uint16_t foreign_kind, const voi
     if (evstep_run(&engine, &post_in, &area, &res) != EVSTEP_DONE) return false;
     kit_next_seq = res.next_seq;
     return rawfile_commit(&kit_file, kit_area_bytes, res.bytes, KIT_AREA_BYTES) == RAWFILE_OK;
+}
+
+static const posting_content_state *kit_content(void) {
+    uint32_t bytes = 0;
+    return evplan_state(&kit_plan, 0, evplan_selector_named(&kit_plan, 0, "posting.content"), &bytes);
+}
+
+static bool send_approve(const postshadow_kit_draft *spec, uint32_t rev) {
+    editorial_approve_wanted req;
+    calendar_event_set event;
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    memset(&req, 0, sizeof req);
+    kit_post_id(spec, req.post_id);
+    req.revision = rev;
+    req.person = 7u;
+    req.actor = EDITORIAL_ORIGIN_PERSON;
+    postshadow_kit_event_id(spec->event_tag, event_id);
+    event = posting_content_kit_event_fact(event_id, spec->event_start_utc);
+    if (posting_content_kit_misses_event(kit_content(), req.post_id) &&
+        !kit_route_step(CALENDAR_EVENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event)) return false;
+    if (!posting_content_kit_hash(kit_content(), req.post_id, req.content_hash)) return false;
+    return kit_step(EDITORIAL_APPROVE_WANTED, &req, sizeof req);
+}
+
+bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
+    uint32_t rev = 1u;
+    if (!send_draft_event(spec, EDITORIAL_DRAFT_WANTED, rev, spec->text)) return false;
+    if (spec->edit_count > 0) {
+        rev += 1u;
+        if (!send_draft_event(spec, EDITORIAL_EDIT_WANTED, rev, spec->edit_text)) return false;
+    }
+    if ((spec->approve || spec->schedule) && !send_approve(spec, rev)) return false;
+    if (spec->schedule && !send_schedule(spec, rev)) return false;
+    return send_closing(spec, rev);
 }
 
 static bool kit_send_route_set(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {

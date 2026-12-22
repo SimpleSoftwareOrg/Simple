@@ -37,10 +37,11 @@ Shared selector (`posting.content`):
 
 - `editorial.draft_wanted` (revision 1, system actor, at most 16 per step or tick)
 - `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step)
-- `editorial.stale_wanted` (reason `EVENT_CHANGED` 1 or `CHANNEL_DISABLED` 5, at most 64 per step)
+- `editorial.stale_wanted` (reasons `EVENT_CHANGED` 1, `CHANNEL_DISABLED` 5, and in a tick 1 to 4, at most 64 per step)
 - `editorial.withdraw_wanted` (reason `EVENT_REMOVED` 2 or `EVENT_CANCELLED` 3, at most 64 per step)
-- `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, at most 64 per step)
-- `clock.wake` (immediate follow-up when more than 16 drafts are ready, or next planning-window opening)
+- `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, `ADDRESS_CHANGED` 5,
+  at most 64 per step)
+- `clock.wake` (immediate follow-up, next planning-window opening, or within an hour while a route is switched on)
 
 ## Identity, content, and change rules
 
@@ -62,6 +63,9 @@ Shared selector (`posting.content`):
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).
+- After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
+  every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
+  longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.
 - Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
 
 ## Selectors
@@ -98,8 +102,9 @@ Shared selector (`posting.content`):
   language, brand and kind.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
-- An event that is set or named outside the window, and a route, channel or window that is set while events are held, ask
-  for a tick after 1 second; the tick asks for the next window opening (3,600 seconds at most). Every tick clears `wake_s`.
+- An event that is set or named outside the window, a channel or window that is set while events are held, and a route that
+  is switched on, ask for a tick after 1 second. While a route is switched on every tick asks for the next one within 3,600
+  seconds, so a wrong clock cannot end the chain of ticks. With no route on, no such chain runs. Every tick clears `wake_s`.
 - State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
@@ -115,7 +120,6 @@ and `posting_event_times` keeps the one with the highest number. A record's time
 - A fact with a lower number than the held one of its kind, or than the event's removal, changes no event and emits nothing.
 - A late fact (its time is before "now") never makes a draft by itself. It asks for a tick after 1 second (one, however many
   facts), which sets "now" right and drafts from the final state. So does a published event that looks ended and is not held.
-- A tick more than the planning window after the last known time asks for one more within 3,600 seconds: a wrong clock cannot end the chain of ticks.
 - A post keeps `made_seq`, the highest calendar number drafting had taken when the post was made. It hears a cancellation,
   a hiding, a removal or a change with a higher number. It also hears a lower one when posting knew the event when the post
   was made (`event_known`). Else the post stays: its maker saw the event after that fact. This holds for posts of people too.

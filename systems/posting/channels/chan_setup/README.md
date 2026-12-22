@@ -22,7 +22,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 - 3 `status` (`posting_status`): `{channel?: 1..16}`. Read-only. Allowed for an active owner or a person with posting role
   `reader` (1) or higher. Shows per channel `ch`, `mode`, `switch`, `halted`, `why`, `ok_utc`, `ok_id`, `fail_utc`,
   `fail_class`, `fail_reason`, and `fail_status`, in plain words. Never prints post text, tokens or secret lengths.
-  A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it, and
+  A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it (`held=N or more`
+  when the queue had no place for another one), and
   `do=<step>, then switch the channel on again`.
   Reply buffer is 8,192 bytes, enough for 16 channels with a 128-byte far-side id each. It is a separate action
   because `show` is owner-only while `status` also admits a posting reader, the role that may call `waiting`.

@@ -5,10 +5,6 @@
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
-static bool follow_id_present(const uint8_t *identifier) {
-    return !pc_all_zero(identifier, EDITORIAL_ID_BYTES);
-}
-
 static bool follow_meta_valid(const editorial_pub_follow_op *event) {
     if (event->revision == 0 || event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     if (event->operation != EDITORIAL_FOLLOW_OP_EDIT && event->operation != EDITORIAL_FOLLOW_OP_DELETE) return false;
@@ -24,8 +20,8 @@ static bool follow_tail_valid(const ev_head *head, const editorial_pub_follow_op
 
 static bool follow_op_valid(const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {
     if (head == NULL || event == NULL || !follow_meta_valid(event)) return false;
-    return follow_tail_valid(head, event, tail) && follow_id_present(event->pub_id) &&
-           follow_id_present(event->old_pub_id) && follow_id_present(event->post_id);
+    return follow_tail_valid(head, event, tail) && !pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) &&
+           !pc_all_zero(event->old_pub_id, EDITORIAL_ID_BYTES) && !pc_all_zero(event->post_id, EDITORIAL_ID_BYTES);
 }
 
 void posting_content_book_on_follow(void *raw, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail) {

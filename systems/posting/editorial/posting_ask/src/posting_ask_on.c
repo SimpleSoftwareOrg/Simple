@@ -178,8 +178,10 @@ static void copy_edit_identity(editorial_post_drafted *dst, const posts_entry *e
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
+    approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
     copy_edit_identity(&req->fact, entry);
+    req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
     req->fact.editor = event->call.ticket.person;
     req->fact.text_bytes = event->text_bytes;

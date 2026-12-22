@@ -92,7 +92,6 @@ typedef struct posting_bench_call {
 } posting_bench_call;
 
 void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
-bool posting_bench_hash(const char *text, const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]);
 evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call);
 evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call);
 evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call);

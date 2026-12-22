@@ -132,7 +132,7 @@ static const instagram_check_target *fill_ig_check_target(const ev_view *evview,
     size_t copy_len;
     if (row->operation != CHANNELS_OP_CHECK || row->step == CHANNELS_STEP_CONTAINER) return NULL;
     if (!posting_content_lookup(instagram_read_content(evview), row->pub_id, &work->view_room)) return NULL;
-    if (work->view_room.approved == 0 || work->view_room.text.ptr == NULL || work->view_room.text.len == 0) {
+    if (work->view_room.approved_edit == 0 || work->view_room.text.ptr == NULL || work->view_room.text.len == 0) {
         return NULL;
     }
     copy_len = work->view_room.text.len;

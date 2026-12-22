@@ -51,6 +51,12 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head, con
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event);
 void publications_book_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event);
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event);
+void publications_offer_taken(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+void publications_offer_ended(publications_book *book, const channels_ended *event, bool kept);
+bool publications_offer_room(publications_book *book, const channels_ended *event);
+bool publications_offer_made(publications_book *book, uint32_t slot);
+void publications_offer_tick(publications_book *book);
+uint32_t publications_offer_again(const publications_book *book, ev_out *out);
 void publications_book_on_refusal_text(void *state, const ev_head *head, const channels_refusal_text *event, ev_bytes tail);
 void publications_book_on_address(void *state, const ev_head *head, const channels_address *event, ev_bytes tail);
 void publications_book_on_job_opened(void *state, const ev_head *head, const assist_job_opened *event);

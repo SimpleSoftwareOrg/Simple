@@ -8,12 +8,14 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posts_scratch {
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
     editorial_rejected rejected;
     rules_text_answer text_answer;
+    posting_content_approval approval;
 } posts_scratch;
 
 typedef struct posts_slot {
@@ -47,6 +49,10 @@ void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_ti
 bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);
+bool posts_fold_post_images(posts_state *state, const ev_head *head, const unsigned char *payload);
+void posts_posts_on_post_images(posts_state *state, const ev_head *head, const editorial_post_images_set *event,
+                                ev_bytes tail);
+void posts_posts_on_pub_live(posts_state *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
 
 posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posts_slot posts_find_free(const posts_state *state);
@@ -69,6 +75,7 @@ void posts_posts_on_post_withdrawn(posts_state *state, const ev_head *head, cons
 
 const posts_state *posts_read_posts(const ev_view *view);
 const rules_state *posts_read_rules(const ev_view *view);
+const posting_content_state *posts_read_content(const ev_view *view);
 unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes);
 bool posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
 unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
@@ -90,5 +97,6 @@ void posts_on_schedule_wanted(const ev_view *view, const ev_head *head, const ed
                               ev_out *out);
 void posts_on_pub_due_wanted(const ev_view *view, const ev_head *head, const editorial_pub_due_wanted *event,
                              ev_out *out);
+void posts_on_post_images_set(const ev_view *view, const ev_head *head, const editorial_post_images_set *event, ev_out *out);
 
 #endif

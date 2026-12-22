@@ -1,6 +1,7 @@
+#include <stdbool.h>
 #include <string.h>
 
-#include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_approval/posting_button.h"
 
 static bool button_host_char(unsigned char value) {
     bool letter = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
@@ -36,14 +37,14 @@ static bool button_path_valid(core_str_t path) {
 static bool button_base_valid(core_str_t base) {
     core_str_t scheme = core_str_from_cstr("https://");
     size_t slash = scheme.len;
-    if (base.ptr == NULL || base.len > POSTING_CONTENT_ROUTE_ID_BYTES || !core_str_starts_with(base, scheme)) return false;
+    if (base.ptr == NULL || base.len > POSTING_BUTTON_BASE_MAX || !core_str_starts_with(base, scheme)) return false;
     while (slash < base.len && base.ptr[slash] != '/') slash++;
     if (!button_authority_valid((core_str_t){base.ptr + scheme.len, slash - scheme.len})) return false;
     return button_path_valid((core_str_t){base.ptr + slash, base.len - slash});
 }
 
 static bool button_slug_valid(core_str_t slug) {
-    if (slug.ptr == NULL || slug.len > POSTING_CONTENT_SLUG_BYTES) return false;
+    if (slug.ptr == NULL || slug.len > POSTING_BUTTON_SLUG_MAX) return false;
     for (size_t idx = 0; idx < slug.len; idx++) {
         unsigned char value = (unsigned char)slug.ptr[idx];
         if (!((value >= 'a' && value <= 'z') || (value >= '0' && value <= '9') || value == '-')) return false;
@@ -67,7 +68,7 @@ void posting_content_button_of(core_str_t base, core_str_t slug, posting_content
     dest->status = status & UINT8_MAX;
     if (status != POSTING_CONTENT_BUTTON_ADDRESS) return;
     total = base.len + slug.len + 1u;
-    if (total > POSTING_CONTENT_BUTTON_BYTES) return;
+    if (total > POSTING_BUTTON_ADDRESS_MAX) return;
     memcpy(dest->address, base.ptr, base.len);
     memcpy(dest->address + base.len, slug.ptr, slug.len);
     dest->address[total - 1u] = '/';

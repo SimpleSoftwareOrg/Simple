@@ -20,13 +20,14 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_channel_desc_entry,
     &editorial_channel_set_entry,
     &editorial_pub_follow_op_entry,
+    &editorial_missed_limit_set_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 4,
+    .entry_count = 5,
 };
 
 static const ev_bind bench_binds[] = {
@@ -34,11 +35,12 @@ static const ev_bind bench_binds[] = {
     {.slot = 1, .kind = BENCH_CHANNEL_DESC_KIND},
     {.slot = 2, .kind = BENCH_CHANNEL_SET_KIND},
     {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
+    {.slot = 4, .kind = BENCH_MISSED_LIMIT_KIND},
 };
 
 static const ev_instance bench_instances[] = {
     {.module = &chan_sync_module, .state = &bench_state, .state_bytes = sizeof bench_state,
-     .binds = bench_binds, .bind_count = 4},
+     .binds = bench_binds, .bind_count = 5},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -58,6 +60,7 @@ static const ev_kind_ref bench_inputs[] = {
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
     {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
+    {BENCH_MISSED_LIMIT_KIND, &editorial_missed_limit_set_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -86,7 +89,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 9,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 10,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&kit, 0, sizeof kit);
@@ -196,6 +199,21 @@ bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled) {
     memcpy(buf, &set, sizeof set);
     memcpy(buf + sizeof set, "chan", 4);
     return bench_step(BENCH_CHANNEL_SET_KIND, buf, sizeof buf);
+}
+
+bool bench_set_gap(uint8_t channel, uint32_t min_gap_s) {
+    editorial_channel_desc desc = {.channel = channel, .mode = EDITORIAL_MODE_API, .service = channel, .enabled = 1,
+                                   .outcome_class = EDITORIAL_CLASS_RECORD_ONLY, .lang_count = 1, .name_bytes = 4,
+                                   .langs = {'e', 'n'}, .flags = 3, .min_gap_s = min_gap_s};
+    unsigned char buf[sizeof desc + 4];
+    memcpy(buf, &desc, sizeof desc);
+    memcpy(buf + sizeof desc, "test", 4);
+    return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+}
+
+bool bench_set_missed_limit(uint32_t limit_s) {
+    editorial_missed_limit_set event = {.limit_s = limit_s};
+    return bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
 }
 
 bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {

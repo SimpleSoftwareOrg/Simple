@@ -17,6 +17,7 @@
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -100,6 +101,8 @@ void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_i
 posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
 bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
 uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);

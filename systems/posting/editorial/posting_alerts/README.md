@@ -49,6 +49,8 @@ exists.
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
 reasons 7 ("story has no image") and 8 ("story has many images") with the publication link's `post_id` when known.
 Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table.
+`E.pub_attention_needed` reason 5 (the button's address changed) is kept as reason 9, because 1 to 8 are taken; its row ends with
+the old and the new address.
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.
@@ -62,7 +64,8 @@ message text. `E.channel_set` closes no channel alert, because it does not start
 ## Actions and reasons
 
 `posting_alerts_advice` gives the step before the action for `channel_halted` and `refresh_failed`, for example
-`put the key in place, then switch the channel on again`; an `alerts` row prints it as `do=...`.
+`put the key in place, then switch the channel on again`; an `alerts` row prints it as `do=...`. For a refused key it adds
+what to do when one post stops the channel each time: withdraw it, or change it.
 
 `alerts` lists open alerts newest first (`last_us`, then kind, then subject), with paging (`offset`, `limit` 1..16),
 the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row gives kind, subject, severity,
@@ -97,6 +100,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `src/posting_alerts_glue.c` | selector and fold table, slot list |
 | `src/posting_alerts_core.c` | raise, close, link, drop policy, counts |
 | `src/posting_alerts_text.c` | kind names, plain reason words, resolving actions |
+| `src/posting_alerts_lines.c` | the times and the action of one alert as text, into a `posting_lines` buffer |
+| `src/posting_alerts_needs.c` | the desk stops that wait for a person, oldest first |
 | `src/posting_alerts_on.c` | event dispatch and public fold |
 | `src/posting_alerts_fold_editorial.c` | editorial event folds |
 | `src/posting_alerts_fold_channels.c` | channel event folds |

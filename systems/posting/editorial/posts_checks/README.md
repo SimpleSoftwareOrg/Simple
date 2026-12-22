@@ -15,7 +15,7 @@ Stateless value checks, content hashes, transition predicates, and reason text e
   Failure reasons are `2` channel, `3` text length, `4` image count, `7` any other rule.
 - `posts_reject_with(rejected, subject, reason)`: clears `rejected`, copies a non-NULL 16-byte subject, sets reason,
   and returns false.
-- `posts_content_hash(content, out)`: v2 SHA-256 over text, resolved image variant/URL rows, and language;
+- `posts_content_hash(content, out)`: calls `posting_approval_content_hash` of `shared/posting_approval`, SHA-256 over text, resolved image variant/URL rows, and language;
   refuses NULL out, text over 8,192 bytes, more than 4 images, missing text/images, and URL over 256 bytes.
 - `posts_content_hash_legacy(content, out)`: v1 SHA-256 over text, raw image slots, and language; ignores URLs.
 - `posts_can_draft`, `posts_can_stale`, `posts_can_approve`, `posts_can_reject`, `posts_can_withdraw`,

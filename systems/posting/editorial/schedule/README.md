@@ -81,7 +81,7 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - Posts capacity: `SCHEDULE_POSTS_CAP` is 2,048 (`EDITORIAL_REJECTED_FULL`).
 - Fired keys capacity: `SCHEDULE_FIRED_CAP` is 4,096 (matches `PUBLICATIONS_CAP`).
 - Batch limit per tick: `SCHEDULE_DUE_BATCH_MAX` is 16.
-- Missed limit: default 21,600 s (6 hours), allowed range 60 s (1 minute) to 604,800 s (7 days).
+- Missed limit (rule in `systems/posting/shared/posting_missed`): default 21,600 s (6 hours), allowed range 60 s (1 minute) to 604,800 s (7 days).
 - Age subtraction uses unsigned two's-complement difference after checking `due_utc <= now_utc`, so `INT64_MIN` and
   `INT64_MAX` cannot overflow.
 - Invalid stored events (non-zero reserved bytes, out-of-range scalars, mismatched tail lengths, wrong `pub_id`, or

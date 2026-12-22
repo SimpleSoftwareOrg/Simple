@@ -10,6 +10,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
     visibility = ["PUBLIC"],
 )

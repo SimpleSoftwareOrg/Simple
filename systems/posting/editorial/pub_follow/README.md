@@ -20,9 +20,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 
 ## Reactions
 
-- `editorial.pub_attention_needed` with `reason = EVENT_CHANGED` and a live publication whose post is approved or
+- `editorial.pub_attention_needed` with `reason = EVENT_CHANGED` or `ADDRESS_CHANGED` and a live publication whose post is approved or
   scheduled emits `editorial.post_stale` for that revision and, when the drafted content hash differs,
-  `editorial.edit_wanted` revision + 1 with the assembled text tail.
+  `editorial.edit_wanted` revision + 1 with the assembled text tail and the event's present start.
 - `editorial.post_approved` for revision > 1 with a live old publication finds the highest live old revision
   below it. With a non-empty `remote_id` within 128 B and the channel descriptor flag `CAN_EDIT` on an API
   channel it emits `editorial.pub_due` for the new publication key, `editorial.pub_follow_op` operation `EDIT`
@@ -40,7 +40,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - Folded follow operations allocate or update an action in `PENDING`, alert folds create a `MANUAL` action,
   `channels.started` moves matching actions to `IN_FLIGHT`, `pub_live`/`pub_failed`/`pub_unknown` update edit
   actions, and `channels.ended` sets `APPLIED`/`FAILED`/`UNKNOWN`/`WITHDRAWN` and writes sticky marks
-  (`SUPERSEDED`/`WITHDRAWN`). `pub_follow_closed` clears an existing mark to its reason or keeps `SUPERSEDED`,
+  (`SUPERSEDED`/`WITHDRAWN`). `channels.ended(QUEUE_BUSY)` with a zero `pub_id`, no call and operation `EDIT` says that the
+  channel queue has room again: the handler emits `editorial.pub_follow_op` again for the first 16 `PENDING` actions of that
+  channel. The queue holds at most 15 of them, so at least one that was not taken is among them. `pub_follow_closed` clears an existing mark to its reason or keeps `SUPERSEDED`,
   and preserves a manual action's `MANUAL` status.
 
 ## Limits and failure cases

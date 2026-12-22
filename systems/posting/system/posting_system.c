@@ -111,7 +111,7 @@ static const ev_bind posting_pub_binds[] = {
 
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
-    {3, EDITORIAL_PUB_FOLLOW_OP},
+    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -169,7 +169,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 4},
+     .binds = posting_sync_binds, .bind_count = 5},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,
@@ -244,6 +244,7 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_ROUTE_STORY_SET, &editorial_route_story_set_entry},
     {EDITORIAL_ROUTE_IDS_SET, &editorial_route_ids_set_entry},
     {EDITORIAL_IMAGE_BASE_SET, &editorial_image_base_set_entry},
+    {EDITORIAL_POST_IMAGES_SET, &editorial_post_images_set_entry},
     {EDITORIAL_PLANNING_WINDOW_SET, &editorial_planning_window_set_entry},
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
     {EDITORIAL_POSTING_APPROVER_SET, &editorial_posting_approver_set_entry},

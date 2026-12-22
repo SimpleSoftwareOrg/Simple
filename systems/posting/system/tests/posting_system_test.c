@@ -11,6 +11,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench bench;
 static evwire_report wire_report;
@@ -132,7 +133,7 @@ static void t_posting_system_declares_editorial_channels_and_assist(ctest_t *tes
     CHECK(test, posting_system.foreign == &posting_foreign);
     CHECK_EQ_U64(test, posting_system.shared_count, 1);
     CHECK(test, posting_system.shared[0].module == &posting_content_module);
-    CHECK_EQ_U64(test, posting_system.input_count, 54);
+    CHECK_EQ_U64(test, posting_system.input_count, 55);
     check_posting_outlets(test);
     CHECK_EQ_U64(test, posting_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, posting_system.inbox_bytes, 65536);
@@ -230,7 +231,7 @@ static void t_refused_post_moves_emit_rejected(ctest_t *test) {
     cut_req.person = 9;
     cut_req.cut_mask = 1;
     cut_req.actor = 2;
-    (void)posting_bench_hash("Ok", "en", cut_req.content_hash);
+    CHECK(test, posting_bench_approval_hash(&bench, cut_req.post_id, cut_req.content_hash));
     CHECK_EQ_I64(test, posting_bench_approve_ex(&bench, &cut_req), EVSTEP_DONE);
     CHECK_EQ_U64(test, rejected_reason(&bench), 5);
     CHECK_EQ_I64(test, call_approve(1, 1, 1, 9), EVSTEP_DONE);

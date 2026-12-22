@@ -15,6 +15,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [

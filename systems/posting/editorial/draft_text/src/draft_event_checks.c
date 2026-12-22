@@ -1,9 +1,10 @@
 #include <stdint.h>
 
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/draft_text/draft_event_checks.h"
+#include "systems/posting/editorial/draft_text/draft_text.h"
 
 static bool drafting_drafted_bounds(const editorial_post_drafted *event) {
-    if (event->revision == 0 || event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
+    if (event->revision == 0 || event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     if (event->brand < 1u || event->brand > EDITORIAL_BRANDS_MAX || event->kind > EDITORIAL_KIND_MAX) return false;
     if (event->image_count > EDITORIAL_IMAGES_MAX) return false;
     return event->origin >= EDITORIAL_ORIGIN_SYSTEM && event->origin <= EDITORIAL_ORIGIN_PERSON;
@@ -21,7 +22,7 @@ bool drafting_valid_stale(const editorial_post_stale *event) {
 }
 
 bool drafting_valid_scheduled(const editorial_post_scheduled *event) {
-    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
+    if (event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 
@@ -40,13 +41,13 @@ bool drafting_valid_withdrawn(const editorial_post_withdrawn *event, ev_bytes ta
 }
 
 bool drafting_valid_due(const editorial_pub_due *event) {
-    if (event->revision == 0 || event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP) return false;
+    if (event->revision == 0 || event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
     if (event->attempt > EDITORIAL_ATTEMPTS_MAX) return false;
     return event->mode >= EDITORIAL_MODE_API && event->mode <= EDITORIAL_MODE_DESK;
 }
 
 bool drafting_valid_live(const editorial_pub_live *event, ev_bytes tail) {
-    if (event->channel < 1u || event->channel > DRAFTING_CHANNELS_CAP || event->confirmed > 1u) return false;
+    if (event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX || event->confirmed > 1u) return false;
     if (event->actor < EDITORIAL_PUB_ACTOR_SYSTEM || event->actor > EDITORIAL_PUB_ACTOR_WORKER) return false;
     if (event->remote_id_bytes > EDITORIAL_REMOTE_ID_MAX || event->url_bytes > EDITORIAL_URL_MAX) return false;
     if (!drafting_valid_tail((uint32_t)event->remote_id_bytes + event->url_bytes, tail)) return false;

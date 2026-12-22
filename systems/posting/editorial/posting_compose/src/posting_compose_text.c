@@ -3,6 +3,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum { COMPOSE_LABEL_BYTES = 8 };
 
@@ -17,6 +18,7 @@ bool posting_compose_event_id(uint8_t brand, core_str_t key, uint8_t out[EDITORI
     memcpy(named + COMPOSE_LABEL_BYTES + 1, key.ptr, key.len);
     if (!sha256_of(named, COMPOSE_LABEL_BYTES + 1u + key.len, digest)) return false;
     memcpy(out, digest, EDITORIAL_ID_BYTES);
+    posting_approval_mark_no_event(out);
     return true;
 }
 

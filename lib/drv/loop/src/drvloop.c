@@ -98,13 +98,18 @@ drvloop_rc drvloop_stop(drvloop *loop, evhost_rc result) {
     return drvloop_stopped_code(result);
 }
 
+static uint32_t driver_wait(const drvloop *loop, uint8_t index) {
+    const drv *driver = &loop->drivers[index];
+    uint32_t idle = driver->idle_ms(driver->self);
+    return idle == 0 && loop->low_space ? DRVLOOP_WAIT_MAX_MS : idle;
+}
+
 uint32_t drvloop_wait_ms(const drvloop *loop) {
     uint32_t least = DRVLOOP_WAIT_MAX_MS;
     if (loop == NULL || loop->config.host == NULL || loop->stopped || loop->work_left) return 0;
-    if (evhost_has_input(loop->config.host)) return 0;
+    if (!loop->low_space && evhost_has_input(loop->config.host)) return 0;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
-        const drv *driver = &loop->drivers[index];
-        uint32_t idle = driver->idle_ms(driver->self);
+        uint32_t idle = driver_wait(loop, index);
         if (idle < least) least = idle;
     }
     return least;

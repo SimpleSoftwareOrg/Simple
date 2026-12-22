@@ -165,6 +165,11 @@ Reasons:
 at once without queuing or sending anything.
 Because nothing left the host, `chan_sync` leaves the publication in `pub_due` (it does not emit a permanent failure),
 sets a short backoff wait, and posts `clock.wake` to re-submit when slots free.
+
+**When the queue of `chan_sync` is full:** it has 64 places for all channels; new posts take at most 48, edits and deletes 16,
+and each API channel keeps a share of 3 and 1 of them, so a stopped channel never blocks another. A `pub_due` without a place stays `due` in the book. When a place is free, `chan_sync` emits
+`channels.ended(QUEUE_BUSY)` with a zero `pub_id`, and `publications` (or `pub_follow` for an edit or a delete) offers it again.
+
 Repeated saturation raises `notify.raise` `0x0B01` ([records.md](records.md) §7).
 If active API channels exceed 8 or one channel's traffic starves others, split API channels into a second system
 (`systems/posting_channels`) with one subsystem per channel.
@@ -249,7 +254,7 @@ If refresh returns `captured = 1`, the in-memory token slot is replaced in place
 the failed HTTP 401 call still follows §2 if ambiguous, or requeues safely only when confirmed absent.
 If refresh fails (`captured = 0`, HTTP 400, or `BAD_ANSWER`), the channel stays halted and other channels continue
 unaffected. A post whose call was refused without a refresh stays queued. After a person renews the key and switches the
-channel on again, the queued posts leave.
+channel on again, the queued posts leave with `min_gap_s` between them, except new posts past the missed limit.
 
 **Person withdraws the post while its publication is in flight.** `posts` accepts `editorial.post_withdrawn`
 (`reason = 1`, `actor = 2`), because `scheduled -> withdrawn` is allowed ([records.md](records.md) §3).
