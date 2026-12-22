@@ -51,12 +51,13 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   `edit`, `approve`, `approve_period`, `reject`, `withdraw`, `schedule`, `where`, `alerts`, `waiting_all`, `clear`), and
   `editorial.posting_compose` serves its `compose`;
   `call.unwrap_7` forwards
-  routed `call.request_7` envelopes to `editorial.call_asked`, and `declare.rows` emits `posting_tool_rows`.
+  routed `call.request_7` envelopes to `editorial.call_asked`, and `declare.rows` emits the tool rows of
+  `posting_editorial_tools_table` (`src/posting_system_tables.c`). Family and action rows are Front's alone.
 - `assist.desk_jobs` and `assist.manual` bind slot 0 to `editorial.pub_due`, read `posting.content` for the
   approved hash, and open desk jobs or manual packs on `assist.clock.tick`.
 - `assist.desk_ask` answers the desk's `desk_claim`, `desk_report`, and `desk_renew` actions under family
   `posting`; `assist`'s `call.unwrap_7` forwards routed `call.request_7` envelopes to `assist.call_asked`, and
-  `assist`'s `declare.rows` emits `assist_desk_tool_rows`.
+  `assist`'s `declare.rows` emits the rows of `posting_assist_tools_table`.
 
 ## Tests
 
@@ -74,6 +75,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_tool_system_test.c` — end-to-end `posting` tool flows: `waiting`, `show` (blob reference, no
   inline text), `edit` (blob hash check), `approve`, `approve_period`, refusals, `where`, `withdraw`, and
   text-is-data.
+- `tests/posting_tool_rows_test.c` — the declared tool rows are valid, in order and fit one application, and no
+  `declare.rows` of posting holds a family or an action: those texts stand once, in Front's table.
 - `tests/posting_desk_system_test.c` — end-to-end desk actions: empty claim, claim by reference, renew, report
   live, repeated report idempotency, report stopped moving to `waits_person`, lease expiry moving to `unknown`
   and refusing old lease, cross-action caller isolation, and non-desk caller refusals.

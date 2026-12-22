@@ -105,7 +105,8 @@ alone.
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
 - Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
   plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
-  include the untypeable character count and first field name, never post text.
+  include the untypeable character count and first field name, never post text. Code `6` on `approve` of a stale post
+  is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.

@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/editorial_tables/editorial_tables.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -349,7 +348,7 @@ static void t_posting_tool_draft_show_edit_approve_schedule(ctest_t *test) {
     evwire_report report;
     uint8_t post_id[16];
     CHECK(test, posting_tool_open(&report));
-    CHECK(test, declare_table_check(&posting_tool_table) == DECLARE_FINE);
+    CHECK(test, declare_table_check(&posting_editorial_tools_table) == DECLARE_FINE);
     posting_tool_seed_roles(test, 10, 20, 30);
     posting_tool_setup_route(test);
     posting_tool_publish_event(test, 1, "Initial Friday event", post_id);

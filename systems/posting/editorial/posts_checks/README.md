@@ -21,6 +21,8 @@ Stateless value checks, content hashes, transition predicates, and reason text e
 - `posts_can_draft`, `posts_can_stale`, `posts_can_approve`, `posts_can_reject`, `posts_can_withdraw`,
   `posts_can_schedule`: post state transition predicates by actor (`system=1`, `person=2`, `worker=3`).
 - `posts_reason_text(reason)`: maps reason codes `0..7` and unknown codes to one plain sentence.
+- `posts_stale_text(action, state, reason)`: the sentence for an `approve` refused because the post is stale; it names
+  `edit`. `NULL` for every other action, state or reason.
 
 ## Layout
 

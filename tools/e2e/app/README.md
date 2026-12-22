@@ -121,6 +121,7 @@ e2e_app run <case file> <directory> <transcript file>
 e2e_app sim <case file> <start event file or -> <transcript file> <event file>
 e2e_app outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file> <exchanges file>
 e2e_app recorded <credentials file> <case file> <start event file> <transcript file> <event file> <exchanges file>
+e2e_app lines <transcript file> <golden file>
 ```
 
 `run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, else a new one
@@ -168,8 +169,12 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
 - `new_golden_test`: `tools_list_and_initialize_equal_the_golden` (the whole transcript of `golden/listed.case`, the first
-  `tools/list` of a start and `initialize`, equals `golden/listed.txt` byte for byte; a change of a tool runs
-  `tools/e2e/rerecord.sh listed` and commits the golden) and `a_signed_in_caller_is_listed_the_same_tools`.
+  `tools/list` of a start and `initialize`, split into lines equals `golden/listed.txt`, and the joined lines equal the
+  transcript, both byte for byte; a change of a tool runs `tools/e2e/rerecord.sh listed` and commits the golden),
+  `a_signed_in_caller_is_listed_the_same_tools` and `every_posting_tool_is_served_with_the_summary_of_its_front_row`.
+- `new_lines_test`, `new_lines_fuzz`: `src/new_lines.h`, the form of the golden file. A break (a newline and one space)
+  stands before each listed tool, before each action's text and argument schema, and between the entries of an object;
+  `new_lines_join` drops every break. A text that holds a break itself is refused, so no change can hide in one.
 - `new_same_bytes_test` and `same_bytes_print` (sharing `tests/samebytes.{h,c}`): plays the fixed session
   `same/session.case` from no file on `simfs` with all outside services answering (`serve` advances the simulated
   clock by `E2E_SECOND_MS` per outgoing call), stores blobs, performs reads, writes

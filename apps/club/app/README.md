@@ -324,8 +324,8 @@ memory, bindings, tables, crash points and syncs did not move.
 
 `posting` (system 7, `CLUB_POSTING = 6`) appends `07-posting.lock`, 13 routes (`.backfill = false` on the 7 Venue calendar fact
 routes), 12 bindings (`CHANNELS_ALERT` and `ASSIST_MANUAL_ALERTED` on `ROOT_DRIVER_DROP`, `CHANNELS_OUTCALL_REQUEST` on
-`ROOT_DRIVER_HTTPS`, `EDITORIAL_IO_BLOB_PART`/`CLOSE` on `ROOT_DRIVER_BLOBS`), 2 tools-only tables (`posting_tools_table`,
-`assist_desk_tools_table`), and Front's family `posting` (order 20, actions 161 to 172, bind 6 to `MCP_CALL_REQUEST_7`).
+`ROOT_DRIVER_HTTPS`, `EDITORIAL_IO_BLOB_PART`/`CLOSE` on `ROOT_DRIVER_BLOBS`), tools-only tables (`posting_editorial_tools_table`,
+`posting_channels_tools_table`, `posting_assist_tools_table`), and Front's family `posting` (order 20, actions 161 to 172, bind 6 to `MCP_CALL_REQUEST_7`).
 The marks moved to `F` 23,994,792, `S` 28,197,328, `D` 107,315,200, `P` 135,512,528; `club_host.memory.size` to 8,978,512;
 `club_disk` storage to 256 MiB. Fresh start: 146 syncs (666 with 8 steps) and 292 crash points; restart 26 (30 with 8 steps)
 and 52 crash points. `editorial.posting_editor_set` and `editorial.posting_approver_set` start empty (fail closed).
@@ -334,7 +334,7 @@ and 52 crash points. `editorial.posting_editor_set` and `editorial.posting_appro
 |---|---|
 | `club_wiring_test` | sizes, the six systems, strict and bench builds, the envelope route removed, the catalogs, the pinned bounds, the budgets, the systems whose tools Front serves (1 to 6: 1 to 5 since F512 added Trade, 6 since F532 added House; `mcpserve_served_systems` of the plan's mcpserve view; a PR that adds a system updates it) |
 | `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
-| `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers |
+| `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers; `only_front_declares_families_and_actions` (D19) |
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, House's blob writes to the store, the HTTPS answers, the clock inputs, `every_system_inbox_holds_its_clock_ticks` (for the club and the served demo: each system's `inbox_inputs` at least its `ROOT_DRIVER_CLOCK` bindings, both read from the tables; Venue 5 of 5, Money 5 of 5 since ruling CI1, Outside 4 of 4, Front 4 of 1), the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the disk from the configuration, the template and bindings start under `hostsim`, stop, and the file replays the same |
 | `club_venue_start_test` | the venue settings through a whole start under `hostsim` with synthetic keys (T679a): each configured setting posted once and folded, the log replays the same, the same file twice posts nothing, a changed value posts once, removed keys post the unconfigured value once, no keys post nothing, an invalid value exits 1 and leaves the log |

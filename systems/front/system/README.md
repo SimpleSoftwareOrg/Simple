@@ -19,6 +19,16 @@ exports its row arrays (`front_server`, `front_families`, `front_actions`, `fron
 
 The tool rows of Money's and Outside's subsystems belong to those subsystems (D36); the table holds only the two `notifications` rows.
 
+## What a task that adds or changes a tool edits
+
+- An action's text (`summary`): its one row in `front_table.c` or a fragment, and its pin in `tests/`.
+- A tool's arguments: its one row in the subsystem that answers it (posting: `posting_system_tables.c` in
+  `systems/posting/system/src`, `chan_setup_table.c`). No system but Front declares families or actions.
+- A new tool: a tool row at the end of that table, an action row at the end of the last fragment, their counts and pins.
+- Then `tools/e2e/rerecord.sh listed`, and the recording of `tools/bench/phase3` (its README).
+- Changed texts of two tools merge everywhere but in that recording, which the later task writes again. New rows have
+  stored indexes, so tasks that add them go one after the other.
+
 ## Where new families go (F502)
 
 The existing families and actions in `front_table.c` stay byte-identical and in order. New rows go only in the

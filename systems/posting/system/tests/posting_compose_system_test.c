@@ -284,6 +284,8 @@ static void compose_sys_stale_is_shown(ctest_t *test) {
     (void)snprintf(compose_sys_args, sizeof compose_sys_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}",
                    compose_sys_post, compose_sys_hash);
     CHECK(test, !compose_sys_tool(test, POSTING_TOOL_APPROVE, compose_sys_args));
+    CHECK_EQ_STR(test, compose_sys_reply,
+                 "Refused: this draft is stale; use edit to make a new revision, then approve that one.\n");
     CHECK_EQ_U64(test, compose_sys_state(), EDITORIAL_POST_STALE_STATE);
 }
 

@@ -203,7 +203,7 @@ same brand and language, whose `kind_mask` contains the value 1 (kind 0), has it
 
 A composed draft stays as it is when calendar events arrive or a route is switched on. Switching off a route or a
 channel makes an unapproved draft stale when no enabled route fits it. `waiting` shows it as `state=stale action=edit`
-and `show` as `state: stale`. `approve` refuses it; `edit` with the text makes it a draft again. An approved or
+and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
 scheduled post does not change.
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
@@ -582,6 +582,7 @@ HTTP answer and nothing is stored.
 | `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
 | `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
+| `Refused: this draft is stale; use edit to make a new revision, then approve that one.` | The event, a route or a channel changed | Call `posting_edit`, then `posting_show` and `posting_approve` |
 | `Refused: content hash does not match the current revision; review and try again.` | Draft changed or stale hash | Call `posting_show`, review, re-approve |
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |

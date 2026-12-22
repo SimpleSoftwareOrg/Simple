@@ -40,7 +40,9 @@ tools/e2e/rerecord.sh listed     # tools/list and initialize
 git diff -- tools/e2e            # every changed line must be one the feature meant to change
 ```
 
-The script builds the program (release) and rewrites `tools/e2e/app/golden/listed.txt`. Commit it in the same PR as
+The script builds the program (release) and rewrites `tools/e2e/app/golden/listed.txt`. The file holds the replies split
+into lines (`e2e_app lines`): one for each action's text and one for each argument, so changes of different actions
+move different lines. Commit it in the same PR as
 the change, and say in the PR which lines moved and why. A run with no change rewrites the same bytes. The replies of the
 `*_reads_test` files and of `new_website_test` stand in the tests themselves: edit them by hand.
 

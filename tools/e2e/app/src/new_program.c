@@ -4,6 +4,7 @@
 #include "tools/e2e/app/e2e_app.h"
 #include "tools/e2e/app/e2e_program.h"
 #include "tools/e2e/app/src/new_files.h"
+#include "tools/e2e/app/src/new_lines.h"
 
 enum {
     SIM_STORE = E2E_KIT_DATA + 1048576,
@@ -36,7 +37,8 @@ static const char usage_text[] =
     "       e2e_app outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file>\n"
     "                          <exchanges file>\n"
     "       e2e_app recorded <credentials file> <case file> <start event file> <transcript file> <event file>\n"
-    "                           <exchanges file>\n";
+    "                           <exchanges file>\n"
+    "       e2e_app lines <transcript file> <golden file>\n";
 
 static e2e_exit say(core_buf_t *report, const char *lead, const char *detail, e2e_exit code) {
     core_buf_put_str(report, core_str_from_cstr(lead));
@@ -223,8 +225,40 @@ static e2e_exit run_recorded(char **arguments, core_buf_t *report) {
     return code;
 }
 
+static e2e_exit golden_lines_run(char **arguments, core_buf_t *report) {
+    core_buf_t lines;
+    size_t length = 0;
+    if (!new_files_read(arguments[2], transcript_room, sizeof transcript_room, &length)) {
+        return say(report, "cannot read ", arguments[2], E2E_EXIT_USAGE);
+    }
+    if (!core_buf_init(&lines, exchanges_room, sizeof exchanges_room) ||
+        !new_lines_split((core_str_t){transcript_room, length}, &lines)) {
+        return say(report, "cannot split ", arguments[2], E2E_EXIT_FAIL);
+    }
+    if (!new_files_write(arguments[3], core_buf_str(&lines))) {
+        return say(report, "cannot write ", arguments[3], E2E_EXIT_USAGE);
+    }
+    return E2E_EXIT_OK;
+}
+
 static bool command_is(int count, char **arguments, const char *name, int wanted) {
     return count == wanted && strcmp(arguments[1], name) == 0;
+}
+
+static e2e_exit run_named(int count, char **arguments, core_buf_t *report) {
+    if (command_is(count, arguments, "sim", 6)) {
+        return run_simulated(arguments, report);
+    }
+    if (command_is(count, arguments, "outside", 9)) {
+        return run_outside(arguments, report);
+    }
+    if (command_is(count, arguments, "recorded", 8)) {
+        return run_recorded(arguments, report);
+    }
+    if (command_is(count, arguments, "lines", 4)) {
+        return golden_lines_run(arguments, report);
+    }
+    return say(report, usage_text, "", E2E_EXIT_USAGE);
 }
 
 e2e_exit e2e_program(int count, char **arguments, core_buf_t *report) {
@@ -238,14 +272,5 @@ e2e_exit e2e_program_on(int count, char **arguments, core_buf_t *report, const p
     if (command_is(count, arguments, "run", 5)) {
         return run_real(arguments, report, system);
     }
-    if (command_is(count, arguments, "sim", 6)) {
-        return run_simulated(arguments, report);
-    }
-    if (command_is(count, arguments, "outside", 9)) {
-        return run_outside(arguments, report);
-    }
-    if (command_is(count, arguments, "recorded", 8)) {
-        return run_recorded(arguments, report);
-    }
-    return say(report, usage_text, "", E2E_EXIT_USAGE);
+    return run_named(count, arguments, report);
 }

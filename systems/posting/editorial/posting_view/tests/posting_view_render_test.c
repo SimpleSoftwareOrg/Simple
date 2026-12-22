@@ -191,6 +191,31 @@ static void t_posting_view_simple_refusal_and_broken(ctest_t *test) {
     CHECK_EQ_STR(test, view_ren_bench.rendered, "Failed: the posting tool is not available; nothing was changed.\n");
 }
 
+static void t_posting_view_approve_of_a_stale_draft_names_edit(ctest_t *test) {
+    static const char general[] = "transition is not allowed for the current post state\n";
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 3, .outcome = 2, .reason = 6};
+    posting_view_ren_open(test);
+    posting_view_ren_post(1, 1, 2, 0);
+    posting_view_ren_post(2, 1, 3, 0);
+    memcpy(ans.post_id, posting_view_bench_posts()->entries[0].post_id, sizeof ans.post_id);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, view_ren_bench.is_error, 1);
+    CHECK_EQ_STR(test, view_ren_bench.rendered,
+                 "Refused: this draft is stale; use edit to make a new revision, then approve that one.\n");
+    ans.action = 5u;
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    ans.action = 3u;
+    memcpy(ans.post_id, posting_view_bench_posts()->entries[1].post_id, sizeof ans.post_id);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    memset(ans.post_id, 0x5A, sizeof ans.post_id);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+}
+
 static void t_posting_view_desk_refusal_period_and_waiting(ctest_t *test) {
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
@@ -458,4 +483,5 @@ CTEST_SUITE("posting_view_render",
             {"waiting_all_groups_and_small_with_full_tables", t_posting_view_waiting_all_groups_and_small_with_full_tables},
             {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups},
             {"alerts_show_desk_place_and_clear", t_posting_view_alerts_show_desk_place_and_clear},
-            {"waiting_all_lists_needs_per_site", t_posting_view_waiting_all_lists_needs_per_site})
+            {"waiting_all_lists_needs_per_site", t_posting_view_waiting_all_lists_needs_per_site},
+            {"approve_of_a_stale_draft_names_edit", t_posting_view_approve_of_a_stale_draft_names_edit})

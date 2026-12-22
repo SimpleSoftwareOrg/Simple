@@ -240,9 +240,33 @@ static void t_recorded_needs_a_readable_credentials_file(ctest_t *test) {
     CHECK(test, strncmp(report_room, "cannot read the credentials file ", 33) == 0);
 }
 
+static e2e_exit lines_of(int from, int into) {
+    char *arguments[4] = {"e2e_app", "lines", paths[from], paths[into]};
+    if (!core_buf_init(&report, report_room, sizeof report_room)) return E2E_EXIT_USAGE;
+    return e2e_program_on(4, arguments, &report, unflushed_files());
+}
+
+static void t_lines_writes_the_golden_form_of_a_transcript(ctest_t *test) {
+    CHECK(test, prepare());
+    place(ROUTES, "e2e_lines.txt");
+    CHECK(test, write_text(paths[TRANSCRIPT], "1 0 [{\"name\":\"a\"},\"b\"]\n"));
+    CHECK_EQ_I64(test, lines_of(TRANSCRIPT, ROUTES), E2E_EXIT_OK);
+    CHECK_EQ_STR(test, read_text(paths[ROUTES]), "1 0 [\n {\"name\":\"a\"},\n \"b\"]\n");
+    CHECK(test, write_text(paths[TRANSCRIPT], "1 0 a\n b\n"));
+    CHECK_EQ_I64(test, lines_of(TRANSCRIPT, ROUTES), E2E_EXIT_FAIL);
+    CHECK(test, strncmp(report_room, "cannot split ", 13) == 0);
+    CHECK_EQ_I64(test, lines_of(START_FILE, ROUTES), E2E_EXIT_USAGE);
+    CHECK(test, strncmp(report_room, "cannot read ", 12) == 0);
+    CHECK(test, write_text(paths[TRANSCRIPT], "1 0 a\n"));
+    place(ROUTES, "e2e_absent_directory/lines.txt");
+    CHECK_EQ_I64(test, lines_of(TRANSCRIPT, ROUTES), E2E_EXIT_USAGE);
+    CHECK(test, strncmp(report_room, "cannot write ", 13) == 0);
+}
+
 CTEST_SUITE("new_program",
             {"takes_a_real_directory", t_takes_a_real_directory},
             {"runs_on_the_simulated_files_and_keeps_the_file", t_runs_on_the_simulated_files_and_keeps_the_file},
+            {"lines_writes_the_golden_form_of_a_transcript", t_lines_writes_the_golden_form_of_a_transcript},
             {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused},
             {"recorded_answers_meet_the_given_credentials", t_recorded_answers_meet_the_given_credentials},
             {"a_recorded_answer_the_driver_refuses_fails", t_a_recorded_answer_the_driver_refuses_fails},

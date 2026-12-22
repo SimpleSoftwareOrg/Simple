@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/editorial_tables/editorial_tables.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -25,6 +24,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
+#include "systems/posting/system/tests/posting_rows_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -284,9 +284,7 @@ static void desk_sys_ask_desk(ctest_t *test, uint16_t tool, const char *args) {
 }
 
 static void t_desk_sys_tables_and_empty_claim(ctest_t *test) {
-    const declare_table *tables[2] = {&posting_tool_table, &assist_desk_tool_table};
-    declare_clash clash;
-    CHECK_EQ_I64(test, declare_tables_check(tables, 2, &clash), DECLARE_FINE);
+    CHECK_EQ_I64(test, posting_rows_kit_check(), DECLARE_FINE);
     CHECK(test, desk_sys_open());
     desk_sys_setup_desk(test);
     desk_sys_ask_desk(test, 0u, "{}");

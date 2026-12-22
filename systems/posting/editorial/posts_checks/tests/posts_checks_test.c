@@ -416,6 +416,16 @@ static void t_posts_checks_reason_text_maps_every_code(ctest_t *test) {
     CHECK_EQ_STR(test, posts_reason_text(99), "unknown rejection reason");
 }
 
+static void t_posts_checks_stale_text_names_edit_for_approve_only(ctest_t *test) {
+    CHECK_EQ_STR(test, posts_stale_text(3u, 2u, 6u),
+                 "Refused: this draft is stale; use edit to make a new revision, then approve that one.");
+    for (uint8_t value = 0; value < 32u; value++) {
+        CHECK(test, value == 3u || posts_stale_text(value, 2u, 6u) == NULL);
+        CHECK(test, value == 2u || posts_stale_text(3u, value, 6u) == NULL);
+        CHECK(test, value == 6u || posts_stale_text(3u, 2u, value) == NULL);
+    }
+}
+
 CTEST_SUITE("posts_checks",
             {"is_zero", t_posts_checks_is_zero},
             {"valid_state", t_posts_checks_valid_state},
@@ -441,4 +451,5 @@ CTEST_SUITE("posts_checks",
             {"can_withdraw", t_posts_checks_can_withdraw},
             {"can_schedule_approved", t_posts_checks_can_schedule_approved},
             {"can_schedule_scheduled", t_posts_checks_can_schedule_scheduled},
-            {"reason_text_maps_every_code", t_posts_checks_reason_text_maps_every_code})
+            {"reason_text_maps_every_code", t_posts_checks_reason_text_maps_every_code},
+            {"stale_text_names_edit_for_approve_only", t_posts_checks_stale_text_names_edit_for_approve_only})

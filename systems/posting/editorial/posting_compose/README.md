@@ -31,7 +31,7 @@ emoji is 2. 7. `posts_create`, which also refuses when the list of posts is full
 - Calendar events and a route or channel that is switched on leave it as it is.
 - A route or channel that is switched off makes an unapproved draft stale when no enabled route fits it (the rule of
   `drafting`). `waiting` shows `state=stale action=edit`, `show` shows `state: stale`, and `edit` makes it a draft again.
-- `approve` refuses a stale post with the general sentence of `editorial.posts`; it does not name `edit`.
+- `approve` refuses a stale post and names `edit` in its answer.
 - `start_utc` is the post's event time: automatic scheduling, `approve_period` and the weekly batch use it.
 
 ## Tests
