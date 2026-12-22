@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "pull_rows",
+    srcs = ["src/pull_rows_build.c"],
+    headers = ["pull_rows.h"],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
+    exported_deps = ["//lib/drv/proc:proc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pull_rows_test",
+    srcs = ["tests/pull_rows_test.c"],
+    deps = [":pull_rows"],
+)

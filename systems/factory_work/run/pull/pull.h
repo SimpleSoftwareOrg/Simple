@@ -1,0 +1,24 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_PULL_PULL_H
+#define SYSTEMS_FACTORY_WORK_RUN_PULL_PULL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+enum { PULL_OPEN = 1, PULL_MERGED = 2, PULL_CLOSED = 3, PULL_COUNT_MAX = 9999 };
+
+typedef struct pull_state {
+    uint16_t total;
+    uint16_t passed;
+    uint16_t failed;
+    uint16_t pending;
+    uint8_t state;
+    uint8_t reserved[3];
+} pull_state;
+
+_Static_assert(sizeof(pull_state) == 12, "a pull state is 12 bytes");
+
+bool pull_read(const unsigned char *bytes, size_t len, pull_state *into);
+bool pull_same(const pull_state *one, const pull_state *two);
+
+#endif

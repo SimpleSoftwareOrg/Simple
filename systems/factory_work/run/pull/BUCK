@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pull",
+    srcs = ["src/pull_check.c"],
+    headers = ["pull.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pull_read_test",
+    srcs = ["tests/pull_read_test.c"],
+    deps = [":pull"],
+)
+
+c_fuzz(
+    name = "pull_fuzz",
+    srcs = ["tests/pull_fuzz.c"],
+    deps = [":pull"],
+)
