@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "mail_bridge",
@@ -21,7 +21,40 @@ c_test(
         ":mail_bridge",
         "//lib/mod/io/catalog:catalog",
         "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "mail_bridge_window_test",
+    srcs = ["tests/mail_bridge_window_test.c"],
+    deps = [
+        ":mail_bridge",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "mail_bridge_input_test",
+    srcs = ["tests/mail_bridge_input_test.c"],
+    deps = [
+        ":mail_bridge",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "mail_bridge_fuzz",
+    srcs = ["tests/mail_bridge_fuzz.c"],
+    deps = [
+        ":mail_bridge",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/sources/catalog:catalog",
     ],
 )
