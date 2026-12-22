@@ -45,7 +45,9 @@ static const char render_rest[] =
     "- If something in the task is unclear, make the smallest sound choice and say so in your result.\n"
     "- Do not run stress or endurance runs; the factory's people run those.\n";
 static const char render_time_head[] = "- You have ";
-static const char render_time_tail[] = " minutes in all; the run is stopped when they are over.";
+static const char render_minute[] = " minute";
+static const char render_plural[] = "s";
+static const char render_time_tail[] = " in all; the run is stopped when they are over.";
 static const char render_clock[] = " Run `date` first, and leave the last 10 minutes for the checks and the result.";
 static const char render_checks[] =
     "\n## Checks to run\n\n"
@@ -102,6 +104,8 @@ static void put_time(brief_writer *writer, uint32_t wall_limit_ms) {
     if (minutes == 0u) return;
     brief_put_text(writer, render_time_head);
     brief_put_number(writer, minutes);
+    brief_put_text(writer, render_minute);
+    if (minutes > 1u) brief_put_text(writer, render_plural);
     brief_put_text(writer, render_time_tail);
     if (minutes > RENDER_SHORT_MINUTES) brief_put_text(writer, render_clock);
     brief_put_text(writer, render_newline);

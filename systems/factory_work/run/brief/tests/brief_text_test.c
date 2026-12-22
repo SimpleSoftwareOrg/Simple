@@ -53,6 +53,7 @@ static void t_the_wall_limit_is_told_in_minutes(ctest_t *test) {
     CHECK(test, timed(1319999u, "- You have 21 minutes in all;") && timed(1319999u, "Run `date` first"));
     CHECK(test, timed(1200000u, "\n- You have 20 minutes in all; the run is stopped when they are over.\n"));
     CHECK(test, !timed(1200000u, "Run `date`"));
+    CHECK(test, timed(60000u, "- You have 1 minute in all;"));
     CHECK(test, !timed(59999u, "You have"));
 }
 

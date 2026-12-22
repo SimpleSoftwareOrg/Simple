@@ -24,7 +24,7 @@ enum {
     LIMIT_MS = 90000,
     PREPARING_TURNS = 400,
     STOP_STRIDE = 4,
-    TOOLS = 15,
+    TOOLS = 16,
     COLLECT_TURNS = 100000,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
@@ -87,6 +87,7 @@ static const simproc_program overrun[] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = report_chunks, .chunk_count = 2,
      .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_HANGS}};
 
 static const simproc_program tools[TOOLS] = {
@@ -94,6 +95,7 @@ static const simproc_program tools[TOOLS] = {
      .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1,
      .end = SIMPROC_EXITS,
@@ -147,8 +149,14 @@ static bool add_from(const simproc_program *list, uint32_t first, uint32_t count
     return true;
 }
 
+static bool removals_fail;
+
+static const simproc_program failing_removal = {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .code = 1,
+                                                .end_ms = TOOL_END_MS};
+
 static bool add_tools(void) {
     uint32_t overruns = sizeof overrun / sizeof overrun[0];
+    if (removals_fail) return add_from(tools, 0, TOOLS - 1) && add_from(&failing_removal, 0, 1u);
     if (!agent_overruns) return add_from(tools, 0, TOOLS);
     return add_from(overrun, 0, overruns) && add_from(tools, overruns, TOOLS);
 }
@@ -446,6 +454,17 @@ static void t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim(ctest
     CHECK(test, replays());
 }
 
+static void t_a_failed_discard_still_publishes_from_the_stored_patch(ctest_t *test) {
+    removals_fail = true;
+    CHECK(test, start_factory() && taken(ASK_START));
+    removals_fail = false;
+    CHECK(test, waited() && taken(ASK_DISCARD) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+    CHECK(test, taken(ASK_PUBLISH) && waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_PUBLISHED);
+    CHECK(test, replays());
+}
+
 CTEST_SUITE("factory_restart",
             {"a_stop_works_all_through_the_preparing_a", t_a_stop_works_all_through_the_preparing_a},
             {"a_stop_works_all_through_the_preparing_b", t_a_stop_works_all_through_the_preparing_b},
@@ -458,4 +477,6 @@ CTEST_SUITE("factory_restart",
             {"a_restart_during_the_collection_tries_once_more", t_a_restart_during_the_collection_tries_once_more},
             {"a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim",
              t_a_run_stopped_at_its_limit_keeps_its_early_report_as_a_claim},
+            {"a_failed_discard_still_publishes_from_the_stored_patch",
+             t_a_failed_discard_still_publishes_from_the_stored_patch},
             {"two_restarts_during_the_collection_end_the_run", t_two_restarts_during_the_collection_end_the_run})
