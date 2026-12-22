@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 3300, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 3388, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { OLDER_RUN = 990 };
 
@@ -30,7 +30,8 @@ static const char IDLE_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Preparing\",\"time\":\"0 s\",\"facts\":\"Issue #576, "
@@ -41,7 +42,8 @@ static const char PREPARING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":true,\"stop"
     "ping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Running\",\"time\":\"0 s\",\"facts\":\"Issue #576, 0 "
@@ -52,7 +54,8 @@ static const char RUNNING_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":false}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":false}}\n";
 static const char READY_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Ready\",\"time\":\"0 s\",\"facts\":\"Issue #576, 0 t"
@@ -64,7 +67,8 @@ static const char READY_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":true}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":true}}\n";
 static const char REFUSED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"The patch was refused\",\"time\":\"0 s\",\"facts\":"
@@ -77,7 +81,8 @@ static const char REFUSED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":true}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":true}}\n";
 static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576,"
@@ -91,7 +96,8 @@ static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/retry\",\"value\":true}}\n"
-    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n";
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/patch\",\"value\":false}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/said\",\"value\":true}}\n";
 static const char STOPPING_DIFF[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/stopping\",\"value\":true}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
@@ -150,6 +156,7 @@ static run_ledger_row *open_result(uint8_t phase) {
     row->added = ADDED;
     row->removed = REMOVED;
     row->has_report = 1;
+    row->said.status = RUN_SAID_UNREAD;
     look_kit_rows("M 100 2 README.md\nA 20 2 docs/b.md\n");
     return row;
 }
@@ -244,6 +251,8 @@ static void t_the_colour_says_how_the_run_stands(ctest_t *test) {
     CHECK(test, toned("success\"", "default\""));
     row->stage = RUN_STAGE_PUBLISH;
     CHECK(test, toned("warning\"", "default\""));
+    row->refused = RUN_WHY_SECRET;
+    CHECK(test, toned("error\"", "primary\""));
     row->verdict = RUN_PATCH_LINK;
     CHECK(test, toned("error\"", "primary\""));
     row = open_result(RUN_PHASE_PUBLISHED);

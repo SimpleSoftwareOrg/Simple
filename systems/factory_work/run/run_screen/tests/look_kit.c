@@ -37,7 +37,8 @@ run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts) {
     row->patch_bytes = LOOK_KIT_BYTES;
     memset(row->patch, LOOK_KIT_FILL, sizeof row->patch);
     *patch = (run_screen_patch){.run_id = row->run_id, .key = LOOK_KIT_SECOND, .bytes = LOOK_KIT_BYTES, .part = part, .parts = parts,
-                                .read = part + 1u, .open = 1};
+                                .read = {.run_id = row->run_id, .parts = part + 1u}, .what = RUN_SHOW_PATCH, .open = 1};
     memcpy(patch->hash, row->patch, sizeof patch->hash);
+    memcpy(patch->read.hash, row->patch, sizeof patch->read.hash);
     return patch;
 }

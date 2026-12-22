@@ -108,6 +108,18 @@ static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
                           " Retry starts the issue again, Discard removes the files of this run."));
 }
 
+static void t_the_scan_before_the_push_in_words(ctest_t *test) {
+    run_ledger_row *row;
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_UNCHECKED,
+                          "Publishing failed: the patch or the text of the pull request could not be checked for the model key, publish again."));
+    row = look_kit_open(RUN_PHASE_READY);
+    row->refused = RUN_WHY_SECRET;
+    row->stage = RUN_STAGE_DISCARD;
+    row->reason = RUN_WHY_STORE;
+    CHECK(test, said(run_screen_say_why, "Publish is off, publishing failed: the patch or the text of the pull request contains the model key."
+                                         " Retry starts the issue again, Discard removes the files of this run."));
+}
+
 static void t_a_refused_press_is_explained(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_RUNNING);
     CHECK(test, said(run_screen_say_answer, ""));
@@ -158,6 +170,42 @@ static void t_the_result_and_the_pull_request(ctest_t *test) {
     CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
     row->failed = 1;
     CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+}
+
+static void t_the_answers_stand_beside_the_patch(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->files = 3;
+    row->added = 120;
+    row->removed = 4;
+    row->has_report = 1;
+    row->patch_bytes = 1;
+    memset(row->patch, UINT8_MAX, sizeof row->patch);
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, with a report. No answers to the Done-when "
+                                            "items were read from the agent's report"));
+    row->met = 5;
+    row->not_met = 1;
+    row->not_checked = 2;
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, with a report. The agent says: 5 met, 1 not "
+                                            "met, 2 not checked"));
+    row->has_report = 0;
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch ffffffff check passed, without a report"));
+}
+
+static void t_a_conflict_is_said_while_the_request_is_open(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_PUBLISHED);
+    row->pull = PULL;
+    row->pull_state = RUN_PULL_OPEN;
+    row->merge = RUN_MERGE_CONFLICT;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, conflicts with main: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->total = TOTAL;
+    row->passed = PASSED;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, conflicts with main, 28 of 31 checks passed: "
+                                          "https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->merge = RUN_MERGE_UNKNOWN;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->merge = RUN_MERGE_CONFLICT;
+    row->pull_state = RUN_PULL_MERGED;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 merged, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
 }
 
 static void t_a_patch_that_was_not_good(ctest_t *test) {
@@ -268,9 +316,12 @@ CTEST_SUITE("run_words",
             {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
+            {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
+            {"the_answers_stand_beside_the_patch", t_the_answers_stand_beside_the_patch},
+            {"a_conflict_is_said_while_the_request_is_open", t_a_conflict_is_said_while_the_request_is_open},
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},

@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
+#include "lib/fmt/said/said.h"
 
 enum { OUT_BYTES = 65536, FILES = 3, ADDED = 120, REMOVED = 4, OLDER_RUN = 990 };
 
@@ -49,12 +50,15 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"run_title\",\"patch_card\"]"));
-    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, issue #576: Ready\","
-                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 opened. Publish needs all parts opened.\",\"note\":\"\","
-                    "\"back\":\"0\",\"next\":\"2\",\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true}"));
+                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 opened."
+                    " Publish needs all parts opened.\",\"note\":\"\","
+                    "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
+                    "or too many were open.\",\"what\":\"2\","
+                    "\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -79,7 +83,7 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
     patch = look_kit_patch(0, 2);
     patch->marked = 1;
     patch->lines[0] = 12;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"note\":\"1 place looks like a key or a path of this machine: line 12\""));
     for (uint32_t index = 0; index < RUN_SHOW_LINES_MAX; index++) patch->lines[index] = index + 1u;
     patch->marked = RUN_SHOW_LINES_MAX;
@@ -94,7 +98,7 @@ static void t_publish_waits_for_the_last_part(ctest_t *test) {
     CHECK(test, shows("Part 1 of 2, 1 opened. Publish needs all parts opened.\"") && has("\"publish\":false,\"earlier\":false"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
-    look_kit_patch(1, 2)->read = 0;
+    look_kit_patch(1, 2)->read.parts = 0;
     CHECK(test, shows("Part 2 of 2, 0 opened. Publish") && has("\"publish\":false,\"earlier\":true"));
 }
 
@@ -119,10 +123,10 @@ static void t_every_other_publish_opens_the_page(ctest_t *test) {
 static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_close\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
-    CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false}"));
+    CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false,"));
     CHECK(test, has("Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4\""));
 }
 
@@ -159,11 +163,11 @@ static void t_an_earlier_run_is_published_from_its_own_page(ctest_t *test) {
 static void t_the_ends_have_no_further_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
-    CHECK(test, shows("\"earlier\":false,\"later\":true}"));
+    CHECK(test, shows("\"earlier\":false,\"later\":true,"));
     (void)look_kit_patch(1, 2);
-    CHECK(test, shows("\"earlier\":true,\"later\":false}"));
+    CHECK(test, shows("\"earlier\":true,\"later\":false,"));
     (void)look_kit_patch(0, 1);
-    CHECK(test, shows("\"children\":[\"patch_publish\",\"patch_close\"]"));
+    CHECK(test, shows("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
 }
 
 static void t_an_answer_shows_on_the_page(ctest_t *test) {
@@ -171,7 +175,62 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
+}
+
+static run_ledger_row *open_words(uint32_t part, uint32_t parts) {
+    run_ledger_row *row = open_ready();
+    row->said = (run_ledger_said){.bytes = 1, .commands = 62, .failed = 9, .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
+    row->has_report = 1;
+    look_kit_patch(part, parts)->what = RUN_SHOW_SAID;
+    return row;
+}
+
+static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
+    (void)open_words(0, 2);
+    look_kit_view.patch.marked = 3;
+    CHECK(test, emits());
+    CHECK(test, has("\"children\":[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"children\":[\"patch_show\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"title\":\"What the agent says, run 1000, issue #576: Ready\","
+                    "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
+    CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
+    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));
+}
+
+static void t_the_patch_page_leads_to_the_words(ctest_t *test) {
+    (void)open_words(0, 1);
+    (void)look_kit_patch(0, 1);
+    CHECK(test, shows("\"words\":\"According to the agent's output: a last message, 62 commands, 9 failed. "
+                      "Its claimed checks go public.\","
+                      "\"what\":\"2\""));
+    CHECK(test, has("\"publish\":true,\"earlier\":false,\"later\":false,\"said\":true,\"patch\":true}"));
+    look_kit_view.patch.open = 0;
+    CHECK(test, shows("\"path\":\"/can/said\",\"value\":true"));
+}
+
+static bool goes_public(uint8_t phase, uint8_t verdict, uint32_t pull) {
+    run_ledger_row *row = open_words(0, 1);
+    (void)look_kit_patch(0, 1);
+    row->phase = phase;
+    row->verdict = verdict;
+    row->pull = pull;
+    return emits() && has("a last message, 62 commands, 9 failed.") && has("Its claimed checks go public.");
+}
+
+static void t_claims_go_public_only_with_a_publish(ctest_t *test) {
+    CHECK(test, goes_public(RUN_PHASE_READY, RUN_PATCH_GOOD, 0));
+    CHECK(test, goes_public(RUN_PHASE_PUBLISHING, RUN_PATCH_GOOD, 0));
+    CHECK(test, !goes_public(RUN_PHASE_READY, RUN_PATCH_TOO_LARGE, 0) && has("9 failed."));
+    CHECK(test, !goes_public(RUN_PHASE_PUBLISHED, RUN_PATCH_GOOD, 912) && has("9 failed."));
+    CHECK(test, !goes_public(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 0) && has("9 failed."));
+}
+
+static void t_words_that_cannot_be_read_are_not_shown(ctest_t *test) {
+    (void)open_words(0, 0);
+    look_kit_view.patch.status = RUN_SHOW_LOST;
+    CHECK(test, shows("\"note\":\"The stored text cannot be read, so it is not shown.\""));
+    CHECK(test, has("\"facts\":\"Words of the agent, not checked by the factory.\"") && has("\"publish\":false"));
 }
 
 CTEST_SUITE("run_patch_look",
@@ -186,4 +245,8 @@ CTEST_SUITE("run_patch_look",
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
-            {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page})
+            {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
+            {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
+            {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},
+            {"claims_go_public_only_with_a_publish", t_claims_go_public_only_with_a_publish},
+            {"words_that_cannot_be_read_are_not_shown", t_words_that_cannot_be_read_are_not_shown})

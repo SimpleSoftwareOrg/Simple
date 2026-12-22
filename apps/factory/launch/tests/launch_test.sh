@@ -16,7 +16,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$work/bin" "$work/toolchains" "$work/gh"
 cp "$here/stand_in" "$work/bin/stand_in"
-for name in docker git factory jui; do ln -s stand_in "$work/bin/$name"; done
+for name in docker git factory jui factory-said; do ln -s stand_in "$work/bin/$name"; done
 for name in gh curl; do ln -s stand_in "$work/bin/$name"; done
 export PATH="$work/bin:$PATH" STAND_IN="$work"
 printf '%s\n' planted-model-key-0123456789 > "$work/key"
@@ -162,6 +162,12 @@ for bad_limit in 0 -5 abc; do
     --fetch-timeout "$bad_limit" > "$work/bad" 2>&1 || bad=$?
   check "bad fetch-timeout ($bad_limit) is refused" 2 "$bad"
 done
+
+rm "$work/bin/factory-said"
+run
+ended
+check "a missing factory-said is refused" 2 "$code"
+grep -q 'no factory-said program beside' "$work/out" || fail "factory-said is not named"
 
 : > "$work/settings"
 rm -rf "$work/dir"

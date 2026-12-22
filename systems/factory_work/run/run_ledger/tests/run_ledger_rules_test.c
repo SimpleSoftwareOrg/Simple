@@ -50,6 +50,40 @@ static void t_can_edges(ctest_t *test) {
     CHECK(test, run_ledger_can(&row, RUN_VERB_RETRY));
 }
 
+static uint8_t claims_of(uint8_t phase, uint8_t verdict, uint32_t pull) {
+    run_ledger_row row = {.run_id = 1, .phase = phase, .verdict = verdict, .pull = pull};
+    return run_ledger_claims(&row);
+}
+
+static void t_the_claims_are_where_the_run_brought_them(ctest_t *test) {
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_NEXT);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_PUBLISHING, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_NEXT);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_PUBLISHED, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDING, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_EMPTY, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_TOO_LARGE, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_FAILED, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, run_ledger_claims(NULL), RUN_SAID_CLAIMS_ALONE);
+}
+
+static void t_a_publish_refused_for_good_is_not_offered_again(ctest_t *test) {
+    static const uint8_t stages[] = {RUN_STAGE_NONE, RUN_STAGE_PUBLISH, RUN_STAGE_DISCARD};
+    run_ledger_row row;
+    (void)memset(&row, 0, sizeof row);
+    row.phase = RUN_PHASE_READY;
+    for (size_t index = 0; index < sizeof stages; index++) {
+        row.stage = stages[index];
+        row.refused = 0;
+        CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+        row.refused = RUN_WHY_SECRET;
+        CHECK(test, !run_ledger_can(&row, RUN_VERB_PUBLISH));
+        CHECK(test, run_ledger_can(&row, RUN_VERB_DISCARD) && run_ledger_can(&row, RUN_VERB_RETRY));
+        CHECK_EQ_U64(test, run_ledger_claims(&row), RUN_SAID_CLAIMS_ALONE);
+    }
+}
+
 static void t_readers_accept_null_and_empty(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_find(NULL, 1u) == NULL);
@@ -146,6 +180,8 @@ static void t_freed_means_by_the_factory_after_a_merge(ctest_t *test) {
 CTEST_SUITE("run_ledger_rules",
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
+            {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
+            {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
             {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},

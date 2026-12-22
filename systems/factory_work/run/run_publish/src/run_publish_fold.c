@@ -72,7 +72,7 @@ void run_publish_table_on_blob(run_publish_table *table, const ev_head *head, co
     step = (steps_field(event->stream) - STEPS_PUBLISH_FIRST) & UINT8_MAX;
     memcpy(step == PUBLISH_STEP_MESSAGE ? slot->message : slot->request, event->hash, sizeof event->hash);
     slot->has = (slot->has | run_publish_flag(step)) & UINT8_MAX;
-    if (slot->has == RUN_PUBLISH_HAS_BOTH) slot->step = PUBLISH_STEP_REF;
+    if (slot->has == RUN_PUBLISH_HAS_BOTH) slot->step = PUBLISH_STEP_SCAN;
 }
 
 void run_publish_table_on_published(run_publish_table *table, const ev_head *head, const run_published *event) {

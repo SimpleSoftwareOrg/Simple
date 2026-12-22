@@ -7,6 +7,10 @@
 #include "systems/factory_work/run/run_names/run_names.h"
 #include "systems/factory_work/run/run_publish/src/run_publish_send.h"
 
+enum { TAIL_HASHES = 3, TAIL_NAMES_MAX = 28 };
+
+_Static_assert(TAIL_NAMES_MAX + TAIL_HASHES * (BRIEF_HASH_HEX + 1) <= RUN_PUBLISH_TAIL_MAX, "the scan names three files");
+
 typedef struct run_publish_tail {
     size_t used;
     size_t program;
@@ -32,7 +36,7 @@ static void tail_number(run_publish_tail *tail, uint64_t number) {
 }
 
 static void tail_cwd(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
-    if (step == PUBLISH_STEP_REF) {
+    if (step == PUBLISH_STEP_REF || step == PUBLISH_STEP_SCAN) {
         tail_put(tail, brief_mirror_dir, strlen(brief_mirror_dir));
         return;
     }
@@ -61,13 +65,30 @@ static void tail_name(run_publish_tail *tail, const run_publish_slot *slot) {
 static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
     if (step == PUBLISH_STEP_SWITCH || run_publish_compares(step)) tail_put(tail, slot->base, sizeof slot->base);
     else if (step == PUBLISH_STEP_APPLY) tail_hash(tail, slot->patch);
-    else if (step == PUBLISH_STEP_COMMIT) tail_hash(tail, slot->message);
+    else if (step == PUBLISH_STEP_COMMIT || step == PUBLISH_STEP_SCAN) tail_hash(tail, slot->message);
     else if (step == PUBLISH_STEP_MAKE) tail_hash(tail, slot->request);
     else tail_name(tail, slot);
 }
 
 static bool has_word(uint8_t step) {
     return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD && step != PUBLISH_STEP_FETCHED;
+}
+
+static void tail_close(run_publish_tail *tail) {
+    tail_put(tail, run_publish_end, sizeof run_publish_end);
+    tail->count++;
+}
+
+static void tail_more(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
+    if (run_publish_compares(step)) {
+        tail_put(tail, slot->head, sizeof slot->head);
+        tail_close(tail);
+    }
+    if (step != PUBLISH_STEP_SCAN) return;
+    tail_hash(tail, slot->request);
+    tail_close(tail);
+    tail_hash(tail, slot->patch);
+    tail_close(tail);
 }
 
 static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
@@ -78,13 +99,8 @@ static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uin
     tail->cwd = tail->used - tail->program;
     if (!has_word(step)) return;
     tail_word(tail, slot, step);
-    tail_put(tail, run_publish_end, sizeof run_publish_end);
-    tail->count = 1;
-    if (run_publish_compares(step)) {
-        tail_put(tail, slot->head, sizeof slot->head);
-        tail_put(tail, run_publish_end, sizeof run_publish_end);
-        tail->count++;
-    }
+    tail_close(tail);
+    tail_more(tail, slot, step);
     tail->args = tail->used - tail->program - tail->cwd;
 }
 

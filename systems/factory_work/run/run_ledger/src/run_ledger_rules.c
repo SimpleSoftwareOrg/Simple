@@ -53,10 +53,14 @@ static bool retryable(uint8_t phase) {
     return phase == RUN_PHASE_DISCARDED;
 }
 
+static bool publishable(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
     if (row == NULL) return false;
     if (verb == RUN_VERB_STOP) return stoppable(row);
-    if (verb == RUN_VERB_PUBLISH) return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD;
+    if (verb == RUN_VERB_PUBLISH) return publishable(row);
     if (verb == RUN_VERB_DISCARD) return discardable(row->phase);
     if (verb == RUN_VERB_RETRY) return retryable(row->phase);
     return false;
@@ -65,6 +69,24 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
 bool run_ledger_freed(const run_ledger_row *row) {
     if (row == NULL || row->by_hand != 0u || row->pull_state != RUN_PULL_MERGED) return false;
     return row->phase == RUN_PHASE_DISCARDING || row->phase == RUN_PHASE_DISCARDED;
+}
+
+bool run_ledger_has_said(const run_ledger_row *row) {
+    return row != NULL && row->said.bytes > 0u && row->said.status >= RUN_SAID_PART;
+}
+
+bool run_ledger_has_words(const run_ledger_row *row) {
+    return run_ledger_has_said(row) || (row != NULL && row->has_report != 0u && row->said.status != 0u);
+}
+
+bool run_ledger_conflicts(const run_ledger_row *row) {
+    return row != NULL && row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT;
+}
+
+uint8_t run_ledger_claims(const run_ledger_row *row) {
+    if (row == NULL) return RUN_SAID_CLAIMS_ALONE;
+    if (row->pull != 0u || row->phase == RUN_PHASE_PUBLISHED) return RUN_SAID_CLAIMS_PULL;
+    return run_ledger_can(row, RUN_VERB_PUBLISH) || row->phase == RUN_PHASE_PUBLISHING ? RUN_SAID_CLAIMS_NEXT : RUN_SAID_CLAIMS_ALONE;
 }
 
 bool run_ledger_has_patch(const run_ledger_row *row) {

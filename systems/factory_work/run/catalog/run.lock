@@ -133,8 +133,8 @@ range field has_report 0 1
 range field issue 1 4294967295
 range field pull 1 4294967295
 45 run.publish.failed c123e591b87933886609033ff62121c484c959d2e0b9f9b275421c9986242a5b
-range field step 0 14
-range field reason 1 12
+range field step 0 15
+range field reason 1 14
 46 run.pull.seen 8fee10eab003c50cb8812261131771058e14259e5011f96454edb7ee6998a4f4
 range field pull 1 4294967295
 range field state 1 3
@@ -165,7 +165,7 @@ range field wire_bytes 0 32768
 55 run.patch.check f901fb3fdb4057fdca161c30f466f1bf0dd5794ae17974d7c8f34a708bcfa0ab
 range field has_report 0 1
 56 run.publish.found 56aba1cd4f9264a35c56ff30a44f7f3f516f91c9e66fce3992713d6f0abeff23
-range field step 0 14
+range field step 0 15
 57 run.pull.merge 77d6b9c0d26f616a6a2a30f0e96e75bfdff631039a30d557ac405cf762799ee1
 range field pull 1 4294967295
 range field merge 1 3
@@ -176,4 +176,10 @@ range field source 1 2
 range field text_bytes 0 8000
 range field status 0 1
 61 run.report.read 5e774821955b048ea4d33e9b8eeb53036e69e4c61005d3738508b789958d7e2d
-head 62 59207d18878de93d936687e3bef8b345ff3ae6cc11ba59281a21770d0beed2b7
+62 run.said.ready 152bab9350d3d4c857fcf521bd0a1a53e241a93137b27581d14490e79006ef21
+range field status 2 6
+63 run.said.read 99f6cfd61b2c5f4d12502a7d1f736dd2835d266480961fc4cb8dde0e139a6415
+range field source 1 2
+range field status 0 6
+range field claims 0 2
+head 64 77db882623ac62dd6b0e003825b105fec7f32db0d774330905287e0a88404e44

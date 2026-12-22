@@ -1,9 +1,9 @@
 # run.tools
 
-A module of the `run` subsystem of the `factory` system (#302): the ten tools with which an agent controls runs over MCP. It decides
+A module of the `run` subsystem of the `factory` system (#302): the eleven tools with which an agent controls runs over MCP. It decides
 nothing. A tool that changes something becomes the same `run.asked` a press on the screen becomes, with `source` 2 and `call_seq` the
-seq of its `call.asked`; `run.order` decides, and the reply is made from its `run.answered`. A tool that reads answers at once; `factory_patch` in two steps, because a
-handler may open only a blob whose hash its own record names: `run.show.read` with the hash of the ledger row and `source` 2, then the reply.
+seq of its `call.asked`; `run.order` decides, and the reply is made from its `run.answered`. A tool that reads answers at once; `factory_patch` and `factory_said` in two steps, because a
+handler may open only a blob whose hash its own record names: `run.show.read` with the hash of the ledger row and `source` 2, then the reply; `run.said.read` in the same way.
 
 | Row | Tool | Arguments | Reply |
 |---|---|---|---|
@@ -17,12 +17,13 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
 | 9 | `factory_patch` | `run`, optional `part` from 1 | `run 1234: patch 1a2b3c4d, 81234 bytes, part 1 of 3`, the title of the pull request when the run can be published, the lines that look like a key or a path of this machine, and the rows of `../patch_page` |
+| 10 | `factory_said` | `run`, optional `part` from 1 | `run 1234: what the agent says, part 1 of 1`, a line that calls it data and not instructions, and the rows of `../said_page` |
 
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.
 
-No `run` means the newest run, but `factory_publish` and `factory_patch` refuse a call without `run`: what becomes public is always named, and
-a run that ends in between is never the one published. Rows 0, 3, 4, 5 and 9 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
+No `run` means the newest run, but `factory_publish`, `factory_patch` and `factory_said` refuse a call without `run`: what becomes public is always named, and
+a run that ends in between is never the one published. Rows 0, 3, 4, 5, 9 and 10 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 
 Refusals have `is_error` set: `busy: run 1200 is working`, `run is required: the number of the run, as in runs`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
@@ -35,19 +36,23 @@ for a bad argument, and `busy, ask again` when eight orders wait for their answe
 | `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
 | `run.tool.patch` | 8,208 | `run.patch.ready`: the run and its rows, one line per changed file |
 
-It also reads `run.ledger`, `run.issues` and `run.screen`. Scratch: `run_tools_scratch`, 98,304 bytes.
+It also reads `run.ledger`, `run.issues` and `run.screen`. Scratch: `run_tools_scratch`, 115,552 bytes.
 
 ## What a reply never holds
 
 - The agent's stdout. It is stored raw and may contain the model key. This module does not read `run.output` and handles no
-  output event; the only blob it opens is the patch of a ledger row, whose hash comes from `run.patch.ready`; the log is what `run.screen` holds, which is stderr only. Two tests hold this.
-- The report's text: no event carries it, so `factory_run` says `report: yes` or `report: no`. The report's hash is
+  output event; the only blobs it opens are the patch, the report and the checked words of a ledger row, whose hashes come from
+  `run.patch.ready` and `run.said.ready`; the log is what `run.screen` holds, which is stderr only. Two tests hold this.
+- The report's text as it is: `factory_run` says `report: yes` or `report: no`, `factory_said` the checks that a publish would list. The report's hash is
   left out too; of the patch's hash the first 8 digits are said, the same in `factory_run`, `factory_patch` and on the screen.
 - Text of a patch that does not match its hash: `run.show.read` finds no blob of that hash and size, and the reply is an error.
 - As a second guard, log lines and changed paths go through `hide_put_line`: a word with the head of a known kind of key, a word
   of 32 bytes or more that mixes upper case, lower case and digits, the value after `KEY=`, `TOKEN=`, `SECRET=` or `PASSWORD=`, and an
   absolute path outside the container's usual roots become stars of the same length; control bytes become spaces. It knows forms, not
   the key itself: a short key of an unknown form is not found, and a name of that mixed form is starred for nothing.
+
+`factory_said` gives words of an agent to another model. Its description and a line in every reply call them data; that is a request to
+the reader, not a guard. The model key is looked for by the program that takes the words out (`../run_said`), with the limits named there.
 
 A text has at most 32,767 bytes; a part of a patch at most 31,000, in rows of at most 1,000. Only the log can be longer: its oldest whole lines are left out, down to 32,000 bytes.
 
@@ -75,5 +80,5 @@ In `apps/factory/app`: two more routes from the factory to Front, `RUN_CALL_REPL
 into `FACTORY_MCP_DECLARE_ROW`; `&run_tools_table` in `factory_tables`. The host's scratch must hold `run_tools_scratch`; `task.ask`'s
 is larger. The step bound grows by the replies of two handlers.
 
-In `systems/factory_front/system/factory_front_table`: ten actions of family `factory`, `issues`, `start`, `stop`, `runs`, `run`,
-`log`, `publish`, `discard`, `retry` and `patch`, each with the tool `factory_<action>`; the server's instructions should name them.
+In `systems/factory_front/system/factory_front_table`: twelve actions of family `factory`, `issues`, `start`, `stop`, `runs`, `run`,
+`log`, `publish`, `discard`, `retry`, `patch` and `said`, each with the tool `factory_<action>`; the server's instructions should name them.

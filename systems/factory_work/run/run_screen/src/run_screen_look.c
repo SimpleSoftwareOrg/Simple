@@ -168,7 +168,7 @@ static const run_screen_prop run_answer_props[] = {
     {"text", "{\"@path\":\"/answer\"}"},
 };
 static const run_screen_prop run_buttons_props[] = {
-    {"children", "[\"run_stop\",\"run_publish\",\"run_discard\",\"run_retry\",\"run_show\"]"},
+    {"children", "[\"run_stop\",\"run_publish\",\"run_discard\",\"run_retry\",\"run_show\",\"run_said\"]"},
 };
 static const run_screen_prop run_stop_props[] = {
     {"child", "\"run_stop_label\""},
@@ -212,6 +212,14 @@ static const run_screen_prop run_show_props[] = {
 static const run_screen_prop run_show_label_props[] = {
     {"text", "\"Patch\""},
 };
+static const run_screen_prop run_said_props[] = {
+    {"child", "\"run_said_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"},\"what\":3}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/can/said\"},\"message\":\"Nothing the agent said is stored\"}]"},
+};
+static const run_screen_prop run_said_label_props[] = {
+    {"text", "\"Agent says\""},
+};
 static const run_screen_prop run_body_props[] = {
     {"weight", "1"},
 };
@@ -233,6 +241,9 @@ static const run_screen_prop patch_facts_props[] = {
 static const run_screen_prop patch_note_props[] = {
     {"text", "{\"@path\":\"/patch/note\"}"},
 };
+static const run_screen_prop patch_words_props[] = {
+    {"text", "{\"@path\":\"/patch/words\"}"},
+};
 static const run_screen_prop patch_publish_props[] = {
     {"child", "\"patch_publish_label\""},
     {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
@@ -242,9 +253,26 @@ static const run_screen_prop patch_publish_props[] = {
 static const run_screen_prop patch_publish_label_props[] = {
     {"text", "\"Publish\""},
 };
+static const run_screen_prop patch_said_props[] = {
+    {"child", "\"patch_said_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"what\":3}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/patch/said\"},\"message\":\"Nothing the agent said is stored\"}]"},
+};
+static const run_screen_prop patch_said_label_props[] = {
+    {"text", "\"Agent says\""},
+};
+static const run_screen_prop patch_show_props[] = {
+    {"child", "\"patch_show_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"what\":2}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/patch/patch\"},\"message\":\"This run has no patch\"}]"},
+};
+static const run_screen_prop patch_show_label_props[] = {
+    {"text", "\"Patch\""},
+};
 static const run_screen_prop patch_back_props[] = {
     {"child", "\"patch_back_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"part\":{\"@path\":\"/patch/back\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"part\":{\"@path\":\"/patch/back\"},"
+               "\"what\":{\"@path\":\"/patch/what\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/patch/earlier\"},\"message\":\"This is the first part\"}]"},
 };
 static const run_screen_prop patch_back_label_props[] = {
@@ -252,7 +280,8 @@ static const run_screen_prop patch_back_label_props[] = {
 };
 static const run_screen_prop patch_next_props[] = {
     {"child", "\"patch_next_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"part\":{\"@path\":\"/patch/next\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"part\":{\"@path\":\"/patch/next\"},"
+               "\"what\":{\"@path\":\"/patch/what\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/patch/later\"},\"message\":\"This is the last part\"}]"},
 };
 static const run_screen_prop patch_next_label_props[] = {
@@ -349,6 +378,8 @@ static const run_screen_part run_screen_parts[] = {
     {"run_retry_label", "Text", run_retry_label_props, sizeof run_retry_label_props / sizeof run_retry_label_props[0], RUN_SCREEN_FIXED},
     {"run_show", "Button", run_show_props, sizeof run_show_props / sizeof run_show_props[0], RUN_SCREEN_FIXED},
     {"run_show_label", "Text", run_show_label_props, sizeof run_show_label_props / sizeof run_show_label_props[0], RUN_SCREEN_FIXED},
+    {"run_said", "Button", run_said_props, sizeof run_said_props / sizeof run_said_props[0], RUN_SCREEN_FIXED},
+    {"run_said_label", "Text", run_said_label_props, sizeof run_said_label_props / sizeof run_said_label_props[0], RUN_SCREEN_FIXED},
     {"run_body", "Row", run_body_props, sizeof run_body_props / sizeof run_body_props[0], RUN_SCREEN_LIVE_BODY},
     {"patch_card", "Card", patch_card_props, sizeof patch_card_props / sizeof patch_card_props[0], RUN_SCREEN_FIXED},
     {"patch_page", "Column", NULL, 0, RUN_SCREEN_LIVE_PATCH},
@@ -356,9 +387,14 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_name", "Text", patch_name_props, sizeof patch_name_props / sizeof patch_name_props[0], RUN_SCREEN_FIXED},
     {"patch_facts", "Text", patch_facts_props, sizeof patch_facts_props / sizeof patch_facts_props[0], RUN_SCREEN_FIXED},
     {"patch_note", "Text", patch_note_props, sizeof patch_note_props / sizeof patch_note_props[0], RUN_SCREEN_FIXED},
+    {"patch_words", "Text", patch_words_props, sizeof patch_words_props / sizeof patch_words_props[0], RUN_SCREEN_FIXED},
     {"patch_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_PARTS},
     {"patch_publish", "Button", patch_publish_props, sizeof patch_publish_props / sizeof patch_publish_props[0], RUN_SCREEN_FIXED},
     {"patch_publish_label", "Text", patch_publish_label_props, sizeof patch_publish_label_props / sizeof patch_publish_label_props[0], RUN_SCREEN_FIXED},
+    {"patch_said", "Button", patch_said_props, sizeof patch_said_props / sizeof patch_said_props[0], RUN_SCREEN_FIXED},
+    {"patch_said_label", "Text", patch_said_label_props, sizeof patch_said_label_props / sizeof patch_said_label_props[0], RUN_SCREEN_FIXED},
+    {"patch_show", "Button", patch_show_props, sizeof patch_show_props / sizeof patch_show_props[0], RUN_SCREEN_FIXED},
+    {"patch_show_label", "Text", patch_show_label_props, sizeof patch_show_label_props / sizeof patch_show_label_props[0], RUN_SCREEN_FIXED},
     {"patch_back", "Button", patch_back_props, sizeof patch_back_props / sizeof patch_back_props[0], RUN_SCREEN_FIXED},
     {"patch_back_label", "Text", patch_back_label_props, sizeof patch_back_label_props / sizeof patch_back_label_props[0], RUN_SCREEN_FIXED},
     {"patch_next", "Button", patch_next_props, sizeof patch_next_props / sizeof patch_next_props[0], RUN_SCREEN_FIXED},

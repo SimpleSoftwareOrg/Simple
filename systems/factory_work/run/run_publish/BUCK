@@ -59,7 +59,11 @@ c_test(
 c_test(
     name = "run_publish_table_test",
     srcs = ["tests/run_publish_table_test.c"],
-    deps = [":run_publish"],
+    deps = [
+        ":run_publish",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
 )
 
 c_test(
