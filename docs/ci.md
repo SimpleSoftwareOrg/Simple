@@ -9,6 +9,10 @@ It uses no secret and no farm: plain Buck2, the pinned client of `gate/tools/buc
 sha256), runs every action on the runner itself, inside Simple's pinned worker image (`.github/ci/worker-image`, checked layer by layer
 against `image.id` before docker loads it).
 
+**A failed merge group ends sooner.** In a merge group the first failed leg of `test` cancels the other `test` legs, and the first
+failed leg of `fuzz` the other `fuzz` legs (`fail-fast`); neither matrix cancels the other. A cancelled leg is no pass, so the verdict
+stays red, but the log of such a group shows fewer failures. Pull requests, `main`, the nightly and manual runs let every leg finish.
+
 **No build cache.** Every job passes `--config-file .github/ci/local.buckconfig` (the prelude's local platform) and builds what it needs
 from nothing, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`). No job reads or writes the Actions
 cache (owner decision 2026-12-15).
