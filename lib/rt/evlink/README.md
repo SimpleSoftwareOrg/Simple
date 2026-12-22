@@ -27,7 +27,7 @@ All fields little-endian; the reader checks every length in 64 bits before it re
 | Offset | Bytes | Field |
 |---|---|---|
 | 0 | 2 | system count `n`, 0 to 16 |
-| 2 | 2 | route count `r`, 0 to 256 |
+| 2 | 2 | route count `r`, 0 to 512 (a build before the raise of 2026-12-22 takes 0 to 256) |
 | 4 | 4 | zero |
 | 8 | 8 | start number: the count of OPEN records in the file, this one included |
 | 16 | 64 + 40c + round8(2o) per system | the systems, in index order (below) |
@@ -49,8 +49,8 @@ One route: `u16` from system number, `u16` from kind, `u16` to system number, `u
 
 Sizes, pinned by `evlink_body_test`: no systems and no routes is 16 bytes; the demo shape (kiosk with three
 catalogs and four outlets, tally with two catalogs, four routes) is `16 + 192 + 144 + 64 = 416`, a record of 432;
-the largest (16 systems with 47-byte names, 7 catalogs and 256 outlets each, 256 routes) is
-`16 + 16 × 856 + 4,096 = 17,808`. A body above `cap` or above `RAWFILE_MAX_BODY_BYTES` writes nothing and returns 0.
+the largest (16 systems with 47-byte names, 7 catalogs and 256 outlets each, 512 routes) is
+`16 + 16 × 856 + 8,192 = 21,904`. A body above `cap` or above `RAWFILE_MAX_BODY_BYTES` writes nothing and returns 0.
 
 ## IMPORT body
 
@@ -172,7 +172,22 @@ that the stored position did not jump over a routed record is not made for that 
 
 Cost. One extra pass over the file for B from 64, delivering only the history records; every record before the
 gate that no route takes is read and skipped once. A routed record costs one scan of the route table for the gate.
-Capacity: one marker row per flagged route, for good; a table already at 256 rows is `EVLINK_BACKFILL`.
+Capacity: one marker row per flagged route, for good; a table already at 512 rows is `EVLINK_BACKFILL`.
+
+## Raising the route limit
+
+`EV_MAX_ROUTES` is the number of route rows: this build's routes, one marker row per flagged route, and the rows carried
+from a newer file. A row is 24 bytes in each `evlink` value (one in a host, one in a replay) and 16 bytes in every OPEN.
+The limit itself is not stored, and an OPEN of the same rows has the same bytes under any limit. The row count is
+stored, and a reader refuses a count above its own limit as `CORRUPT`: the host does not start and leaves the file as it is.
+
+1. Raise `EV_MAX_ROUTES` in a change of its own that adds no route. `src/evlink_body.c` does not compile when the largest
+   OPEN body (every system row at its largest, every route row used) would pass `RAWFILE_MAX_BODY_BYTES`: 831 rows fit today.
+2. Deploy it. The build with the higher limit must be live before the first build that uses it.
+3. Only then add routes past the old limit. From the first OPEN with more rows on, no build with the lower limit opens
+   the file, so a rollback ends at the build of step 2.
+
+`club_route_rows_test` (`apps/club/app`) fails when fewer than 32 rows stay free and names these steps.
 
 ## A removed route with undelivered records (`EVLINK_DROPPED`)
 
@@ -198,7 +213,7 @@ first `evlink_begin`.
   took it). A record in a torn or unsynced tail does not count, because the read stops at the synced end.
 - Cost: one read of the file from the start point to the synced end per removed route, through the windows of `evlink`
   (the OPEN record is read through the window of system 0, the search through the window of the route's target, or of
-  its source when the target is system 0); at most 256 routes. Every value taken from the stored table is checked
+  its source when the target is system 0); at most 512 routes. Every value taken from the stored table is checked
   against the build's system count before it indexes anything; a read failure is `EVLINK_IO` or `EVLINK_CORRUPT`.
 - An OPEN that lies at or past the synced end (a caller applied a record that the file does not hold) has no
   records after it to lose, so the search is skipped.
@@ -234,7 +249,7 @@ recovery mode and skips the newer records as the host does.
   - a route this build has (same tuple), or one this build declares retired: as before (retired: the search above);
   - a route from a newer kind (a future system, or a kind past the build's catalog) or into a future system: carried,
     written back unchanged, never delivered by this build (`carried` in the route row); when this build's routes and
-    the carried ones together pass `EV_MAX_ROUTES` (256), the open is `EVLINK_ROUTES_FULL` (`EVHOST_LINKS`), and
+    the carried ones together pass `EV_MAX_ROUTES` (512), the open is `EVLINK_ROUTES_FULL` (`EVHOST_LINKS`), and
     nothing changes;
   - any other route, between a kind and a system this build knows: `EVLINK_UNSAFE` from `evlink_begin`, before the
     dropped-route search, and nothing changes. A build removes a route only by listing it in `retired`
@@ -335,7 +350,8 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
 
 ## Tests
 
-`evlink_body_test` (sizes 16, 416 / 432, 17,808, byte pins, round trip), `evlink_identity_test` (section 8.5 and
+`evlink_body_test` (sizes 16, 416 / 432, 21,904, byte pins, 256 routes byte for byte as
+the build with the limit of 256 wrote them in `tests/data/open_256_routes_before.raw`, round trip), `evlink_identity_test` (section 8.5 and
 every OPEN refusal), `evlink_begin_test` (route and target placement, backfill, `init`), `evlink_history_test`
 (route history: every record once after the route delivered live records, refusals not taken twice, a crash in the
 catch-up, a build without the flag, the done mark, a later flag, a second history beside a closed one, a fold by
@@ -343,7 +359,7 @@ newest origin time ending in the latest state; the imported range once through a
 forward, a plain route never below the import end, an imported time-0 fact losing to a later live one, a done mark
 over plain records then replay, a plain route retired in the catch-up dropping nothing, the history route retired in
 the catch-up being dropped, a route listed again leaving its closed marker shut, a new target taking the imported
-range once),
+range once, a marker in the last route row and one past it),
 `evlink_import_test`
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed
@@ -351,7 +367,7 @@ byte, kind, time, length, origin, stored positions), `evlink_crash_test` (exactl
 route, backfill into a new system, imported range, unfinished import), `evlink_dropped_test` (the removed-route
 search: nothing pending, one pending record with route and offset and the file unchanged, records before the position,
 a new route beside a removed one, a gone system, replay mode, several removed routes, a record exactly at `since` and
-at the target's position, before `since`, in the last group, in a torn tail, of another system, 256 routes; every
+at the target's position, before `since`, in the last group, in a torn tail, of another system, 512 routes; every
 removal is declared retired), `evlink_forward_test` (the older build opens a newer file, carries its declarations,
 the newer build returns and delivers the backlog, `UNSAFE` for a known-kind route and an undeclared removal, declared
 removal with and without pending records and with a rollback, a head change within the build, a renamed system,

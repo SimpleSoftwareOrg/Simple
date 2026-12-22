@@ -260,6 +260,8 @@ c_test(name = "club_shape_evlink_test", srcs = ["tests/club_shape_evlink_test.c"
 
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
 
+c_test(name = "club_route_rows_test", srcs = ["tests/club_route_rows_test.c"], deps = _DEPS)
+
 c_test(name = "club_readers_test", srcs = ["tests/club_readers_test.c"], deps = _DEPS + [
     "//systems/outside/d1/d1_seen:d1_seen",
     "//systems/outside/icash/icash_seen:icash_seen",

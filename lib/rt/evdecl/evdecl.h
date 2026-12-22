@@ -31,7 +31,7 @@ enum {
     EV_MAX_SLOTS = 64,
     EV_MAX_BINDS = 64,
     EV_MAX_FIELDS = 64,
-    EV_MAX_ROUTES = 256,
+    EV_MAX_ROUTES = 512,
     EV_MAX_INPUTS = 256,
     EV_MAX_OUTLETS = 256,
     EV_MAX_NAME_BYTES = 47,

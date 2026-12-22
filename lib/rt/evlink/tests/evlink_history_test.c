@@ -409,6 +409,26 @@ static void t_a_new_target_takes_the_imported_range_once(ctest_t *test) {
     CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
 }
 
+static void t_a_marker_takes_the_last_route_row(ctest_t *test) {
+    CHECK(test, link_kit_start());
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, wide_earlier_application())), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, wide_history_application(511, 1))), EVLINK_OK);
+    CHECK_EQ_U64(test, g_host.links.route_count, 512);
+    CHECK_EQ_U64(test, g_host.links.routes[511].into_kind, EV_NO_KIND);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, wide_history_application(511, 1))), EVLINK_OK);
+    CHECK_EQ_U64(test, g_host.links.route_count, 512);
+}
+
+static void t_a_marker_past_the_last_route_row_refuses_the_open(ctest_t *test) {
+    uint64_t size;
+    CHECK(test, link_kit_start());
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, wide_earlier_application())), EVLINK_OK);
+    size = link_kit_file_size();
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, wide_history_application(511, 2))), EVLINK_BACKFILL);
+    CHECK_EQ_U64(test, link_kit_file_size(), size);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, wide_earlier_application())), EVLINK_OK);
+}
+
 CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_reaches_every_record_once},
             {"history_does_not_deliver_a_refusal_twice", t_history_does_not_deliver_a_refusal_twice},
             {"history_goes_on_after_a_crash", t_history_goes_on_after_a_crash},
@@ -426,4 +446,6 @@ CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_re
             {"a_plain_route_retired_in_the_catch_up_drops_nothing", t_a_plain_route_retired_in_the_catch_up_drops_nothing},
             {"the_history_route_retired_in_the_catch_up_is_dropped", t_the_history_route_retired_in_the_catch_up_is_dropped},
             {"a_relisted_route_leaves_its_closed_marker_shut", t_a_relisted_route_leaves_its_closed_marker_shut},
+            {"a_marker_takes_the_last_route_row", t_a_marker_takes_the_last_route_row},
+            {"a_marker_past_the_last_route_row_refuses_the_open", t_a_marker_past_the_last_route_row_refuses_the_open},
             {"a_new_target_takes_the_imported_range_once", t_a_new_target_takes_the_imported_range_once})

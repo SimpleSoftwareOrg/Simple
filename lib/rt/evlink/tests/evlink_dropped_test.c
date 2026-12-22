@@ -7,8 +7,8 @@
 #include "lib/rt/evlink/tests/link_apps.h"
 #include "lib/rt/evlink/tests/link_kit.h"
 
-enum { FILE_CAP = 16384, WIDE_LAST_ROUTE = 255, WIDE_LAST_SYSTEM = 15, WIDE_KIND = 2 * EV_SCOPE_KINDS,
-       WIDE_OTHER_KIND = 3 * EV_SCOPE_KINDS };
+enum { FILE_CAP = 16384, WIDE_LAST_ROUTE = 511, WIDE_LAST_SYSTEM = 15, WIDE_KIND = 5 * EV_SCOPE_KINDS,
+       WIDE_OTHER_KIND = 4 * EV_SCOPE_KINDS };
 
 static kit_host g_host;
 static unsigned char g_before[FILE_CAP];
