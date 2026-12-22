@@ -68,7 +68,9 @@ const char *run_tools_state_word(const run_ledger_row *row) {
     return word_of((word_list){ending_words, sizeof ending_words / sizeof ending_words[0]}, ending);
 }
 
-const char *run_tools_outcome_word(uint8_t outcome) {
+const char *run_tools_outcome_word(const run_ledger_row *row) {
+    uint8_t outcome = row->outcome;
+    if (outcome == RUN_AGENT_FAILED && row->cause == RUN_AGENT_CAUSE_STOPPED) return "stopped before the end";
     return word_of((word_list){outcome_words, sizeof outcome_words / sizeof outcome_words[0]}, outcome);
 }
 

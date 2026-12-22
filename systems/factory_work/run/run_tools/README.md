@@ -7,13 +7,13 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 
 | Row | Tool | Arguments | Reply |
 |---|---|---|---|
-| 0 | `factory_issues` | none | the held list with its age; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
+| 0 | `factory_issues` | none | the held list with its age, never called complete when it holds 40; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
 | 1 | `factory_start` | `issue`, optional `minutes` 1 to 60 | `run 1234 started for issue 576` |
 | 2 | `factory_stop` | optional `run` | `run 1234: stop asked` |
 | 3 | `factory_runs` | none | newest first, at most 20 lines: `run 1234: issue 576, ready, success, 3 files +120 -4, 464 s, #812 open 28/31` |
-| 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, and the changed files of the newest result |
-| 5 | `factory_log` | none | the held lines of the run on the screen, and the state of that run |
-| 6 | `factory_publish` | optional `run` | `run 1234: publishing` |
+| 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, `still working: ask again in about 30 s` while it works, and the changed files of the newest result |
+| 5 | `factory_log` | optional `run` | the held lines of the newest run, and its state; for an earlier run an error, `only the log of the newest run is kept: run 1234` |
+| 6 | `factory_publish` | `run` | `run 1234: publishing` |
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
 | 9 | `factory_patch` | `run`, optional `part` from 1 | `run 1234: patch 1a2b3c4d, 81234 bytes, part 1 of 3`, the title of the pull request, the lines that look like a key or a path of this machine, and the rows of `../patch_page` |
@@ -21,11 +21,11 @@ handler may open only a blob whose hash its own record names: `run.show.read` wi
 A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
 `crashed: the factory was restarted`, `stopped` or `ended without changes`.
 
-No `run` means the newest run; but `factory_publish` refuses a call without `run` when more than one run is ready, and otherwise sends the
-newest run's number, so that a run which ends in between is never the one published. Rows 0, 3, 4, 5 and 9 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
+No `run` means the newest run, but `factory_publish` and `factory_patch` refuse a call without `run`: what becomes public is always named, and
+a run that ends in between is never the one published. Rows 0, 3, 4, 5 and 9 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 
-Refusals have `is_error` set: `busy: run 1200 is working`, `more than one run is ready: name the run`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
+Refusals have `is_error` set: `busy: run 1200 is working`, `run is required: the number of the run, as in runs`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
 for a bad argument, and `busy, ask again` when eight orders wait for their answer.
 
 ## State, 8,352 bytes

@@ -52,29 +52,7 @@ static bool open_arguments(tools_turn *turn, run_tools_scratch *scratch) {
     return args_open(&turn->reader, &turn->arena, object, &turn->text);
 }
 
-static uint32_t publishable(const run_ledger_book *book) {
-    uint32_t count = 0;
-    if (book == NULL) return 0;
-    for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
-        if (run_ledger_can(&book->rows[index], RUN_VERB_PUBLISH)) count++;
-    }
-    return count;
-}
-
-static bool name_run(tools_turn *turn) {
-    const run_ledger_book *book = run_tools_read_ledger(turn->view);
-    const run_ledger_row *newest = run_ledger_newest(book);
-    if (turn->order.verb != RUN_VERB_PUBLISH || turn->order.run_id != 0u) return true;
-    if (publishable(book) > 1u) return false;
-    if (newest != NULL) turn->order.run_id = newest->run_id;
-    return true;
-}
-
 static void send_order(tools_turn *turn) {
-    if (!name_run(turn)) {
-        refuse(turn, "more than one run is ready: name the run");
-        return;
-    }
     if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) == NULL) {
         refuse(turn, "busy, ask again");
         return;
@@ -129,8 +107,20 @@ static uint8_t say_run(tools_turn *turn) {
     return shown.row == NULL ? 1 : 0;
 }
 
-static void say_log(tools_turn *turn) {
-    run_tools_say_log(&turn->text, run_tools_read_screen(turn->view), run_tools_read_ledger(turn->view));
+static uint8_t say_log(tools_turn *turn) {
+    const run_view *screen = run_tools_read_screen(turn->view);
+    uint64_t held = screen == NULL ? 0u : screen->run_id;
+    uint64_t asked = turn->order.run_id;
+    if (asked == 0u || asked == held) {
+        run_tools_say_log(&turn->text, screen, run_tools_read_ledger(turn->view));
+        return 0;
+    }
+    if (row_of(turn, asked) == NULL) {
+        run_tools_put(&turn->text, "no such run");
+        return 1;
+    }
+    run_tools_put_number(&turn->text, "only the log of the newest run is kept: run ", held, "");
+    return 1;
 }
 
 static void answer_reading(tools_turn *turn) {
@@ -139,7 +129,7 @@ static void answer_reading(tools_turn *turn) {
     uint8_t is_error = 0;
     if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
     if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
-    if (tool == RUN_TOOLS_LOG) say_log(turn);
+    if (tool == RUN_TOOLS_LOG) is_error = say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
     run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
