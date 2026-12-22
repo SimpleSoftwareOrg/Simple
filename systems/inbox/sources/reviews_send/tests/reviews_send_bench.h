@@ -40,6 +40,7 @@ typedef struct reviews_send_req_parts {
 } reviews_send_req_parts;
 
 bool reviews_send_bench_open(void);
+evtest_kit *reviews_send_bench_kit(void);
 const reviews_send_book *reviews_send_bench_book(void);
 bool reviews_send_bench_refold(void);
 void reviews_send_bench_make_wanted(uint8_t tag, uint64_t send_seq, uint32_t text_bytes,

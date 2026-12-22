@@ -97,7 +97,7 @@ static uint8_t reviews_send_obj_ctx(reviews_send_scan *scan, uint8_t key) {
         scan->doc->has_error = 1U;
         return REVIEWS_SEND_CTX_ERROR;
     }
-    if (key == REVIEWS_SEND_KEY_COMMENT) scan->doc->malformed = 1U;
+    if (key == REVIEWS_SEND_KEY_COMMENT || key == REVIEWS_SEND_KEY_CODE) scan->doc->malformed = 1U;
     return REVIEWS_SEND_CTX_SKIP;
 }
 
@@ -116,7 +116,8 @@ static void reviews_send_begin_obj(reviews_send_scan *scan) {
 static void reviews_send_begin_arr(reviews_send_scan *scan) {
     uint8_t key = scan->pending_key;
     scan->pending_key = REVIEWS_SEND_KEY_NONE;
-    if (scan->depth == 0U || key == REVIEWS_SEND_KEY_COMMENT || key == REVIEWS_SEND_KEY_ERROR) {
+    if (scan->depth == 0U || key == REVIEWS_SEND_KEY_COMMENT || key == REVIEWS_SEND_KEY_ERROR ||
+        key == REVIEWS_SEND_KEY_CODE) {
         if (scan->depth > 0U && key == REVIEWS_SEND_KEY_ERROR) scan->doc->has_error = 1U;
         scan->doc->malformed = 1U;
         return;
