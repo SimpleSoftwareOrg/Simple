@@ -49,3 +49,5 @@ c_test(name = "kfs_tempname_test", srcs = ["tests/kfs_tempname_test.c", "tests/k
 c_test(name = "kfs_tempname_real_test", srcs = ["tests/kfs_tempname_real_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit", "//lib/io/osal:osal"])
 
 c_test(name = "posix_fs_lstat_real_test", srcs = ["tests/posix_fs_lstat_real_test.c"], deps = [":posix_fs"])
+
+c_test(name = "posix_fs_open_file_real_test", srcs = ["tests/posix_fs_open_file_real_test.c"], deps = [":posix_fs"])

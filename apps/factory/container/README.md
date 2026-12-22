@@ -61,3 +61,44 @@ the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quote
 command unchanged. Flags for the command belong in the image's entry program.
 
 The largest spec gives 17 pieces and 3,247 bytes of text, under the driver's 16 templates and 4,096 bytes per row.
+## The policy
+
+What an agent container may get is one table, `src/container_policy.c` (#297). `container_policy_check` judges a whole
+rendered argument vector against it, and `container_run_list` refuses every list that does not pass.
+
+| Kind | Rows |
+|---|---|
+| required, exactly once | `--rm`, `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--network=bridge`, `--env=HOME=/tmp/home` |
+| allowed | `--env-file=…` once, `--volume=…` for the places below |
+| never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
+
+An option that matches no row is refused too: the table is an allow-list. Options take only the `--flag=value` form, so
+the first word that does not start with `-` is the image.
+
+| Place | Target | Mode |
+|---|---|---|
+| the run's clone | `/work/repo` | read-write; the source ends with the run id |
+| the build cache | `/cache` | read-write; the source ends with the run id, so no run reads another's outputs |
+| the prefetched toolchain trees | `/work/repo/gate/toolchains/prefetched` | read-only, shared by every run |
+| the model key file | `/run/factory/model.key` | read-only, one file |
+
+**The model key** reaches the container only as that file. The image's OpenCode config reads it by path
+(`{file:/run/factory/model.key}`). The argument list, `ps`, this table, the image and every event hold the path alone.
+No `--env=` but `HOME` is allowed, and the key is never put in an `--env-file`: an environment value shows in
+`docker inspect` and in the container's process environment, and a file mount shows in neither.
+
+A mount source is refused when:
+
+- it is `/`;
+- it has an empty, `.` or `..` segment, or a segment ending in `.sock`;
+- it equals or lies under `/home`, `/root`, `/run`, `/var/run`, `/var/lib/docker`, `/var/lib/containerd`, `/proc`,
+  `/sys`, `/dev`, `/etc`, `/boot` or `/usr`.
+
+So no host root, no home directory and no container runtime socket can be mounted.
+
+**The network** is docker's default bridge, stated in the list. The agent needs the model's API, and nothing else
+limits its traffic in the MVP. The next step is an allow-list of the code host, the toolchain host and the model API.
+The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
+
+**The root file system** is read-only. `/tmp` is a 1 GiB tmpfs, counted in the container's memory, and `HOME` is
+`/tmp/home`. The image finds OpenCode's config through `OPENCODE_CONFIG`.

@@ -2,10 +2,12 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "root",
-    srcs = ["factory_root.c"],
-    headers = ["factory_root.h"],
+    srcs = ["factory_model.c", "factory_model_libc.c", "factory_root.c"],
+    headers = ["factory_model.h", "factory_root.h"],
     deps = [
         "//apps/factory/app:app",
+        "//lib/fmt/cred:cred",
+        "//lib/io/posix_fs:posix_fs",
         "//systems/factory_front/mcp/catalog:catalog",
     ],
     exported_deps = ["//lib/drv/root:root"],
@@ -27,5 +29,14 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//systems/factory_work/task/task_keep:task_keep",
+    ],
+)
+
+c_test(
+    name = "factory_model_test",
+    srcs = ["tests/factory_model_test.c"],
+    deps = [
+        ":root",
+        "//lib/base/core:core",
     ],
 )

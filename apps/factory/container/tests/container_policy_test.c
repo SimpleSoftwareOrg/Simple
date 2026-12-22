@@ -1,0 +1,176 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "apps/factory/container/container.h"
+#include "apps/factory/container/container_policy.h"
+
+enum { WORDS = 20, IMAGE_AT = 18, CLONE_AT = 12, CACHE_AT = 13, TOOLS_AT = 14, RUN = 42, BYTES = 4096 };
+
+static const char *const good[WORDS] = {
+    "/usr/bin/docker", "run", "--rm", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
+    "--security-opt=no-new-privileges", "--read-only", "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824", "--network=bridge",
+    "--env=HOME=/tmp/home", "--volume=/data/factory/runs/42:/work/repo", "--volume=/data/factory/cache/42:/cache",
+    "--volume=/data/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
+    "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
+    "agent-harness"};
+
+static const char *words[WORDS + 1];
+static char bytes[BYTES];
+
+static size_t pack(uint32_t count) {
+    size_t used = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        size_t len = strlen(words[index]) + 1u;
+        memcpy(bytes + used, words[index], len);
+        used += len;
+    }
+    return used;
+}
+
+static container_verdict check_words(uint32_t count) {
+    return container_policy_check(bytes, pack(count), RUN);
+}
+
+static container_verdict replaced(uint32_t slot, const char *text) {
+    memcpy(words, good, sizeof good);
+    words[slot] = text;
+    return check_words(WORDS);
+}
+
+static container_verdict without(uint32_t slot) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < WORDS; index++) {
+        if (index != slot) words[count++] = good[index];
+    }
+    return check_words(WORDS - 1u);
+}
+
+static container_verdict with_extra(const char *text) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < WORDS; index++) {
+        if (index == IMAGE_AT) words[count++] = text;
+        words[count++] = good[index];
+    }
+    return check_words(WORDS + 1u);
+}
+
+static void t_the_valid_list_passes(ctest_t *test) {
+    CHECK_EQ_U64(test, replaced(0, good[0]), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, without(CLONE_AT), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, without(CACHE_AT), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, without(TOOLS_AT), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, with_extra("--env-file=/data/factory/agent.env"), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, replaced(WORDS - 1u, "--privileged"), CONTAINER_POLICY_OK);
+}
+
+static void t_every_never_row_is_refused(ctest_t *test) {
+    uint32_t never = 0;
+    for (uint32_t index = 0; index < CONTAINER_RULES; index++) {
+        if (container_rules[index].need != CONTAINER_NEVER) continue;
+        never++;
+        CHECK_EQ_U64(test, with_extra(container_rules[index].text), CONTAINER_POLICY_FORBIDDEN);
+    }
+    CHECK_EQ_U64(test, never, 22u);
+}
+
+static void t_the_dangerous_flags_are_refused(ctest_t *test) {
+    static const char *const flags[] = {
+        "--privileged", "--privileged=true", "--pid=host", "--network=host", "--net=host", "--device=/dev/kvm",
+        "--cap-add=SYS_ADMIN", "--cap-drop=NET_RAW", "--security-opt=seccomp=unconfined", "--user=0:0",
+        "--mount=type=bind,source=/,target=/host", "-v", "--volumes-from=other", "--userns=host", "--ipc=host",
+        "--env=OPENCODE_API_KEY=x", "--tmpfs=/home", "--runtime=runc"};
+    for (size_t index = 0; index < sizeof flags / sizeof flags[0]; index++) {
+        CHECK_EQ_U64(test, with_extra(flags[index]), CONTAINER_POLICY_FORBIDDEN);
+    }
+    CHECK_EQ_U64(test, with_extra("--foo"), CONTAINER_POLICY_UNKNOWN);
+    CHECK_EQ_U64(test, with_extra("--volume"), CONTAINER_POLICY_UNKNOWN);
+    CHECK_EQ_U64(test, with_extra("--read-only=false"), CONTAINER_POLICY_UNKNOWN);
+    CHECK_EQ_U64(test, with_extra("--rm=false"), CONTAINER_POLICY_UNKNOWN);
+}
+
+static void t_each_required_flag_is_needed_once(ctest_t *test) {
+    static const uint32_t required[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 17};
+    for (size_t index = 0; index < sizeof required / sizeof required[0]; index++) {
+        CHECK_EQ_U64(test, without(required[index]), CONTAINER_POLICY_MISSING);
+        CHECK_EQ_U64(test, with_extra(good[required[index]]), CONTAINER_POLICY_TWICE);
+    }
+}
+
+static void t_clone_mounts_outside_the_table_are_refused(ctest_t *test) {
+    static const char *const clones[] = {
+        "--volume=/home/agent/42:/work/repo", "--volume=/root/42:/work/repo", "--volume=/run/42:/work/repo",
+        "--volume=/var/run/42:/work/repo", "--volume=/var/lib/docker/42:/work/repo", "--volume=/etc/42:/work/repo",
+        "--volume=/proc/42:/work/repo", "--volume=/home:/work/repo", "--volume=/data/../home/42:/work/repo",
+        "--volume=/data//42:/work/repo", "--volume=/data/factory/runs/41:/work/repo", "--volume=/data/factory/runs/42:/work",
+        "--volume=/data/factory/runs/42:/", "--volume=/data/factory/runs/42", "--volume=/data/factory/runs/42:/work/repo:ro",
+        "--volume=relative/42:/work/repo", "--volume=/data/docker.sock/42:/work/repo"};
+    for (size_t index = 0; index < sizeof clones / sizeof clones[0]; index++) {
+        CHECK_EQ_U64(test, replaced(CLONE_AT, clones[index]), CONTAINER_POLICY_MOUNT);
+    }
+    CHECK_EQ_U64(test, replaced(CACHE_AT, good[CLONE_AT]), CONTAINER_POLICY_TWICE);
+    memcpy(words, good, sizeof good);
+    CHECK_EQ_U64(test, container_policy_check(bytes, pack(WORDS), RUN - 1u), CONTAINER_POLICY_MOUNT);
+}
+
+static void t_other_mounts_outside_the_table_are_refused(ctest_t *test) {
+    static const char *const tools[] = {
+        "--volume=/var/run/docker.sock:/work/repo/gate/toolchains/prefetched:ro",
+        "--volume=/run/docker.sock:/work/repo/gate/toolchains/prefetched:ro",
+        "--volume=/data/x/docker.sock:/work/repo/gate/toolchains/prefetched:ro",
+        "--volume=/:/work/repo/gate/toolchains/prefetched:ro", "--volume=/home/agent:/work/repo/gate/toolchains/prefetched:ro",
+        "--volume=/data/factory/toolchains/k:/work/repo/gate/toolchains/prefetched"};
+    for (size_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
+        CHECK_EQ_U64(test, replaced(TOOLS_AT, tools[index]), CONTAINER_POLICY_MOUNT);
+    }
+    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/data/factory/cache/42:/cache:ro"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/data/factory/cache:/cache"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/model.key"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra("--volume=/home/agent/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/other.key:ro"), CONTAINER_POLICY_MOUNT);
+}
+
+static void t_the_list_shape_is_checked(ctest_t *test) {
+    size_t len;
+    CHECK_EQ_U64(test, replaced(1, "create"), CONTAINER_POLICY_NOT_RUN);
+    CHECK_EQ_U64(test, replaced(0, "docker"), CONTAINER_POLICY_NOT_RUN);
+    CHECK_EQ_U64(test, replaced(IMAGE_AT, "busybox"), CONTAINER_POLICY_NO_IMAGE);
+    CHECK_EQ_U64(test, replaced(5, ""), CONTAINER_POLICY_MALFORMED);
+    memcpy(words, good, sizeof good);
+    CHECK_EQ_U64(test, check_words(IMAGE_AT), CONTAINER_POLICY_NO_IMAGE);
+    len = pack(WORDS);
+    CHECK_EQ_U64(test, container_policy_check(bytes, len - 1u, RUN), CONTAINER_POLICY_MALFORMED);
+    CHECK_EQ_U64(test, container_policy_check(bytes, 0u, RUN), CONTAINER_POLICY_MALFORMED);
+    CHECK_EQ_U64(test, container_policy_check(NULL, len, RUN), CONTAINER_POLICY_MALFORMED);
+}
+
+static void t_the_table_holds_the_policy(ctest_t *test) {
+    uint32_t needs[3] = {0, 0, 0};
+    uint32_t read_only = 0;
+    for (uint32_t index = 0; index < CONTAINER_RULES; index++) needs[container_rules[index].need]++;
+    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 13u);
+    CHECK_EQ_U64(test, needs[CONTAINER_ALLOWED], 2u);
+    CHECK_EQ_U64(test, needs[CONTAINER_NEVER], 22u);
+    for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) {
+        CHECK_EQ_STR(test, container_rules[index + 2u].text, container_guards[index]);
+    }
+    for (uint32_t index = 0; index < CONTAINER_PLACES; index++) read_only += container_places[index].read_only ? 1u : 0u;
+    CHECK_EQ_U64(test, read_only, 2u);
+    CHECK_EQ_STR(test, container_places[0].target, "/work/repo");
+    CHECK_EQ_STR(test, container_places[3].target, "/run/factory/model.key");
+    CHECK_EQ_STR(test, container_denied[0], "/home");
+    CHECK_EQ_STR(test, container_denied[1], "/root");
+}
+
+CTEST_SUITE("container_policy",
+            {"the_valid_list_passes", t_the_valid_list_passes},
+            {"every_never_row_is_refused", t_every_never_row_is_refused},
+            {"the_dangerous_flags_are_refused", t_the_dangerous_flags_are_refused},
+            {"each_required_flag_is_needed_once", t_each_required_flag_is_needed_once},
+            {"clone_mounts_outside_the_table_are_refused", t_clone_mounts_outside_the_table_are_refused},
+            {"other_mounts_outside_the_table_are_refused", t_other_mounts_outside_the_table_are_refused},
+            {"the_list_shape_is_checked", t_the_list_shape_is_checked},
+            {"the_table_holds_the_policy", t_the_table_holds_the_policy})
