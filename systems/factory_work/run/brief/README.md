@@ -35,7 +35,7 @@ runs. The result file is asked for early, after the first check that passed, so 
 has a report.
 
 The result file has the keys that `../report` reads (`checks`, `open_questions`) and `done_when`, the agent's own answer to each
-Done-when item: `met`, `not met` or `not checked`. `../report` skips `done_when`; it is only in the stored report. The brief asks
+Done-when item: `met`, `not met` or `not checked`. `../report` counts the answers; the items and notes are only in the stored report. The brief asks
 for every test that covers the change by name, because a run once ran its test and proved the fault, but its report named only the
 two fixed checks.
 

@@ -18,7 +18,8 @@ typedef struct publish_rows_text {
 } publish_rows_text;
 
 const char *const publish_rows_programs[PUBLISH_ROWS_COUNT] = {"git-remote-ref", "git-apply", "git-commit",
-                                                               "git-push", "gh-pull-find", "gh-pull-make"};
+                                                               "git-push", "gh-pull-find", "gh-pull-make", "git-diff",
+                                                               "git-fetch", "git-fetched"};
 const char publish_rows_url[] = "https://github.com/SimpleSoftwareOrg/jui.git";
 
 static const char publish_rows_empty[] = "";
@@ -27,6 +28,7 @@ static const char publish_rows_ask[] = " auth git-credential";
 static const char publish_rows_slash[] = "/";
 static const char publish_rows_home[] = "HOME=";
 static const char publish_rows_config[] = "GH_CONFIG_DIR=";
+static const char publish_rows_attributes[] = "GIT_ATTR_NOSYSTEM=1";
 static const char publish_rows_silent[] = "GH_PROMPT_DISABLED=1";
 static const char *const hub_settings[] = {"LC_ALL=C", "PATH=/usr/bin:/bin", publish_rows_silent,
                                            "GH_NO_UPDATE_NOTIFIER=1", "NO_COLOR=1"};
@@ -37,6 +39,15 @@ static const publish_rows_word commit_words[] = {
     {.prefix = "-F"}};
 static const publish_rows_word apply_words[] = {
     {.prefix = "apply"}, {.prefix = "--index"}, {.prefix = "--whitespace=nowarn"}};
+static const publish_rows_word diff_words[] = {
+    {.prefix = "--no-replace-objects"}, {.prefix = "--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
+    {.prefix = "diff-tree"}, {.prefix = "-r"}, {.prefix = "-p"}, {.prefix = "--no-ext-diff"}, {.prefix = "--no-textconv"}, {.prefix = "--binary"},
+    {.prefix = "--no-renames"}, {.prefix = "--no-color"}, {.prefix = "--full-index"}, {.prefix = "--unified=3"},
+    {.prefix = "--inter-hunk-context=0"}, {.prefix = "--diff-algorithm=myers"}, {.prefix = "--indent-heuristic"},
+    {.prefix = "--src-prefix=a/"}, {.prefix = "--dst-prefix=b/"}, {.prefix = "--ignore-submodules=none"},
+    {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "--"}};
+static const publish_rows_word fetched_words[] = {
+    {.prefix = "--no-replace-objects"}, {.prefix = "rev-parse"}, {.prefix = "FETCH_HEAD"}, {.prefix = "FETCH_HEAD^@"}};
 static const publish_rows_word find_words[] = {
     {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "GET"}, {.prefix = "repos/SimpleSoftwareOrg/jui/pulls"},
     {.prefix = "-f"}, {.prefix = "state=all"}, {.prefix = "-f"},
@@ -92,6 +103,16 @@ static void remote_rows(const publish_rows_spec *spec, publish_rows *rows, const
     rows->rows[PUBLISH_ROWS_PUSH].env_count = PUBLISH_ROWS_PUSH_ENV;
 }
 
+static void there_rows(const publish_rows_spec *spec, publish_rows *rows, const char *url) {
+    const publish_rows_word fetch[] = {{.prefix = "fetch"}, {.prefix = "--quiet"}, {.prefix = "--no-tags"},
+                                       {.prefix = "--no-recurse-submodules"}, {.prefix = "--no-auto-maintenance"}, {.prefix = url},
+                                       {.prefix = "refs/heads/agent/", .slot = PROCD_SLOT_IDENT}};
+    open_row(rows, PUBLISH_ROWS_FETCH, spec->git);
+    put_words(rows, PUBLISH_ROWS_FETCH, fetch, sizeof fetch / sizeof fetch[0]);
+    open_row(rows, PUBLISH_ROWS_FETCHED, spec->git);
+    put_words(rows, PUBLISH_ROWS_FETCHED, fetched_words, sizeof fetched_words / sizeof fetched_words[0]);
+}
+
 static void local_rows(const publish_rows_spec *spec, publish_rows *rows) {
     open_row(rows, PUBLISH_ROWS_APPLY, spec->git);
     put_words(rows, PUBLISH_ROWS_APPLY, apply_words, sizeof apply_words / sizeof apply_words[0]);
@@ -99,6 +120,10 @@ static void local_rows(const publish_rows_spec *spec, publish_rows *rows) {
     open_row(rows, PUBLISH_ROWS_COMMIT, spec->git);
     put_words(rows, PUBLISH_ROWS_COMMIT, commit_words, sizeof commit_words / sizeof commit_words[0]);
     put_blob(rows, PUBLISH_ROWS_COMMIT);
+    open_row(rows, PUBLISH_ROWS_DIFF, spec->git);
+    put_words(rows, PUBLISH_ROWS_DIFF, diff_words, sizeof diff_words / sizeof diff_words[0]);
+    rows->rows[PUBLISH_ROWS_DIFF].environment = rows->diff_environment;
+    rows->rows[PUBLISH_ROWS_DIFF].env_count = PUBLISH_ROWS_DIFF_ENV;
 }
 
 static void hub_rows(const publish_rows_spec *spec, publish_rows *rows) {
@@ -119,6 +144,8 @@ static void environments(publish_rows *rows) {
     rows->push_environment[CLONE_ROWS_ENV_COUNT] = rows->home;
     rows->push_environment[CLONE_ROWS_ENV_COUNT + 1] = rows->config;
     rows->push_environment[CLONE_ROWS_ENV_COUNT + 2] = publish_rows_silent;
+    memcpy(rows->diff_environment, clone_rows_environment, sizeof clone_rows_environment);
+    rows->diff_environment[CLONE_ROWS_ENV_COUNT] = publish_rows_attributes;
     memcpy(rows->hub_environment, hub_settings, sizeof hub_settings);
     rows->hub_environment[PUBLISH_ROWS_GH_ENV - 2] = rows->home;
     rows->hub_environment[PUBLISH_ROWS_GH_ENV - 1] = rows->config;
@@ -147,6 +174,7 @@ bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows) {
     }
     environments(rows);
     remote_rows(spec, rows, spec->bare == NULL ? publish_rows_url : spec->bare);
+    there_rows(spec, rows, spec->bare == NULL ? publish_rows_url : spec->bare);
     local_rows(spec, rows);
     hub_rows(spec, rows);
     return true;

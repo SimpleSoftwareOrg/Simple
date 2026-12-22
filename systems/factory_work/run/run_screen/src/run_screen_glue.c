@@ -29,6 +29,24 @@ static void run_screen_thunk_boot(const ev_view *view, const ev_head *head, cons
     run_screen_on_boot(view, head, &event, out);
 }
 
+static void run_screen_thunk_show_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_show_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_on_show_asked(view, head, &event, out);
+}
+
+static void run_screen_thunk_show_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_show_read event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_on_show_read(view, head, &event, out);
+}
+
+static void run_screen_thunk_said_read(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_said_read event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_on_said_read(view, head, &event, out);
+}
+
 static void run_screen_view_thunk_answered(void *state, const ev_head *head, const unsigned char *payload) {
     run_answered event;
     memcpy(&event, payload, sizeof event);
@@ -49,6 +67,20 @@ static void run_screen_view_thunk_window(void *state, const ev_head *head, const
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     run_screen_view_on_window(state, head, &event, tail);
+}
+
+static void run_screen_view_thunk_show_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_show_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_show_asked(state, head, &event);
+}
+
+static void run_screen_view_thunk_show_part(void *state, const ev_head *head, const unsigned char *payload) {
+    run_show_part event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_screen_view_on_show_part(state, head, &event, tail);
 }
 
 static void run_screen_view_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
@@ -86,6 +118,15 @@ static const ev_emit run_screen_boot_emits[] = {
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
+static const ev_emit run_screen_show_asked_emits[] = {
+    {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
+    {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
+};
+
+static const ev_emit run_screen_show_read_emits[] = {
+    {.kind = RUN_SHOW_PART, .most = 1, .entry = &run_show_part_entry},
+};
+
 static const ev_handler run_screen_handlers[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .handle = run_screen_thunk_answered, .emits = run_screen_answered_emits,
@@ -99,6 +140,15 @@ static const ev_handler run_screen_handlers[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = run_screen_thunk_boot, .emits = run_screen_boot_emits,
      .emit_count = sizeof run_screen_boot_emits / sizeof run_screen_boot_emits[0]},
+    {.kind = RUN_SHOW_ASKED, .least = sizeof(run_show_asked), .entry = &run_show_asked_entry,
+     .handle = run_screen_thunk_show_asked, .emits = run_screen_show_asked_emits,
+     .emit_count = sizeof run_screen_show_asked_emits / sizeof run_screen_show_asked_emits[0]},
+    {.kind = RUN_SHOW_READ, .least = sizeof(run_show_read), .entry = &run_show_read_entry,
+     .handle = run_screen_thunk_show_read, .emits = run_screen_show_read_emits,
+     .emit_count = sizeof run_screen_show_read_emits / sizeof run_screen_show_read_emits[0]},
+    {.kind = RUN_SAID_READ, .least = sizeof(run_said_read), .entry = &run_said_read_entry,
+     .handle = run_screen_thunk_said_read, .emits = run_screen_show_read_emits,
+     .emit_count = sizeof run_screen_show_read_emits / sizeof run_screen_show_read_emits[0]},
 };
 
 static const ev_fold run_screen_view_folds[] = {
@@ -112,6 +162,10 @@ static const ev_fold run_screen_view_folds[] = {
     {.kind = RUN_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = run_screen_view_thunk_wake},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = run_screen_view_thunk_boot},
+    {.kind = RUN_SHOW_ASKED, .least = sizeof(run_show_asked), .entry = &run_show_asked_entry,
+     .fold = run_screen_view_thunk_show_asked},
+    {.kind = RUN_SHOW_PART, .least = sizeof(run_show_part), .entry = &run_show_part_entry,
+     .fold = run_screen_view_thunk_show_part},
 };
 
 static const ev_selector run_screen_selectors[] = {
@@ -134,6 +188,7 @@ const ev_module run_screen_module = {
     .selectors = run_screen_selectors,
     .selector_count = sizeof run_screen_selectors / sizeof run_screen_selectors[0],
     .state_bytes = sizeof(run_screen_state),
+    .scratch_bytes = sizeof(run_screen_scratch),
 };
 
 const run_view *run_screen_read_view(const ev_view *view) {
@@ -154,4 +209,27 @@ bool run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+bool run_screen_emit_read(ev_out *out, const run_show_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SHOW_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_screen_emit_said(ev_out *out, const run_said_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SAID_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *run_screen_emit_part(ev_out *out, const run_show_part *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_SHOW_PART, RUN_SHOW_PART_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

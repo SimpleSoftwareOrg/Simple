@@ -6,8 +6,9 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 432, RUN_LEDGER_BOOK_BYTES = 27656, RUN_LEDGER_RESERVED = 1 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30728, RUN_LEDGER_RESERVED = 4 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -15,14 +16,18 @@ enum {
 };
 
 enum {
-    RUN_STAGE_NONE = 0, RUN_STAGE_BRIEF = 1, RUN_STAGE_CLONE = 2, RUN_STAGE_RUN = 3, RUN_STAGE_HARVEST = 4, RUN_STAGE_PUBLISH = 5,
-    RUN_STAGE_DISCARD = 6
-};
-
-enum {
     RUN_ENDING_NONE = 0, RUN_ENDING_LOST = 1, RUN_ENDING_STOPPED = 2, RUN_ENDING_CRASHED = 3, RUN_ENDING_TIMEOUT = 4,
     RUN_ENDING_QUOTA = 5, RUN_ENDING_FAILED = 6, RUN_ENDING_EMPTY = 7, RUN_ENDING_REFUSED = 8, RUN_ENDING_KINDS = 9
 };
+
+typedef struct run_ledger_said {
+    uint16_t bytes;
+    uint16_t commands;
+    uint16_t failed;
+    uint8_t status;
+    uint8_t message;
+    uint8_t hash[RUN_SAID_HASH_BYTES];
+} run_ledger_said;
 
 typedef struct run_ledger_row {
     uint64_t run_id;
@@ -54,8 +59,14 @@ typedef struct run_ledger_row {
     uint8_t patch[RUN_OUTPUT_HASH_BYTES];
     uint8_t report[RUN_OUTPUT_HASH_BYTES];
     uint8_t merge;
+    uint8_t by_hand;
+    uint8_t met;
+    uint8_t not_met;
+    uint8_t not_checked;
+    uint8_t refused;
     uint8_t reserved[RUN_LEDGER_RESERVED];
     uint16_t title_bytes;
+    run_ledger_said said;
     char title[RUN_BRIEF_TITLE_KEPT];
 } run_ledger_row;
 
@@ -69,9 +80,9 @@ typedef struct run_ledger_state {
     run_ledger_book book;
 } run_ledger_state;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 432 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 27,656 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 27,656 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 480 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 30,728 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 30,728 bytes");
 
 extern const ev_module run_ledger_module;
 
@@ -79,6 +90,12 @@ const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_
 const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+bool run_ledger_freed(const run_ledger_row *row);
+bool run_ledger_has_patch(const run_ledger_row *row);
+bool run_ledger_has_said(const run_ledger_row *row);
+bool run_ledger_has_words(const run_ledger_row *row);
+bool run_ledger_conflicts(const run_ledger_row *row);
+uint8_t run_ledger_claims(const run_ledger_row *row);
 uint8_t run_ledger_ending(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 

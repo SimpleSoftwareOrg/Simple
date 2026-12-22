@@ -36,6 +36,7 @@ c_library(
     exported_deps = [
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
+        "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
         "//lib/drv/root:root",

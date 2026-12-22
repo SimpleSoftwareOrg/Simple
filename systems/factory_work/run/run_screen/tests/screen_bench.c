@@ -13,7 +13,7 @@ static run_table bench_table;
 static run_ledger_state bench_ledger;
 static run_output_state bench_outputs;
 static run_screen_state bench_screen;
-static const char *bench_blobs[SCREEN_BENCH_BLOBS];
+static core_str_t bench_blobs[SCREEN_BENCH_BLOBS];
 static uint32_t bench_blob_count;
 static uint64_t bench_starts;
 static int64_t bench_now;
@@ -56,6 +56,11 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_UNKNOWN, &proc_unknown_entry},
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
+    {RUN_SHOW_ASKED, &run_show_asked_entry},
+    {RUN_SHOW_READ, &run_show_read_entry},
+    {RUN_SHOW_PART, &run_show_part_entry},
+    {RUN_SAID_READY, &run_said_ready_entry},
+    {RUN_SAID_READ, &run_said_read_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -82,8 +87,8 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = strlen(bench_blobs[blob]) & UINT32_MAX;
-        return (const unsigned char *)bench_blobs[blob];
+        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        return (const unsigned char *)bench_blobs[blob].ptr;
     }
     return NULL;
 }
@@ -154,10 +159,38 @@ evtest_rc screen_bench_ready(uint64_t run_id, const char *rows) {
     return bench_step(RUN_PATCH_READY, payload, (sizeof ready + ready.rows_bytes) & UINT32_MAX);
 }
 
+evtest_rc screen_bench_patch(uint64_t run_id, const char *text) {
+    run_patch_ready ready = {.run_id = run_id, .bytes = strlen(text) & UINT32_MAX, .files = 1u};
+    if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
+    bench_blobs[bench_blob_count] = core_str_from_cstr(text);
+    bench_hash(bench_blob_count, ready.patch);
+    bench_blob_count++;
+    return bench_step(RUN_PATCH_READY, &ready, sizeof ready);
+}
+
+evtest_rc screen_bench_said(uint64_t run_id, core_str_t text) {
+    run_said_ready ready = {.run_id = run_id, .bytes = text.len & UINT32_MAX, .status = RUN_SAID_WHOLE};
+    if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
+    bench_blobs[bench_blob_count] = text;
+    bench_hash(bench_blob_count, ready.hash);
+    bench_blob_count++;
+    return bench_step(RUN_SAID_READY, &ready, sizeof ready);
+}
+
+void screen_bench_tamper(const char *text) {
+    if (text == NULL) bench_blob_count--;
+    else bench_blobs[bench_blob_count - 1u] = core_str_from_cstr(text);
+}
+
+evtest_rc screen_bench_show(uint64_t run_id, uint32_t part, uint8_t what) {
+    run_show_asked asked = {.run_id = run_id, .part = part, .what = what};
+    return bench_step(RUN_SHOW_ASKED, &asked, sizeof asked);
+}
+
 evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, const char *text) {
     proc_output_stored stored = {.run_id = run_id, .index = index, .length = strlen(text) & UINT32_MAX, .stream = stream};
     if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
-    bench_blobs[bench_blob_count] = text;
+    bench_blobs[bench_blob_count] = core_str_from_cstr(text);
     bench_hash(bench_blob_count, stored.hash);
     bench_blob_count++;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);

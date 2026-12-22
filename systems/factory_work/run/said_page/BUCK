@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "said_page",
+    srcs = ["src/said_page.c"],
+    headers = ["said_page.h"],
+    deps = ["//lib/fmt/said:said"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/page_rows:page_rows",
+        "//systems/factory_work/run/report:report",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "said_page_test",
+    srcs = ["tests/said_page_test.c"],
+    deps = [
+        ":said_page",
+        "//lib/fmt/said:said",
+    ],
+)

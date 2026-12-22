@@ -52,7 +52,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 43 | `run.publish.wanted` | 128 bytes | text: the title, at most 200 bytes | the run order module | `run.ledger`, `run.publish` |
 | 44 | `run.published` | 56 bytes | none | the publisher | `run.ledger` |
 | 45 | `run.publish.failed` | 16 bytes | none | the publisher | `run.ledger` |
-| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger` |
+| 46 | `run.pull.seen` | 24 bytes | none | the pull watcher | `run.ledger`, `run.order` |
 | 47 | `run.discard.wanted` | 8 bytes | none | the run order module | `run.ledger`, `run.discard` |
 | 48 | `run.discarded` | 16 bytes | none | the discarder | `run.ledger` |
 | 49 | `run.issues.wanted` | 8 bytes | none | the run order module | `run.issues` |
@@ -64,7 +64,13 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | `run.result` |
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
 | 57 | `run.pull.merge` | 16 bytes | none | the pull watcher | `run.pull`, `run.ledger` |
-| 58 | `run.brief.titled` | 16 bytes | text: the issue's title, at most 200 bytes | `run.brief` | `run.ledger` keeps it |
+| 58 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
+| 59 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
+| 60 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
+| 61 | `run.report.read` | 16 bytes | none | the harvest | `run.ledger` |
+| 62 | `run.said.ready` | 64 bytes | none | `run.said` | `run.ledger` folds it |
+| 63 | `run.said.read` | 96 bytes | none | `run.screen`, `run.tools` (internal) | `run.screen` and `run.tools` handle their own |
+| 64 | `run.brief.titled` | 16 bytes | text: the issue's title, at most 200 bytes | `run.brief` | `run.ledger` keeps it |
 
 ### `run.wanted`
 
@@ -158,7 +164,7 @@ record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.an
 `run_order_events.h`.
 
 Every failure reason of entries 42, 45, 48 and 51 is one of: 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended,
-7 output, 8 content, 9 store.
+7 output, 8 content, 9 store. Entry 45 has one more: 10 different, the commit is not the patch that was shown.
 
 ### The result entries (#303, #305 to #309)
 
@@ -170,19 +176,37 @@ path, 9 too large, 10 bad mode. `run.patch.failed {run_id, step, reason}` ends a
 10 the model key is in the patch or the report, 11 that could not be checked, and 12 the agent's container could not be
 removed, which alone does not end the run: it is held and the removal is sent again at the next start.
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
-request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 10)
+request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,
 2 merged, 3 closed. The types are in `run_result_events.h`.
 
 Two entries are internal second steps, because a handler may open a blob window only for a hash named in its own record
 and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, report}` names the harvested patch once its
 step has ended well, so that the harvest can read and judge it. `run.publish.found {run_id, pull, step, head}` keeps what
-the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
+the publisher read in a step's output: the commit of the branch, the number of the pull request (0 for none), or only the
+step when the commit's own diff equals the scanned patch (step 11).
+
+`run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
+back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
+only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
+sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
+part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say
+which lines of the patch look like a key or a path of this machine; status 1 means that the store
+has no blob with that hash and size, and then there is no text. `what` has no bound in the catalog, so that another text of a run can be
+added; a reader drops what it does not know. The three were appended as entries 58 to 60.
+
+`run.said.ready {run_id, bytes, message_bytes, commands, failed, status, message, hash}` says that a host program has taken the last message and
+the commands out of the agent's stored stdout and found no model key in what it kept (`../run_said`); `hash` names the stored result. Status 2
+to 4: it was not read, and nothing of it is shown (2 it failed, 3 no place for the program, 4 the factory restarted); 5: the output was too
+long or cut, so counts are a least number; 6: read whole. `message`: 0
+none, 1 kept, 2 hidden because it holds the key, 3 not known. `run.said.read {run_id, conn, part, bytes, hash, report, source, status, claims}` is the second
+step of a press or a call that asks for these words, as `run.show.read` is for a patch, and names the report and the row's status (0 to 6; 1 is being read) and
+where the claimed checks are (`claims`: 0 in no pull request, 1 a publish would put them into one, 2 a pull request was opened with them) too. Entries 62 and 63.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these fifty-nine entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-five entries become permanent.
 
 `run.lock` is generated with:
 

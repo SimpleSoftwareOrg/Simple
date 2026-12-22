@@ -30,6 +30,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     bool read = report_read(&reader, data, size, &got);
     require(report_read(&reader, data, size, &again) == read && memcmp(&got, &again, sizeof got) == 0);
     require(got.passed + got.failed <= got.checks);
+    require(got.reserved == 0u && got.met + got.not_met + got.not_checked <= size);
     check_rows(&got);
     require(report_line(&got, text, sizeof text) > 0u);
     return 0;

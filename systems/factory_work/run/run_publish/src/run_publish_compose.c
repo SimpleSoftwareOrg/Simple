@@ -97,5 +97,6 @@ void run_publish_on_blob(const ev_view *view, const ev_head *head, const io_blob
         return;
     }
     if ((slot.has | run_publish_flag(slot.step)) != RUN_PUBLISH_HAS_BOTH) return;
-    run_publish_send_step(out, &slot, PUBLISH_STEP_REF);
+    memcpy(slot.step == PUBLISH_STEP_MESSAGE ? slot.message : slot.request, event->hash, sizeof event->hash);
+    run_publish_send_step(out, &slot, PUBLISH_STEP_SCAN);
 }

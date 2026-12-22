@@ -17,8 +17,9 @@ enum {
     RUN_PUBLISH_STEP_WALL_MS = 120000,
     RUN_PUBLISH_LONG_WALL_MS = 300000,
     RUN_PUBLISH_STREAMS = 3,
-    RUN_PUBLISH_TAIL_MAX = 160,
-    RUN_PUBLISH_ENDED = 11,
+    RUN_PUBLISH_TAIL_MAX = 224,
+    RUN_PUBLISH_ENDED = 16,
+    RUN_PUBLISH_SCAN_FOUND = 1,
     RUN_PUBLISH_SLOT_RESERVED = 4,
     RUN_PUBLISH_SLOT_BYTES = 216,
     RUN_PUBLISH_TABLE_BYTES = 448
@@ -75,8 +76,8 @@ enum { RUN_PUBLISH_SCRATCH_BYTES = sizeof(run_publish_room) };
 _Static_assert(RUN_RESULT_HEX == PUBLISH_HEAD_HEX, "a commit is one sha1 in hex");
 _Static_assert(RUN_RESULT_HASH_BYTES == PUBLISH_HASH_BYTES, "a patch hash is one sha256");
 _Static_assert(RUN_RESULT_HASH_BYTES == IO_HASH_BYTES, "a blob hash is one sha256");
-_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_REQUEST, "the last step stores the request");
-_Static_assert(STEPS_PUBLISH_FIRST + PUBLISH_STEP_REQUEST == STEPS_PUBLISH_LAST, "every step has a field");
+_Static_assert(RUN_PUBLISH_LAST_STEP == PUBLISH_STEP_SCAN, "the last step number looks for the key in what is sent");
+_Static_assert(STEPS_PUBLISH_FIRST + PUBLISH_STEP_SCAN == STEPS_PUBLISH_LAST, "every step has a field");
 _Static_assert(PUBLISH_REQUEST_MAX <= IO_BLOB_PART_MAX, "a request fits one blob part");
 _Static_assert(sizeof(run_publish_slot) == RUN_PUBLISH_SLOT_BYTES, "a publish slot is 216 bytes");
 _Static_assert(offsetof(run_publish_slot, head) == 176, "run_publish_slot.head at 176");
@@ -87,11 +88,15 @@ extern const ev_module run_publish_module;
 run_publish_slot run_publish_fresh(const run_publish_wanted *want, uint64_t seq);
 uint32_t run_publish_index(const run_publish_table *table, uint64_t run_id);
 uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id);
+uint32_t run_publish_asked_index(const run_publish_table *table, uint64_t step_id);
 uint32_t run_publish_store_index(const run_publish_table *table, uint64_t step_id);
 uint32_t run_publish_free_slot(const run_publish_table *table);
 uint8_t run_publish_refusal(const run_publish_table *table, const run_publish_wanted *want);
 uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited);
 uint8_t run_publish_next(const run_publish_slot *slot);
 uint8_t run_publish_flag(uint8_t step);
+bool run_publish_stores(uint8_t step);
+bool run_publish_compares(uint8_t step);
+bool run_publish_proves(uint8_t step);
 
 #endif

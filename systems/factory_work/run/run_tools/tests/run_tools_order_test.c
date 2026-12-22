@@ -34,11 +34,15 @@ static bool hold_run(uint8_t phase, uint8_t verdict) {
     return run_tools_bench_open(true) && run_tools_bench_rows(&book);
 }
 
+static const char *arguments_of(uint16_t tool) {
+    return tool == RUN_TOOLS_PUBLISH ? "{\"run\":1200}" : "{}";
+}
+
 static void t_every_order_has_one_answer(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof whole_cases / sizeof whole_cases[0]; index++) {
         const whole_case *one = &whole_cases[index];
         CHECK(test, hold_run(one->phase, one->verdict));
-        CHECK_EQ_I64(test, run_tools_bench_call(one->tool, index, "{}"), EVTEST_OK);
+        CHECK_EQ_I64(test, run_tools_bench_call(one->tool, index, arguments_of(one->tool)), EVTEST_OK);
         CHECK_EQ_U64(test, run_tools_bench_count(RUN_CALL_REPLY), 1);
         CHECK(test, run_tools_bench_says(index, one->is_error, one->said));
         if (one->work != 0u) CHECK_EQ_U64(test, run_tools_bench_count(one->work), 1);
@@ -85,26 +89,20 @@ static bool hold_two(uint8_t older, uint8_t newer) {
     return open && run_tools_bench_rows(&book);
 }
 
-static void t_two_ready_runs_need_a_name_to_publish(ctest_t *test) {
-    run_asked asked = {0};
-    CHECK(test, hold_two(RUN_PHASE_READY, RUN_PHASE_READY));
-    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{}"), EVTEST_OK);
-    CHECK(test, run_tools_bench_says(1, 1, "more than one run is ready: name the run"));
-    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
-    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 2, "{\"run\":1200}"), EVTEST_OK);
-    CHECK(test, run_tools_bench_says(2, 0, "run 1200: publishing"));
+static void t_a_publish_without_a_run_is_refused(ctest_t *test) {
     CHECK(test, hold_two(RUN_PHASE_PUBLISHED, RUN_PHASE_READY));
-    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 3, "{}"), EVTEST_OK);
-    CHECK(test, run_tools_bench_asked(&asked));
-    CHECK_EQ_U64(test, asked.run_id, 1300);
-    CHECK(test, run_tools_bench_says(3, 0, "run 1300: publishing"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 1, "run is required: the number of the run, as in runs"));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
 }
 
-static void t_an_older_ready_run_is_not_published_unasked(ctest_t *test) {
-    CHECK(test, hold_two(RUN_PHASE_READY, RUN_PHASE_RUNNING));
-    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{}"), EVTEST_OK);
-    CHECK(test, run_tools_bench_says(1, 1, "run 1300 is running: this is not possible now"));
-    CHECK_EQ_U64(test, run_tools_bench_count(RUN_PUBLISH_WANTED), 0);
+static void t_the_named_run_is_published(ctest_t *test) {
+    run_asked asked = {0};
+    CHECK(test, hold_two(RUN_PHASE_READY, RUN_PHASE_READY));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_PUBLISH, 1, "{\"run\":1200}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_asked(&asked));
+    CHECK_EQ_U64(test, asked.run_id, 1200);
+    CHECK(test, run_tools_bench_says(1, 0, "run 1200: publishing"));
 }
 
 static void t_an_unknown_run_is_no_such_run(ctest_t *test) {
@@ -113,6 +111,7 @@ static void t_an_unknown_run_is_no_such_run(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
         CHECK_EQ_I64(test, run_tools_bench_call(tools[index], index, "{\"run\":5}"), EVTEST_OK);
         CHECK(test, run_tools_bench_says(index, 1, "no such run"));
+        if (tools[index] == RUN_TOOLS_PUBLISH) continue;
         CHECK_EQ_I64(test, run_tools_bench_call(tools[index], index, "{}"), EVTEST_OK);
         CHECK(test, run_tools_bench_says(index, 1, "no such run"));
     }
@@ -132,7 +131,7 @@ CTEST_SUITE("run_tools_order",
             {"every_order_has_one_answer", t_every_order_has_one_answer},
             {"a_start_names_its_run_and_the_next_is_busy", t_a_start_names_its_run_and_the_next_is_busy},
             {"a_retry_has_a_new_number", t_a_retry_has_a_new_number},
-            {"two_ready_runs_need_a_name_to_publish", t_two_ready_runs_need_a_name_to_publish},
-            {"an_older_ready_run_is_not_published_unasked", t_an_older_ready_run_is_not_published_unasked},
+            {"a_publish_without_a_run_is_refused", t_a_publish_without_a_run_is_refused},
+            {"the_named_run_is_published", t_the_named_run_is_published},
             {"an_unknown_run_is_no_such_run", t_an_unknown_run_is_no_such_run},
             {"an_old_list_is_read_again_with_one_reply", t_an_old_list_is_read_again_with_one_reply})

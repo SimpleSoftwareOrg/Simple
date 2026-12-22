@@ -29,6 +29,12 @@ static void run_result_thunk_check(const ev_view *view, const ev_head *head, con
     run_result_on_check(view, head, &event, out);
 }
 
+static void run_result_thunk_ready(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_patch_ready event;
+    memcpy(&event, payload, sizeof event);
+    run_result_on_ready(view, head, &event, out);
+}
+
 static void run_result_thunk_killed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     proc_killed event;
     memcpy(&event, payload, sizeof event);
@@ -190,6 +196,10 @@ static const ev_emit run_result_check_emits[] = {
     {.kind = RUN_PATCH_READY, .most = 1, .entry = &run_patch_ready_entry},
 };
 
+static const ev_emit run_result_ready_emits[] = {
+    {.kind = RUN_REPORT_READ, .most = 1, .entry = &run_report_read_entry},
+};
+
 static const ev_emit run_result_killed_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
@@ -244,6 +254,9 @@ static const ev_handler run_result_handlers[] = {
     {.kind = RUN_PATCH_CHECK, .least = sizeof(run_patch_check), .entry = &run_patch_check_entry,
      .handle = run_result_thunk_check, .emits = run_result_check_emits,
      .emit_count = sizeof run_result_check_emits / sizeof run_result_check_emits[0]},
+    {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
+     .handle = run_result_thunk_ready, .emits = run_result_ready_emits,
+     .emit_count = sizeof run_result_ready_emits / sizeof run_result_ready_emits[0]},
     {.kind = RUN_PROC_KILLED, .least = sizeof(proc_killed), .entry = &proc_killed_entry,
      .handle = run_result_thunk_killed, .emits = run_result_killed_emits,
      .emit_count = sizeof run_result_killed_emits / sizeof run_result_killed_emits[0]},
@@ -348,6 +361,14 @@ bool run_result_emit_failed(ev_out *out, const run_patch_failed *event) {
 
 bool run_result_emit_check(ev_out *out, const run_patch_check *event) {
     unsigned char *payload = ev_reserve(out, RUN_PATCH_CHECK, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_result_emit_read(ev_out *out, const run_report_read *event) {
+    unsigned char *payload = ev_reserve(out, RUN_REPORT_READ, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

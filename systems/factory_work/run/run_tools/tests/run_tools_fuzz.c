@@ -17,7 +17,7 @@ static void check_line(const uint8_t *data, size_t size) {
     core_buf_t text;
     require(core_buf_init(&text, room, sizeof room));
     if (size >= sizeof room) return;
-    run_tools_put_line(&text, (core_str_t){.ptr = (const char *)data, .len = size});
+    hide_put_line(&text, (core_str_t){.ptr = (const char *)data, .len = size});
     require(!core_buf_overflow(&text) && core_buf_len(&text) == size);
 }
 

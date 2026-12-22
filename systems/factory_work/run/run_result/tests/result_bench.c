@@ -253,6 +253,11 @@ bool result_bench_ready(run_patch_ready *fixed, char *rows, size_t cap) {
     return bench_copy(want, fixed, rows);
 }
 
+bool result_bench_answers(run_report_read *told) {
+    bench_want want = {.kind = RUN_REPORT_READ, .fixed_bytes = sizeof *told, .cap = 0u};
+    return bench_copy(want, told, NULL);
+}
+
 bool result_bench_failed(run_patch_failed *failed) {
     bench_want want = {.kind = RUN_PATCH_FAILED, .fixed_bytes = sizeof *failed};
     return bench_copy(want, failed, NULL);

@@ -5,18 +5,22 @@
 
 #include "systems/factory_work/run/report/report.h"
 
-enum { FIELD_OTHER = 0, FIELD_CHECKS = 1, FIELD_QUESTIONS = 2 };
+enum { FIELD_OTHER = 0, FIELD_CHECKS = 1, FIELD_QUESTIONS = 2, FIELD_DONE = 3 };
 
-enum { ITEM_OTHER = 0, ITEM_COMMAND = 1, ITEM_RESULT = 2 };
+enum { ITEM_OTHER = 0, ITEM_COMMAND = 1, ITEM_RESULT = 2, ITEM_ANSWER = 3 };
 
 enum { LEVEL_ROOT = 1, LEVEL_LIST = 2, LEVEL_CHECK = 3, PRINT_FIRST = 0x20, PRINT_LAST = 0x7e };
 
 static const char key_checks[] = "checks";
 static const char key_questions[] = "open_questions";
+static const char key_done[] = "done_when";
+static const char key_answer[] = "answer";
 static const char key_command[] = "command";
 static const char key_result[] = "result";
 static const char word_passed[] = "passed";
 static const char word_failed[] = "failed";
+static const char word_met[] = "met";
+static const char word_not_met[] = "not met";
 
 static bool same(core_str_t text, const char *word) {
     return text.len == strlen(word) && memcmp(text.ptr, word, text.len) == 0;
@@ -30,15 +34,21 @@ static bool is_value(jpull_kind_t kind) {
     return begins(kind) || kind == JP_STRING || kind == JP_NUMBER || kind == JP_TRUE || kind == JP_FALSE || kind == JP_NULL;
 }
 
+static uint32_t field_of(core_str_t text) {
+    if (same(text, key_checks)) return FIELD_CHECKS;
+    if (same(text, key_done)) return FIELD_DONE;
+    return same(text, key_questions) ? FIELD_QUESTIONS : FIELD_OTHER;
+}
+
+static uint32_t item_of(core_str_t text) {
+    if (same(text, key_command)) return ITEM_COMMAND;
+    if (same(text, key_answer)) return ITEM_ANSWER;
+    return same(text, key_result) ? ITEM_RESULT : ITEM_OTHER;
+}
+
 static void take_key(report_reader *reader, core_str_t text) {
-    if (reader->depth == LEVEL_ROOT) {
-        reader->field = same(text, key_checks) ? FIELD_CHECKS : FIELD_OTHER;
-        if (same(text, key_questions)) reader->field = FIELD_QUESTIONS;
-    }
-    if (reader->depth == LEVEL_CHECK) {
-        reader->item = same(text, key_command) ? ITEM_COMMAND : ITEM_OTHER;
-        if (same(text, key_result)) reader->item = ITEM_RESULT;
-    }
+    if (reader->depth == LEVEL_ROOT) reader->field = field_of(text);
+    if (reader->depth == LEVEL_CHECK) reader->item = item_of(text);
 }
 
 static unsigned char plain(unsigned char letter) {
@@ -58,6 +68,16 @@ static uint8_t result_of(core_str_t text) {
     return same(text, word_failed) ? REPORT_FAILED : REPORT_OTHER;
 }
 
+static uint32_t answer_of(core_str_t text) {
+    if (same(text, word_met)) return REPORT_MET;
+    return same(text, word_not_met) ? REPORT_NOT_MET : REPORT_NOT_CHECKED;
+}
+
+static void take_answer(report_reader *reader, const jpull_tok_t *token) {
+    if (reader->depth != LEVEL_CHECK || reader->field != FIELD_DONE || reader->item != ITEM_ANSWER) return;
+    if (is_value(token->kind)) reader->answer = token->kind == JP_STRING ? answer_of(token->text) : REPORT_NOT_CHECKED;
+}
+
 static void take_member(report_reader *reader, const jpull_tok_t *token) {
     if (reader->depth != LEVEL_CHECK || reader->field != FIELD_CHECKS || token->kind != JP_STRING) return;
     if (reader->item == ITEM_COMMAND) take_command(&reader->current, token->text);
@@ -71,18 +91,34 @@ static void keep_check(report_reader *reader, report *into) {
     into->failed += reader->current.result == REPORT_FAILED ? 1u : 0u;
 }
 
+static void keep_answer(uint32_t answer, report *into) {
+    into->met += answer == REPORT_MET ? 1u : 0u;
+    into->not_met += answer == REPORT_NOT_MET ? 1u : 0u;
+    into->not_checked += answer == REPORT_NOT_CHECKED ? 1u : 0u;
+}
+
 static void open_level(report_reader *reader, jpull_kind_t kind) {
     if (reader->depth == LEVEL_LIST && reader->field == FIELD_CHECKS && kind == JP_BEGIN_OBJ) {
         memset(&reader->current, 0, sizeof reader->current);
         reader->current.result = REPORT_OTHER;
+    }
+    if (reader->depth == LEVEL_LIST) {
+        reader->answer = REPORT_NOT_CHECKED;
         reader->item = ITEM_OTHER;
     }
+    if (reader->depth == LEVEL_ROOT && reader->field == FIELD_DONE && kind != JP_BEGIN_ARR) reader->field = FIELD_OTHER;
     reader->depth++;
 }
 
 static void close_level(report_reader *reader, jpull_kind_t kind, report *into) {
     if (reader->depth == LEVEL_CHECK && reader->field == FIELD_CHECKS && kind == JP_END_OBJ) keep_check(reader, into);
     reader->depth--;
+    if (reader->depth == LEVEL_LIST && reader->field == FIELD_DONE) keep_answer(reader->answer, into);
+}
+
+static void count_bare_answer(const report_reader *reader, jpull_kind_t kind, report *into) {
+    if (reader->depth != LEVEL_LIST || reader->field != FIELD_DONE) return;
+    if (is_value(kind) && !begins(kind)) keep_answer(REPORT_NOT_CHECKED, into);
 }
 
 static bool wrong_shape(const report_reader *reader, jpull_kind_t kind) {
@@ -98,8 +134,10 @@ static bool take_token(report_reader *reader, const jpull_tok_t *token, report *
     jpull_kind_t kind = token->kind;
     if (kind == JP_ERROR || kind == JP_NEED_MORE || wrong_shape(reader, kind)) return false;
     count_question(reader, kind, into);
+    count_bare_answer(reader, kind, into);
     if (kind == JP_KEY) take_key(reader, token->text);
     take_member(reader, token);
+    take_answer(reader, token);
     if (begins(kind)) open_level(reader, kind);
     if (kind == JP_END_OBJ || kind == JP_END_ARR) close_level(reader, kind, into);
     return true;

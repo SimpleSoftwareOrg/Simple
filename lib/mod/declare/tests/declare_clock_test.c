@@ -77,6 +77,13 @@ static void t_a_count_stays_at_zero_when_ticks_pass_it(ctest_t *test) {
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->left_s, 0);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.tick_kind = BENCH_TICK, .wake_kind = BENCH_WAKE};
+    CHECK(test, bench_begin(BENCH_SMALL));
+    clock.time_us = bench_time();
+    CHECK_EQ_U64(test, evtest_kit_idle(declare_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("declare_clock",
             {"a_wall_clock_set_back_does_not_delay_a_deadline", t_a_wall_clock_set_back_does_not_delay_a_deadline},
             {"a_wall_clock_set_forward_does_not_end_one_early", t_a_wall_clock_set_forward_does_not_end_one_early},
@@ -84,4 +91,5 @@ CTEST_SUITE("declare_clock",
             {"the_first_tick_after_sending_only_starts_the_count", t_the_first_tick_after_sending_only_starts_the_count},
             {"a_tick_of_unknown_time_still_counts", t_a_tick_of_unknown_time_still_counts},
             {"a_missed_count_ends_a_wait_at_the_tick_that_covers_it", t_a_missed_count_ends_a_wait_at_the_tick_that_covers_it},
-            {"a_count_stays_at_zero_when_ticks_pass_it", t_a_count_stays_at_zero_when_ticks_pass_it})
+            {"a_count_stays_at_zero_when_ticks_pass_it", t_a_count_stays_at_zero_when_ticks_pass_it},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

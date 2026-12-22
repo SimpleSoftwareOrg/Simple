@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_words",
+    srcs = ["src/run_words.c"],
+    headers = ["run_words.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "reason_words_test",
+    srcs = ["tests/reason_words_test.c"],
+    deps = [":run_words"],
+)

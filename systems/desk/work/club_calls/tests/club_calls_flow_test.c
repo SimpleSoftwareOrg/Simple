@@ -226,6 +226,16 @@ static void t_club_calls_flow_control_missing_maps_to_control_reason(ctest_t *te
     CHECK_EQ_U64(test, rep.stop_reason, 6);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    outcall_want want = {0};
+    evtest_idle_clock clock = {.tick_kind = WORK_CLOCK_TICK, .wake_kind = WORK_CLOCK_WAKE};
+    CHECK(test, club_calls_flow_refuse_and_restart());
+    CHECK(test, club_calls_flow_tick_and_want(&want));
+    CHECK(test, club_calls_flow_report_pending_after_timeout(&want));
+    clock.time_us = flow_bench.time_us;
+    CHECK_EQ_U64(test, evtest_kit_idle(&flow_bench.kit, &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_gates_on_lock_config_and_hours", t_club_calls_flow_gates_on_lock_config_and_hours},
             {"club_calls_flow_submit_without_readback_reports_unknown",
@@ -239,4 +249,5 @@ CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim",
              t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim},
             {"club_calls_flow_control_missing_maps_to_control_reason",
-             t_club_calls_flow_control_missing_maps_to_control_reason})
+             t_club_calls_flow_control_missing_maps_to_control_reason},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

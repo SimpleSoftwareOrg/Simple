@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
+#include "systems/factory_work/run/steps/steps.h"
 
 static run_ledger_row *row_of(run_ledger_book *book, uint64_t run_id) {
     uint32_t index = run_ledger_index(book, run_id);
@@ -13,6 +14,12 @@ static run_ledger_row *row_of(run_ledger_book *book, uint64_t run_id) {
 static run_ledger_row *row_in(run_ledger_book *book, uint64_t run_id, uint8_t phase) {
     run_ledger_row *row = row_of(book, run_id);
     if (row == NULL || row->phase != phase) return NULL;
+    return row;
+}
+
+static run_ledger_row *row_with_pull(run_ledger_book *book, uint64_t run_id, uint32_t pull) {
+    run_ledger_row *row = row_of(book, run_id);
+    if (row == NULL || row->pull == 0u || row->pull != pull) return NULL;
     return row;
 }
 
@@ -59,8 +66,14 @@ static uint64_t sat_add(uint64_t total, uint64_t more) {
     return more > UINT64_MAX - total ? UINT64_MAX : total + more;
 }
 
+static void mark_by_hand(run_ledger_book *book, uint64_t run_id) {
+    run_ledger_row *row = row_of(book, run_id);
+    if (row != NULL) row->by_hand = 1;
+}
+
 void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, const run_answered *event) {
     if (event->answer != RUN_ANSWER_TAKEN) return;
+    if (event->verb == RUN_VERB_DISCARD) mark_by_hand(book, event->run_id);
     if (event->verb != RUN_VERB_START && event->verb != RUN_VERB_RETRY) return;
     if (run_ledger_index(book, event->run_id) < RUN_LEDGER_ROWS) return;
     append_row(book, event, head);
@@ -153,6 +166,15 @@ void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, 
     row->reason = 0;
 }
 
+void run_ledger_book_on_report_read(run_ledger_book *book, const ev_head *head, const run_report_read *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_READY);
+    (void)head;
+    if (row == NULL) return;
+    row->met = event->met;
+    row->not_met = event->not_met;
+    row->not_checked = event->not_checked;
+}
+
 void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head, const run_patch_failed *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_HARVESTING);
     (void)head;
@@ -160,6 +182,25 @@ void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head,
     row->phase = event->reason == RUN_PATCH_WHY_CONTAINER ? RUN_PHASE_HARVESTING : RUN_PHASE_FAILED;
     row->stage = RUN_STAGE_HARVEST;
     row->reason = event->reason;
+}
+
+static uint16_t sat_short(uint32_t value) {
+    return value > UINT16_MAX ? UINT16_MAX : value & UINT16_MAX;
+}
+
+void run_ledger_book_on_blob_close(run_ledger_book *book, const ev_head *head, const io_blob_close *event) {
+    run_ledger_row *row = steps_is(event->stream, STEPS_SAID, STEPS_SAID) ? row_of(book, steps_run(event->stream)) : NULL;
+    (void)head;
+    if (row != NULL && row->said.status == 0u) row->said.status = RUN_SAID_READING;
+}
+
+void run_ledger_book_on_said(run_ledger_book *book, const ev_head *head, const run_said_ready *event) {
+    run_ledger_row *row = row_of(book, event->run_id);
+    (void)head;
+    if (row == NULL) return;
+    row->said = (run_ledger_said){.bytes = sat_short(event->bytes), .commands = sat_short(event->commands),
+                                  .failed = sat_short(event->failed), .status = event->status, .message = event->message};
+    memcpy(row->said.hash, event->hash, sizeof row->said.hash);
 }
 
 void run_ledger_book_on_publish_wanted(run_ledger_book *book, const ev_head *head, const run_publish_wanted *event) {
@@ -180,6 +221,10 @@ void run_ledger_book_on_published(run_ledger_book *book, const ev_head *head, co
     row->pull_state = RUN_PULL_OPEN;
 }
 
+static bool is_final(uint8_t reason) {
+    return reason == RUN_WHY_SECRET;
+}
+
 void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *head, const run_publish_failed *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHING);
     (void)head;
@@ -187,10 +232,11 @@ void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *hea
     row->phase = RUN_PHASE_READY;
     row->stage = RUN_STAGE_PUBLISH;
     row->reason = event->reason;
+    row->refused = is_final(event->reason) ? event->reason : 0;
 }
 
 void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, const run_pull_seen *event) {
-    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHED);
+    run_ledger_row *row = row_with_pull(book, event->run_id, event->pull);
     (void)head;
     if (row == NULL) return;
     row->total = event->total;
@@ -200,7 +246,7 @@ void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, co
 }
 
 void run_ledger_book_on_pull_merge(run_ledger_book *book, const ev_head *head, const run_pull_merge *event) {
-    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHED);
+    run_ledger_row *row = row_with_pull(book, event->run_id, event->pull);
     (void)head;
     if (row == NULL || event->merge == RUN_MERGE_UNKNOWN) return;
     row->merge = event->merge;
@@ -228,6 +274,7 @@ void run_ledger_book_on_discarded(run_ledger_book *book, const ev_head *head, co
         return;
     }
     row->phase = phase_still_held(row);
+    row->by_hand = 0;
     row->stage = RUN_STAGE_DISCARD;
     row->reason = event->reason;
 }

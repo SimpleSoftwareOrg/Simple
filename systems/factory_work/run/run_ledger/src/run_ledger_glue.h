@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
@@ -22,7 +23,10 @@ void run_ledger_book_on_refused(run_ledger_book *book, const ev_head *head, cons
 void run_ledger_book_on_agent_usage(run_ledger_book *book, const ev_head *head, const run_agent_usage *event);
 void run_ledger_book_on_agent_ended(run_ledger_book *book, const ev_head *head, const run_agent_ended *event);
 void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, const run_patch_ready *event);
+void run_ledger_book_on_report_read(run_ledger_book *book, const ev_head *head, const run_report_read *event);
 void run_ledger_book_on_patch_failed(run_ledger_book *book, const ev_head *head, const run_patch_failed *event);
+void run_ledger_book_on_blob_close(run_ledger_book *book, const ev_head *head, const io_blob_close *event);
+void run_ledger_book_on_said(run_ledger_book *book, const ev_head *head, const run_said_ready *event);
 void run_ledger_book_on_publish_wanted(run_ledger_book *book, const ev_head *head, const run_publish_wanted *event);
 void run_ledger_book_on_published(run_ledger_book *book, const ev_head *head, const run_published *event);
 void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *head, const run_publish_failed *event);

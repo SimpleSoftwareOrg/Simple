@@ -10,6 +10,8 @@
 
 enum { RUN_SCREEN_DIGITS = 24, RUN_SCREEN_JSON_MAX = A2UI_MAX_OUTBOUND_LINE - RUN_SCREEN_WORDS_MAX };
 
+typedef a2ui_view_rc_t (*run_screen_part)(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words);
+
 static json_writer_t *json_open(const uiscreens_draw *draw, core_buf_t *json) {
     json_writer_t *writer = &draw->scratch->wire.writer;
     (void)core_buf_init(json, (char *)draw->scratch->wire.room, RUN_SCREEN_JSON_MAX);
@@ -104,6 +106,8 @@ static a2ui_view_rc_t data_can(const uiscreens_draw *draw, const run_screen_sigh
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/publish", can(sight, RUN_VERB_PUBLISH));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/discard", can(sight, RUN_VERB_DISCARD));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/retry", can(sight, RUN_VERB_RETRY));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/patch", run_ledger_has_patch(run_screen_row(sight)));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/said", run_ledger_has_words(run_screen_row(sight)));
     return step_rc;
 }
 
@@ -152,9 +156,9 @@ static void put_file(json_writer_t *writer, core_str_t row, core_buf_t *words) {
 
 static void put_more(json_writer_t *writer, uint32_t left, core_buf_t *words) {
     core_buf_truncate(words, 0);
-    run_screen_put_word(words, "(");
+    run_words_put(words, "(");
     core_buf_put_u64(words, left);
-    run_screen_put_word(words, " more)");
+    run_words_put(words, " more)");
     json_w_begin_object(writer);
     run_screen_put_member(writer, "t", core_buf_str(words));
     json_w_end_object(writer);
@@ -191,17 +195,19 @@ static a2ui_view_rc_t data_earlier(const uiscreens_draw *draw, const run_screen_
     return json_close(draw, "/earlier", &json);
 }
 
+static a2ui_view_rc_t data_patch(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    core_buf_t json;
+    run_screen_put_patch(json_open(draw, &json), sight, words);
+    return json_close(draw, "/patch", &json);
+}
+
 a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    static const run_screen_part parts[] = {data_status, data_run, data_issues, data_result, data_files, data_earlier, data_patch};
     core_buf_t words;
     a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
     (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_status(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_run(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_issues(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_result(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_files(draw, sight, &words);
-    if (step_rc == A2UI_VIEW_OK) step_rc = data_earlier(draw, sight, &words);
+    for (size_t index = 0; step_rc == A2UI_VIEW_OK && index < sizeof parts / sizeof parts[0]; index++) step_rc = parts[index](draw, sight, &words);
     return step_rc;
 }

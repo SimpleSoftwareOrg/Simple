@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/factory_work/run/run_publish/src/run_publish_send.h"
 
@@ -34,9 +35,18 @@ static bool read_ref(const run_publish_slot *slot, const unsigned char *bytes, u
     return publish_read_ref(bytes, len, name, head);
 }
 
+static bool on_the_base(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len) {
+    char tip[RUN_RESULT_HEX];
+    char parent[RUN_RESULT_HEX];
+    uint32_t line = RUN_RESULT_HEX + 1u;
+    if (len != 2u * line || !publish_read_head(bytes, line, tip) || !publish_read_head(bytes + line, line, parent)) return false;
+    return memcmp(tip, slot->head, sizeof tip) == 0 && memcmp(parent, slot->base, sizeof parent) == 0;
+}
+
 static bool read_step(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len, run_publish_found *found) {
     if (slot->step == PUBLISH_STEP_REF) return read_ref(slot, bytes, len, found->head);
     if (slot->step == PUBLISH_STEP_HEAD) return publish_read_head(bytes, len, found->head);
+    if (slot->step == PUBLISH_STEP_FETCHED) return on_the_base(slot, bytes, len);
     if (slot->step != PUBLISH_STEP_FIND && slot->step != PUBLISH_STEP_MAKE) return false;
     return publish_read_number(bytes, len, &found->pull);
 }
@@ -51,6 +61,10 @@ void run_publish_on_stored(const ev_view *view, const ev_head *head, const proc_
     if (index >= RUN_PUBLISH_SLOTS || event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
     found.run_id = table->slots[index].run_id;
     found.step = table->slots[index].step;
+    if (run_publish_compares(found.step)) {
+        if (memcmp(event->hash, table->slots[index].patch, sizeof event->hash) == 0) (void)run_publish_emit_found(out, &found);
+        return;
+    }
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || !read_step(&table->slots[index], bytes, len, &found)) return;
     (void)run_publish_emit_found(out, &found);
@@ -93,7 +107,7 @@ void run_publish_on_boot(const ev_view *view, const ev_head *head, const ev_star
     if (table == NULL) return;
     for (uint32_t index = 0; index < RUN_PUBLISH_SLOTS; index++) {
         const run_publish_slot *slot = &table->slots[index];
-        if (slot->state != RUN_PUBLISH_SLOT_WORKING || slot->step < PUBLISH_STEP_MESSAGE) continue;
+        if (slot->state != RUN_PUBLISH_SLOT_WORKING || !run_publish_stores(slot->step)) continue;
         run_publish_send_failed(out, slot, RUN_WHY_ENDED);
     }
 }

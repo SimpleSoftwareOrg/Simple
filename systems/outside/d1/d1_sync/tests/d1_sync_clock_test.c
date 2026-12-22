@@ -118,6 +118,12 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, memcmp(state(), &folded, sizeof folded) == 0);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.time_us = (int64_t)BENCH_NOW * 1000000, .tick_kind = D1_CLOCK_TICK, .wake_kind = D1_CLOCK_WAKE};
+    CHECK(test, d1_sync_bench_reset() && start());
+    CHECK_EQ_U64(test, evtest_kit_idle(d1_sync_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("d1_sync_clock",
             {"a_wall_clock_set_back_does_not_delay_a_deadline", t_a_wall_clock_set_back_does_not_delay_a_deadline},
             {"a_wall_clock_set_forward_does_not_end_one_early", t_a_wall_clock_set_forward_does_not_end_one_early},
@@ -126,4 +132,5 @@ CTEST_SUITE("d1_sync_clock",
             {"a_step_older_than_the_last_is_handled", t_a_step_older_than_the_last_is_handled},
             {"a_step_of_unknown_time_decides_nothing_that_needs_it",
              t_a_step_of_unknown_time_decides_nothing_that_needs_it},
-            {"refold_gives_the_same_state", t_refold_gives_the_same_state})
+            {"refold_gives_the_same_state", t_refold_gives_the_same_state},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

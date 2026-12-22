@@ -73,6 +73,12 @@ static void run_ledger_book_thunk_patch_ready(void *state, const ev_head *head, 
     run_ledger_book_on_patch_ready(state, head, &event);
 }
 
+static void run_ledger_book_thunk_report_read(void *state, const ev_head *head, const unsigned char *payload) {
+    run_report_read event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_report_read(state, head, &event);
+}
+
 static void run_ledger_book_thunk_patch_failed(void *state, const ev_head *head, const unsigned char *payload) {
     run_patch_failed event;
     memcpy(&event, payload, sizeof event);
@@ -121,6 +127,18 @@ static void run_ledger_book_thunk_discarded(void *state, const ev_head *head, co
     run_ledger_book_on_discarded(state, head, &event);
 }
 
+static void run_ledger_book_thunk_blob_close(void *state, const ev_head *head, const unsigned char *payload) {
+    io_blob_close event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_blob_close(state, head, &event);
+}
+
+static void run_ledger_book_thunk_said(void *state, const ev_head *head, const unsigned char *payload) {
+    run_said_ready event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_said(state, head, &event);
+}
+
 static const ev_fold run_ledger_book_folds[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_ledger_book_thunk_answered},
@@ -144,8 +162,14 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_agent_ended},
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
      .fold = run_ledger_book_thunk_patch_ready},
+    {.kind = RUN_REPORT_READ, .least = sizeof(run_report_read), .entry = &run_report_read_entry,
+     .fold = run_ledger_book_thunk_report_read},
     {.kind = RUN_PATCH_FAILED, .least = sizeof(run_patch_failed), .entry = &run_patch_failed_entry,
      .fold = run_ledger_book_thunk_patch_failed},
+    {.kind = RUN_IO_BLOB_CLOSE, .least = sizeof(io_blob_close), .entry = &io_blob_close_entry,
+     .fold = run_ledger_book_thunk_blob_close},
+    {.kind = RUN_SAID_READY, .least = sizeof(run_said_ready), .entry = &run_said_ready_entry,
+     .fold = run_ledger_book_thunk_said},
     {.kind = RUN_PUBLISH_WANTED, .least = sizeof(run_publish_wanted), .entry = &run_publish_wanted_entry,
      .fold = run_ledger_book_thunk_publish_wanted},
     {.kind = RUN_PUBLISHED, .least = sizeof(run_published), .entry = &run_published_entry,

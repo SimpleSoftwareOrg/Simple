@@ -11,10 +11,25 @@ typedef enum { SCAN_PLAIN = 0, SCAN_REVERSED, SCAN_HEX, SCAN_BASE64 } scan_form;
 typedef struct scan_needle {
     const scan_key *key;
     size_t len;
+    size_t stretch;
     size_t first;
     size_t align;
     scan_form form;
 } scan_needle;
+
+typedef struct scan_place {
+    const unsigned char *bytes;
+    size_t len;
+    size_t spot;
+    bool marks;
+} scan_place;
+
+static const size_t scan_stretches[] = {
+    [SCAN_PLAIN] = SCAN_STRETCH,
+    [SCAN_REVERSED] = SCAN_STRETCH,
+    [SCAN_HEX] = SCAN_STRETCH * 2u,
+    [SCAN_BASE64] = (SCAN_STRETCH * SCAN_BYTE_BITS - (SCAN_SEXTET_BITS - 2u)) / SCAN_SEXTET_BITS,
+};
 
 static const char scan_hex_digits[] = "0123456789abcdef";
 static const char scan_sextets[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -44,19 +59,58 @@ static unsigned char seen_as(const scan_needle *needle, unsigned char byte) {
     return byte == '_' ? '/' : byte;
 }
 
-static bool here(const scan_needle *needle, const unsigned char *bytes) {
-    for (size_t index = 0; index < needle->len; index++) {
-        if (seen_as(needle, bytes[index]) != wanted_at(needle, index)) return false;
-    }
-    return true;
+static bool left_out(const scan_place *place, size_t spot) {
+    unsigned char byte = place->bytes[spot];
+    if (byte == ' ' || byte == '\t' || byte == '\r' || byte == '\n') return true;
+    return place->marks && spot > 0u && place->bytes[spot - 1u] == '\n' && (byte == '+' || byte == '-');
 }
 
-static bool anywhere(const scan_needle *needle, const unsigned char *bytes, size_t len) {
-    if (needle->len == 0u || needle->len > len) return false;
-    for (size_t start = 0; start <= len - needle->len; start++) {
-        if (here(needle, bytes + start)) return true;
+static size_t before(const scan_needle *needle, const scan_place *place, size_t index) {
+    size_t run = 0;
+    for (size_t spot = place->spot; spot > 0u && run < index && run < needle->stretch; spot--) {
+        if (left_out(place, spot - 1u)) continue;
+        if (seen_as(needle, place->bytes[spot - 1u]) != wanted_at(needle, index - run - 1u)) break;
+        run++;
+    }
+    return run;
+}
+
+static size_t after(const scan_needle *needle, const scan_place *place, size_t index) {
+    size_t run = 0;
+    for (size_t spot = place->spot; spot < place->len && run < needle->len - index && run < needle->stretch; spot++) {
+        if (left_out(place, spot)) continue;
+        if (seen_as(needle, place->bytes[spot]) != wanted_at(needle, index + run)) break;
+        run++;
+    }
+    return run;
+}
+
+static bool across(const scan_needle *needle, const scan_place *place) {
+    for (size_t index = 0; index < needle->len; index++) {
+        size_t run = after(needle, place, index);
+        if (run > 0u && run + before(needle, place, index) >= needle->stretch) return true;
     }
     return false;
+}
+
+static bool walk(const scan_needle *needle, scan_place place) {
+    size_t kept = 0;
+    for (; place.spot < place.len; place.spot++) {
+        if (left_out(&place, place.spot)) continue;
+        kept++;
+        if (kept % needle->stretch == 0u && across(needle, &place)) return true;
+    }
+    return false;
+}
+
+static bool anywhere(scan_needle needle, const unsigned char *bytes, size_t len) {
+    scan_place place = {.bytes = bytes, .len = len};
+    size_t most = scan_stretches[needle.form];
+    if (needle.len == 0u) return false;
+    needle.stretch = needle.len < most ? needle.len : most;
+    if (walk(&needle, place)) return true;
+    place.marks = true;
+    return walk(&needle, place);
 }
 
 static scan_needle base64_needle(const scan_key *key, size_t align) {
@@ -70,8 +124,7 @@ static scan_needle base64_needle(const scan_key *key, size_t align) {
 
 static bool encoded_holds(const scan_key *key, const unsigned char *bytes, size_t len) {
     for (size_t align = 0; align < SCAN_ALIGNMENTS; align++) {
-        scan_needle needle = base64_needle(key, align);
-        if (anywhere(&needle, bytes, len)) return true;
+        if (anywhere(base64_needle(key, align), bytes, len)) return true;
     }
     return false;
 }
@@ -81,6 +134,6 @@ bool scan_holds(const scan_key *key, const unsigned char *bytes, size_t len) {
     scan_needle plain = {.key = key, .len = key->len, .form = SCAN_PLAIN};
     scan_needle reversed = {.key = key, .len = key->len, .form = SCAN_REVERSED};
     scan_needle hex = {.key = key, .len = key->len * 2u, .form = SCAN_HEX};
-    if (anywhere(&plain, bytes, len) || anywhere(&reversed, bytes, len)) return true;
-    return anywhere(&hex, bytes, len) || encoded_holds(key, bytes, len);
+    if (anywhere(plain, bytes, len) || anywhere(reversed, bytes, len)) return true;
+    return anywhere(hex, bytes, len) || encoded_holds(key, bytes, len);
 }

@@ -137,6 +137,12 @@ bool chan_watch_bench_start(uint64_t starts) {
     return bench_opened && evtest_kit_start(&bench_kit, starts, bench_time_us) == EVTEST_OK;
 }
 
+evtest_idle chan_watch_bench_idle(void) {
+    evtest_idle_clock clock = {.time_us = bench_time_us, .tick_kind = CHANNELS_CLOCK_TICK,
+                               .wake_kind = CHANNELS_CLOCK_WAKE};
+    return evtest_kit_idle(&bench_kit, &clock);
+}
+
 bool chan_watch_bench_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed, .at_s = bench_at_s, .asked_s = 0, .reserved = 0};
     bench_at_s += 1u + missed;

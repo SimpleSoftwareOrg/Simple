@@ -83,8 +83,19 @@ static void t_clock_tick_fresh_guard_and_legacy_fold(ctest_t *test) {
     CHECK(test, run_bench_out_ended(2, 6, 2));
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    run_step step;
+    evtest_idle_clock clock = {.time_us = 1000000, .tick_kind = RUN_BENCH_FOREIGN_CLOCK_TICK, .wake_kind = RUN_BENCH_FOREIGN_CLOCK_WAKE};
+    run_bench_make_step(&step, WORK_STEP_WAIT, 0, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_kit_idle(run_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("run_life",
             {"type_step_waits_for_input_done_before_capture", t_type_step_waits_for_input_done_before_capture},
             {"verify_timeout_default_and_setting", t_verify_timeout_default_and_setting},
             {"monitor_down_and_vm_event_stop_run", t_monitor_down_and_vm_event_stop_run},
-            {"clock_tick_fresh_guard_and_legacy_fold", t_clock_tick_fresh_guard_and_legacy_fold})
+            {"clock_tick_fresh_guard_and_legacy_fold", t_clock_tick_fresh_guard_and_legacy_fold},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})
