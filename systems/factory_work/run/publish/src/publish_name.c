@@ -11,9 +11,11 @@
 enum { PUBLISH_NIBBLE = 4, PUBLISH_LOW_NIBBLE = 15, PUBLISH_DEL = 127, PUBLISH_LOWER = 32 };
 
 const char publish_branch_prefix[] = "agent/";
-const char *const publish_programs[PUBLISH_PROGRAMS] = {"git-remote-ref", "git-clone", "git-switch",
-                                                        "git-apply", "git-commit", "git-head",
-                                                        "git-push", "gh-pull-find", "gh-pull-make"};
+const char *const publish_programs[PUBLISH_PROGRAMS] = {
+    [PUBLISH_STEP_REF] = "git-remote-ref", [PUBLISH_STEP_COPY] = "git-clone", [PUBLISH_STEP_SWITCH] = "git-switch",
+    [PUBLISH_STEP_APPLY] = "git-apply", [PUBLISH_STEP_COMMIT] = "git-commit", [PUBLISH_STEP_HEAD] = "git-head",
+    [PUBLISH_STEP_PUSH] = "git-push", [PUBLISH_STEP_FIND] = "gh-pull-find", [PUBLISH_STEP_MAKE] = "gh-pull-make",
+    [PUBLISH_STEP_DIFF] = "git-diff"};
 
 static const char publish_digits[] = "0123456789abcdef";
 static const char publish_dash[] = "-";

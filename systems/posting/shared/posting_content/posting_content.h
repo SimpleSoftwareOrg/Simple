@@ -10,6 +10,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -170,6 +171,7 @@ typedef struct posting_content_state {
     uint8_t reserved[4];
     char image_base[POSTING_CONTENT_IMAGE_BASE_MAX];
     posting_content_role roles[POSTING_CONTENT_ROLES_CAP];
+    posting_event_times times;
 } posting_content_state;
 
 typedef struct posting_content_image {

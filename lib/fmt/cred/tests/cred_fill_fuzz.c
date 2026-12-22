@@ -57,8 +57,14 @@ static void check_result(cred_rc verdict, size_t cap, uint32_t most, core_str_t 
     require(credfx_spans_inside(&g_one));
 }
 
-static cred_rc fill_into(credfx_filled *filled, const fill_case *input, const credfx_store *store) {
+static core_str_t same_identity(const void *context, core_str_t name) {
+    (void)context;
+    return credfx_lookup(&g_one_store, name, false);
+}
+
+static cred_rc fill_into(credfx_filled *filled, const fill_case *input, const credfx_store *store, cred_identity_fn identity) {
     cred_source source = credfx_source(store);
+    source.identity = identity;
     credfx_prepare(filled, input->cap, input->most);
     return cred_fill(input->template_bytes, &source, &filled->filled);
 }
@@ -73,11 +79,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     input.cap = (size_t)data[0] * CAP_STEP + 1;
     input.most = g_mosts[data[1] % MOSTS];
     input.template_bytes = (core_str_t){(const char *)data + HEADER, size - HEADER};
-    verdict = fill_into(&g_one, &input, &g_one_store);
+    verdict = fill_into(&g_one, &input, &g_one_store, NULL);
     checked = cred_check(input.template_bytes);
     require(checked == CRED_OK || verdict == checked || input.most == 0 || input.most > CRED_BODY_MAX);
     check_result(verdict, input.cap, input.most, input.template_bytes);
-    if (fill_into(&g_two, &input, &g_two_store) == CRED_OK && verdict == CRED_OK && credfx_same_layout(&g_one, &g_two)) {
+    if (fill_into(&g_two, &input, &g_two_store, same_identity) == CRED_OK && verdict == CRED_OK && credfx_same_layout(&g_one, &g_two)) {
         require(credfx_spans_cover(&g_one, &g_two));
     }
     return 0;

@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "ink",
+    srcs = ["src/ink.c", "src/ink_raster.c"],
+    headers = ["ink.h", "src/ink_internal.h"],
+    deps = [],
+    exported_deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "ink_shapes_test", srcs = ["tests/ink_shapes_test.c"], deps = [":ink"])
+
+c_test(
+    name = "ink_curve_test",
+    srcs = ["tests/ink_curve_test.c"],
+    deps = [":ink", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(name = "ink_limits_test", srcs = ["tests/ink_limits_test.c"], deps = [":ink"])
+
+c_test(name = "ink_moved_test", srcs = ["tests/ink_moved_test.c"], deps = [":ink"])
+
+c_fuzz(name = "ink_fuzz", srcs = ["tests/ink_fuzz.c"], deps = [":ink"])

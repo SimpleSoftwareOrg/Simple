@@ -41,15 +41,21 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
 | Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
 | Roles | 128 | extra people ignored; `unapplied` increments |
-| Events | 64 | Removed immediately by `calendar.event_removed`; else see below |
+| Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the
-   oldest. "Now" is the time of the record being folded, in whole seconds; an event ending at that time has not ended.
+   oldest. "Now" is the newest record time seen, in whole seconds; an event ending at that time has not ended.
+   `clock.tick` is folded only for "now", so that old records that arrive late are judged by today.
    Events that no stored post refers to go first; when there is none, an ended event with posts goes by the same order.
-2. Only for a `calendar.event_set` of an event that has not ended: the event with the oldest arrival that no post
-   refers to.
+   An arriving ended event never replaces one that ends later, and details of an ended event take no slot.
+2. Only for a `calendar.event_set` of an event that has not ended and that is not late: the event with the oldest arrival
+   that no post refers to.
 3. Otherwise the arriving event is dropped and `events_dropped` increments.
+
+The calendar facts may arrive in any order: `posting_event_times` keeps the newest time of each kind and of the removal, and
+an older fact changes nothing (`posting_content_history_test`). It adds 69,672 bytes to the state.
+`posting_content_dates_test` folds 600 events in log order and in random orders: all 25 upcoming ones are held.
 
 A later lookup of a post whose event was evicted still shows its text, state, remote id and image names. `has_event` and
 `has_event_time` are 0, the title is empty and the images have no address. An approval that covered an image address no

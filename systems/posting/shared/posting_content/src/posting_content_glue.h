@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_SHARED_POSTING_CONTENT_SRC_POSTING_CONTENT_GLUE_H
 #define SYSTEMS_POSTING_SHARED_POSTING_CONTENT_SRC_POSTING_CONTENT_GLUE_H
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 void posting_content_book_on_draft(void *state, const ev_head *head, const editorial_post_drafted *event,
@@ -34,6 +35,7 @@ void posting_content_book_on_rstory(void *state, const ev_head *head, const edit
 void posting_content_book_on_ibase(void *state, const ev_head *head, const editorial_image_base_set *event,
                                    ev_bytes tail);
 void posting_content_book_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
+void posting_content_book_on_tick(void *state, const ev_head *head, const clock_tick *event);
 void posting_content_book_on_eset(void *state, const ev_head *head, const calendar_event_set *event);
 void posting_content_book_on_ename(void *state, const ev_head *head, const calendar_put_name *event,
                                    ev_bytes tail);

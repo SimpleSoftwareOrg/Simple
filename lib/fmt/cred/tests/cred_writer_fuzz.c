@@ -79,6 +79,18 @@ static void command(cred_writer *writer, input_reader *reader) {
     }
 }
 
+static core_str_t same_identity(const void *context, core_str_t name) {
+    (void)context;
+    return credfx_lookup(&g_one_store, name, false);
+}
+
+static cred_rc fill_second(core_str_t written) {
+    cred_source source = credfx_source(&g_two_store);
+    source.identity = same_identity;
+    credfx_prepare(&g_two, sizeof g_two.storage, CRED_BODY_MAX);
+    return cred_fill(written, &source, &g_two.filled);
+}
+
 static void check_fill(core_str_t written, bool rules) {
     cred_rc verdict;
     require(cred_check(written) == (rules ? CRED_MALFORMED : CRED_OK));
@@ -86,7 +98,7 @@ static void check_fill(core_str_t written, bool rules) {
     require(verdict != CRED_TWICE && verdict != CRED_NOT_FOUND && (!rules || verdict == CRED_MALFORMED));
     require(credfx_zero_after(g_one.storage, core_buf_len(&g_one.buf), sizeof g_one.storage));
     require(credfx_spans_inside(&g_one) && (verdict == CRED_OK || g_one.filled.spans == 0));
-    if (verdict == CRED_OK && credfx_fill(&g_two, written, &g_two_store) == CRED_OK && credfx_same_layout(&g_one, &g_two)) {
+    if (verdict == CRED_OK && fill_second(written) == CRED_OK && credfx_same_layout(&g_one, &g_two)) {
         require(credfx_spans_cover(&g_one, &g_two));
     }
 }

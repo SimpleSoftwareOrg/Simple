@@ -249,7 +249,7 @@ jobs:
       actions: read
       pull-requests: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-checks
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-checks' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5') || endsWith(format('{0}', github.run_id), '6')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '7') || endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-2' || 'pr-checks-0' }}
       queue: max
     timeout-minutes: 30
     env:
@@ -284,6 +284,9 @@ jobs:
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
+      - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
+        if: env.TESTED != 'true'
+        run: timeout 300 apps/factory/launch/tests/launch_test.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -358,7 +361,7 @@ jobs:
     if: needs.plan.outputs.tested != 'true' && needs.plan.outputs.fuzz != 'none'
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-plan
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-plan
       queue: max
     timeout-minutes: 10
     outputs:
@@ -377,6 +380,7 @@ jobs:
         id: plan
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
+          EVENT: ${{ github.event_name }}
         run: |
           "$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$RUNNER_TEMP/fuzz.txt"
           "$BUCK2" kill > /dev/null 2>&1 || true
@@ -385,15 +389,18 @@ jobs:
           cp "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt"
           [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/chosen.txt"
           chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
-          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$FUZZ_SHARDS" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
+          shards="$FUZZ_SHARDS" queue=false
+          case "$EVENT" in merge_group | push) shards=7 queue=true ;; esac
+          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The pull request slots as in plan: a full run takes its lane's 5, a selection starts at any of the 10.
           first=$((GITHUB_RUN_ID % 2 * 5))
           [ "$chosen" = "$total" ] || first=$((GITHUB_RUN_ID % 10))
-          matrix="$(jq -R -s -c --argjson first "$first" '
+          matrix="$(jq -R -s -c --argjson first "$first" --argjson queue "$queue" '
             [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: .[1]}] | group_by(.shard)
-            | {include: [to_entries[] | (($first + .key) % 10) as $slot
-                | {shard: (.key + 1), lane: ($slot / 5 | floor), slot: ($slot % 5), targets: (.value | map(.target) | join(" "))}]}' \
+            | {include: [to_entries[] | (if $queue then .key else ($first + .key) % 10 end) as $slot
+                | {shard: (.key + 1), lane: (if $queue then 0 else $slot / 5 | floor end), slot: (if $queue then $slot else $slot % 5 end),
+                  targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "fuzz: $chosen of $total targets in $(jq '.include | length' <<< "$matrix") shards"
@@ -405,7 +412,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-fuzz' || matrix.lane == 1 && 'pr-fuzz-1' || 'pr-fuzz-0' }}-${{ matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || '0' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-fuzz' || matrix.lane == 1 && 'pr-fuzz-1' || 'pr-fuzz-0' }}-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && matrix.slot == 6 && '6' || (github.event_name == 'merge_group' || github.event_name == 'push') && matrix.slot == 5 && '5' || matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || '0' }}
       queue: max
     timeout-minutes: 30
     strategy:
@@ -535,7 +542,7 @@ jobs:
     if: ${{ !cancelled() && needs.release.result == 'success' && needs.release-twin.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-reproducible
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-release-twin
       queue: max
     timeout-minutes: 5
     steps:

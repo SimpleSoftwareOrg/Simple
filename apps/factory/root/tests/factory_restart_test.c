@@ -21,7 +21,7 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
-    TOOLS = 15,
+    TOOLS = 16,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
@@ -85,6 +85,8 @@ static const simproc_program tools[TOOLS] = {
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "ls-remote", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "push", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .word = "diff-tree", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
@@ -231,7 +233,7 @@ static void t_a_restart_during_a_run_leaves_nothing_behind(ctest_t *test) {
 }
 
 static void t_a_restart_during_a_publish_sends_nothing_again(ctest_t *test) {
-    static const uint32_t turns[] = {2, 14, 21, 28};
+    static const uint32_t turns[] = {2, 14, 21, 24, 28, 31};
     memset(&seen, 0, sizeof seen);
     for (size_t index = 0; index < sizeof turns / sizeof turns[0]; index++) {
         CHECK(test, restart_at(ASK_PUBLISH, turns[index]));

@@ -296,7 +296,8 @@ static bool dispatch_fold(posts_state *state, const ev_head *head, const unsigne
 void posts_posts_on_post_drafted(posts_state *state, const ev_head *head, const editorial_post_drafted *event,
                                  ev_bytes tail) {
     if (state == NULL || head == NULL || event == NULL) return;
-    if (!apply_draft_parts(state, head, event, tail)) note_unapplied(state);
+    if (apply_draft_parts(state, head, event, tail)) posting_event_times_see(&state->times, head->time_us);
+    else note_unapplied(state);
 }
 
 void posts_posts_on_post_stale(posts_state *state, const ev_head *head, const editorial_post_stale *event) {
@@ -327,6 +328,7 @@ bool posts_fold(posts_state *state, const ev_head *head, const void *payload) {
     bool applied;
     if (state == NULL || head == NULL || payload == NULL) return false;
     applied = dispatch_fold(state, head, payload);
-    if (!applied) note_unapplied(state);
+    if (applied) posting_event_times_see(&state->times, head->time_us);
+    else note_unapplied(state);
     return applied;
 }

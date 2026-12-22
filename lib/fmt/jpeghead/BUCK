@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "jpeghead",
+    srcs = [
+        "src/jpeghead.c",
+        "src/jpeghead_segments.c",
+        "src/jpeghead_tables.c",
+    ],
+    headers = [
+        "jpeghead.h",
+        "src/jpeghead_internal.h",
+    ],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "jpeghead_rules_test",
+    srcs = ["tests/jpeghead_rules_test.c"],
+    deps = [":jpeghead"],
+)
+
+c_test(
+    name = "jpeghead_tables_test",
+    srcs = ["tests/jpeghead_tables_test.c"],
+    deps = [":jpeghead"],
+)
+
+c_test(
+    name = "jpeghead_limits_test",
+    srcs = ["tests/jpeghead_limits_test.c"],
+    deps = [":jpeghead"],
+)
+
+c_test(
+    name = "jpeghead_truncate_test",
+    srcs = ["tests/jpeghead_truncate_test.c"],
+    deps = [":jpeghead"],
+)
+
+c_fuzz(
+    name = "jpeghead_fuzz",
+    srcs = ["tests/jpeghead_fuzz.c"],
+    deps = [":jpeghead"],
+)

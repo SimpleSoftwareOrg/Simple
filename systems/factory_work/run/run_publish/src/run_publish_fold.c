@@ -26,6 +26,7 @@ void run_publish_table_on_found(run_publish_table *table, const ev_head *head, c
     (void)head;
     if (slot == NULL || slot->step != event->step) return;
     slot->has = (slot->has | RUN_PUBLISH_HAS_FOUND) & UINT8_MAX;
+    if (slot->step == PUBLISH_STEP_DIFF) return;
     if (slot->step == PUBLISH_STEP_FIND || slot->step == PUBLISH_STEP_MAKE) slot->pull = event->pull;
     else memcpy(slot->head, event->head, sizeof slot->head);
 }
@@ -53,6 +54,12 @@ void run_publish_table_on_exited(run_publish_table *table, const ev_head *head, 
     if (next == RUN_PUBLISH_ENDED) return;
     slot->step = next;
     slot->has = RUN_PUBLISH_HAS_BOTH;
+}
+
+void run_publish_table_on_asked(run_publish_table *table, const ev_head *head, const run_wanted *event) {
+    uint32_t index = run_publish_asked_index(table, event->run_id);
+    (void)head;
+    if (index < RUN_PUBLISH_SLOTS) table->slots[index].step = (steps_field(event->run_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX;
 }
 
 void run_publish_table_on_blob(run_publish_table *table, const ev_head *head, const io_blob_stored *event) {

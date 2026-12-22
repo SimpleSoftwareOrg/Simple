@@ -164,6 +164,13 @@ static void t_a_scene_woken_by_need_matches_one_ticked_every_second(ctest_t *tes
     CHECK(test, same_calls());
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.time_us = (int64_t)BENCH_EVENING * 1000000, .tick_kind = VIVA_CLOCK_TICK, .wake_kind = VIVA_CLOCK_WAKE};
+    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK_EQ_U64(test, evtest_kit_idle(viva_sync_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("viva_sync_clock",
             {"a_wall_clock_set_back_does_not_delay_a_deadline", t_a_wall_clock_set_back_does_not_delay_a_deadline},
             {"a_wall_clock_set_forward_does_not_end_one_early", t_a_wall_clock_set_forward_does_not_end_one_early},
@@ -174,4 +181,5 @@ CTEST_SUITE("viva_sync_clock",
              t_a_step_of_unknown_time_decides_nothing_that_needs_it},
             {"refold_gives_the_same_state", t_refold_gives_the_same_state},
             {"a_scene_woken_by_need_matches_one_ticked_every_second",
-             t_a_scene_woken_by_need_matches_one_ticked_every_second})
+             t_a_scene_woken_by_need_matches_one_ticked_every_second},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

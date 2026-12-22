@@ -5,6 +5,8 @@ case "${0##*/}" in
   gh) ;;
   git)
     case "$*" in
+      *" config --get-all "*) cat "$2/stand_in.line" 2> /dev/null || exit 1 ;;
+      *" config "*) printf '%s\n' "${*: -1}" > "$2/stand_in.line" ;;
       *" clone "* | clone*) mkdir -p "${*: -1}" ;;
       *" fetch "*)
         count_file="$STAND_IN/fetch.count"
@@ -47,7 +49,7 @@ case "${0##*/}" in
       [ "$1" != --dir ] || dir="$2"
       shift
     done
-    sleep 0.2
+    sleep 1
     exec python3 -I -c '
 import os, signal, socket, sys
 os.umask(0o177)

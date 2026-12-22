@@ -25,6 +25,8 @@ static const run_screen_reason run_screen_own[] = {
      .reason = RUN_PATCH_WHY_UNCHECKED},
     {.words = "this is not the patch or the report that was checked, or it is not good any more",
      .stage = RUN_STAGE_PUBLISH, .reason = RUN_WHY_CONTENT},
+    {.words = "the change does not equal the patch that was shown", .stage = RUN_STAGE_PUBLISH,
+     .reason = RUN_WHY_DIFFERENT},
 };
 
 static const char *const run_screen_common[] = {
