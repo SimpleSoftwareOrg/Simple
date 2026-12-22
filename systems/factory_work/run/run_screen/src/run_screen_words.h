@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/fmt/jw/jw.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight);
@@ -25,5 +26,6 @@ void run_screen_say_file(core_buf_t *into, core_str_t row);
 void run_screen_say_title(core_buf_t *into, core_str_t title, uint32_t rows);
 bool run_screen_inside(core_str_t text, size_t place);
 bool run_screen_active(const run_screen_sight *sight);
+void run_screen_pieces(json_writer_t *writer, core_str_t line);
 
 #endif

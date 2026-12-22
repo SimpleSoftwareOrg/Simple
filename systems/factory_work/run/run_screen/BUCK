@@ -52,6 +52,7 @@ c_library(
     srcs = [
         "src/run_screen_append.c",
         "src/run_screen_look.c",
+        "src/run_screen_piece.c",
         "src/run_screen_reasons.c",
         "src/run_screen_words.c",
     ],
@@ -62,6 +63,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//systems/factory_work/run/run_tools:text",
     ],
     exported_deps = [
         ":run_screen",
