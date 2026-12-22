@@ -5,8 +5,10 @@
 #include "apps/club/app/tests/club_order_kit.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
-enum { CLUB_ORDER_WALL_BASE = 1800000000, CLUB_ORDER_MIDNIGHT = 1799971200, CLUB_ORDER_SYNC_S = 30, CLUB_ORDER_ROWS = 8192, CLUB_ORDER_CALL = 1024,
+enum { CLUB_ORDER_WALL_BASE = 1800000000, CLUB_ORDER_MIDNIGHT = 1799971200, CLUB_ORDER_SYNC_S = 30, CLUB_ORDER_ROWS = 32768, CLUB_ORDER_CALL = 1024,
        CLUB_ORDER_CONTENT_PAGE = 5 };
+
+enum { CLUB_ORDER_PICTURES = 512 };
 
 typedef struct club_order_row {
     bool listed;
@@ -17,10 +19,11 @@ typedef struct club_order_row {
     const club_order_words *words;
 } club_order_row;
 
-static club_order_row club_order_world[CLUB_ORDER_EVENTS + 1];
+static club_order_row club_order_world[CLUB_ORDER_WORLD + 1];
 static int64_t club_order_wrong_wall;
 static char club_order_rows[CLUB_ORDER_ROWS];
 static char club_order_call[CLUB_ORDER_CALL];
+static char club_order_pictures[CLUB_ORDER_PICTURES];
 
 static const char club_order_head[] = "{\"success\":true,\"errors\":[],\"messages\":[],\"result\":[{\"results\":[";
 static const char club_order_tail[] = "],\"success\":true,\"meta\":{\"changes\":0}}]}";
@@ -42,26 +45,26 @@ void club_order_world_clear(void) {
 }
 
 void club_order_world_set(uint32_t number, uint32_t move, const char *status) {
-    if (number > CLUB_ORDER_EVENTS) return;
+    if (number > CLUB_ORDER_WORLD) return;
     club_order_world[number].listed = true;
     club_order_world[number].move = move;
     club_order_world[number].status = status;
 }
 
 void club_order_world_drop(uint32_t number) {
-    if (number <= CLUB_ORDER_EVENTS) club_order_world[number].listed = false;
+    if (number <= CLUB_ORDER_WORLD) club_order_world[number].listed = false;
 }
 
 void club_order_world_picture(uint32_t number, const char *path) {
-    if (number <= CLUB_ORDER_EVENTS) club_order_world[number].picture = path;
+    if (number <= CLUB_ORDER_WORLD) club_order_world[number].picture = path;
 }
 
 void club_order_world_name(uint32_t number, const char *name) {
-    if (number <= CLUB_ORDER_EVENTS) club_order_world[number].name = name;
+    if (number <= CLUB_ORDER_WORLD) club_order_world[number].name = name;
 }
 
 void club_order_world_words(uint32_t number, const club_order_words *words) {
-    if (number > CLUB_ORDER_EVENTS) return;
+    if (number > CLUB_ORDER_WORLD) return;
     club_order_world[number].words = words;
     club_order_world[number].name = words->name;
     club_order_world[number].picture = words->picture;
@@ -101,16 +104,26 @@ static int club_order_line(char *out, size_t room, uint32_t number) {
                     club_order_lead, (unsigned)number, starts, ends, row->status, row->name != NULL ? row->name : usual);
 }
 
+static void club_order_picture_row(const char *variant, const char *path) {
+    size_t used = strlen(club_order_pictures);
+    if (path == NULL) return;
+    (void)snprintf(club_order_pictures + used, sizeof club_order_pictures - used,
+                   "%s{\\\"variant\\\":\\\"%s\\\",\\\"storage_path\\\":\\\"%s\\\",\\\"sort_order\\\":0}", used > 0 ? "," : "",
+                   variant, path);
+}
+
 static int club_order_content(char *out, size_t room, uint32_t number) {
     static const club_order_words none = {.short_en = "", .short_bg = "", .dress_en = "", .dress_bg = "", .variant = "cover"};
     const club_order_words *words = club_order_world[number].words != NULL ? club_order_world[number].words : &none;
+    club_order_pictures[0] = '\0';
+    club_order_picture_row(words->variant, club_order_world[number].picture);
+    club_order_picture_row(words->second_variant, words->second_picture);
     return snprintf(out, room,
                     "{\"id\":\"%s%02x\",\"djs\":\"Band %02u\",\"description_en\":\"Loud\",\"description_bg\":null,"
                     "\"short_description_en\":\"%s\",\"short_description_bg\":\"%s\",\"dress_code\":\"%s\",\"dress_code_bg\":\"%s\","
-                    "\"tickets\":\"[]\",\"images\":\"[{\\\"variant\\\":\\\"%s\\\",\\\"storage_path\\\":\\\"%s\\\","
-                    "\\\"sort_order\\\":0}]\"}",
+                    "\"tickets\":\"[]\",\"images\":\"[%s]\"}",
                     club_order_lead, (unsigned)number, (unsigned)number, words->short_en, words->short_bg, words->dress_en, words->dress_bg,
-                    words->variant, club_order_world[number].picture);
+                    club_order_pictures);
 }
 
 static uint32_t club_order_after(core_str_t body) {
@@ -123,13 +136,13 @@ static uint32_t club_order_after(core_str_t body) {
 }
 
 static bool club_order_shown(uint32_t number, bool content) {
-    return club_order_world[number].listed && (!content || club_order_world[number].picture != NULL);
+    return club_order_world[number].listed && (!content || club_order_world[number].picture != NULL || club_order_world[number].words != NULL);
 }
 
 static size_t club_order_page(uint32_t after, bool content) {
-    uint32_t left = content ? CLUB_ORDER_CONTENT_PAGE : CLUB_ORDER_EVENTS;
+    uint32_t left = content ? CLUB_ORDER_CONTENT_PAGE : CLUB_ORDER_WORLD;
     size_t used = 0;
-    for (uint32_t number = after + 1u; number <= CLUB_ORDER_EVENTS && left > 0; number++) {
+    for (uint32_t number = after + 1u; number <= CLUB_ORDER_WORLD && left > 0; number++) {
         int written;
         if (!club_order_shown(number, content)) continue;
         if (used > 0) {

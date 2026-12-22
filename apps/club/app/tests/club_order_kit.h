@@ -12,6 +12,8 @@ enum {
     CLUB_ORDER_REMOVED = 5, CLUB_ORDER_UNTOUCHED = 6, CLUB_ORDER_EVENTS = 6
 };
 
+enum { CLUB_ORDER_WORLD = 32 };
+
 enum { CLUB_ORDER_DAY_S = 86400, CLUB_ORDER_HOUR_S = 3600, CLUB_ORDER_YEAR_S = 31536000 };
 
 typedef struct club_order_version {
@@ -29,6 +31,8 @@ typedef struct club_order_words {
     const char *dress_bg;
     const char *variant;
     const char *picture;
+    const char *second_variant;
+    const char *second_picture;
     int64_t start_utc;
     int64_t end_utc;
 } club_order_words;

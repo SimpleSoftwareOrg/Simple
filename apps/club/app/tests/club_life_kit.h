@@ -72,6 +72,7 @@ int64_t club_life_true_ms(void);
 bool club_life_call(const char *tool, const char *arguments);
 const char *club_life_reply(void);
 bool club_life_told(const char *arguments, const char *words);
+bool club_life_list_count(const char *list, const char *words, uint32_t *count);
 
 bool club_life_setup(uint32_t number);
 bool club_life_switch(bool enabled);

@@ -12,7 +12,9 @@ enum {
     LIFE_REPLY_BYTES = 16384,
     LIFE_BLOBS_STORE = 201326592,
     LIFE_BLOBS_ROOM = 16777216,
-    LIFE_DISK_BYTES = 67108864
+    LIFE_DISK_BYTES = 67108864,
+    LIFE_PAGES = 64,
+    LIFE_LIST_BYTES = 64
 };
 
 typedef struct life_answer {
@@ -195,4 +197,32 @@ bool club_life_call(const char *tool, const char *arguments) {
 
 bool club_life_told(const char *arguments, const char *words) {
     return club_life_call("posting", arguments) && strstr(life_reply, words) != NULL;
+}
+
+static uint32_t life_times(const char *words) {
+    uint32_t count = 0;
+    for (const char *place = strstr(life_reply, words); place != NULL; place = strstr(place + 1, words)) {
+        count++;
+    }
+    return count;
+}
+
+static bool life_page(const char *list, uint32_t offset) {
+    char arguments[LIFE_LIST_BYTES];
+    (void)snprintf(arguments, sizeof arguments, "\"action\":\"%s\",\"offset\":%u", list, (unsigned)offset);
+    return club_life_call("posting", arguments);
+}
+
+bool club_life_list_count(const char *list, const char *words, uint32_t *count) {
+    unsigned offset = 0;
+    *count = 0;
+    for (uint32_t page = 0; page < LIFE_PAGES; page++) {
+        const char *more;
+        if (!life_page(list, offset)) return false;
+        *count += life_times(words);
+        more = strstr(life_reply, "\\u000amore=");
+        if (more == NULL) return true;
+        if (sscanf(more, "\\u000amore=%*u offset=%u", &offset) != 1) return false;
+    }
+    return false;
 }

@@ -7,8 +7,8 @@
 
 enum {
     LIFE_GOOGLE_ANSWER = 512,
-    LIFE_GOOGLE_OK = 200,
-    LIFE_GOOGLE_TITLE = 128
+    LIFE_GOOGLE_LIST = 16384,
+    LIFE_GOOGLE_OK = 200
 };
 
 const char club_life_google_keys[] =
@@ -33,6 +33,7 @@ static const char *const life_google_calls[] = {
 };
 
 club_life_google_far club_life_google;
+static char life_google_list[LIFE_GOOGLE_LIST];
 
 bool club_life_google_setup(void) {
     for (uint32_t number = 0; number < sizeof life_google_calls / sizeof life_google_calls[0]; number++) {
@@ -82,17 +83,16 @@ static void life_google_keep(core_str_t body) {
     made->body[length] = '\0';
 }
 
-static void life_google_list(char *answer, size_t room) {
-    const club_life_google_post *made = &club_life_google.made[0];
-    const char *title = strstr(made->body, "\"title\":\"");
-    char name[LIFE_GOOGLE_TITLE] = "";
-    (void)snprintf(answer, room, "{\"localPosts\":[]}");
-    if (!club_life_google.lose_posts || title == NULL) return;
-    title += strlen("\"title\":\"");
-    if (strcspn(title, "\"") >= sizeof name) return;
-    memcpy(name, title, strcspn(title, "\""));
-    (void)snprintf(answer, room, "{\"localPosts\":[{\"name\":\"accounts/100001/locations/200002/localPosts/live1\","
-                   "\"state\":\"LIVE\",\"createTime\":\"2099-01-01T00:00:00Z\",\"event\":{\"title\":\"%s\"}}]}", name);
+static const char *life_google_posts(void) {
+    size_t used = strlen(strcpy(life_google_list, "{\"localPosts\":["));
+    for (uint32_t number = 0; number < club_life_google.posts && number < CLUB_LIFE_GOOGLE_POSTS; number++) {
+        used += (size_t)snprintf(life_google_list + used, sizeof life_google_list - used,
+                                 "%s{\"name\":\"accounts/100001/locations/200002/localPosts/live%u\",\"state\":\"LIVE\","
+                                 "\"createTime\":\"2099-01-01T00:00:00Z\",%s",
+                                 number > 0 ? "," : "", (unsigned)(number + 1u), club_life_google.made[number].body + 1);
+    }
+    (void)snprintf(life_google_list + used, sizeof life_google_list - used, "]}");
+    return life_google_list;
 }
 
 https_outcome club_life_google_answer(const https_exchange *call, https_reply *reply) {
@@ -100,8 +100,7 @@ https_outcome club_life_google_answer(const https_exchange *call, https_reply *r
     if (life_google_host(call, "oauth2.googleapis.com")) return life_google_token(call, reply);
     if (core_str_find(call->wire->path, core_str_from_cstr("/localPosts")) == CORE_NPOS || call->wire->body.len == 0u) {
         club_life_google.others++;
-        life_google_list(answer, sizeof answer);
-        return life_google_give(call, reply, answer);
+        return life_google_give(call, reply, life_google_posts());
     }
     life_google_keep(call->wire->body);
     club_life_google.posts++;

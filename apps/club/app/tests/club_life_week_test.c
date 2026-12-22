@@ -114,6 +114,7 @@ static void week_check_waits(ctest_t *test, uint32_t number) {
 }
 
 static void club_life_week_changed_nights_leave_as_they_are_now(ctest_t *test) {
+    uint32_t gone = 1;
     week_approved_on_friday(test);
     week_changed_on_monday(test);
     CHECK(test, week_approve(WEEK_MOVED));
@@ -125,6 +126,8 @@ static void club_life_week_changed_nights_leave_as_they_are_now(ctest_t *test) {
     week_check_left(test, 1, &week_moved);
     week_check_left(test, 2, &week_renamed);
     week_check_left(test, 3, &week_last);
+    CHECK(test, club_life_list_count("alerts", "kind=post_gone", &gone));
+    CHECK_EQ_U64(test, gone, 0);
 }
 
 static void club_life_week_changed_nights_wait_for_a_new_approval(ctest_t *test) {

@@ -587,14 +587,18 @@ c_library(
     name = "life_before",
     srcs = [
         "tests/club_life_before.c",
+        "tests/club_life_day.c",
         "tests/club_life_google.c",
         "tests/club_life_kit.c",
         "tests/club_life_posts.c",
+        "tests/club_life_shadow.c",
     ],
     headers = [
         "tests/club_life_before.h",
+        "tests/club_life_day.h",
         "tests/club_life_google.h",
         "tests/club_life_kit.h",
+        "tests/club_life_shadow.h",
     ],
     deps = [
         ":order_kit",
@@ -699,6 +703,26 @@ c_test(
 c_test(
     name = "club_life_week_test",
     srcs = ["tests/club_life_week_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_day_test",
+    srcs = ["tests/club_life_day_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_shadow_test",
+    srcs = ["tests/club_life_shadow_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":life_kit",
         ":order_kit",

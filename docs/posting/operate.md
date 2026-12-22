@@ -124,7 +124,8 @@ Do steps 1 through 10 in order.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
    `"dst_end_month":10,"dst_end_hour_utc":1}`.
-   Example cadence: `{"kind":"cadence","channel":1,"max_per_day":2,"pref_hour":10,"pref_minute":0,"lead_s":86400}`.
+   Example cadence: `{"kind":"cadence","channel":1,"max_per_day":2,"pref_hour":10,"pref_minute":0,`
+   `"quiet_weekdays":0,"order_rank":0,"lead_s":86400}`. Without `quiet_weekdays` (0 = none) or `order_rank` it is refused.
    Refusals: `Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).`,
    `Refused: set timezone rule before setting a rule slot.`, `Refused: rule slots table is full.`.
 
