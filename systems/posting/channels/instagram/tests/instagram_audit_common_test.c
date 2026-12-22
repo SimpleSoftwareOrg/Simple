@@ -292,6 +292,23 @@ static void instagram_audit_common_carousel_five_images_refused(ctest_t *test) {
         instagram_audit_common_request.tail, sizeof instagram_audit_common_request.tail), 0);
 }
 
+static void instagram_audit_common_parse_iso_utc_refuses_impossible_dates(ctest_t *test) {
+    static const char *const dates[4] = {
+        "2023-02-29T20:05:00+0000",
+        "2026-04-31T20:05:00+0000",
+        "2026-02-29T20:05:00+0000",
+        "2100-02-29T20:05:00+0000"
+    };
+    for (size_t index = 0; index < 4u; index++) {
+        int64_t utc = 123;
+        CHECK_EQ_U64(test, instagram_parse_iso_utc(core_str_from_cstr(dates[index]), &utc), 0);
+        CHECK_EQ_I64(test, utc, 123);
+    }
+    int64_t valid_utc = 0;
+    CHECK_EQ_U64(test, instagram_parse_iso_utc(
+        core_str_from_cstr("2024-02-29T20:05:00+0000"), &valid_utc), 1);
+}
+
 CTEST_SUITE("instagram_audit_common",
             {"form_encode_refuses_null_and_overflow",
              instagram_audit_common_form_encode_refuses_null_and_overflow},
@@ -308,4 +325,6 @@ CTEST_SUITE("instagram_audit_common",
             {"build_request_null_tail_refusal", instagram_audit_common_build_request_null_tail_refusal},
             {"caption_bytes_over_max_refused", instagram_audit_common_caption_bytes_over_max_refused},
             {"build_into_null_work_refused", instagram_audit_common_build_into_null_work_refused},
-            {"carousel_five_images_refused", instagram_audit_common_carousel_five_images_refused})
+            {"carousel_five_images_refused", instagram_audit_common_carousel_five_images_refused},
+            {"parse_iso_utc_refuses_impossible_dates",
+             instagram_audit_common_parse_iso_utc_refuses_impossible_dates})
