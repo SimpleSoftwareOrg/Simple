@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_publish",
+    srcs = [
+        "src/run_publish_compose.c",
+        "src/run_publish_fold.c",
+        "src/run_publish_glue.c",
+        "src/run_publish_on.c",
+        "src/run_publish_send.c",
+        "src/run_publish_table.c",
+    ],
+    headers = [
+        "run_publish.h",
+        "src/run_publish_glue.h",
+        "src/run_publish_send.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/brief:brief",
+        "//systems/factory_work/run/clone:clone",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    exported_deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/publish:publish",
+        "//systems/factory_work/run/steps:steps",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/publish_bench.c"],
+    headers = ["tests/publish_bench.h"],
+    exported_deps = [
+        ":run_publish",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+)
+
+c_test(
+    name = "run_publish_fail_test",
+    srcs = ["tests/run_publish_fail_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_publish_table_test",
+    srcs = ["tests/run_publish_table_test.c"],
+    deps = [":run_publish"],
+)
+
+c_test(
+    name = "run_publish_test",
+    srcs = ["tests/run_publish_test.c"],
+    deps = [":bench"],
+)

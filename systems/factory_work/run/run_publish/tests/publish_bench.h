@@ -1,0 +1,45 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_PUBLISH_TESTS_PUBLISH_BENCH_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_PUBLISH_TESTS_PUBLISH_BENCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_publish/run_publish.h"
+
+enum {
+    PUBLISH_BENCH_BLOBS = 32,
+    PUBLISH_BENCH_RUN = 1000,
+    PUBLISH_BENCH_ISSUE = 576,
+    PUBLISH_BENCH_SYSTEM = 1,
+    PUBLISH_BENCH_TITLE = 25,
+    PUBLISH_BENCH_MESSAGE_FILL = 0xab,
+    PUBLISH_BENCH_REQUEST_FILL = 0xcd
+};
+
+extern const char publish_bench_title[PUBLISH_BENCH_TITLE];
+extern const char publish_bench_base[RUN_RESULT_HEX + 1];
+
+bool publish_bench_open(void);
+run_publish_wanted publish_bench_order(uint64_t run_id, const char *patch);
+void publish_bench_report(run_publish_wanted *want, const char *text);
+evtest_rc publish_bench_want(const run_publish_wanted *want);
+evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
+evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id);
+evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len);
+evtest_rc publish_bench_stored(uint64_t step_id, uint8_t outcome, uint8_t fill);
+evtest_rc publish_bench_restart(void);
+const run_publish_table *publish_bench_table(void);
+uint64_t publish_bench_seq(void);
+uint32_t publish_bench_kinds(uint16_t kind);
+bool publish_bench_has(uint16_t kind, const void *payload, uint32_t len);
+bool publish_bench_wanted(const void *tail, uint32_t len, run_wanted *fixed);
+bool publish_bench_part(const void *text, uint32_t len);
+
+#endif

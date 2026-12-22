@@ -1,0 +1,52 @@
+#ifndef APPS_FACTORY_PUBLISH_ROWS_PUBLISH_ROWS_H
+#define APPS_FACTORY_PUBLISH_ROWS_PUBLISH_ROWS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/proc/proc.h"
+
+enum {
+    PUBLISH_ROWS_COUNT = 6,
+    PUBLISH_ROWS_TEMPLATES = 10,
+    PUBLISH_ROWS_TEXT_BYTES = 320,
+    PUBLISH_ROWS_PUSH_ENV = 8,
+    PUBLISH_ROWS_GH_ENV = 7
+};
+
+typedef enum publish_rows_index {
+    PUBLISH_ROWS_REF = 0,
+    PUBLISH_ROWS_APPLY = 1,
+    PUBLISH_ROWS_COMMIT = 2,
+    PUBLISH_ROWS_PUSH = 3,
+    PUBLISH_ROWS_FIND = 4,
+    PUBLISH_ROWS_MAKE = 5
+} publish_rows_index;
+
+typedef struct publish_rows_spec {
+    const char *git;
+    const char *hub;
+    const char *blobs;
+    const char *home;
+    const char *config;
+    const char *bare;
+} publish_rows_spec;
+
+typedef struct publish_rows {
+    char blobs[PUBLISH_ROWS_TEXT_BYTES];
+    char helper[PUBLISH_ROWS_TEXT_BYTES];
+    char home[PUBLISH_ROWS_TEXT_BYTES];
+    char config[PUBLISH_ROWS_TEXT_BYTES];
+    const char *push_environment[PUBLISH_ROWS_PUSH_ENV];
+    const char *hub_environment[PUBLISH_ROWS_GH_ENV];
+    procd_template templates[PUBLISH_ROWS_COUNT][PUBLISH_ROWS_TEMPLATES];
+    procd_program rows[PUBLISH_ROWS_COUNT];
+} publish_rows;
+
+extern const char *const publish_rows_programs[PUBLISH_ROWS_COUNT];
+extern const char publish_rows_url[];
+
+bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows);
+
+#endif

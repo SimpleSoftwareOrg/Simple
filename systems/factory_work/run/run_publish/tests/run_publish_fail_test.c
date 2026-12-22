@@ -1,0 +1,159 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_publish/tests/publish_bench.h"
+
+enum { RUN = 1000, NO_BLOB_FILL = 0x77 };
+
+static const char patch[] = "diff --git a/README.md b/README.md\nindex 1111111111111111111111111111111111111111.."
+                            "2222222222222222222222222222222222222222 100644\n--- a/README.md\n+++ b/README.md\n"
+                            "@@ -1 +1 @@\n-one\n+two\n";
+static const char head_line[] = "89abcdef0123456789abcdef0123456789abcdef\n";
+static const char two_refs[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n"
+                               "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1000-00000000\n";
+static const char other_ref[] = "89abcdef0123456789abcdef0123456789abcdef\trefs/heads/agent/576-1001-00000000\n";
+
+static uint64_t id_of(uint8_t step) {
+    return steps_id(publish_bench_seq(), (STEPS_PUBLISH_FIRST + step) & UINT8_MAX);
+}
+
+static bool failed_with(uint64_t run_id, uint8_t step, uint8_t reason) {
+    run_publish_failed failed = {.run_id = run_id, .step = step, .reason = reason};
+    if (publish_bench_kinds(RUN_WANTED) != 0u || publish_bench_kinds(RUN_IO_BLOB_PART) != 0u) return false;
+    return publish_bench_kinds(RUN_PUBLISH_FAILED) == 1u && publish_bench_has(RUN_PUBLISH_FAILED, &failed, sizeof failed);
+}
+
+static bool order(void) {
+    run_publish_wanted want;
+    if (!publish_bench_open()) return false;
+    want = publish_bench_order(RUN, patch);
+    return publish_bench_want(&want) == EVTEST_OK;
+}
+
+static bool stored(void) {
+    if (publish_bench_stored(id_of(PUBLISH_STEP_REQUEST), IO_STORED_OK, PUBLISH_BENCH_REQUEST_FILL) != EVTEST_OK) return false;
+    return publish_bench_stored(id_of(PUBLISH_STEP_MESSAGE), IO_STORED_OK, PUBLISH_BENCH_MESSAGE_FILL) == EVTEST_OK;
+}
+
+static bool said(uint8_t step, const char *text) {
+    if (publish_bench_output(id_of(step), text, strlen(text)) != EVTEST_OK) return false;
+    return publish_bench_exit(id_of(step), 0, 1u) == EVTEST_OK;
+}
+
+static bool pass(uint8_t step) {
+    if (step == PUBLISH_STEP_HEAD) return said(step, head_line);
+    if (step == PUBLISH_STEP_FIND) return said(step, "0\n");
+    return publish_bench_exit(id_of(step), 0, 0u) == EVTEST_OK;
+}
+
+static bool until(uint8_t last) {
+    if (!order() || !stored()) return false;
+    for (uint8_t step = PUBLISH_STEP_REF; step < last; step++) {
+        if (!pass(step)) return false;
+    }
+    return publish_bench_kinds(RUN_WANTED) == 1u;
+}
+
+static void t_bad_orders_are_refused(ctest_t *test) {
+    run_publish_wanted want;
+    CHECK(test, publish_bench_open());
+    want = publish_bench_order(0u, patch);
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(0u, 0u, RUN_WHY_BAD));
+    want = publish_bench_order(RUN, patch);
+    want.patch_bytes = 0;
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, 0u, RUN_WHY_BAD));
+    want = publish_bench_order(RUN, patch);
+    want.base[0] = 'x';
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, 0u, RUN_WHY_BAD));
+    CHECK_EQ_U64(test, publish_bench_table()->refused, 3u);
+}
+
+static void t_the_patch_is_judged_again(ctest_t *test) {
+    run_publish_wanted want;
+    CHECK(test, publish_bench_open());
+    want = publish_bench_order(RUN, "rm -rf\n");
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_CONTENT));
+    want = publish_bench_order(RUN, patch);
+    want.patch_bytes++;
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_CONTENT));
+    memset(want.patch, NO_BLOB_FILL, sizeof want.patch);
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_STORE));
+    want = publish_bench_order(RUN, patch);
+    want.has_report = 1;
+    memset(want.report, NO_BLOB_FILL, sizeof want.report);
+    CHECK_EQ_I64(test, publish_bench_want(&want), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_STORE));
+}
+
+static void t_a_failed_store_ends_it(ctest_t *test) {
+    CHECK(test, order());
+    CHECK_EQ_I64(test, publish_bench_stored(id_of(PUBLISH_STEP_MESSAGE), IO_STORED_OK, 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, publish_bench_stored(id_of(PUBLISH_STEP_REQUEST), IO_STORED_DISK, 1u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_REQUEST, RUN_WHY_STORE));
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].state, RUN_PUBLISH_SLOT_FAILED);
+    CHECK(test, order());
+    CHECK_EQ_I64(test, publish_bench_restart(), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_MESSAGE, RUN_WHY_ENDED));
+}
+
+static void t_every_step_can_fail(ctest_t *test) {
+    for (uint8_t step = PUBLISH_STEP_REF; step <= PUBLISH_STEP_MAKE; step++) {
+        CHECK(test, until(step));
+        CHECK_EQ_I64(test, publish_bench_exit(id_of(step), 1, 0u), EVTEST_OK);
+        CHECK(test, failed_with(RUN, step, RUN_WHY_EXIT));
+    }
+}
+
+static void t_every_ending_frees_the_run(ctest_t *test) {
+    static const uint16_t kinds[] = {RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_UNKNOWN, RUN_PROC_START_REFUSED};
+    for (uint32_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        uint8_t why = kinds[index] == RUN_PROC_START_REFUSED ? RUN_WHY_REFUSED : RUN_WHY_ENDED;
+        CHECK(test, until(PUBLISH_STEP_PUSH));
+        CHECK_EQ_I64(test, publish_bench_end(kinds[index], id_of(PUBLISH_STEP_PUSH)), EVTEST_OK);
+        CHECK(test, failed_with(RUN, PUBLISH_STEP_PUSH, why));
+        CHECK_EQ_U64(test, publish_bench_table()->slots[0].state, RUN_PUBLISH_SLOT_FAILED);
+    }
+}
+
+static bool answer_fails(uint8_t step, const char *text) {
+    return until(step) && said(step, text) && failed_with(RUN, step, RUN_WHY_OUTPUT);
+}
+
+static void t_odd_answers_fail(ctest_t *test) {
+    CHECK(test, answer_fails(PUBLISH_STEP_REF, other_ref));
+    CHECK(test, answer_fails(PUBLISH_STEP_REF, two_refs));
+    CHECK(test, answer_fails(PUBLISH_STEP_HEAD, "not a commit\n"));
+    CHECK(test, answer_fails(PUBLISH_STEP_FIND, "x"));
+    CHECK(test, answer_fails(PUBLISH_STEP_MAKE, "x"));
+    CHECK(test, answer_fails(PUBLISH_STEP_MAKE, "0\n"));
+    CHECK(test, until(PUBLISH_STEP_FIND));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_FIND), 0, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, PUBLISH_STEP_FIND, RUN_WHY_OUTPUT));
+}
+
+static void t_other_steps_are_ignored(ctest_t *test) {
+    CHECK(test, until(PUBLISH_STEP_APPLY));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_COPY), 1, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_kinds(RUN_PUBLISH_FAILED), 0u);
+    CHECK_EQ_I64(test, publish_bench_exit(steps_id(publish_bench_seq(), STEPS_HARVEST), 1, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, publish_bench_kinds(RUN_PUBLISH_FAILED), 0u);
+    CHECK_EQ_U64(test, publish_bench_table()->slots[0].step, PUBLISH_STEP_APPLY);
+}
+
+CTEST_SUITE("run_publish_fail",
+            {"bad_orders_are_refused", t_bad_orders_are_refused},
+            {"the_patch_is_judged_again", t_the_patch_is_judged_again},
+            {"a_failed_store_ends_it", t_a_failed_store_ends_it},
+            {"every_step_can_fail", t_every_step_can_fail},
+            {"every_ending_frees_the_run", t_every_ending_frees_the_run},
+            {"odd_answers_fail", t_odd_answers_fail},
+            {"other_steps_are_ignored", t_other_steps_are_ignored})

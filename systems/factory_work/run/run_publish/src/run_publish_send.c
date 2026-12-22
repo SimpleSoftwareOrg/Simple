@@ -1,0 +1,124 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/brief/brief.h"
+#include "systems/factory_work/run/run_names/run_names.h"
+#include "systems/factory_work/run/run_publish/src/run_publish_send.h"
+
+typedef struct run_publish_tail {
+    size_t used;
+    size_t program;
+    size_t cwd;
+    size_t args;
+    unsigned char bytes[RUN_PUBLISH_TAIL_MAX];
+} run_publish_tail;
+
+static const char run_publish_dir[] = "publish/";
+static const char run_publish_slash[] = "/";
+static const char run_publish_end[] = "";
+
+static void tail_put(run_publish_tail *tail, const void *text, size_t len) {
+    if (len > RUN_PUBLISH_TAIL_MAX - tail->used) return;
+    memcpy(tail->bytes + tail->used, text, len);
+    tail->used += len;
+}
+
+static void tail_number(run_publish_tail *tail, uint64_t number) {
+    char digits[RUN_NAMES_DIGITS_MAX];
+    tail_put(tail, digits, run_names_decimal(number, digits));
+}
+
+static void tail_cwd(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
+    if (step == PUBLISH_STEP_REF) {
+        tail_put(tail, brief_mirror_dir, strlen(brief_mirror_dir));
+        return;
+    }
+    if (step == PUBLISH_STEP_FIND || step == PUBLISH_STEP_MAKE) {
+        tail_put(tail, brief_gh_dir, strlen(brief_gh_dir));
+        return;
+    }
+    tail_put(tail, run_publish_dir, strlen(run_publish_dir));
+    tail_number(tail, slot->run_id);
+    tail_put(tail, run_publish_slash, strlen(run_publish_slash));
+    tail_number(tail, slot->seq);
+}
+
+static void tail_hash(run_publish_tail *tail, const uint8_t *hash) {
+    char hex[BRIEF_HASH_HEX];
+    brief_hex(hash, hex);
+    tail_put(tail, hex, sizeof hex);
+}
+
+static void tail_name(run_publish_tail *tail, const run_publish_slot *slot) {
+    publish_card card = {.run_id = slot->run_id, .issue = slot->issue, .hash = slot->patch};
+    char name[PUBLISH_NAME_MAX];
+    tail_put(tail, name, publish_name(&card, name, sizeof name));
+}
+
+static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
+    if (step == PUBLISH_STEP_SWITCH) tail_put(tail, slot->base, sizeof slot->base);
+    else if (step == PUBLISH_STEP_APPLY) tail_hash(tail, slot->patch);
+    else if (step == PUBLISH_STEP_COMMIT) tail_hash(tail, slot->message);
+    else if (step == PUBLISH_STEP_MAKE) tail_hash(tail, slot->request);
+    else tail_name(tail, slot);
+}
+
+static bool has_word(uint8_t step) {
+    return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD;
+}
+
+static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
+    memset(tail, 0, sizeof *tail);
+    tail_put(tail, publish_programs[step], strlen(publish_programs[step]));
+    tail->program = tail->used;
+    tail_cwd(tail, slot, step);
+    tail->cwd = tail->used - tail->program;
+    if (!has_word(step)) return;
+    tail_word(tail, slot, step);
+    tail_put(tail, run_publish_end, sizeof run_publish_end);
+    tail->args = tail->used - tail->program - tail->cwd;
+}
+
+static uint32_t wall_of(uint8_t step) {
+    return step == PUBLISH_STEP_COPY || step == PUBLISH_STEP_PUSH ? RUN_PUBLISH_LONG_WALL_MS : RUN_PUBLISH_STEP_WALL_MS;
+}
+
+void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t step) {
+    run_publish_tail tail;
+    run_wanted want = {.run_id = steps_id(slot->seq, (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
+                       .task_id = slot->run_id, .wall_limit_ms = wall_of(step), .stream_mask = RUN_PUBLISH_STREAMS};
+    unsigned char *rest;
+    if (step >= PUBLISH_PROGRAMS) return;
+    tail_build(&tail, slot, step);
+    want.arg_count = tail.args > 0u ? 1u : 0u;
+    want.program_bytes = tail.program & UINT16_MAX;
+    want.cwd_bytes = tail.cwd & UINT16_MAX;
+    want.args_bytes = tail.args & UINT32_MAX;
+    rest = run_publish_emit_run(out, &want, tail.used & UINT32_MAX);
+    if (rest == NULL) return;
+    memcpy(rest, tail.bytes, tail.used);
+    ev_commit(out);
+}
+
+void run_publish_send_failed(ev_out *out, const run_publish_slot *slot, uint8_t why) {
+    run_publish_failed failed = {.run_id = slot->run_id, .step = slot->step, .reason = why};
+    (void)run_publish_emit_failed(out, &failed);
+}
+
+void run_publish_send_done(ev_out *out, const run_publish_slot *slot) {
+    run_published done = {.run_id = slot->run_id, .issue = slot->issue, .pull = slot->pull};
+    memcpy(done.head, slot->head, sizeof done.head);
+    (void)run_publish_emit_published(out, &done);
+}
+
+void run_publish_send_store(ev_out *out, const run_publish_store *store) {
+    io_blob_part part = {.starts = store->starts, .stream = store->stream, .index = 0, .bytes = store->len & UINT32_MAX};
+    io_blob_close ending = {.starts = store->starts, .stream = store->stream, .parts = 1, .bytes = store->len};
+    unsigned char *rest = run_publish_emit_part(out, &part, part.bytes);
+    if (rest == NULL) return;
+    memcpy(rest, store->text, store->len);
+    ev_commit(out);
+    (void)run_publish_emit_close(out, &ending);
+}
