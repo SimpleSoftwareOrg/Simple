@@ -81,20 +81,31 @@ static void scan_waiting_pubs(const publications_book *pubs, const posting_view_
     }
 }
 
-static void format_wait_post(posting_view_buf *buf, const posts_entry *entry, int64_t stamp_us) {
-    const char *action = entry->state == EDITORIAL_POST_DRAFT ? "approve" : "edit";
-    posting_view_buf_cstr(buf, "post ");
-    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
+static void format_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
     posting_view_buf_cstr(buf, " rev=");
-    posting_view_buf_u64(buf, entry->revision);
+    posting_view_buf_u64(buf, revision);
     posting_view_buf_cstr(buf, " ch=");
-    posting_view_buf_u64(buf, entry->channel);
+    posting_view_buf_u64(buf, channel);
     posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    posting_view_buf_cstr(buf, state);
+}
+
+static void format_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                            const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_id(buf, "pub ", pub_id);
+    posting_view_buf_id(buf, " post=", post_id);
+}
+
+static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, int64_t stamp_us,
+                             posting_view_buf *buf) {
+    const char *action = entry->state == EDITORIAL_POST_DRAFT ? "approve" : "edit";
+    posting_view_buf_id(buf, "post ", entry->post_id);
+    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
     posting_view_buf_i64(buf, stamp_us / 1000000);
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action);
+    posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -111,20 +122,14 @@ static void format_wait_pub_reason(posting_view_buf *buf, const publications_boo
     }
 }
 
-static void format_wait_pub(posting_view_buf *buf, const publications_book *pubs, const publications_record *rec) {
-    posting_view_buf_cstr(buf, "pub ");
-    posting_view_buf_hex(buf, rec->pub_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, " post=");
-    posting_view_buf_hex(buf, rec->post_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, " rev=");
-    posting_view_buf_u64(buf, rec->revision);
-    posting_view_buf_cstr(buf, " ch=");
-    posting_view_buf_u64(buf, rec->channel);
-    posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, posting_view_pub_state_name(rec->state));
+static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
+                            posting_view_buf *buf) {
+    format_wait_ids(buf, rec->pub_id, rec->post_id);
+    format_wait_head(buf, rec->revision, rec->channel, posting_view_pub_state_name(rec->state));
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
-    format_wait_pub_reason(buf, pubs, rec);
+    format_wait_pub_reason(buf, facts->pubs, rec);
+    posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -133,65 +138,88 @@ static void format_wait_held(const posting_view_facts *facts, const posts_entry 
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (!posting_view_facts_post_held(facts, entry, &counts) ||
         !posting_view_facts_pub_id(entry, pub_id)) return;
-    posting_view_buf_cstr(buf, "pub ");
-    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, " post=");
-    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, " rev=");
-    posting_view_buf_u64(buf, entry->revision);
-    posting_view_buf_cstr(buf, " ch=");
-    posting_view_buf_u64(buf, entry->channel);
-    posting_view_buf_cstr(buf, " state=held action=approve ");
+    format_wait_ids(buf, pub_id, entry->post_id);
+    format_wait_head(buf, entry->revision, entry->channel, "held");
+    posting_view_buf_cstr(buf, " action=approve ");
     posting_view_append_held_reason(buf, &counts);
+    posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static void fill_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item, posting_view_buf *buf) {
     if (item->is_pub == 0u) {
-        format_wait_post(buf, &facts->posts->entries[item->slot], item->stamp_us);
+        format_wait_post(facts, &facts->posts->entries[item->slot], item->stamp_us, buf);
         return;
     }
     if (item->is_pub == 2u) {
         format_wait_held(facts, &facts->posts->entries[item->slot], buf);
         return;
     }
-    format_wait_pub(buf, facts->pubs, &facts->pubs->records[item->slot]);
+    format_wait_pub(facts, &facts->pubs->records[item->slot], buf);
 }
 
-static bool collect_waiting_rows(const posting_view_facts *facts, size_t offset, size_t cap, posting_view_buf *buf) {
+static bool next_wait(const posting_view_facts *facts, const posting_view_wait_key *cursor,
+                      posting_view_wait_key *best) {
+    memset(best, 0, sizeof *best);
+    scan_waiting_posts(facts, cursor, best);
+    scan_waiting_pubs(facts->pubs, cursor, best);
+    return best->active != 0;
+}
+
+static bool append_whole_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item,
+                                  posting_view_buf *buf) {
+    size_t mark = buf->used;
+    fill_wait_row(facts, item, buf);
+    if (!buf->overflow) return true;
+    buf->used = mark;
+    return false;
+}
+
+static size_t collect_waiting_rows(const posting_view_facts *facts, size_t offset, size_t cap,
+                                   posting_view_buf *buf) {
     posting_view_wait_key cursor = {0};
+    posting_view_wait_key best;
     size_t step = 0;
     size_t emitted = 0;
-    while (emitted < cap) {
-        posting_view_wait_key best = {0};
-        scan_waiting_posts(facts, &cursor, &best);
-        scan_waiting_pubs(facts->pubs, &cursor, &best);
-        if (best.active == 0) break;
+    while (emitted < cap && next_wait(facts, &cursor, &best)) {
         if (step >= offset) {
-            fill_wait_row(facts, &best, buf);
-            if (buf->overflow) return true;
+            if (!append_whole_wait_row(facts, &best, buf)) break;
             emitted += 1u;
         }
         cursor = best;
         step += 1u;
     }
-    return false;
+    return emitted;
 }
 
-static void send_waiting_blob(const posting_view_ctx *ctx, size_t total, size_t offset) {
+static void append_waiting_head(posting_view_buf *buf, size_t total) {
+    posting_view_buf_cstr(buf, "waiting: ");
+    posting_view_buf_u64(buf, total);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void append_waiting_fitting(const posting_view_ctx *ctx, size_t total, size_t offset,
+                                   posting_view_buf *reply) {
+    size_t shown;
+    reply->cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;
+    shown = collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_INLINE_MAX, reply);
+    reply->cap = POSTING_VIEW_REPLY_MAX;
+    reply->overflow = false;
+    posting_view_put_more(reply, total - offset - shown, offset + shown);
+}
+
+static void send_waiting_blob(const posting_view_ctx *ctx, size_t total, size_t offset, bool with_rows) {
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
-    bool truncated = collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     uint32_t list_len = 0;
+    (void)collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
-    if (total > offset + POSTING_VIEW_BLOB_ROWS_MAX) truncated = true;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
-    posting_view_buf_cstr(&reply, "waiting: ");
-    posting_view_buf_u64(&reply, total);
-    posting_view_buf_raw(&reply, "\n", 1u);
+    append_waiting_head(&reply, total);
     posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
-    if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
+    if (list.overflow || total > offset + POSTING_VIEW_BLOB_ROWS_MAX) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
+    if (with_rows) append_waiting_fitting(ctx, total, offset, &reply);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -201,12 +229,14 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
     size_t limit = ctx->answer->count;
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     if (limit == 0 || limit > POSTING_VIEW_INLINE_MAX) limit = POSTING_VIEW_INLINE_MAX;
-    if (total > limit && offset < total) { send_waiting_blob(ctx, total, offset); return; }
-    posting_view_buf_cstr(&reply, "waiting: ");
-    posting_view_buf_u64(&reply, total);
-    posting_view_buf_raw(&reply, "\n", 1u);
-    if (offset < total && collect_waiting_rows(&ctx->facts, offset, limit, &reply)) {
-        send_waiting_blob(ctx, total, offset);
+    if (total > limit && offset < total) {
+        send_waiting_blob(ctx, total, offset, false);
+        return;
+    }
+    append_waiting_head(&reply, total);
+    if (offset < total) (void)collect_waiting_rows(&ctx->facts, offset, limit, &reply);
+    if (reply.overflow) {
+        send_waiting_blob(ctx, total, offset, true);
         return;
     }
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);

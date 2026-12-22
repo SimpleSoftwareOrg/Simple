@@ -44,59 +44,19 @@ static bool posts_images_tail_ok(const calendar_event_images_set *event, ev_byte
     return true;
 }
 
-static size_t posts_find_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    for (size_t idx = 0; idx < POSTS_EVENTS_CAP; idx++) {
-        if (state->events[idx].used != 0 &&
-            memcmp(state->events[idx].event_id, event_id, EDITORIAL_ID_BYTES) == 0) {
-            return idx;
-        }
-    }
-    return POSTS_EVENTS_CAP;
-}
-
-static size_t posts_alloc_event_images(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                                       int64_t now_utc) {
-    size_t existing = posts_find_event_images(state, event_id);
-    if (existing < POSTS_EVENTS_CAP) return existing;
-    for (size_t idx = 0; idx < POSTS_EVENTS_CAP; idx++) {
-        if (state->events[idx].used == 0) return idx;
-    }
-    return posts_find_evictable_row(state, now_utc);
-}
-
-static void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    for (size_t idx = 0; idx < POSTS_CAP; idx++) {
-        if (state->entries[idx].state == 0) continue;
-        if (memcmp(state->entries[idx].event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
-        (void)posts_entry_hash(state, idx, state->entries[idx].content_hash);
-    }
-}
-
-static posts_event_images *posts_claim_row(posts_state *state, size_t slot, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    posts_event_images *row = &state->events[slot];
-    uint8_t evicted[EDITORIAL_ID_BYTES];
-    bool replaces = row->used != 0 && memcmp(row->event_id, event_id, EDITORIAL_ID_BYTES) != 0;
-    memcpy(evicted, row->event_id, EDITORIAL_ID_BYTES);
-    memset(row, 0, sizeof *row);
-    if (replaces) posts_refresh_event_hashes(state, evicted);
-    memcpy(row->event_id, event_id, EDITORIAL_ID_BYTES);
-    row->used = 1u;
-    return row;
-}
-
 static bool posts_apply_event_images(posts_state *state, const ev_head *head, const calendar_event_images_set *event,
                                      ev_bytes tail) {
-    size_t slot;
     uint32_t need = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
-    posts_event_images *dest;
+    posts_row_wanted wanted = {.event_id = event->event_id, .now_utc = posts_fold_time_utc(head)};
+    posts_event_images *row;
     if (!posts_images_tail_ok(event, tail)) return false;
-    slot = posts_alloc_event_images(state, event->event_id, posts_fold_time_utc(head));
-    if (slot >= POSTS_EVENTS_CAP) return false;
-    dest = posts_claim_row(state, slot, event->event_id);
+    row = posts_row_for_event(state, &wanted);
+    if (row == NULL) return false;
     if (state->next_image_order < UINT64_MAX) state->next_image_order += 1u;
-    dest->order = state->next_image_order;
-    dest->count = event->count;
-    if (need > 0) memcpy(dest->images, tail.bytes, need);
+    row->order = state->next_image_order;
+    row->count = event->count;
+    memset(row->images, 0, sizeof row->images);
+    if (need > 0) memcpy(row->images, tail.bytes, need);
     posts_refresh_event_hashes(state, event->event_id);
     return true;
 }
