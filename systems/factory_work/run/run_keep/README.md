@@ -75,7 +75,9 @@ to be sent. A marked run takes none of the places of a live run, and its slot is
 The start sends at most 4 `run.lost`, and every later `clock.tick` sends at most 4 more, so that the records of one
 step stay inside its budget. The wake is 1 second while a run is marked. The order is agent containers first (ids
 without step bits), then the other steps, then stop helpers; inside each, the older request first. A second start
-before all are sent marks the newer runs too and goes on in the same order.
+before all are sent marks the newer runs too and goes on in the same order. An end that still arrives for a
+marked run (`proc.exited`, `killed`, `timed_out`, `unknown` or `start_refused`) counts as a stray and takes the mark
+off: the run has been reported, so no `run.lost` follows. It stays unknown.
 
 ## Capacities
 

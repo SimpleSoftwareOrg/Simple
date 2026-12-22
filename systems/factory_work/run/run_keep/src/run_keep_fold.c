@@ -106,6 +106,7 @@ static void end_run(run_table *table, uint64_t run_id, uint8_t state, bool from_
     run_slot *slot = run_keep_slot(table, run_id);
     bool open = slot != NULL && (from_requested ? slot->state == RUN_STATE_REQUESTED : run_keep_live(slot->state));
     if (!open) {
+        if (slot != NULL) slot->unreported = 0;
         stray(table);
         return;
     }

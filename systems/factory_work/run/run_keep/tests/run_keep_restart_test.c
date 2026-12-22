@@ -84,8 +84,26 @@ static void t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot(ctest_t *test
     CHECK_EQ_U64(test, run_bench_table()->refused, 1u);
 }
 
+static void t_an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report(ctest_t *test) {
+    static const uint16_t ends[] = {RUN_PROC_UNKNOWN, RUN_PROC_EXITED, RUN_PROC_KILLED, RUN_PROC_TIMED_OUT,
+                                    RUN_PROC_START_REFUSED};
+    uint64_t left[] = {5u, run_keep_helper_id(HELPED)};
+    CHECK(test, ten_live_with_a_helper());
+    CHECK_EQ_I64(test, run_bench_restart(2u), EVTEST_OK);
+    for (uint32_t number = 0; number < 4u; number++) {
+        CHECK_EQ_I64(test, run_bench_end(ends[number], step_of(number + 1u)), EVTEST_OK);
+        CHECK_EQ_U64(test, run_bench_slot(step_of(number + 1u))->state, RUN_STATE_UNKNOWN);
+    }
+    CHECK_EQ_I64(test, run_bench_end(ends[4], step_of(5u)), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_tick(1u, 100u), EVTEST_OK);
+    CHECK(test, lost_are(left, 2u));
+    CHECK_EQ_U64(test, run_keep_need(run_bench_table()).seconds, 0u);
+}
+
 CTEST_SUITE("run_keep_restart",
             {"a_restart_loses_four_runs_a_step_and_agents_first", t_a_restart_loses_four_runs_a_step_and_agents_first},
             {"a_second_restart_before_the_first_tick_loses_each_run_once",
              t_a_second_restart_before_the_first_tick_loses_each_run_once},
-            {"a_run_not_yet_lost_takes_no_place_and_keeps_its_slot", t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot})
+            {"a_run_not_yet_lost_takes_no_place_and_keeps_its_slot", t_a_run_not_yet_lost_takes_no_place_and_keeps_its_slot},
+            {"an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report",
+             t_an_end_that_arrives_for_a_marked_run_leaves_nothing_to_report})
