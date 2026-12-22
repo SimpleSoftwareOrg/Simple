@@ -167,18 +167,20 @@ static void t_the_longest_log_is_cut_and_hidden(ctest_t *test) {
     core_str_t said = {.ptr = NULL, .len = 0};
     CHECK(test, run_tools_bench_open(false));
     memset(&screen, 0, sizeof screen);
+    memset(&book, 0, sizeof book);
+    book.used = 1;
+    book.rows[0] = (run_ledger_row){.run_id = 10, .issue = 1, .phase = RUN_PHASE_RUNNING};
     screen.run_id = 10;
-    screen.phase = RUN_SCREEN_RUNNING;
     screen.log_count = RUN_OUTPUT_LINES_MAX;
     memset(screen.text, '"', sizeof screen.text);
     screen.text_bytes = RUN_OUTPUT_LINES_MAX * LONG_LINE;
     for (uint32_t line = 1; line <= RUN_OUTPUT_LINES_MAX; line++) screen.text[line * LONG_LINE - 1u] = '\n';
     memcpy(screen.text + (RUN_OUTPUT_LINES_MAX - 1) * LONG_LINE, leak, sizeof leak - 1u);
-    CHECK(test, run_tools_bench_screen(&screen));
+    CHECK(test, run_tools_bench_rows(&book) && run_tools_bench_screen(&screen));
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_LOG, 1, "{}"), EVTEST_OK);
     CHECK(test, run_tools_bench_said(1, 0, &said));
     CHECK(test, said.len < RUN_TOOLS_TEXT_BYTES && said.len > RUN_TOOLS_LOG_BYTES - LONG_LINE);
-    CHECK(test, shows(1, "run 10: still running\nlines 17 to 48 of 48:\n"));
+    CHECK(test, shows(1, "run 10: running\nlines 17 to 48 of 48:\n"));
     CHECK(test, shows(1, "\nopen ************** *******************\""));
     CHECK(test, core_str_find(said, core_str_from_cstr("srv")) == CORE_NPOS);
 }
@@ -197,7 +199,6 @@ static void t_the_raw_output_is_in_no_reply(ctest_t *test) {
     book.rows[0] = (run_ledger_row){.run_id = 10, .issue = 1, .phase = RUN_PHASE_RUNNING};
     memset(&screen, 0, sizeof screen);
     screen.run_id = 10;
-    screen.phase = RUN_SCREEN_RUNNING;
     CHECK(test, run_tools_bench_rows(&book) && run_tools_bench_screen(&screen));
     CHECK_EQ_I64(test, run_tools_bench_stored(10, PROC_STREAM_STDOUT, 0xAB), EVTEST_OK);
     CHECK_EQ_I64(test, run_tools_bench_window(10, PROC_STREAM_STDOUT, "rawline\n"), EVTEST_OK);

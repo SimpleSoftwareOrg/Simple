@@ -64,13 +64,17 @@ void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t
     if (run_tools_issues_stale(book, now_us)) run_tools_put(text, ask_again);
 }
 
-static void say_ending(core_buf_t *text, const run_view *screen) {
-    static const char *const endings[] = {"ended",     "ended, exit code ", "ended: stopped", "ended: timed out",
-                                          "ended: lost", "ended: refused"};
-    uint8_t which = screen->ending;
-    if (which >= sizeof endings / sizeof endings[0]) which = 0;
-    run_tools_put(text, endings[which]);
-    if (which == RUN_SCREEN_END_EXITED) run_tools_put_signed(text, screen->code);
+static void say_state(core_buf_t *text, const run_ledger_row *row) {
+    if (row == NULL) {
+        run_tools_put(text, "not in the list any more");
+        return;
+    }
+    run_tools_put(text, run_tools_phase_word(row->phase));
+    if (row->outcome == 0u) return;
+    run_tools_put(text, ", the agent ");
+    run_tools_put(text, run_tools_outcome_word(row->outcome));
+    run_tools_put(text, ", exit code ");
+    run_tools_put_signed(text, row->exit_code);
 }
 
 static size_t line_end(core_str_t rows, size_t from) {
@@ -109,14 +113,13 @@ static void say_held(core_buf_t *text, const run_view *screen) {
     say_log_lines(text, rows, from);
 }
 
-void run_tools_say_log(core_buf_t *text, const run_view *screen) {
-    if (screen == NULL || screen->phase == RUN_SCREEN_IDLE) {
+void run_tools_say_log(core_buf_t *text, const run_view *screen, const run_ledger_book *book) {
+    if (screen == NULL || screen->run_id == 0u) {
         run_tools_put(text, "no run yet");
         return;
     }
     run_tools_put_number(text, "run ", screen->run_id, ": ");
-    if (screen->phase == RUN_SCREEN_ENDED) say_ending(text, screen);
-    else run_tools_put(text, screen->phase == RUN_SCREEN_STARTING ? "starting" : "still running");
+    say_state(text, run_ledger_find(book, screen->run_id));
     if (screen->log_count == 0u || screen->text_bytes > sizeof screen->text) run_tools_put(text, "\nno lines yet");
     else say_held(text, screen);
 }

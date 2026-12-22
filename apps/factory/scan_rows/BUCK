@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/scan_rows.c"],
     headers = ["scan_rows.h"],
     exported_deps = ["//lib/drv/proc:proc"],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
     visibility = ["PUBLIC"],
 )
 

@@ -75,13 +75,17 @@ static uint8_t say_run(tools_turn *turn) {
     return shown.row == NULL ? 1 : 0;
 }
 
+static void say_log(tools_turn *turn) {
+    run_tools_say_log(&turn->text, run_tools_read_screen(turn->view), run_tools_read_ledger(turn->view));
+}
+
 static void answer_reading(tools_turn *turn) {
     uint16_t tool = turn->call->ticket.tool;
     int64_t now_us = turn->head->time_us;
     uint8_t is_error = 0;
     if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
     if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
-    if (tool == RUN_TOOLS_LOG) run_tools_say_log(&turn->text, run_tools_read_screen(turn->view));
+    if (tool == RUN_TOOLS_LOG) say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
     run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);

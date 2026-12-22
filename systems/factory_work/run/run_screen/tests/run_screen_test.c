@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 
-enum { BURST = 60, BURST_KEPT = 48, BURST_FIRST = 12, LINE = 4, TENS = 10 };
+enum { BURST = 60, BURST_KEPT = 48, BURST_FIRST = 12, LINE = 4, TENS = 10, RUN = 1000, NEXT = 2000 };
 
 static char burst[BURST * LINE + 1];
 
@@ -21,102 +21,89 @@ static const char *burst_text(void) {
 }
 
 static uint64_t started_run(ctest_t *test) {
-    uint64_t run_id;
     CHECK(test, screen_bench_open());
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_START), EVTEST_OK);
-    run_id = screen_bench_view()->run_id;
-    CHECK_EQ_I64(test, screen_bench_cloned(run_id), EVTEST_OK);
-    CHECK_EQ_I64(test, screen_bench_answer(RUN_PROC_STARTED, run_id), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_RUNNING);
+    CHECK_EQ_I64(test, screen_bench_run(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_begin(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_started(RUN), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->run_id, RUN);
     CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
-    return run_id;
+    return RUN;
 }
 
-static uint64_t pressed_start(ctest_t *test) {
+static bool answers(uint8_t verb, uint8_t source, uint8_t answer) {
+    run_answered event = {.run_id = RUN, .issue = SCREEN_BENCH_ISSUE, .verb = verb, .source = source, .answer = answer};
+    return screen_bench_reply(&event) == EVTEST_OK;
+}
+
+static void t_a_taken_start_opens_the_run(ctest_t *test) {
     CHECK(test, screen_bench_open());
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_START), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_STARTING);
-    return screen_bench_view()->run_id;
+    CHECK(test, answers(RUN_VERB_START, RUN_SOURCE_SCREEN, RUN_ANSWER_BUSY));
+    CHECK_EQ_U64(test, screen_bench_view()->run_id, 0u);
+    CHECK_EQ_U64(test, screen_bench_view()->answer, RUN_ANSWER_BUSY);
+    CHECK_EQ_U64(test, screen_bench_view()->verb, RUN_VERB_START);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 0u);
+    CHECK(test, answers(RUN_VERB_START, RUN_SOURCE_TOOL, RUN_ANSWER_TAKEN));
+    CHECK_EQ_U64(test, screen_bench_view()->run_id, RUN);
+    CHECK_EQ_U64(test, screen_bench_view()->answer, 0u);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 1u);
 }
 
-static void t_start_asks_for_one_brief(ctest_t *test) {
-    run_brief_wanted want = {.wall_limit_ms = RUN_SCREEN_WALL_MS, .issue = RUN_SCREEN_ISSUE};
-    want.run_id = pressed_start(test);
-    CHECK(test, want.run_id != 0u);
-    CHECK(test, screen_bench_has(RUN_BRIEF_WANTED, &want, sizeof want));
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_PROC_START_WANTED), 0u);
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_START), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_BRIEF_WANTED), 0u);
-    CHECK_EQ_U64(test, screen_bench_view()->run_id, want.run_id);
-}
-
-static void t_a_failed_brief_or_clone_ends_the_run(ctest_t *test) {
-    uint64_t run_id = pressed_start(test);
-    CHECK_EQ_I64(test, screen_bench_fail(RUN_BRIEF_FAILED, run_id + 1u, RUN_BRIEF_WHY_EXIT), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_STARTING);
-    CHECK_EQ_I64(test, screen_bench_fail(RUN_BRIEF_FAILED, run_id, RUN_BRIEF_WHY_EXIT), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_ENDED);
-    CHECK_EQ_U64(test, screen_bench_view()->ending, RUN_SCREEN_END_REFUSED);
-    run_id = pressed_start(test);
-    CHECK_EQ_I64(test, screen_bench_briefed(run_id), EVTEST_OK);
-    CHECK_EQ_I64(test, screen_bench_fail(RUN_CLONE_FAILED, run_id, RUN_CLONE_WHY_EXIT), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_ENDED);
-    CHECK_EQ_U64(test, screen_bench_view()->ending, RUN_SCREEN_END_REFUSED);
-}
-
-static void t_a_stop_waits_for_the_brief_and_ends_the_clone(ctest_t *test) {
-    uint64_t run_id = pressed_start(test);
-    run_container_stop stop = {.run_id = run_id};
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_STOP), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_CONTAINER_STOP), 0u);
-    CHECK_EQ_U64(test, screen_bench_view()->stopping, 0u);
-    CHECK_EQ_I64(test, screen_bench_briefed(run_id), EVTEST_OK);
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_STOP), EVTEST_OK);
-    CHECK(test, screen_bench_has(RUN_CONTAINER_STOP, &stop, sizeof stop));
-    CHECK_EQ_I64(test, screen_bench_fail(RUN_CLONE_FAILED, run_id, RUN_CLONE_WHY_STOPPED), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_ENDED);
-    CHECK_EQ_U64(test, screen_bench_view()->ending, RUN_SCREEN_END_KILLED);
-}
-
-static void t_stop_kills_once_and_shows_killed(ctest_t *test) {
-    uint64_t run_id = started_run(test);
-    run_container_stop stop = {.run_id = run_id};
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_STOP), EVTEST_OK);
-    CHECK(test, screen_bench_has(RUN_CONTAINER_STOP, &stop, sizeof stop));
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_PROC_KILL_WANTED), 1u);
+static void t_only_answers_to_the_screen_are_shown(ctest_t *test) {
+    (void)started_run(test);
+    CHECK(test, answers(RUN_VERB_PUBLISH, RUN_SOURCE_TOOL, RUN_ANSWER_WRONG_STATE));
+    CHECK_EQ_U64(test, screen_bench_view()->answer, 0u);
+    CHECK(test, answers(RUN_VERB_PUBLISH, RUN_SOURCE_SCREEN, RUN_ANSWER_WRONG_STATE));
+    CHECK_EQ_U64(test, screen_bench_view()->answer, RUN_ANSWER_WRONG_STATE);
+    CHECK_EQ_U64(test, screen_bench_view()->verb, RUN_VERB_PUBLISH);
+    CHECK(test, answers(RUN_VERB_STOP, RUN_SOURCE_SCREEN, RUN_ANSWER_TAKEN));
+    CHECK_EQ_U64(test, screen_bench_view()->answer, 0u);
     CHECK_EQ_U64(test, screen_bench_view()->stopping, 1u);
-    CHECK_EQ_I64(test, screen_bench_press(RUN_BUTTON_STOP), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_CONTAINER_STOP), 0u);
-    CHECK_EQ_I64(test, screen_bench_answer(RUN_PROC_KILLED, run_id), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_ENDED);
-    CHECK_EQ_U64(test, screen_bench_view()->ending, RUN_SCREEN_END_KILLED);
-    CHECK_EQ_U64(test, screen_bench_view()->stopping, 0u);
 }
 
-static uint8_t ended_by(uint16_t kind) {
-    uint64_t run_id;
-    if (!screen_bench_open() || screen_bench_press(RUN_BUTTON_START) != EVTEST_OK) return UINT8_MAX;
-    run_id = screen_bench_view()->run_id;
-    if (screen_bench_cloned(run_id) != EVTEST_OK) return UINT8_MAX;
-    if (kind != RUN_PROC_START_REFUSED && screen_bench_answer(RUN_PROC_STARTED, run_id) != EVTEST_OK) return UINT8_MAX;
-    if (screen_bench_answer(kind, run_id) != EVTEST_OK) return UINT8_MAX;
-    return screen_bench_view()->phase == RUN_SCREEN_ENDED ? screen_bench_view()->ending : UINT8_MAX;
+static void t_a_live_run_ticks_until_the_agent_ends(ctest_t *test) {
+    int64_t before;
+    uint64_t run_id = started_run(test);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 2u);
+    before = screen_bench_view()->now_us;
+    CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
+    CHECK(test, screen_bench_view()->now_us > before);
+    CHECK(test, run_screen_beats(screen_bench_ledger()));
+    CHECK_EQ_I64(test, screen_bench_ended(run_id), EVTEST_OK);
+    CHECK(test, !run_screen_beats(screen_bench_ledger()));
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
-static void t_each_end_is_shown(ctest_t *test) {
-    CHECK_EQ_U64(test, ended_by(RUN_PROC_EXITED), RUN_SCREEN_END_EXITED);
-    CHECK_EQ_I64(test, screen_bench_view()->code, SCREEN_BENCH_CODE);
-    CHECK_EQ_U64(test, ended_by(RUN_PROC_TIMED_OUT), RUN_SCREEN_END_TIMED_OUT);
-    CHECK_EQ_U64(test, ended_by(RUN_PROC_UNKNOWN), RUN_SCREEN_END_UNKNOWN);
-    CHECK_EQ_U64(test, ended_by(RUN_PROC_START_REFUSED), RUN_SCREEN_END_REFUSED);
+static void t_the_rows_of_the_patch_are_kept(ctest_t *test) {
+    static const char rows[] = "M 1 2 README.md\n";
+    uint64_t run_id = started_run(test);
+    CHECK_EQ_I64(test, screen_bench_ready(run_id + 1u, rows), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->rows_bytes, 0u);
+    CHECK_EQ_I64(test, screen_bench_ready(run_id, rows), EVTEST_OK);
+    CHECK_EQ_MEM(test, screen_bench_view()->rows, screen_bench_view()->rows_bytes, rows, sizeof rows - 1u);
+    CHECK_EQ_I64(test, screen_bench_run(NEXT), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->rows_bytes, 0u);
+}
+
+static void t_long_rows_are_cut_at_a_line(ctest_t *test) {
+    static char rows[RUN_SCREEN_ROWS_MAX + LINE];
+    static run_view view;
+    memset(rows, 'a', sizeof rows);
+    run_screen_keep_rows(&view, rows, sizeof rows);
+    CHECK_EQ_U64(test, view.rows_bytes, 0u);
+    rows[BURST] = '\n';
+    rows[RUN_SCREEN_ROWS_MAX] = '\n';
+    run_screen_keep_rows(&view, rows, sizeof rows);
+    CHECK_EQ_U64(test, view.rows_bytes, BURST + 1u);
+    rows[RUN_SCREEN_ROWS_MAX - 1] = '\n';
+    run_screen_keep_rows(&view, rows, sizeof rows);
+    CHECK_EQ_U64(test, view.rows_bytes, RUN_SCREEN_ROWS_MAX);
 }
 
 static void t_output_is_asked_on_the_next_tick(ctest_t *test) {
     uint64_t run_id = started_run(test);
-    clock_wake wake = {.after_s = 1u, .from_s = 0u};
     run_output_wanted ask = {.run_id = run_id, .first = 0u, .count = 2u, .stream = PROC_STREAM_STDERR};
     CHECK_EQ_I64(test, screen_bench_output(run_id, PROC_STREAM_STDERR, 0u, "one\ntwo\n"), EVTEST_OK);
-    CHECK(test, screen_bench_has(RUN_CLOCK_WAKE, &wake, sizeof wake));
+    CHECK_EQ_U64(test, screen_bench_wakes(), 1u);
     CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
     CHECK(test, screen_bench_has(RUN_OUTPUT_WANTED, &ask, sizeof ask));
     CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WINDOW), 1u);
@@ -149,32 +136,30 @@ static void t_a_burst_keeps_the_last_48_lines(ctest_t *test) {
 static void t_other_runs_and_stdout_are_ignored(ctest_t *test) {
     uint64_t run_id = started_run(test);
     CHECK_EQ_I64(test, screen_bench_output(run_id + 1u, PROC_STREAM_STDERR, 0u, "no\n"), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_CLOCK_WAKE), 0u);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 0u);
     CHECK_EQ_I64(test, screen_bench_output(run_id, PROC_STREAM_STDOUT, 0u, "out\n"), EVTEST_OK);
-    CHECK_EQ_U64(test, screen_bench_kinds(RUN_CLOCK_WAKE), 0u);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 0u);
     CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
     CHECK_EQ_U64(test, screen_bench_kinds(RUN_OUTPUT_WANTED), 0u);
 }
 
-static void t_a_restart_shows_unknown_and_keeps_the_log(ctest_t *test) {
+static void t_a_restart_keeps_the_log(ctest_t *test) {
     uint64_t run_id = started_run(test);
     CHECK_EQ_I64(test, screen_bench_output(run_id, PROC_STREAM_STDERR, 0u, "one\n"), EVTEST_OK);
     CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
     CHECK_EQ_U64(test, screen_bench_view()->log_count, 1u);
     CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
-    CHECK(test, screen_bench_kinds(RUN_LOST) >= 1u);
-    CHECK_EQ_U64(test, screen_bench_view()->phase, RUN_SCREEN_ENDED);
-    CHECK_EQ_U64(test, screen_bench_view()->ending, RUN_SCREEN_END_UNKNOWN);
+    CHECK_EQ_U64(test, screen_bench_view()->run_id, run_id);
     CHECK_EQ_U64(test, screen_bench_view()->log_count, 1u);
 }
 
 CTEST_SUITE("run_screen",
-            {"start_asks_for_one_brief", t_start_asks_for_one_brief},
-            {"a_failed_brief_or_clone_ends_the_run", t_a_failed_brief_or_clone_ends_the_run},
-            {"a_stop_waits_for_the_brief_and_ends_the_clone", t_a_stop_waits_for_the_brief_and_ends_the_clone},
-            {"stop_kills_once_and_shows_killed", t_stop_kills_once_and_shows_killed},
-            {"each_end_is_shown", t_each_end_is_shown},
+            {"a_taken_start_opens_the_run", t_a_taken_start_opens_the_run},
+            {"only_answers_to_the_screen_are_shown", t_only_answers_to_the_screen_are_shown},
+            {"a_live_run_ticks_until_the_agent_ends", t_a_live_run_ticks_until_the_agent_ends},
+            {"the_rows_of_the_patch_are_kept", t_the_rows_of_the_patch_are_kept},
+            {"long_rows_are_cut_at_a_line", t_long_rows_are_cut_at_a_line},
             {"output_is_asked_on_the_next_tick", t_output_is_asked_on_the_next_tick},
             {"a_burst_keeps_the_last_48_lines", t_a_burst_keeps_the_last_48_lines},
             {"other_runs_and_stdout_are_ignored", t_other_runs_and_stdout_are_ignored},
-            {"a_restart_shows_unknown_and_keeps_the_log", t_a_restart_shows_unknown_and_keeps_the_log})
+            {"a_restart_keeps_the_log", t_a_restart_keeps_the_log})

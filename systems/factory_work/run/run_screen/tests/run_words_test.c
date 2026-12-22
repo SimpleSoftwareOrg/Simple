@@ -1,0 +1,148 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { SECONDS = 95, TOKENS = 45678, PULL = 812, TOTAL = 31, PASSED = 28 };
+
+typedef void (*say)(core_buf_t *into, const run_screen_sight *sight);
+
+static char room[RUN_SCREEN_WORDS_MAX];
+
+static bool said(say words, const char *want) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    words(&text, &look_kit_sight);
+    return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_the_status(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
+    CHECK(test, said(run_screen_say_status, "idle"));
+    row = look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_view.now_us = (int64_t)SECONDS * LOOK_KIT_SECOND;
+    row->tokens[0] = TOKENS;
+    CHECK(test, said(run_screen_say_status, "running, issue #576, 94 s, 45678 tokens"));
+    look_kit_view.stopping = 1;
+    CHECK(test, said(run_screen_say_status, "stopping, issue #576, 94 s, 45678 tokens"));
+    row->phase = RUN_PHASE_HARVESTING;
+    row->outcome = RUN_AGENT_FAILED;
+    row->cause = RUN_AGENT_CAUSE_STOPPED;
+    CHECK(test, said(run_screen_say_status, "collecting the result, issue #576, 94 s, 45678 tokens, the agent failed "
+                                            "(stopped on request)"));
+    row->outcome = UINT8_MAX;
+    row->cause = UINT8_MAX;
+    CHECK(test, said(run_screen_say_status, "collecting the result, issue #576, 94 s, 45678 tokens, the agent an unknown "
+                                            "reason (an unknown reason)"));
+}
+
+static void t_why_a_button_is_off(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
+    CHECK(test, said(run_screen_say_why, "No run yet: choose an issue and press Start."));
+    row = look_kit_open(RUN_PHASE_PREPARING);
+    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended. Stop works once the "
+                                         "repository is cloned."));
+    row->base[0] = 'a';
+    CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended."));
+    row = look_kit_open(RUN_PHASE_READY);
+    CHECK(test, said(run_screen_say_why, ""));
+    row->verdict = RUN_PATCH_LINK;
+    CHECK(test, said(run_screen_say_why, "Publish is off: the patch has a symbolic link."));
+    (void)look_kit_open(RUN_PHASE_DISCARDED);
+    CHECK(test, said(run_screen_say_why, "The files of the run are gone: only Retry is left."));
+}
+
+static bool failed_by(uint8_t stage, uint8_t reason, const char *want) {
+    run_ledger_row *row = look_kit_open(stage == RUN_STAGE_PUBLISH ? RUN_PHASE_READY : RUN_PHASE_FAILED);
+    row->stage = stage;
+    row->reason = reason;
+    return said(run_screen_say_why, want);
+}
+
+static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
+    CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_SECRET,
+                          "Publish is off, collecting the result failed: the model key is in the patch or in the report."));
+    CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED,
+                          "Publish is off, collecting the result failed: the patch and the report could not be checked for "
+                          "the model key."));
+    CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_CONTENT,
+                          "Publishing failed: this is not the patch or the report that was checked, or it is not good any "
+                          "more."));
+    CHECK(test, failed_by(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE,
+                          "Publish is off, writing the brief failed: the issue has no \"Done when\" list."));
+    CHECK(test, failed_by(RUN_STAGE_CLONE, RUN_WHY_EXIT, "Publish is off, cloning failed: a program failed."));
+    CHECK(test, failed_by(UINT8_MAX, UINT8_MAX, "Publish is off, the run failed: an unknown reason."));
+}
+
+static void t_a_refused_press_is_explained(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    CHECK(test, said(run_screen_say_answer, ""));
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BUSY;
+    CHECK(test, said(run_screen_say_answer, "Start was refused: another run is going."));
+    look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
+    CHECK(test, said(run_screen_say_answer, "Start was refused: the issue number must have 1 to 8 digits."));
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: the run is not in a state for it."));
+    look_kit_view.answer = UINT8_MAX;
+    CHECK(test, said(run_screen_say_answer, ""));
+}
+
+static void t_the_issue_list_says_its_state(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_list("576\tREADME\n", 1u);
+    CHECK(test, said(run_screen_say_listing, "Open issues listed: 1."));
+    look_kit_issues.reason = RUN_WHY_EXIT;
+    CHECK(test, said(run_screen_say_listing, "The open issues could not be read: a program failed. Open issues listed: 1."));
+    look_kit_issues.asking = 1;
+    CHECK(test, said(run_screen_say_listing, "Reading the open issues."));
+}
+
+static void t_the_result_and_the_pull_request(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
+    CHECK(test, said(run_screen_say_result, "") && said(run_screen_say_report, "") && said(run_screen_say_pull, ""));
+    row = look_kit_open(RUN_PHASE_PUBLISHED);
+    row->files = 3;
+    row->added = 120;
+    row->removed = 4;
+    row->has_report = 1;
+    row->pull = PULL;
+    row->pull_state = RUN_PULL_OPEN;
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, good"));
+    CHECK(test, said(run_screen_say_report, "The agent wrote a report."));
+    CHECK(test, said(run_screen_say_pull, "#812 open"));
+    row->total = TOTAL;
+    row->passed = PASSED;
+    CHECK(test, said(run_screen_say_pull, "#812 open, 28 of 31 passed"));
+    row->failed = 1;
+    CHECK(test, said(run_screen_say_pull, "#812 open, 28 of 31 passed, 1 failed"));
+}
+
+static bool file_is(const char *row, const char *want) {
+    core_buf_t text;
+    (void)core_buf_init(&text, room, sizeof room);
+    run_screen_say_file(&text, core_str_from_cstr(row));
+    return strcmp(core_buf_cstr(&text), want) == 0;
+}
+
+static void t_a_file_row(ctest_t *test) {
+    CHECK(test, file_is("M 10 2 README.md", "M +10 -2 README.md"));
+    CHECK(test, file_is("A+x 1 0 tools/a b.sh", "A+x +1 -0 tools/a b.sh"));
+    CHECK(test, file_is("odd", "odd"));
+    CHECK(test, file_is("", ""));
+    CHECK(test, file_is("M 1 1 \x1b[2J\xff", "M +1 -1 ?[2J?"));
+}
+
+CTEST_SUITE("run_words",
+            {"the_status", t_the_status},
+            {"why_a_button_is_off", t_why_a_button_is_off},
+            {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
+            {"a_refused_press_is_explained", t_a_refused_press_is_explained},
+            {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
+            {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
+            {"a_file_row", t_a_file_row})

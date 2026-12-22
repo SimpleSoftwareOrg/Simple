@@ -11,7 +11,7 @@ seq of its `call.asked`; `run.order` decides, and the reply is made from its `ru
 | 2 | `factory_stop` | optional `run` | `run 1234: stop asked` |
 | 3 | `factory_runs` | none | newest first, at most 20 lines: `run 1234: issue 576, ready, success, 3 files +120 -4, 464 s, #812 open 28/31` |
 | 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, and the changed files of the newest result |
-| 5 | `factory_log` | none | the held lines of the run on the screen, and whether it still runs |
+| 5 | `factory_log` | none | the held lines of the run on the screen, and the state of that run |
 | 6 | `factory_publish` | optional `run` | `run 1234: publishing` |
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |

@@ -12,7 +12,7 @@ static void screen_run_thunk_action(const ev_view *view, const ev_head *head, co
 }
 
 static const ev_emit screen_run_action_emits[] = {
-    {.kind = RUN_SCREEN_PRESSED, .most = 1, .entry = &run_screen_pressed_entry},
+    {.kind = RUN_ASKED, .most = 1, .entry = &run_asked_entry},
 };
 
 static const ev_handler screen_run_handlers[] = {
@@ -27,8 +27,8 @@ const ev_module screen_run_module = {
     .scratch_bytes = sizeof(screen_run_scratch),
 };
 
-bool screen_run_emit_pressed(ev_out *out, const run_screen_pressed *event) {
-    unsigned char *payload = ev_reserve(out, RUN_SCREEN_PRESSED, sizeof *event);
+bool screen_run_emit_asked(ev_out *out, const run_asked *event) {
+    unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

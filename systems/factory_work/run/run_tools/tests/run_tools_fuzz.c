@@ -24,14 +24,14 @@ static void check_line(const uint8_t *data, size_t size) {
 static void check_log(const uint8_t *data, size_t size) {
     core_buf_t text;
     memset(&screen, 0, sizeof screen);
-    screen.phase = RUN_SCREEN_RUNNING;
+    screen.run_id = 1;
     screen.log_count = 1;
     while (size > 0u && screen.text_bytes + size <= sizeof screen.text) {
         memcpy(screen.text + screen.text_bytes, data, size);
         screen.text_bytes += size & UINT32_MAX;
     }
     require(core_buf_init(&text, room, sizeof room));
-    run_tools_say_log(&text, &screen);
+    run_tools_say_log(&text, &screen, NULL);
     require(!core_buf_overflow(&text));
 }
 

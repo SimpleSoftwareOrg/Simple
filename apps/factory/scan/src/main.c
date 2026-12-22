@@ -31,7 +31,7 @@ static bool load(const char *path, size_t cap, size_t *len) {
     int descriptor;
     bool loaded;
     if (opened < 0 || opened > INT_MAX) return false;
-    descriptor = (int)opened;
+    descriptor = opened & INT_MAX;
     loaded = fstat(descriptor, &facts) == 0 && S_ISREG(facts.st_mode) && read_all(descriptor, scan_file, cap, len);
     (void)close(descriptor);
     return loaded;

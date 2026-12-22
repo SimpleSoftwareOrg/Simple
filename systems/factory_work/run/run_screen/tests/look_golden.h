@@ -1,0 +1,6 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_TESTS_LOOK_GOLDEN_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_SCREEN_TESTS_LOOK_GOLDEN_H
+
+extern const char look_golden_parts[];
+
+#endif

@@ -97,10 +97,12 @@ c_test(
     deps = [
         ":procs_twin",
         ":root",
+        ":ui_tap",
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_screen:golden",
         "//systems/factory_work/screen/catalog:catalog",
         "//systems/factory_work/screen/screen_press:screen_press",
     ],
@@ -114,6 +116,17 @@ c_library(
     exported_deps = [
         "//lib/sim/simclock:simclock",
         "//lib/sim/simproc:simproc",
+    ],
+)
+
+c_library(
+    name = "ui_tap",
+    srcs = ["tests/ui_tap.c"],
+    headers = ["tests/ui_tap.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
     ],
 )
 
@@ -135,10 +148,13 @@ c_test(
     deps = [
         ":procs_twin",
         ":root",
+        ":ui_tap",
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_screen:golden",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_screen:run_screen",
     ],
 )

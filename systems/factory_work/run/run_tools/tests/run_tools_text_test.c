@@ -158,7 +158,8 @@ static void t_a_patch_with_the_key_is_named_in_words(ctest_t *test) {
 static void hold_log(const char *lines, uint32_t count) {
     memset(&screen, 0, sizeof screen);
     screen.run_id = 1234;
-    screen.phase = RUN_SCREEN_RUNNING;
+    book = (run_ledger_book){.used = 1};
+    book.rows[0] = (run_ledger_row){.run_id = 1234, .issue = 5, .phase = RUN_PHASE_RUNNING};
     screen.log_first = 100;
     screen.log_count = count;
     screen.total = 100u + count;
@@ -169,23 +170,27 @@ static void hold_log(const char *lines, uint32_t count) {
 static void t_the_log_says_whether_the_run_works(ctest_t *test) {
     memset(&screen, 0, sizeof screen);
     fresh();
-    run_tools_say_log(&text, &screen);
+    run_tools_say_log(&text, &screen, &book);
     CHECK(test, reads("no run yet"));
     hold_log("", 0);
-    screen.phase = RUN_SCREEN_STARTING;
+    book.rows[0].phase = RUN_PHASE_PREPARING;
     fresh();
-    run_tools_say_log(&text, &screen);
-    CHECK(test, reads("run 1234: starting\nno lines yet"));
+    run_tools_say_log(&text, &screen, &book);
+    CHECK(test, reads("run 1234: preparing\nno lines yet"));
     hold_log("one\n\ntwo\x1b[0m\n", 3);
     fresh();
-    run_tools_say_log(&text, &screen);
-    CHECK(test, reads("run 1234: still running\nlines 101 to 103 of 103:\none\n\ntwo [0m"));
-    screen.phase = RUN_SCREEN_ENDED;
-    screen.ending = RUN_SCREEN_END_EXITED;
-    screen.code = 137;
+    run_tools_say_log(&text, &screen, &book);
+    CHECK(test, reads("run 1234: running\nlines 101 to 103 of 103:\none\n\ntwo [0m"));
+    book.rows[0].phase = RUN_PHASE_FAILED;
+    book.rows[0].outcome = RUN_AGENT_CRASHED;
+    book.rows[0].exit_code = 137;
     fresh();
-    run_tools_say_log(&text, &screen);
-    CHECK(test, reads("run 1234: ended, exit code 137\nlines 101 to 103 of 103:\none\n\ntwo [0m"));
+    run_tools_say_log(&text, &screen, &book);
+    CHECK(test, reads("run 1234: failed, the agent crashed, exit code 137\nlines 101 to 103 of 103:\none\n\ntwo [0m"));
+    book.used = 0;
+    fresh();
+    run_tools_say_log(&text, &screen, &book);
+    CHECK(test, reads("run 1234: not in the list any more\nlines 101 to 103 of 103:\none\n\ntwo [0m"));
 }
 
 static void t_a_long_log_keeps_its_newest_whole_lines(ctest_t *test) {
@@ -198,11 +203,11 @@ static void t_a_long_log_keeps_its_newest_whole_lines(ctest_t *test) {
         screen.text_bytes++;
     }
     fresh();
-    run_tools_say_log(&text, &screen);
+    run_tools_say_log(&text, &screen, &book);
     said = core_buf_str(&text);
     CHECK(test, !core_buf_overflow(&text));
-    CHECK(test, core_str_starts_with(said, core_str_from_cstr("run 1234: still running\nlines 118 to 148 of 148:\nrrr")));
-    CHECK_EQ_U64(test, said.len, 49u + 31u * (LONG_LINE + 1u) - 1u);
+    CHECK(test, core_str_starts_with(said, core_str_from_cstr("run 1234: running\nlines 118 to 148 of 148:\nrrr")));
+    CHECK_EQ_U64(test, said.len, 43u + 31u * (LONG_LINE + 1u) - 1u);
     CHECK(test, said.ptr[said.len - 1u] == 'v' && said.ptr[said.len - LONG_LINE - 1u] == '\n');
 }
 

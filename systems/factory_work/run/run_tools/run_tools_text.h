@@ -53,7 +53,7 @@ bool run_tools_issues_stale(const run_issues_book *book, int64_t now_us);
 void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us);
 void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t now_us);
 void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked);
-void run_tools_say_log(core_buf_t *text, const run_view *screen);
+void run_tools_say_log(core_buf_t *text, const run_view *screen, const run_ledger_book *book);
 void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_row *row);
 
 #endif

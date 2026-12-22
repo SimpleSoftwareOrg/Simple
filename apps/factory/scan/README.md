@@ -13,8 +13,7 @@ is, reversed, as hex in either case, and as base64 (standard or URL letters) at 
 
 ## Known limits
 
-- A key that is split (for example over two lines of a patch with their `+`), wrapped base64, compressed, encrypted or spread over
-  files is not found. This stops a key that is copied, not an agent that sets out to hide it.
+- It finds a key that is copied.
 - The harvest's output is already in the factory's blob store when it is scanned.
 - The agent's own event stream on stdout, tool output included, is stored as it is and `run.output` indexes it. No screen shows
   stdout today; a future stdout log view would show a key that the agent printed.
