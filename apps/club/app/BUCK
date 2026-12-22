@@ -308,16 +308,41 @@ c_test(
     deps = [":sim_kit"],
 )
 
+c_library(
+    name = "sweep",
+    srcs = [],
+    headers = ["tests/club_sweep.h"],
+    exported_deps = [":sim_kit"],
+)
+
 c_test(
     name = "club_crash_start_test",
-    srcs = ["tests/club_crash_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
-    deps = [":sim_kit"],
+    srcs = ["tests/club_crash_start_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sweep"],
+)
+
+c_test(
+    name = "club_crash_start_early_test",
+    srcs = ["tests/club_crash_start_early_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sweep"],
+)
+
+c_test(
+    name = "club_crash_start_middle_test",
+    srcs = ["tests/club_crash_start_middle_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sweep"],
+)
+
+c_test(
+    name = "club_crash_start_late_test",
+    srcs = ["tests/club_crash_start_late_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sweep"],
 )
 
 c_test(
     name = "club_crash_start_more_test",
-    srcs = ["tests/club_crash_start_more_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
-    deps = [":sim_kit"],
+    srcs = ["tests/club_crash_start_more_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sweep"],
 )
 
 c_test(

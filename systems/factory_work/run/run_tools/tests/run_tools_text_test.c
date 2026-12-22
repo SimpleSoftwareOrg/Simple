@@ -81,7 +81,7 @@ static void t_runs_are_one_line_each(ctest_t *test) {
                                     .files = 1, .added = 1, .verdict = RUN_PATCH_DENIED_PATH, .asked_us = now_us - SECOND_US};
     fresh();
     run_tools_say_runs(&text, &book, now_us);
-    CHECK(test, reads("run 1400: issue 8, ready, agent failed, 1 file +1 -0, patch refused (a denied path), 1 s\n"
+    CHECK(test, reads("run 1400: issue 8, agent failed, 1 file +1 -0, patch refused (a denied path), 1 s\n"
                       "run 1300: issue 7, failed at clone (stopped by order), 1 s\n"
                       "run 1234: issue 576, published, success, 3 files +120 -4, 464 s, #812 open 28/31"));
 }
@@ -106,6 +106,40 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
     fresh();
     run_tools_say_run(&text, &view);
     CHECK(test, holds("#812 merged, checks:") && !holds("conflicts"));
+}
+
+static bool state_is(uint8_t outcome, uint8_t cause, const char *want) {
+    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
+    return strcmp(run_tools_state_word(&row), want) == 0;
+}
+
+static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
+    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_LOST};
+    CHECK_EQ_STR(test, run_tools_state_word(&row), "ready");
+    CHECK(test, state_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "crashed: the factory was restarted"));
+    CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "stopped"));
+    CHECK(test, state_is(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, "crashed"));
+    CHECK(test, state_is(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "timed out"));
+    CHECK(test, state_is(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, "out of quota"));
+    CHECK(test, state_is(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_ERROR, "agent failed"));
+    CHECK(test, state_is(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "ended without changes"));
+}
+
+static void t_a_lost_run_in_both_tools(ctest_t *test) {
+    run_ledger_row row = {.run_id = 715, .issue = 576, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED,
+                          .cause = RUN_AGENT_CAUSE_LOST, .verdict = RUN_PATCH_EMPTY, .asked_us = now_us};
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    memset(&book, 0, sizeof book);
+    book.used = 1;
+    book.rows[0] = row;
+    fresh();
+    run_tools_say_runs(&text, &book, now_us);
+    CHECK(test, reads("run 715: issue 576, crashed: the factory was restarted, 0 files +0 -0, patch refused (empty), 0 s"));
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, core_str_find(core_buf_str(&text), core_str_from_cstr("\nstate: crashed: the factory was restarted\n")) !=
+                    CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&text), core_str_from_cstr("\npossible now: discard, retry")) != CORE_NPOS);
 }
 
 static void t_only_twenty_runs_are_shown(ctest_t *test) {
@@ -266,7 +300,7 @@ static void t_refusals_have_their_words(ctest_t *test) {
     CHECK(test, answers(answer, &row, "run 1200 is preparing: this is not possible now"));
     row.phase = RUN_PHASE_READY;
     row.verdict = RUN_PATCH_EMPTY;
-    CHECK(test, answers(answer, &row, "run 1200 is ready, but its patch is refused (empty): this is not possible now"));
+    CHECK(test, answers(answer, &row, "run 1200: ended without changes, its patch is refused (empty): this is not possible now"));
     answer.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, answers(answer, NULL, "issue must be an integer from 1 to 99999999"));
     answer.answer = RUN_ANSWER_REFUSED;
@@ -294,6 +328,8 @@ CTEST_SUITE("run_tools_text",
             {"no_issues_says_ask_again", t_no_issues_says_ask_again},
             {"runs_are_one_line_each", t_runs_are_one_line_each},
             {"a_conflict_is_told_while_the_pull_is_open", t_a_conflict_is_told_while_the_pull_is_open},
+            {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
+            {"a_lost_run_in_both_tools", t_a_lost_run_in_both_tools},
             {"only_twenty_runs_are_shown", t_only_twenty_runs_are_shown},
             {"a_run_is_shown_in_full", t_a_run_is_shown_in_full},
             {"a_young_run_has_little_to_show", t_a_young_run_has_little_to_show},

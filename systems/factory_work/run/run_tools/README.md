@@ -16,6 +16,9 @@ seq of its `call.asked`; `run.order` decides, and the reply is made from its `ru
 | 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
 | 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
 
+A run that ended without a usable patch is never `ready`: its state says how it ended (`run_ledger_ending`), such as
+`crashed: the factory was restarted`, `stopped` or `ended without changes`.
+
 No `run` means the newest run. Rows 0, 3, 4 and 5 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 

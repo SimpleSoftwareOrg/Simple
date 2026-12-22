@@ -11,6 +11,10 @@ typedef struct word_list {
 static const char *const phase_words[] = {"free",       "preparing", "running", "harvesting", "ready",
                                           "publishing", "published", "failed",  "discarding", "discarded"};
 
+static const char *const ending_words[RUN_ENDING_KINDS] = {
+    "", "crashed: the factory was restarted", "stopped", "crashed", "timed out", "out of quota", "agent failed",
+    "ended without changes", "ended with a refused patch"};
+
 static const char *const outcome_words[] = {"none", "success", "agent failed", "timed out", "out of quota", "crashed"};
 
 static const char *const cause_words[] = {
@@ -52,6 +56,12 @@ static const char *word_of(word_list list, uint8_t which) {
 
 const char *run_tools_phase_word(uint8_t phase) {
     return word_of((word_list){phase_words, sizeof phase_words / sizeof phase_words[0]}, phase);
+}
+
+const char *run_tools_state_word(const run_ledger_row *row) {
+    uint8_t ending = run_ledger_ending(row);
+    if (ending == RUN_ENDING_NONE) return run_tools_phase_word(row->phase);
+    return word_of((word_list){ending_words, sizeof ending_words / sizeof ending_words[0]}, ending);
 }
 
 const char *run_tools_outcome_word(uint8_t outcome) {

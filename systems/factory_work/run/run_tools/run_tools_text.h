@@ -36,6 +36,7 @@ typedef struct run_tools_row_view {
 _Static_assert(sizeof(run_tools_patch) == RUN_TOOLS_PATCH_BYTES, "the kept patch rows are 8,208 bytes");
 
 const char *run_tools_phase_word(uint8_t phase);
+const char *run_tools_state_word(const run_ledger_row *row);
 const char *run_tools_outcome_word(uint8_t outcome);
 const char *run_tools_cause_word(uint8_t cause);
 const char *run_tools_verdict_word(uint8_t verdict);

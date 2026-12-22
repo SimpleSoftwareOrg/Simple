@@ -9,8 +9,15 @@ enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
 enum { RUN_SCREEN_FILE_PARTS = 3, RUN_SCREEN_DOTS = 3, RUN_SCREEN_LEAD_MASK = 0xc0, RUN_SCREEN_LEAD_INSIDE = 0x80 };
 
-static const char *const run_screen_phases[] = {"idle", "preparing", "running", "collecting the result", "ready",
-                                                "publishing", "published", "failed", "discarding", "discarded"};
+static const char *const run_screen_phases[] = {"", "Preparing", "Running", "Collecting the result", "Ready",
+                                                "Publishing", "Published", "Failed", "Discarding", "Discarded"};
+
+static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
+    "", "Crashed: the factory was restarted", "Stopped", "Crashed", "Ran out of time", "Ran out of quota",
+    "The agent failed", "Ended without changes", "The patch was refused",
+};
+
+static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
                                                 "publishing", "discarding"};
@@ -18,22 +25,24 @@ static const char *const run_screen_stages[] = {"the run", "writing the brief", 
 static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "Discard", "Retry", "Reload issues"};
 
 static const char *const run_screen_answers[] = {
-    "", "", "another run is going", "there is no such run", "the run is not in a state for it",
+    "", "", "another run is going", "that run is not in the list", "that run is not in a state for it any more",
     "the issue number must have 1 to 8 digits", "a value was not allowed",
 };
 
 static const char *const run_screen_whys[] = {
-    "No run yet: choose an issue and press Start.",
+    "",
     "Publish, Discard and Retry come when the run has ended.",
     "Publish, Discard and Retry come when the run has ended.",
     "The agent has ended: its patch is being collected and checked.",
     "",
     "Wait: the pull request is being made.",
-    "Publish is done: this run has its pull request.",
+    "This run has its pull request. Discard removes its local files only; the pull request stays.",
     "",
     "Wait: the files of the run are being removed.",
     "The files of the run are gone: only Retry is left.",
 };
+
+static const char run_screen_site[] = ": https://github.com/SimpleSoftwareOrg/jui/pull/";
 
 static const char *const run_screen_pulls[] = {"", " open", " merged", " closed"};
 
@@ -66,18 +75,36 @@ static uint64_t tokens_of(const run_ledger_row *row) {
     return total;
 }
 
-void run_screen_say_status(core_buf_t *into, const run_screen_sight *sight) {
+static const char *phase_words(const run_screen_sight *sight, const run_ledger_row *row) {
+    uint8_t ending = run_ledger_ending(row);
+    if (ending != RUN_ENDING_NONE) return run_screen_endings[ending];
+    return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
+}
+
+void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    int64_t now_us = row == NULL || sight->screen == NULL ? 0 : sight->screen->now_us;
-    if (row == NULL || row->phase > RUN_PHASE_DISCARDED) {
-        run_screen_put_word(into, run_screen_phases[RUN_PHASE_FREE]);
-        return;
-    }
-    run_screen_put_word(into, run_screen_stopping(sight) ? "stopping" : run_screen_phases[row->phase]);
-    put_count(into, ", issue #", row->issue, "");
-    put_count(into, ", ", run_ledger_seconds(row, now_us), " s");
-    put_count(into, ", ", tokens_of(row), " tokens");
-    run_screen_put_agent(into, row);
+    if (row != NULL) put_count(into, "", row->run_id, "");
+}
+
+void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    if (row == NULL || row->phase > RUN_PHASE_DISCARDED) return;
+    run_screen_put_word(into, phase_words(sight, row));
+}
+
+void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    if (row == NULL) return;
+    put_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
+}
+
+void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
+    const run_ledger_row *row = run_screen_row(sight);
+    uint8_t ending = run_ledger_ending(row);
+    if (row == NULL) return;
+    put_count(into, "Issue #", row->issue, ", ");
+    put_count(into, "", tokens_of(row), " tokens");
+    if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_screen_put_agent(into, row);
 }
 
 static void say_failed(core_buf_t *into, const run_ledger_row *row) {
@@ -87,6 +114,7 @@ static void say_failed(core_buf_t *into, const run_ledger_row *row) {
     run_screen_put_word(into, " failed: ");
     run_screen_put_reason(into, row->stage, row->reason);
     run_screen_put_word(into, ".");
+    run_screen_put_word(into, run_screen_again);
 }
 
 static void say_ready(core_buf_t *into, const run_ledger_row *row) {
@@ -94,6 +122,7 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
         run_screen_put_word(into, "Publish is off: ");
         run_screen_put_verdict(into, row->verdict);
         run_screen_put_word(into, ".");
+        run_screen_put_word(into, run_screen_again);
         return;
     }
     if (row->stage != RUN_STAGE_PUBLISH) return;
@@ -138,6 +167,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
         run_screen_put_word(into, "The open issues come back here when the run has ended.");
         return;
     }
+    if (run_screen_row(sight) == NULL) run_screen_put_word(into, "No run yet: choose an issue and press Start. ");
     if (book->asking != 0u) {
         run_screen_put_word(into, "Reading the open issues.");
         return;
@@ -159,26 +189,30 @@ static bool has_result(const run_ledger_row *row) {
 void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (!has_result(row)) return;
-    put_count(into, "", row->files, " files, +");
+    if (row->verdict == RUN_PATCH_EMPTY) {
+        run_screen_put_word(into, row->has_report != 0u ? "No files changed, with a report" : "No files changed, without a report");
+        return;
+    }
+    put_count(into, "", row->files, row->files == 1u ? " file, +" : " files, +");
     core_buf_put_u64(into, row->added);
-    put_count(into, " -", row->removed, ", ");
-    run_screen_put_verdict(into, row->verdict);
+    put_count(into, " -", row->removed, ", patch check ");
+    run_screen_put_word(into, row->verdict == RUN_PATCH_GOOD ? "passed" : "failed");
+    run_screen_put_word(into, row->has_report != 0u ? ", with a report" : ", without a report");
 }
 
-void run_screen_say_report(core_buf_t *into, const run_screen_sight *sight) {
-    const run_ledger_row *row = run_screen_row(sight);
-    if (!has_result(row)) return;
-    run_screen_put_word(into, row->has_report != 0u ? "The agent wrote a report." : "The agent wrote no report.");
+static void put_checks(core_buf_t *into, const run_ledger_row *row) {
+    if (row->total == 0u) return;
+    put_count(into, ", ", row->passed, " of ");
+    put_count(into, "", row->total, " checks passed");
+    if (row->failed != 0u) put_count(into, ", ", row->failed, " failed");
 }
 
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL || row->pull == 0u) return;
     put_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
-    if (row->total == 0u) return;
-    put_count(into, ", ", row->passed, " of ");
-    put_count(into, "", row->total, " checks passed");
-    if (row->failed != 0u) put_count(into, ", ", row->failed, " failed");
+    put_checks(into, row);
+    put_count(into, run_screen_site, row->pull, "");
 }
 
 static bool is_plain(unsigned char letter) {

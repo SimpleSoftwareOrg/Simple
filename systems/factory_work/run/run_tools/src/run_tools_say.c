@@ -69,7 +69,7 @@ static void say_state(core_buf_t *text, const run_ledger_row *row) {
         run_tools_put(text, "not in the list any more");
         return;
     }
-    run_tools_put(text, run_tools_phase_word(row->phase));
+    run_tools_put(text, run_tools_state_word(row));
     if (row->outcome == 0u) return;
     run_tools_put(text, ", the agent ");
     run_tools_put(text, run_tools_outcome_word(row->outcome));

@@ -22,27 +22,32 @@ static bool said(say words, const char *want) {
 
 static void t_the_status(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
-    CHECK(test, said(run_screen_say_status, "idle"));
+    CHECK(test, said(run_screen_say_phase, "") && said(run_screen_say_time, "") && said(run_screen_say_facts, ""));
     row = look_kit_open(RUN_PHASE_RUNNING);
     look_kit_view.now_us = (int64_t)SECONDS * LOOK_KIT_SECOND;
     row->tokens[0] = TOKENS;
-    CHECK(test, said(run_screen_say_status, "running, issue #576, 94 s, 45678 tokens"));
+    CHECK(test, said(run_screen_say_phase, "Running") && said(run_screen_say_time, "94 s"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens"));
     look_kit_view.stopping = 1;
-    CHECK(test, said(run_screen_say_status, "stopping, issue #576, 94 s, 45678 tokens"));
+    CHECK(test, said(run_screen_say_phase, "Stopping"));
     row->phase = RUN_PHASE_HARVESTING;
+    CHECK(test, said(run_screen_say_phase, "Collecting the result"));
+}
+
+static void t_how_the_agent_ended(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_HARVESTING);
+    row->tokens[0] = TOKENS;
     row->outcome = RUN_AGENT_FAILED;
     row->cause = RUN_AGENT_CAUSE_STOPPED;
-    CHECK(test, said(run_screen_say_status, "collecting the result, issue #576, 94 s, 45678 tokens, the agent failed "
-                                            "(stopped on request)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the agent failed (stopped on request)"));
     row->outcome = UINT8_MAX;
     row->cause = UINT8_MAX;
-    CHECK(test, said(run_screen_say_status, "collecting the result, issue #576, 94 s, 45678 tokens, the agent an unknown "
-                                            "reason (an unknown reason)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the agent an unknown reason (an unknown reason)"));
 }
 
 static void t_why_a_button_is_off(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_FREE);
-    CHECK(test, said(run_screen_say_why, "No run yet: choose an issue and press Start."));
+    CHECK(test, said(run_screen_say_why, ""));
     row = look_kit_open(RUN_PHASE_PREPARING);
     CHECK(test, said(run_screen_say_why, "Publish, Discard and Retry come when the run has ended. Stop works once the "
                                          "repository is cloned."));
@@ -51,7 +56,8 @@ static void t_why_a_button_is_off(ctest_t *test) {
     row = look_kit_open(RUN_PHASE_READY);
     CHECK(test, said(run_screen_say_why, ""));
     row->verdict = RUN_PATCH_LINK;
-    CHECK(test, said(run_screen_say_why, "Publish is off: the patch has a symbolic link."));
+    CHECK(test, said(run_screen_say_why, "Publish is off: the patch has a symbolic link."
+                          " Retry starts the issue again, Discard removes the files of this run."));
     (void)look_kit_open(RUN_PHASE_DISCARDED);
     CHECK(test, said(run_screen_say_why, "The files of the run are gone: only Retry is left."));
 }
@@ -65,17 +71,22 @@ static bool failed_by(uint8_t stage, uint8_t reason, const char *want) {
 
 static void t_the_scan_and_the_hash_in_words(ctest_t *test) {
     CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_SECRET,
-                          "Publish is off, collecting the result failed: the model key is in the patch or in the report."));
+                          "Publish is off, collecting the result failed: the model key is in the patch or in the report."
+                          " Retry starts the issue again, Discard removes the files of this run."));
     CHECK(test, failed_by(RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED,
                           "Publish is off, collecting the result failed: the patch and the report could not be checked for "
-                          "the model key."));
+                          "the model key."
+                          " Retry starts the issue again, Discard removes the files of this run."));
     CHECK(test, failed_by(RUN_STAGE_PUBLISH, RUN_WHY_CONTENT,
                           "Publishing failed: this is not the patch or the report that was checked, or it is not good any "
                           "more."));
     CHECK(test, failed_by(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE,
-                          "Publish is off, writing the brief failed: the issue has no \"Done when\" list."));
-    CHECK(test, failed_by(RUN_STAGE_CLONE, RUN_WHY_EXIT, "Publish is off, cloning failed: a program failed."));
-    CHECK(test, failed_by(UINT8_MAX, UINT8_MAX, "Publish is off, the run failed: an unknown reason."));
+                          "Publish is off, writing the brief failed: the issue has no \"Done when\" list."
+                          " Retry starts the issue again, Discard removes the files of this run."));
+    CHECK(test, failed_by(RUN_STAGE_CLONE, RUN_WHY_EXIT, "Publish is off, cloning failed: a program failed."
+                          " Retry starts the issue again, Discard removes the files of this run."));
+    CHECK(test, failed_by(UINT8_MAX, UINT8_MAX, "Publish is off, the run failed: an unknown reason."
+                          " Retry starts the issue again, Discard removes the files of this run."));
 }
 
 static void t_a_refused_press_is_explained(ctest_t *test) {
@@ -88,13 +99,16 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     CHECK(test, said(run_screen_say_answer, "Start was refused: the issue number must have 1 to 8 digits."));
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, said(run_screen_say_answer, "Publish was refused: the run is not in a state for it."));
+    CHECK(test, said(run_screen_say_answer, "Publish was refused: that run is not in a state for it any more."));
     look_kit_view.answer = UINT8_MAX;
     CHECK(test, said(run_screen_say_answer, ""));
 }
 
 static void t_the_issue_list_says_its_state(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
+    look_kit_list("576\tREADME\n", 1u);
+    CHECK(test, said(run_screen_say_listing, "No run yet: choose an issue and press Start. Open issues listed: 1."));
+    (void)look_kit_open(RUN_PHASE_READY);
     look_kit_list("576\tREADME\n", 1u);
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 1."));
     look_kit_issues.count = LISTING_ROWS_MAX;
@@ -110,7 +124,7 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
 
 static void t_the_result_and_the_pull_request(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
-    CHECK(test, said(run_screen_say_result, "") && said(run_screen_say_report, "") && said(run_screen_say_pull, ""));
+    CHECK(test, said(run_screen_say_result, "") && said(run_screen_say_pull, ""));
     row = look_kit_open(RUN_PHASE_PUBLISHED);
     row->files = 3;
     row->added = 120;
@@ -118,14 +132,44 @@ static void t_the_result_and_the_pull_request(ctest_t *test) {
     row->has_report = 1;
     row->pull = PULL;
     row->pull_state = RUN_PULL_OPEN;
-    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, good"));
-    CHECK(test, said(run_screen_say_report, "The agent wrote a report."));
-    CHECK(test, said(run_screen_say_pull, "Pull request #812 open"));
+    CHECK(test, said(run_screen_say_result, "3 files, +120 -4, patch check passed, with a report"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
     row->total = TOTAL;
     row->passed = PASSED;
-    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
     row->failed = 1;
-    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed"));
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+}
+
+static void t_a_patch_that_was_not_good(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->files = 1;
+    row->verdict = RUN_PATCH_LINK;
+    CHECK(test, said(run_screen_say_result, "1 file, +0 -0, patch check failed, without a report"));
+    (void)look_kit_open(RUN_PHASE_PUBLISHED);
+    CHECK(test, said(run_screen_say_why, "This run has its pull request. Discard removes its local files only; the pull "
+                                         "request stays."));
+}
+
+static bool ends_as(uint8_t outcome, uint8_t cause, const char *want) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->outcome = outcome;
+    row->cause = cause;
+    row->verdict = RUN_PATCH_EMPTY;
+    return said(run_screen_say_phase, want);
+}
+
+static void t_a_run_without_a_usable_patch_is_not_ready(ctest_t *test) {
+    CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, "Crashed: the factory was restarted"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 0 tokens"));
+    CHECK(test, said(run_screen_say_result, "No files changed, without a report"));
+    CHECK(test, said(run_screen_say_why, "Publish is off: the patch is empty. Retry starts the issue again, Discard removes "
+                                         "the files of this run."));
+    CHECK(test, ends_as(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, "Stopped"));
+    CHECK(test, ends_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, "Crashed"));
+    CHECK(test, ends_as(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, "Ran out of time"));
+    CHECK(test, ends_as(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, "The agent failed"));
+    CHECK(test, ends_as(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, "Ended without changes"));
 }
 
 static bool file_is(const char *row, const char *want) {
@@ -163,10 +207,13 @@ static void t_a_long_title_is_cut_between_letters(ctest_t *test) {
 
 CTEST_SUITE("run_words",
             {"the_status", t_the_status},
+            {"how_the_agent_ended", t_how_the_agent_ended},
             {"why_a_button_is_off", t_why_a_button_is_off},
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
+            {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
+            {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"a_file_row", t_a_file_row},
             {"a_long_title_is_cut_between_letters", t_a_long_title_is_cut_between_letters})

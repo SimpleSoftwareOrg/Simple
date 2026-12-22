@@ -76,11 +76,29 @@ static void t_a_bad_issue_goes_out_as_none(ctest_t *test) {
 static void t_only_a_start_carries_an_issue(ctest_t *test) {
     run_asked asked;
     run_asked want = {.issue = ISSUE, .verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN};
-    CHECK(test, screen_run_read(&room, action("start", "run", "{\"issue\":\"576\"}"), &asked));
+    CHECK(test, screen_run_read(&room, action("start", "run", "{\"issue\":\"576\",\"run\":\"715\"}"), &asked));
     CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
-    CHECK(test, screen_run_read(&room, action("retry", "run", "{\"issue\":\"576\"}"), &asked));
-    want = (run_asked){.verb = RUN_VERB_RETRY, .source = RUN_SOURCE_SCREEN};
+    CHECK(test, screen_run_read(&room, action("retry", "run", "{\"issue\":\"576\",\"run\":\"715\"}"), &asked));
+    want = (run_asked){.run_id = 715, .verb = RUN_VERB_RETRY, .source = RUN_SOURCE_SCREEN};
     CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
+    CHECK(test, screen_run_read(&room, action("issues", "run", "{\"run\":\"715\"}"), &asked));
+    CHECK_EQ_U64(test, asked.run_id, 0u);
+}
+
+static uint64_t run_of(const char *name, const char *context) {
+    run_asked asked;
+    return screen_run_read(&room, action(name, "run", context), &asked) ? asked.run_id : UINT64_MAX;
+}
+
+static void t_a_press_carries_the_run_it_was_drawn_for(ctest_t *test) {
+    CHECK_EQ_U64(test, run_of("stop", "{\"run\":\"715\"}"), 715u);
+    CHECK_EQ_U64(test, run_of("publish", "{\"run\":715}"), 715u);
+    CHECK_EQ_U64(test, run_of("discard", "{\"run\":\"9223372036854775807\"}"), INT64_MAX);
+    CHECK_EQ_U64(test, run_of("retry", "{}"), 0u);
+    CHECK_EQ_U64(test, run_of("retry", "{\"run\":\"\"}"), 0u);
+    CHECK_EQ_U64(test, run_of("retry", "{\"run\":\"71x\"}"), 0u);
+    CHECK_EQ_U64(test, run_of("retry", "{\"run\":\"18446744073709551617\"}"), 0u);
+    CHECK_EQ_U64(test, run_of("retry", "{\"issue\":\"576\"}"), 0u);
 }
 
 static void t_the_module_emits_the_ask(ctest_t *test) {
@@ -101,4 +119,5 @@ CTEST_SUITE("screen_run",
             {"the_issue_is_text_or_a_number", t_the_issue_is_text_or_a_number},
             {"a_bad_issue_goes_out_as_none", t_a_bad_issue_goes_out_as_none},
             {"only_a_start_carries_an_issue", t_only_a_start_carries_an_issue},
+            {"a_press_carries_the_run_it_was_drawn_for", t_a_press_carries_the_run_it_was_drawn_for},
             {"the_module_emits_the_ask", t_the_module_emits_the_ask})

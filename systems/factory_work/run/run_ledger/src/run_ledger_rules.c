@@ -62,6 +62,21 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
     return false;
 }
 
+static uint8_t ending_of_success(uint8_t verdict) {
+    return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
+}
+
+uint8_t run_ledger_ending(const run_ledger_row *row) {
+    if (row == NULL || row->phase != RUN_PHASE_READY || row->verdict == RUN_PATCH_GOOD) return RUN_ENDING_NONE;
+    if (row->cause == RUN_AGENT_CAUSE_LOST) return RUN_ENDING_LOST;
+    if (row->cause == RUN_AGENT_CAUSE_STOPPED) return RUN_ENDING_STOPPED;
+    if (row->outcome == RUN_AGENT_CRASHED) return RUN_ENDING_CRASHED;
+    if (row->outcome == RUN_AGENT_TIMEOUT) return RUN_ENDING_TIMEOUT;
+    if (row->outcome == RUN_AGENT_QUOTA) return RUN_ENDING_QUOTA;
+    if (row->outcome == RUN_AGENT_FAILED) return RUN_ENDING_FAILED;
+    return ending_of_success(row->verdict);
+}
+
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us) {
     int64_t end_us;
     uint64_t span;

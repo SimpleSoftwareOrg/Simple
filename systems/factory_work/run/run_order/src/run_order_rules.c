@@ -18,8 +18,13 @@ static void choose_new(run_order_choice *choice, const run_ledger_book *book, ui
     if (choice->answer == RUN_ANSWER_TAKEN) choice->run_id = new_id;
 }
 
+static const run_ledger_row *row_of(const run_ledger_book *book, const run_asked *asked) {
+    if (asked->run_id == 0u && asked->source != RUN_SOURCE_SCREEN) return run_ledger_newest(book);
+    return asked->run_id == 0u ? NULL : run_ledger_find(book, asked->run_id);
+}
+
 static void choose_row(run_order_choice *choice, const run_ledger_book *book, const run_asked *asked) {
-    const run_ledger_row *row = asked->run_id == 0u ? run_ledger_newest(book) : run_ledger_find(book, asked->run_id);
+    const run_ledger_row *row = row_of(book, asked);
     choice->row = row;
     choice->run_id = asked->run_id;
     if (row == NULL) {

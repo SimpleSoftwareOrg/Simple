@@ -30,19 +30,28 @@ that a later chunk continues is shown up to the end of its first chunk only.
 
 `run_screen_render` draws surface `run` (basic catalog) from a `run_screen_sight`: the states of `run.screen`, `run.ledger` and
 `run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
-The components never change; `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
+`RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
+
+The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
+sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
+no room: no card before the first run, no issue list while a run is going, no file list without files. The free height goes to the
+issue list and the run's card, one part to two. The colour of the state and which button is the main one follow the run as well.
 
 | Part | Data |
 |---|---|
 | Issue number, Start, Reload issues | `/issue` (the client's), `/active`, `/asking` |
 | Issue list, a Start button per row | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
-| Status, why a button is off, the last refused press | `/status`, `/why`, `/answer` |
+| The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
+| Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Log | a `LogView` of the JUI log catalog, at most 40 lines shown |
-| Result | `/result`, `/pull`, `/report` (only whether there is one), `/files` (8 rows, then how many more) |
+| Result | `/result` (with whether there is a report), `/pull` (with its address: JUI opens no links), `/files` (8 rows, then how many more) |
 
-Actions: `start {"issue"}`, `stop`, `publish`, `discard`, `retry`, `issues`. All texts are in `src/run_screen_words.c` and
-`src/run_screen_reasons.c`, with a sentence for every reason and verdict. An issue's title comes from outside: it is data, never a
+Actions: `start {"issue"}`, `stop`, `publish`, `discard` and `retry` with `{"run"}`, `issues`. `/run` is the id of the run the card
+shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
+`src/run_screen_reasons.c`, with a sentence for every reason and verdict.
+A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
+Retry and Discard do. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **Room on the page.** JUI keeps the text of one frame in 8 KiB, most of it twice (drawn and announced), and builds every row of a

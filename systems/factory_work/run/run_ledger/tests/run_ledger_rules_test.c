@@ -102,9 +102,40 @@ static void t_seconds_rounds_and_clamps(ctest_t *test) {
     CHECK_EQ_U64(test, run_ledger_seconds(&row, 99999999), 0u);
 }
 
+static uint8_t ending(uint8_t outcome, uint8_t cause, uint8_t verdict) {
+    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = verdict};
+    return run_ledger_ending(&row);
+}
+
+static void t_an_ending_without_a_good_patch_has_its_kind(ctest_t *test) {
+    CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_EMPTY), RUN_ENDING_LOST);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_STOPPED, RUN_PATCH_EMPTY), RUN_ENDING_STOPPED);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_SIGNAL, RUN_PATCH_LINK), RUN_ENDING_CRASHED);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL, RUN_PATCH_EMPTY), RUN_ENDING_TIMEOUT);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_QUOTA, RUN_AGENT_CAUSE_QUOTA, RUN_PATCH_EMPTY), RUN_ENDING_QUOTA);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_FAILED, RUN_AGENT_CAUSE_EXIT, RUN_PATCH_EMPTY), RUN_ENDING_FAILED);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, RUN_PATCH_EMPTY), RUN_ENDING_EMPTY);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE, RUN_PATCH_LINK), RUN_ENDING_REFUSED);
+}
+
+static uint8_t ending_in(uint8_t phase) {
+    run_ledger_row row = {.phase = phase, .outcome = RUN_AGENT_CRASHED, .verdict = RUN_PATCH_EMPTY};
+    return run_ledger_ending(&row);
+}
+
+static void t_a_good_patch_or_another_phase_is_no_ending(ctest_t *test) {
+    CHECK_EQ_U64(test, run_ledger_ending(NULL), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, ending_in(RUN_PHASE_FAILED), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, ending_in(RUN_PHASE_DISCARDED), RUN_ENDING_NONE);
+    CHECK_EQ_U64(test, ending_in(RUN_PHASE_READY), RUN_ENDING_CRASHED);
+    CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_GOOD), RUN_ENDING_NONE);
+}
+
 CTEST_SUITE("run_ledger_rules",
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
-            {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps})
+            {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},
+            {"an_ending_without_a_good_patch_has_its_kind", t_an_ending_without_a_good_patch_has_its_kind},
+            {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending})

@@ -46,10 +46,10 @@ static const char DIFF_DATA[] =
 static const char DIFF_END[] = "}}\n";
 static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
-    "{\"issue\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"status\":\"idle\","
-    "\"why\":\"No run yet: choose an issue and press Start.\",\"answer\":\"\","
-    "\"listing\":\"The open issues could not be read: a program could not start. Open issues listed: 0.\","
-    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"report\":\"\",\"files\":[]}}}\n"
+    "{\"issue\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\","
+    "\"why\":\"\",\"answer\":\"\",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: "
+    "a program could not start. Open issues listed: 0.\","
+    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -88,7 +88,8 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(CREATE));
     core_buf_put_str(&want, core_str_from_cstr(COMPONENTS));
     put_count(FULL_DATA, count, FULL_END);
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_parts));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_first));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
     core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
 }
 

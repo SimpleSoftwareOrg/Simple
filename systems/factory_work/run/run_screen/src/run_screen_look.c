@@ -6,6 +6,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 
 typedef struct run_screen_prop {
@@ -18,6 +19,7 @@ typedef struct run_screen_part {
     const char *type;
     const run_screen_prop *props;
     uint32_t count;
+    run_screen_live live;
 } run_screen_part;
 
 static const char RUN_SCREEN_CATALOG[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
@@ -25,140 +27,136 @@ static const char RUN_SCREEN_CATALOG[] = "https://a2ui.org/specification/v1_0/ca
 enum { RUN_SCREEN_DIGITS = 24, RUN_SCREEN_JSON_MAX = A2UI_MAX_OUTBOUND_LINE - RUN_SCREEN_WORDS_MAX };
 
 static const run_screen_prop root_props[] = {
-    {"children",
-     "[\"run_title\",\"run_form\",\"run_listing\",\"run_issues\",\"run_status\",\"run_why\",\"run_answ"
-     "er\",\"run_buttons\",\"run_log_area\",\"run_result\",\"run_pull\",\"run_report\",\"run_files\"]"},
+    {"child", "\"run_page\""},
 };
-
 static const run_screen_prop run_title_props[] = {
-    {"text", "\"Run an agent on an issue\""},
+    {"@catalogId", "\"io.github.simplesoftwareorg.jui.table.v1\""},
+    {"title", "\"Run an agent on an issue\""},
+    {"children", "[]"},
 };
-
 static const run_screen_prop run_form_props[] = {
+    {"align", "\"end\""},
     {"children", "[\"run_issue\",\"run_start\",\"run_reload\"]"},
 };
-
 static const run_screen_prop run_issue_props[] = {
     {"label", "\"Issue number\""},
     {"value", "{\"@path\":\"/issue\"}"},
     {"weight", "1"},
 };
-
 static const run_screen_prop run_start_props[] = {
     {"child", "\"run_start_label\""},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"/issue\"}}}}"},
-    {"@checks",
-     "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"A"
-     "nother run is going\"}]"},
+    {"@checks", "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"Another run is going\"}]"},
 };
-
 static const run_screen_prop run_start_label_props[] = {
     {"text", "\"Start\""},
 };
-
 static const run_screen_prop run_reload_props[] = {
     {"child", "\"run_reload_label\""},
     {"action", "{\"event\":{\"name\":\"issues\"}}"},
     {"juiBusy", "{\"@path\":\"/asking\"}"},
 };
-
 static const run_screen_prop run_reload_label_props[] = {
     {"text", "\"Reload issues\""},
 };
-
 static const run_screen_prop run_listing_props[] = {
     {"text", "{\"@path\":\"/listing\"}"},
+    {"variant", "\"caption\""},
 };
-
 static const run_screen_prop run_issues_props[] = {
     {"children", "{\"path\":\"/issues\",\"componentId\":\"issue_row\"}"},
     {"weight", "1"},
 };
-
 static const run_screen_prop issue_row_props[] = {
-    {"children", "[\"issue_text\",\"issue_start\"]"},
+    {"align", "\"center\""},
+    {"children", "[\"issue_text\",\"issue_start\",\"issue_end\"]"},
 };
-
 static const run_screen_prop issue_text_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"#${n} ${t}\"}}"},
     {"weight", "1"},
 };
-
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
     {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"}}}}"},
 };
-
 static const run_screen_prop issue_start_label_props[] = {
     {"text", "\"Start\""},
 };
-
-static const run_screen_prop run_status_props[] = {
-    {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Status: ${/status}\"}}"},
+static const run_screen_prop issue_end_props[] = {
+    {"text", "\" \""},
 };
-
+static const run_screen_prop run_card_props[] = {
+    {"child", "\"run_run\""},
+    {"weight", "2"},
+};
+static const run_screen_prop run_status_props[] = {
+    {"@catalogId", "\"io.github.simplesoftwareorg.jui.display.v1\""},
+    {"children", "[\"run_phase\"]"},
+};
+static const run_screen_prop run_phase_props[] = {
+    {"@catalogId", "\"io.github.simplesoftwareorg.jui.display.v1\""},
+    {"title", "{\"@path\":\"/phase\"}"},
+    {"time", "{\"@path\":\"/time\"}"},
+    {"child", "\"run_facts\""},
+};
+static const run_screen_prop run_facts_props[] = {
+    {"text", "{\"@path\":\"/facts\"}"},
+};
+static const run_screen_prop run_result_props[] = {
+    {"text", "{\"@path\":\"/result\"}"},
+};
+static const run_screen_prop run_pull_props[] = {
+    {"text", "{\"@path\":\"/pull\"}"},
+};
 static const run_screen_prop run_why_props[] = {
     {"text", "{\"@path\":\"/why\"}"},
 };
-
 static const run_screen_prop run_answer_props[] = {
     {"text", "{\"@path\":\"/answer\"}"},
 };
-
 static const run_screen_prop run_buttons_props[] = {
     {"children", "[\"run_stop\",\"run_publish\",\"run_discard\",\"run_retry\"]"},
 };
-
 static const run_screen_prop run_stop_props[] = {
     {"child", "\"run_stop_label\""},
-    {"action", "{\"event\":{\"name\":\"stop\"}}"},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
     {"juiBusy", "{\"@path\":\"/stopping\"}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"No run can be stopped now\"}]"},
 };
-
 static const run_screen_prop run_stop_label_props[] = {
     {"text", "\"Stop\""},
 };
-
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
-    {"action", "{\"event\":{\"name\":\"publish\"}}"},
-    {"@checks",
-     "[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch ca"
-     "n be published\"}]"},
+    {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"variant", "\"primary\""},
+    {"@checks", "[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch can be published\"}]"},
 };
-
 static const run_screen_prop run_publish_label_props[] = {
     {"text", "\"Publish\""},
 };
-
 static const run_screen_prop run_discard_props[] = {
     {"child", "\"run_discard_label\""},
-    {"action", "{\"event\":{\"name\":\"discard\"}}"},
-    {"@checks",
-     "[{\"condition\":{\"@path\":\"/can/discard\"},\"message\":\"Only a run that has ended can be disc"
-     "arded\"}]"},
+    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/can/discard\"},\"message\":\"Only a run that has ended can be discarded\"}]"},
 };
-
 static const run_screen_prop run_discard_label_props[] = {
     {"text", "\"Discard\""},
 };
-
 static const run_screen_prop run_retry_props[] = {
     {"child", "\"run_retry_label\""},
-    {"action", "{\"event\":{\"name\":\"retry\"}}"},
-    {"@checks",
-     "[{\"condition\":{\"@path\":\"/can/retry\"},\"message\":\"Only a run that has ended can be tried "
-     "again\"}]"},
+    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/can/retry\"},\"message\":\"Only a run that has ended can be tried again\"}]"},
 };
-
 static const run_screen_prop run_retry_label_props[] = {
     {"text", "\"Retry\""},
 };
-
+static const run_screen_prop run_body_props[] = {
+    {"weight", "1"},
+};
 static const run_screen_prop run_log_area_props[] = {
     {"children", "[\"run_log_frame\"]"},
-    {"weight", "2"},
+    {"weight", "3"},
 };
 static const run_screen_prop run_log_frame_props[] = {
     {"children", "[\"run_log_inner\"]"},
@@ -174,64 +172,62 @@ static const run_screen_prop run_log_props[] = {
     {"maxLines", "40"},
     {"weight", "1"},
 };
-
-static const run_screen_prop run_result_props[] = {
-    {"text", "{\"@path\":\"/result\"}"},
+static const run_screen_prop run_side_props[] = {
+    {"children", "[\"run_files\"]"},
+    {"weight", "2"},
 };
-
-static const run_screen_prop run_pull_props[] = {
-    {"text", "{\"@path\":\"/pull\"}"},
-};
-
-static const run_screen_prop run_report_props[] = {
-    {"text", "{\"@path\":\"/report\"}"},
-};
-
 static const run_screen_prop run_files_props[] = {
     {"children", "{\"path\":\"/files\",\"componentId\":\"file_row\"}"},
     {"weight", "1"},
 };
-
 static const run_screen_prop file_row_props[] = {
     {"text", "{\"@path\":\"t\"}"},
+    {"variant", "\"caption\""},
 };
 
 static const run_screen_part run_screen_parts[] = {
-    {"root", "Column", root_props, sizeof root_props / sizeof root_props[0]},
-    {"run_title", "Text", run_title_props, sizeof run_title_props / sizeof run_title_props[0]},
-    {"run_form", "Row", run_form_props, sizeof run_form_props / sizeof run_form_props[0]},
-    {"run_issue", "TextField", run_issue_props, sizeof run_issue_props / sizeof run_issue_props[0]},
-    {"run_start", "Button", run_start_props, sizeof run_start_props / sizeof run_start_props[0]},
-    {"run_start_label", "Text", run_start_label_props, sizeof run_start_label_props / sizeof run_start_label_props[0]},
-    {"run_reload", "Button", run_reload_props, sizeof run_reload_props / sizeof run_reload_props[0]},
-    {"run_reload_label", "Text", run_reload_label_props, sizeof run_reload_label_props / sizeof run_reload_label_props[0]},
-    {"run_listing", "Text", run_listing_props, sizeof run_listing_props / sizeof run_listing_props[0]},
-    {"run_issues", "List", run_issues_props, sizeof run_issues_props / sizeof run_issues_props[0]},
-    {"issue_row", "Row", issue_row_props, sizeof issue_row_props / sizeof issue_row_props[0]},
-    {"issue_text", "Text", issue_text_props, sizeof issue_text_props / sizeof issue_text_props[0]},
-    {"issue_start", "Button", issue_start_props, sizeof issue_start_props / sizeof issue_start_props[0]},
-    {"issue_start_label", "Text", issue_start_label_props, sizeof issue_start_label_props / sizeof issue_start_label_props[0]},
-    {"run_status", "Text", run_status_props, sizeof run_status_props / sizeof run_status_props[0]},
-    {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0]},
-    {"run_answer", "Text", run_answer_props, sizeof run_answer_props / sizeof run_answer_props[0]},
-    {"run_buttons", "Row", run_buttons_props, sizeof run_buttons_props / sizeof run_buttons_props[0]},
-    {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0]},
-    {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0]},
-    {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0]},
-    {"run_publish_label", "Text", run_publish_label_props, sizeof run_publish_label_props / sizeof run_publish_label_props[0]},
-    {"run_discard", "Button", run_discard_props, sizeof run_discard_props / sizeof run_discard_props[0]},
-    {"run_discard_label", "Text", run_discard_label_props, sizeof run_discard_label_props / sizeof run_discard_label_props[0]},
-    {"run_retry", "Button", run_retry_props, sizeof run_retry_props / sizeof run_retry_props[0]},
-    {"run_retry_label", "Text", run_retry_label_props, sizeof run_retry_label_props / sizeof run_retry_label_props[0]},
-    {"run_log_area", "Column", run_log_area_props, sizeof run_log_area_props / sizeof run_log_area_props[0]},
-    {"run_log_frame", "Column", run_log_frame_props, sizeof run_log_frame_props / sizeof run_log_frame_props[0]},
-    {"run_log_inner", "Column", run_log_inner_props, sizeof run_log_inner_props / sizeof run_log_inner_props[0]},
-    {"run_log", "LogView", run_log_props, sizeof run_log_props / sizeof run_log_props[0]},
-    {"run_result", "Text", run_result_props, sizeof run_result_props / sizeof run_result_props[0]},
-    {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0]},
-    {"run_report", "Text", run_report_props, sizeof run_report_props / sizeof run_report_props[0]},
-    {"run_files", "List", run_files_props, sizeof run_files_props / sizeof run_files_props[0]},
-    {"file_row", "Text", file_row_props, sizeof file_row_props / sizeof file_row_props[0]},
+    {"root", "Card", root_props, sizeof root_props / sizeof root_props[0], RUN_SCREEN_FIXED},
+    {"run_page", "Column", NULL, 0, RUN_SCREEN_LIVE_PAGE},
+    {"run_title", "Descriptions", run_title_props, sizeof run_title_props / sizeof run_title_props[0], RUN_SCREEN_FIXED},
+    {"run_form", "Row", run_form_props, sizeof run_form_props / sizeof run_form_props[0], RUN_SCREEN_FIXED},
+    {"run_issue", "TextField", run_issue_props, sizeof run_issue_props / sizeof run_issue_props[0], RUN_SCREEN_FIXED},
+    {"run_start", "Button", run_start_props, sizeof run_start_props / sizeof run_start_props[0], RUN_SCREEN_LIVE_START},
+    {"run_start_label", "Text", run_start_label_props, sizeof run_start_label_props / sizeof run_start_label_props[0], RUN_SCREEN_FIXED},
+    {"run_reload", "Button", run_reload_props, sizeof run_reload_props / sizeof run_reload_props[0], RUN_SCREEN_FIXED},
+    {"run_reload_label", "Text", run_reload_label_props, sizeof run_reload_label_props / sizeof run_reload_label_props[0], RUN_SCREEN_FIXED},
+    {"run_listing", "Text", run_listing_props, sizeof run_listing_props / sizeof run_listing_props[0], RUN_SCREEN_FIXED},
+    {"run_issues", "List", run_issues_props, sizeof run_issues_props / sizeof run_issues_props[0], RUN_SCREEN_FIXED},
+    {"issue_row", "Row", issue_row_props, sizeof issue_row_props / sizeof issue_row_props[0], RUN_SCREEN_FIXED},
+    {"issue_text", "Text", issue_text_props, sizeof issue_text_props / sizeof issue_text_props[0], RUN_SCREEN_FIXED},
+    {"issue_start", "Button", issue_start_props, sizeof issue_start_props / sizeof issue_start_props[0], RUN_SCREEN_FIXED},
+    {"issue_start_label", "Text", issue_start_label_props, sizeof issue_start_label_props / sizeof issue_start_label_props[0], RUN_SCREEN_FIXED},
+    {"issue_end", "Text", issue_end_props, sizeof issue_end_props / sizeof issue_end_props[0], RUN_SCREEN_FIXED},
+    {"run_card", "Card", run_card_props, sizeof run_card_props / sizeof run_card_props[0], RUN_SCREEN_FIXED},
+    {"run_run", "Column", NULL, 0, RUN_SCREEN_LIVE_RUN},
+    {"run_status", "Timeline", run_status_props, sizeof run_status_props / sizeof run_status_props[0], RUN_SCREEN_FIXED},
+    {"run_phase", "TimelineItem", run_phase_props, sizeof run_phase_props / sizeof run_phase_props[0], RUN_SCREEN_LIVE_TONE},
+    {"run_facts", "Text", run_facts_props, sizeof run_facts_props / sizeof run_facts_props[0], RUN_SCREEN_FIXED},
+    {"run_result", "Text", run_result_props, sizeof run_result_props / sizeof run_result_props[0], RUN_SCREEN_FIXED},
+    {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0], RUN_SCREEN_FIXED},
+    {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0], RUN_SCREEN_FIXED},
+    {"run_answer", "Text", run_answer_props, sizeof run_answer_props / sizeof run_answer_props[0], RUN_SCREEN_FIXED},
+    {"run_buttons", "Row", run_buttons_props, sizeof run_buttons_props / sizeof run_buttons_props[0], RUN_SCREEN_FIXED},
+    {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0], RUN_SCREEN_FIXED},
+    {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0], RUN_SCREEN_FIXED},
+    {"run_publish", "Button", run_publish_props, sizeof run_publish_props / sizeof run_publish_props[0], RUN_SCREEN_FIXED},
+    {"run_publish_label", "Text", run_publish_label_props, sizeof run_publish_label_props / sizeof run_publish_label_props[0], RUN_SCREEN_FIXED},
+    {"run_discard", "Button", run_discard_props, sizeof run_discard_props / sizeof run_discard_props[0], RUN_SCREEN_FIXED},
+    {"run_discard_label", "Text", run_discard_label_props, sizeof run_discard_label_props / sizeof run_discard_label_props[0], RUN_SCREEN_FIXED},
+    {"run_retry", "Button", run_retry_props, sizeof run_retry_props / sizeof run_retry_props[0], RUN_SCREEN_FIXED},
+    {"run_retry_label", "Text", run_retry_label_props, sizeof run_retry_label_props / sizeof run_retry_label_props[0], RUN_SCREEN_FIXED},
+    {"run_body", "Row", run_body_props, sizeof run_body_props / sizeof run_body_props[0], RUN_SCREEN_LIVE_BODY},
+    {"run_log_area", "Column", run_log_area_props, sizeof run_log_area_props / sizeof run_log_area_props[0], RUN_SCREEN_FIXED},
+    {"run_log_frame", "Column", run_log_frame_props, sizeof run_log_frame_props / sizeof run_log_frame_props[0], RUN_SCREEN_FIXED},
+    {"run_log_inner", "Column", run_log_inner_props, sizeof run_log_inner_props / sizeof run_log_inner_props[0], RUN_SCREEN_FIXED},
+    {"run_log", "LogView", run_log_props, sizeof run_log_props / sizeof run_log_props[0], RUN_SCREEN_FIXED},
+    {"run_side", "Column", run_side_props, sizeof run_side_props / sizeof run_side_props[0], RUN_SCREEN_FIXED},
+    {"run_files", "List", run_files_props, sizeof run_files_props / sizeof run_files_props[0], RUN_SCREEN_FIXED},
+    {"file_row", "Text", file_row_props, sizeof file_row_props / sizeof file_row_props[0], RUN_SCREEN_FIXED},
 };
 
 static core_str_t run_screen_text(const char *text) {
@@ -244,7 +240,8 @@ static a2ui_view_rc_t run_screen_put_part(const uiscreens_draw *draw, const run_
         const run_screen_prop *prop = &part->props[index];
         step_rc = a2ui_view_prop_json(draw->out, draw->scratch, run_screen_text(prop->key), run_screen_text(prop->json));
     }
-    return step_rc;
+    if (step_rc != A2UI_VIEW_OK || part->live == RUN_SCREEN_FIXED) return step_rc;
+    return run_screen_put_live(draw, draw->state, part->live);
 }
 
 static json_writer_t *json_open(const uiscreens_draw *draw, core_buf_t *json) {
@@ -277,14 +274,28 @@ static a2ui_view_rc_t put_empty(const uiscreens_draw *draw, const char *path) {
     return json_close(draw, path, &json);
 }
 
+static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
+    a2ui_view_rc_t step_rc;
+    core_buf_truncate(words, 0);
+    run_screen_say_run(words, sight);
+    step_rc = put_words(draw, "/run", words);
+    core_buf_truncate(words, 0);
+    run_screen_say_phase(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/phase", words);
+    core_buf_truncate(words, 0);
+    run_screen_say_time(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/time", words);
+    core_buf_truncate(words, 0);
+    run_screen_say_facts(words, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/facts", words);
+    return step_rc;
+}
+
 static a2ui_view_rc_t data_run(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
     a2ui_view_rc_t step_rc;
     core_buf_truncate(words, 0);
-    run_screen_say_status(words, sight);
-    step_rc = put_words(draw, "/status", words);
-    core_buf_truncate(words, 0);
     run_screen_say_why(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/why", words);
+    step_rc = put_words(draw, "/why", words);
     core_buf_truncate(words, 0);
     run_screen_say_answer(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/answer", words);
@@ -302,9 +313,6 @@ static a2ui_view_rc_t data_result(const uiscreens_draw *draw, const run_screen_s
     core_buf_truncate(words, 0);
     run_screen_say_pull(words, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/pull", words);
-    core_buf_truncate(words, 0);
-    run_screen_say_report(words, sight);
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_words(draw, "/report", words);
     return step_rc;
 }
 
@@ -417,6 +425,7 @@ static a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_scre
     (void)core_buf_init(&words, (char *)draw->scratch->wire.room + RUN_SCREEN_JSON_MAX, RUN_SCREEN_WORDS_MAX);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_flags(draw, sight);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_can(draw, sight);
+    if (step_rc == A2UI_VIEW_OK) step_rc = data_status(draw, sight, &words);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_run(draw, sight, &words);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_issues(draw, sight, &words);
     if (step_rc == A2UI_VIEW_OK) step_rc = data_result(draw, sight, &words);

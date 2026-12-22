@@ -62,6 +62,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_newest(book)` | the last row, or NULL when the book is empty |
 | `run_ledger_live(book)` | the first row in phase 1, 2 or 3, else NULL |
 | `run_ledger_can(row, verb)` | whether a verb (2 stop, 3 publish, 4 discard, 5 retry; any other false) is allowed |
+| `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 out of quota, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
 | `run_ledger_seconds(row, now_us)` | `(ended_us or now_us) - asked_us` in whole seconds, 0 for a zero time or negative difference, at most `UINT32_MAX` |
 
 `run_ledger_can`:
