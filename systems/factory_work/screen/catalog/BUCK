@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["screen_catalog.c"],
+    headers = ["screen_catalog.h"],
+    deps = ["//lib/mod/ui/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "screen_lock", src = "screen.lock", symbol = "factory_screen_lock", max_bytes = 65536)
+
+c_test(
+    name = "screen_lock_test",
+    srcs = ["tests/screen_lock_test.c"],
+    deps = [":catalog", ":screen_lock", "//lib/rt/evcat:evcat"],
+)

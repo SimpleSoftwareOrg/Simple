@@ -1,0 +1,11 @@
+lock 1 factory.screen 2
+0 ui.opened 9a80168287a5127967f39c553c4721c04f66aa5be2af6dd960339f4bb5add8ee
+range field slot 0 3
+1 ui.action e8cd0af2fe2158c9c00551fc688f1c73d47e3da9c6e55741092746ce89a88166
+range field bytes 1 16384
+2 ui.closed 9fb308b7f727a1e30e301bccd680aa9ded7a4f19e1160bc5c1ec003272e43789
+range field drop_bytes 0 16385
+range field reason 1 9
+3 screen.pressed 3ff09057a5f227aadfe5d41a78a1af9f96e922bab4e22488b8994a29396d0ea9
+range field button 1 1
+head 4 07705b420c310f738ba0538e7b9233d60f5b15d36fff783fef4e0fb6ba4fd8e4
