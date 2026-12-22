@@ -20,6 +20,8 @@ c_library(
         "//systems/factory_work/run/steps:steps",
     ],
     exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
@@ -47,6 +49,15 @@ c_test(
     deps = [
         ":bench",
         "//apps/factory/harvest_rows:harvest_rows",
+        "//systems/factory_work/run/steps:steps",
+    ],
+)
+
+c_test(
+    name = "run_result_retry_test",
+    srcs = ["tests/run_result_retry_test.c"],
+    deps = [
+        ":bench",
         "//systems/factory_work/run/steps:steps",
     ],
 )

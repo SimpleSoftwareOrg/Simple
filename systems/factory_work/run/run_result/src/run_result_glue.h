@@ -26,6 +26,7 @@ void run_result_on_unknown(const ev_view *view, const ev_head *head, const proc_
 void run_result_on_start_refused(const ev_view *view, const ev_head *head, const proc_start_refused *event, ev_out *out);
 void run_result_on_refused(const ev_view *view, const ev_head *head, const run_refused *event, ev_out *out);
 void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out);
+void run_result_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 void run_result_table_on_ended(run_result_table *table, const ev_head *head, const run_agent_ended *event);
 void run_result_table_on_stored(run_result_table *table, const ev_head *head, const proc_output_stored *event);
@@ -34,5 +35,14 @@ void run_result_table_on_check(run_result_table *table, const ev_head *head, con
 void run_result_table_on_ready(run_result_table *table, const ev_head *head, const run_patch_ready *event);
 void run_result_table_on_refused(run_result_table *table, const ev_head *head, const run_refused *event);
 void run_result_table_on_failed(run_result_table *table, const ev_head *head, const run_patch_failed *event);
+void run_result_table_on_exited(run_result_table *table, const ev_head *head, const proc_exited *event);
+void run_result_table_on_killed(run_result_table *table, const ev_head *head, const proc_killed *event);
+void run_result_table_on_timed_out(run_result_table *table, const ev_head *head, const proc_timed_out *event);
+void run_result_table_on_unknown(run_result_table *table, const ev_head *head, const proc_unknown *event);
+void run_result_table_on_start_refused(run_result_table *table, const ev_head *head, const proc_start_refused *event);
+void run_result_table_on_lost(run_result_table *table, const ev_head *head, const run_lost *event);
+void run_result_table_on_tick(run_result_table *table, const ev_head *head, const clock_tick *event);
+void run_result_table_on_wake(run_result_table *table, const ev_head *head, const clock_wake *event);
+void run_result_table_on_boot(run_result_table *table, const ev_head *head, const ev_started *event);
 
 #endif

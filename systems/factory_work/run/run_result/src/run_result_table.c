@@ -35,3 +35,17 @@ uint32_t run_result_free_slot(const run_result_table *table) {
     }
     return RUN_RESULT_SLOTS;
 }
+
+clockwake_need run_result_need(const run_result_table *table, int64_t time_us) {
+    clockwake_need need = {.seconds = 0, .data_time = false};
+    if (table == NULL) return need;
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        const run_result_slot *slot = &table->slots[index];
+        clockwake_need left = {.seconds = 0, .data_time = false};
+        if (slot->state != RUN_RESULT_SLOT_HELD) continue;
+        left.seconds = clockwake_left(slot->due_s, RUN_RESULT_RETRY_S, time_us);
+        if (left.seconds == 0u) left.seconds = 1;
+        need = clockwake_least(need, left);
+    }
+    return need;
+}

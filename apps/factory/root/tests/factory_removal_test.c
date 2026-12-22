@@ -21,6 +21,10 @@ enum {
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
     PAST_HARVEST_MS = 200000,
+    BUSY_MS = 5000,
+    RETRY_MS = 40000,
+    AWAY_MS = 300000,
+    AWAY_TRIES = 9,
     TURNS = 100000,
     TOOLS = 9,
     TOOL_HARVEST = 0,
@@ -39,6 +43,7 @@ static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_RUN[] = "\"run\"";
 static const char ASK_DISCARD[] = "\"discard\"";
 static const char ASK_RETRY[] = "\"retry\"";
+static const char ASK_STOP[] = "\"stop\"";
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
@@ -210,6 +215,48 @@ static void t_a_kept_container_holds_the_factory(ctest_t *test) {
     CHECK(test, replays());
 }
 
+static bool ran(uint32_t for_ms) {
+    return hostsim_run_for(&sim_host, for_ms) == HOSTSIM_RUNNING;
+}
+
+static void ends_by_itself(ctest_t *test) {
+    procs_world.programs[TOOL_REMOVAL].code = 0;
+    CHECK(test, ran(RETRY_MS));
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+    CHECK_EQ_U64(test, harvests(), 1u);
+    CHECK(test, taken(ASK_START) && waited());
+    CHECK(test, replays());
+}
+
+static void t_a_busy_daemon_is_outwaited(ctest_t *test) {
+    killed_while_the_container_cannot_go(test);
+    CHECK(test, ran(BUSY_MS));
+    CHECK(test, held_for_the_container());
+    ends_by_itself(test);
+}
+
+static void t_a_daemon_that_is_away_is_asked_until_it_is_back(ctest_t *test) {
+    uint32_t before;
+    killed_while_the_container_cannot_go(test);
+    before = removals();
+    CHECK(test, ran(AWAY_MS));
+    CHECK(test, held_for_the_container());
+    CHECK(test, removals() >= before + AWAY_TRIES && removals() <= before + AWAY_TRIES + 2u);
+    CHECK_EQ_U64(test, harvests(), 0u);
+    ends_by_itself(test);
+}
+
+static void t_a_held_run_answers_stop_and_discard_as_before(ctest_t *test) {
+    killed_while_the_container_cannot_go(test);
+    for (uint32_t round = 0; round < 2u; round++) {
+        CHECK(test, answered(ASK_STOP, "is harvesting: this is not possible now"));
+        CHECK(test, answered(ASK_DISCARD, "is harvesting: this is not possible now"));
+        CHECK(test, ran(RETRY_MS));
+    }
+    CHECK(test, held_for_the_container());
+    ends_by_itself(test);
+}
+
 static bool harvest_ends_at_its_limit_and_stays(void) {
     if (!start_factory()) return false;
     procs_world.programs[TOOL_HARVEST].end = SIMPROC_HANGS;
@@ -238,4 +285,7 @@ static void t_a_kept_harvest_container_holds_nothing(ctest_t *test) {
 CTEST_SUITE("factory_removal",
             {"a_kill_before_the_removal_is_made_good", t_a_kill_before_the_removal_is_made_good_at_the_next_start},
             {"a_kept_container_holds_the_factory", t_a_kept_container_holds_the_factory},
+            {"a_busy_daemon_is_outwaited", t_a_busy_daemon_is_outwaited},
+            {"a_daemon_that_is_away_is_asked_until_it_is_back", t_a_daemon_that_is_away_is_asked_until_it_is_back},
+            {"a_held_run_answers_stop_and_discard_as_before", t_a_held_run_answers_stop_and_discard_as_before},
             {"a_kept_harvest_container_holds_nothing", t_a_kept_harvest_container_holds_nothing})

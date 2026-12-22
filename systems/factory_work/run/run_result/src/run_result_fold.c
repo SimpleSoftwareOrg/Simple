@@ -11,6 +11,19 @@ static void drop(run_result_table *table, uint64_t run_id) {
     if (index < RUN_RESULT_SLOTS) memset(&table->slots[index], 0, sizeof table->slots[index]);
 }
 
+static void hold(run_result_slot *slot, const ev_head *head) {
+    slot->state = RUN_RESULT_SLOT_HELD;
+    slot->due_s = clockwake_end(head->time_us, RUN_RESULT_RETRY_S);
+}
+
+static void try_ended(run_result_table *table, const ev_head *head, uint64_t step_id) {
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        run_result_slot *slot = &table->slots[index];
+        if (slot->state != RUN_RESULT_SLOT_REMOVING || slot->clear_id != step_id) continue;
+        if (slot->reported != 0u) hold(slot, head);
+    }
+}
+
 static uint32_t plus(uint32_t sum, uint32_t more) {
     return more > UINT32_MAX - sum ? UINT32_MAX : sum + more;
 }
@@ -83,18 +96,64 @@ void run_result_table_on_ready(run_result_table *table, const ev_head *head, con
 }
 
 void run_result_table_on_failed(run_result_table *table, const ev_head *head, const run_patch_failed *event) {
-    (void)head;
     uint32_t index = run_result_index(table, event->run_id);
     if (event->reason == RUN_RESULT_WHY_FULL || event->reason == RUN_RESULT_WHY_BAD) return;
     if (event->reason != RUN_RESULT_WHY_CONTAINER) drop(table, event->run_id);
-    else if (index < RUN_RESULT_SLOTS) table->slots[index].state = RUN_RESULT_SLOT_HELD;
+    else if (index < RUN_RESULT_SLOTS) {
+        table->slots[index].reported = 1;
+        hold(&table->slots[index], head);
+    }
 }
 
 void run_result_table_on_refused(run_result_table *table, const ev_head *head, const run_refused *event) {
-    (void)head;
-    if (event->reason != RUN_REFUSED_AT_CAPACITY) return;
+    if (event->reason != RUN_REFUSED_AT_CAPACITY) {
+        try_ended(table, head, event->run_id);
+        return;
+    }
     for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
         run_result_slot *slot = &table->slots[index];
         if (slot->state == RUN_RESULT_SLOT_REMOVING && slot->clear_id == event->run_id) slot->state = RUN_RESULT_SLOT_QUEUED;
     }
+}
+
+void run_result_table_on_exited(run_result_table *table, const ev_head *head, const proc_exited *event) {
+    if (event->term_kind == PROC_TERM_EXITED && event->exit_code == 0) return;
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_killed(run_result_table *table, const ev_head *head, const proc_killed *event) {
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_timed_out(run_result_table *table, const ev_head *head, const proc_timed_out *event) {
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_unknown(run_result_table *table, const ev_head *head, const proc_unknown *event) {
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_start_refused(run_result_table *table, const ev_head *head, const proc_start_refused *event) {
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_lost(run_result_table *table, const ev_head *head, const run_lost *event) {
+    try_ended(table, head, event->run_id);
+}
+
+void run_result_table_on_tick(run_result_table *table, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    table->wake_s = 0;
+}
+
+void run_result_table_on_wake(run_result_table *table, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    table->wake_s = clockwake_fold(table->wake_s, event);
+}
+
+void run_result_table_on_boot(run_result_table *table, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    table->wake_s = 0;
 }

@@ -366,34 +366,6 @@ static void t_every_agent_end_is_removed_before_it_is_harvested(ctest_t *test) {
     }
 }
 
-static void removal_fails_twice(ctest_t *test) {
-    cut_short(test, RUN_AGENT_CAUSE_WALL);
-    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 1), EVTEST_OK);
-    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
-    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
-    CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR_AGAIN), 1), EVTEST_OK);
-}
-
-static void t_a_container_that_stays_holds_the_run(ctest_t *test) {
-    run_patch_failed failed = {0};
-    removal_fails_twice(test);
-    CHECK(test, result_bench_failed(&failed));
-    CHECK_EQ_U64(test, failed.reason, RUN_RESULT_WHY_CONTAINER);
-    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
-    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
-}
-
-static void t_a_held_container_is_removed_again_at_the_next_start(ctest_t *test) {
-    uint64_t step;
-    removal_fails_twice(test);
-    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
-    step = wanted_step(test);
-    CHECK(test, step != steps_id(7, STEPS_AGENT_CLEAR));
-    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_REMOVING);
-    CHECK_EQ_U64(test, result_bench_step_exit(step, 0), EVTEST_OK);
-    wanted_is(test, STEPS_HARVEST, "docker-harvesthooks7\0007\0007\0007", sizeof "docker-harvesthooks7\0007\0007\0007");
-}
-
 static void t_a_restart_during_a_removal_sends_it_again(ctest_t *test) {
     cut_short(test, RUN_AGENT_CAUSE_LOST);
     CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
@@ -443,8 +415,6 @@ static void t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds(ctes
 
 CTEST_SUITE("run_result",
             {"every_agent_end_is_removed_before_it_is_harvested", t_every_agent_end_is_removed_before_it_is_harvested},
-            {"a_container_that_stays_holds_the_run", t_a_container_that_stays_holds_the_run},
-            {"a_held_container_is_removed_again_at_the_next_start", t_a_held_container_is_removed_again_at_the_next_start},
             {"a_restart_during_a_removal_sends_it_again", t_a_restart_during_a_removal_sends_it_again},
             {"a_patch_waits_for_the_scan_of_the_key", t_a_patch_waits_for_the_scan_of_the_key},
             {"a_found_key_or_an_unchecked_patch_is_never_ready", t_a_found_key_or_an_unchecked_patch_is_never_ready},
