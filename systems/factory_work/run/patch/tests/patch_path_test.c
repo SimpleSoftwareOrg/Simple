@@ -1,0 +1,53 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/patch/patch.h"
+
+enum { TEST_BAD_COUNT = 8, TEST_ALLOW_COUNT = 4 };
+
+static void t_denied_paths_and_allowed_paths(ctest_t *test) {
+    static const char *const denied[TEST_BAD_COUNT] = {
+        ".GitHub/a", "a/.git/config", "gate", "gate/x", "docs/AGENTS.md",
+        ".gitmodules", "a/AGENTS.MD", ".Claude/x"};
+    static const char *const allowed[TEST_ALLOW_COUNT] = {"gateway/x", ".gitignore", "docs/agents.txt", "a/gate"};
+    for (size_t index = 0; index < TEST_BAD_COUNT; index++) {
+        CHECK(test, patch_path_ok(denied[index], strlen(denied[index])));
+        CHECK(test, patch_path_denied(denied[index], strlen(denied[index])));
+    }
+    for (size_t index = 0; index < TEST_ALLOW_COUNT; index++) {
+        CHECK(test, patch_path_ok(allowed[index], strlen(allowed[index])));
+        CHECK(test, !patch_path_denied(allowed[index], strlen(allowed[index])));
+    }
+    CHECK(test, !patch_path_denied(NULL, 1));
+    CHECK(test, !patch_path_denied("", 0));
+}
+
+static void t_odd_paths_are_rejected(ctest_t *test) {
+    static const char *const bad[] = {"/a", "a//b", "a/../b", "./a", "a b", "\"a\303\""};
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        CHECK(test, !patch_path_ok(bad[index], strlen(bad[index])));
+    }
+    CHECK(test, !patch_path_ok(NULL, 1));
+    CHECK(test, !patch_path_ok("", 0));
+}
+
+static void t_path_length_bounds_and_alphabet(ctest_t *test) {
+    char path[PATCH_PATH_MAX + 1];
+    for (size_t offset = 0; offset < sizeof path; offset++) {
+        path[offset] = 'a';
+    }
+    CHECK(test, patch_path_ok(path, PATCH_PATH_MAX));
+    CHECK(test, !patch_path_ok(path, PATCH_PATH_MAX + 1u));
+    CHECK(test, patch_path_ok("A-z_0.9/plus+at@", strlen("A-z_0.9/plus+at@")));
+    CHECK(test, !patch_path_ok("a/", 2));
+    CHECK(test, !patch_path_ok("a/.", 3));
+    CHECK(test, !patch_path_ok("a/..", 4));
+}
+
+CTEST_SUITE("patch_path",
+            {"denied_paths_and_allowed_paths", t_denied_paths_and_allowed_paths},
+            {"odd_paths_are_rejected", t_odd_paths_are_rejected},
+            {"path_length_bounds_and_alphabet", t_path_length_bounds_and_alphabet})
