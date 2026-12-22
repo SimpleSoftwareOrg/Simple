@@ -1,0 +1,122 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_tools/run_tools_text.h"
+
+enum { SAY_SECOND_US = 1000000 };
+
+static const char ask_again[] = "\nrefreshing, ask again";
+
+void run_tools_put(core_buf_t *text, const char *words) {
+    core_buf_put_str(text, core_str_from_cstr(words));
+}
+
+void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number, const char *after) {
+    run_tools_put(text, before);
+    core_buf_put_u64(text, number);
+    run_tools_put(text, after);
+}
+
+void run_tools_put_signed(core_buf_t *text, int32_t number) {
+    int64_t wide = number;
+    if (wide < 0) run_tools_put(text, "-");
+    core_buf_put_u64(text, (uint64_t)(wide < 0 ? -wide : wide));
+}
+
+static uint64_t age_s(int64_t then_us, int64_t now_us) {
+    if (now_us <= then_us || then_us < 0) return 0;
+    return ((uint64_t)now_us - (uint64_t)then_us) / SAY_SECOND_US;
+}
+
+static bool never_read(const run_issues_book *book) {
+    return book == NULL || book->at_us == 0;
+}
+
+bool run_tools_issues_stale(const run_issues_book *book, int64_t now_us) {
+    if (never_read(book) || book->count == 0u) return true;
+    return age_s(book->at_us, now_us) > RUN_TOOLS_STALE_S;
+}
+
+static void say_issue_rows(core_buf_t *text, core_str_t rows) {
+    listing_row row;
+    size_t place = listing_next(rows, 0, &row);
+    while (place > 0u) {
+        run_tools_put_number(text, "\nissue ", row.number, ": ");
+        core_buf_put_str(text, row.title);
+        place = listing_next(rows, place, &row);
+    }
+}
+
+void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us) {
+    if (never_read(book)) {
+        run_tools_put(text, "the issues are not read yet");
+    } else {
+        run_tools_put_number(text, "", book->count, book->count == 1u ? " open issue" : " open issues");
+        run_tools_put_number(text, ", read ", age_s(book->at_us, now_us), " s ago");
+        say_issue_rows(text, run_issues_text(book));
+    }
+    if (book != NULL && book->reason != 0u) {
+        run_tools_put(text, "\nthe last reading failed: ");
+        run_tools_put(text, run_tools_reason_word(RUN_STAGE_NONE, book->reason));
+    }
+    if (run_tools_issues_stale(book, now_us)) run_tools_put(text, ask_again);
+}
+
+static void say_ending(core_buf_t *text, const run_view *screen) {
+    static const char *const endings[] = {"ended",     "ended, exit code ", "ended: stopped", "ended: timed out",
+                                          "ended: lost", "ended: refused"};
+    uint8_t which = screen->ending;
+    if (which >= sizeof endings / sizeof endings[0]) which = 0;
+    run_tools_put(text, endings[which]);
+    if (which == RUN_SCREEN_END_EXITED) run_tools_put_signed(text, screen->code);
+}
+
+static size_t line_end(core_str_t rows, size_t from) {
+    const char *end = memchr(rows.ptr + from, '\n', rows.len - from);
+    return end == NULL ? rows.len : (size_t)(end - rows.ptr);
+}
+
+static size_t skip_old(core_str_t rows, uint32_t *skipped) {
+    size_t from = 0;
+    while (rows.len - from > RUN_TOOLS_LOG_BYTES) {
+        size_t end = line_end(rows, from);
+        from = end < rows.len ? end + 1u : rows.len;
+        *skipped += 1u;
+    }
+    return from;
+}
+
+static void say_log_lines(core_buf_t *text, core_str_t rows, size_t start) {
+    size_t from = start;
+    while (from < rows.len) {
+        size_t end = line_end(rows, from);
+        run_tools_put(text, "\n");
+        run_tools_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = end - from});
+        from = end + 1u;
+    }
+}
+
+static void say_held(core_buf_t *text, const run_view *screen) {
+    core_str_t rows = {.ptr = screen->text, .len = screen->text_bytes};
+    uint64_t end = run_screen_log_end(screen);
+    uint32_t skipped = 0;
+    size_t from = skip_old(rows, &skipped);
+    run_tools_put_number(text, "\nlines ", screen->log_first + skipped + 1u, "");
+    run_tools_put_number(text, " to ", end, "");
+    run_tools_put_number(text, " of ", screen->total > end ? screen->total : end, ":");
+    say_log_lines(text, rows, from);
+}
+
+void run_tools_say_log(core_buf_t *text, const run_view *screen) {
+    if (screen == NULL || screen->phase == RUN_SCREEN_IDLE) {
+        run_tools_put(text, "no run yet");
+        return;
+    }
+    run_tools_put_number(text, "run ", screen->run_id, ": ");
+    if (screen->phase == RUN_SCREEN_ENDED) say_ending(text, screen);
+    else run_tools_put(text, screen->phase == RUN_SCREEN_STARTING ? "starting" : "still running");
+    if (screen->log_count == 0u || screen->text_bytes > sizeof screen->text) run_tools_put(text, "\nno lines yet");
+    else say_held(text, screen);
+}

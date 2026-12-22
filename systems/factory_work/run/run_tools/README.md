@@ -1,0 +1,73 @@
+# run.tools
+
+A module of the `run` subsystem of the `factory` system (#302): the nine tools with which an agent controls runs over MCP. It decides
+nothing. A tool that changes something becomes the same `run.asked` a press on the screen becomes, with `source` 2 and `call_seq` the
+seq of its `call.asked`; `run.order` decides, and the reply is made from its `run.answered`. A tool that reads answers at once.
+
+| Row | Tool | Arguments | Reply |
+|---|---|---|---|
+| 0 | `factory_issues` | none | the held list with its age; when it is empty or older than 300 s also `refreshing, ask again` and one `run.asked` (issues), unless a reading is at work |
+| 1 | `factory_start` | `issue`, optional `minutes` 1 to 60 | `run 1234 started for issue 576` |
+| 2 | `factory_stop` | optional `run` | `run 1234: stop asked` |
+| 3 | `factory_runs` | none | newest first, at most 20 lines: `run 1234: issue 576, ready, success, 3 files +120 -4, 464 s, #812 open 28/31` |
+| 4 | `factory_run` | optional `run` | the row, one field a line, what is possible now, and the changed files of the newest result |
+| 5 | `factory_log` | none | the held lines of the run on the screen, and whether it still runs |
+| 6 | `factory_publish` | optional `run` | `run 1234: publishing` |
+| 7 | `factory_discard` | optional `run` | `run 1234: discarding` |
+| 8 | `factory_retry` | optional `run` | `run 1300 started for issue 576` |
+
+No `run` means the newest run. Rows 0, 3, 4 and 5 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
+the table only grows.
+
+Refusals have `is_error` set: `busy: run 1200 is working`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
+for a bad argument, and `busy, ask again` when eight orders wait for their answer.
+
+## State, 8,352 bytes
+
+| Selector | Bytes | Folds |
+|---|---|---|
+| `run.tool.waits` | 144 | `call.asked` (the last call), `run.asked` (the last call now waits; not for issues), `run.answered` (frees by `call_seq`), `rt.started` (clears: no connection outlives a restart) |
+| `run.tool.patch` | 8,208 | `run.patch.ready`: the run and its rows, one line per changed file |
+
+It also reads `run.ledger`, `run.issues` and `run.screen`. Scratch: `run_tools_scratch`, 98,304 bytes.
+
+## What a reply never holds
+
+- The agent's stdout. It is stored raw and may contain the model key. This module reads neither `run.output` nor a blob, handles no
+  output event and names no hash; the log is what `run.screen` holds, which is stderr only. Two tests hold this.
+- The report's text: no event carries it, so `factory_run` says `report: yes` or `report: no`. Hashes of the patch and the report are
+  left out too, a caller could do nothing with them.
+- As a second guard, log lines and changed paths go through `run_tools_put_line`: a word with the head of a known kind of key, a word
+  of 32 bytes or more that mixes upper case, lower case and digits, the value after `KEY=`, `TOKEN=`, `SECRET=` or `PASSWORD=`, and an
+  absolute path outside the container's usual roots become stars of the same length; control bytes become spaces. It knows forms, not
+  the key itself: a short key of an unknown form is not found, and a name of that mixed form is starred for nothing.
+
+A text has at most 32,767 bytes. Only the log can be longer: its oldest whole lines are left out, down to 32,000 bytes.
+
+## Files
+
+`run_tools_text.h` and target `:text` are pure text from state, with pinned tests: `src/run_tools_say.c` (issues, log),
+`run_tools_rows.c` (runs, one run), `run_tools_answer.c` (answers), `run_tools_words.c` (names of states and reasons),
+`run_tools_hide.c` (the stars). The module: `run_tools_table.c` (the tool rows), `run_tools_args.c`, `run_tools_on.c`,
+`run_tools_fold.c`, `run_tools_glue.c`.
+
+## What the root wires
+
+In `systems/factory_work/system`, subsystem `run` (scope 3), three more instances beside `run.ledger`, `run.issues`, `run.order`,
+`run.output` and `run.screen`:
+
+| Instance | State | Initial |
+|---|---|---|
+| `call_module` (`call.unwrap_1`) | its own `call_state` | none |
+| `declare_module` (`declare.rows`) | its own `declare_state` | `.table = {.tools = run_tools_rows, .tool_count = RUN_TOOLS_COUNT}`, `.progress = {.own = {.system = 1, .slot = 3}}` |
+| `run_tools_module` | `run_tools_state` | none |
+
+`declare.rows` needs `clock.tick` and `clock.wake` of scope 3, which `run` has. The foreign catalog stays as it is: `call.request_1`
+and `endpoints.verdict` reach both subsystems, and each drops what is not addressed to it.
+
+In `apps/factory/app`: two more routes from the factory to Front, `RUN_CALL_REPLY` into `FACTORY_MCP_CALL_REPLY` and `RUN_DECLARE_ROW`
+into `FACTORY_MCP_DECLARE_ROW`; `&run_tools_table` in `factory_tables`. The host's scratch must hold `run_tools_scratch`; `task.ask`'s
+is larger. The step bound grows by the replies of two handlers.
+
+In `systems/factory_front/system/factory_front_table`: nine actions of family `factory`, `issues`, `start`, `stop`, `runs`, `run`,
+`log`, `publish`, `discard` and `retry`, each with the tool `factory_<action>`; the server's instructions should name them.
