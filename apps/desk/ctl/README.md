@@ -20,6 +20,13 @@ after a restart when the loaded set is missing or names another playbook hash. A
 pushes nothing, and a playbook with no local record pushes no such event. The packed event fits `pack_buf` (at most
 `40 + 128 * 48` bytes).
 
+When the active playbook has at least one control check record, `desk_ctl_control_checks_sync` pushes
+`work.control_checks_loaded` right after `work.screen_checks_loaded`, or after the playbook's other events when
+there is no screen check record, and before `work.readback_loaded`. It reads `verify_client`'s loaded control set
+and pushes again after a restart when that set is missing or names another playbook hash. A restart with the same
+loaded control set pushes nothing, and a playbook with no control record pushes no such event. The packed event
+fits `pack_buf` (at most `40 + 64 * 112` bytes).
+
 ## Local screen check status
 
 After a run has started, `desk_ctl_render_status` reads the active or last run counters through `verify_client`'s
@@ -37,13 +44,14 @@ refusal and control outcomes for status.
 
 ## Limits and failure cases
 
-Settings file `32768` bytes, lines `160` bytes, status file `8192` bytes, at most `192` crop blobs and `128` screen
-check records. Every stored count is bounds-checked before use. Unknown, malformed, or unauthorized input changes
-nothing and is counted or refused in status.
+Settings file `32768` bytes, lines `160` bytes, status file `8192` bytes, at most `192` crop blobs, `128` screen
+check records and `64` control check records. Every stored count is bounds-checked before use. Unknown, malformed,
+or unauthorized input changes nothing and is counted or refused in status.
 
 ## Tests
 
 `tests/desk_ctl_status_test.c` covers status facts, refusal windows, local screen check counts, the size bound
 with largest values, site truncation, and old status lines.
 `apps/desk/root/tests/desk_root_playbook_checks_test.c` covers crop blob loading and refusal, event order, restart,
-old logs, and a playbook without local checks.
+old logs, and a playbook without local checks. `apps/desk/root/tests/desk_root_control_checks_test.c` covers control
+check loading, locate records, restart, old logs, and the test site playbook.

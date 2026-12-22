@@ -203,8 +203,35 @@ static void desk_cfg_ctl_test_all_none_controls_zero_records(ctest_t *test) {
     CHECK_EQ_U64(test, desk_cfg_ctl_test_parsed.control_checks_hdr.record_count, 0u);
 }
 
+static void desk_cfg_ctl_test_expect_locate(ctest_t *test, uint32_t step_index, uint8_t want) {
+    uint8_t got = (desk_cfg_ctl_test_parsed.playbook_steps[step_index].flags &
+                   WORK_STEP_FLAG_LOCATE) != 0u ? 1u : 0u;
+    CHECK_EQ_U64(test, got, want);
+}
+
+static void desk_cfg_ctl_test_locate_flag_on_move_steps_with_records(ctest_t *test) {
+    core_str_t four = {desk_cfg_ctl_test_four_text, sizeof desk_cfg_ctl_test_four_text - 1u};
+    core_str_t repeat = {desk_cfg_ctl_test_repeat_text, sizeof desk_cfg_ctl_test_repeat_text - 1u};
+    core_str_t plain = {desk_cfg_ctl_test_plain_text, sizeof desk_cfg_ctl_test_plain_text - 1u};
+    CHECK(test, desk_cfg_ctl_test_convert(four));
+    desk_cfg_ctl_test_expect_locate(test, 0u, 1u);
+    desk_cfg_ctl_test_expect_locate(test, 1u, 0u);
+    desk_cfg_ctl_test_expect_locate(test, 2u, 1u);
+    desk_cfg_ctl_test_expect_locate(test, 4u, 1u);
+    desk_cfg_ctl_test_expect_locate(test, 6u, 0u);
+    CHECK(test, desk_cfg_ctl_test_convert(repeat));
+    desk_cfg_ctl_test_expect_locate(test, 0u, 1u);
+    desk_cfg_ctl_test_expect_locate(test, 1u, 1u);
+    desk_cfg_ctl_test_expect_locate(test, 2u, 0u);
+    CHECK(test, desk_cfg_ctl_test_convert(plain));
+    desk_cfg_ctl_test_expect_locate(test, 0u, 0u);
+    desk_cfg_ctl_test_expect_locate(test, 2u, 0u);
+}
+
 CTEST_SUITE("desk_cfg_ctl",
             {"four_controls_three_records", desk_cfg_ctl_test_four_controls_three_records},
             {"two_moves_one_control_two_records", desk_cfg_ctl_test_two_moves_one_control_two_records},
             {"label_64_bytes_carried_whole", desk_cfg_ctl_test_label_64_bytes_carried_whole},
-            {"all_none_controls_zero_records", desk_cfg_ctl_test_all_none_controls_zero_records})
+            {"all_none_controls_zero_records", desk_cfg_ctl_test_all_none_controls_zero_records},
+            {"locate_flag_on_move_steps_with_records",
+             desk_cfg_ctl_test_locate_flag_on_move_steps_with_records})
