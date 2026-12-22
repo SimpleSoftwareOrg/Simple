@@ -8,6 +8,8 @@
 
 enum { PATCH_HASH_MAX = 40 };
 
+static const char patch_no_newline[] = "\\ No newline at end of file";
+
 bool patch_next_line(patch_scan *scan, patch_line *line) {
     if (scan->offset >= scan->len) {
         return false;
@@ -276,7 +278,7 @@ static bool parse_hunk_header(const patch_line *line, hunk_counts *counts) {
         return false;
     }
     size_t offset = 4;
-    hunk_counts found;
+    hunk_counts found = {0};
     if (!parse_hunk_fields(line->ptr, line->len, &offset, &found)) {
         return false;
     }
@@ -314,10 +316,20 @@ static bool consume_new(unsigned char marker, hunk_counts *left) {
     return false;
 }
 
-static patch_verdict mark_body(unsigned char marker, hunk_counts *left, patch_file *file) {
-    if (marker == '\\') {
-        return PATCH_GOOD;
+static bool ends_its_side(const patch_line *line, const hunk_counts *left) {
+    if (!line_is(line, patch_no_newline, sizeof patch_no_newline - 1u)) {
+        return false;
     }
+    if (left->last == '-') {
+        return left->old_lines == 0;
+    }
+    if (left->last == '+') {
+        return left->new_lines == 0;
+    }
+    return left->last == ' ' && left->old_lines == 0 && left->new_lines == 0;
+}
+
+static patch_verdict mark_body(unsigned char marker, hunk_counts *left, patch_file *file) {
     if (marker == ' ' && left->old_lines > 0 && left->new_lines > 0) {
         left->old_lines -= 1u;
         left->new_lines -= 1u;
@@ -339,10 +351,14 @@ static patch_verdict take_body_line(patch_scan *scan, hunk_counts *left, patch_f
     if (!read_body_line(scan, &line)) {
         return PATCH_MALFORMED;
     }
-    return mark_body(line.ptr[0], left, file);
+    if (line.ptr[0] == '\\' && !ends_its_side(&line, left)) {
+        return PATCH_MALFORMED;
+    }
+    left->last = line.ptr[0];
+    return left->last == '\\' ? PATCH_GOOD : mark_body(left->last, left, file);
 }
 
-static patch_verdict take_optional_newline(patch_scan *scan) {
+static patch_verdict take_optional_newline(patch_scan *scan, const hunk_counts *left) {
     size_t before = scan->offset;
     patch_line line;
     if (!patch_next_line(scan, &line)) {
@@ -352,10 +368,7 @@ static patch_verdict take_optional_newline(patch_scan *scan) {
         scan->offset = before;
         return PATCH_GOOD;
     }
-    if (memchr(line.ptr, 0, line.len) != NULL) {
-        return PATCH_MALFORMED;
-    }
-    return PATCH_GOOD;
+    return ends_its_side(&line, left) ? PATCH_GOOD : PATCH_MALFORMED;
 }
 
 static patch_verdict parse_body(patch_scan *scan, hunk_counts counts, patch_file *file) {
@@ -364,11 +377,11 @@ static patch_verdict parse_body(patch_scan *scan, hunk_counts counts, patch_file
             return PATCH_MALFORMED;
         }
     }
-    return take_optional_newline(scan);
+    return take_optional_newline(scan, &counts);
 }
 
 static patch_verdict parse_hunk(patch_scan *scan, const patch_line *line, patch_file *file) {
-    hunk_counts counts;
+    hunk_counts counts = {0};
     if (!parse_hunk_header(line, &counts)) {
         return PATCH_MALFORMED;
     }

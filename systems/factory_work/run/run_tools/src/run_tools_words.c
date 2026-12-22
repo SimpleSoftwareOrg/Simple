@@ -44,6 +44,10 @@ static const char *const clone_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "the base commit does not match", "stopped by order"};
 
+static const char *const publish_words[] = {
+    "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
+    "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown"};
+
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "bad content", "lost from the store", "the patch or the report contains the model key",
@@ -89,5 +93,6 @@ const char *run_tools_reason_word(uint8_t stage, uint8_t reason) {
     if (stage == RUN_STAGE_BRIEF) list = (word_list){brief_words, sizeof brief_words / sizeof brief_words[0]};
     if (stage == RUN_STAGE_CLONE) list = (word_list){clone_words, sizeof clone_words / sizeof clone_words[0]};
     if (stage == RUN_STAGE_HARVEST) list = (word_list){harvest_words, sizeof harvest_words / sizeof harvest_words[0]};
+    if (stage == RUN_STAGE_PUBLISH) list = (word_list){publish_words, sizeof publish_words / sizeof publish_words[0]};
     return word_of(list, reason);
 }

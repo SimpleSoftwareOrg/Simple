@@ -36,6 +36,8 @@ evtest_rc publish_bench_want_as(const run_publish_wanted *want, const run_ledger
 evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len);
+evtest_rc publish_bench_same(uint64_t run_id);
+evtest_rc publish_bench_asked(uint8_t step);
 evtest_rc publish_bench_stored(uint64_t step_id, uint8_t outcome, uint8_t fill);
 evtest_rc publish_bench_restart(void);
 const run_publish_table *publish_bench_table(void);

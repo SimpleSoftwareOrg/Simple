@@ -18,7 +18,7 @@ typedef struct publish_rows_text {
 } publish_rows_text;
 
 const char *const publish_rows_programs[PUBLISH_ROWS_COUNT] = {"git-remote-ref", "git-apply", "git-commit",
-                                                               "git-push", "gh-pull-find", "gh-pull-make"};
+                                                               "git-push", "gh-pull-find", "gh-pull-make", "git-diff"};
 const char publish_rows_url[] = "https://github.com/SimpleSoftwareOrg/jui.git";
 
 static const char publish_rows_empty[] = "";
@@ -37,6 +37,13 @@ static const publish_rows_word commit_words[] = {
     {.prefix = "-F"}};
 static const publish_rows_word apply_words[] = {
     {.prefix = "apply"}, {.prefix = "--index"}, {.prefix = "--whitespace=nowarn"}};
+static const publish_rows_word diff_words[] = {
+    {.prefix = "--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904"}, {.prefix = "diff-tree"}, {.prefix = "-r"},
+    {.prefix = "-p"}, {.prefix = "--no-ext-diff"}, {.prefix = "--no-textconv"}, {.prefix = "--binary"},
+    {.prefix = "--no-renames"}, {.prefix = "--no-color"}, {.prefix = "--full-index"}, {.prefix = "--unified=3"},
+    {.prefix = "--inter-hunk-context=0"}, {.prefix = "--diff-algorithm=myers"}, {.prefix = "--indent-heuristic"},
+    {.prefix = "--src-prefix=a/"}, {.prefix = "--dst-prefix=b/"}, {.prefix = "", .slot = PROCD_SLOT_IDENT},
+    {.prefix = "HEAD"}};
 static const publish_rows_word find_words[] = {
     {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "GET"}, {.prefix = "repos/SimpleSoftwareOrg/jui/pulls"},
     {.prefix = "-f"}, {.prefix = "state=all"}, {.prefix = "-f"},
@@ -99,6 +106,8 @@ static void local_rows(const publish_rows_spec *spec, publish_rows *rows) {
     open_row(rows, PUBLISH_ROWS_COMMIT, spec->git);
     put_words(rows, PUBLISH_ROWS_COMMIT, commit_words, sizeof commit_words / sizeof commit_words[0]);
     put_blob(rows, PUBLISH_ROWS_COMMIT);
+    open_row(rows, PUBLISH_ROWS_DIFF, spec->git);
+    put_words(rows, PUBLISH_ROWS_DIFF, diff_words, sizeof diff_words / sizeof diff_words[0]);
 }
 
 static void hub_rows(const publish_rows_spec *spec, publish_rows *rows) {
