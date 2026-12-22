@@ -125,6 +125,7 @@ void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const ca
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!chan_setup_ticket_valid(event) || !chan_setup_address_own(view, event)) return;
+    if (event->ticket.tool == CHANNELS_SETUP_TOOL_KEYS) return;
     memset(&run, 0, sizeof run);
     run.call = event;
     run.out = out;

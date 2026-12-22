@@ -42,6 +42,10 @@ static const char render_rest[] =
     "- Do not change anything under .github/.\n"
     "- Run the checks below. If one fails, fix your change and run it again.\n"
     "- Run every test that covers your change, also when the checks below do not include it. If you change a test, run that test.\n"
+    "- For each test you add: break the one line of the code it guards, run the test and see it fail, then put the line back and run it again.\n"
+    "  If it stays green, change the test. Name the line and the test in the note of the done_when item. The run on the broken line does not go into checks.\n"
+    "- A cause counts as found only when this file states or shows it, or a run in this container fails because of it. Otherwise change no code for it:\n"
+    "  answer \"not met\" and say in open_questions what you would need to see.\n"
     "- If something in the task is unclear, make the smallest sound choice and say so in your result.\n"
     "- Do not run stress or endurance runs; the factory's people run those.\n";
 static const char render_time_head[] = "- You have ";

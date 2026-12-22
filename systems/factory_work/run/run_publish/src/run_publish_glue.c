@@ -88,6 +88,12 @@ static void run_publish_table_thunk_wanted(void *state, const ev_head *head, con
     run_publish_table_on_wanted(state, head, &event);
 }
 
+static void run_publish_table_thunk_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    run_publish_table_on_asked(state, head, &event);
+}
+
 static void run_publish_table_thunk_found(void *state, const ev_head *head, const unsigned char *payload) {
     run_publish_found event;
     memcpy(&event, payload, sizeof event);
@@ -186,6 +192,8 @@ static const ev_handler run_publish_handlers[] = {
 static const ev_fold run_publish_table_folds[] = {
     {.kind = RUN_PUBLISH_WANTED, .least = sizeof(run_publish_wanted), .entry = &run_publish_wanted_entry,
      .fold = run_publish_table_thunk_wanted},
+    {.kind = RUN_WANTED, .least = sizeof(run_wanted), .entry = &run_wanted_entry,
+     .fold = run_publish_table_thunk_asked},
     {.kind = RUN_PUBLISH_FOUND, .least = sizeof(run_publish_found), .entry = &run_publish_found_entry,
      .fold = run_publish_table_thunk_found},
     {.kind = RUN_PUBLISH_FAILED, .least = sizeof(run_publish_failed), .entry = &run_publish_failed_entry,

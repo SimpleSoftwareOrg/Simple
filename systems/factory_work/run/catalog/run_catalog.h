@@ -8,6 +8,8 @@
 #include "systems/factory_work/run/catalog/run_brief_events.h"
 #include "systems/factory_work/run/catalog/run_order_events.h"
 #include "systems/factory_work/run/catalog/run_result_events.h"
+#include "systems/factory_work/run/catalog/run_said_events.h"
+#include "systems/factory_work/run/catalog/run_show_events.h"
 
 enum {
     RUN_SCOPE = 3,
@@ -69,8 +71,14 @@ enum {
     RUN_PATCH_CHECK = RUN_SCOPE * EV_SCOPE_KINDS + 55,
     RUN_PUBLISH_FOUND = RUN_SCOPE * EV_SCOPE_KINDS + 56,
     RUN_PULL_MERGE = RUN_SCOPE * EV_SCOPE_KINDS + 57,
-    RUN_BRIEF_TITLED = RUN_SCOPE * EV_SCOPE_KINDS + 58,
-    RUN_LIMIT = RUN_SCOPE * EV_SCOPE_KINDS + 59
+    RUN_SHOW_ASKED = RUN_SCOPE * EV_SCOPE_KINDS + 58,
+    RUN_SHOW_READ = RUN_SCOPE * EV_SCOPE_KINDS + 59,
+    RUN_SHOW_PART = RUN_SCOPE * EV_SCOPE_KINDS + 60,
+    RUN_REPORT_READ = RUN_SCOPE * EV_SCOPE_KINDS + 61,
+    RUN_SAID_READY = RUN_SCOPE * EV_SCOPE_KINDS + 62,
+    RUN_SAID_READ = RUN_SCOPE * EV_SCOPE_KINDS + 63,
+    RUN_BRIEF_TITLED = RUN_SCOPE * EV_SCOPE_KINDS + 64,
+    RUN_LIMIT = RUN_SCOPE * EV_SCOPE_KINDS + 65
 };
 
 enum { RUN_WANTED_BYTES = 64, RUN_REFUSED_BYTES = 24, RUN_LOST_BYTES = 40 };

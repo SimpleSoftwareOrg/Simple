@@ -28,6 +28,7 @@ c_library(
         "tests/kit.c",
         "tests/kit_crash.c",
         "tests/kit_file.c",
+        "tests/many.c",
         "tests/pair_after.c",
         "tests/pair_catalog.c",
         "tests/pair_modules.c",
@@ -37,6 +38,7 @@ c_library(
     headers = [
         "tests/crash.h",
         "tests/kit.h",
+        "tests/many.h",
         "tests/pair.h",
         "tests/wide.h",
     ],
@@ -123,6 +125,31 @@ c_test(
 c_test(name = "evhost_same_test", srcs = ["tests/evhost_same_test.c"], deps = _DEPS + ["//lib/rt/evstep:evstep"])
 
 c_test(name = "evhost_crash_wide_test", srcs = ["tests/evhost_crash_wide_test.c"], deps = _DEPS)
+
+c_test(
+    name = "evhost_crash_many_test",
+    srcs = ["tests/evhost_crash_many_test.c"],
+    deps = _DEPS + ["//lib/rt/evreplay:evreplay"],
+)
+
+c_library(
+    name = "press",
+    srcs = ["tests/press.c"],
+    headers = ["tests/press.h"],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
+c_test(
+    name = "evhost_source_test",
+    srcs = ["tests/evhost_source_test.c"],
+    deps = _DEPS + [
+        ":press",
+        "//lib/rt/evreplay:evreplay",
+    ],
+)
 
 c_test(name = "evhost_wait_test", srcs = ["tests/evhost_wait_test.c"], deps = _DEPS)
 

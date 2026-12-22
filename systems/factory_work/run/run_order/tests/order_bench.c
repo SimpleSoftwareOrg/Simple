@@ -27,14 +27,15 @@ static const ev_instance bench_instances[] = {
 static const ev_subsystem bench_subsystem = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
 
-static const ev_kind_ref bench_inputs[] = {{RUN_ASKED, &run_asked_entry}};
+static const ev_kind_ref bench_inputs[] = {
+    {RUN_ASKED, &run_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}};
 
 bool order_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = BENCH_STEP, .inputs = bench_inputs, .input_count = 1};
+                               .step_bytes = BENCH_STEP, .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_issues, 0, sizeof bench_issues);
     bench_now = bench_t0;
@@ -65,6 +66,14 @@ bool order_bench_titled(const char *title) {
     return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
 }
 
+bool order_bench_pulls(const uint32_t *pulls, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        bench_book.rows[index].pull = pulls[index];
+        bench_book.rows[index].pull_state = pulls[index] == 0u ? 0u : RUN_PULL_OPEN;
+    }
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
 bool order_bench_listed(const char *text) {
     memset(&bench_list, 0, sizeof bench_list);
     bench_list.count = 1;
@@ -73,11 +82,24 @@ bool order_bench_listed(const char *text) {
     return evtest_kit_preset(&bench_kit, "run.issues", &bench_list, sizeof bench_list) == EVTEST_OK;
 }
 
-evtest_rc order_bench_ask(const run_asked *asked) {
-    evtest_event event = {.kind = RUN_ASKED, .len = sizeof *asked, .payload = asked, .stored = false};
+static evtest_rc step_with(evtest_event event) {
     bench_now += BENCH_SECOND;
     event.time_us = bench_now;
     return evtest_kit_step(&bench_kit, &event);
+}
+
+evtest_rc order_bench_ask(const run_asked *asked) {
+    return step_with((evtest_event){.kind = RUN_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
+}
+
+evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state) {
+    run_pull_seen seen = {.run_id = run_id, .pull = pull, .total = 1, .passed = 1, .state = state};
+    return step_with((evtest_event){.kind = RUN_PULL_SEEN, .len = sizeof seen, .payload = &seen, .stored = false});
+}
+
+evtest_rc order_bench_discarded(uint64_t run_id, uint8_t reason) {
+    run_discarded done = {.run_id = run_id, .reason = reason};
+    return step_with((evtest_event){.kind = RUN_DISCARDED, .len = sizeof done, .payload = &done, .stored = false});
 }
 
 evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue) {

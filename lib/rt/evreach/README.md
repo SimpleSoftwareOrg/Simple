@@ -52,7 +52,7 @@ No walk follows an edge: routes and handler rows are never chased from kind to k
 cascade cannot make a walk longer. Every loop runs over an index below a cap of `evdecl.h` (or 65 kinds per row,
 48 bytes per name), so each finding terminates within the product of the caps it nests. With S = 16 systems,
 N = 5 × 20 + 8 = 108 instances per system, W = 64 handlers × 20 emits + 64 handlers + 8 selectors × 64 folds =
-1,856 rows per instance, K = 65 kinds per row and R = 256 routes:
+1,856 rows per instance, K = 65 kinds per row and R = 512 routes:
 
 | Finding | Bound on the steps of the walk |
 |---|---|

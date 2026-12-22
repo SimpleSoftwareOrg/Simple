@@ -8,7 +8,11 @@
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
+enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, NUMBER_MOST = 20, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
+
+enum { SAID_MESSAGES = 4, SAID_STATES_MOST = RUN_SAID_WHOLE * SAID_MESSAGES + SAID_MESSAGES - 1 };
+
+enum { ROWS_DRAWN = 44, JUMP = 64, PARTS_MOST = 1000 };
 
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
 
@@ -31,6 +35,16 @@ static bool is_key(core_str_t key, const char *want) {
     return core_str_eq(key, core_str_from_cstr(want));
 }
 
+static bool is_drawn(core_str_t name) {
+    static const char *const both[] = {"run_title", "run_answer", "run_log", "/answer"};
+    bool paged = look_kit_view.patch.open != 0u;
+    if (core_str_starts_with(name, core_str_from_cstr("patch_")) || is_key(name, "/patch")) return paged;
+    for (size_t index = 0; paged && index < sizeof both / sizeof both[0]; index++) {
+        if (is_key(name, both[index])) return true;
+    }
+    return !paged;
+}
+
 static size_t quoted(core_str_t json) {
     size_t total = 0;
     bool inside = false;
@@ -47,21 +61,45 @@ static size_t repeats(core_str_t name) {
     return core_str_starts_with(name, core_str_from_cstr("earlier_")) ? run_screen_earlier(&look_kit_sight) : 1u;
 }
 
+static size_t called(core_str_t json) {
+    static const char start[] = "\"args\":{\"value\":\"";
+    size_t place = core_str_find(json, core_str_from_cstr(start));
+    size_t total = 0;
+    if (core_str_starts_with(json, core_str_from_cstr("{\"@path\""))) return 0;
+    if (place == CORE_NPOS) return quoted(json);
+    for (place += sizeof start - 1u; place < json.len && json.ptr[place] != '"'; place++) {
+        if (json.ptr[place] != '$') {
+            total++;
+            continue;
+        }
+        total += NUMBER_MOST;
+        while (place < json.len && json.ptr[place] != '}') place++;
+    }
+    return total;
+}
+
 static size_t copies(core_str_t name) {
     core_str_t label = core_str_from_cstr("_label");
     core_str_t end = {.ptr = name.ptr + name.len - label.len, .len = label.len};
-    return name.len > label.len && core_str_eq(end, label) ? COPIES + 1u : COPIES;
+    return name.len > label.len && core_str_eq(end, label) ? COPIES : 1u;
+}
+
+static bool is_said(core_str_t key) {
+    static const char *const keys[] = {"text", "title", "label", "value", "accessibility"};
+    for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
+        if (is_key(key, keys[index])) return true;
+    }
+    return false;
 }
 
 static size_t words_of_components(void) {
     size_t total = 0;
     for (size_t index = 0; index < surface.comp_count; index++) {
         const a2ui_view_comp_t *comp = &surface.mem.comps[index];
+        if (!is_drawn(comp->comp_id)) continue;
         for (size_t each = 0; each < comp->prop_count; each++) {
             const a2ui_view_prop_t *prop = &surface.mem.props[comp->prop_start + each];
-            bool shown = is_key(prop->key, "text") || is_key(prop->key, "title") || is_key(prop->key, "label");
-            if (!shown || prop->json.len == 0u || prop->json.ptr[0] != '"') continue;
-            total += quoted(prop->json) * repeats(comp->comp_id) * copies(comp->comp_id);
+            if (is_said(prop->key)) total += called(prop->json) * repeats(comp->comp_id) * copies(comp->comp_id);
         }
     }
     return total;
@@ -69,7 +107,9 @@ static size_t words_of_components(void) {
 
 static size_t words_of_data(void) {
     size_t total = 0;
-    for (size_t index = 0; index < surface.data_count; index++) total += quoted(surface.mem.data[index].json) * COPIES;
+    for (size_t index = 0; index < surface.data_count; index++) {
+        if (is_drawn(surface.mem.data[index].path)) total += quoted(surface.mem.data[index].json);
+    }
     return total;
 }
 
@@ -114,12 +154,16 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     row->files = FILES_MOST;
     row->added = UINT32_MAX;
     row->removed = UINT32_MAX;
+    row->met = UINT8_MAX;
+    row->not_met = UINT8_MAX;
+    row->not_checked = UINT8_MAX;
     return row;
 }
 
 static void add_pull(run_ledger_row *row) {
     row->pull = PULL_MOST;
-    row->pull_state = RUN_PULL_MERGED;
+    row->pull_state = RUN_PULL_OPEN;
+    row->merge = RUN_MERGE_CONFLICT;
     row->total = TOTAL;
     row->passed = PASSED;
     row->failed = FAILED;
@@ -129,6 +173,27 @@ static void leaves_room_for_the_log(ctest_t *test) {
     CHECK(test, draw());
     CHECK(test, words_of_components() > 0u && words_of_data() > 0u);
     CHECK(test, words_of_components() + words_of_data() + LOG_SHARE <= FRAME_TEXT_BYTES);
+}
+
+static run_ledger_said said_at_most(uint32_t state) {
+    return (run_ledger_said){.bytes = 1, .commands = UINT16_MAX, .failed = UINT16_MAX,
+                             .status = (state / SAID_MESSAGES) & UINT8_MAX, .message = (state % SAID_MESSAGES) & UINT8_MAX};
+}
+
+static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
+    run_screen_patch *patch;
+    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    look_kit_ledger.rows[0].run_id = INT64_MAX;
+    look_kit_ledger.rows[0].issue = FIRST_ISSUE;
+    patch = look_kit_patch(PARTS_MOST - 2u, PARTS_MOST);
+    patch->bytes = UINT32_MAX;
+    patch->marked = UINT32_MAX;
+    memset(patch->lines, UINT8_MAX, sizeof patch->lines);
+    for (uint32_t state = 0; state <= SAID_STATES_MOST; state++) {
+        look_kit_ledger.rows[0].said = said_at_most(state);
+        CHECK(test, draw() && words_of_data() > 0u);
+        CHECK(test, (words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH) * COPIES + JUMP <= FRAME_TEXT_BYTES);
+    }
 }
 
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
@@ -141,13 +206,19 @@ static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
 }
 
 static void t_earlier_runs_leave_room_too(ctest_t *test) {
-    const run_ledger_row one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
-    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) look_kit_ledger.rows[index] = one;
+    static run_ledger_row one;
+    one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) {
+        look_kit_ledger.rows[index] = one;
+        look_kit_ledger.rows[index].run_id = INT64_MAX - RUN_LEDGER_ROWS + index;
+    }
+    look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
     look_kit_ledger.used = RUN_LEDGER_ROWS;
     add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
     leaves_room_for_the_log(test);
 }
 
 CTEST_SUITE("run_room",
+            {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

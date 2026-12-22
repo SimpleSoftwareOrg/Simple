@@ -14,15 +14,8 @@ static void send_brief(ev_out *out, const run_order_choice *choice) {
     (void)run_order_emit_brief(out, &want);
 }
 
-static core_str_t title_of(const ev_view *view, const run_ledger_row *row) {
-    if (row->title_bytes > 0u && row->title_bytes <= sizeof row->title) {
-        return (core_str_t){.ptr = row->title, .len = row->title_bytes};
-    }
-    return listing_title(run_issues_text(run_order_read_issues(view)), row->issue);
-}
-
 static void send_publish(const ev_view *view, const run_ledger_row *row, ev_out *out) {
-    core_str_t title = title_of(view, row);
+    core_str_t title = run_ledger_title(row, run_issues_text(run_order_read_issues(view)));
     uint32_t title_bytes = title.len & UINT16_MAX;
     run_publish_wanted want = {.run_id = row->run_id, .issue = row->issue, .patch_bytes = row->patch_bytes,
                                .title_bytes = title_bytes & UINT16_MAX, .has_report = row->has_report};
@@ -53,4 +46,11 @@ void run_order_on_asked(const ev_view *view, const ev_head *head, const run_aske
     if (event->verb == RUN_VERB_START || event->verb == RUN_VERB_RETRY) send_brief(out, &choice);
     else if (event->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
     else send_small(out, event->verb, choice.run_id, head->seq);
+}
+
+void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out) {
+    const run_ledger_row *row = run_ledger_find(run_order_read_ledger(view), event->run_id);
+    run_discard_wanted discard = {.run_id = event->run_id};
+    (void)head;
+    if (run_order_frees(row, event)) (void)run_order_emit_discard(out, &discard);
 }

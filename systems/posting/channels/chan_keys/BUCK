@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "chan_keys",
+    srcs = glob(["src/*.c"]),
+    headers = ["chan_keys.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_setup:chan_setup",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/chan_keys_bench.c"],
+    headers = ["tests/chan_keys_bench.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    exported_deps = [
+        ":chan_keys",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/foreign:foreign",
+    ],
+)
+
+c_test(name = "chan_keys_fold_test", srcs = ["tests/chan_keys_fold_test.c"], deps = [":bench"])
+
+c_test(name = "chan_keys_list_test", srcs = ["tests/chan_keys_list_test.c"], deps = [":bench"])
+
+c_test(name = "chan_keys_gate_test", srcs = ["tests/chan_keys_gate_test.c"], deps = [":bench"])
+
+c_test(name = "chan_keys_owner_test", srcs = ["tests/chan_keys_owner_test.c"], deps = [":bench"])
+
+c_test(
+    name = "chan_keys_silence_test",
+    srcs = ["tests/chan_keys_silence_test.c"],
+    deps = [":bench", "//lib/fmt/keybook:keybook", "//systems/posting/shared/posting_keys:posting_keys"],
+)
+
+c_fuzz(name = "chan_keys_fuzz", srcs = ["tests/chan_keys_fuzz.c"], deps = [":bench"])

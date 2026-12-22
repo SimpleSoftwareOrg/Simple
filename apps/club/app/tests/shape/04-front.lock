@@ -279,5 +279,6 @@ declare front 4 1 action 222 inbox source_set
 declare front 4 1 action 223 inbox caller_add
 declare front 4 1 action 224 inbox caller_remove
 declare front 4 1 action 225 posting compose
+declare front 4 1 action 226 posting keys
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

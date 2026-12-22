@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_keys",
+    srcs = ["src/posting_keys.c"],
+    headers = ["posting_keys.h"],
+    exported_deps = ["//lib/fmt/keybook:keybook"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_keys_test",
+    srcs = ["tests/posting_keys_test.c"],
+    deps = [":posting_keys"],
+)

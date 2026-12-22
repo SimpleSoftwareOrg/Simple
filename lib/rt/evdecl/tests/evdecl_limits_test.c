@@ -118,7 +118,7 @@ static void t_the_limits_have_their_declared_values(ctest_t *test) {
     CHECK_EQ_U64(test, EV_MAX_SLOTS, 64);
     CHECK_EQ_U64(test, EV_MAX_BINDS, 64);
     CHECK_EQ_U64(test, EV_MAX_FIELDS, 64);
-    CHECK_EQ_U64(test, EV_MAX_ROUTES, 256);
+    CHECK_EQ_U64(test, EV_MAX_ROUTES, 512);
     CHECK_EQ_U64(test, EV_MAX_INPUTS, 256);
     CHECK_EQ_U64(test, EV_MAX_OUTLETS, 256);
     CHECK_EQ_U64(test, EV_MAX_NAME_BYTES, 47);

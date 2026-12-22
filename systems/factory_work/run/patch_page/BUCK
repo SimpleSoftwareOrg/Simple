@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "patch_page",
+    srcs = ["src/patch_page.c"],
+    headers = ["patch_page.h"],
+    deps = ["//systems/factory_work/run/patch:patch"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/factory_work/run/page_rows:page_rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "patch_page_test",
+    srcs = ["tests/patch_page_test.c"],
+    deps = [
+        ":patch_page",
+        "//systems/factory_work/run/patch:patch",
+    ],
+)
+
+c_fuzz(
+    name = "patch_page_fuzz",
+    srcs = ["tests/patch_page_fuzz.c"],
+    deps = [":patch_page"],
+)

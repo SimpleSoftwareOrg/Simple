@@ -36,7 +36,8 @@ with a removal after its client was killed and answers the next one with "remova
 progress", for the agent's container as for the harvest's. So a held run sends the removal again by the clock, 30 seconds
 after the last failure and then every 30 seconds, until it succeeds (`clock.wake` only while a slot is held). Each such
 try is one try with a step id made of the tick's record number; a tick while a try is on its way sends nothing, a try
-refused for a place goes the queued way, and reason 12 is not recorded again. A start of the factory sends the removal at
+refused for a place is held again and waits for the clock (before the second failure it goes the queued way), and reason
+12 is not recorded again. A start of the factory sends the removal at
 once, under a step id made of the start's record number. Where one start or one tick sends several removals, the number is
 counted up by one for each, so no two removals share an id. That is safe because a step that sends k removals writes at
 least k records, so the first end that can arrive has a higher number than any of those ids. A run is not over before the removal is confirmed, so a factory that was killed in between sends it again at its
@@ -61,7 +62,13 @@ open at a restart gets it from the start handler. A harvest lost to its own dead
 
 A clean scan leads to `run.patch.check` and then `run.patch.ready`, so a ready patch with verdict 0 is a patch that was
 scanned clean. A found key ends the run with `run.patch.failed` reason 10 ("the patch contains the model key"), and a scan that
-could not check, or did not end with 0, with reason 11. An empty harvest without a report needs no scan. A patch over 262,144
+could not check, or did not end with 0, with reason 11. An empty harvest without a report needs no scan.
+A harvest whose output was cut is not scanned either: it is ready with verdict 9, names neither the patch nor the report, and can never
+be published. A patch over 262,144
 bytes is ready with verdict 9 and names no patch blob.
+
+When a run is ready, its handler reads the report once and sends `run.report.read` with the agent's own answers to the Done-when
+items: `met`, `not_met`, `not_checked`, each at most 255. A run without a report, without answers or with a report that cannot be
+read sends nothing. These are claims of the agent; nothing here checks them.
 
 The patch check needs a second step because a handler may open a blob only for a hash in the event it handles.

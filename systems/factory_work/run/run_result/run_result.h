@@ -6,6 +6,7 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/patch/patch.h"
+#include "systems/factory_work/run/report/report.h"
 
 enum {
     RUN_RESULT_SLOTS = 4,
@@ -63,7 +64,9 @@ typedef struct run_result_slot {
     uint8_t again;
     uint8_t harvest_left;
     uint8_t reported;
-    uint32_t due_s;
+    uint8_t left_s;
+    uint8_t fresh;
+    uint8_t pad[2];
     uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
 } run_result_slot;
 
@@ -81,6 +84,8 @@ typedef struct run_result_state {
 
 typedef struct run_result_room {
     patch_sum sum;
+    report_reader reader;
+    report agent;
 } run_result_room;
 
 enum { RUN_RESULT_SCRATCH_BYTES = sizeof(run_result_room) };
@@ -92,6 +97,7 @@ uint32_t run_result_free_slot(const run_result_table *table);
 extern const ev_module run_result_module;
 extern const clockwake_probe run_result_clock_probe;
 
-clockwake_need run_result_need(const run_result_table *table, int64_t time_us);
+uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick);
+clockwake_need run_result_need(const run_result_table *table);
 
 #endif

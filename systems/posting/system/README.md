@@ -7,11 +7,11 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 67 entries; libraries `clock`, `call`, `declare`, `io`) |
-| subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 33 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
+| subsystem `editorial` (slot 1) | 16 instances (catalog `posting.editorial`, 70 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7`, `chan_keys` (14 instances; catalog `posting.channels`, 35 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (52) | 34 `editorial.*` (including `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 7 `channels.*`, 11 `assist.*` |
+| inputs (54) | 34 `editorial.*` (including `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
 | outlets (9) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.outcall.request_headers`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
@@ -105,16 +105,24 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
   a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
+- `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the three functions for drivers, two replays with the
+  same state and answer, and a marked value from a real key book that is in no answer and not in the raw log.
 - `tests/posting_viber_system_test.c` — text and picture Viber calls reach a simulated far side with the expanded
   token header and body, no token byte is in the raw log or any state, and an unknown outcome is not retried
   across a restart.
+
+## For drivers
+
+`posting_key_owner(context, email)`, `posting_key_change(context, number)` and `posting_key_page(context)` read the system's state on
+the host's thread: the person number of the active owner with an e-mail (0 before owners are known), the number of the last folded
+change of a key (0 when there is none), and the last folded address of the key page (empty when the page is off).
 
 ## Application tool table and routing
 
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
 - Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts`, `posting_waiting_all`,
-  `posting_clear` and `posting_compose` (40 active tools across 3 tools-only subsystem tables: `editorial` tools 0..22, `channels`
-  tools 0..3, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
+  `posting_clear`, `posting_compose` and `posting_keys` (41 active tools across 3 tools-only subsystem tables: `editorial` tools 0..22, `channels`
+  tools 0..4, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

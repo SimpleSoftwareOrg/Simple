@@ -5,10 +5,11 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evlink/evlink.h"
+#include "lib/rt/evlink/open_256_routes_before_raw.h"
 #include "lib/rt/evlink/tests/link_apps.h"
 #include "lib/rt/evlink/tests/link_kit.h"
 
-enum { EXPECTED_CAP = 20000, RECORDS_CAP = 64, NAME_FIELD = 48, HEAD_ROWS = 8 };
+enum { EXPECTED_CAP = 24000, RECORDS_CAP = 64, NAME_FIELD = 48, HEAD_ROWS = 8 };
 
 static kit_host g_host;
 static unsigned char g_expected[EXPECTED_CAP];
@@ -148,15 +149,22 @@ static void expect_wide(void) {
     }
 }
 
-static void t_open_body_largest_is_17808_bytes(ctest_t *test) {
+static void t_open_body_largest_is_21904_bytes(ctest_t *test) {
     uint32_t bytes = written_open(test, evlink_wide_application());
     expect_wide();
     CHECK_EQ_U64(test, strlen(wide_system_name(0)), WIDE_NAME_BYTES);
-    CHECK_EQ_U64(test, bytes, 17808);
-    CHECK_EQ_U64(test, g_length, 17808);
-    CHECK_EQ_U64(test, g_records[0].size, 17824);
+    CHECK_EQ_U64(test, bytes, 21904);
+    CHECK_EQ_U64(test, g_length, 21904);
+    CHECK_EQ_U64(test, g_records[0].size, 21920);
     CHECK_EQ_MEM(test, g_written, bytes, g_expected, g_length);
     CHECK_EQ_MEM(test, g_on_disk, bytes, g_expected, g_length);
+}
+
+static void t_an_open_of_256_routes_is_as_the_earlier_build_wrote_it(ctest_t *test) {
+    uint32_t bytes = written_open(test, wide_earlier_application());
+    CHECK_EQ_U64(test, bytes, 17808);
+    CHECK_EQ_U64(test, g_records[0].size, 17824);
+    CHECK_EQ_MEM(test, g_on_disk, bytes, open_256_routes_before_raw, open_256_routes_before_raw_len);
 }
 
 static void t_open_body_largest_reopens_in_its_build(ctest_t *test) {
@@ -210,7 +218,9 @@ CTEST_SUITE("evlink_body", {"open_body_of_demo_shape_is_416_bytes_and_record_432
                             t_open_body_of_demo_shape_is_416_bytes_and_record_432},
             {"a_head_table_keeps_the_body_and_fills_one_row_a_catalog",
              t_a_head_table_keeps_the_body_and_fills_one_row_a_catalog},
-            {"open_body_largest_is_17808_bytes", t_open_body_largest_is_17808_bytes},
+            {"open_body_largest_is_21904_bytes", t_open_body_largest_is_21904_bytes},
+            {"an_open_of_256_routes_is_as_the_earlier_build_wrote_it",
+             t_an_open_of_256_routes_is_as_the_earlier_build_wrote_it},
             {"open_body_largest_reopens_in_its_build", t_open_body_largest_reopens_in_its_build},
             {"open_body_smallest_is_16_bytes", t_open_body_smallest_is_16_bytes},
             {"open_body_too_small_cap_writes_nothing", t_open_body_too_small_cap_writes_nothing},

@@ -20,6 +20,8 @@ static bool running_at(const evstep_work *work, rawfile_record *record) {
     const unsigned char *place = work->area->bytes + work->start;
     if (!evstep_running_holds(work)) return false;
     memset(record, 0, sizeof *record);
+    record->type = RAWFILE_RECEIVED;
+    memcpy(&record->origin.seq, place + EVSTEP_ORIGIN_SEQ_AT, sizeof record->origin.seq);
     memcpy(&record->head, place + RAWFILE_RECEIVED_HEAD_AT, sizeof record->head);
     record->payload = place + EVSTEP_RECEIVED_PAYLOAD_AT;
     record->size = work->running;
@@ -53,7 +55,7 @@ static uint32_t process_record(evstep_work *work, uint32_t offset) {
         evstep_refuse(work, EV_REFUSED_SEAL_BROKEN, EV_NO_KIND);
         return work->end;
     }
-    memcpy(&head, &record.head, sizeof head);
+    head = evstep_head_of(&record);
     handle_all(work, &head, record.payload);
     if (refused(work)) return work->end;
     evstep_fold_step(work, &head, record.payload);

@@ -11,12 +11,14 @@
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/run/hide/hide.h"
 
 enum {
     RUN_TOOLS_TEXT_BYTES = 32768,
     RUN_TOOLS_LOG_BYTES = 32000,
     RUN_TOOLS_RUNS_SHOWN = 20,
     RUN_TOOLS_STALE_S = 300,
+    RUN_TOOLS_LIST_MOST = 40,
     RUN_TOOLS_PATCH_BYTES = 8208
 };
 
@@ -37,25 +39,28 @@ _Static_assert(sizeof(run_tools_patch) == RUN_TOOLS_PATCH_BYTES, "the kept patch
 
 const char *run_tools_phase_word(uint8_t phase);
 const char *run_tools_state_word(const run_ledger_row *row);
-const char *run_tools_outcome_word(uint8_t outcome);
+const char *run_tools_outcome_word(const run_ledger_row *row);
 const char *run_tools_cause_word(uint8_t cause);
 const char *run_tools_verdict_word(uint8_t verdict);
 const char *run_tools_pull_word(uint8_t state);
 const char *run_tools_stage_word(uint8_t stage);
 const char *run_tools_reason_word(uint8_t stage, uint8_t reason);
 
-size_t run_tools_hidden(core_str_t line, size_t place);
-size_t run_tools_step(core_str_t line, size_t place, bool *hide);
 void run_tools_put(core_buf_t *text, const char *words);
 void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number, const char *after);
+void run_tools_put_hash(core_buf_t *text, const uint8_t *hash);
 void run_tools_put_signed(core_buf_t *text, int32_t number);
-void run_tools_put_line(core_buf_t *text, core_str_t line);
 
+void run_tools_say_marked(core_buf_t *text, uint32_t marked, const uint32_t *lines);
+void run_tools_say_title(core_buf_t *text, const run_issues_book *book, const run_ledger_row *row);
 bool run_tools_issues_stale(const run_issues_book *book, int64_t now_us);
 void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us);
 void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t now_us);
 void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked);
+void run_tools_say_answers(core_buf_t *text, const run_ledger_row *row);
 void run_tools_say_log(core_buf_t *text, const run_view *screen, const run_ledger_book *book);
+void run_tools_say_said(core_buf_t *text, const run_ledger_row *row);
+bool run_tools_working(const run_ledger_row *row);
 void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_book *book);
 
 #endif

@@ -260,6 +260,8 @@ c_test(name = "club_shape_evlink_test", srcs = ["tests/club_shape_evlink_test.c"
 
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
 
+c_test(name = "club_route_rows_test", srcs = ["tests/club_route_rows_test.c"], deps = _DEPS)
+
 c_test(name = "club_readers_test", srcs = ["tests/club_readers_test.c"], deps = _DEPS + [
     "//systems/outside/d1/d1_seen:d1_seen",
     "//systems/outside/icash/icash_seen:icash_seen",
@@ -300,6 +302,19 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//systems/front/mcp/catalog:catalog",
     ],
+)
+
+c_library(
+    name = "six_kit",
+    srcs = ["tests/club_six.c"],
+    headers = ["tests/club_six.h"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
 )
 
 c_test(
@@ -465,6 +480,7 @@ c_test(
     srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":sim_kit",
+        ":six_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -486,6 +502,24 @@ c_test(
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_posting_history_test",
+    srcs = ["tests/club_posting_history_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":six_kit",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
     ],
 )
 

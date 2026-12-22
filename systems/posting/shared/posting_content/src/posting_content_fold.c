@@ -5,11 +5,11 @@
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
-static void bump_unapplied(posting_content_state *state) {
+void pc_bump_unapplied(posting_content_state *state) {
     if (state->unapplied < UINT32_MAX) state->unapplied++;
 }
 
-static uint64_t take_order(posting_content_state *state) {
+uint64_t pc_take_order(posting_content_state *state) {
     if (state->next_order < UINT64_MAX) state->next_order++;
     return state->next_order;
 }
@@ -26,9 +26,7 @@ static bool post_is_pinned(const posting_content_state *state, const uint8_t pos
 
 uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t idx = 0; idx < POSTING_CONTENT_POSTS_CAP; idx++) {
-        if (state->posts[idx].used != 0 && memcmp(state->posts[idx].post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
-            return idx;
-        }
+        if (state->posts[idx].used != 0 && memcmp(state->posts[idx].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return idx;
     }
     return PC_NO_SLOT;
 }
@@ -66,9 +64,7 @@ uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITO
 
 uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t idx = 0; idx < POSTING_CONTENT_PUBS_CAP; idx++) {
-        if (state->pubs[idx].used != 0 && memcmp(state->pubs[idx].pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) {
-            return idx;
-        }
+        if (state->pubs[idx].used != 0 && memcmp(state->pubs[idx].pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) return idx;
     }
     return PC_NO_SLOT;
 }
@@ -132,11 +128,11 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     uint32_t slot;
-    (void)head;
-    if (!draft_valid(event, tail)) { bump_unapplied(state); return; }
+    posting_event_times_see(&state->times, head->time_us);
+    if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
     slot = pc_alloc_post(state, event->post_id);
     if (slot == PC_NO_SLOT) return;
-    fill_post_fields(&state->posts[slot], event, tail, take_order(state));
+    fill_post_fields(&state->posts[slot], event, tail, pc_take_order(state));
 }
 
 static void mark_post_inactive(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -145,14 +141,14 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
     if (slot == PC_NO_SLOT || state->posts[slot].revision != revision) return;
     state->posts[slot].state = new_state;
     state->posts[slot].has_approval = 0;
-    state->posts[slot].final_order = take_order(state);
+    state->posts[slot].final_order = pc_take_order(state);
     memset(state->posts[slot].approved_hash, 0, EDITORIAL_HASH_BYTES);
 }
 
 void posting_content_book_on_stale(void *raw, const ev_head *head, const editorial_post_stale *event) {
     posting_content_state *state = raw;
     (void)head;
-    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { bump_unapplied(state); return; }
+    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_STALE_STATE);
 }
 
@@ -160,7 +156,7 @@ void posting_content_book_on_appr(void *raw, const ev_head *head, const editoria
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (event->revision == 0 || event->person == 0) { bump_unapplied(state); return; }
+    if (event->revision == 0 || event->person == 0) { pc_bump_unapplied(state); return; }
     slot = pc_find_post(state, event->post_id);
     if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
     memcpy(state->posts[slot].approved_hash, event->content_hash, EDITORIAL_HASH_BYTES);
@@ -172,7 +168,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { bump_unapplied(state); return; }
+    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
     slot = pc_find_post(state, event->post_id);
     if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return;
     state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
@@ -183,7 +179,7 @@ void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial
     posting_content_state *state = raw;
     (void)head;
     if (event->note_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
@@ -194,7 +190,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     posting_content_state *state = raw;
     (void)head;
     if (event->note_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
@@ -220,12 +216,12 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     if (pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) || event->revision == 0 ||
         event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
         event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     slot = pc_alloc_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
-    fill_pub_due(&state->pubs[slot], event, take_order(state));
+    fill_pub_due(&state->pubs[slot], event, pc_take_order(state));
 }
 
 void posting_content_book_on_pflt(void *raw, const ev_head *head, const editorial_pub_in_flight *event) {
@@ -249,13 +245,13 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     uint32_t slot;
     posting_content_pub *pub;
     (void)head;
-    if (!pub_live_valid(event, tail)) { bump_unapplied(state); return; }
+    if (!pub_live_valid(event, tail)) { pc_bump_unapplied(state); return; }
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
     pub->state = EDITORIAL_PUB_LIVE_STATE;
     pub->is_final = 1;
-    pub->final_order = take_order(state);
+    pub->final_order = pc_take_order(state);
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) {
         memcpy(pub->remote_id, tail.bytes, event->remote_id_bytes);
         pub->remote_id_bytes = event->remote_id_bytes;
@@ -269,7 +265,7 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     (void)head;
     if (event->error_bytes != tail.len || event->retryable > 1 ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     slot = pc_find_pub(state, event->pub_id);
@@ -277,14 +273,14 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     state->pubs[slot].state = EDITORIAL_PUB_FAILED_STATE;
     state->pubs[slot].retryable = event->retryable;
     state->pubs[slot].is_final = event->retryable == 0 ? 1u : 0u;
-    if (event->retryable == 0) state->pubs[slot].final_order = take_order(state);
+    if (event->retryable == 0) state->pubs[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_punk(void *raw, const ev_head *head, const editorial_pub_unknown *event) {
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { bump_unapplied(state); return; }
+    if (!pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].state = EDITORIAL_PUB_UNKNOWN_STATE;
@@ -297,7 +293,7 @@ void posting_content_book_on_pwait(void *raw, const ev_head *head, const editori
     uint32_t slot;
     (void)head;
     if (event->note_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     slot = pc_find_pub(state, event->pub_id);
@@ -310,10 +306,10 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
                                   ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_channel *slot;
-    (void)head;
+    posting_event_times_see(&state->times, head->time_us);
     if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX || event->enabled > 1 ||
         event->name_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     slot = &state->channels[event->channel - 1u];
@@ -329,7 +325,7 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     (void)head;
     if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX || event->enabled > 1 ||
         event->name_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     slot = &state->channels[event->channel - 1u];
@@ -356,11 +352,11 @@ static void fill_route_entry(posting_content_route_entry *slot, const editorial_
 
 void posting_content_book_on_rset(void *raw, const ev_head *head, const editorial_route_set *event) {
     posting_content_state *state = raw;
-    (void)head;
+    posting_event_times_see(&state->times, head->time_us);
     if (event->route_id < 1 || event->route_id > EDITORIAL_ROUTES_MAX ||
         event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
         event->enabled > 1 || !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     fill_route_entry(&state->routes[event->route_id - 1u], event);
@@ -414,10 +410,10 @@ void posting_content_book_on_rids(void *raw, const ev_head *head, const editoria
     if (event->route_id > EDITORIAL_ROUTES_MAX || event->channel < 1 ||
         event->channel > EDITORIAL_CHANNELS_MAX || event->id_count > EDITORIAL_ROUTE_IDS_MAX ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
-    if (!parse_route_ids(event, tail, &parsed)) { bump_unapplied(state); return; }
+    if (!parse_route_ids(event, tail, &parsed)) { pc_bump_unapplied(state); return; }
     if (event->route_id == 0) state->channel_route_ids[event->channel - 1u] = parsed;
     else state->route_slot_ids[event->route_id - 1u] = parsed;
 }
@@ -426,7 +422,7 @@ void posting_content_book_on_rstory(void *raw, const ev_head *head, const editor
     posting_content_state *state = raw; uint8_t value; (void)head;
     if (event == NULL || event->route_id > EDITORIAL_ROUTES_MAX || event->channel < 1 ||
         event->channel > EDITORIAL_CHANNELS_MAX || event->story > 1 ||
-        !pc_all_zero(event->reserved, sizeof event->reserved)) { bump_unapplied(state); return; }
+        !pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
     value = event->story != 0 ? 2u : 1u;
     if (event->route_id == 0) state->channel_story[event->channel - 1u] = value; else state->route_story[event->route_id - 1u] = value;
 }
@@ -456,17 +452,17 @@ void posting_content_book_on_ibase(void *raw, const ev_head *head, const editori
     (void)head;
     if (event->base_bytes > POSTING_CONTENT_IMAGE_BASE_MAX || event->base_bytes != tail.len ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
-        bump_unapplied(state);
+        pc_bump_unapplied(state);
         return;
     }
     if (event->base_bytes == 0) { clear_image_base(state); return; }
-    if (!store_image_base(state, tail.bytes, event->base_bytes)) bump_unapplied(state);
+    if (!store_image_base(state, tail.bytes, event->base_bytes)) pc_bump_unapplied(state);
 }
 
 void posting_content_book_on_zone(void *raw, const ev_head *head, const editorial_rule_zone_set *event) {
     posting_content_state *state = raw;
     (void)head;
-    if (!pc_zone_valid(event)) { bump_unapplied(state); return; }
+    if (!pc_zone_valid(event)) { pc_bump_unapplied(state); return; }
     state->zone = *event;
     state->has_zone = 1;
 }

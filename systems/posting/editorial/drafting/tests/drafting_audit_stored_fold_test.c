@@ -10,10 +10,11 @@ static void t_stored_event_removed_unknown_id_counted_unapplied(ctest_t *test) {
     calendar_drop_event event;
     drafting_init(&drafting_audit_fold_state);
     drafting_audit_fill_id(event.event_id, 99);
-    drafting_audit_drop(test, &drafting_audit_fold_state,
-                        &(const drafting_audit_case){.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED,
-                                                    .len = sizeof event,
-                                                    .payload = &event});
+    CHECK(test, drafting_audit_fold_raw(&drafting_audit_fold_state, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED,
+                                        sizeof event, &event));
+    CHECK_EQ_U64(test, drafting_audit_fold_state.unapplied, 1);
+    CHECK_EQ_U64(test, drafting_audit_fold_state.event_count, 0);
+    CHECK_EQ_U64(test, posting_event_times_phase(&drafting_audit_fold_state.times, event.event_id), POSTING_EVENT_ENDED);
 }
 
 static void t_stored_fold_unknown_kind_and_wrong_length_refused(ctest_t *test) {

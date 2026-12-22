@@ -21,6 +21,7 @@
 #include "systems/factory_work/run/run_publish/run_publish.h"
 #include "systems/factory_work/run/run_pull/run_pull.h"
 #include "systems/factory_work/run/run_result/run_result.h"
+#include "systems/factory_work/run/run_said/run_said.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
@@ -45,6 +46,7 @@ static run_screen_state factory_run_screen;
 static run_ledger_state factory_run_ledger;
 static run_issues_state factory_run_issues;
 static run_result_state factory_run_results;
+static run_said_state factory_run_said;
 static run_publish_state factory_run_publishes;
 static run_discard_state factory_run_discards;
 static run_pull_state factory_run_pulls;
@@ -89,6 +91,7 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_issues_module, .state = &factory_run_issues, .state_bytes = sizeof factory_run_issues},
     {.module = &run_order_module},
     {.module = &run_result_module, .state = &factory_run_results, .state_bytes = sizeof factory_run_results},
+    {.module = &run_said_module, .state = &factory_run_said, .state_bytes = sizeof factory_run_said},
     {.module = &run_publish_module, .state = &factory_run_publishes, .state_bytes = sizeof factory_run_publishes},
     {.module = &run_discard_module, .state = &factory_run_discards, .state_bytes = sizeof factory_run_discards},
     {.module = &run_pull_module, .state = &factory_run_pulls, .state_bytes = sizeof factory_run_pulls},

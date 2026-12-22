@@ -23,6 +23,18 @@ uint32_t run_publish_index(const run_publish_table *table, uint64_t run_id) {
     return RUN_PUBLISH_SLOTS;
 }
 
+bool run_publish_stores(uint8_t step) {
+    return step == PUBLISH_STEP_MESSAGE || step == PUBLISH_STEP_REQUEST;
+}
+
+bool run_publish_compares(uint8_t step) {
+    return step == PUBLISH_STEP_DIFF || step == PUBLISH_STEP_THERE;
+}
+
+bool run_publish_proves(uint8_t step) {
+    return run_publish_compares(step) || step == PUBLISH_STEP_FETCHED;
+}
+
 static uint32_t index_of(const run_publish_table *table, uint64_t step_id) {
     if (table == NULL || !steps_is(step_id, STEPS_PUBLISH_FIRST, STEPS_PUBLISH_LAST)) return RUN_PUBLISH_SLOTS;
     for (uint32_t index = 0; index < RUN_PUBLISH_SLOTS; index++) {
@@ -32,16 +44,22 @@ static uint32_t index_of(const run_publish_table *table, uint64_t step_id) {
     return RUN_PUBLISH_SLOTS;
 }
 
+uint32_t run_publish_asked_index(const run_publish_table *table, uint64_t step_id) {
+    uint32_t index = index_of(table, step_id);
+    if (index >= RUN_PUBLISH_SLOTS || run_publish_stores(table->slots[index].step)) return RUN_PUBLISH_SLOTS;
+    return run_publish_stores((steps_field(step_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX) ? RUN_PUBLISH_SLOTS : index;
+}
+
 uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id) {
     uint32_t index = index_of(table, step_id);
-    if (index >= RUN_PUBLISH_SLOTS || table->slots[index].step >= PUBLISH_STEP_MESSAGE) return RUN_PUBLISH_SLOTS;
+    if (index >= RUN_PUBLISH_SLOTS || run_publish_stores(table->slots[index].step)) return RUN_PUBLISH_SLOTS;
     return table->slots[index].step + STEPS_PUBLISH_FIRST == steps_field(step_id) ? index : RUN_PUBLISH_SLOTS;
 }
 
 uint32_t run_publish_store_index(const run_publish_table *table, uint64_t step_id) {
     uint32_t index = index_of(table, step_id);
-    if (index >= RUN_PUBLISH_SLOTS || table->slots[index].step < PUBLISH_STEP_MESSAGE) return RUN_PUBLISH_SLOTS;
-    return steps_field(step_id) >= STEPS_PUBLISH_FIRST + PUBLISH_STEP_MESSAGE ? index : RUN_PUBLISH_SLOTS;
+    if (index >= RUN_PUBLISH_SLOTS || !run_publish_stores(table->slots[index].step)) return RUN_PUBLISH_SLOTS;
+    return run_publish_stores((steps_field(step_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX) ? index : RUN_PUBLISH_SLOTS;
 }
 
 uint32_t run_publish_free_slot(const run_publish_table *table) {
@@ -77,18 +95,40 @@ static bool answer_ok(const run_publish_slot *slot) {
     return slot->step != PUBLISH_STEP_MAKE || slot->pull != 0u;
 }
 
-uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited) {
+static uint8_t same_verdict(const run_publish_slot *slot, const proc_exited *exited) {
+    if (exited->output_truncated != 0u) return RUN_WHY_OUTPUT;
+    if (exited->stdout_chunks > 1u) return RUN_WHY_PIECES;
+    if (exited->stdout_chunks == 1u && (slot->has & RUN_PUBLISH_HAS_FOUND) != 0u) return 0;
+    return slot->step == PUBLISH_STEP_FETCHED ? RUN_WHY_BRANCH : RUN_WHY_DIFFERENT;
+}
+
+static uint8_t scan_verdict(const proc_exited *exited) {
+    if (exited->term_kind != PROC_TERM_EXITED) return RUN_WHY_UNCHECKED;
+    if (exited->exit_code == RUN_PUBLISH_SCAN_FOUND) return RUN_WHY_SECRET;
+    return exited->exit_code == 0 ? 0u : RUN_WHY_UNCHECKED;
+}
+
+static uint8_t git_verdict(const run_publish_slot *slot, const proc_exited *exited) {
     if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) return RUN_WHY_EXIT;
+    if (run_publish_proves(slot->step)) return same_verdict(slot, exited);
     if (!reads_output(slot->step)) return 0;
     if (exited->output_truncated != 0u) return RUN_WHY_OUTPUT;
     if (slot->step == PUBLISH_STEP_REF && exited->stdout_chunks == 0u) return 0;
     return exited->stdout_chunks == 1u && answer_ok(slot) ? 0u : RUN_WHY_OUTPUT;
 }
 
+uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited) {
+    return slot->step == PUBLISH_STEP_SCAN ? scan_verdict(exited) : git_verdict(slot, exited);
+}
+
 uint8_t run_publish_next(const run_publish_slot *slot) {
-    if (slot->step == PUBLISH_STEP_REF && (slot->has & RUN_PUBLISH_HAS_FOUND) != 0u) return PUBLISH_STEP_FIND;
+    if (slot->step == PUBLISH_STEP_SCAN) return PUBLISH_STEP_REF;
+    if (slot->step == PUBLISH_STEP_COPY && slot->head[0] != 0) return PUBLISH_STEP_FETCH;
+    if (slot->step == PUBLISH_STEP_THERE) return PUBLISH_STEP_FIND;
     if (slot->step == PUBLISH_STEP_FIND && slot->pull != 0u) return RUN_PUBLISH_ENDED;
-    if (slot->step >= PUBLISH_STEP_MAKE) return RUN_PUBLISH_ENDED;
+    if (slot->step == PUBLISH_STEP_HEAD) return PUBLISH_STEP_DIFF;
+    if (slot->step == PUBLISH_STEP_DIFF) return PUBLISH_STEP_PUSH;
+    if (slot->step == PUBLISH_STEP_MAKE) return RUN_PUBLISH_ENDED;
     return (slot->step + 1u) & UINT8_MAX;
 }
 

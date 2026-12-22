@@ -4,7 +4,8 @@ usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
 optional=(FACTORY_RUNS_AT_ONCE)
-dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600 fetch_timeout=120
+dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
+mirror_line=+refs/heads/main:refs/heads/main
 factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
 declare -A given=()
 problems=()
@@ -78,6 +79,8 @@ check_settings() {
   value="${given[FACTORY_SCAN_FILE]:-}"
   [ -z "$value" ] || [[ -f "$value" && -x "$value" && "$value" == /* ]] \
     || problems+=("no factory-scan program at the FACTORY_SCAN_FILE path: build apps/factory/scan")
+  [ -z "$value" ] || [[ -f "${value%/*}/factory-said" && -x "${value%/*}/factory-said" ]] \
+    || problems+=("no factory-said program beside the FACTORY_SCAN_FILE path: build apps/factory/said and put it there")
   value="${given[FACTORY_TOOLCHAINS]:-}"
   [ -z "$value" ] || [ -d "$value" ] || problems+=("the toolchain tree of FACTORY_TOOLCHAINS does not exist: prefetch it")
   value="${given[FACTORY_GH_CONFIG_DIR]:-}"
@@ -137,12 +140,15 @@ check_all() {
 
 mirror() {
   local url="$1" path="$2" code=0
-  if [ ! -d "$path" ]; then
+  if [ ! -d "$path" ] || [ "$(git -C "$path" config --get-all remote.origin.fetch 2> /dev/null)" != "$mirror_line" ]; then
     rm -rf "$path.partial"
-    git clone --quiet --mirror -- "$url" "$path.partial" 9>&- || die "cannot clone $url"
+    git clone --quiet --bare --single-branch --branch main --no-tags --no-local -- "$url" "$path.partial" 9>&- \
+      || die "cannot clone $url"
+    git -C "$path.partial" config remote.origin.fetch "$mirror_line" || die "cannot set up the mirror of $url"
+    [ ! -d "$path" ] || mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
     mv "$path.partial" "$path"
   else
-    timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune 9>&- &
+    timeout --kill-after=10 "$fetch_timeout" git -C "$path" fetch --quiet --prune --no-auto-maintenance 9>&- &
     fetch_pid=$!
     wait "$fetch_pid" || code=$?
     if [ "$stop" != 0 ]; then

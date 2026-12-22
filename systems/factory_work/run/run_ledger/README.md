@@ -1,7 +1,7 @@
 # run.ledger
 
 The run ledger of the `run` subsystem of the `factory` system (#303). It is pure: no I/O, no allocation, no handlers,
-no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 27,664 bytes), a
+no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 30,736 bytes), a
 `run_ledger_book` of 64 rows, oldest first, plus `used` and `evicted`.
 
 | Part | Content |
@@ -9,16 +9,18 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `run.answered`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
-| state | `run_ledger_book`, 27,664 bytes: `used`, `evicted`, `limit` (runs at once, from `run.limit`), 64 rows of 432 bytes |
+| folds | `io.blob_close`, `run.limit`, `run.answered`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
+| state | `run_ledger_book`, 30,736 bytes: `used`, `evicted`, `limit` (runs at once, from `run.limit`), 64 rows of 480 bytes |
 | scratch | none |
 
 ## A row
 
-`run_ledger_row` is 432 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
+`run_ledger_row` is 480 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
-verdict, report flag, base and report hash, whether the pull conflicts with main, the issue's title at Start (`title_bytes`,
-at most 200 bytes) and 1 reserved byte.
+verdict, report flag, base and report hash, whether the pull conflicts with main, whether a person asked for the discard, the counts of
+the agent's Done-when answers, 4 reserved bytes, the issue's title at Start
+(`title_bytes`, at most 200 bytes), and in 40 bytes what is known of the agent's words (`said`: size and hash of the stored
+text, commands, failed ones, status, message).
 
 The phases are free (0), preparing (1), running (2), harvesting (3), ready (4), publishing (5), published (6), failed
 (7), discarding (8) and discarded (9). The stages are none (0), brief (1), clone (2), run (3), harvest (4), publish (5)
@@ -37,19 +39,26 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.brief.wanted` | 1 | `wall_limit_ms` |
 | `run.clone.based` | 1 | `base` |
 | `run.brief.titled` | 1 | `title_bytes`, `title` |
-| `proc.started` | 1 | phase 2, `started_us` (only for the row's own run id) |
+| `proc.started` | 1 | phase 2, `started_us` for the row's own run id; a harvest step that starts while the run is collecting drops the reason its harvest failed |
 | `run.brief.failed`, `run.clone.failed` | 1 | phase 7, stage 1 or 2, `reason`, `ended_us` |
 | `run.agent.usage` | 1, 2 | add `tokens[i]`, and `cost_micro` when `has_cost`; saturate at `UINT64_MAX` |
 | `run.agent.ended` | 1, 2 | `outcome`, `cause`, `exit_code`, `ended_us`, phase 3 |
 | `run.patch.ready` | 3 | `patch_bytes`, `files`, `added`, `removed`, `patch`, `report`, `verdict`, `has_report`, phase 4 |
+| `run.report.read` | 4 | `met`, `not_met`, `not_checked`: the agent's own answers to the Done-when items; all 0 without answers |
 | `run.patch.failed` | 3 | phase 7, stage 4, `reason` |
 | `run.publish.wanted` | 4 | phase 5, stage 0, reason 0 |
 | `run.published` | 5 | phase 6, `pull`, `pull_state` 1 |
-| `run.publish.failed` | 5 | phase 4, stage 5, `reason` (it may be published again) |
-| `run.pull.seen` | 6 | `total`, `passed`, `failed`, `pull_state` |
-| `run.pull.merge` | 6 | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
+| `run.publish.failed` | 5 | phase 4, stage 5, `reason`; `refused` is that reason when it is final (13), else 0: it may be published again |
+| `run.pull.seen` | any, same `pull` | `total`, `passed`, `failed`, `pull_state` |
+| `run.pull.merge` | any, same `pull` | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
+| `run.answered` (40), taken, discard | any | `by_hand` 1 |
+| `io.blob_close` of the agent's output list | any | `said.status` 1 (being read), when it was 0 |
+| `run.said.ready` | any | `said`; sizes and counts stop at 65,535; no phase changes |
 | `run.discard.wanted` | 4, 6, 7 | phase 8 |
-| `run.discarded` | 8 | reason 0: phase 9; else stage 6, `reason`, and the phase of what the row still holds: 6 with a pull request, else 4 with a patch, else 7 |
+| `run.discarded` | 8 | reason 0: phase 9; else stage 6, `reason`, `by_hand` 0, and the phase of what the row still holds: 6 with a pull request, else 4 with a patch, else 7 |
+
+The pull request outlives the run: `run.pull` keeps asking after a discard, so its answers change the row in every phase as
+long as they name the row's own pull request. They never change the phase.
 
 A 65th row removes the oldest row in phase 4, 6, 7 or 9, or, if there is none, the oldest row. The remaining rows
 move up and `evicted` counts the removal.
@@ -64,6 +73,12 @@ All readers accept NULL and an empty book.
 | `run_ledger_newest(book)` | the last row, or NULL when the book is empty |
 | `run_ledger_live(book)` | the first row in phase 1, 2 or 3, else NULL |
 | `run_ledger_can(row, verb)` | whether a verb (2 stop, 3 publish, 4 discard, 5 retry; any other false) is allowed |
+| `run_ledger_title(row, list_text)` | the title a publish of the run takes: the one the brief read at Start, else the listed one |
+| `run_ledger_freed(row)` | whether the factory, and no person, discards or discarded the run after its merge: phase 8 or 9, `pull_state` 2, `by_hand` 0 |
+| `run_ledger_has_patch(row)` | whether a stored patch is named: size and hash are not 0 |
+| `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
+| `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |
+| `run_ledger_claims(row)` | where the checks the agent claims are: 2 in its pull request, also after a discard; 1 a publish is possible or runs and would put them there; 0 in none |
 | `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 out of quota, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
 | `run_ledger_seconds(row, now_us)` | `(ended_us or now_us) - asked_us` in whole seconds, 0 for a zero time or negative difference, at most `UINT32_MAX` |
 
@@ -72,7 +87,7 @@ All readers accept NULL and an empty book.
 | verb | true when |
 |---|---|
 | stop (2) | phase 1 with `base[0] != 0`, or phase 2 |
-| publish (3) | phase 4 and `verdict` 0 |
+| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains the model key; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
 | discard (4) | phase 4, 6 or 7 |
 | retry (5) | phase 4, 6, 7 or 9 |
 

@@ -101,12 +101,38 @@ static void t_a_press_carries_the_run_it_was_drawn_for(ctest_t *test) {
     CHECK_EQ_U64(test, run_of("retry", "{\"issue\":\"576\"}"), 0u);
 }
 
+static bool shows(const char *name, const char *surface, const char *context, const run_show_asked *want) {
+    run_show_asked asked;
+    if (!screen_run_read_show(&room, action(name, surface, context), &asked)) return false;
+    return memcmp(&asked, want, sizeof asked) == 0;
+}
+
+static void t_a_press_opens_a_part_of_the_patch(ctest_t *test) {
+    run_show_asked want = {.run_id = 715, .part = 2, .what = RUN_SHOW_PATCH};
+    CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"part\":\"2\"}", &want));
+    want.part = 0;
+    CHECK(test, shows("patch", "run", "{\"run\":\"715\"}", &want) && shows("patch", "run", "{\"run\":715,\"part\":\"x\"}", &want));
+    want.run_id = 0;
+    CHECK(test, shows("patch", "run", "{}", &want));
+    want = (run_show_asked){.run_id = 715, .part = 1, .what = RUN_SHOW_SAID};
+    CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"part\":\"1\",\"what\":\"3\"}", &want));
+    want = (run_show_asked){.run_id = 715, .what = RUN_SHOW_PATCH};
+    CHECK(test, shows("patch", "run", "{\"run\":715,\"what\":4}", &want));
+    want.run_id = 0;
+    want.what = RUN_SHOW_LOG;
+    CHECK(test, shows("log", "run", "{}", &want));
+    CHECK(test, !shows("log", "runs", "{}", &want) && !shows("retry", "run", "{}", &want));
+    CHECK_EQ_U64(test, verb_of("patch", "run"), SCREEN_RUN_NONE);
+}
+
 static void t_the_module_emits_the_ask(ctest_t *test) {
     const ev_handler *handler = &screen_run_module.handlers[0];
     CHECK_EQ_STR(test, screen_run_module.name, "screen.run");
     CHECK_EQ_U64(test, screen_run_module.handler_count, 1u);
     CHECK_EQ_U64(test, handler->kind, SCREEN_UI_ACTION);
-    CHECK_EQ_U64(test, handler->emit_count, 1u);
+    CHECK_EQ_U64(test, handler->emit_count, 2u);
+    CHECK_EQ_U64(test, handler->emits[1].kind, RUN_SHOW_ASKED);
+    CHECK(test, handler->emits[1].entry == &run_show_asked_entry);
     CHECK_EQ_U64(test, handler->emits[0].kind, RUN_ASKED);
     CHECK(test, handler->emits[0].entry == &run_asked_entry);
     CHECK_EQ_U64(test, screen_run_module.scratch_bytes, sizeof(screen_run_scratch));
@@ -120,4 +146,5 @@ CTEST_SUITE("screen_run",
             {"a_bad_issue_goes_out_as_none", t_a_bad_issue_goes_out_as_none},
             {"only_a_start_carries_an_issue", t_only_a_start_carries_an_issue},
             {"a_press_carries_the_run_it_was_drawn_for", t_a_press_carries_the_run_it_was_drawn_for},
+            {"a_press_opens_a_part_of_the_patch", t_a_press_opens_a_part_of_the_patch},
             {"the_module_emits_the_ask", t_the_module_emits_the_ask})

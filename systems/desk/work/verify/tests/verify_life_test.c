@@ -90,6 +90,15 @@ static void t_restart_deferred_readback_expires_unknown_if_locked(ctest_t *test)
     CHECK_EQ_U64(test, verify_readback_state(vb_state()), 6);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    uint8_t fields[1] = {WORK_FIELD_TITLE};
+    vb_ask ask = {1, 1, 55, 0};
+    evtest_idle_clock clock = {.time_us = 1000000, .tick_kind = VB_FOREIGN_CLOCK_TICK, .wake_kind = VB_FOREIGN_CLOCK_WAKE};
+    verify_life_setup(test, 2);
+    CHECK_EQ_I64(test, vb_preview(ask, fields, 1), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_kit_idle(vb_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("verify_life",
             {"preview_question_times_out_verifier_unavailable", t_preview_question_times_out_verifier_unavailable},
             {"readback_verify_question_times_out_verifier_unavailable",
@@ -97,4 +106,5 @@ CTEST_SUITE("verify_life",
             {"restart_defers_readback_until_unlock_without_resubmit",
              t_restart_defers_readback_until_unlock_without_resubmit},
             {"restart_deferred_readback_expires_unknown_if_locked",
-             t_restart_deferred_readback_expires_unknown_if_locked})
+             t_restart_deferred_readback_expires_unknown_if_locked},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

@@ -49,6 +49,36 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_OUTPUT_WINDOW, &run_output_window_entry},
 };
 
+static const char *bench_blob;
+
+static core_str_t bench_words;
+static const char *bench_report;
+
+static bool is_filled(const unsigned char *hash, uint8_t fill) {
+    unsigned char want[PROC_HASH_BYTES];
+    memset(want, fill, sizeof want);
+    return memcmp(want, hash, sizeof want) == 0;
+}
+
+static const unsigned char *bench_blob_of(void *context, const unsigned char *hash, uint32_t *bytes) {
+    core_str_t found = {NULL, 0};
+    (void)context;
+    if (is_filled(hash, RUN_TOOLS_BENCH_FILL) && bench_blob != NULL) found = core_str_from_cstr(bench_blob);
+    if (is_filled(hash, RUN_TOOLS_BENCH_WORDS)) found = bench_words;
+    if (is_filled(hash, RUN_TOOLS_BENCH_REPORT) && bench_report != NULL) found = core_str_from_cstr(bench_report);
+    *bytes = found.len & UINT32_MAX;
+    return (const unsigned char *)found.ptr;
+}
+
+void run_tools_bench_said_blobs(core_str_t words, const char *report) {
+    bench_words = words;
+    bench_report = report;
+}
+
+void run_tools_bench_blob(const char *text) {
+    bench_blob = text;
+}
+
 static void clear_states(void) {
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_list, 0, sizeof bench_list);
@@ -66,7 +96,7 @@ bool run_tools_bench_open(bool with_order) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch, .system_number = 1};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_AREA, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
     clear_states();
     return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -175,6 +205,22 @@ bool run_tools_bench_asked(run_asked *asked) {
     const unsigned char *payload = NULL;
     if (!find_output(RUN_ASKED, &head, &payload) || head.len != sizeof *asked) return false;
     memcpy(asked, payload, sizeof *asked);
+    return true;
+}
+
+bool run_tools_bench_shown(run_show_read *event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_SHOW_READ, &head, &payload) || head.len != sizeof *event) return false;
+    memcpy(event, payload, sizeof *event);
+    return true;
+}
+
+bool run_tools_bench_words(run_said_read *event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_SAID_READ, &head, &payload) || head.len != sizeof *event) return false;
+    memcpy(event, payload, sizeof *event);
     return true;
 }
 

@@ -31,14 +31,17 @@ evtest_rc result_bench_scanned(uint64_t run_id, int32_t code);
 evtest_rc result_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc result_bench_lost_scan(uint64_t run_id);
 evtest_rc result_bench_deadline(uint64_t run_id);
+evtest_rc result_bench_overdue(uint64_t step_id);
 evtest_rc result_bench_restart(void);
 evtest_rc result_bench_tick(uint32_t seconds);
+uint32_t result_bench_wakes(void);
 evtest_rc result_bench_refused_step(uint64_t step_id, uint8_t reason);
 evtest_rc result_bench_other_end(uint16_t kind, uint64_t step_id);
 void result_bench_forget(void);
 const run_result_table *result_bench_table(void);
 uint32_t result_bench_kinds(uint16_t kind);
 bool result_bench_ready(run_patch_ready *fixed, char *rows, size_t cap);
+bool result_bench_answers(run_report_read *told);
 bool result_bench_failed(run_patch_failed *failed);
 bool result_bench_wanted(run_wanted *fixed, char *tail, size_t cap);
 

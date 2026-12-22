@@ -135,6 +135,11 @@ static void send_ready(ev_out *out, const run_patch_ready *ready, const void *ro
     ev_commit(out);
 }
 
+void run_result_send_unscanned(ev_out *out, const run_result_slot *slot, uint8_t verdict) {
+    run_patch_ready ready = {.run_id = slot->run_id, .bytes = slot->bytes[RUN_RESULT_OUT], .verdict = verdict};
+    send_ready(out, &ready, NULL);
+}
+
 void run_result_send_unread(ev_out *out, const run_result_slot *slot, uint8_t verdict) {
     run_patch_ready ready = {.run_id = slot->run_id, .bytes = slot->bytes[RUN_RESULT_OUT], .verdict = verdict,
                              .has_report = run_result_report_kept(slot) ? 1u : 0u};

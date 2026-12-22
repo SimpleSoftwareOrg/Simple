@@ -27,7 +27,7 @@ static uint32_t entry_bytes(uint32_t len) {
 static bool entry_is(const entry_head *entry, const unsigned char *payload, const rest_record *record) {
     bool received = record->type == RAWFILE_RECEIVED;
     if (entry->kind != record->head.kind || entry->len != record->head.len) return false;
-    if (entry->seq != record->head.seq || entry->cause != record->head.cause) return false;
+    if (entry->seq != record->head.seq || entry->cause != (received ? record->source : record->head.cause)) return false;
     if (entry->time_us != record->head.time_us || entry->stored != (received ? 1u : 0u)) return false;
     return entry->len == 0 || memcmp(payload, record->payload, entry->len) == 0;
 }

@@ -61,12 +61,6 @@ bool run_screen_stopping(const run_screen_sight *sight) {
     return sight->screen->stopping != 0u && (row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING);
 }
 
-static void put_count(core_buf_t *into, const char *before, uint64_t count, const char *after) {
-    run_screen_put_word(into, before);
-    core_buf_put_u64(into, count);
-    run_screen_put_word(into, after);
-}
-
 static uint64_t tokens_of(const run_ledger_row *row) {
     uint64_t total = 0;
     for (uint32_t index = 0; index < RUN_AGENT_TOKEN_KINDS; index++) {
@@ -76,82 +70,95 @@ static uint64_t tokens_of(const run_ledger_row *row) {
     return total;
 }
 
+static const char *freed_words(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_DISCARDED ? "Discarded after the merge" : "Discarding after the merge";
+}
+
 static const char *phase_words(const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
     if (row->phase > RUN_PHASE_DISCARDED) return "";
     if (ending != RUN_ENDING_NONE) return run_screen_endings[ending];
+    if (run_ledger_freed(row)) return freed_words(row);
     return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
+}
+
+void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
+    run_words_put(into, phase_words(NULL, row));
 }
 
 void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (row != NULL) put_count(into, "", row->run_id, "");
+    if (row != NULL) run_words_count(into, "", row->run_id, "");
 }
 
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    run_screen_put_word(into, phase_words(sight, row));
+    run_words_put(into, phase_words(sight, row));
 }
 
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    put_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
+    run_words_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
 }
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
-    put_count(into, "Issue #", row->issue, ", ");
-    put_count(into, "", tokens_of(row), " tokens");
-    if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_screen_put_agent(into, row);
+    run_words_count(into, "Issue #", row->issue, ", ");
+    run_words_count(into, "", tokens_of(row), " tokens");
+    if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
-static void say_failed(core_buf_t *into, const run_ledger_row *row) {
-    const char *stage = row->stage <= RUN_STAGE_DISCARD ? run_screen_stages[row->stage] : run_screen_stages[0];
-    run_screen_put_word(into, "Publish is off, ");
-    run_screen_put_word(into, stage);
-    run_screen_put_word(into, " failed: ");
-    run_screen_put_reason(into, row->stage, row->reason);
-    run_screen_put_word(into, ".");
-    run_screen_put_word(into, run_screen_again);
+static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    const char *stage = at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0];
+    run_words_put(into, "Publish is off, ");
+    run_words_put(into, stage);
+    run_words_put(into, " failed: ");
+    run_words_reason(into, at_stage, reason);
+    run_words_put(into, ".");
+    run_words_put(into, run_screen_again);
 }
 
 static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     if (row->verdict != RUN_PATCH_GOOD) {
-        run_screen_put_word(into, "Publish is off: ");
-        run_screen_put_verdict(into, row->verdict);
-        run_screen_put_word(into, ".");
-        run_screen_put_word(into, run_screen_again);
+        run_words_put(into, "Publish is off: ");
+        run_words_verdict(into, row->verdict);
+        run_words_put(into, ".");
+        run_words_put(into, run_screen_again);
+        return;
+    }
+    if (row->refused != 0u) {
+        say_failed(into, RUN_STAGE_PUBLISH, row->refused);
         return;
     }
     if (row->stage != RUN_STAGE_PUBLISH) return;
-    run_screen_put_word(into, "Publishing failed: ");
-    run_screen_put_reason(into, row->stage, row->reason);
-    run_screen_put_word(into, ".");
+    run_words_put(into, "Publishing failed: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ".");
 }
 
 static void say_held_container(core_buf_t *into, const run_ledger_row *row) {
     if (row->stage != RUN_STAGE_HARVEST) return;
-    run_screen_put_word(into, " Nothing is collected and nothing new starts: ");
-    run_screen_put_reason(into, row->stage, row->reason);
-    run_screen_put_word(into, ". The factory tries again at its next start.");
+    run_words_put(into, " Nothing is collected and nothing new starts: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ". The factory tries again every 30 seconds.");
 }
 
 static void say_undiscarded(core_buf_t *into, const run_ledger_row *row) {
     if (row->stage != RUN_STAGE_DISCARD) return;
-    run_screen_put_word(into, " Discarding failed: ");
-    run_screen_put_reason(into, row->stage, row->reason);
-    run_screen_put_word(into, ".");
+    run_words_put(into, " Discarding failed: ");
+    run_words_reason(into, row->stage, row->reason);
+    run_words_put(into, ".");
 }
 
 void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
-    run_screen_put_word(into, run_screen_whys[phase]);
-    if (phase == RUN_PHASE_FAILED) say_failed(into, row);
+    run_words_put(into, run_screen_whys[phase]);
+    if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
     if (phase == RUN_PHASE_HARVESTING) say_held_container(into, row);
     if (phase == RUN_PHASE_READY) say_ready(into, row);
     if (phase == RUN_PHASE_READY || phase == RUN_PHASE_PUBLISHED) say_undiscarded(into, row);
@@ -161,10 +168,10 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
     if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_REFUSED) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
-    run_screen_put_word(into, run_screen_verbs[screen->verb]);
-    run_screen_put_word(into, " was refused: ");
-    run_screen_put_word(into, run_screen_answers[screen->answer]);
-    run_screen_put_word(into, ".");
+    run_words_put(into, run_screen_verbs[screen->verb]);
+    run_words_put(into, " was refused: ");
+    run_words_put(into, run_screen_answers[screen->answer]);
+    run_words_put(into, ".");
 }
 
 uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
@@ -180,29 +187,29 @@ size_t run_screen_title_most(const run_screen_sight *sight) {
 
 static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     if (count <= shown) {
-        put_count(into, "Open issues listed: ", count, ".");
+        run_words_count(into, "Open issues listed: ", count, ".");
         return;
     }
-    put_count(into, "Open issues listed: ", shown, ", ");
-    put_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
+    run_words_count(into, "Open issues listed: ", shown, ", ");
+    run_words_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
 }
 
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
     const run_issues_book *book = sight == NULL ? NULL : sight->issues;
     if (book == NULL) return;
     if (run_screen_active(sight)) {
-        run_screen_put_word(into, "The open issues come back here when the run has ended.");
+        run_words_put(into, "The open issues come back here when the run has ended.");
         return;
     }
-    if (run_screen_row(sight) == NULL) run_screen_put_word(into, "No run yet: choose an issue and press Start. ");
+    if (run_screen_row(sight) == NULL) run_words_put(into, "No run yet: choose an issue and press Start. ");
     if (book->asking != 0u) {
-        run_screen_put_word(into, "Reading the open issues.");
+        run_words_put(into, "Reading the open issues.");
         return;
     }
     if (book->reason != 0u) {
-        run_screen_put_word(into, "The open issues could not be read: ");
-        run_screen_put_reason(into, RUN_STAGE_NONE, book->reason);
-        run_screen_put_word(into, ". ");
+        run_words_put(into, "The open issues could not be read: ");
+        run_words_reason(into, RUN_STAGE_NONE, book->reason);
+        run_words_put(into, ". ");
     }
     put_listed(into, book->count, run_screen_issues_shown(sight));
 }
@@ -217,29 +224,37 @@ void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (!has_result(row)) return;
     if (row->verdict == RUN_PATCH_EMPTY) {
-        run_screen_put_word(into, row->has_report != 0u ? "No files changed, with a report" : "No files changed, without a report");
+        run_words_put(into, row->has_report != 0u ? "No files changed, with a report" : "No files changed, without a report");
         return;
     }
-    put_count(into, "", row->files, row->files == 1u ? " file, +" : " files, +");
+    run_words_count(into, "", row->files, row->files == 1u ? " file, +" : " files, +");
     core_buf_put_u64(into, row->added);
-    put_count(into, " -", row->removed, ", patch check ");
-    run_screen_put_word(into, row->verdict == RUN_PATCH_GOOD ? "passed" : "failed");
-    run_screen_put_word(into, row->has_report != 0u ? ", with a report" : ", without a report");
+    run_words_count(into, " -", row->removed, ", patch ");
+    if (run_ledger_has_patch(row)) {
+        run_tools_put_hash(into, row->patch);
+        run_words_put(into, " ");
+    }
+    run_words_put(into, row->verdict == RUN_PATCH_GOOD ? "check passed" : "check failed");
+    run_words_put(into, row->has_report != 0u ? ", with a report" : ", without a report");
+    if (row->has_report == 0u || !run_ledger_has_patch(row)) return;
+    run_words_put(into, ". ");
+    run_tools_say_answers(into, row);
 }
 
 static void put_checks(core_buf_t *into, const run_ledger_row *row) {
     if (row->total == 0u) return;
-    put_count(into, ", ", row->passed, " of ");
-    put_count(into, "", row->total, " checks passed");
-    if (row->failed != 0u) put_count(into, ", ", row->failed, " failed");
+    run_words_count(into, ", ", row->passed, " of ");
+    run_words_count(into, "", row->total, " checks passed");
+    if (row->failed != 0u) run_words_count(into, ", ", row->failed, " failed");
 }
 
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL || row->pull == 0u) return;
-    put_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
+    run_words_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
+    if (run_ledger_conflicts(row)) run_words_put(into, ", conflicts with main");
     put_checks(into, row);
-    put_count(into, run_screen_site, row->pull, "");
+    run_words_count(into, run_screen_site, row->pull, "");
 }
 
 static bool is_plain(unsigned char letter) {
@@ -250,19 +265,14 @@ static void put_plain(core_buf_t *into, core_str_t text) {
     const unsigned char *bytes = (const unsigned char *)text.ptr;
     for (size_t index = 0; index < text.len; index++) {
         if (is_plain(bytes[index])) core_buf_put(into, &bytes[index], 1u);
-        else run_screen_put_word(into, "?");
+        else run_words_put(into, "?");
     }
 }
 
 static void put_path(core_buf_t *into, core_str_t path) {
     size_t cut = path.len > RUN_SCREEN_PATH_MAX ? path.len - (RUN_SCREEN_PATH_MAX - RUN_SCREEN_DOTS) : 0u;
-    if (cut != 0u) run_screen_put_word(into, "...");
+    if (cut != 0u) run_words_put(into, "...");
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
-}
-
-bool run_screen_inside(core_str_t text, size_t place) {
-    const unsigned char *bytes = (const unsigned char *)text.ptr;
-    return place > 0u && (bytes[place] & RUN_SCREEN_LEAD_MASK) == RUN_SCREEN_LEAD_INSIDE;
 }
 
 void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
@@ -271,9 +281,9 @@ void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
         core_buf_put_str(into, title);
         return;
     }
-    while (run_screen_inside(title, cut)) cut--;
+    while (viewlog_inside(title, cut)) cut--;
     core_buf_put_str(into, (core_str_t){title.ptr, cut});
-    run_screen_put_word(into, "...");
+    run_words_put(into, "...");
 }
 
 void run_screen_say_file(core_buf_t *into, core_str_t row) {
@@ -286,11 +296,11 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
         return;
     }
     put_plain(into, parts[0]);
-    run_screen_put_word(into, " +");
+    run_words_put(into, " +");
     put_plain(into, parts[1]);
-    run_screen_put_word(into, " -");
+    run_words_put(into, " -");
     put_plain(into, parts[2]);
-    run_screen_put_word(into, " ");
+    run_words_put(into, " ");
     put_path(into, rest);
 }
 
@@ -299,20 +309,20 @@ static void put_short(core_buf_t *into, const run_ledger_row *row) {
     if (row->phase == RUN_PHASE_FAILED) why = run_tools_reason_word(row->stage, row->reason);
     if (run_ledger_ending(row) == RUN_ENDING_REFUSED) why = run_tools_verdict_word(row->verdict);
     if (why == NULL) return;
-    run_screen_put_word(into, ": ");
-    run_screen_put_word(into, why);
+    run_words_put(into, ": ");
+    run_words_put(into, why);
 }
 
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row) {
-    put_count(into, "#", row->issue, ", ");
-    run_screen_put_word(into, phase_words(NULL, row));
+    run_words_count(into, "#", row->issue, ", ");
+    run_words_put(into, phase_words(NULL, row));
     put_short(into, row);
     if (row->pull != 0u) {
-        put_count(into, ", pull request #", row->pull, "");
+        run_words_count(into, ", pull request #", row->pull, "");
         return;
     }
     if (row->files == 0u) return;
-    put_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
+    run_words_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
     core_buf_put_u64(into, row->added);
-    put_count(into, " -", row->removed, "");
+    run_words_count(into, " -", row->removed, "");
 }

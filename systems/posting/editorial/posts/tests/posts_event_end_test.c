@@ -20,6 +20,7 @@ static bool posts_end_image(uint32_t number) {
 }
 
 static bool posts_end_same_but_unapplied(uint32_t added) {
+    posts_end_before.times = test_state.times;
     posts_end_before.unapplied += added;
     return memcmp(&posts_end_before, &test_state, sizeof test_state) == 0;
 }
@@ -43,6 +44,8 @@ static bool posts_end_fill_unknown(uint32_t count) {
 static void t_posts_end_unknown_end_stays_while_a_past_end_is_known(ctest_t *test) {
     CHECK(test, posts_end_fill_unknown(63));
     CHECK(test, posts_end_put(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_image(64));
+    CHECK(test, posts_rows_find(64) != NULL);
     CHECK(test, posts_end_image(65));
     CHECK(test, posts_rows_find(64) == NULL);
     CHECK_EQ_U64(test, posts_rows_held(1, 63), 63);
@@ -53,6 +56,7 @@ static void t_posts_end_unknown_end_with_finished_post_stays_too(ctest_t *test) 
     CHECK(test, posts_end_fill_unknown(63));
     CHECK(test, posts_rows_post(1, 1, POSTS_END_PAST_S));
     CHECK(test, posts_end_put(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_image(64));
     CHECK(test, posts_end_image(65));
     CHECK(test, posts_rows_find(64) == NULL);
     CHECK(test, posts_rows_find(1) != NULL);
@@ -68,6 +72,8 @@ static void t_posts_end_ended_event_never_replaces_an_unknown_end(ctest_t *test)
 static void t_posts_end_upcoming_event_replaces_the_oldest_unknown_end(ctest_t *test) {
     CHECK(test, posts_end_fill_unknown(64));
     CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
+    CHECK_EQ_U64(test, posts_rows_held(1, 64), 64);
+    CHECK(test, posts_end_image(65));
     CHECK(test, posts_rows_find(1) == NULL);
     CHECK_EQ_U64(test, posts_rows_held(2, 65), 64);
 }
@@ -84,7 +90,8 @@ static void t_posts_end_all_upcoming_refuses_and_counts(ctest_t *test) {
     CHECK(test, posts_end_fill(64, POSTS_END_AHEAD_S));
     posts_end_before = test_state;
     CHECK(test, !posts_end_image(65));
-    CHECK(test, !posts_end_put(65, POSTS_END_AHEAD_S));
+    CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
+    CHECK(test, !posts_end_image(65));
     CHECK(test, posts_end_same_but_unapplied(2));
 }
 
@@ -111,6 +118,7 @@ static void t_posts_end_open_post_does_not_hold_an_ended_event(ctest_t *test) {
     CHECK(test, posts_end_fill(64, POSTS_END_PAST_S));
     CHECK(test, posts_rows_post(1, 1, POSTS_END_AHEAD_S));
     CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
+    CHECK(test, posts_end_image(65));
     CHECK(test, posts_rows_find(1) == NULL);
     test_make_id(post_id, 0xA0, 1);
     CHECK(test, posts_post_content_hash(&test_state, post_id, hash));
@@ -136,7 +144,9 @@ static void t_posts_end_new_images_keep_the_known_end(ctest_t *test) {
 
 static void posts_end_check_kept(ctest_t *test, int64_t end_utc, uint32_t kept) {
     test_reset();
-    CHECK(test, posts_end_put(1, end_utc));
+    CHECK(test, posts_rows_event_at(1, end_utc, INT64_MIN / 1000000));
+    CHECK(test, posts_rows_find(1) == NULL);
+    CHECK(test, posts_rows_image_at(1, INT64_MIN / 1000000));
     CHECK_EQ_U64(test, posts_rows_find(1)->event_end_s, kept);
 }
 
@@ -197,6 +207,7 @@ static void t_posts_end_module_folds_the_event(ctest_t *test) {
     const ev_selector *selector = &posts_module.selectors[0];
     uint32_t folded = 0;
     test_reset();
+    CHECK(test, posts_end_image(1));
     memcpy(posts_end_room, &event, sizeof event);
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind != head.kind) continue;

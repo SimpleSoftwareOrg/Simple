@@ -17,6 +17,7 @@ and owns both.
 | `patch_check(bytes, len, sum)` | Clears `sum`, checks the patch and returns its verdict |
 | `patch_path_ok(path, len)` | Whether a path has an allowed length, alphabet and segments |
 | `patch_path_denied(path, len)` | Whether a path is denied |
+| `patch_hunk(line, len, old_lines, new_lines)` | Whether a line is a hunk header, and how many old and new lines its body has; for a reader that shows a patch |
 
 `patch_check` clears all of `sum` first and sets `bad_file` to `PATCH_NO_FILE`. A NULL `sum`, or NULL
 `bytes` with `len > 0`, is `PATCH_MALFORMED`. `len == 0` is `PATCH_EMPTY`. `len > PATCH_BYTES_MAX` is
@@ -46,8 +47,10 @@ deleted file, and otherwise the names must match the path. It then has one or mo
 pure mode change have no `---`/`+++` and no hunks. Only the last hunk body line may omit its `\n`.
 
 A hunk body has exactly `old_count` old lines and `new_count` new lines: a ` ` line counts on both sides,
-`-` counts old, `+` counts new. A `\` line counts for nothing and may appear between body lines or once
-after the counts are used up. A body line is never read as a header, whatever its text. `added` and `removed`
+`-` counts old, `+` counts new. A `\` line counts for nothing. It must be exactly `\ No newline at end of file` and stand
+right behind the last line of its side: after a `-` line the old count is used up, after a `+` line the new count, after a
+` ` line both. Anywhere else it is `PATCH_MALFORMED`: `git apply` joins the lines around it, which a reader of the patch
+does not see. A body line is never read as a header, whatever its text. `added` and `removed`
 count `+` and `-` body lines.
 
 ## Paths

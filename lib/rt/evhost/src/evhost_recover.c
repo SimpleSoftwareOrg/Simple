@@ -69,7 +69,7 @@ static evhost_rc check_event(const evhost *host, const rawfile_record *record, b
 static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) {
     evhost *host = walk->host;
     uint16_t system = (uint16_t)(record->system - 1u);
-    ev_head head = record->head;
+    ev_head head = evstep_head_of(record);
     bool skip = false;
     evhost_rc result = check_event(host, record, &skip);
     if (result == EVHOST_OK) result = apply_link(walk, record);

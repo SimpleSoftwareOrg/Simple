@@ -96,6 +96,7 @@ c_library(
         "//apps/factory/list_rows:list_rows",
         "//apps/factory/publish_rows:publish_rows",
         "//apps/factory/pull_rows:pull_rows",
+        "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
         "//systems/factory_work/run/run_discard:run_discard",

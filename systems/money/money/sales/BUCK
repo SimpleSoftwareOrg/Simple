@@ -21,6 +21,7 @@ c_library(
     srcs = ["tests/sales_bench.c", "tests/sales_direct.c", "tests/sales_model.c"],
     headers = ["tests/sales_bench.h", "tests/sales_direct.h", "tests/sales_model.h"],
     deps = [
+        "//lib/ds/slotindex:slotindex",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
     ],

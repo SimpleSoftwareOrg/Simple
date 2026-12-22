@@ -308,7 +308,8 @@ escapes) and `cred_shares_wipe_test` (read-only inputs whose neighbouring bytes 
 with its control after a hit and a miss); fuzz targets `cred_fill_fuzz`, `cred_capture_fuzz` (no plain text handed out equals a captured
 secret or shares a run with one at its class minimum, checked by a plain quadratic search; a quarter of the inputs splice
 a slice of the secret into the text, and for those the state must be `REFUSED` exactly when the search finds a run) and `cred_writer_fuzz` (writer then fill, with the same span check on
-two secret sets) and `cred_text_shares_fuzz` (generated pairs, a slice of one copied into the other, against the plain
+two secret sets; an `IDENTITY` is no secret and has no span, so it has one value in both sets, as in `cred_fill_fuzz`;
+`cred_replay_test.c` replays the inputs that once failed) and `cred_text_shares_fuzz` (generated pairs, a slice of one copied into the other, against the plain
 quadratic search of `tests/credpair.c` and against `cred_capture`; raw byte pairs against the same search and the caps).
 
 For the index and the forms (T538h): `cred_index_test` (each class at its minimum and one byte below, at every position

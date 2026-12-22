@@ -110,7 +110,7 @@ handler of kind 0 that emits one `desk.answer` makes kiosk's 80 + 72 + 16 = 168 
 ## Termination
 
 No walk follows an edge without a bound. With S = 16 systems, N = 108 instances per system, K = 2 + 6 × 4,095
-kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 kinds per row and R = 256 routes:
+kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 kinds per row and R = 512 routes:
 
 | Walk | Bound |
 |---|---|

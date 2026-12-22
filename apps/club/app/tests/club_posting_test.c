@@ -5,6 +5,7 @@
 
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_sim.h"
+#include "apps/club/app/tests/club_six.h"
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
@@ -28,11 +29,9 @@ enum {
     CLUB_POSTING_TEST_OWNER_NUM = 1, CLUB_POSTING_TEST_TEXT_BYTES = 2048,
     CLUB_POSTING_TEST_BODY_BYTES = 8192, CLUB_POSTING_TEST_EVENT_BYTES = 4096,
     CLUB_POSTING_TEST_RECS = 4096, CLUB_POSTING_TEST_KEEP_BYTES = 2097152,
-    CLUB_POSTING_TEST_SIX_SYSTEMS = 6, CLUB_POSTING_TEST_SIX_ROUTES = CLUB_ROUTES - 31,
-    CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 42,
     CLUB_POSTING_TEST_POSTING_NUMBER = CLUB_POSTING + 1, CLUB_POSTING_TEST_DAY_MS = 86400000,
     CLUB_POSTING_TEST_ONE_HOUR_S = 3600, CLUB_POSTING_TEST_TEN_MIN_MS = 600000,
-    CLUB_POSTING_TEST_SYNC_MS = 30000, CLUB_POSTING_TEST_POSTING_ACTIONS = 40,
+    CLUB_POSTING_TEST_SYNC_MS = 30000,
     CLUB_POSTING_TEST_BLOBS_STORE = 201326592
 };
 
@@ -61,18 +60,6 @@ typedef struct club_posting_test_snap {
     unsigned char bytes[CLUB_POSTING_TEST_KEEP_BYTES];
 } club_posting_test_snap;
 
-typedef struct club_posting_test_six {
-    evhost_config host;
-    root_config root;
-    ev_application application;
-    const ev_system *systems[CLUB_POSTING_TEST_SIX_SYSTEMS];
-    ev_system front;
-    ev_subsystem parts[2];
-    ev_instance instances[FRONT_INSTANCES];
-    ev_bind binds[10];
-    declare_state declared;
-} club_posting_test_six;
-
 static const char club_posting_test_owner[] = "caller01@example.org";
 static const char club_posting_test_d1_empty[] =
     "{\"result\":[{\"results\":[],\"success\":true,\"meta\":{\"changes\":0}}],"
@@ -91,7 +78,6 @@ static const char club_posting_test_creds_extra[] =
 static club_posting_test_capture club_posting_test_net;
 static club_posting_test_snap club_posting_test_snap_six;
 static club_posting_test_snap club_posting_test_snap_seven;
-static club_posting_test_six club_posting_test_six_env;
 static char club_posting_test_text[CLUB_POSTING_TEST_TEXT_BYTES];
 static char club_posting_test_reply[CLUB_POSTING_TEST_BODY_BYTES];
 static char club_posting_test_d1_buf[CLUB_POSTING_TEST_TEXT_BYTES];
@@ -220,8 +206,7 @@ static void club_posting_test_call_as(const char *token_name, const char *tool, 
 
 static bool club_posting_test_call_ok(const char *token_name, const char *tool, const char *arguments) {
     club_posting_test_call_as(token_name, tool, arguments);
-    return club_posting_test_reply[0] != '\0' && strstr(club_posting_test_reply, "\"isError\":true") == NULL &&
-           strstr(club_posting_test_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_posting_test_reply));
 }
 
 static bool club_posting_test_call_refused(const char *token_name, const char *tool, const char *arguments) {
@@ -316,43 +301,6 @@ static bool club_posting_test_keep_record(void *context, const rawfile_record *r
     return true;
 }
 
-static void club_posting_test_build_six_front(club_posting_test_six *six) {
-    six->front = front_system;
-    memcpy(six->parts, front_system.subsystems, sizeof six->parts);
-    memcpy(six->instances, six->parts[0].instances, sizeof six->instances);
-    memcpy(six->binds, six->instances[1].binds, sizeof six->binds);
-    six->binds[6] = six->instances[1].binds[8];
-    six->binds[7] = six->instances[1].binds[9];
-    six->binds[8] = six->instances[1].binds[10];
-    six->instances[1].binds = six->binds;
-    six->instances[1].bind_count = 9u;
-    memcpy(&six->declared, six->instances[5].initial, sizeof six->declared);
-    six->declared.table.family_count = FRONT_FAMILIES - 2u;
-    six->declared.table.action_count = FRONT_ACTIONS - CLUB_POSTING_TEST_POSTING_ACTIONS - 25u;
-    six->instances[5].initial = &six->declared;
-    six->parts[0].instances = six->instances;
-    six->front.subsystems = six->parts;
-}
-
-static void club_posting_test_build_six(void) {
-    club_posting_test_six *six = &club_posting_test_six_env;
-    six->host = club_host;
-    six->application = club_application;
-    six->application.system_count = CLUB_POSTING_TEST_SIX_SYSTEMS;
-    six->application.route_count = CLUB_POSTING_TEST_SIX_ROUTES;
-    for (uint16_t idx = 0; idx < CLUB_POSTING_TEST_SIX_SYSTEMS; idx++) {
-        six->systems[idx] = club_application.systems[idx];
-    }
-    club_posting_test_build_six_front(six);
-    six->systems[CLUB_FRONT] = &six->front;
-    six->application.systems = six->systems;
-    six->host.application = &six->application;
-    six->root = *club_sim_root(0);
-    six->root.host = &six->host;
-    six->root.binding_count = CLUB_POSTING_TEST_SIX_BINDINGS;
-    six->root.check = NULL;
-}
-
 static bool club_posting_test_run_day(void) {
     if (!club_posting_test_sync_event(1u, "published", "Winter Night")) return false;
     if (!club_posting_test_sync_event(1u, "published", "Winter Night Late")) return false;
@@ -409,8 +357,7 @@ static bool club_posting_test_snaps_equal(void) {
 static void club_posting_test_t_venue_events_match_without_posting(ctest_t *test) {
     memset(&club_posting_test_snap_six, 0, sizeof club_posting_test_snap_six);
     memset(&club_posting_test_snap_seven, 0, sizeof club_posting_test_snap_seven);
-    club_posting_test_build_six();
-    CHECK(test, club_posting_test_start_with(&club_posting_test_six_env.root));
+    CHECK(test, club_posting_test_start_with(club_six_root()));
     CHECK(test, club_posting_test_run_day());
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_posting_test_keep_record,

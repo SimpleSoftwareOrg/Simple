@@ -247,6 +247,12 @@ static const ev_entry *const run_entries[] = {
     &run_patch_check_entry,
     &run_publish_found_entry,
     &run_pull_merge_entry,
+    &run_show_asked_entry,
+    &run_show_read_entry,
+    &run_show_part_entry,
+    &run_report_read_entry,
+    &run_said_ready_entry,
+    &run_said_read_entry,
     &run_brief_titled_entry,
     &run_limit_entry,
 };

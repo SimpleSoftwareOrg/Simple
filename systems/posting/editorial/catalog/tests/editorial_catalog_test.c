@@ -34,7 +34,10 @@ static const char *const entry_names[EDITORIAL_ENTRIES] = {
     "editorial.setup_show_wanted", "io.blob_stored", "editorial.desk_cleared",
     "editorial.rule_week_batch_set", "editorial.week_batch_released",
     "editorial.pub_follow_op", "editorial.pub_follow_alert", "editorial.pub_follow_closed",
-    "editorial.route_story_set"};
+    "editorial.route_story_set",
+    "editorial.route_form_set",
+    "editorial.image_form_set",
+    "editorial.post_images_set"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -49,7 +52,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, editorial_catalog.name, "posting.editorial");
     CHECK_EQ_U64(test, editorial_catalog.scope, 1);
-    CHECK_EQ_U64(test, editorial_catalog.entry_count, 67);
+    CHECK_EQ_U64(test, editorial_catalog.entry_count, 70);
     CHECK_EQ_U64(test, editorial_catalog.library_count, 4);
 }
 
@@ -129,12 +132,18 @@ static void t_drafting_kinds_numbered_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_ROUTE_STORY_SET, 4162);
 }
 
+static void t_form_kinds_numbered_in_order(ctest_t *test) {
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_FORM_SET, 4163);
+    CHECK_EQ_U64(test, EDITORIAL_IMAGE_FORM_SET, 4164);
+    CHECK_EQ_U64(test, EDITORIAL_POST_IMAGES_SET, 4165);
+}
+
 static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
     for (uint16_t index = 0; index < EDITORIAL_ENTRIES; index++) {
         CHECK_EQ_STR(test, evcat_entry(&editorial_catalog, (uint16_t)(4096 + index))->name,
                      entry_names[index]);
     }
-    CHECK(test, evcat_entry(&editorial_catalog, 4163) == NULL);
+    CHECK(test, evcat_entry(&editorial_catalog, 4166) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 8192) == NULL);
 }
@@ -158,16 +167,16 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 67 199ad6a8b58118297e7fd8b7284f8671a3c8dd5bec99c33984408943176e131e\n"), 1);
+        "head 70 45d7bf5e2da191b88687f865680937809dae739484e6dc3077c48c415028cb1e\n"), 1);
 }
 
 static void t_lock_head_chain_bounds(ctest_t *test) {
-    static const uint16_t bounds[] = {67, 66, 65, 63, 62, 61, 57, 47, 45, 43, 16};
+    static const uint16_t bounds[] = {70, 67, 66, 65, 63, 62, 61, 57, 47, 45, 43, 16};
     uint8_t head[EVCAT_HASH_BYTES];
     for (size_t index = 0; index < sizeof bounds / sizeof bounds[0]; index++) {
         CHECK(test, evcat_head(&editorial_catalog, bounds[index], head));
     }
-    CHECK(test, !evcat_head(&editorial_catalog, 68, head));
+    CHECK(test, !evcat_head(&editorial_catalog, 71, head));
 }
 
 CTEST_SUITE("editorial_catalog",
@@ -175,6 +184,7 @@ CTEST_SUITE("editorial_catalog",
             {"kinds_numbered_from_scope_base", t_kinds_numbered_from_scope_base},
             {"appended_kinds_numbered_in_order", t_appended_kinds_numbered_in_order},
             {"drafting_kinds_numbered_in_order", t_drafting_kinds_numbered_in_order},
+            {"form_kinds_numbered_in_order", t_form_kinds_numbered_in_order},
             {"entries_resolve_in_order_and_reject_unknown_kinds",
              t_entries_resolve_in_order_and_reject_unknown_kinds},
             {"entries_carry_expected_borders_and_use", t_entries_carry_expected_borders_and_use},

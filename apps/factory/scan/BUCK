@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "scan_key",
@@ -10,12 +10,39 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "scan_report",
+    srcs = ["src/scan_report.c"],
+    headers = ["scan_report.h"],
+    exported_deps = [
+        ":scan_key",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "scan_files",
+    srcs = ["src/scan_files.c"],
+    headers = ["scan_files.h"],
+    deps = [
+        ":scan_report",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
 c_binary(
     name = "factory-scan",
     srcs = ["src/main.c"],
+    deps = [":scan_files"],
+)
+
+c_test(
+    name = "scan_files_real_test",
+    srcs = ["tests/scan_files_real_test.c"],
     deps = [
+        ":scan_files",
         ":scan_key",
-        "//lib/io/posix_fs:posix_fs",
     ],
 )
 
@@ -23,4 +50,31 @@ c_test(
     name = "scan_test",
     srcs = ["tests/scan_test.c"],
     deps = [":scan_key"],
+)
+
+c_test(
+    name = "scan_report_test",
+    srcs = ["tests/scan_report_test.c"],
+    deps = [
+        ":scan_report",
+        "//systems/factory_work/run/report:report",
+    ],
+)
+
+c_test(
+    name = "scan_request_test",
+    srcs = ["tests/scan_request_test.c"],
+    deps = [
+        ":scan_report",
+        "//systems/factory_work/run/publish:publish",
+    ],
+)
+
+c_fuzz(
+    name = "scan_report_fuzz",
+    srcs = ["tests/scan_report_fuzz.c"],
+    deps = [
+        ":scan_report",
+        "//systems/factory_work/run/report:report",
+    ],
 )

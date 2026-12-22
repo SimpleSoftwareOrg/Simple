@@ -13,11 +13,6 @@ drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_
     return (drafting_slot){0, false};
 }
 
-static drafting_slot find_free_event(const drafting_state *state) {
-    for (size_t index = 0; index < DRAFTING_EVENTS_CAP; index++)
-        if (state->events[index].used == 0) return (drafting_slot){index, true};
-    return (drafting_slot){0, false};
-}
 drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     if (state == NULL || post_id == NULL) return (drafting_slot){0, false};
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
@@ -46,37 +41,6 @@ bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[E
         if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
     }
     return false;
-}
-
-static void drafting_release_event(drafting_state *data, drafting_event *target) {
-    memset(target, 0, sizeof *target);
-    if (data->event_count > 0) data->event_count -= 1u;
-}
-
-static drafting_slot claim_event_slot(drafting_state *state, int64_t now_utc) {
-    drafting_slot slot = find_free_event(state);
-    if (slot.found) return slot;
-    slot = drafting_find_oldest_ended(state, now_utc);
-    if (slot.found) drafting_release_event(state, &state->events[slot.index]);
-    return slot;
-}
-
-static drafting_event *ensure_event(drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], int64_t now_utc) {
-    drafting_slot slot = drafting_find_event_slot(state, event_id);
-    if (slot.found) return &state->events[slot.index];
-    slot = claim_event_slot(state, now_utc);
-    if (!slot.found) return NULL;
-    memset(&state->events[slot.index], 0, sizeof state->events[slot.index]);
-    memcpy(state->events[slot.index].event_id, event_id, CALENDAR_ID_BYTES);
-    state->events[slot.index].used = 1u;
-    state->event_count += 1u;
-    return &state->events[slot.index];
-}
-
-static void record_now(drafting_state *state, const ev_head *head) {
-    if (state == NULL || head == NULL || head->time_us == 0) return;
-    state->last_now_utc = drafting_time_us_to_utc(head->time_us);
-    state->has_now = 1u;
 }
 
 bool drafting_apply_core(drafting_event *target, const calendar_event_set *event) {
@@ -150,57 +114,49 @@ bool drafting_apply_images(drafting_event *target, const calendar_event_images_s
     return true;
 }
 
-static drafting_event *prepare_event(drafting_state *data, const ev_head *head,
-                                     const uint8_t event_id[CALENDAR_ID_BYTES], bool valid) {
-    int64_t now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : INT64_MIN;
-    drafting_event *target = NULL;
-    record_now(data, head);
-    if (valid) target = ensure_event(data, event_id, now_utc);
-    if (target == NULL) drafting_bump_unapplied(data);
-    return target;
-}
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event) {
     drafting_event *target;
+    posting_event_fact fact = {.kind = POSTING_EVENT_CORE};
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_core(event));
+    fact.event_id = event->event_id;
+    fact.end_utc = event->end_utc;
+    target = drafting_take_fact(state, head, fact, drafting_valid_core(event));
     if (target != NULL && !drafting_apply_core(target, event)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_name(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     drafting_event *target;
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_short_text(event, tail));
+    target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME},
+                                drafting_valid_short_text(event, tail));
     if (target != NULL && !drafting_apply_name(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_slug(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     drafting_event *target;
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_short_text(event, tail));
+    target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_SLUG},
+                                drafting_valid_short_text(event, tail));
     if (target != NULL && !drafting_apply_slug(target, event, tail)) drafting_bump_unapplied(state);
-}
-void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar_drop_event *event) {
-    drafting_state *data = state; drafting_slot slot;
-    if (data == NULL || event == NULL) return;
-    record_now(data, head); slot = drafting_find_event_slot(data, event->event_id);
-    if (!slot.found) { drafting_bump_unapplied(data); return; }
-    drafting_release_event(data, &data->events[slot.index]);
 }
 void drafting_state_on_cal_body(void *state, const ev_head *head, const calendar_event_content_set *event, ev_bytes tail) {
     drafting_event *target;
     drafting_content_parts parts;
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_content(event, tail, &parts));
+    target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CONTENT},
+                                drafting_valid_content(event, tail, &parts));
     if (target != NULL && !drafting_apply_content(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_tix(void *state, const ev_head *head, const calendar_event_tickets_set *event, ev_bytes tail) {
     drafting_event *target;
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_tickets(event, tail));
+    target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_TICKETS},
+                                drafting_valid_tickets(event, tail));
     if (target != NULL && !drafting_apply_tickets(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_img(void *state, const ev_head *head, const calendar_event_images_set *event, ev_bytes tail) {
     drafting_event *target;
     if (state == NULL || event == NULL) return;
-    target = prepare_event(state, head, event->event_id, drafting_valid_images(event, tail));
+    target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES},
+                                drafting_valid_images(event, tail));
     if (target != NULL && !drafting_apply_images(target, event, tail)) drafting_bump_unapplied(state);
 }
 
@@ -215,7 +171,7 @@ bool drafting_valid_route_event(const editorial_route_set *event) {
 void drafting_state_on_route(void *state, const ev_head *head, const editorial_route_set *event) {
     drafting_state *data = state; size_t index;
     if (data == NULL || event == NULL) return;
-    record_now(data, head);
+    drafting_record_now(data, head);
     if (!drafting_valid_route_event(event)) { drafting_bump_unapplied(data); return; }
     index = (size_t)event->route_id - 1u;
     if (data->routes[index].used == 0 && data->route_count < DRAFTING_ROUTES_CAP) data->route_count += 1u;
@@ -236,7 +192,7 @@ bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes t
 void drafting_state_on_channel(void *state, const ev_head *head, const editorial_channel_set *event, ev_bytes tail) {
     drafting_state *data = state; drafting_channel *slot;
     if (data == NULL || event == NULL) return;
-    record_now(data, head);
+    drafting_record_now(data, head);
     if (!drafting_valid_channel_event(event, tail)) { drafting_bump_unapplied(data); return; }
     slot = &data->channels[event->channel - 1u]; memset(slot, 0, sizeof *slot);
     *slot = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled,
@@ -246,32 +202,51 @@ void drafting_state_on_channel(void *state, const ev_head *head, const editorial
 void drafting_state_on_window(void *state, const ev_head *head, const editorial_planning_window_set *event) {
     drafting_state *data = state;
     if (data == NULL || event == NULL) return;
-    record_now(data, head);
+    drafting_record_now(data, head);
     if (event->days_before < DRAFTING_WINDOW_MIN_DAYS || event->days_before > DRAFTING_WINDOW_MAX_DAYS ||
         !drafting_is_zero(event->reserved, sizeof event->reserved)) { drafting_bump_unapplied(data); return; }
     data->window_days = event->days_before;
 }
 static void store_post(drafting_post *post, const editorial_post_drafted *event) {
-    *post = (drafting_post){.revision = event->revision, .state = EDITORIAL_POST_DRAFT, .channel = event->channel,
-                            .brand = event->brand, .kind = event->kind, .used = 1u};
+    *post = (drafting_post){.made_us = post->made_us, .event_known = post->event_known, .revision = event->revision,
+                            .state = EDITORIAL_POST_DRAFT, .channel = event->channel, .brand = event->brand, .kind = event->kind, .used = 1u};
     memcpy(post->post_id, event->post_id, EDITORIAL_ID_BYTES);
     memcpy(post->event_id, event->event_id, EDITORIAL_ID_BYTES);
     memcpy(post->source_hash, event->source_hash, EDITORIAL_HASH_BYTES);
     memcpy(post->lang, event->lang, EDITORIAL_LANG_BYTES);
 }
+static drafting_slot open_post(drafting_state *data, int64_t made_us) {
+    drafting_slot slot = find_free_post(data);
+    if (!slot.found || data->post_count >= DRAFTING_POSTS_CAP) return (drafting_slot){0, false};
+    data->post_count += 1u;
+    data->posts[slot.index].made_us = made_us;
+    return slot;
+}
 void drafting_state_on_post_draft(void *state, const ev_head *head, const editorial_post_drafted *event, ev_bytes tail) {
     drafting_state *data = state; drafting_slot slot;
-    (void)head;
     if (data == NULL || event == NULL) return;
     if (!drafting_valid_drafted(event, tail)) { drafting_bump_unapplied(data); return; }
     slot = drafting_find_post_slot(data, event->post_id);
     if (!slot.found) {
-        slot = find_free_post(data);
-        if (!slot.found || data->post_count >= DRAFTING_POSTS_CAP) { drafting_bump_unapplied(data); return; }
-        data->post_count += 1u;
+        slot = open_post(data, head != NULL ? head->time_us : 0);
+        if (!slot.found) { drafting_bump_unapplied(data); return; }
     } else if (event->revision <= data->posts[slot.index].revision) {
         drafting_bump_unapplied(data);
         return;
     }
+    if (posting_event_times_holds(&data->times, event->event_id, POSTING_EVENT_CORE)) data->posts[slot.index].event_known = 1u;
     store_post(&data->posts[slot.index], event);
+}
+
+bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload) {
+    const ev_selector *selector = &drafting_module.selectors[0];
+    if (state == NULL || head == NULL || (head->len > 0 && payload == NULL)) return false;
+    for (size_t index = 0; index < selector->fold_count; index++) {
+        const ev_fold *row = &selector->folds[index];
+        if (row->kind != head->kind) continue;
+        if (head->len < row->least || (row->entry->tail_max_bytes == 0 && head->len != row->least)) return false;
+        row->fold(state, head, payload);
+        return true;
+    }
+    return false;
 }

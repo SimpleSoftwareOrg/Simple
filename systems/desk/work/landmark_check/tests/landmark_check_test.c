@@ -174,6 +174,12 @@ static void t_screen_refused_fails_the_check(ctest_t *test) {
     CHECK_EQ_U64(test, landmark_check_phase(landmark_check_bench_state()), 0u);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.time_us = 1000000, .tick_kind = LANDMARK_CHECK_BENCH_FOREIGN_TICK, .wake_kind = LANDMARK_CHECK_BENCH_FOREIGN_WAKE};
+    CHECK(test, landmark_check_test_to_verify(21u, 4u, 0x11u, 0x22u));
+    CHECK_EQ_U64(test, evtest_kit_idle(landmark_check_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("landmark_check",
             {"request_asks_frame_then_session_alive_and_yes_passes",
              t_request_asks_frame_then_session_alive_and_yes_passes},
@@ -185,4 +191,5 @@ CTEST_SUITE("landmark_check",
              t_lock_during_check_cancels_and_late_answer_is_ignored},
             {"stray_check_ids_are_ignored", t_stray_check_ids_are_ignored},
             {"two_sites_checked_in_order", t_two_sites_checked_in_order},
-            {"screen_refused_fails_the_check", t_screen_refused_fails_the_check})
+            {"screen_refused_fails_the_check", t_screen_refused_fails_the_check},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

@@ -40,7 +40,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 
 | Package | Role |
 |---|---|
-| `systems/posting/editorial/catalog` | 67-entry `posting.editorial` catalog (kinds 4096..4162), lock file, and tests |
+| `systems/posting/editorial/catalog` | 70-entry `posting.editorial` catalog (kinds 4096..4165), lock file, and tests |
 | `systems/posting/editorial/posts` | `editorial.posts` state machine, content hash, transitions, and approval checks |
 | `systems/posting/editorial/publications` | `editorial.publications` state machine, `pub_id` key, transition checks, and desk content check |
 | `systems/posting/editorial/pub_marks` | `editorial.pub_marks` gone marks folded from `channels.gone` |
@@ -57,11 +57,12 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
-| `systems/posting/channels/catalog` | 33-entry `posting.channels` catalog (kinds 8192..8224), lock file, codec contract, and tests |
+| `systems/posting/channels/catalog` | 35-entry `posting.channels` catalog (kinds 8192..8226), lock file, codec contract, and tests |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |
 | `systems/posting/channels/chan_sync_base` | stateless `channels.sync` queue, backoff, and lookup helpers |
 | `systems/posting/channels/chan_watch` | `channels.watch` read-back watcher, two-absent gone mark, and rejected-after tracking |
 | `systems/posting/channels/chan_setup` | owner-only channel setup (`chan_setup`) actions, switch, status, validation, and audit |
+| `systems/posting/channels/chan_keys` | which outside-service keys are set, by whom and when, and the owner-only `posting_keys` list; never a value |
 | `systems/posting/channels/telegram` | Telegram Bot API request codec and answer parser (`service` 1) |
 | `systems/posting/channels/viber` | Viber Channels Post API request codec and answer parser (`service` 2, `X-Viber-Auth-Token` header) |
 | `systems/posting/channels/gbp` | Google Business Profile local event request codec and parser (`service` 3) |
@@ -76,6 +77,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
+| `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |

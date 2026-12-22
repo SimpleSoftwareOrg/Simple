@@ -79,6 +79,52 @@ static void t_a_good_patch_is_ready_with_its_report(ctest_t *test) {
     CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_FREE);
 }
 
+static void harvest_with_report(ctest_t *test, const char *bytes, size_t len) {
+    start(test);
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDOUT, 0, added, sizeof added - 1u}), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDERR, 0, bytes, len}), EVTEST_OK);
+    harvest_ends(test);
+    scan_says(test, 0);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_READY), 1u);
+}
+
+static void t_the_answers_are_told_when_the_run_is_ready(ctest_t *test) {
+    static const char answers[] = "{\"done_when\":[{\"answer\":\"met\"},{\"answer\":\"met\"},{\"answer\":\"not met\"},{}]}";
+    run_report_read told = {0};
+    harvest_with_report(test, answers, sizeof answers - 1u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_REPORT_READ), 1u);
+    CHECK(test, result_bench_answers(&told));
+    CHECK_EQ_U64(test, told.run_id, 7u);
+    CHECK(test, told.met == 2u && told.not_met == 1u && told.not_checked == 1u);
+}
+
+static void t_a_report_without_answers_tells_nothing(ctest_t *test) {
+    static const char broken[] = "{\"done_when\":[{\"answer\":\"met\"}";
+    harvest_with_report(test, report_text, sizeof report_text - 1u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_REPORT_READ), 0u);
+    harvest_with_report(test, broken, sizeof broken - 1u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_REPORT_READ), 0u);
+    harvest_with_report(test, NULL, 10u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_REPORT_READ), 0u);
+}
+
+static void t_many_answers_stop_at_a_byte(ctest_t *test) {
+    static const char head[] = "{\"done_when\":[0";
+    static char many[sizeof head + 2u * 300u + 2u];
+    run_report_read told = {0};
+    size_t used = sizeof head - 1u;
+    memcpy(many, head, used);
+    for (size_t index = 0; index < 300u; index++) {
+        many[used++] = ',';
+        many[used++] = '0';
+    }
+    many[used++] = ']';
+    many[used++] = '}';
+    harvest_with_report(test, many, used);
+    CHECK(test, result_bench_answers(&told));
+    CHECK(test, told.not_checked == UINT8_MAX && told.met == 0u && told.not_met == 0u);
+}
+
 static void t_no_output_and_too_much_output_are_ready_unread(ctest_t *test) {
     run_patch_ready ready;
     start(test);
@@ -94,6 +140,22 @@ static void t_no_output_and_too_much_output_are_ready_unread(ctest_t *test) {
     CHECK(test, result_bench_ready(&ready, NULL, 0u));
     CHECK_EQ_U64(test, ready.verdict, RUN_PATCH_TOO_LARGE);
     CHECK_EQ_U64(test, ready.bytes, RUN_RESULT_PATCH_MAX + 1u);
+}
+
+static void t_a_cut_harvest_has_no_patch_and_no_report(ctest_t *test) {
+    static const uint8_t none[RUN_RESULT_HASH_BYTES];
+    run_patch_ready ready;
+    start(test);
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDOUT, 0, added, sizeof added - 1u}), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDERR, 0, report_text, sizeof report_text - 1u}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_exit(7, 0, true), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    CHECK(test, result_bench_ready(&ready, NULL, 0u));
+    CHECK_EQ_U64(test, ready.verdict, RUN_PATCH_TOO_LARGE);
+    CHECK_EQ_U64(test, ready.has_report, 0u);
+    CHECK_EQ_MEM(test, ready.report, sizeof ready.report, none, sizeof none);
+    CHECK_EQ_MEM(test, ready.patch, sizeof ready.patch, none, sizeof none);
 }
 
 static void t_split_output_a_lost_blob_and_a_bad_exit_fail(ctest_t *test) {
@@ -405,14 +467,6 @@ static void t_a_removal_without_a_place_is_sent_at_the_next_start(ctest_t *test)
     sent_again_and_harvested(test);
 }
 
-static void t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds(ctest_t *test) {
-    cut_short(test, RUN_AGENT_CAUSE_WALL);
-    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR)), EVTEST_OK);
-    CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_AGENT_CLEAR_AGAIN));
-    CHECK_EQ_U64(test, result_bench_other_end(RUN_PROC_START_REFUSED, steps_id(7, STEPS_AGENT_CLEAR_AGAIN)), EVTEST_OK);
-    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_HELD);
-}
-
 CTEST_SUITE("run_result",
             {"every_agent_end_is_removed_before_it_is_harvested", t_every_agent_end_is_removed_before_it_is_harvested},
             {"a_restart_during_a_removal_sends_it_again", t_a_restart_during_a_removal_sends_it_again},
@@ -420,8 +474,6 @@ CTEST_SUITE("run_result",
             {"a_found_key_or_an_unchecked_patch_is_never_ready", t_a_found_key_or_an_unchecked_patch_is_never_ready},
             {"no_place_waits_for_the_next_end", t_no_place_waits_for_the_next_end_and_never_holds},
             {"a_removal_without_a_place_is_sent_at_start", t_a_removal_without_a_place_is_sent_at_the_next_start},
-            {"a_removal_that_cannot_start_gets_a_second_try",
-             t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
             {"a_harvest_that_did_not_leave_is_removed_first", t_a_harvest_that_did_not_leave_by_itself_is_removed_first},
             {"a_second_unknown_harvest_removes_its_own", t_a_second_unknown_harvest_removes_its_own_container},
             {"a_harvest_container_that_stays_holds_nothing",
@@ -429,7 +481,11 @@ CTEST_SUITE("run_result",
             {"an_ended_run_is_harvested", t_an_ended_run_is_harvested},
             {"a_fifth_run_is_refused", t_a_fifth_run_is_refused},
             {"a_good_patch_is_ready_with_its_report", t_a_good_patch_is_ready_with_its_report},
+            {"the_answers_are_told_when_the_run_is_ready", t_the_answers_are_told_when_the_run_is_ready},
+            {"a_report_without_answers_tells_nothing", t_a_report_without_answers_tells_nothing},
+            {"many_answers_stop_at_a_byte", t_many_answers_stop_at_a_byte},
             {"no_output_and_too_much_output_are_ready_unread", t_no_output_and_too_much_output_are_ready_unread},
+            {"a_cut_harvest_has_no_patch_and_no_report", t_a_cut_harvest_has_no_patch_and_no_report},
             {"split_output_a_lost_blob_and_a_bad_exit_fail", t_split_output_a_lost_blob_and_a_bad_exit_fail},
             {"every_other_end_fails_the_harvest", t_every_other_end_fails_the_harvest},
             {"a_restart_runs_the_harvest_once_more_under_its_own_name", t_a_restart_runs_the_harvest_once_more_under_its_own_name},

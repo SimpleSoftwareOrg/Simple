@@ -1,0 +1,88 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "jpegwrite",
+    srcs = [
+        "src/jpegwrite.c",
+        "src/jpegwrite_bit.c",
+        "src/jpegwrite_dct.c",
+        "src/jpegwrite_tables.c",
+    ],
+    headers = [
+        "jpegwrite.h",
+        "src/jpegwrite_internal.h",
+    ],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "jpegwrite_decoder",
+    srcs = [
+        "tests/jpegwrite_dec_decode.c",
+        "tests/jpegwrite_dec_parse.c",
+    ],
+    headers = [
+        "tests/jpegwrite_decoder.h",
+    ],
+    deps = [],
+)
+
+c_test(
+    name = "jpegwrite_rules_test",
+    srcs = [
+        "tests/jpegwrite_rules_test.c",
+    ],
+    deps = [
+        ":jpegwrite",
+        ":jpegwrite_decoder",
+        "//lib/fmt/jpeghead:jpeghead",
+    ],
+)
+
+c_test(
+    name = "jpegwrite_roundtrip_test",
+    srcs = [
+        "tests/jpegwrite_roundtrip_test.c",
+    ],
+    deps = [
+        ":jpegwrite",
+        ":jpegwrite_decoder",
+        "//lib/fmt/jpeghead:jpeghead",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "jpegwrite_limits_test",
+    srcs = [
+        "tests/jpegwrite_limits_test.c",
+    ],
+    deps = [
+        ":jpegwrite",
+        ":jpegwrite_decoder",
+        "//lib/fmt/jpeghead:jpeghead",
+    ],
+)
+
+c_fuzz(
+    name = "jpegwrite_fuzz",
+    srcs = [
+        "tests/jpegwrite_fuzz.c",
+    ],
+    deps = [
+        ":jpegwrite",
+        ":jpegwrite_decoder",
+        "//lib/fmt/jpeghead:jpeghead",
+    ],
+)
+
+c_test(
+    name = "jpegwrite_state_test",
+    srcs = [
+        "tests/jpegwrite_state_test.c",
+    ],
+    deps = [
+        ":jpegwrite",
+    ],
+)

@@ -23,7 +23,7 @@ static void t_can_matches_the_table(ctest_t *test) {
     };
     for (uint32_t phase = 0; phase < 10u; phase++) {
         for (uint32_t verb = 0; verb < 8u; verb++) {
-            run_ledger_row row;
+            static run_ledger_row row;
             (void)memset(&row, 0, sizeof row);
             row.phase = phase & UINT8_MAX;
             row.base[0] = 'a';
@@ -33,7 +33,7 @@ static void t_can_matches_the_table(ctest_t *test) {
 }
 
 static void t_can_edges(ctest_t *test) {
-    run_ledger_row row;
+    static run_ledger_row row;
     (void)memset(&row, 0, sizeof row);
     CHECK(test, !run_ledger_can(NULL, RUN_VERB_STOP));
     row.phase = RUN_PHASE_PREPARING;
@@ -48,6 +48,41 @@ static void t_can_edges(ctest_t *test) {
     CHECK(test, !run_ledger_can(&row, RUN_VERB_STOP));
     CHECK(test, run_ledger_can(&row, RUN_VERB_DISCARD));
     CHECK(test, run_ledger_can(&row, RUN_VERB_RETRY));
+}
+
+static uint8_t claims_of(uint8_t phase, uint8_t verdict, uint32_t pull) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = 1, .phase = phase, .verdict = verdict, .pull = pull};
+    return run_ledger_claims(&row);
+}
+
+static void t_the_claims_are_where_the_run_brought_them(ctest_t *test) {
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_NEXT);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_PUBLISHING, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_NEXT);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_PUBLISHED, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDING, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 912), RUN_SAID_CLAIMS_PULL);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_DISCARDED, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_EMPTY, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_READY, RUN_PATCH_TOO_LARGE, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, claims_of(RUN_PHASE_FAILED, RUN_PATCH_GOOD, 0), RUN_SAID_CLAIMS_ALONE);
+    CHECK_EQ_U64(test, run_ledger_claims(NULL), RUN_SAID_CLAIMS_ALONE);
+}
+
+static void t_a_publish_refused_for_good_is_not_offered_again(ctest_t *test) {
+    static const uint8_t stages[] = {RUN_STAGE_NONE, RUN_STAGE_PUBLISH, RUN_STAGE_DISCARD};
+    static run_ledger_row row;
+    (void)memset(&row, 0, sizeof row);
+    row.phase = RUN_PHASE_READY;
+    for (size_t index = 0; index < sizeof stages; index++) {
+        row.stage = stages[index];
+        row.refused = 0;
+        CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+        row.refused = RUN_WHY_SECRET;
+        CHECK(test, !run_ledger_can(&row, RUN_VERB_PUBLISH));
+        CHECK(test, run_ledger_can(&row, RUN_VERB_DISCARD) && run_ledger_can(&row, RUN_VERB_RETRY));
+        CHECK_EQ_U64(test, run_ledger_claims(&row), RUN_SAID_CLAIMS_ALONE);
+    }
 }
 
 static void t_readers_accept_null_and_empty(ctest_t *test) {
@@ -91,7 +126,7 @@ static void t_the_number_of_runs_is_one_unless_two_is_recorded(ctest_t *test) {
 }
 
 static void t_seconds_rounds_and_clamps(ctest_t *test) {
-    run_ledger_row row;
+    static run_ledger_row row;
     (void)memset(&row, 0, sizeof row);
     CHECK_EQ_U64(test, run_ledger_seconds(&row, 5000000), 0u);
     row.asked_us = 1000000;
@@ -112,7 +147,8 @@ static void t_seconds_rounds_and_clamps(ctest_t *test) {
 }
 
 static uint8_t ending(uint8_t outcome, uint8_t cause, uint8_t verdict) {
-    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = verdict};
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = verdict};
     return run_ledger_ending(&row);
 }
 
@@ -128,7 +164,8 @@ static void t_an_ending_without_a_good_patch_has_its_kind(ctest_t *test) {
 }
 
 static uint8_t ending_in(uint8_t phase) {
-    run_ledger_row row = {.phase = phase, .outcome = RUN_AGENT_CRASHED, .verdict = RUN_PATCH_EMPTY};
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = phase, .outcome = RUN_AGENT_CRASHED, .verdict = RUN_PATCH_EMPTY};
     return run_ledger_ending(&row);
 }
 
@@ -140,12 +177,28 @@ static void t_a_good_patch_or_another_phase_is_no_ending(ctest_t *test) {
     CHECK_EQ_U64(test, ending(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_LOST, RUN_PATCH_GOOD), RUN_ENDING_NONE);
 }
 
+static bool freed(uint8_t phase, uint8_t pull_state, uint8_t by_hand) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = phase, .pull_state = pull_state, .by_hand = by_hand};
+    return run_ledger_freed(&row);
+}
+
+static void t_freed_means_by_the_factory_after_a_merge(ctest_t *test) {
+    CHECK(test, freed(RUN_PHASE_DISCARDING, RUN_PULL_MERGED, 0) && freed(RUN_PHASE_DISCARDED, RUN_PULL_MERGED, 0));
+    CHECK(test, !freed(RUN_PHASE_DISCARDED, RUN_PULL_MERGED, 1) && !freed(RUN_PHASE_DISCARDED, RUN_PULL_OPEN, 0));
+    CHECK(test, !freed(RUN_PHASE_PUBLISHED, RUN_PULL_MERGED, 0) && !freed(RUN_PHASE_FAILED, RUN_PULL_MERGED, 0));
+    CHECK(test, !run_ledger_freed(NULL));
+}
+
 CTEST_SUITE("run_ledger_rules",
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
+            {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
+            {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
             {"the_number_of_runs_is_one_unless_two", t_the_number_of_runs_is_one_unless_two_is_recorded},
             {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},
             {"an_ending_without_a_good_patch_has_its_kind", t_an_ending_without_a_good_patch_has_its_kind},
-            {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending})
+            {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending},
+            {"freed_means_by_the_factory_after_a_merge", t_freed_means_by_the_factory_after_a_merge})

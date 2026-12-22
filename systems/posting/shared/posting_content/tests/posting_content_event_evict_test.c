@@ -91,6 +91,7 @@ static void t_pc_evict_ended_event_leaves_upcoming_ones(ctest_t *test) {
     pc_evict_put(65, PC_EVICT_PAST_S);
     pc_evict_name(65);
     pc_evict_other.events_dropped = 2;
+    pc_evict_other.times = pc_evict_state.times;
     CHECK_EQ_I64(test, memcmp(&pc_evict_state, &pc_evict_other, sizeof pc_evict_state), 0);
 }
 

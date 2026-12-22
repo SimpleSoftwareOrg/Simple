@@ -77,6 +77,7 @@ static void t_posts_evict_rows_of_upcoming_events_all_stay(ctest_t *test) {
     posts_evict_other = test_state;
     CHECK(test, !posts_evict_image(65));
     posts_evict_other.unapplied += 1u;
+    posts_evict_other.times = test_state.times;
     CHECK_EQ_I64(test, memcmp(&test_state, &posts_evict_other, sizeof test_state), 0);
 }
 
@@ -140,7 +141,9 @@ static void t_posts_evict_event_starting_at_fold_time_stays(ctest_t *test) {
 
 static void t_posts_evict_extreme_times(ctest_t *test) {
     CHECK(test, posts_evict_fill(INT64_MIN));
-    CHECK(test, posts_evict_image_at(65, INT64_MIN));
+    CHECK(test, !posts_evict_image_at(65, INT64_MIN));
+    CHECK(test, posts_evict_holds(1));
+    CHECK(test, posts_evict_image(65));
     CHECK(test, !posts_evict_holds(1));
     CHECK(test, posts_evict_fill(INT64_MAX));
     CHECK(test, !posts_evict_image_at(65, INT64_MAX));

@@ -40,13 +40,13 @@ static void t_cover(ctest_t *test) {
 }
 
 static void t_counts(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 384);
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 388);
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
 CTEST_SUITE("club_crash_start",
             {"the_split_sweeps_cover_every_crash_point_once", t_cover},
-            {"a_fresh_start_has_384_crash_points_and_a_restart_52", t_counts},
+            {"a_fresh_start_has_388_crash_points_and_a_restart_52", t_counts},
             {"a_crash_at_points_1_to_8_of_a_restart_recovers_a_prefix", club_crash_restart_1_8},
             {"a_crash_at_points_9_to_16_of_a_restart_recovers_a_prefix", club_crash_restart_9_16},
             {"a_crash_at_points_17_to_24_of_a_restart_recovers_a_prefix", club_crash_restart_17_24},

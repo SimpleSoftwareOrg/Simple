@@ -44,6 +44,12 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     if (!run_ledger_can(row, asked->verb)) choice->answer = RUN_ANSWER_WRONG_STATE;
 }
 
+bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event) {
+    if (row == NULL || event->state != RUN_PULL_MERGED || event->pull == 0u) return false;
+    if (row->run_id != event->run_id || row->pull != event->pull || row->pull_state == RUN_PULL_MERGED) return false;
+    return run_ledger_can(row, RUN_VERB_DISCARD);
+}
+
 run_order_choice run_order_choose(const run_ledger_book *book, const run_asked *asked, uint64_t new_id) {
     run_order_choice choice = {.issue = asked->issue, .wall_limit_ms = asked->wall_limit_ms, .answer = RUN_ANSWER_TAKEN};
     if (choice.wall_limit_ms == 0u) choice.wall_limit_ms = RUN_ASKED_WALL_DEFAULT_MS;
