@@ -10,6 +10,7 @@
 #include "apps/factory/harvest_rows/harvest_rows.h"
 #include "apps/factory/list_rows/list_rows.h"
 #include "apps/factory/publish_rows/publish_rows.h"
+#include "apps/factory/pull_rows/pull_rows.h"
 #include "apps/factory/scan_rows/scan_rows.h"
 #include "lib/drv/proc/proc.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
@@ -25,7 +26,8 @@ enum {
     FACTORY_PROGRAM_SCAN = FACTORY_PROGRAM_HARVEST + 1,
     FACTORY_PROGRAM_PUBLISH = FACTORY_PROGRAM_SCAN + 1,
     FACTORY_PROGRAM_DISCARD = FACTORY_PROGRAM_PUBLISH + PUBLISH_ROWS_COUNT,
-    FACTORY_PROGRAMS = FACTORY_PROGRAM_DISCARD + DISCARD_ROWS_COUNT
+    FACTORY_PROGRAM_PULL = FACTORY_PROGRAM_DISCARD + DISCARD_ROWS_COUNT,
+    FACTORY_PROGRAMS = FACTORY_PROGRAM_PULL + 1
 };
 
 enum { FACTORY_RUN_LIMIT = RUN_KEEP_ACTIVE_MAX + RUN_KEEP_HELPERS_MAX };
@@ -43,6 +45,7 @@ typedef struct factory_programs {
     scan_rows scan;
     publish_rows publish;
     discard_rows discard;
+    pull_rows pull;
     procd_template templates[FACTORY_PROGRAM_BRIEF][PROCD_TEMPLATES_MAX];
     procd_program rows[FACTORY_PROGRAMS];
 } factory_programs;
@@ -55,6 +58,7 @@ typedef struct factory_programs_spec {
     scan_rows_spec scan;
     publish_rows_spec publish;
     discard_rows_spec discard;
+    pull_rows_spec pull;
 } factory_programs_spec;
 
 bool factory_programs_build(factory_programs *programs, const factory_programs_spec *spec);

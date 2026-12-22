@@ -87,6 +87,8 @@ static bool result_rows_of(factory_programs *programs, const factory_programs_sp
 static bool last_rows_of(factory_programs *programs, const factory_programs_spec *spec) {
     if (!publish_rows_build(&spec->publish, &programs->publish)) return false;
     if (!discard_rows_build(&spec->discard, &programs->discard)) return false;
+    if (!pull_rows_build(&spec->pull, &programs->pull)) return false;
+    programs->rows[FACTORY_PROGRAM_PULL] = programs->pull.row;
     memcpy(&programs->rows[FACTORY_PROGRAM_PUBLISH], programs->publish.rows, sizeof programs->publish.rows);
     memcpy(&programs->rows[FACTORY_PROGRAM_DISCARD], programs->discard.rows, sizeof programs->discard.rows);
     return true;

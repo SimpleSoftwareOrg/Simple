@@ -176,6 +176,7 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
     spec->brief = (brief_rows_spec){.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = home,
                                     .config = config, .blobs = blobs};
     spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = list_rows_label};
+    spec->pull = (pull_rows_spec){.program = FACTORY_GH, .home = home, .config = config};
     spec->publish = (publish_rows_spec){.git = FACTORY_GIT, .hub = FACTORY_GH, .blobs = blobs, .home = home, .config = config};
 }
 

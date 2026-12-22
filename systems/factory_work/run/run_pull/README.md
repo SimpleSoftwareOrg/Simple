@@ -2,7 +2,7 @@
 
 A module of the `run` subsystem of the `factory` system (#308). While a published pull request is open it asks
 GitHub now and then how the pull request's checks stand and emits `run.pull.seen` only when the parsed counts
-change. It is pure: no I/O, no allocation, no writable data. It is not wired into `factory_system` yet.
+change. It is pure: no I/O, no allocation, no writable data.
 
 | Part | Contract |
 |---|---|

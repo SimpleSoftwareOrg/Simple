@@ -22,8 +22,10 @@ enum {
     TOOL_END_MS = 20,
     AGENT_END_MS = 3000,
     RUN_MS = 15000,
-    TOOLS = 11,
-    TOOL_SCAN = 10,
+    TOOLS = 12,
+    TOOL_SCAN = 11,
+    CHECKS_MS = 45000,
+    CHECKS_PASSED = 28,
     PULL_NUMBER = 812,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 33554432,
@@ -47,6 +49,7 @@ static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char SIZE[] = "4096\t.\n";
 static const char NO_PULL[] = "0\n";
 static const char PULL[] = "812\n";
+static const char CHECKS[] = "OPEN 31 28 3\n";
 static const char LINES[] = "working\n";
 static const char PATCH[] = "diff --git a/README.md b/README.md\n"
                             "index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644\n"
@@ -58,6 +61,7 @@ static const simproc_chunk view_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len 
 static const simproc_chunk list_chunk = {.at_ms = TOOL_MS, .bytes = LIST, .len = sizeof LIST - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk find_chunk = {.at_ms = TOOL_MS, .bytes = NO_PULL, .len = sizeof NO_PULL - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk make_chunk = {.at_ms = TOOL_MS, .bytes = PULL, .len = sizeof PULL - 1u, .stream = SIM_STDOUT};
+static const simproc_chunk checks_chunk = {.at_ms = TOOL_MS, .bytes = CHECKS, .len = sizeof CHECKS - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .len = sizeof COMMIT - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
 
@@ -65,6 +69,8 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = &patch_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
+    {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+     .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
@@ -211,8 +217,20 @@ static void t_a_clean_patch_becomes_a_pull_request(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
 }
 
+static void t_the_checks_of_the_pull_request_are_followed(ctest_t *test) {
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_START, "started for issue 576", false) && waited());
+    CHECK(test, says(ASK_PUBLISH, "publishing", false));
+    CHECK_EQ_I64(test, hostsim_run_for(&sim_host, CHECKS_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, newest_row().pull_state, RUN_PULL_OPEN);
+    CHECK_EQ_U64(test, newest_row().passed, CHECKS_PASSED);
+    CHECK(test, says(ASK_RUNS, "#812 open 28/31", false));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
 CTEST_SUITE("factory_orders",
             {"each_subsystem_answers_only_its_own_tools", t_each_subsystem_answers_only_its_own_tools},
             {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
             {"a_scan_that_cannot_check_fails_the_run", t_a_scan_that_cannot_check_fails_the_run},
-            {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request})
+            {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request},
+            {"the_checks_of_the_pull_request_are_followed", t_the_checks_of_the_pull_request_are_followed})
