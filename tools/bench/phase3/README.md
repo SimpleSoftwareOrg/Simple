@@ -192,6 +192,12 @@ its rounds.
   records (4,920 folded) and the prefix of 543 stay. Ten payloads changed: the tool's `declare.row`, Front's copy of it,
   and the verdict with a copy for each system. `small-prev.raw` is now the file before it (934,672 bytes, 4,921 records),
   which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the tool `posting_keys`, its action `keys` and two entries of `posting.channels` (33 to 35) it was written again:
+  937,960 bytes and 4,940 records (4,939 folded), and the prefix holds 544. New are Posting's `declare.row` of the tool,
+  Front's copy of it, Front's row of the action (index 226), and their two verdicts with a copy for each system. The other
+  verdicts differ only in their row counter, and eleven records of Outside in a seq reference, both moved by one; the OPEN
+  record holds the longer catalog. `small-prev.raw` is now the file before it (934,944 bytes, 4,921 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

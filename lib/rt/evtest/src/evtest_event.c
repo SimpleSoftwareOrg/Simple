@@ -33,8 +33,21 @@ bool evtest_seq_has_room(const evtest *bench) {
     return bench->next_seq >= 1 && bench->next_seq <= UINT64_MAX - EV_MAX_STEP_BYTES;
 }
 
-ev_head evtest_head_of(const evtest_event *event, uint64_t seq) {
-    ev_head head = {.len = event->len, .kind = event->kind, .reserved = 0, .seq = seq, .cause = 0,
-                    .time_us = event->time_us};
+void evtest_set_source(evtest *bench, uint64_t source_seq) {
+    if (!evtest_ready(bench)) return;
+    bench->source_seq = source_seq;
+    for (uint32_t index = 0; index < EVTEST_MAX_KINDS; index++) {
+        evplan_kind *row = &bench->kinds[index];
+        if ((row->flags & EVPLAN_INPUT) != 0) row->flags |= EVPLAN_ROUTED_IN;
+    }
+}
+
+uint64_t evtest_source_of(const evtest *bench, uint16_t kind) {
+    return kind < EV_SCOPE_KINDS ? 0 : bench->source_seq;
+}
+
+ev_head evtest_head_of(const evtest *bench, const evtest_event *event, uint64_t seq) {
+    ev_head head = {.len = event->len, .kind = event->kind, .reserved = 0, .seq = seq,
+                    .cause = evtest_source_of(bench, event->kind), .time_us = event->time_us};
     return head;
 }

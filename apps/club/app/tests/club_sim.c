@@ -43,6 +43,12 @@ uint32_t club_sim_tool(const char *tool, const char *arguments) {
     return hostsim_post(&club_sim_host, hostsim_now(&club_sim_host), &request);
 }
 
+bool club_sim_served(core_str_t answer) {
+    return core_str_find(answer, core_str_from_cstr("\"result\":")) != CORE_NPOS &&
+           core_str_find(answer, core_str_from_cstr("\"isError\":true")) == CORE_NPOS &&
+           core_str_find(answer, core_str_from_cstr("\"isError\": true")) == CORE_NPOS;
+}
+
 static bool add_person(uint32_t number) {
     int written = snprintf(fields, sizeof fields,
                            "\"action\":\"add\",\"name\":\"Person %u\",\"email\":\"person%u@example.org\"",
@@ -53,7 +59,7 @@ static bool add_person(uint32_t number) {
 
 static bool batch_answered(uint32_t count) {
     for (uint32_t client = 1; client <= count; client++) {
-        if (!hostsim_settled(&club_sim_host, client) || hostsim_answer_of(&club_sim_host, client).len == 0) return false;
+        if (!hostsim_settled(&club_sim_host, client) || !club_sim_served(hostsim_answer_of(&club_sim_host, client))) return false;
     }
     club_sim_host.client_count = 0;
     return true;

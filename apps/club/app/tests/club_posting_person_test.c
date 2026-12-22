@@ -130,8 +130,7 @@ static void cp_call_as(const char *token_name, const char *tool, const char *arg
 
 static bool cp_ok(const char *token_name, const char *tool, const char *arguments) {
     cp_call_as(token_name, tool, arguments);
-    return strstr(cp_reply, "HTTP/1.1 200 OK") != NULL && strstr(cp_reply, "\"isError\":true") == NULL &&
-           strstr(cp_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(cp_reply));
 }
 
 static bool cp_refused(const char *token_name, const char *tool, const char *arguments) {

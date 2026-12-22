@@ -1,6 +1,6 @@
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 
-const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_COUNT] = {
+const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_ROWS] = {
     {.name = "posting_chan_setup_show", .title = "Show channel setup", .annotations = DECLARE_READ_ONLY,
      .description = "Shows channel readiness, switch state, halted flag and watch policy.",
      .schema = "{\"type\":\"object\",\"properties\":{"
@@ -32,9 +32,14 @@ const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_COUNT] = {
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},"
                "\"additionalProperties\":false}"},
+    {.name = "posting_keys", .title = "Show posting keys", .annotations = DECLARE_READ_ONLY,
+     .description = "Owners only. Shows for each outside-service key whether it is set, who changed it and when, and "
+                    "the address of the page where keys are entered; never a value. Open this address only. Never "
+                    "write a key in the chat: a key written in the chat must be replaced at the provider.",
+     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
 };
 
 const declare_table chan_setup_tool_table = {
     .tools = chan_setup_tool_rows,
-    .tool_count = CHAN_SETUP_TOOL_COUNT,
+    .tool_count = CHAN_SETUP_TOOL_ROWS,
 };

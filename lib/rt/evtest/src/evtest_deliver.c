@@ -57,7 +57,7 @@ static evtest_rc call_handler(evtest *bench, const evtest_event *event, const ev
     static const unsigned char none[EV_ALIGN] = {0};
     evstep_engine engine = engine_of(bench, window);
     evstep_call_args call = {.system = EVTEST_SYSTEM, .instance = bench->instance,
-                             .head = evtest_head_of(event, bench->next_seq),
+                             .head = evtest_head_of(bench, event, bench->next_seq),
                              .payload = event->payload == NULL ? none : event->payload};
     evstep_area area = {.bytes = bench->config.area, .used = 0, .cap = bench->config.area_bytes};
     evstep_rc stepped = evstep_call(&engine, &call, &area, result);

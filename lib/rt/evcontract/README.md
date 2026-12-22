@@ -18,7 +18,7 @@ byte 32 and is 8-aligned. An event is at most `EV_MAX_EVENT_BYTES` (65,536) byte
 | 4 | 2 | `kind` | `uint16_t` | `scope × 4096 + index` in the owning system's numbering; never `EV_NO_KIND` |
 | 6 | 2 | `reserved` | `uint16_t` | always 0; the layout check refuses anything else |
 | 8 | 8 | `seq` | `uint64_t` | position in the owning system's stream, from 1 |
-| 16 | 8 | `cause` | `uint64_t` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`); inside an imported range any value |
+| 16 | 8 | `cause` | `uint64_t` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`), and stored as 0; inside an imported range any value. In memory, for a routed record: its number in the source's stream, read only with `ev_source_seq` (below) |
 | 24 | 8 | `time_us` | `int64_t` | the step's stamp, microseconds since 1970 UTC; `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
 
 The field widths and offsets are fixed by `_Static_assert` in the header and proved by
@@ -58,6 +58,17 @@ The field widths and offsets are fixed by `_Static_assert` in the header and pro
 | `ev_view_base`, `ev_view_system` | the instance's scope base and system number, for values a module writes into payloads |
 | `ev_time_known` | false when `time_us` is `INT64_MIN` |
 
+## The source number of a routed event (`evsource.h`)
+
+`ev_source_seq(head)` is the position a routed event has in its source system's stream. The runtime puts it in the
+`cause` of the head it gives to folds and handlers (`evstep_head_of` in `lib/rt/evstep`); the stored bytes keep 0.
+Call it only in a fold or handler of a kind that a route delivers: for any other kind `cause` has the meaning of the
+table above. Two events of one source compare by it in the order the source wrote them, whatever their times say
+and whichever arrived first. 0 means that no source is known (a test that sets none). An `rt.step_refused` routed
+back to its origin keeps `cause` 0.
+
+It is a header of its own because `evcontract.h` is frozen.
+
 ## What the inline calls guarantee, and what they assume
 
 | Call | Defined for | Assumes (the runtime's side of the contract) |
@@ -95,4 +106,5 @@ The field widths and offsets are fixed by `_Static_assert` in the header and pro
 | `tests/evcontract_out_test.c` | `ev_reserve`, `ev_commit` and `ev_scratch` reach their function pointers with the right arguments and return their results |
 | `tests/evcontract_view_test.c` | `ev_view_state` (index past the reads, wrong size, no reads), `ev_view_tail`, `ev_view_kind` (past the slots, no slots), `ev_view_base`, `ev_view_system` |
 | `tests/evcontract_blob_test.c` | `ev_view_blob` with and without a blob function |
+| `tests/evsource_test.c` | `ev_source_seq` is the head's `cause`, 0 included |
 | `tests/evcontract_types_test.c` | a handler thunk and a fold thunk of the common types, in the glue's shape |

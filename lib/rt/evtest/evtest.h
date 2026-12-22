@@ -102,6 +102,7 @@ struct evtest {
     evplan_instance instances[EVTEST_MAX_INSTANCES];
     uint16_t instance;
     uint64_t next_seq;
+    uint64_t source_seq;
     uint32_t outputs;
     uint32_t output_bytes;
     ev_refusal refusal;
@@ -110,6 +111,7 @@ struct evtest {
 };
 
 evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
+void evtest_set_source(evtest *bench, uint64_t source_seq);
 evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
 evtest_rc evtest_deliver(evtest *bench, const evtest_event *event);
 uint32_t evtest_output_count(const evtest *bench);

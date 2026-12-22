@@ -37,11 +37,12 @@ static bool settled(void) {
 static bool tool(const char *name, const char *arguments) {
     uint32_t client = club_sim_tool(name, arguments);
     core_str_t answer = client != 0u && settled() ? hostsim_answer_of(&club_sim_host, client) : (core_str_t){0};
+    bool served = club_sim_served(answer);
     size_t length = answer.len < sizeof text ? answer.len : sizeof text - 1u;
     if (length > 0u) memcpy(text, answer.ptr + answer.len - length, length);
     text[length] = 0;
     club_sim_host.client_count = 0;
-    return length > 0u && strstr(text, "\"isError\":true") == NULL;
+    return served;
 }
 
 static bool case_tool(const char *action, const char *rest) {

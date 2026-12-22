@@ -177,8 +177,7 @@ static void club_viber_call_as(const char *token_name, const char *tool, const c
 
 static bool club_viber_call_ok(const char *tool, const char *arguments) {
     club_viber_call_as("caller01", tool, arguments);
-    return club_viber_reply[0] != '\0' && strstr(club_viber_reply, "\"isError\":true") == NULL &&
-           strstr(club_viber_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_viber_reply));
 }
 
 static bool club_viber_setup_events(void) {

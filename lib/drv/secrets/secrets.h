@@ -1,6 +1,7 @@
 #ifndef LIB_DRV_SECRETS_SECRETS_H
 #define LIB_DRV_SECRETS_SECRETS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
@@ -30,10 +31,17 @@ typedef enum {
     SECRETS_KEY_E_SAME,
     SECRETS_KEY_E_ABSENT,
     SECRETS_KEY_E_FULL,
-    SECRETS_KEY_E_FILE
+    SECRETS_KEY_E_FILE,
+    SECRETS_KEY_E_GATE,
+    SECRETS_KEY_E_UNSURE
 } secrets_key_rc;
 
-typedef enum { SECRETS_BOOK_CLOSED = 0, SECRETS_BOOK_READY = 1, SECRETS_BOOK_UNUSABLE = 2 } secrets_book_state;
+typedef enum {
+    SECRETS_BOOK_CLOSED = 0,
+    SECRETS_BOOK_READY = 1,
+    SECRETS_BOOK_UNUSABLE = 2,
+    SECRETS_BOOK_UNSURE = 3
+} secrets_book_state;
 
 typedef struct secrets_keys_config {
     ports_kfs_t dir;
@@ -51,6 +59,11 @@ typedef struct secrets_change {
     uint64_t seconds;
 } secrets_change;
 
+typedef struct secrets_gate {
+    void *context;
+    bool (*passes)(void *context, const keybook_fact *facts);
+} secrets_gate;
+
 secrets_rc secrets_load(secrets *store, ports_kfs_t dir, core_str_t file, core_buf_t *why);
 core_str_t secrets_local(const secrets *store, core_str_t name);
 core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host);
@@ -62,6 +75,7 @@ void secrets_forget(secrets *store);
 
 secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
 secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
+secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate, keybook_fact *facts);
 secrets_key_rc secrets_key_facts(const secrets *store, uint32_t number, keybook_fact *facts);
 
 typedef struct secrets_slot {
@@ -77,7 +91,7 @@ typedef struct secrets_slot {
 typedef struct secrets_keys {
     secrets_keys_config config;
     secrets_book_state state;
-    uint32_t reserved;
+    uint32_t blocked;
     keybook book;
     keybook draft;
     uint8_t file[KEYBOOK_FILE_BYTES];
