@@ -366,6 +366,13 @@ log line, an answer or a counter.
 - §7: `mail.reply_approved` stores only `disclosure`; `model_drafted` and `disclosure_version` live in reply state.
 - §8: state sweeps references on clock ticks (at most 32 per tick); approved replies use `approved_utc + 90 days`, not
   `sent_utc`; no removable blob deletion. `inbox.system` `step_bytes` is 4,194,304 B.
-- §9a: `lib/fmt/hooksig`, `lib/drv/hooks`, `lib/drv/hookserve`, and `lib/mod/hooks/catalog` exist, but the endpoint is
-  not linked into `inbox` or the club. The driver emits `hooks.received` (layout equal to `sources.hook_received`),
-  stores the raw body blob, and answers `429` with `Retry-After: 2` over the 60-per-minute limit (reading says `503`).
+- §9a: the endpoint is built: `lib/drv/hookserve` (`lib/drv/hookserve/README.md`) serves `/hooks/page` and
+  `/hooks/instagram` only with `--hooks-port` (`lib/drv/root/README.md`), verifies with `lib/fmt/hooksig`
+  (`lib/fmt/hooksig/README.md`) and `lib/drv/hooks` (`lib/drv/hooks/README.md`), stores the raw body blob, and
+  pushes `hooks.received` (`lib/mod/hooks/catalog/README.md`) to `hooks_in` in `systems/inbox`
+  (`systems/inbox/sources/hooks_in/README.md`) through `apps/club/app/club_inbox_bindings.h`; over the 60-per-minute
+  limit it answers `429` with `Retry-After: 2` (reading §9a says `503`).
+- Inbox in `waiting_all`: an active owner sees a `messages` line with count and oldest age from
+  `mail.waiting_for_posting` (`systems/inbox/mail/waiting_summary/README.md`) and action `inbox_waiting`
+  (`systems/posting/editorial/posting_view/README.md`), routed by `apps/club/app/club_inbox_routes.h`; other callers
+  see no line.

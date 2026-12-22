@@ -218,17 +218,16 @@ An application must also:
 
 ## Not yet built
 
-- The public webhook endpoint is not linked into `inbox` or the club. `lib/drv/hooks` (request decision),
-  `lib/drv/hookserve` (listener driver), and `lib/mod/hooks/catalog` (`hooks.received`, layout equal to
-  `sources.hook_received`) exist. `inbox.sources` imports that library and `hooks_in` reads `hooks.received`, but club
-  has no `ROOT_DRIVER_HOOKS` row or route for `hooks.received`, and no listener starts without `--hooks-port` and a
-  binding.
-- The per-text removable blob slicer driver, its removable store, and a sweep driver consuming `inbox_blob_fate`.
-- A dedicated ingest-only MCP caller class in `lib/mod/call` or `lib/mod/mcpserve`; `submit_ask` uses
-  `CALL_CALLER_READER` (2) with an allow-listed worker hash.
-- Model readers, summaries, labels, and model-drafted text generation; `inbox_reply_draft_model` only records a
-  caller-supplied text blob with `author_kind = 2` and the disclosure flag.
-- Reply senders for channels other than 1..6 (notification mail channel 7 and channels 8..16 get
-  `mail.reply_unsupported`), a signed Telegram webhook, and a Page/Instagram poll.
-- An ingest edge in the club application that stores the decoded recipient blobs, and `apps/club/reads` coverage for
-  the inbox tools.
+- The per-text removable blob slicer driver, its removable store, and a sweep driver consuming `inbox_blob_fate`
+  (`systems/inbox/system/inbox_system.c`) in new `lib/drv` packages modeled on `lib/drv/media`
+  (`lib/drv/media/README.md`).
+- A dedicated ingest-only MCP caller class in `lib/mod/call` or `lib/mod/mcpserve`; `submit_ask`
+  (`systems/inbox/sources/submit_ask/README.md`) uses `CALL_CALLER_READER` (2) with an allow-listed worker hash.
+- Model readers, summaries, labels, and model-drafted text generation in new `systems/inbox/mail` packages;
+  `inbox_reply_draft_model` (`systems/inbox/mail/inbox_ask/README.md`) only records a caller-supplied text blob with
+  `author_kind = 2` and the disclosure flag.
+- Reply senders for channels other than 1..6, a signed Telegram webhook, and a Page/Instagram poll in new
+  `systems/inbox/sources` packages; notification mail channel 7 and channels 8..16 get `mail.reply_unsupported`
+  (`systems/inbox/mail/mail_actor/README.md`).
+- An ingest edge in the club application (`apps/club/app`) that stores the decoded recipient blobs, and
+  `apps/club/reads` coverage for the inbox tools (`apps/club/reads/README.md`).
