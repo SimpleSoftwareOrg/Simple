@@ -84,18 +84,21 @@ Shared selector (`posting.content`):
 
 - Capacities: 64 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
 - A full event table frees one ended event for an unknown arriving event: the earliest `end_utc` first, ties by lowest
-  event id. An event without its core facts counts as the oldest. An event ending at the fold time has not ended.
-- "Now" is the time of the record being folded, in whole seconds, never a clock.
+  event id. An event without its core facts counts as the oldest. An event ending now has not ended.
+- "Now" is the newest record time seen, in whole seconds, never a clock.
+- An arriving ended event never takes the slot of an event that ends later. Details of an ended event take no slot.
+- A late event never takes the slot of an event without core facts, unless it is upcoming and no other slot is left.
 - An ended event with no `draft`, `approved` or `scheduled` post goes first. When every ended event has such a post, the
   earliest ended one goes all the same: no post, published or not, holds an ended event's slot. Posts stay stored.
-- An event that has not ended is never freed. With 64 of them the arriving event is dropped and bumps `unapplied`.
+- An event that has not ended is never freed. With 64 of them the arriving event is dropped; it bumps `unapplied` unless
+  the fact is late.
 - A refused record frees nothing.
 - A published `calendar.event_set` of an ended event that holds no slot wants nothing: no draft, edit, stale or attention.
 - A freed event's draft goes stale on a disabled route or channel only when no other route covers the post's own channel,
   language, brand and kind.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
-- State size: `drafting_state` is 1,849,512 bytes; `drafting_scratch` is 34,624 bytes.
+- State size: `drafting_state` is 1,943,752 bytes; `drafting_scratch` is 34,624 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
 - A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
@@ -103,7 +106,22 @@ Shared selector (`posting.content`):
 - Borders check allows `systems/posting/editorial/drafting` to depend on `systems/posting/foreign` and
   `systems/venue/calendar/catalog` (catalogs only; never `systems/venue/shared/venue_calendar_content`).
 
+## Route history
+
+The calendar facts arrive in any order, with the time of their first record (`posting_event_times`).
+- A fact older than the held one of its kind, or older than the event's removal, changes no event and emits nothing.
+- A late fact (older than the newest record time seen) never makes a draft by itself. With a matching route it asks for a
+  wake, and the tick drafts from the final state. With no matching route it emits nothing.
+- A post hears a cancellation, a hiding, a removal or a change that is as new as the post or newer. It also hears an older
+  one when posting knew the event when the post was made (`event_known`). Else the post stays: its maker saw the event
+  after that fact. This holds for posts of people too.
+
 ## Tests
+
+- `drafting_model_test` folds random facts with random times and compares with a newest-time model.
+- `drafting_history_test` pins that older facts of all seven kinds and a whole history without a route emit nothing, that
+  a history with a route drafts once and on the tick, and that one far future time stops nothing.
+- `drafting_hears_test` pins the cancellation, hiding and removal of a person's post: before it, at the same time, after it.
 
 - `drafting_route_test`, `drafting_content_test`, `drafting_change_test`, `drafting_window_test` and
   `drafting_stored_test` cover routing, text, change rules, windows and stored records.

@@ -10,6 +10,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -18,7 +19,7 @@ enum {
     POSTS_USED_FIELDS_KNOWN_MASK = 0x01FF,
     POSTS_ENTRY_BYTES = 352,
     POSTS_EVENT_IMAGES_BYTES = 4768,
-    POSTS_STATE_BYTES = 18851856
+    POSTS_STATE_BYTES = 18921520
 };
 
 typedef struct posts_entry {
@@ -74,6 +75,7 @@ typedef struct posts_state {
     uint64_t next_image_order;
     uint32_t count;
     uint32_t unapplied;
+    posting_event_times times;
 } posts_state;
 
 typedef struct posts_cut_check {
@@ -133,7 +135,7 @@ typedef struct posts_page {
 
 _Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 352 bytes");
 _Static_assert(sizeof(posts_event_images) == POSTS_EVENT_IMAGES_BYTES, "posts_event_images is 4,768 bytes");
-_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 18,851,856 bytes");
+_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 18,921,520 bytes");
 _Static_assert(POSTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posts_state fits EV_MAX_STATE_BYTES");
 
 extern const ev_module posts_module;

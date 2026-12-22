@@ -132,7 +132,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     uint32_t slot;
-    (void)head;
+    posting_event_times_see(&state->times, head->time_us);
     if (!draft_valid(event, tail)) { bump_unapplied(state); return; }
     slot = pc_alloc_post(state, event->post_id);
     if (slot == PC_NO_SLOT) return;
@@ -310,7 +310,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
                                   ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_channel *slot;
-    (void)head;
+    posting_event_times_see(&state->times, head->time_us);
     if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX || event->enabled > 1 ||
         event->name_bytes != tail.len || !pc_all_zero(event->reserved, sizeof event->reserved)) {
         bump_unapplied(state);
@@ -356,7 +356,7 @@ static void fill_route_entry(posting_content_route_entry *slot, const editorial_
 
 void posting_content_book_on_rset(void *raw, const ev_head *head, const editorial_route_set *event) {
     posting_content_state *state = raw;
-    (void)head;
+    posting_event_times_see(&state->times, head->time_us);
     if (event->route_id < 1 || event->route_id > EDITORIAL_ROUTES_MAX ||
         event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
         event->enabled > 1 || !pc_all_zero(event->reserved, sizeof event->reserved)) {

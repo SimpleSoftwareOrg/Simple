@@ -114,10 +114,10 @@ static void t_constants_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, DRAFTING_EVENT_BYTES, 23880);
     CHECK_EQ_U64(test, DRAFTING_ROUTE_BYTES, 16);
     CHECK_EQ_U64(test, DRAFTING_CHANNEL_BYTES, 40);
-    CHECK_EQ_U64(test, DRAFTING_POST_BYTES, 76);
+    CHECK_EQ_U64(test, DRAFTING_POST_BYTES, 88);
     CHECK_EQ_U64(test, DRAFTING_PUB_BYTES, 40);
-    CHECK_EQ_U64(test, DRAFTING_STATE_BYTES, 1849512);
-    CHECK_EQ_U64(test, sizeof(drafting_state), 1849512);
+    CHECK_EQ_U64(test, DRAFTING_STATE_BYTES, 1943752);
+    CHECK_EQ_U64(test, sizeof(drafting_state), 1943752);
     CHECK_EQ_U64(test, sizeof(drafting_scratch), 34624);
 }
 

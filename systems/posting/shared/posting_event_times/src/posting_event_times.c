@@ -1,0 +1,117 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/posting/shared/posting_event_times/src/posting_event_times_internal.h"
+
+enum { POSTING_EVENT_TIMES_SECOND = 1000000 };
+
+static const uint8_t posting_event_times_bits[POSTING_EVENT_TIMES_KINDS] = {1u, 2u, 4u, 8u, 16u, 32u};
+
+uint32_t posting_event_times_find_row(const posting_event_times *times, const uint8_t *event_id) {
+    for (uint32_t index = 0; index < POSTING_EVENT_TIMES_ROWS; index++) {
+        const posting_event_row *row = &times->rows[index];
+        if (row->used != 0 && memcmp(row->event_id, event_id, POSTING_EVENT_TIMES_ID_BYTES) == 0) return index;
+    }
+    return POSTING_EVENT_TIMES_NONE;
+}
+
+uint32_t posting_event_times_find_gone(const posting_event_times *times, const uint8_t *event_id) {
+    uint32_t count = times->gone_count < POSTING_EVENT_TIMES_GONE ? times->gone_count : POSTING_EVENT_TIMES_GONE;
+    for (uint32_t index = 0; index < count; index++) {
+        if (memcmp(times->gone[index].event_id, event_id, POSTING_EVENT_TIMES_ID_BYTES) == 0) return index;
+    }
+    return POSTING_EVENT_TIMES_NONE;
+}
+
+void posting_event_times_see(posting_event_times *times, int64_t time_us) {
+    if (times->has_newest != 0 && time_us <= times->newest_us) return;
+    times->newest_us = time_us;
+    times->has_newest = 1u;
+}
+
+bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us) {
+    return times->has_newest != 0 && time_us < times->newest_us;
+}
+
+int64_t posting_event_times_now(const posting_event_times *times) {
+    int64_t seconds = times->newest_us / POSTING_EVENT_TIMES_SECOND;
+    if (times->has_newest == 0) return INT64_MIN;
+    return times->newest_us % POSTING_EVENT_TIMES_SECOND < 0 ? seconds - 1 : seconds;
+}
+
+static bool posting_event_times_row_has(const posting_event_row *row, posting_event_fact_kind kind) {
+    return (uint32_t)kind < POSTING_EVENT_TIMES_KINDS && (row->held & posting_event_times_bits[kind]) != 0;
+}
+
+posting_event_phase posting_event_times_row_phase(const posting_event_times *times, const posting_event_row *row) {
+    if (posting_event_times_row_has(row, POSTING_EVENT_CORE)) {
+        return row->end_utc < posting_event_times_now(times) ? POSTING_EVENT_ENDED : POSTING_EVENT_UPCOMING;
+    }
+    return row->has_removed != 0 && row->held == 0 ? POSTING_EVENT_ENDED : POSTING_EVENT_UNKNOWN;
+}
+
+posting_event_phase posting_event_times_phase(const posting_event_times *times, const uint8_t *event_id) {
+    uint32_t index = posting_event_times_find_row(times, event_id);
+    if (index < POSTING_EVENT_TIMES_ROWS) return posting_event_times_row_phase(times, &times->rows[index]);
+    if (posting_event_times_find_gone(times, event_id) < POSTING_EVENT_TIMES_GONE) return POSTING_EVENT_ENDED;
+    return POSTING_EVENT_UNKNOWN;
+}
+
+bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind) {
+    uint32_t index = posting_event_times_find_row(times, event_id);
+    return index < POSTING_EVENT_TIMES_ROWS && posting_event_times_row_has(&times->rows[index], kind);
+}
+
+static bool posting_event_times_row_news(const posting_event_row *row, const posting_event_fact *fact) {
+    posting_event_fact_kind kind = fact->kind == POSTING_EVENT_REMOVED ? POSTING_EVENT_CORE : fact->kind;
+    if (row->has_removed != 0 && fact->time_us < row->removed_us) return false;
+    return !posting_event_times_row_has(row, kind) || fact->time_us >= row->time_us[kind];
+}
+
+static bool posting_event_times_absent_news(const posting_event_times *times, const posting_event_fact *fact) {
+    uint32_t index = posting_event_times_find_gone(times, fact->event_id);
+    if (index >= POSTING_EVENT_TIMES_GONE) return times->has_floor == 0 || fact->time_us >= times->floor_us;
+    if (fact->kind != POSTING_EVENT_CORE && fact->kind != POSTING_EVENT_REMOVED) return false;
+    return fact->time_us >= times->gone[index].time_us;
+}
+
+bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact) {
+    uint32_t index = posting_event_times_find_row(times, fact->event_id);
+    if ((uint32_t)fact->kind > POSTING_EVENT_REMOVED) return false;
+    if (index < POSTING_EVENT_TIMES_ROWS) return posting_event_times_row_news(&times->rows[index], fact);
+    return posting_event_times_absent_news(times, fact);
+}
+
+static bool posting_event_times_remove(posting_event_row *row, int64_t time_us) {
+    if (row->has_removed != 0 && time_us < row->removed_us) return false;
+    row->has_removed = 1u;
+    row->removed_us = time_us;
+    for (uint32_t kind = 0; kind < POSTING_EVENT_TIMES_KINDS; kind++) {
+        if ((row->held & posting_event_times_bits[kind]) == 0 || row->time_us[kind] > time_us) continue;
+        row->held = (row->held ^ posting_event_times_bits[kind]) & UINT8_MAX;
+        row->time_us[kind] = 0;
+    }
+    if (!posting_event_times_row_has(row, POSTING_EVENT_CORE)) row->end_utc = 0;
+    return true;
+}
+
+static bool posting_event_times_put(posting_event_row *row, const posting_event_fact *fact) {
+    if (fact->kind == POSTING_EVENT_REMOVED) return posting_event_times_remove(row, fact->time_us);
+    if (!posting_event_times_row_news(row, fact)) return false;
+    row->time_us[fact->kind] = fact->time_us;
+    row->held |= posting_event_times_bits[fact->kind];
+    if (fact->kind == POSTING_EVENT_CORE) row->end_utc = fact->end_utc;
+    return true;
+}
+
+bool posting_event_times_take(posting_event_times *times, const posting_event_fact *fact) {
+    uint32_t index = posting_event_times_find_row(times, fact->event_id);
+    posting_event_row *row;
+    if ((uint32_t)fact->kind > POSTING_EVENT_REMOVED) return false;
+    posting_event_times_see(times, fact->time_us);
+    if (index < POSTING_EVENT_TIMES_ROWS) return posting_event_times_put(&times->rows[index], fact);
+    if (!posting_event_times_absent_news(times, fact)) return false;
+    row = posting_event_times_claim(times, fact);
+    return row != NULL ? posting_event_times_put(row, fact) : posting_event_times_fact_ends(times, fact);
+}

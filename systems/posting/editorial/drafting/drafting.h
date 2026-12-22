@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -36,9 +37,9 @@ enum {
     DRAFTING_EVENT_BYTES = 23880,
     DRAFTING_ROUTE_BYTES = 16,
     DRAFTING_CHANNEL_BYTES = 40,
-    DRAFTING_POST_BYTES = 76,
+    DRAFTING_POST_BYTES = 88,
     DRAFTING_PUB_BYTES = 40,
-    DRAFTING_STATE_BYTES = 1849512
+    DRAFTING_STATE_BYTES = 1943752
 };
 
 typedef struct drafting_event {
@@ -102,6 +103,7 @@ typedef struct drafting_channel {
 } drafting_channel;
 
 typedef struct drafting_post {
+    int64_t made_us;
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t source_hash[EDITORIAL_HASH_BYTES];
@@ -112,7 +114,7 @@ typedef struct drafting_post {
     uint8_t kind;
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t used;
-    uint8_t reserved;
+    uint8_t event_known;
 } drafting_post;
 
 typedef struct drafting_pub {
@@ -131,6 +133,7 @@ typedef struct drafting_state {
     drafting_pub pubs[DRAFTING_PUBS_CAP];
     drafting_route routes[DRAFTING_ROUTES_CAP];
     drafting_channel channels[DRAFTING_CHANNELS_CAP];
+    posting_event_times times;
     int64_t last_now_utc;
     uint32_t event_count;
     uint32_t post_count;
@@ -162,9 +165,9 @@ typedef struct drafting_scratch {
 _Static_assert(sizeof(drafting_event) == DRAFTING_EVENT_BYTES, "drafting_event is 23,880 bytes");
 _Static_assert(sizeof(drafting_route) == DRAFTING_ROUTE_BYTES, "drafting_route is 16 bytes");
 _Static_assert(sizeof(drafting_channel) == DRAFTING_CHANNEL_BYTES, "drafting_channel is 40 bytes");
-_Static_assert(sizeof(drafting_post) == DRAFTING_POST_BYTES, "drafting_post is 76 bytes");
+_Static_assert(sizeof(drafting_post) == DRAFTING_POST_BYTES, "drafting_post is 88 bytes");
 _Static_assert(sizeof(drafting_pub) == DRAFTING_PUB_BYTES, "drafting_pub is 40 bytes");
-_Static_assert(sizeof(drafting_state) == DRAFTING_STATE_BYTES, "drafting_state is 1,849,512 bytes");
+_Static_assert(sizeof(drafting_state) == DRAFTING_STATE_BYTES, "drafting_state is 1,943,752 bytes");
 _Static_assert(DRAFTING_STATE_BYTES <= EV_MAX_STATE_BYTES, "drafting_state fits EV_MAX_STATE_BYTES");
 _Static_assert(sizeof(drafting_scratch) == 34624, "drafting_scratch is 34,624 bytes");
 

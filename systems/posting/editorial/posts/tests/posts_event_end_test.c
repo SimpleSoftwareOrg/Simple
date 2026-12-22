@@ -20,6 +20,7 @@ static bool posts_end_image(uint32_t number) {
 }
 
 static bool posts_end_same_but_unapplied(uint32_t added) {
+    posts_end_before.times = test_state.times;
     posts_end_before.unapplied += added;
     return memcmp(&posts_end_before, &test_state, sizeof test_state) == 0;
 }
