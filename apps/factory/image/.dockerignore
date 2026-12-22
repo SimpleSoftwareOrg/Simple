@@ -1,5 +1,6 @@
 *
 !factory-agent
+!factory-chrome
 !factory-harvest
 !factory-log
 !opencode.json
