@@ -6,11 +6,13 @@
 #include "systems/factory_work/foreign/factory_foreign.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
+#include "systems/factory_work/task/task_keep/task_keep.h"
 
 enum { FACTORY_STEP_BYTES = 524288, FACTORY_INBOX_BYTES = 4096, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;
+static task_keep_state factory_keep_state;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -24,6 +26,7 @@ static const ev_instance factory_instances[FACTORY_INSTANCES] = {
      .initial = &factory_declare_initial,
      .state_bytes = sizeof factory_declare_state},
     {.module = &task_ask_module},
+    {.module = &task_keep_module, .state = &factory_keep_state, .state_bytes = sizeof factory_keep_state},
 };
 
 static const ev_subsystem factory_subsystems[] = {

@@ -11,6 +11,7 @@ c_library(
         "//systems/factory_work/foreign:foreign",
         "//systems/factory_work/task/catalog:catalog",
         "//systems/factory_work/task/task_ask:task_ask",
+        "//systems/factory_work/task/task_keep:task_keep",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -24,5 +25,6 @@ c_test(
         "//lib/mod/call:call",
         "//lib/mod/declare:declare",
         "//systems/factory_work/task/task_ask:task_ask",
+        "//systems/factory_work/task/task_keep:task_keep",
     ],
 )
