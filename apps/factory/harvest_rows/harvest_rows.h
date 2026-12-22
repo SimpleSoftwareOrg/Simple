@@ -8,6 +8,8 @@
 
 enum { HARVEST_ROWS_IDS = 4, HARVEST_ROWS_CLEAR = 3, HARVEST_ROWS_COUNT = 3 };
 
+enum { HARVEST_ROWS_MEMORY_MIB = 2048, HARVEST_ROWS_MIB = 1048576 };
+
 typedef struct harvest_rows {
     container_mount mounts[CONTAINER_MOUNTS_MAX];
     char prefix[CONTAINER_PREFIX_MAX + 1];

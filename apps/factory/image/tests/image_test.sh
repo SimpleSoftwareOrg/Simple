@@ -81,6 +81,13 @@ check "a large harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"
 check "a large patch is cut one byte over the limit" 262145 "$(stat -c %s "$work/out")"
 check "a linked report is not read" "" "$(cat "$work/err")"
 
+inside "$tag" bash -euc 'cd /work/repo; git checkout -q -- .; git clean -qfd; head -c 1000 /dev/zero | tr "\0" a > big.txt'
+check "a small harvest exits 0" 0 "$(status inside "$tag" factory-harvest)"
+fill=$((262144 - $(stat -c %s "$work/out") + 1000))
+inside "$tag" bash -euc "cd /work/repo; head -c $fill /dev/zero | tr '\0' a > big.txt"
+check "the largest allowed patch is harvested under 2 GiB" 0 "$(status inside "$tag" factory-harvest)"
+check "the largest allowed patch is whole" 262144 "$(stat -c %s "$work/out")"
+
 : > "$work/brief/brief.md"
 check "a brief without a base is refused" 65 "$(status inside "$tag" factory-harvest)"
 echo "image_test: ok"
