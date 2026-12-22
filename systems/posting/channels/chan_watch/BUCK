@@ -56,6 +56,60 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "chan_watch_audit_policy_test",
+    srcs = ["tests/chan_watch_audit_policy_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_outcome_test",
+    srcs = ["tests/chan_watch_audit_outcome_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_answer_test",
+    srcs = ["tests/chan_watch_audit_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_channel_test",
+    srcs = ["tests/chan_watch_audit_channel_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_live_test",
+    srcs = ["tests/chan_watch_audit_live_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_events_test",
+    srcs = ["tests/chan_watch_audit_events_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_feedback_test",
+    srcs = ["tests/chan_watch_audit_feedback_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_table_test",
+    srcs = ["tests/chan_watch_audit_table_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_watch_audit_select_test",
+    srcs = ["tests/chan_watch_audit_select_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "chan_watch_fuzz",
     srcs = ["tests/chan_watch_fuzz.c"],

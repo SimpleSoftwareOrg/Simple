@@ -94,8 +94,12 @@ static void apply_terminal_action(chan_watch_item *item, int64_t now_utc, const 
 static void apply_wait_action(chan_watch_item *item, const chan_watch_parsed_done *parsed) {
     item->wait_s = parsed->wait_s;
     item->fresh = parsed->wait_s > 0 ? 1 : 0;
-    if (parsed->action == CHAN_WATCH_ACT_ABSENT_FIRST) item->absent_count = parsed->absent_count;
-    else if (parsed->action == CHAN_WATCH_ACT_RETRY && item->error_count < UINT8_MAX) item->error_count += 1;
+    if (parsed->action == CHAN_WATCH_ACT_ABSENT_FIRST) {
+        item->absent_count = parsed->absent_count;
+    } else if (parsed->action == CHAN_WATCH_ACT_RETRY) {
+        item->absent_count = 0;
+        if (item->error_count < UINT8_MAX) item->error_count += 1;
+    }
 }
 
 static void apply_item_action(chan_watch_channel *chan, chan_watch_item *item, int64_t now_utc,

@@ -59,4 +59,9 @@ bool chan_watch_bench_output_at(uint32_t index, ev_head *head, const unsigned ch
 bool chan_watch_bench_find_output(uint16_t kind, uint32_t nth, void *out, uint32_t len);
 bool chan_watch_bench_find_output_tail(uint16_t kind, uint32_t nth, const chan_watch_tail_buf *buf);
 
+void chan_watch_audit_snapshot(chan_watch_book *out);
+bool chan_watch_audit_unchanged(const chan_watch_book *before);
+bool chan_watch_audit_no_outputs(void);
+bool chan_watch_audit_fold_event(uint16_t kind, const void *fixed, const void *tail, uint32_t tail_len);
+
 #endif

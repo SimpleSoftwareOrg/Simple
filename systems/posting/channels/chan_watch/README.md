@@ -54,8 +54,8 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
   - 1st consecutive absent: keeps state unchanged, sets `absent_count = 1`, retries after `first_delay_s`.
   - 2nd consecutive absent: marks `gone`, emits `channels.gone` and one `channels.alert` (`CHANNELS_ALERT_POST_GONE`,
     `stopped = 0`), and stops checking. Never reposts automatically.
-- **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state and `absent_count`; retries with 60 s doubling backoff
-  capped at 900 s.
+- **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state, clears `absent_count`; retries with 60 s doubling
+  backoff capped at 900 s.
 - **Rate limited (`OUTCALL_OUTCOME_LIMITED`, `attempts > 0`):** holds the channel for `max(retry_after_s, 360)` clamped
   to 3,600 s without changing state or `absent_count`.
 - **Queue busy (`OUTCALL_OUTCOME_LIMITED`, `attempts = 0`):** waits 5 s on the item without changing state or `absent_count`.
@@ -107,4 +107,5 @@ entries waiting with reason `255` move into the watch table.
 | `src/chan_watch_select.c` | public selectors |
 | `tests/chan_watch_bench.h`, `tests/chan_watch_bench.c` | `evtest_kit` bench |
 | `tests/chan_watch_*_test.c` | schedule, outcome, safety, and capacity tests |
+| `tests/chan_watch_audit_*_test.c` | refusal audit tests: policy, outcome, answer, channel, live, events, feedback, table, select |
 | `tests/chan_watch_fuzz.c` | fuzz target folding extreme stored records first |
