@@ -75,6 +75,10 @@ bool run_ledger_has_words(const run_ledger_row *row) {
     return run_ledger_has_said(row) || (row != NULL && row->has_report != 0u && row->said.status != 0u);
 }
 
+bool run_ledger_conflicts(const run_ledger_row *row) {
+    return row != NULL && row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT;
+}
+
 bool run_ledger_has_patch(const run_ledger_row *row) {
     uint32_t bits = 0;
     if (row == NULL || row->patch_bytes == 0u) return false;

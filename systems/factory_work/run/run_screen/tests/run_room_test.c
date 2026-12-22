@@ -136,7 +136,8 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
 
 static void add_pull(run_ledger_row *row) {
     row->pull = PULL_MOST;
-    row->pull_state = RUN_PULL_MERGED;
+    row->pull_state = RUN_PULL_OPEN;
+    row->merge = RUN_MERGE_CONFLICT;
     row->total = TOTAL;
     row->passed = PASSED;
     row->failed = FAILED;

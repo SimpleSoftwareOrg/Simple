@@ -231,6 +231,7 @@ void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL || row->pull == 0u) return;
     run_words_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
+    if (run_ledger_conflicts(row)) run_words_put(into, ", conflicts with main");
     put_checks(into, row);
     run_words_count(into, run_screen_site, row->pull, "");
 }

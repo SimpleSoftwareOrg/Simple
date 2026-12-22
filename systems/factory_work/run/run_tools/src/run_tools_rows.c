@@ -49,21 +49,17 @@ static void say_verdict(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, ")");
 }
 
-static bool conflicts(const run_ledger_row *row) {
-    return row->pull_state == RUN_PULL_OPEN && row->merge == RUN_MERGE_CONFLICT;
-}
-
 static void say_pull_head(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put_number(text, "#", row->pull, " ");
     run_tools_put(text, run_tools_pull_word(row->pull_state));
-    if (conflicts(row)) run_tools_put(text, ", conflicts with main");
+    if (run_ledger_conflicts(row)) run_tools_put(text, ", conflicts with main");
 }
 
 static void say_short_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, ", ");
     say_pull_head(text, row);
     if (row->total == 0u) return;
-    run_tools_put_number(text, conflicts(row) ? ", " : " ", row->passed, "/");
+    run_tools_put_number(text, run_ledger_conflicts(row) ? ", " : " ", row->passed, "/");
     core_buf_put_u64(text, row->total);
 }
 

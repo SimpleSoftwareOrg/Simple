@@ -91,6 +91,7 @@ bool run_ledger_freed(const run_ledger_row *row);
 bool run_ledger_has_patch(const run_ledger_row *row);
 bool run_ledger_has_said(const run_ledger_row *row);
 bool run_ledger_has_words(const run_ledger_row *row);
+bool run_ledger_conflicts(const run_ledger_row *row);
 uint8_t run_ledger_ending(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 

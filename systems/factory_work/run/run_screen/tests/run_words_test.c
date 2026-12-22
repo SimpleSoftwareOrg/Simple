@@ -160,6 +160,23 @@ static void t_the_result_and_the_pull_request(ctest_t *test) {
     CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed, 1 failed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
 }
 
+static void t_a_conflict_is_said_while_the_request_is_open(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_PUBLISHED);
+    row->pull = PULL;
+    row->pull_state = RUN_PULL_OPEN;
+    row->merge = RUN_MERGE_CONFLICT;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, conflicts with main: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->total = TOTAL;
+    row->passed = PASSED;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, conflicts with main, 28 of 31 checks passed: "
+                                          "https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->merge = RUN_MERGE_UNKNOWN;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+    row->merge = RUN_MERGE_CONFLICT;
+    row->pull_state = RUN_PULL_MERGED;
+    CHECK(test, said(run_screen_say_pull, "Pull request #812 merged, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/pull/812"));
+}
+
 static void t_a_patch_that_was_not_good(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
     row->files = 1;
@@ -271,6 +288,7 @@ CTEST_SUITE("run_words",
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
+            {"a_conflict_is_said_while_the_request_is_open", t_a_conflict_is_said_while_the_request_is_open},
             {"a_patch_that_was_not_good", t_a_patch_that_was_not_good},
             {"a_run_without_a_usable_patch_is_not_ready", t_a_run_without_a_usable_patch_is_not_ready},
             {"fewer_issues_beside_earlier_runs", t_fewer_issues_beside_earlier_runs},
