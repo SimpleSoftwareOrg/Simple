@@ -59,6 +59,16 @@ void run_order_on_start_asked(const ev_view *view, const ev_head *head, const ru
     answer_ask(view, head, &ask, out);
 }
 
+void run_order_on_agent_read(const ev_view *view, const ev_head *head, const run_agent_read *event, ev_out *out) {
+    const run_ledger_row *row = run_ledger_find(run_order_read_ledger(view), event->run_id);
+    run_container_stop stop = {.run_id = event->run_id};
+    run_limits_reached reached = {.run_id = event->run_id, .limit = RUN_LIMIT_STEPS};
+    (void)head;
+    if (!run_order_over(row, event->tally.steps)) return;
+    reached.most = row->step_limit;
+    if (run_order_emit_reached(out, &reached)) (void)run_order_emit_stop(out, &stop);
+}
+
 void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out) {
     const run_ledger_row *row = run_ledger_find(run_order_read_ledger(view), event->run_id);
     run_discard_wanted discard = {.run_id = event->run_id};

@@ -57,6 +57,21 @@ static void t_the_wall_limit_is_told_in_minutes(ctest_t *test) {
     CHECK(test, !timed(59999u, "You have"));
 }
 
+static bool counted(uint32_t step_limit, const char *needle) {
+    brief_input input = {.card = &card, .rules = rules, .base = base, .issue = 7u, .wall_limit_ms = 60000u, .step_limit = step_limit};
+    size_t len = 0;
+    if (brief_render(&input, text, sizeof text, &len) != BRIEF_OK) return false;
+    return holds(len, needle);
+}
+
+static void t_the_step_limit_is_told(ctest_t *test) {
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK(test, counted(150u, " over.\n- You have 150 steps in all; the run is stopped when you begin one more. "
+                              "A step is one answer of yours with its tool calls.\n"));
+    CHECK(test, counted(1u, "\n- You have 1 step in all;"));
+    CHECK(test, !counted(0u, " in all; the run is stopped when you begin one more."));
+}
+
 static void t_the_result_is_written_early_and_no_stress_runs(ctest_t *test) {
     card_of("t", "", "## Done when\n- [ ] One.\n");
     CHECK(test, timed(3600000u, "\n- Do not run stress or endurance runs; the factory's people run those.\n"));
@@ -178,6 +193,7 @@ static void t_one_byte_over_the_limit_is_cut(ctest_t *test) {
 }
 
 CTEST_SUITE("brief_text",
+            {"the_step_limit_is_told", t_the_step_limit_is_told},
             {"the_wall_limit_is_told_in_minutes", t_the_wall_limit_is_told_in_minutes},
             {"the_result_is_written_early_and_no_stress_runs", t_the_result_is_written_early_and_no_stress_runs},
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},

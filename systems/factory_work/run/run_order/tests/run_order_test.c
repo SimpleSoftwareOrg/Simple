@@ -187,7 +187,39 @@ static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
     CHECK_EQ_U64(test, discard.run_id, ROW);
 }
 
+static void t_the_step_over_the_limit_stops_its_own_run_once(ctest_t *test) {
+    static const uint8_t two[] = {RUN_PHASE_RUNNING, RUN_PHASE_RUNNING};
+    run_limits_reached reached = {.run_id = 0};
+    run_container_stop stop = {.run_id = 0};
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(two, 2u) && order_bench_limited(0, 9u) && order_bench_limited(1, 12u));
+    CHECK_EQ_I64(test, order_bench_read(ROW, 9u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW + ROW, 12u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW, 11u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 2u);
+    CHECK(test, copied(RUN_LIMITS_REACHED, &reached, sizeof reached) && copied(RUN_CONTAINER_STOP, &stop, sizeof stop));
+    CHECK_EQ_U64(test, reached.run_id, ROW);
+    CHECK_EQ_U64(test, reached.most, 9u);
+    CHECK_EQ_U64(test, reached.limit, RUN_LIMIT_STEPS);
+    CHECK_EQ_U64(test, stop.run_id, ROW);
+    CHECK_EQ_I64(test, order_bench_read(ROW, 12u), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+}
+
+static void t_a_run_without_a_step_limit_goes_on(ctest_t *test) {
+    CHECK(test, order_bench_open());
+    CHECK(test, order_bench_rows(running, 1u));
+    CHECK_EQ_I64(test, order_bench_read(ROW, UINT32_MAX), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+    CHECK_EQ_I64(test, order_bench_read(ROW + 1u, UINT32_MAX), EVTEST_OK);
+    CHECK_EQ_U64(test, order_bench_outputs(), 0u);
+}
+
 CTEST_SUITE("run_order",
+            {"the_step_over_the_limit_stops_its_own_run_once", t_the_step_over_the_limit_stops_its_own_run_once},
+            {"a_run_without_a_step_limit_goes_on", t_a_run_without_a_step_limit_goes_on},
             {"the_old_and_the_new_start_are_the_same", t_the_old_and_the_new_start_are_the_same},
             {"a_refused_limit_starts_nothing", t_a_refused_limit_starts_nothing},
             {"a_start_answers_first_and_asks_for_the_brief", t_a_start_answers_first_and_asks_for_the_brief},

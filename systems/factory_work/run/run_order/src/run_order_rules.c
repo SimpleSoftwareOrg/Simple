@@ -41,6 +41,11 @@ static void choose_new(run_order_choice *choice, const run_ledger_book *book, ui
     if (choice->answer == RUN_ANSWER_TAKEN) choice->run_id = new_id;
 }
 
+static void keep_limits(run_order_choice *choice, const run_ledger_row *row) {
+    if (row->wall_limit_ms > 0u) choice->wall_limit_ms = row->wall_limit_ms;
+    if (row->step_limit > 0u) choice->steps = row->step_limit;
+}
+
 static const run_ledger_row *row_of(const run_ledger_book *book, const run_order_ask *asked) {
     if (asked->run_id == 0u && asked->source != RUN_SOURCE_SCREEN) return run_ledger_newest(book);
     return asked->run_id == 0u ? NULL : run_ledger_find(book, asked->run_id);
@@ -57,6 +62,12 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     choice->run_id = row->run_id;
     choice->issue = row->issue;
     if (!run_ledger_can(row, asked->verb)) choice->answer = RUN_ANSWER_WRONG_STATE;
+    if (asked->verb == RUN_VERB_RETRY) keep_limits(choice, row);
+}
+
+bool run_order_over(const run_ledger_row *row, uint32_t steps) {
+    if (row == NULL || row->phase != RUN_PHASE_RUNNING || row->halt != RUN_HALT_NONE) return false;
+    return row->step_limit > 0u && steps > row->step_limit;
 }
 
 bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event) {

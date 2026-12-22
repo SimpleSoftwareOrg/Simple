@@ -130,7 +130,37 @@ static void t_a_given_limit_must_be_in_range(ctest_t *test) {
     CHECK_EQ_U64(test, started(1, 1, RUN_GIVEN_ALL).answer, RUN_ANSWER_TAKEN);
 }
 
+static void t_a_retry_keeps_the_limits_of_the_old_run(ctest_t *test) {
+    run_asked asked = {.run_id = ROW, .verb = RUN_VERB_RETRY, .source = RUN_SOURCE_SCREEN};
+    one_row(RUN_PHASE_FAILED, true);
+    CHECK_EQ_U64(test, chosen(&book, &asked).answer, RUN_ANSWER_TAKEN);
+    CHECK_EQ_U64(test, chosen(&book, &asked).steps, RUN_STEPS_DEFAULT);
+    CHECK_EQ_U64(test, chosen(&book, &asked).wall_limit_ms, RUN_ASKED_WALL_DEFAULT_MS);
+    book.rows[0].step_limit = 9;
+    book.rows[0].wall_limit_ms = RUN_MINUTE_MS;
+    CHECK_EQ_U64(test, chosen(&book, &asked).steps, 9u);
+    CHECK_EQ_U64(test, chosen(&book, &asked).wall_limit_ms, RUN_MINUTE_MS);
+}
+
+static void t_the_step_after_the_last_one_is_over(ctest_t *test) {
+    one_row(RUN_PHASE_RUNNING, true);
+    CHECK(test, !run_order_over(NULL, UINT32_MAX) && !run_order_over(&book.rows[0], UINT32_MAX));
+    book.rows[0].step_limit = 9;
+    CHECK(test, !run_order_over(&book.rows[0], 9u) && run_order_over(&book.rows[0], 10u));
+    book.rows[0].halt = RUN_HALT_PERSON;
+    CHECK(test, !run_order_over(&book.rows[0], 10u));
+    book.rows[0].halt = RUN_HALT_STEPS;
+    CHECK(test, !run_order_over(&book.rows[0], 10u));
+    book.rows[0].halt = RUN_HALT_NONE;
+    for (uint8_t phase = 0; phase < PHASES; phase++) {
+        book.rows[0].phase = phase;
+        CHECK_EQ_U64(test, run_order_over(&book.rows[0], 10u), phase == RUN_PHASE_RUNNING);
+    }
+}
+
 CTEST_SUITE("run_order_rules",
+            {"a_retry_keeps_the_limits_of_the_old_run", t_a_retry_keeps_the_limits_of_the_old_run},
+            {"the_step_after_the_last_one_is_over", t_the_step_after_the_last_one_is_over},
             {"a_limit_left_out_is_the_default", t_a_limit_left_out_is_the_default},
             {"a_given_limit_must_be_in_range", t_a_given_limit_must_be_in_range},
             {"every_verb_in_every_phase", t_every_verb_in_every_phase},

@@ -53,6 +53,10 @@ static const char render_minute[] = " minute";
 static const char render_plural[] = "s";
 static const char render_time_tail[] = " in all; the run is stopped when they are over.";
 static const char render_clock[] = " Run `date` first, and leave the last 10 minutes for the checks and the result.";
+static const char render_steps_head[] = "- You have ";
+static const char render_step[] = " step";
+static const char render_steps_tail[] =
+    " in all; the run is stopped when you begin one more. A step is one answer of yours with its tool calls.\n";
 static const char render_checks[] =
     "\n## Checks to run\n\n"
     "Run these from /work/repo, in this order:\n\n"
@@ -115,6 +119,15 @@ static void put_time(brief_writer *writer, uint32_t wall_limit_ms) {
     brief_put_text(writer, render_newline);
 }
 
+static void put_steps(brief_writer *writer, uint32_t step_limit) {
+    if (step_limit == 0u) return;
+    brief_put_text(writer, render_steps_head);
+    brief_put_number(writer, step_limit);
+    brief_put_text(writer, render_step);
+    if (step_limit > 1u) brief_put_text(writer, render_plural);
+    brief_put_text(writer, render_steps_tail);
+}
+
 static void put_all(brief_writer *writer, const brief_input *input, const render_plan *plan) {
     put_head(writer, input);
     put_card(writer, input->card);
@@ -125,6 +138,7 @@ static void put_all(brief_writer *writer, const brief_input *input, const render
     brief_quote(writer, input->rules, input->rules_len);
     brief_put_text(writer, render_rest);
     put_time(writer, input->wall_limit_ms);
+    put_steps(writer, input->step_limit);
     brief_put_text(writer, render_checks);
 }
 

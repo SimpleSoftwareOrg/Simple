@@ -96,11 +96,13 @@ void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t n
 static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us) {
     run_tools_put_number(text, "\ntime: ", run_ledger_seconds(row, now_us), " s");
     if (row->wall_limit_ms > 0u) run_tools_put_number(text, " of at most ", row->wall_limit_ms / ROWS_SECOND_MS, " s");
+    if (row->step_limit > 0u) run_tools_put_number(text, "\nstep limit: ", row->step_limit, "");
     if (row->outcome == 0u) return;
     run_tools_put(text, "\noutcome: ");
     run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, "\ncause: ");
-    run_tools_put(text, run_tools_cause_word(row->cause));
+    if (run_ledger_ran_out(row)) run_tools_put_number(text, "the limit of ", row->step_limit, " steps was reached");
+    else run_tools_put(text, run_tools_cause_word(row->cause));
     run_tools_put(text, "\nexit code: ");
     run_tools_put_signed(text, row->exit_code);
 }

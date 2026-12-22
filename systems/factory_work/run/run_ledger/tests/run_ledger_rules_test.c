@@ -177,7 +177,19 @@ static void t_freed_means_by_the_factory_after_a_merge(ctest_t *test) {
     CHECK(test, !run_ledger_freed(NULL));
 }
 
+static void t_only_a_run_stopped_by_its_limit_ran_out(ctest_t *test) {
+    run_ledger_row row = {.phase = RUN_PHASE_READY, .halt = RUN_HALT_STEPS, .cause = RUN_AGENT_CAUSE_STOPPED};
+    CHECK(test, run_ledger_ran_out(&row) && !run_ledger_ran_out(NULL));
+    row.cause = RUN_AGENT_CAUSE_WALL;
+    CHECK(test, !run_ledger_ran_out(&row));
+    row.cause = RUN_AGENT_CAUSE_LOST;
+    CHECK(test, !run_ledger_ran_out(&row));
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .halt = RUN_HALT_PERSON, .cause = RUN_AGENT_CAUSE_STOPPED};
+    CHECK(test, !run_ledger_ran_out(&row));
+}
+
 CTEST_SUITE("run_ledger_rules",
+            {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},

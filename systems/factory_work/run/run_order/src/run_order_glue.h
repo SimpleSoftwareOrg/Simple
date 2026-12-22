@@ -11,6 +11,7 @@ const run_ledger_book *run_order_read_ledger(const ev_view *view);
 const run_issues_book *run_order_read_issues(const ev_view *view);
 bool run_order_emit_answered(ev_out *out, const run_answered *event);
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event);
+bool run_order_emit_reached(ev_out *out, const run_limits_reached *event);
 bool run_order_emit_brief(ev_out *out, const run_brief_wanted *event);
 bool run_order_emit_stop(ev_out *out, const run_container_stop *event);
 unsigned char *run_order_emit_publish(ev_out *out, const run_publish_wanted *event, uint32_t tail_bytes);
@@ -19,6 +20,7 @@ bool run_order_emit_issues(ev_out *out, const run_issues_wanted *event);
 
 void run_order_on_asked(const ev_view *view, const ev_head *head, const run_asked *event, ev_out *out);
 void run_order_on_start_asked(const ev_view *view, const ev_head *head, const run_start_asked *event, ev_out *out);
+void run_order_on_agent_read(const ev_view *view, const ev_head *head, const run_agent_read *event, ev_out *out);
 void run_order_on_pull_seen(const ev_view *view, const ev_head *head, const run_pull_seen *event, ev_out *out);
 
 #endif

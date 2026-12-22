@@ -107,6 +107,10 @@ static uint8_t ending_of_success(uint8_t verdict) {
     return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
 }
 
+bool run_ledger_ran_out(const run_ledger_row *row) {
+    return row != NULL && row->halt == RUN_HALT_STEPS && row->cause == RUN_AGENT_CAUSE_STOPPED;
+}
+
 uint8_t run_ledger_ending(const run_ledger_row *row) {
     if (row == NULL || row->phase != RUN_PHASE_READY || row->verdict == RUN_PATCH_GOOD) return RUN_ENDING_NONE;
     if (row->cause == RUN_AGENT_CAUSE_LOST) return RUN_ENDING_LOST;

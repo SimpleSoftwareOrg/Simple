@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/base/core/str.h"
 #include "systems/factory_work/run/brief/agents.h"
 #include "systems/factory_work/run/brief/golden_42.h"
 #include "systems/factory_work/run/brief/issue_42.h"
@@ -18,6 +19,8 @@ static const char head_tail[] = "git-headmirror";
 static const char rules_tail[] = "git-rulesmirror0123456789abcdef0123456789abcdef01234567";
 static const char put_tail[] = "install-briefbriefs/1000"
                                "abababababababababababababababababababababababababababababababab";
+
+static unsigned char limited[BRIEF_TEXT_MAX];
 
 static bool step_asked(uint8_t step, const char *tail, uint32_t len) {
     run_wanted fixed;
@@ -123,6 +126,27 @@ static void t_the_rules_store_the_brief(ctest_t *test) {
     CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->step == BRIEF_STEP_STORE);
 }
 
+static size_t golden_with(const char *line) {
+    static const char before[] = "for the checks and the result.\n";
+    core_str_t golden = core_str((const char *)brief_golden_42, brief_golden_42_len);
+    size_t spot = core_str_find(golden, core_str_from_cstr(before)) + sizeof before - 1u;
+    size_t len = strlen(line);
+    memcpy(limited, brief_golden_42, spot);
+    memcpy(limited + spot, line, len);
+    memcpy(limited + spot + len, brief_golden_42 + spot, brief_golden_42_len - spot);
+    return brief_golden_42_len + len;
+}
+
+static void t_the_brief_tells_the_step_limit_of_its_run(ctest_t *test) {
+    size_t len = golden_with("- You have 9 steps in all; the run is stopped when you begin one more. "
+                             "A step is one answer of yours with its tool calls.\n");
+    CHECK(test, brief_bench_open());
+    CHECK(test, brief_bench_steps(RUN, 9u));
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, finish_until(BRIEF_STEP_STORE));
+    CHECK(test, brief_bench_part(limited, len & UINT32_MAX));
+}
+
 static void t_the_brief_names_the_issue_by_its_title(ctest_t *test) {
     static unsigned char titled[RUN_BRIEF_TITLED_BYTES + sizeof issue_title - 1u];
     run_brief_titled event = {.run_id = RUN, .title_bytes = sizeof issue_title - 1u};
@@ -157,6 +181,7 @@ static void t_the_put_asks_the_clone(ctest_t *test) {
 }
 
 CTEST_SUITE("run_brief",
+            {"the_brief_tells_the_step_limit_of_its_run", t_the_brief_tells_the_step_limit_of_its_run},
             {"a_stop_ends_the_brief_at_every_step", t_a_stop_ends_the_brief_at_every_step},
             {"a_want_asks_the_issue", t_a_want_asks_the_issue},
             {"the_head_gives_the_base_for_the_rules", t_the_head_gives_the_base_for_the_rules},

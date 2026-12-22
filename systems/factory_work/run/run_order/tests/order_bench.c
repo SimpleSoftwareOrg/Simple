@@ -28,7 +28,8 @@ static const ev_subsystem bench_subsystem = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 3};
 
 static const ev_kind_ref bench_inputs[] = {
-    {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}};
+    {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry},
+    {RUN_AGENT_READ, &run_agent_read_entry}};
 
 bool order_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
@@ -99,6 +100,20 @@ evtest_rc order_bench_start(const run_start_asked *asked) {
 evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state) {
     run_pull_seen seen = {.run_id = run_id, .pull = pull, .total = 1, .passed = 1, .state = state};
     return step_with((evtest_event){.kind = RUN_PULL_SEEN, .len = sizeof seen, .payload = &seen, .stored = false});
+}
+
+bool order_bench_limited(uint32_t row, uint16_t steps) {
+    bench_book.rows[row].step_limit = steps;
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
+evtest_rc order_bench_read(uint64_t run_id, uint32_t steps) {
+    static unsigned char payload[sizeof(run_agent_read) + RUN_AGENT_SCAN_WORDS * sizeof(uint64_t)];
+    run_agent_read event = {.run_id = run_id, .records = RUN_AGENT_SCAN_WORDS, .layout = RUN_AGENT_SCAN_LAYOUT,
+                            .tally = {.steps = steps}};
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, &event, sizeof event);
+    return step_with((evtest_event){.kind = RUN_AGENT_READ, .len = sizeof payload, .payload = payload, .stored = false});
 }
 
 evtest_rc order_bench_discarded(uint64_t run_id, uint8_t reason) {

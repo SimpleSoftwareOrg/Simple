@@ -209,6 +209,23 @@ static void t_a_young_run_has_little_to_show(ctest_t *test) {
                       "still working: ask again in about 30 s"));
 }
 
+static void t_a_reached_step_limit_is_the_cause(ctest_t *test) {
+    run_ledger_row row = full_row();
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    row.step_limit = 150;
+    row.halt = RUN_HALT_STEPS;
+    row.outcome = RUN_AGENT_FAILED;
+    row.cause = RUN_AGENT_CAUSE_STOPPED;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds(" s of at most 3600 s\nstep limit: 150\n"));
+    CHECK(test, holds("\ncause: the limit of 150 steps was reached\nexit code: "));
+    row.halt = RUN_HALT_PERSON;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("\nstep limit: 150\n") && !holds("was reached"));
+}
+
 static void t_tokens_without_a_cost_are_not_called_free(ctest_t *test) {
     run_ledger_row row = full_row();
     run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
@@ -428,6 +445,7 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
 }
 
 CTEST_SUITE("run_tools_text",
+            {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},
             {"a_hand_stop_is_not_a_failed_agent", t_a_hand_stop_is_not_a_failed_agent},

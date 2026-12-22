@@ -110,7 +110,8 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, ", ");
     run_words_count(into, "", tokens_of(row), " tokens");
-    if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
+    if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
+    else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
 static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
