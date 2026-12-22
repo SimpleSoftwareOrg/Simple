@@ -1,0 +1,81 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/factory_work/run/run_keep/src/run_keep_internal.h"
+
+bool run_keep_live(uint8_t state) {
+    return state == RUN_STATE_REQUESTED || state == RUN_STATE_STARTED;
+}
+
+const run_slot *run_keep_find(const run_table *table, uint64_t run_id) {
+    if (table == NULL) return NULL;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &table->slots[index];
+        if (slot->state != RUN_STATE_FREE && slot->run_id == run_id) return slot;
+    }
+    return NULL;
+}
+
+run_slot *run_keep_slot(run_table *table, uint64_t run_id) {
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        run_slot *slot = &table->slots[index];
+        if (slot->state != RUN_STATE_FREE && slot->run_id == run_id) return slot;
+    }
+    return NULL;
+}
+
+uint32_t run_keep_left_after(uint32_t left_s, const clock_tick *tick) {
+    if (tick->missed >= left_s) return 0u;
+    return left_s - tick->missed - 1u;
+}
+
+uint32_t run_keep_deadline_s(uint32_t wall_limit_ms) {
+    uint32_t wall_s = wall_limit_ms / RUN_KEEP_MS_PER_S;
+    if (wall_limit_ms % RUN_KEEP_MS_PER_S != 0u) wall_s++;
+    return wall_s + RUN_KEEP_MARGIN_S;
+}
+
+uint32_t run_keep_of_task(const run_table *table, uint64_t task_id, uint64_t *run_ids, uint32_t capacity) {
+    uint32_t found = 0;
+    if (table == NULL) return 0;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        const run_slot *slot = &table->slots[index];
+        if (slot->state == RUN_STATE_FREE || slot->task_id != task_id) continue;
+        if (run_ids != NULL && found < capacity) run_ids[found] = slot->run_id;
+        found++;
+    }
+    return found;
+}
+
+bool run_keep_last_output(const run_slot *slot, uint8_t stream, uint32_t *index) {
+    if (slot == NULL || index == NULL) return false;
+    if (stream < PROC_STREAM_STDOUT || stream > PROC_STREAM_STDERR) return false;
+    if (slot->chunks[stream - 1u] == 0u) return false;
+    *index = slot->last_index[stream - 1u];
+    return true;
+}
+
+uint32_t run_keep_count(const run_table *table, uint8_t state) {
+    if (table == NULL || state >= RUN_STATE_COUNT) return 0;
+    return table->counts[state];
+}
+
+uint32_t run_keep_active(const run_table *table) {
+    return run_keep_count(table, RUN_STATE_REQUESTED) + run_keep_count(table, RUN_STATE_STARTED);
+}
+
+static uint32_t slot_need(const run_slot *slot) {
+    if (!run_keep_live(slot->state)) return 0;
+    return slot->left_s > 0u ? slot->left_s : 1u;
+}
+
+clockwake_need run_keep_need(const run_table *table) {
+    clockwake_need need = {.seconds = 0, .data_time = false};
+    if (table == NULL) return need;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        uint32_t wait = slot_need(&table->slots[index]);
+        if (wait != 0u && (need.seconds == 0u || wait < need.seconds)) need.seconds = wait;
+    }
+    return need;
+}

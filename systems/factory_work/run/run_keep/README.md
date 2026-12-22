@@ -1,0 +1,112 @@
+# run.keep
+
+The pure module of the `run` subsystem of the `factory` system (#290). It is the only emitter of
+`proc.start_wanted` and `proc.kill_wanted` for the factory. It keeps the state of every run in `run.table`, counts
+each run's deadline in `clock.tick` seconds, and serves selector functions for the screen and the tools. The
+catalog is `factory.run` (`systems/factory_work/run/catalog`). The module does no I/O, has no writable data, does
+not allocate and does not recurse. It is not wired into `factory_system` yet; the first asker (#292 or #294)
+adds the instance and binds the two requests to the process driver.
+
+| Part | Content |
+|---|---|
+| module name | `run.keep`; descriptor `run_keep_module` |
+| handles | `run.wanted`, `clock.tick`, `rt.started` |
+| emits | `proc.start_wanted` or `run.refused` (1 per want), `proc.kill_wanted` and `run.lost` (at most 32 per tick), `run.lost` (at most 32 per start), `clock.wake` (at most 1 per step) |
+| folds | `run.refused`, `run.lost`, all nine `proc` entries, `clock.tick`, `clock.wake`, `rt.started` into `run.table` |
+| state | `run_table`, 2,104 bytes: 32 slots of 64 bytes, `starts`, `wake_s`, the counters `refused`, `strays`, `dropped` and `counts[8]` |
+| scratch | 2,144 bytes: a copy of the table that the handler folds its input and its own records into, to compute the wake |
+
+## The state machine
+
+A handler decides on the table as it was before its record; only folds change the table.
+
+| From | Record | Condition | Emits | To |
+|---|---|---|---|---|
+| none | `run.wanted` | the id is not in the table and fewer than 4 runs are live | `proc.start_wanted` with `starts`, `corr_id = task_id`, `deadline_us = time + wall` and the want's tail | requested (the start's fold: a free slot, else the slot of the oldest ended run; `left_s` = the deadline) |
+| none | `run.wanted` | 4 runs are live | `run.refused {reason 1 at_capacity}` | none |
+| any | `run.wanted` | the id is in the table | `run.refused {reason 2 duplicate}` | unchanged |
+| requested | `proc.started` | | nothing | started |
+| requested or started | `proc.exited` / `proc.killed` / `proc.timed_out` / `proc.unknown` | | nothing | exited / killed / timed out / unknown |
+| requested | `proc.start_refused` | | nothing | refused |
+| any but free | `proc.output_stored` | stream 1 or 2 | nothing | unchanged; the stream's chunk count + 1 and its last index |
+| requested or started, no kill sent | `clock.tick` | the tick brings `left_s` to 0 | `proc.kill_wanted {reason 2 timeout_policy, grace 5,000 ms}` | unchanged; kill sent, `left_s` 8 |
+| requested or started, kill sent | `clock.tick` | the tick brings `left_s` to 0 | `run.lost {reason 2 deadline}` | unknown |
+| requested | `rt.started` | | `run.lost {reason 1 restarted}` | unknown |
+| started | `rt.started` | | nothing | started; its deadline keeps counting |
+| ended, or no such run | a driver answer | | nothing | unchanged; `strays` + 1 |
+
+"Live" is requested or started. "Ended" is exited, killed, timed out, unknown or refused. A run is in exactly one
+slot. No run is ever started twice: only a want emits a start, and a want for a `run_id` still in the table is
+refused.
+
+## Deadlines in seconds
+
+The deadline is `ceil(wall_limit_ms / 1,000) + 8` seconds. The 8 s margin covers:
+
+- the driver's 5 s kill grace;
+- its 1 s drain;
+- two ticks of slack.
+
+So the driver's own `proc.timed_out` normally arrives first.
+
+- **Counting.** Every `clock.tick`, whether its time is known or not, lowers the `left_s` of each live run by
+  `1 + missed`, stopping at 0.
+- **The kill.** At 0, the run gets one kill request, and `left_s` is set to 8 again.
+- **Losing the run.** At 0 a second time, with still no answer, the run is lost.
+- **A dropped record.** A live run left at 0 by a refused step expires at the next tick.
+
+The wake follows `lib/mod/clock/catalog/README.md`:
+
+- The need is the least `left_s` of the live runs, at least 1. It is never a data time.
+- A want posts with `clockwake_after_step`, a tick with `clockwake_after_tick`, and a start with
+  `clockwake_after_start`. Each computes the need on the scratch copy after folding its own records.
+- `run_keep_clock_probe` names `run.table` and `wake_s`.
+
+## A restart
+
+`rt.started` marks every requested run lost (restarted), because its start request may or may not have reached the
+driver. A started run is not lost at the restart: the driver reports it as `proc.unknown` (lost child, #291), or
+its deadline ends it.
+
+## Capacities
+
+| Constant | Value | Past it |
+|---|---|---|
+| `RUN_KEEP_ACTIVE_MAX` | 4 live runs (the driver's default `run_limit`) | `run.refused {at_capacity}` |
+| `RUN_KEEP_SLOTS` | 32 runs kept, live and ended | the oldest ended run gives up its slot |
+
+## Selectors
+
+`run.table` is the selector. These functions read it; each is safe with NULL:
+
+| Function | Answer |
+|---|---|
+| `run_keep_find(table, run_id)` | the run's slot, or NULL |
+| `run_keep_of_task(table, task_id, ids, capacity)` | how many runs the task has, writing at most `capacity` ids in slot order |
+| `run_keep_last_output(slot, stream, &index)` | true and the last `proc.output_stored` index of stream 1 or 2, false when none was stored |
+| `run_keep_count(table, state)` | runs in that state; 0 for free and past 7 |
+| `run_keep_active(table)` | live runs |
+| `run_keep_need(table)` | the wake need |
+
+## Values from stored records (ruling T1)
+
+- Ranges. Every index is bounded, counters saturate at `UINT32_MAX`, and `1 + missed` is summed in 64 bits. A
+  stream outside 1 to 2 is a stray. The deadline of a stored wall limit of `UINT32_MAX` is 4,294,976 seconds.
+- A stored start that is dropped. This happens when the start's `run_id` is already in the table, or when all 32
+  slots are live; it adds 1 to `dropped`.
+
+## Files
+
+| File | Content |
+|---|---|
+| `run_keep.h` | the state, the capacities, the descriptor, the selectors |
+| `src/run_keep_rules.c` | live states, lookups, the deadline, the selectors and the need |
+| `src/run_keep_fold.c` | the folds |
+| `src/run_keep_on.c` | the handlers |
+| `src/run_keep_send.c` | the scratch copy, the sends that also fold into it, and the clock probe |
+| `src/run_keep_glue.c` | the glue of `runtime.md` 5.2: thunks, tables, the read accessor and the emits |
+| `tests/run_bench.*` | the kit bench over the subsystem `run` |
+| `tests/run_keep_test.c` | wants, refusals and every driver answer |
+| `tests/run_keep_time_test.c` | deadlines, the kill, the loss, restarts |
+| `tests/run_keep_select_test.c` | the selectors, the counts, the full table, stored values |
+| `tests/run_keep_fuzz.c` | any sequence of wants, answers, ticks, restarts and stored records against the invariants |
