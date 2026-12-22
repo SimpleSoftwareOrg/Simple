@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "task_ask",
@@ -26,4 +26,16 @@ c_library(
         "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "task_ask_args_test",
+    srcs = ["tests/task_ask_args_test.c"],
+    deps = ["//systems/factory_work/task/task_keep:bench"],
+)
+
+c_fuzz(
+    name = "task_ask_fuzz",
+    srcs = ["tests/task_ask_fuzz.c"],
+    deps = ["//systems/factory_work/task/task_keep:bench"],
 )

@@ -4,11 +4,18 @@ The `factory` application shell (part one): its app declaration (`apps/factory/a
 (`apps/factory/root`), and two systems (`systems/factory_work`, named `factory`; `systems/factory_front`,
 named `factory_front`).
 
-On merge, three lock files become permanent: `factory.task` (scope 1), `factory.foreign` (scope 15), and
-`factory_front.mcp` (scope 1), along with the order of their present entries. All three hold library entries
-only; no event kind defined by the factory itself exists yet.
+Three lock files are permanent: `factory.task` (scope 1), `factory.foreign` (scope 15), and `factory_front.mcp`
+(scope 1), along with the order of their entries. `factory.task` holds the factory's first own entries,
+`task.asked`, `task.created` and `task.refused` (#279).
 
-## Before real tools
+## Tasks
 
-The caller answer in `task.ask` admits every signed-in email as one fixed person (person 1). That answer must
-be replaced by a real directory or allow-list before any tool that reads or acts (#279). Deploy it only with `ACCESS_MODE` enforce (the default); log mode admits any claimed email.
+`factory_add` (action `add`) asks for a task for a JUI issue; `task.keep` creates it or refuses it, and
+`factory_status` (action `status`) lists the tasks held. At most 64 tasks are held, and none is freed yet.
+
+## Before wider use
+
+The caller answer in `task.ask` admits every signed-in email as one fixed person (person 1), so anyone who can
+sign in can add tasks. That answer must be replaced by a real directory or allow-list before the factory is
+reachable by anyone but its operator. Deploy it only with `ACCESS_MODE` enforce (the default); log mode admits
+any claimed email.
