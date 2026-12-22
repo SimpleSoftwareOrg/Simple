@@ -95,8 +95,8 @@ Each row holds the images of one event and `event_end_s`, a copy of its end in w
 and later ends are kept as the nearest of these). A new row takes the end that is already known; a later
 `calendar.event_set` changes it. 0 means the end is not known, so the event may still be upcoming.
 
-A full table makes room for the images of an unknown event in this order. "Now" is the newest record time seen, in whole
-seconds. The module folds `clock.tick` only for this: old records may arrive long after they were made, and without the
+A full table makes room for the images of an unknown event in this order. "Now" is the last tick's time or a newer record
+time seen since, in whole seconds. The module folds `clock.tick` only for this: old records may arrive long after they were made, and without the
 tick many events that are over would still look upcoming.
 1. The row with the earliest known end before now, ties by lowest event id. An event ending now has not ended. A post does
    not hold the row of an ended event. An arriving ended event takes it only when it ends no earlier.

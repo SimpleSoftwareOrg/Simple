@@ -259,5 +259,5 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
 
 void posting_content_book_on_tick(void *raw, const ev_head *head, const clock_tick *event) {
     posting_content_state *state = raw;
-    if (event != NULL) posting_event_times_see(&state->times, head->time_us);
+    if (event != NULL) posting_event_times_tick(&state->times, head->time_us);
 }

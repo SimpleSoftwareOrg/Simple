@@ -85,7 +85,7 @@ Shared selector (`posting.content`):
 - Capacities: 64 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
 - A full event table frees one ended event for an unknown arriving event: the earliest `end_utc` first, ties by lowest
   event id. An event without its core facts counts as the oldest. An event ending now has not ended.
-- "Now" is the newest record time seen, in whole seconds, never a clock.
+- "Now" is the last tick's time or a newer record time seen since, in whole seconds (`posting_event_times`).
 - An arriving ended event never takes the slot of an event that ends later. Details of an ended event take no slot.
 - A late event never takes the slot of an event without core facts, unless it is upcoming and no other slot is left.
 - An ended event with no `draft`, `approved` or `scheduled` post goes first. When every ended event has such a post, the
@@ -113,9 +113,9 @@ Shared selector (`posting.content`):
 The calendar facts arrive in any order. Each carries its source number, the number of its first record (`ev_source_seq`),
 and `posting_event_times` keeps the one with the highest number. A record's time never decides which fact holds.
 - A fact with a lower number than the held one of its kind, or than the event's removal, changes no event and emits nothing.
-- A late fact (its time is before the newest record time seen) never makes a draft by itself. With a matching route it asks for a
-  wake, inside or before the planning window, and the tick drafts from the final state. With no matching route it emits
-  nothing.
+- A late fact (its time is before "now") never makes a draft by itself. It asks for a tick after 1 second (one, however many
+  facts), which sets "now" right and drafts from the final state. So does a published event that looks ended and is not held.
+- A tick more than the planning window after the last known time asks for one more within 3,600 seconds: a wrong clock cannot end the chain of ticks.
 - A post keeps `made_seq`, the highest calendar number drafting had taken when the post was made. It hears a cancellation,
   a hiding, a removal or a change with a higher number. It also hears a lower one when posting knew the event when the post
   was made (`event_known`). Else the post stays: its maker saw the event after that fact. This holds for posts of people too.

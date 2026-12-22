@@ -66,6 +66,7 @@ typedef struct posting_event_times {
 } posting_event_times;
 
 void posting_event_times_see(posting_event_times *times, int64_t time_us);
+void posting_event_times_tick(posting_event_times *times, int64_t time_us);
 bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us);
 int64_t posting_event_times_now(const posting_event_times *times);
 bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact);

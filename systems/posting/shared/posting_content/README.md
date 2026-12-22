@@ -64,7 +64,7 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the
-   oldest. "Now" is the newest record time seen, in whole seconds; an event ending at that time has not ended.
+   oldest. "Now" is the last tick's time or a newer record time seen since, in whole seconds; an event ending at that time has not ended.
    `clock.tick` is folded only for "now", so that old records that arrive late are judged by today.
    Events that no stored post refers to go first; when there is none, an ended event with posts goes by the same order.
    An arriving ended event never replaces one that ends later, and details of an ended event take no slot.

@@ -107,7 +107,7 @@ void drafting_state_on_pub_attn(void *state, const ev_head *head, const editoria
 void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *event) {
     drafting_state *data = state; (void)event;
     if (data == NULL || head == NULL) return;
-    posting_event_times_see(&data->times, head->time_us);
+    posting_event_times_tick(&data->times, head->time_us);
     data->last_now_utc = drafting_time_us_to_utc(head->time_us);
     data->has_now = 1u;
     data->wake_s = 0u;

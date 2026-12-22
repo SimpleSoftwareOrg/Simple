@@ -42,6 +42,7 @@ static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event
     if (!posting_event_times_is_news(&ctx->state->times, &fact)) return false;
     ctx->fact_seq = fact.source_seq;
     ctx->late = posting_event_times_is_late(&ctx->state->times, fact.time_us);
+    if (ctx->late) ctx->need_wake = true;
     if (ctx->state->has_now != 0 && ctx->state->last_now_utc > ctx->now_utc) ctx->now_utc = ctx->state->last_now_utc;
     load_merged(ctx->state, fact.event_id, &ctx->room->merged);
     return true;
@@ -227,7 +228,10 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CORE})) return;
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
-        if (drafting_ended_and_unknown(&ctx, event)) return;
+        if (drafting_ended_and_unknown(&ctx, event)) {
+            emit_wake_step(&ctx);
+            return;
+        }
         sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
     } else if (event->status == DRAFTING_STATUS_CANCELLED) {
         withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
@@ -328,6 +332,10 @@ void drafting_on_window(const ev_view *view, const ev_head *head, const editoria
         !drafting_is_zero(event->reserved, sizeof event->reserved)) return;
     draft_ready_events(&ctx, event->days_before, NULL); emit_wake_config(&ctx);
 }
+static bool drafting_time_jumped(const drafting_emit_ctx *ctx) {
+    int64_t window_s = (int64_t)drafting_window_days(ctx->state) * DRAFTING_SECONDS_PER_DAY;
+    return ctx->state->has_now != 0 && ctx->now_utc - window_s > ctx->state->last_now_utc;
+}
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     drafting_emit_ctx ctx; clockwake_need need;
     init_ctx(&ctx, view, head, out);
@@ -335,5 +343,6 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     draft_ready_events(&ctx, drafting_window_days(ctx.state), NULL);
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
+    if (need.seconds == 0 && drafting_time_jumped(&ctx)) need.seconds = CLOCKWAKE_DATA_MAX_S;
     if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

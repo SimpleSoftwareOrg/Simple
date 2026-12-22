@@ -103,7 +103,8 @@ static void t_whole_history_without_a_route_emits_nothing(ctest_t *test) {
     drafting_bench_forget();
     CHECK(test, history_posts_of_a_person());
     CHECK(test, history_deliver_all());
-    CHECK_EQ_U64(test, drafting_bench_total(), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
     CHECK_EQ_U64(test, drafting_unapplied_count(drafting_bench_state()), 0);
     for (uint32_t number = 591; number < HISTORY_EVENTS; number++) {
         CHECK(test, drafting_evict_holds(drafting_bench_state(), number));
@@ -146,7 +147,8 @@ static void t_ended_history_with_a_route_drafts_nothing(ctest_t *test) {
         CHECK_EQ_I64(test, history_set(number, start_utc, DRAFTING_STATUS_PUBLISHED, start_utc - 86400), EVTEST_OK);
         CHECK_EQ_I64(test, history_details(number, "Evening", 20), EVTEST_OK);
     }
-    CHECK_EQ_U64(test, drafting_bench_total(), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1);
+    CHECK_EQ_U64(test, drafting_bench_total(), 1);
     CHECK_EQ_U64(test, history_ticks(3), 0);
 }
 
@@ -172,7 +174,7 @@ static void t_one_far_future_record_time_leaves_new_facts_new(ctest_t *test) {
 }
 
 static void t_two_far_future_record_times_do_not_stop_drafts(ctest_t *test) {
-    history_check_wrong_times(test, 2, 1);
+    history_check_wrong_times(test, 2, 3);
 }
 
 CTEST_SUITE("drafting_history",

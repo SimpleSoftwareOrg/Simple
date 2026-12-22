@@ -63,7 +63,7 @@ static void order_run(ctest_t *test, uint32_t which, order_kit_way way) {
         order_check_held(test, &highest, way);
         CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), wanted.stales);
         CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_WITHDRAW_WANTED), wanted.withdraws);
-        CHECK_EQ_U64(test, drafting_bench_total(), wanted.stales + wanted.withdraws);
+        CHECK_EQ_U64(test, drafting_bench_total() - drafting_bench_count(EDITORIAL_CLOCK_WAKE), wanted.stales + wanted.withdraws);
     }
 }
 

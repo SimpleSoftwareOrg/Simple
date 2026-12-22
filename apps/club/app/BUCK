@@ -583,6 +583,15 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_order_blind_test",
+    srcs = ["tests/club_posting_order_blind_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_posting_order_send_test",
     srcs = ["tests/club_posting_order_send_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
