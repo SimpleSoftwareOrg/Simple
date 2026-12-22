@@ -37,11 +37,13 @@ counts and rows already recorded stay in `sum`.
 
 Each file starts with `diff --git a/P b/P`, whose two halves are equal (the remainder after `diff --git ` is
 `a/P b/P` with length `2n + 5`). Optional header lines are `new file mode MODE`, `deleted file mode MODE`,
-`old mode MODE` followed by `new mode MODE`, and `index HEX..HEX [MODE]`. A non-empty file has `---` and
+`old mode MODE` followed by `new mode MODE`, and `index HEX..HEX [MODE]`. Every header line ends in `\n`
+and each HEX has at most 40 digits. Every file states a mode in at least one of these lines, else it is
+`PATCH_BAD_MODE`. A non-empty file has `---` and
 `+++` lines naming its path or `/dev/null`: `--- /dev/null` only for a new file, `+++ /dev/null` only for a
 deleted file, and otherwise the names must match the path. It then has one or more hunks
 `@@ -START[,COUNT] +START[,COUNT] @@ anything` (a missing COUNT is 1). An empty new or deleted file and a
-pure mode change have no `---`/`+++` and no hunks. Lines end in `\n` except that the last line may omit it.
+pure mode change have no `---`/`+++` and no hunks. Only the last hunk body line may omit its `\n`.
 
 A hunk body has exactly `old_count` old lines and `new_count` new lines: a ` ` line counts on both sides,
 `-` counts old, `+` counts new. A `\` line counts for nothing and may appear between body lines or once

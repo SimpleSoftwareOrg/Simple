@@ -30,6 +30,14 @@ static bool file_change_ok(const patch_file *file) {
     return file->old_mode && file->new_mode;
 }
 
+static bool file_mode_known(const patch_file *file) {
+    return file->new_file || file->deleted || file->old_mode || file->index_mode;
+}
+
+static bool file_headers_ended(const patch_scan *scan, const patch_file *file) {
+    return file->markers || scan->bytes[scan->offset - 1u] == '\n';
+}
+
 static char row_kind(const patch_file *file) {
     if (file->new_file) {
         return 'A';
@@ -87,6 +95,12 @@ static void append_row(patch_scan *scan, const patch_file *file) {
 patch_verdict finish_file(patch_scan *scan, const patch_file *file) {
     if (!file_kind_ok(file) || !file_change_ok(file)) {
         return PATCH_MALFORMED;
+    }
+    if (!file_headers_ended(scan, file)) {
+        return PATCH_MALFORMED;
+    }
+    if (!file_mode_known(file)) {
+        return PATCH_BAD_MODE;
     }
     append_row(scan, file);
     scan->sum->added += file->added;

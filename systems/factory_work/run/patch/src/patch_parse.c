@@ -6,6 +6,8 @@
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
+enum { PATCH_HASH_MAX = 40 };
+
 bool patch_next_line(patch_scan *scan, patch_line *line) {
     if (scan->offset >= scan->len) {
         return false;
@@ -94,7 +96,7 @@ static bool take_mode_line(const patch_line *line, const char *prefix, size_t pr
 }
 
 static bool hex_ok(const unsigned char *text, size_t len) {
-    if (len == 0) {
+    if (len == 0 || len > PATCH_HASH_MAX) {
         return false;
     }
     for (size_t offset = 0; offset < len; offset++) {
@@ -120,7 +122,7 @@ static bool hash_pair_ok(const unsigned char *text, size_t len) {
     return hex_ok(text, left) && hex_ok(text + left + 2u, len - left - 2u);
 }
 
-static bool parse_index_line(const patch_line *line, patch_verdict *verdict) {
+static bool parse_index_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
     if (!line_starts(line, "index ", 6)) {
         return false;
     }
@@ -136,6 +138,7 @@ static bool parse_index_line(const patch_line *line, patch_verdict *verdict) {
         *verdict = PATCH_GOOD;
         return true;
     }
+    file->index_mode = true;
     *verdict = mode_verdict(space + 1, rest_len - hash_len - 1u);
     return true;
 }
@@ -168,7 +171,7 @@ static bool header_line(const patch_line *line, patch_file *file, patch_verdict 
     if (mode_header_line(line, file, verdict)) {
         return true;
     }
-    if (parse_index_line(line, verdict)) {
+    if (parse_index_line(line, file, verdict)) {
         return true;
     }
     return false;

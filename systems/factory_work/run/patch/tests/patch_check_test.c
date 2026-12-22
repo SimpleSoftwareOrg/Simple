@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/patch/patch.h"
 
-enum { TEST_BIG_BYTES = PATCH_BYTES_MAX + 1 };
+enum { TEST_BIG_BYTES = PATCH_BYTES_MAX + 1, TEST_HASH_BYTES = 40 };
 
 static char g_buffer[TEST_BIG_BYTES];
 static patch_sum g_sum;
@@ -116,6 +116,44 @@ static const char big_head[] =
     "+++ b/f\n"
     "@@ -0,0 +1,1 @@\n"
     "+";
+
+static const char no_mode[] =
+    "diff --git a/x b/x\n"
+    "index 1111111..2222222\n"
+    "--- a/x\n"
+    "+++ b/x\n"
+    "@@ -1 +1 @@\n"
+    "-old\n"
+    "\\ No newline at end of file\n"
+    "+new\n"
+    "\\ No newline at end of file\n";
+
+static const char no_index_line[] =
+    "diff --git a/x b/x\n"
+    "--- a/x\n"
+    "+++ b/x\n"
+    "@@ -1 +1 @@\n"
+    "-old\n"
+    "+new\n";
+
+static const char mode_and_text[] =
+    "diff --git a/run.sh b/run.sh\n"
+    "old mode 100644\n"
+    "new mode 100755\n"
+    "index 1111111..2222222\n"
+    "--- a/run.sh\n"
+    "+++ b/run.sh\n"
+    "@@ -1 +1 @@\n"
+    "-old\n"
+    "+new\n";
+
+static const char change_tail[] =
+    " 100644\n"
+    "--- a/x\n"
+    "+++ b/x\n"
+    "@@ -1 +1 @@\n"
+    "-old\n"
+    "+new\n";
 
 static size_t put_text(char *out, size_t offset, const char *text) {
     size_t size = strlen(text);
@@ -257,6 +295,32 @@ static void t_bad_halves_and_bad_plus_path_are_malformed(ctest_t *test) {
                     "+new\n");
 }
 
+static void t_a_change_without_a_mode_is_refused(ctest_t *test) {
+    check_second(test, no_mode, PATCH_BAD_MODE);
+    check_second(test, no_index_line, PATCH_BAD_MODE);
+    check_ok(test, mode_and_text, 1, 1);
+}
+
+static uint8_t check_hash_sizes(size_t left, size_t right) {
+    size_t size = put_text(g_buffer, 0, "diff --git a/x b/x\nindex ");
+    size = put_repeat(g_buffer, size, '1', left);
+    size = put_text(g_buffer, size, "..");
+    size = put_repeat(g_buffer, size, '2', right);
+    size = put_text(g_buffer, size, change_tail);
+    return patch_check((const unsigned char *)g_buffer, size, &g_sum);
+}
+
+static void t_an_index_line_with_a_long_hash_is_malformed(ctest_t *test) {
+    CHECK_EQ_I64(test, check_hash_sizes(TEST_HASH_BYTES, TEST_HASH_BYTES), PATCH_GOOD);
+    CHECK_EQ_I64(test, check_hash_sizes(TEST_HASH_BYTES + 1u, TEST_HASH_BYTES), PATCH_MALFORMED);
+    CHECK_EQ_I64(test, check_hash_sizes(TEST_HASH_BYTES, TEST_HASH_BYTES + 1u), PATCH_MALFORMED);
+}
+
+static void t_a_header_line_without_its_newline_is_malformed(ctest_t *test) {
+    check_second(test, "diff --git a/n b/n\nnew file mode 100644", PATCH_MALFORMED);
+    check_second(test, "diff --git a/x b/x\nold mode 100644\nnew mode 100755", PATCH_MALFORMED);
+}
+
 static void t_file_and_byte_limits(ctest_t *test) {
     size_t size = put_min_files(g_buffer, PATCH_FILES_MAX);
     CHECK_EQ_I64(test, patch_check((const unsigned char *)g_buffer, size, &g_sum), PATCH_GOOD);
@@ -302,6 +366,9 @@ CTEST_SUITE("patch_check",
             {"no_newline_marker_after_and_between_lines", t_no_newline_marker_after_and_between_lines},
             {"mode_only_empty_file_and_hunk_counts", t_mode_only_empty_file_and_hunk_counts},
             {"bad_halves_and_bad_plus_path_are_malformed", t_bad_halves_and_bad_plus_path_are_malformed},
+            {"a_change_without_a_mode_is_refused", t_a_change_without_a_mode_is_refused},
+            {"an_index_line_with_a_long_hash_is_malformed", t_an_index_line_with_a_long_hash_is_malformed},
+            {"a_header_line_without_its_newline_is_malformed", t_a_header_line_without_its_newline_is_malformed},
             {"file_and_byte_limits", t_file_and_byte_limits},
             {"every_proper_prefix_of_the_good_patch_stays_safe", t_every_proper_prefix_of_the_good_patch_stays_safe},
             {"rows_overflow_keeps_whole_rows", t_rows_overflow_keeps_whole_rows})

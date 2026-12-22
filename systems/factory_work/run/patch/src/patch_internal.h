@@ -29,6 +29,7 @@ typedef struct patch_file {
     bool deleted;
     bool old_mode;
     bool new_mode;
+    bool index_mode;
     bool markers;
 } patch_file;
 
