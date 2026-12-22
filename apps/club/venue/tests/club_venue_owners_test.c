@@ -126,8 +126,8 @@ static void t_the_rule_texts_of_the_owners(ctest_t *test) {
                  "is not a comma list of emails of 3 to 64 bytes 0x21 to 0x7E with one @ neither first nor last");
     CHECK_EQ_STR(test, club_venue_rule_text(15), "lists more than 4 owners");
     CHECK_EQ_STR(test, club_venue_rule_text(16), "repeats an email (ASCII case ignored)");
-    CHECK_EQ_STR(test, club_venue_rule_text(17), "breaks an unknown rule");
-    CHECK_EQ_STR(test, club_venue_key_name(16), "an unknown key");
+    CHECK_EQ_STR(test, club_venue_rule_text(18), "breaks an unknown rule");
+    CHECK_EQ_STR(test, club_venue_key_name(17), "an unknown key");
     CHECK_EQ_U64(test, VENUE_KEY_OWNERS, 15);
     CHECK_EQ_U64(test, VENUE_NOT_EMAILS, 14);
     CHECK_EQ_U64(test, VENUE_TOO_MANY_OWNERS, 15);

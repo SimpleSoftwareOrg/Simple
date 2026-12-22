@@ -200,7 +200,7 @@ static void t_the_club_file_holds_44_keys_with_4_to_spare(ctest_t *test) {
 }
 
 static void t_the_store_size_is_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(secrets), 52352);
+    CHECK_EQ_U64(test, sizeof(secrets), 262144);
     CHECK_EQ_U64(test, sizeof(secrets_slot), 4422);
     CHECK_EQ_U64(test, sizeof(credfile), 592);
 }

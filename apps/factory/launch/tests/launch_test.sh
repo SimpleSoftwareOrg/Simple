@@ -22,6 +22,7 @@ digest="sha256:$(printf 'a%.0s' {1..64})"
 cat > "$work/settings" <<SETTINGS
 FACTORY_AGENT_IMAGE=factory-run@$digest
 FACTORY_MODEL_KEY_FILE=$work/key
+FACTORY_SCAN_FILE=$work/bin/stand_in
 FACTORY_TOOLCHAINS=$work/toolchains
 FACTORY_GH_CONFIG_DIR=$work/gh
 FACTORY_JUI_URL=https://example.invalid/jui a b "quoted" \$(touch $work/injected)
@@ -121,7 +122,7 @@ rm -rf "$work/dir"
 run
 ended
 check "missing settings are refused" 2 "$code"
-for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
+for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
   grep -q "$name is missing" "$work/out" || fail "$name is not named"
 done
 echo "launch_test: ok"

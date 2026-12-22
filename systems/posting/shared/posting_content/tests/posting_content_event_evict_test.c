@@ -102,7 +102,7 @@ static void t_pc_evict_upcoming_event_replaces_oldest_arrival_when_none_ended(ct
     CHECK(test, pc_evict_holds(65));
 }
 
-static void t_pc_evict_referenced_ended_event_stays(ctest_t *test) {
+static void t_pc_evict_referenced_ended_event_goes_after_the_others(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
     pc_evict_post(1);
     pc_evict_put(65, PC_EVICT_AHEAD_S);
@@ -111,8 +111,17 @@ static void t_pc_evict_referenced_ended_event_stays(ctest_t *test) {
     CHECK(test, pc_evict_holds(65));
 }
 
-static void t_pc_evict_all_events_referenced_drops_and_counts(ctest_t *test) {
+static void t_pc_evict_all_ended_events_referenced_frees_earliest(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
+    for (uint32_t number = 1; number <= 64; number++) pc_evict_post(number);
+    pc_evict_put(65, PC_EVICT_AHEAD_S);
+    CHECK(test, !pc_evict_holds(1));
+    CHECK_EQ_U64(test, pc_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, pc_evict_state.events_dropped, 0);
+}
+
+static void t_pc_evict_all_upcoming_events_referenced_drops_and_counts(ctest_t *test) {
+    pc_evict_fill(PC_EVICT_AHEAD_S);
     for (uint32_t number = 1; number <= 64; number++) pc_evict_post(number);
     pc_evict_put(65, PC_EVICT_AHEAD_S);
     CHECK_EQ_U64(test, pc_evict_held(1, 64), 64);
@@ -193,8 +202,10 @@ CTEST_SUITE("posting_content_event_evict",
             {"ended_event_leaves_upcoming_ones", t_pc_evict_ended_event_leaves_upcoming_ones},
             {"upcoming_event_replaces_oldest_arrival_when_none_ended",
              t_pc_evict_upcoming_event_replaces_oldest_arrival_when_none_ended},
-            {"referenced_ended_event_stays", t_pc_evict_referenced_ended_event_stays},
-            {"all_events_referenced_drops_and_counts", t_pc_evict_all_events_referenced_drops_and_counts},
+            {"referenced_ended_event_goes_after_the_others", t_pc_evict_referenced_ended_event_goes_after_the_others},
+            {"all_ended_events_referenced_frees_earliest", t_pc_evict_all_ended_events_referenced_frees_earliest},
+            {"all_upcoming_events_referenced_drops_and_counts",
+             t_pc_evict_all_upcoming_events_referenced_drops_and_counts},
             {"equal_end_frees_lowest_event_id", t_pc_evict_equal_end_frees_lowest_event_id},
             {"event_ending_at_fold_time_stays", t_pc_evict_event_ending_at_fold_time_stays},
             {"extreme_times", t_pc_evict_extreme_times},

@@ -6,10 +6,10 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "ctest/ctest.h"
 
-static const clone_rows_spec spec = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
-                                     .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"};
+static const clone_rows_spec spec = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
+                                     .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror"};
 static const char copy_text[] = "/usr/bin/git\0clone\0--quiet\0--no-checkout\0--no-hardlinks\0--template=\0"
-                                "--config=core.hooksPath=/data/factory/work/hooks\0--\0/data/factory/work/mirror\0.";
+                                "--config=core.hooksPath=/srv/factory/work/hooks\0--\0/srv/factory/work/mirror\0.";
 static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0*\0!AGENTS.md\0!CLAUDE.md\0"
                                   "!opencode.json\0!opencode.jsonc\0!.opencode/\0!.claude/\0!.agents/";
 static const char switch_text[] = "/usr/bin/git\0switch\0--quiet\0--detach\0?";
@@ -17,7 +17,7 @@ static const char unremote_text[] = "/usr/bin/git\0remote\0remove\0origin";
 static const char base_text[] = "/usr/bin/git\0rev-parse\0--verify\0HEAD";
 static const char size_text[] = "/usr/bin/du\0-s\0--block-size=1\0.";
 static const char gate_text[] = "/usr/bin/git\0-c\0protocol.file.allow=always\0-c\0"
-                                "submodule.gate.url=/data/factory/work/gate-mirror\0submodule\0update\0--quiet\0--init\0gate";
+                                "submodule.gate.url=/srv/factory/work/gate-mirror\0submodule\0update\0--quiet\0--init\0gate";
 static clone_rows_list list;
 static char joined[CLONE_ROWS_TEXT_BYTES + CLONE_ROWS_PIECES_MAX * 2];
 static char wide_path[CLONE_ROWS_PATH_MAX + 1];
@@ -41,7 +41,7 @@ static bool built_as(uint8_t step, const char *want, size_t len, uint32_t count)
 static void t_the_copy_list_is_whole(ctest_t *test) {
     CHECK(test, built_as(CLONE_ROWS_COPY, copy_text, sizeof copy_text, 10u));
     CHECK_EQ_U64(test, list.pieces[6].slot, CLONE_ROWS_FIXED);
-    CHECK_EQ_STR(test, list.pieces[6].text, "--config=core.hooksPath=/data/factory/work/hooks");
+    CHECK_EQ_STR(test, list.pieces[6].text, "--config=core.hooksPath=/srv/factory/work/hooks");
     CHECK(test, list.pieces[0].text == list.text);
     CHECK_EQ_U64(test, list.used, sizeof copy_text);
 }

@@ -21,7 +21,8 @@ static uint16_t webhead_scanned(const char *text) {
     size_t len = webhead_place(text);
     size_t end = 0;
     if (webhead_end(head, len, &end) != WEBHEAD_END_FOUND) return 0;
-    return webhead_scan(head, end, &fields) == 0 ? 200 : 400;
+    if (webhead_scan(head, end, &fields) == 0) return 200;
+    return fields.method.len == 0 && fields.field[WEBHEAD_FIELD_ORIGIN].count == 0 ? 400 : 1;
 }
 
 static size_t webhead_padded(size_t total) {
@@ -59,6 +60,7 @@ static void t_webhead_a_broken_line_is_400(ctest_t *test) {
     CHECK_EQ_U64(test, webhead_scanned("GET / HTTP/1.1\r\n folded\r\n\r\n"), 400);
     CHECK_EQ_U64(test, webhead_scanned("GET / HTTP/1.1\r\nName: a\001b\r\n\r\n"), 400);
     CHECK_EQ_U64(test, webhead_scanned("GET / HTTP/1.1\r\nName: a\rb\r\n\r\n"), 400);
+    CHECK_EQ_U64(test, webhead_scanned("GET / HTTP/1.1\r\nOrigin: a\r\nNoColon\r\n\r\n"), 400);
 }
 
 static void t_webhead_exact_and_folded_comparison_differ(ctest_t *test) {
@@ -82,7 +84,9 @@ static void t_webhead_a_head_of_8192_bytes_is_found(ctest_t *test) {
 static void t_webhead_a_head_of_8193_bytes_is_oversize_and_zeroed(ctest_t *test) {
     size_t end = 0;
     size_t len = webhead_padded(8193);
+    end = 5;
     CHECK_EQ_U64(test, webhead_end(head, len, &end), WEBHEAD_END_OVERSIZE);
+    CHECK_EQ_U64(test, end, 0);
     CHECK(test, webhead_all_zero(len));
     CHECK_EQ_U64(test, WEBHEAD_BYTES_MAX, 8192);
 }

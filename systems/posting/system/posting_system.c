@@ -27,6 +27,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
+#include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -160,6 +161,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &week_batch_module, .state = &posting_week_batch_state,
      .state_bytes = sizeof posting_week_batch_state},
     {.module = &week_rule_setup_module},
+    {.module = &posting_compose_module},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {

@@ -15,16 +15,33 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | folds | `mail.waiting_for_posting` (posting foreign entry) into `editorial.posting_view_messages` |
 | state | `posting_view_state` (16 B): last `mail.waiting_for_posting`; zero before the first summary |
 
+## Names on rows
+
+Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
+`title` is last because it may hold spaces. Fields that were there before keep their place.
+
+- The channel name is the one in `editorial.drafting`. An unknown channel name leaves `channel=` out.
+- A row that already has `channel=<n>` (publication attention and channel alerts) gets `channel_name=<name>` instead.
+- The date is the event start as `posting.content` has it, else the start stored with the post. It is local time by the
+  `editorial.rules` zone rule. Without a zone rule it is UTC and ends in `Z`.
+- The title is the event name in `posting.content`. Without the calendar event it is `(event removed)` for a post
+  withdrawn because its event was removed or cancelled, `(written by a person)` for a person's post, and
+  `(event not known)` otherwise. An event without a name is `(no name)`.
+- Control bytes in names become spaces.
+
 ## Small answers and blob references
 
 - `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `text_blob: <64-hex sha256>
-  bytes=<len>`, image variant names, cut fields with reasons and publications (up to 16 inline), then the post's text
+  bytes=<len>`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
   that looks like a field is part of the text. Line feeds stay; any other byte below 0x20 and 0x7F becomes a space;
   all other bytes are as stored. An empty text prints `text: none`. When `text_bytes > 0` it also emits
   `io.blob_part` and `io.blob_close` for the text. The text is at most 8,192 bytes; a stored length above that
   prints as empty. The answer has its own buffer of `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
   `where`, `waiting`, `alerts` and `waiting_all` never print post text.
+  `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
+  for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
+  `image: <variant> (no address)`.
 - `waiting`: oldest first across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
@@ -68,6 +85,10 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
+- `waiting` and `alerts` rows that fit the row cap but not the 4,096 bytes: the answer holds the `list_blob` line, then
+  the whole rows that fit, then `more=<n> offset=<next>`. Ask again with that offset for the rest.
+- More rows than the row cap asked for: the answer holds the `list_blob` line only.
+- A blob or an inline answer never ends in a cut row.
 - `show` reply buffer: `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
 - Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own

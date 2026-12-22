@@ -155,7 +155,7 @@ static uint8_t posting_person_last_audit_action(void) {
 }
 
 static void posting_person_unknown_tool(ctest_t *test) {
-    posting_person_call_tool(test, 22u, 20u, "{\"site_id\":23,\"reason\":4}");
+    posting_person_call_tool(test, 23u, 20u, "{\"site_id\":23,\"reason\":4}");
     CHECK(test, strstr(person_buf, "this tool is not in the version of the server") != NULL);
     CHECK_EQ_U64(test, posting_bench_count_kind(&person_bench, EDITORIAL_DESK_CLEARED), 0);
     CHECK_EQ_U64(test, posting_person_alert_count(), 1u);

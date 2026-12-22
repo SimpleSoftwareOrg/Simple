@@ -52,22 +52,34 @@ static size_t cut_at(core_str_t title) {
     return cut;
 }
 
+static void put_character(listing_list *list, const unsigned char *bytes, size_t size) {
+    bool control = bytes[0] < LISTING_SPACE || bytes[0] == LISTING_DELETE;
+    memcpy(list->text + list->text_bytes, control ? (const unsigned char *)" " : bytes, size);
+    list->text_bytes += size & UINT32_MAX;
+}
+
 static void put_title(listing_list *list, core_str_t title) {
     const unsigned char *bytes = (const unsigned char *)title.ptr;
     size_t cut = cut_at(title);
-    for (size_t index = 0; index < cut; index++) {
-        bool control = bytes[index] < LISTING_SPACE || bytes[index] == LISTING_DELETE;
-        list->text[list->text_bytes] = title.ptr[index];
-        if (control) list->text[list->text_bytes] = ' ';
-        list->text_bytes++;
+    size_t index = 0;
+    while (index < cut) {
+        size_t size = json_utf8_seq_len(bytes + index, cut - index);
+        if (size == 0u) return;
+        if (!json_utf8_hidden(bytes + index, size)) put_character(list, bytes + index, size);
+        index += size;
     }
 }
 
 static void put_row(listing_list *list, core_str_t line, const listing_row *row) {
     size_t head = line.len - row->title.len;
+    uint32_t start = list->text_bytes;
     memcpy(list->text + list->text_bytes, line.ptr, head);
     list->text_bytes += head & UINT32_MAX;
     put_title(list, row->title);
+    if (list->text_bytes == start + head) {
+        list->text_bytes = start;
+        return;
+    }
     list->text[list->text_bytes] = '\n';
     list->text_bytes++;
     list->count++;

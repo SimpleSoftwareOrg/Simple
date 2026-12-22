@@ -53,7 +53,7 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, mix_table.tool_count, 11);
     CHECK_EQ_U64(test, recipes_table.tool_count, 7);
     CHECK_EQ_U64(test, supply_table.tool_count, 9);
-    CHECK_EQ_U64(test, posting_editorial_tools_table.tool_count, 22);
+    CHECK_EQ_U64(test, posting_editorial_tools_table.tool_count, 23);
     CHECK_EQ_U64(test, posting_channels_tools_table.tool_count, 4);
     CHECK_EQ_U64(test, posting_assist_tools_table.tool_count, 13);
     CHECK_EQ_U64(test, mail_inbox_table.tool_count, 19);
@@ -231,12 +231,12 @@ static void t_the_club_takes_256_tools_and_names_the_limit_at_257(ctest_t *test)
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 225 of 256, actions 225 of 256, families 22 of 24, list bytes ";
+    static const char start[] = "tools 226 of 256, actions 226 of 256, families 22 of 24, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
     CHECK(test, strstr(text, " of 131072") != NULL);
-    CHECK_EQ_U64(test, club_tools(), 225);
+    CHECK_EQ_U64(test, club_tools(), 226);
 }
 
 static void t_the_25th_family_stops_the_check(ctest_t *test) {
@@ -255,7 +255,7 @@ static void t_the_25th_family_stops_the_check(ctest_t *test) {
     CHECK(test, club_check(&list, problem, sizeof problem));
     more.family_count = 3;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 225 of 256, actions 225 of 256, families 25 of 24, tables 23 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 226 of 256, actions 226 of 256, families 25 of 24, tables 23 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {

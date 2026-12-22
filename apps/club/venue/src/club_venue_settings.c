@@ -117,6 +117,16 @@ static uint8_t make_owners(root_setting_job *job) {
                   job->state != NULL && memcmp(&owners, job->state, sizeof owners) == 0);
 }
 
+static uint8_t make_image_base(root_setting_job *job) {
+    static club_venue_image image;
+    static d1_content_base mapped;
+    club_venue_refusal refusal = club_venue_image_base(value_of(job, VENUE_KEY_IMAGE_BASE), &image);
+    if (refusal.rule != VENUE_OK) return refused(job, refusal);
+    d1_parse_image_base_from(&image.fixed, (ev_bytes){.bytes = (const unsigned char *)image.url, .len = image.fixed.url_len}, &mapped);
+    return posted(job, &image, (uint32_t)D1_IMAGE_BASE_SET_BYTES + image.fixed.url_len,
+                  job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
+}
+
 const root_setting club_settings[CLUB_SETTINGS] = {
     {.make = make_tills, .selector = "icash.tills", .state_bytes = sizeof(icash_parse_receipts_tills),
      .system = CLUB_OUTSIDE, .kind = ICASH_TILLS_SET},
@@ -130,4 +140,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_OUTSIDE, .kind = VIVA_ACCOUNT_SET},
     {.make = make_owners, .selector = "people.owners", .state_bytes = sizeof(people_owners),
      .system = CLUB_VENUE, .kind = PEOPLE_OWNERS_SEEDED},
+    {.make = make_image_base, .selector = "d1.image_base", .state_bytes = sizeof(d1_content_base),
+     .system = CLUB_OUTSIDE, .kind = D1_IMAGE_BASE_SET},
 };

@@ -26,6 +26,18 @@ case_ "merge group requires everything" merge_group false "$all" "checks fuzz fu
 case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks fuzz fuzz-plan plan test"
 case_ "tested never forgives a failure" push true '{"plan":{"result":"success"},"test":{"result":"failure"},"checks":{"result":"cancelled"}}' "checks plan test"
+verdict_() { # verdict_ NAME WANT JOBS: what ci green says in a merge group whose jobs all succeeded but those in JOBS
+  local needs got=green
+  needs="$(jq -c --argjson jobs "$3" 'map_values({result: "success"}) + ($jobs | map_values({result: .}))' <<< "$all")"
+  "$here/green.sh" "$here/no-reports" /dev/null "$("$here/needs.sh" merge_group false "$needs")" > /dev/null || got=red
+  if [ "$got" = "$2" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: $got, want $2"; fail=1; fi
+}
+verdict_ "merge group whose jobs all succeeded is green" green '{}'
+verdict_ "merge group with a cancelled test matrix is red" red '{"test":"cancelled"}'
+verdict_ "merge group with a cancelled fuzz matrix is red" red '{"fuzz":"cancelled"}'
+verdict_ "merge group with a test matrix skipped by cancellation is red" red '{"test":"skipped"}'
+verdict_ "merge group with a fuzz matrix skipped by cancellation is red" red '{"fuzz":"skipped"}'
+verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":"failure","test":"cancelled"}'
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
 import sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
@@ -39,6 +51,9 @@ for name in ("test", "fuzz-plan"):
         bad.append(f"{name} must need plan and run only if {cond}")
 if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["fuzz"].get("if", "")):
     bad.append("fuzz must need fuzz-plan and must not run always()")
+for name in ("test", "fuzz"):
+    if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
+        bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
 checks = jobs["checks"]
 if "plan" not in ([checks["needs"]] if isinstance(checks.get("needs"), str) else checks.get("needs", [])) or "if" in checks:
     bad.append("checks must need plan and always run (ci green never forgives it)")
