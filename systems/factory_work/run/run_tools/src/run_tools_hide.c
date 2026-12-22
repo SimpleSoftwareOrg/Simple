@@ -144,14 +144,20 @@ static void put_shown(core_buf_t *text, core_str_t part) {
     else core_buf_put_str(text, part);
 }
 
+size_t run_tools_step(core_str_t line, size_t place, bool *hide) {
+    size_t hidden = run_tools_hidden(line, place);
+    size_t shown = hidden > 0u ? hidden : word_bytes(line, place);
+    *hide = hidden > 0u;
+    return shown > 0u ? shown : 1u;
+}
+
 void run_tools_put_line(core_buf_t *text, core_str_t line) {
     size_t place = 0;
     while (place < line.len) {
-        size_t hidden = run_tools_hidden(line, place);
-        size_t shown = word_bytes(line, place);
-        if (shown == 0u) shown = 1;
-        if (hidden > 0u) put_hidden(text, hidden);
-        else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = shown});
-        place += hidden > 0u ? hidden : shown;
+        bool hide = false;
+        size_t step = run_tools_step(line, place, &hide);
+        if (hide) put_hidden(text, step);
+        else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = step});
+        place += step;
     }
 }

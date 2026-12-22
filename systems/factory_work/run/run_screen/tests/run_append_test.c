@@ -107,7 +107,29 @@ static void t_a_long_line_goes_in_pieces(ctest_t *test) {
     CHECK_EQ_U64(test, cursor.sent_end, 1u);
 }
 
+static void t_a_key_goes_out_as_stars(ctest_t *test) {
+    static const char key[] = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+    static char text[OUT_BYTES];
+    run_screen_cursor cursor = {.run_id = 0};
+    size_t len = put_letters(text, 0u, 'a', RUN_SCREEN_PIECE_MAX - 10u);
+    text[len] = ' ';
+    memcpy(text + len + 1u, key, sizeof key - 1u);
+    text[len + sizeof key] = '\n';
+    hold_lines(RUN_A, text, 1u);
+    CHECK_EQ_I64(test, append(&cursor, OUT_BYTES), RUN_SCREEN_SAID_UNIT);
+    out_room[out_len] = '\0';
+    CHECK(test, strstr(out_room, "sk-") == NULL);
+    CHECK(test, strstr(out_room, "0123456789") == NULL);
+    CHECK(test, strstr(out_room, "aaaa *********\",\"******************************\"]") != NULL);
+    hold_lines(RUN_A, "MODEL_KEY=short and TOKEN=b\n", 1u);
+    run_screen_forget(&cursor);
+    CHECK_EQ_I64(test, append(&cursor, OUT_BYTES), RUN_SCREEN_SAID_UNIT);
+    out_room[out_len] = '\0';
+    CHECK(test, strstr(out_room, "\"MODEL_KEY=***** and TOKEN=*\"") != NULL);
+}
+
 CTEST_SUITE("run_append",
+            {"a_key_goes_out_as_stars", t_a_key_goes_out_as_stars},
             {"new_lines_go_once", t_new_lines_go_once},
             {"a_new_run_clears_a_used_log", t_a_new_run_clears_a_used_log},
             {"a_long_line_goes_in_pieces", t_a_long_line_goes_in_pieces},

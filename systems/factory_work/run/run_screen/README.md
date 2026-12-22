@@ -19,7 +19,8 @@ the screen, `source` 1, is kept when it is a refusal and cleared when it is not;
 `run.patch.ready` (the rows), `run.output.window` (only the screen's run, stderr), and the clock records. Reads: `run.screen`,
 `run.output` and `run.ledger`.
 
-**Only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key.
+**Only stream 2, stderr, is ever shown.** The agent's stdout can hold the model key. As a second guard the appender puts stars over
+whatever `run_tools_step` calls hidden, judged on the whole line before it is cut into pieces: the screen and `factory_log` hide the same words.
 
 Asking only on ticks makes the screen ask at most once a second. A window that starts after the held lines (more than 48 new
 lines, or lines the output index evicted) restarts the held lines there. An empty window that is not `whole` is skipped. A line
