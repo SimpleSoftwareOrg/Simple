@@ -210,6 +210,10 @@ void run_ledger_book_on_published(run_ledger_book *book, const ev_head *head, co
     row->pull_state = RUN_PULL_OPEN;
 }
 
+static bool is_final(uint8_t reason) {
+    return reason == RUN_WHY_SECRET;
+}
+
 void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *head, const run_publish_failed *event) {
     run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PUBLISHING);
     (void)head;
@@ -217,6 +221,7 @@ void run_ledger_book_on_publish_failed(run_ledger_book *book, const ev_head *hea
     row->phase = RUN_PHASE_READY;
     row->stage = RUN_STAGE_PUBLISH;
     row->reason = event->reason;
+    row->refused = is_final(event->reason) ? event->reason : 0;
 }
 
 void run_ledger_book_on_pull_seen(run_ledger_book *book, const ev_head *head, const run_pull_seen *event) {

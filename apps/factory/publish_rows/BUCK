@@ -16,6 +16,7 @@ c_test(
         ":publish_rows",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/image:image_factory_harvest",
+        "//apps/factory/scan_rows:scan_rows",
         "//systems/factory_work/run/publish:publish",
     ],
 )

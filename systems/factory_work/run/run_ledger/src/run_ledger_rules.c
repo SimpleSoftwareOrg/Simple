@@ -53,10 +53,14 @@ static bool retryable(uint8_t phase) {
     return phase == RUN_PHASE_DISCARDED;
 }
 
+static bool publishable(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
     if (row == NULL) return false;
     if (verb == RUN_VERB_STOP) return stoppable(row);
-    if (verb == RUN_VERB_PUBLISH) return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD;
+    if (verb == RUN_VERB_PUBLISH) return publishable(row);
     if (verb == RUN_VERB_DISCARD) return discardable(row->phase);
     if (verb == RUN_VERB_RETRY) return retryable(row->phase);
     return false;

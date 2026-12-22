@@ -1,17 +1,20 @@
 # apps/factory/scan
 
-`factory-scan KEY_FILE PATCH REPORT` says whether one of the two files holds the model key. The agent can read its own key, issues are
+`factory-scan KEY_FILE PATCH REPORT [PATCH]` says whether one of the files holds the model key. The agent can read its own key, issues are
 public text and a run's patch becomes a public pull request, so `run.result` runs it on the harvested patch and report before the run can
 be publishable. It is a trusted program of the factory's host: it reads files, runs no part of them and prints nothing. The factory's
 own process does not read the key for it, and only paths are in its arguments.
 
-Exit 0: neither file holds the key. 1: one does. 2: it could not be checked: no readable key, not one key line, a file it cannot read or
-of 1 MiB or more, a report that is not one valid JSON document or is over 16,384 bytes. Every exit but 0 refuses the run.
+Exit 0: no file holds the key. 1: one does, whatever the others say. 2: it could not be checked: no readable key, not one key line, a file it cannot read or
+of 1 MiB or more, a report that is not one valid JSON document or is over 32,768 bytes. Every exit but 0 refuses the run.
 
 The report is all that the harvest writes to stderr. So one stray line there, a warning of the container program for example, also
 refuses the run.
 
 `run.result` names the same file twice when there is only one. A file that begins with `diff --git ` is then the patch, any other the report.
+
+`run.publish` runs it again on what it is about to send: the commit message, the request (JSON, so in the place of the report) and the
+stored patch as the third file.
 
 `KEY_FILE` holds the bare key or one `OPENCODE_API_KEY=KEY` line, 8 to 4096 printable bytes without spaces.
 

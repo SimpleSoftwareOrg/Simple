@@ -46,7 +46,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.patch.failed` | 3 | phase 7, stage 4, `reason` |
 | `run.publish.wanted` | 4 | phase 5, stage 0, reason 0 |
 | `run.published` | 5 | phase 6, `pull`, `pull_state` 1 |
-| `run.publish.failed` | 5 | phase 4, stage 5, `reason` (it may be published again) |
+| `run.publish.failed` | 5 | phase 4, stage 5, `reason`; `refused` is that reason when it is final (13), else 0: it may be published again |
 | `run.pull.seen` | any, same `pull` | `total`, `passed`, `failed`, `pull_state` |
 | `run.pull.merge` | any, same `pull` | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
 | `run.answered` (40), taken, discard | any | `by_hand` 1 |
@@ -84,7 +84,7 @@ All readers accept NULL and an empty book.
 | verb | true when |
 |---|---|
 | stop (2) | phase 1 with `base[0] != 0`, or phase 2 |
-| publish (3) | phase 4 and `verdict` 0 |
+| publish (3) | phase 4 and `verdict` 0, and `refused` 0: no publish was refused for good (reason 13, the patch or the text of the pull request contains the model key; trying again would send the same). `refused` keeps that reason whatever happens to the run later, so a discard that failed offers no Publish either |
 | discard (4) | phase 4, 6 or 7 |
 | retry (5) | phase 4, 6, 7 or 9 |
 

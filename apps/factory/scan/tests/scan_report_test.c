@@ -69,7 +69,7 @@ static void t_the_commands_are_joined_as_the_request_shows_them(ctest_t *test) {
     CHECK_EQ_U64(test, scanned(cut), SCAN_FOUND);
 }
 
-_Static_assert((int)SCAN_REPORT_MAX == (int)REPORT_BYTES_MAX, "the scan takes every report that is read");
+_Static_assert((int)SCAN_REPORT_MAX >= (int)REPORT_BYTES_MAX, "the scan takes every report that is read");
 _Static_assert((int)SCAN_SHOWN_BYTES == (int)REPORT_COMMAND, "a command is cut at the same place");
 
 static bool starts_as_read(const char *text) {
