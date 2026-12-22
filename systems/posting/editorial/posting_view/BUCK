@@ -25,6 +25,7 @@ c_library(
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_words:posting_words",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/mail/catalog:catalog",

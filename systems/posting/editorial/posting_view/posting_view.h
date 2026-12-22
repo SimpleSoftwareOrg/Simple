@@ -7,6 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/publications/publications.h"
@@ -50,10 +51,5 @@ _Static_assert(POSTING_VIEW_REPLY_MAX == 4096, "inline reply cap is 4096 bytes")
 _Static_assert(POSTING_VIEW_SHOW_MAX == 24576, "show reply cap is 24576 bytes");
 
 extern const ev_module posting_view_module;
-
-const char *posting_view_reason_text(uint8_t reason);
-const char *posting_view_post_state_name(uint8_t state);
-const char *posting_view_pub_state_name(uint8_t state);
-const char *posting_view_pub_action_name(uint8_t state, uint8_t reason);
 
 #endif
