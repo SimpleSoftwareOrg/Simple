@@ -54,6 +54,19 @@ static void t_bad_specs_give_no_row(ctest_t *test) {
     CHECK(test, !list_rows_build(&spec, NULL));
 }
 
+static void t_a_label_has_at_most_48_letters(ctest_t *test) {
+    static char label[LIST_ROWS_LABEL_MAX + 2];
+    list_rows_spec spec = good_spec();
+    memset(label, 0, sizeof label);
+    memset(label, 'a', LIST_ROWS_LABEL_MAX);
+    spec.label = label;
+    CHECK(test, list_rows_label_ok(label) && list_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, rows.row.templates[LIST_ROWS_LABEL].prefix, label);
+    label[LIST_ROWS_LABEL_MAX] = 'a';
+    CHECK(test, !list_rows_label_ok(label) && !list_rows_build(&spec, &rows));
+}
+
 CTEST_SUITE("list_rows",
+            {"a_label_has_at_most_48_letters", t_a_label_has_at_most_48_letters},
             {"the_row_lists_open_issues", t_the_row_lists_open_issues},
             {"bad_specs_give_no_row", t_bad_specs_give_no_row})

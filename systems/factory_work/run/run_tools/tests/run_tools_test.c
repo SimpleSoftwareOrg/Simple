@@ -101,7 +101,7 @@ static void t_a_fresh_list_is_answered_without_an_order(ctest_t *test) {
     CHECK(test, run_tools_bench_issues(&list));
     CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
-    CHECK(test, run_tools_bench_says(1, 0, "1 open issue with the label factory, read 12 s ago\nissue 576: README claims"));
+    CHECK(test, run_tools_bench_says(1, 0, "1 open issue with the factory's label, read 12 s ago\nissue 576: README claims"));
 }
 
 static void t_an_empty_list_is_asked_for_once(ctest_t *test) {

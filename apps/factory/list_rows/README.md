@@ -5,5 +5,5 @@ repository with fixed arguments (open issues with one label, at most 40, one lin
 the command comes from a request.
 
 `list_rows_build(spec, rows)` takes `{github, home, config, label}`: absolute paths and a label of letters, digits, `_`
-and `-` (`list_rows_label` is `factory`). It is false for anything else. The environment is `gh-issue`'s
+and `-` that does not begin with `-` (`list_rows_label_ok`; `list_rows_label`, the default, is `factory`). It is false for anything else. The environment is `gh-issue`'s
 (`apps/factory/brief_rows`): the fixed five, `HOME` set to `home` and `GH_CONFIG_DIR` set to `config`.

@@ -23,6 +23,7 @@ stands. Empty lines and lines that start with `#` are skipped.
 | `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
 | `FACTORY_JUI_URL` | where JUI is cloned from (a URL or a local mirror) |
 | `FACTORY_GATE_URL` | where JUI's gate submodule is cloned from |
+| `FACTORY_ISSUE_LABEL` | the label of the issues that are listed; may be left out, then it is `factory` |
 
 ## Start and stop
 

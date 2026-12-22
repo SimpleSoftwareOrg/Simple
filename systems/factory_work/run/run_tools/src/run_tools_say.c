@@ -75,7 +75,7 @@ static void say_issue_rows(core_buf_t *text, core_str_t rows) {
 }
 
 static void say_issue_count(core_buf_t *text, uint32_t count) {
-    const char *after = count == 1u ? " open issue with the label factory" : " open issues with the label factory";
+    const char *after = count == 1u ? " open issue with the factory's label" : " open issues with the factory's label";
     run_tools_put_number(text, count < RUN_TOOLS_LIST_MOST ? "" : "the newest ", count, after);
     if (count >= RUN_TOOLS_LIST_MOST) run_tools_put(text, " (there may be more)");
 }
