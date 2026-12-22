@@ -60,12 +60,42 @@ static const desknames_twin_t desknames_twins[] = {
     {0x02BCu, '\''},
     {0x2018u, '\''},
     {0x2019u, '\''},
+    {0x201Bu, '\''},
+    {0x2032u, '\''},
+    {0xFF07u, '\''},
+    {0x0060u, '\''},
+    {0x00B4u, '\''},
     {0x2010u, '-'},
     {0x2011u, '-'},
     {0x2012u, '-'},
     {0x2013u, '-'},
     {0x2014u, '-'},
     {0x2212u, '-'},
+};
+
+static const desknames_range_t desknames_spaces[] = {
+    {0x0009u, 0x000Du},
+    {' ', ' '},
+    {0x00A0u, 0x00A0u},
+    {0x1680u, 0x1680u},
+    {0x2000u, 0x200Au},
+    {0x202Fu, 0x202Fu},
+    {0x205Fu, 0x205Fu},
+    {0x3000u, 0x3000u},
+};
+
+static const desknames_range_t desknames_unseen[] = {
+    {0x0000u, 0x0008u},
+    {0x000Eu, 0x001Fu},
+    {0x007Fu, 0x007Fu},
+    {0x034Fu, 0x034Fu},
+    {0x115Fu, 0x1160u},
+    {0x17B4u, 0x17B5u},
+    {0x180Bu, 0x180Fu},
+    {0x3164u, 0x3164u},
+    {0xFE00u, 0xFE0Fu},
+    {0xFFA0u, 0xFFA0u},
+    {0xE0100u, 0xE01EFu},
 };
 
 static uint32_t desknames_lower(uint32_t code) {
@@ -88,25 +118,54 @@ static uint32_t desknames_fold(uint32_t code) {
     return lower;
 }
 
-static uint32_t desknames_next(core_str_t text, size_t *pos) {
-    if (*pos >= text.len) {
-        return (uint32_t)DESKNAMES_END;
+static bool desknames_is_space(uint32_t code) {
+    return desknames_in_ranges(code, desknames_spaces, sizeof desknames_spaces / sizeof desknames_spaces[0]);
+}
+
+static bool desknames_is_unseen(core_str_t text, size_t pos, desknames_letter_t letter) {
+    size_t count = sizeof desknames_unseen / sizeof desknames_unseen[0];
+    return desknames_in_ranges(letter.code, desknames_unseen, count) || desknames_is_hidden(text, pos, letter.len);
+}
+
+bool desknames_hides(core_str_t name) {
+    size_t pos = 0;
+    while (pos < name.len) {
+        desknames_letter_t letter = desknames_letter(name, pos);
+        bool line_space = letter.code != ' ' && letter.code < 0x80u && desknames_is_space(letter.code);
+        if (line_space || desknames_is_unseen(name, pos, letter)) {
+            return true;
+        }
+        pos += letter.len;
     }
-    desknames_letter_t letter = desknames_letter(text, *pos);
-    *pos += letter.len;
-    while (letter.code == ' ' && *pos < text.len && text.ptr[*pos] == ' ') {
-        *pos += 1u;
+    return false;
+}
+
+uint32_t desknames_next(desknames_reader_t *reader) {
+    bool gap = false;
+    while (reader->pos < reader->text.len) {
+        desknames_letter_t letter = desknames_letter(reader->text, reader->pos);
+        bool space = desknames_is_space(letter.code);
+        if (!space && !desknames_is_unseen(reader->text, reader->pos, letter)) {
+            if (gap && reader->started) {
+                return ' ';
+            }
+            reader->started = true;
+            reader->pos += letter.len;
+            return desknames_fold(letter.code);
+        }
+        gap = gap || space;
+        reader->pos += letter.len;
     }
-    return desknames_fold(letter.code);
+    return (uint32_t)DESKNAMES_END;
 }
 
 bool desknames_same(core_str_t left, core_str_t right) {
-    size_t left_pos = 0;
-    size_t right_pos = 0;
+    desknames_reader_t left_reader = {left, 0, false};
+    desknames_reader_t right_reader = {right, 0, false};
     uint32_t code = 0;
     while (code != (uint32_t)DESKNAMES_END) {
-        code = desknames_next(left, &left_pos);
-        if (code != desknames_next(right, &right_pos)) {
+        code = desknames_next(&left_reader);
+        if (code != desknames_next(&right_reader)) {
             return false;
         }
     }

@@ -26,3 +26,20 @@ desknames_letter_t desknames_letter(core_str_t text, size_t start) {
     }
     return (desknames_letter_t){code, len};
 }
+
+bool desknames_in_ranges(uint32_t code, const desknames_range_t *ranges, size_t count) {
+    for (size_t idx = 0; idx < count; idx++) {
+        if (code >= ranges[idx].first && code <= ranges[idx].last) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool desknames_is_hidden(core_str_t name, size_t pos, size_t len) {
+    unsigned char seq[4] = {0, 0, 0, 0};
+    for (size_t idx = 0; idx < len; idx++) {
+        seq[idx] = (unsigned char)name.ptr[pos + idx];
+    }
+    return json_utf8_hidden(seq, len);
+}

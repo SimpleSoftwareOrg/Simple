@@ -1,5 +1,4 @@
 #include "lib/fmt/deskplan/names/src/desknames_internal.h"
-#include "lib/fmt/jutf8/jutf8.h"
 
 typedef enum desknames_script {
     DESKNAMES_SCRIPT_NONE = 0,
@@ -66,23 +65,6 @@ static const desknames_alphabet_t desknames_alphabets[] = {
     {0xAB70u, 0xABBFu, DESKNAMES_SCRIPT_CHEROKEE},
 };
 
-static bool desknames_is_refused(uint32_t code) {
-    for (size_t idx = 0; idx < sizeof desknames_refused / sizeof desknames_refused[0]; idx++) {
-        if (code >= desknames_refused[idx].first && code <= desknames_refused[idx].last) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool desknames_is_hidden(core_str_t name, size_t pos, size_t len) {
-    unsigned char seq[4] = {0, 0, 0, 0};
-    for (size_t idx = 0; idx < len; idx++) {
-        seq[idx] = (unsigned char)name.ptr[pos + idx];
-    }
-    return json_utf8_hidden(seq, len);
-}
-
 static desknames_script desknames_script_of(uint32_t code) {
     for (size_t idx = 0; idx < sizeof desknames_alphabets / sizeof desknames_alphabets[0]; idx++) {
         if (code >= desknames_alphabets[idx].first && code <= desknames_alphabets[idx].last) {
@@ -92,16 +74,21 @@ static desknames_script desknames_script_of(uint32_t code) {
     return DESKNAMES_SCRIPT_NONE;
 }
 
+static bool desknames_scripts_clash(desknames_script before, desknames_script here) {
+    return before != DESKNAMES_SCRIPT_NONE && here != DESKNAMES_SCRIPT_NONE && before != here;
+}
+
 static bool desknames_step(core_str_t name, size_t pos, desknames_letter_t letter, desknames_state_t *state) {
     bool space = letter.code == ' ';
     desknames_script script = desknames_script_of(letter.code);
-    if (desknames_is_refused(letter.code) || desknames_is_hidden(name, pos, letter.len)) {
+    size_t count = sizeof desknames_refused / sizeof desknames_refused[0];
+    if (desknames_in_ranges(letter.code, desknames_refused, count) || desknames_is_hidden(name, pos, letter.len)) {
         return false;
     }
     if (space && (state->space || pos + 1u == name.len)) {
         return false;
     }
-    if (script != DESKNAMES_SCRIPT_NONE && state->script != DESKNAMES_SCRIPT_NONE && script != state->script) {
+    if (desknames_scripts_clash(state->script, script)) {
         return false;
     }
     state->space = space;
@@ -120,4 +107,21 @@ bool desknames_valid(core_str_t name, size_t *bad_at) {
         *bad_at += letter.len;
     }
     return name.len > 0;
+}
+
+bool desknames_mixes(core_str_t name) {
+    desknames_script before = DESKNAMES_SCRIPT_NONE;
+    size_t pos = 0;
+    while (pos < name.len) {
+        desknames_letter_t letter = desknames_letter(name, pos);
+        desknames_script here = desknames_script_of(letter.code);
+        if (desknames_scripts_clash(before, here)) {
+            return true;
+        }
+        if (!desknames_is_hidden(name, pos, letter.len)) {
+            before = here;
+        }
+        pos += letter.len;
+    }
+    return false;
 }

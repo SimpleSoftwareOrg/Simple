@@ -111,6 +111,50 @@ static void desknames_test_twins_fold(ctest_t *test) {
     desknames_expect_same(test, "Pay  now", "pay now", true);
 }
 
+static void desknames_test_page_letters_fold(ctest_t *test) {
+    static const char *const same[25] = {
+        "Pay\tnow", "Pay\r\nnow", "Pay\xC2\xA0now", "Pay\xE1\x9A\x80now", "Pay\xE2\x80\x80now", "Pay\xE2\x80\x8Anow",
+        "Pay\xE2\x80\xAFnow", "Pay\xE2\x81\x9Fnow", "Pay\xE3\x80\x80now", " Pay now", "Pay now \xC2\xA0", "Pay \xC2\xA0 now",
+        "P\x01" "ay now", "P\x0E" "ay now", "P\x7F" "ay now", "P\xC2\xAD" "ay now", "P\xE2\x80\x8B" "ay now", "P\xCD\x8F" "ay now",
+        "P\xE1\x85\x9F" "ay now", "P\xE1\x9E\xB4" "ay now", "P\xE1\xA0\x8B" "ay now", "P\xE3\x85\xA4" "ay now",
+        "P\xEF\xB8\x8F" "ay now", "P\xEF\xBE\xA0" "ay now", "Pay \xF3\xA0\x84\x80 now",
+    };
+    for (size_t idx = 0; idx < 25u; idx++) {
+        desknames_expect_same(test, "Pay now", same[idx], true);
+    }
+    desknames_expect_same(test, "Pay now", "P\xCC\x81" "ay now", false);
+    desknames_expect_same(test, "Don't", "don\xE2\x80\x9Bt", true);
+    desknames_expect_same(test, "Don't", "don\xE2\x80\xB2t", true);
+    desknames_expect_same(test, "Don't", "don\xEF\xBC\x87t", true);
+    desknames_expect_same(test, "Don't", "don`t", true);
+    desknames_expect_same(test, "Don't", "don\xC2\xB4t", true);
+}
+
+static void desknames_test_reader_gives_letters(ctest_t *test) {
+    desknames_reader_t reader = {core_str_from_cstr("  \xD0\x90 \xC2\xA0" "B "), 0, false};
+    CHECK_EQ_U64(test, desknames_next(&reader), 'a');
+    CHECK_EQ_U64(test, desknames_next(&reader), ' ');
+    CHECK_EQ_U64(test, desknames_next(&reader), 'b');
+    CHECK_EQ_U64(test, desknames_next(&reader), 0x300000);
+    CHECK_EQ_U64(test, desknames_next(&reader), 0x300000);
+}
+
+static void desknames_test_hides(ctest_t *test) {
+    CHECK(test, !desknames_hides(core_str_from_cstr("Pay\xC2\xA0now")));
+    CHECK(test, !desknames_hides(core_str_from_cstr("")));
+    CHECK(test, desknames_hides(core_str_from_cstr("Pay\nnow")));
+    CHECK(test, desknames_hides(core_str_from_cstr("Pay\xE2\x80\x8B")));
+    CHECK(test, desknames_hides(core_str_from_cstr("Pay\xEF\xB8\x8F")));
+    CHECK(test, desknames_hides(core_str_from_cstr("Pay\x7F")));
+}
+
+static void desknames_test_mixes(ctest_t *test) {
+    CHECK(test, desknames_mixes(core_str_from_cstr("Go \xD0\xA0" "ay")));
+    CHECK(test, desknames_mixes(core_str_from_cstr("\xD0\xA0\xE2\x80\x8B" "ay")));
+    CHECK(test, !desknames_mixes(core_str_from_cstr("\xD0\xA0 ay")));
+    CHECK(test, !desknames_mixes(core_str_from_cstr("SMS-\xD0\xBA\xD0\xBE\xD0\xB4")));
+}
+
 static void desknames_test_different_names_differ(ctest_t *test) {
     desknames_expect_same(test, "Pay", "Pay now", false);
     desknames_expect_same(test, "Pay", "", false);
@@ -128,4 +172,8 @@ CTEST_SUITE("desknames",
             {"two_alphabets_in_one_word", desknames_test_two_alphabets_in_one_word},
             {"case_folds", desknames_test_case_folds},
             {"twins_fold", desknames_test_twins_fold},
+            {"page_letters_fold", desknames_test_page_letters_fold},
+            {"reader_gives_letters", desknames_test_reader_gives_letters},
+            {"hides", desknames_test_hides},
+            {"mixes", desknames_test_mixes},
             {"different_names_differ", desknames_test_different_names_differ})

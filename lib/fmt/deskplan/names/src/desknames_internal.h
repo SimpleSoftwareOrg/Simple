@@ -7,8 +7,7 @@
 #include "lib/fmt/deskplan/names/desknames.h"
 
 enum {
-    DESKNAMES_BROKEN = 0x200000,
-    DESKNAMES_END = 0x300000
+    DESKNAMES_BROKEN = 0x200000
 };
 
 typedef struct desknames_letter_t {
@@ -22,5 +21,7 @@ typedef struct desknames_range_t {
 } desknames_range_t;
 
 desknames_letter_t desknames_letter(core_str_t text, size_t start);
+bool desknames_in_ranges(uint32_t code, const desknames_range_t *ranges, size_t count);
+bool desknames_is_hidden(core_str_t name, size_t pos, size_t len);
 
 #endif
