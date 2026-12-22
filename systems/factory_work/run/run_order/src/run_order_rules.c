@@ -14,10 +14,10 @@ static bool limits_fit(const run_order_choice *choice) {
 }
 
 static void take_limits(run_order_choice *choice, const run_order_ask *ask) {
-    bool has_wall = (ask->given & RUN_GIVEN_WALL) != 0u;
-    bool has_steps = (ask->given & RUN_GIVEN_STEPS) != 0u;
-    choice->wall_limit_ms = has_wall ? ask->wall_limit_ms : (uint32_t)RUN_ASKED_WALL_DEFAULT_MS;
-    choice->steps = has_steps ? ask->steps : (uint16_t)RUN_STEPS_DEFAULT;
+    choice->wall_limit_ms = RUN_ASKED_WALL_DEFAULT_MS;
+    choice->steps = RUN_STEPS_DEFAULT;
+    if ((ask->given & RUN_GIVEN_WALL) != 0u) choice->wall_limit_ms = ask->wall_limit_ms;
+    if ((ask->given & RUN_GIVEN_STEPS) != 0u) choice->steps = ask->steps;
 }
 
 run_order_ask run_order_of_asked(const run_asked *asked) {
