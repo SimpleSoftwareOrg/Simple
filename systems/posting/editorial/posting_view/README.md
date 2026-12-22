@@ -48,6 +48,9 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
+  A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
+  action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
+  changed` when its post no longer wants it. The stop is read from the open `channel_halted` alert.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints

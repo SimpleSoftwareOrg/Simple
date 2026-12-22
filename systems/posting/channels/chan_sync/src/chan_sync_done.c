@@ -132,6 +132,9 @@ static void emit_item_with_total(chan_sync_done_ctx *ctx, uint8_t total, uint8_t
     if (!carousel_item_id_valid(ctx)) {
         fail_carousel_item(ctx);
         emit_ended_and_fold(ctx);
+        if (chan_sync_find_by_pub(&ctx->after->book, ctx->item.pub_id) == CHAN_SYNC_QUEUE_CAP) {
+            emit_alert_and_fold(ctx, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
+        }
         return;
     }
     ctx->parsed.result = CHANNELS_RESULT_CONTAINER_READY;
@@ -242,24 +245,11 @@ static void handle_refresh_done(chan_sync_done_ctx *ctx) {
     emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
 }
 
-static void emit_unknown_follow_quiet(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    uint8_t next_check = ctx->item.checks_done;
-    next_check += 1;
-    if (chan->outcome_class != EDITORIAL_CLASS_LISTING || ctx->item.checks_done >= CHAN_SYNC_CHECKS_MAX) return;
-    emit_check_next(ctx, next_check, ctx->parsed.reason);
-}
-
 static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
     ctx->parsed.result = CHANNELS_RESULT_UNKNOWN;
     ctx->parsed.reason = CHANNELS_UNKNOWN_BAD_ANSWER;
     ctx->parsed.retryable = 0;
     ctx->parsed.wait_s = 0;
-}
-
-static void handle_refreshable_publish(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    mark_refresh_unknown(ctx);
-    emit_ended_and_fold(ctx);
-    emit_unknown_follow_quiet(ctx, chan);
 }
 
 static void handle_check_done(chan_sync_done_ctx *ctx) {
@@ -296,6 +286,12 @@ static void handle_publish_unknown(chan_sync_done_ctx *ctx, const chan_sync_chan
         return;
     }
     emit_alert_and_fold(ctx, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
+}
+
+static void handle_refreshable_publish(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    mark_refresh_unknown(ctx);
+    emit_ended_and_fold(ctx);
+    handle_publish_unknown(ctx, chan);
 }
 
 static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {

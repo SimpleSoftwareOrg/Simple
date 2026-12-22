@@ -164,6 +164,16 @@ A call already in flight finishes and settles normally (`live`, `failed`, or `un
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
+**When a channel stopped itself:** a missing key, a refused key or five failures in a row stop a channel. `posting_alerts`
+then shows `channel_halted` with the step in `do=...`, and `posting_status` shows `halted=yes`, the reason and how many
+posts wait.
+1. Remove the cause: put the key in place, renew it, or look at the last failure.
+2. Withdraw the waiting posts that should no longer go out.
+3. Call `posting_switch_set` with `enabled` `true` again, also when the switch already reads on. The answer says why the
+   channel was stopped and that it runs again.
+Posts that waited go out then, one at a time; there is no age limit yet. If the cause is still there, the channel stops
+again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
+
 Checked against: `systems/posting/editorial/posting_setup/README.md`, `posting_setup_chan.c`, `posting_setup_limits.c`,
 `posting_setup_rules.c`, `posting_setup_table.c`, `systems/posting/channels/chan_setup/README.md`,
 `chan_setup_actions.c`, `chan_setup_table.c`, `systems/posting/editorial/catalog/editorial_inputs.h`,
@@ -251,6 +261,7 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 |---|---|---|
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
+| `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
 | `failed` | Did not publish (retryable only if nothing left the host) | `retry` |
 | `unknown` | May have published; never auto-repeated | `check_or_resolve` |

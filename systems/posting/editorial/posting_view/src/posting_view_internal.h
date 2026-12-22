@@ -124,6 +124,9 @@ void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *bu
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts);
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
+bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
+                                 const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts);
 
 #endif

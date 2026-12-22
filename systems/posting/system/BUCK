@@ -226,6 +226,18 @@ c_test(
 
 
 c_test(
+    name = "posting_ends_system_test",
+    srcs = ["tests/posting_ends_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_unhalt_system_test",
+    srcs = ["tests/posting_unhalt_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
     name = "posting_address_system_test",
     srcs = ["tests/posting_address_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [

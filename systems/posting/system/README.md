@@ -103,6 +103,10 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
+- `tests/posting_ends_system_test.c` — every answer of the far side to a send, check, container, publish, edit and
+  delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
+- `tests/posting_unhalt_system_test.c` — a stopped channel started by a person: the waiting post, the words, the alert,
+  withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
   a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
 - `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the three functions for drivers, two replays with the

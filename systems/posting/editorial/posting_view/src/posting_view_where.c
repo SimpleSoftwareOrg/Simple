@@ -168,7 +168,9 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
                                    const publications_channel_view *item) {
     posting_view_buf_id(buf, " pub=", item->pub_id);
     posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, where_pub_state_name(ctx, item));
+    if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
+        posting_view_buf_cstr(buf, where_pub_state_name(ctx, item));
+    }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
     format_where_follow(ctx, buf, item);

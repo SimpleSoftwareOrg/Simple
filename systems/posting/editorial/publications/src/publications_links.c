@@ -88,8 +88,7 @@ void publications_book_on_chan_started(void *state, const ev_head *head, const c
     slot->channel = event->channel; slot->actor = EDITORIAL_FLIGHT_ACTOR_SYSTEM;
 }
 static publications_pending *queue_chan_refused(publications_book *book, const channels_ended *event) {
-    ev_bytes err = event->result == CHANNELS_RESULT_CONTENT_REFUSED
-                       ? find_refusal(book, event->pub_id, event->channel, event->call) : no_bytes;
+    ev_bytes err = find_refusal(book, event->pub_id, event->channel, event->call);
     return alloc_pending(book, event->pub_id, PUBLICATIONS_OP_FAILED, err);
 }
 static ev_bytes live_address_of(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES],
@@ -119,7 +118,7 @@ static publications_pending *queue_chan_ended(publications_book *book, const cha
     publications_pending *slot = NULL;
     if (event->result == CHANNELS_RESULT_LIVE) {
         slot = queue_chan_live(book, event, tail);
-    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->result == CHANNELS_RESULT_AUTH_REFUSED) {
+    } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
         slot = queue_chan_refused(book, event);
     } else if (event->result == CHANNELS_RESULT_UNKNOWN) {
         slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_UNKNOWN, no_bytes);
@@ -127,12 +126,18 @@ static publications_pending *queue_chan_ended(publications_book *book, const cha
     }
     return slot;
 }
+static bool chan_ended_applies(const publications_book *book, const publications_record *rec,
+                               const channels_ended *event) {
+    bool settles = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_CONTENT_REFUSED;
+    if (rec->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
+    if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
+    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
+}
 void publications_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event, ev_bytes tail) {
     publications_book *book = state;
     const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
     publications_pending *slot;
-    if (rec == NULL) return;
-    if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE && !has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return;
+    if (rec == NULL || !chan_ended_applies(book, rec, event)) return;
     slot = queue_chan_ended(book, event, tail);
     if (slot == NULL) return;
     slot->time_utc = utc_of_head(head); slot->call_seq = head->seq; slot->http_status = event->http_status;

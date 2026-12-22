@@ -122,6 +122,9 @@ static void format_alert_action(posting_view_buf *buf, const posting_alert_recor
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action.name);
     format_alert_action_arg(buf, record, action.arg);
+    if (posting_alerts_advice(record->kind, record->reason) == NULL) return;
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, posting_alerts_advice(record->kind, record->reason));
 }
 
 static void format_alert_week(posting_view_buf *buf, const posting_alert_record *record) {

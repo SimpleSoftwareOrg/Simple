@@ -367,6 +367,12 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_unhalt_test",
+    srcs = ["tests/club_posting_unhalt_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_venue_start_test",
     srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

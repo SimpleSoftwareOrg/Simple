@@ -97,10 +97,10 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
     chan->switch_on = event->enabled;
     chan->refresh_used = 0;
     chan->refresh_pending = 0;
-    if (event->enabled != 0 && chan->halted != 0 && chan->halt_reason == CHANNELS_ALERT_AUTH_EXPIRED) {
-        chan->halted = 0;
-        chan->halt_reason = 0;
-    }
+    if (event->enabled == 0) return;
+    chan->halted = 0;
+    chan->halt_reason = 0;
+    chan->fail_streak = 0;
 }
 
 static void init_started_slot(chan_sync_item *item, const channels_started *event) {
@@ -223,24 +223,17 @@ static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, co
     free_item(item);
 }
 
-static void fold_ended_terminal(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event) {
-    if (event->result == CHANNELS_RESULT_AUTH_REFUSED) {
-        chan->halted = 1;
-        chan->halt_reason = event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED
-                                ? CHANNELS_ALERT_NOT_CONFIGURED
-                                : CHANNELS_ALERT_AUTH_EXPIRED;
-        if (event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED) {
-            item->call = 0;
-            item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_UNKNOWN_WAIT : CHAN_PHASE_DUE;
-            return;
-        }
-        if (event->operation == CHANNELS_OP_CHECK) {
-            item->call = 0;
-            item->phase = CHAN_PHASE_UNKNOWN_WAIT;
-            return;
-        }
+static void fold_ended_refused_key(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event) {
+    chan->halted = 1;
+    chan->halt_reason = event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED
+                            ? CHANNELS_ALERT_NOT_CONFIGURED
+                            : CHANNELS_ALERT_AUTH_EXPIRED;
+    if (event->operation == CHANNELS_OP_TOKEN_REFRESH) {
+        free_item(item);
+        return;
     }
-    free_item(item);
+    item->call = 0;
+    item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_UNKNOWN_WAIT : CHAN_PHASE_DUE;
 }
 
 static bool ended_is_ok(uint8_t result) {
@@ -258,7 +251,8 @@ static void apply_ended_item(chan_sync_channel *chan, chan_sync_item *item,
     if (ended_is_ok(event->result)) fold_ended_live_or_step(chan, item, event, tail);
     else if (ended_is_wait(event->result)) fold_ended_wait(chan, item, event);
     else if (event->result == CHANNELS_RESULT_UNKNOWN) fold_ended_unknown(chan, item, event, tail);
-    else fold_ended_terminal(chan, item, event);
+    else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) fold_ended_refused_key(chan, item, event);
+    else free_item(item);
 }
 
 static void record_ended_outcome(chan_sync_channel *chan, int64_t now_utc, const channels_ended *event, ev_bytes tail) {
