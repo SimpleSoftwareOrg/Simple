@@ -73,22 +73,23 @@ static void t_seventeen_systems_too_many_sixteen_pass(ctest_t *test) {
     over(test, &bulk->application, NONE, &place);
 }
 
-static void t_routes_inputs_and_outlets_past_256(ctest_t *test) {
+static void t_routes_past_512_inputs_and_outlets_past_256(ctest_t *test) {
     bulk_parts *bulk = bulk_build();
-    const cap_place routes = {NONE, NONE, NONE, NONE, 257, 256};
+    const cap_place routes = {NONE, NONE, NONE, NONE, 513, 512};
+    const cap_place refs = {NONE, NONE, NONE, NONE, 257, 256};
     bulk->application.system_count = 2;
-    bulk->application.route_count = 256;
+    bulk->application.route_count = 512;
     bulk->systems[0].input_count = 256;
     bulk->systems[0].outlet_count = 256;
     expect_passes(test, &bulk->application);
-    bulk->application.route_count = 257;
+    bulk->application.route_count = 513;
     over(test, &bulk->application, NONE, &routes);
-    bulk->application.route_count = 256;
+    bulk->application.route_count = 512;
     bulk->systems[0].input_count = 257;
-    over(test, &bulk->application, 0, &routes);
+    over(test, &bulk->application, 0, &refs);
     bulk->systems[0].input_count = 256;
     bulk->systems[0].outlet_count = 257;
-    over(test, &bulk->application, 0, &routes);
+    over(test, &bulk->application, 0, &refs);
 }
 
 static void t_handlers_past_64_and_emits_past_20(ctest_t *test) {
@@ -181,7 +182,7 @@ CTEST_SUITE("evwire_caps",
              t_twenty_one_instances_with_generic_too_many_twenty_pass},
             {"nine_shared_too_many_eight_pass", t_nine_shared_too_many_eight_pass},
             {"seventeen_systems_too_many_sixteen_pass", t_seventeen_systems_too_many_sixteen_pass},
-            {"routes_inputs_and_outlets_past_256", t_routes_inputs_and_outlets_past_256},
+            {"routes_past_512_inputs_and_outlets_past_256", t_routes_past_512_inputs_and_outlets_past_256},
             {"handlers_past_64_and_emits_past_20", t_handlers_past_64_and_emits_past_20},
             {"most_zero_or_past_64", t_most_zero_or_past_64},
             {"reads_past_16_and_selectors_past_8", t_reads_past_16_and_selectors_past_8},

@@ -24,7 +24,8 @@ enum {
     WIDE_SYSTEMS = 16,
     WIDE_SUBSYSTEMS = 5,
     WIDE_OUTLETS = 256,
-    WIDE_ROUTES = 256,
+    WIDE_ROUTES = 512,
+    WIDE_EARLIER_ROUTES = 256,
     WIDE_NAME_BYTES = 47
 };
 
@@ -55,6 +56,8 @@ extern const ev_entry src_note_entry;
 extern const ev_entry src_mark_entry;
 
 const ev_application *evlink_wide_application(void);
+const ev_application *wide_earlier_application(void);
+const ev_application *wide_history_application(uint16_t routes, uint16_t flagged);
 const ev_application *wide_bare_application(void);
 const ev_application *wide_fewer_application(bool extra);
 const char *wide_system_name(uint16_t system);

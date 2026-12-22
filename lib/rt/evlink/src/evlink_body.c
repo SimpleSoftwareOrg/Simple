@@ -4,6 +4,9 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
+_Static_assert(EVLINK_BODY_HEAD_BYTES + EVLINK_FUTURE_BYTES + EV_MAX_ROUTES * EVLINK_ROUTE_BYTES <= RAWFILE_MAX_BODY_BYTES,
+               "the largest OPEN body, every route row used, fits one record");
+
 static uint64_t outlet_bytes(uint16_t outlets) {
     return evlink_round8((uint64_t)outlets * EVLINK_OUTLET_BYTES);
 }

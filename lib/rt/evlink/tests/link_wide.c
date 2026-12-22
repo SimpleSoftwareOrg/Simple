@@ -112,7 +112,8 @@ static void fill_system(uint16_t system) {
 static void fill_route(uint16_t index) {
     uint16_t from = (uint16_t)(index % WIDE_SYSTEMS);
     uint16_t into = (uint16_t)((from + 1u + (index / WIDE_SYSTEMS) % (WIDE_SYSTEMS - 1u)) % WIDE_SYSTEMS);
-    uint16_t scope = (uint16_t)(1u + index / ((WIDE_SYSTEMS - 1u) * WIDE_SYSTEMS));
+    uint16_t counted = (uint16_t)(1u + index / ((WIDE_SYSTEMS - 1u) * WIDE_SYSTEMS));
+    uint16_t scope = index == WIDE_ROUTES - 1u ? WIDE_SUBSYSTEMS : counted;
     uint16_t kind = (uint16_t)(scope * EV_SCOPE_KINDS);
     wide_routes[index] = (ev_route){from, kind, into, kind, &wide_entries[scope - 1u], false};
 }
@@ -129,6 +130,24 @@ const ev_application *evlink_wide_application(void) {
     return &wide_built;
 }
 
+const ev_application *wide_earlier_application(void) {
+    static ev_application earlier;
+    earlier = *evlink_wide_application();
+    earlier.route_count = WIDE_EARLIER_ROUTES;
+    return &earlier;
+}
+
+const ev_application *wide_history_application(uint16_t routes, uint16_t flagged) {
+    static ev_route rows[WIDE_ROUTES];
+    static ev_application built;
+    built = *evlink_wide_application();
+    memcpy(rows, wide_routes, sizeof rows);
+    for (uint16_t index = 0; index < flagged && index < routes; index++) rows[routes - 1u - index].backfill = true;
+    built.routes = rows;
+    built.route_count = routes;
+    return &built;
+}
+
 const ev_application *wide_bare_application(void) {
     static ev_application bare;
     bare = *evlink_wide_application();
@@ -139,7 +158,7 @@ const ev_application *wide_bare_application(void) {
     return &bare;
 }
 
-enum { WIDE_EXTRA_KIND = 3 * EV_SCOPE_KINDS };
+enum { WIDE_EXTRA_KIND = 4 * EV_SCOPE_KINDS };
 
 static uint16_t keep_known(ev_route *into) {
     uint16_t count = 0;
@@ -158,7 +177,7 @@ const ev_application *wide_fewer_application(bool extra) {
     const ev_application *wide = evlink_wide_application();
     uint16_t count = keep_known(fewer);
     if (extra) {
-        fewer[count] = (ev_route){0, WIDE_EXTRA_KIND, 1, WIDE_EXTRA_KIND, &wide_entries[2], false};
+        fewer[count] = (ev_route){0, WIDE_EXTRA_KIND, 1, WIDE_EXTRA_KIND, &wide_entries[3], false};
         count++;
     }
     built = *wide;

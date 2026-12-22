@@ -160,7 +160,7 @@ static void t_counts_above_caps_are_corrupt(ctest_t *test) {
     store16(g_damaged, 17);
     CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_CORRUPT);
     memcpy(g_damaged, g_body, bytes);
-    store16(g_damaged + 2, 257);
+    store16(g_damaged + 2, 513);
     CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_CORRUPT);
     memcpy(g_damaged, g_body, bytes);
     store16(g_damaged + ALPHA_CATALOGS_AT, 17);
