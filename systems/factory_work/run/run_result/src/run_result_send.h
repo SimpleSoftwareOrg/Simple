@@ -9,6 +9,7 @@ void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id);
 void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id);
 bool run_result_report_kept(const run_result_slot *slot);
 void run_result_send_failed(ev_out *out, uint64_t run_id, uint8_t why);
+void run_result_send_unscanned(ev_out *out, const run_result_slot *slot, uint8_t verdict);
 void run_result_send_unread(ev_out *out, const run_result_slot *slot, uint8_t verdict);
 void run_result_send_check(ev_out *out, const run_result_slot *slot);
 void run_result_send_read(ev_out *out, const run_patch_check *asked, const patch_sum *sum, uint8_t verdict);

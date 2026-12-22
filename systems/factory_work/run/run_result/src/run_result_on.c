@@ -58,11 +58,11 @@ static void take_scanned(const run_result_slot *slot, ev_out *out) {
 
 static void take_harvest(const run_result_slot *slot, const proc_exited *event, uint64_t task_id, ev_out *out) {
     if (event->output_truncated != 0u) {
-        run_result_send_unread(out, slot, RUN_PATCH_TOO_LARGE);
+        run_result_send_unscanned(out, slot, RUN_PATCH_TOO_LARGE);
     } else if (slot->chunks[RUN_RESULT_OUT] > 1u && !too_large(slot)) {
         run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_OUTPUT);
     } else if (slot->chunks[RUN_RESULT_OUT] == 0u && !run_result_report_kept(slot)) {
-        run_result_send_unread(out, slot, RUN_PATCH_EMPTY);
+        run_result_send_unscanned(out, slot, RUN_PATCH_EMPTY);
     } else {
         run_result_send_scan(out, slot, task_id);
     }
