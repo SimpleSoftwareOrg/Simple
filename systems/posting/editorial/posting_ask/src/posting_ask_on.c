@@ -49,11 +49,12 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .rules = posting_ask_read_rules(view),
         .content = posting_ask_read_content(view),
         .schedule = posting_ask_read_schedule(view),
+        .week_batch = posting_ask_read_week_batch(view),
     };
     if (run->scratch == NULL || bytes < sizeof *run->scratch) return false;
     if (run->facts.access == NULL || run->facts.posts == NULL || run->facts.pubs == NULL) return false;
     if (run->facts.content == NULL || run->facts.schedule == NULL) return false;
-    return run->facts.drafting != NULL && run->facts.rules != NULL;
+    return run->facts.drafting != NULL && run->facts.rules != NULL && run->facts.week_batch != NULL;
 }
 
 static bool is_read_action(uint8_t action) {

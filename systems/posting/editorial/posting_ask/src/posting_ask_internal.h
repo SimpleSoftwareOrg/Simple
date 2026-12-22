@@ -18,6 +18,7 @@
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_ask_facts {
@@ -28,6 +29,7 @@ typedef struct posting_ask_facts {
     const rules_state *rules;
     const posting_content_state *content;
     const schedule_state *schedule;
+    const week_batch_state *week_batch;
 } posting_ask_facts;
 
 typedef struct posting_ask_run {
@@ -77,6 +79,7 @@ const drafting_state *posting_ask_read_drafting(const ev_view *view);
 const rules_state *posting_ask_read_rules(const ev_view *view);
 const posting_content_state *posting_ask_read_content(const ev_view *view);
 const schedule_state *posting_ask_read_schedule(const ev_view *view);
+const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);

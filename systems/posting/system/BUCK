@@ -167,6 +167,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_batch_hold_test",
+    srcs = ["tests/posting_batch_hold_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_flow_test",
     srcs = ["tests/posting_flow_test.c"],
     deps = _TEST_DEPS,

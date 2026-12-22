@@ -16,6 +16,7 @@ c_library(
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
@@ -49,6 +50,7 @@ c_library(
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/shared/posting_content:posting_content",
     ],
 )

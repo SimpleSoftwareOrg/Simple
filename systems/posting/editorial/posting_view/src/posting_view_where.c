@@ -114,7 +114,7 @@ static bool format_where_held(const posting_view_ctx *ctx, posting_view_buf *buf
         return false;
     }
     posting_view_buf_id(buf, " pub=", pub_id);
-    posting_view_buf_cstr(buf, " state=held ");
+    posting_view_buf_cstr(buf, " state=held reason=");
     posting_view_append_held_reason(buf, &counts);
     return true;
 }

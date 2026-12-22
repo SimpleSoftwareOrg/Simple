@@ -2,6 +2,12 @@
 
 #include "systems/posting/editorial/week_batch/src/week_batch_internal.h"
 
+static rules_state *plan_room(ev_out *out) {
+    uint32_t bytes = 0u;
+    void *room = ev_scratch(out, &bytes);
+    return bytes < sizeof(rules_state) ? NULL : room;
+}
+
 static bool prepare_eval(const ev_view *view, const ev_head *head, ev_out *out, week_batch_eval *eval) {
     memset(eval, 0, sizeof *eval);
     eval->scan.posts = week_batch_read_posts(view);
@@ -9,6 +15,7 @@ static bool prepare_eval(const ev_view *view, const ev_head *head, ev_out *out, 
     eval->batch = week_batch_read_state(view);
     eval->head = head;
     eval->out = out;
+    eval->room = plan_room(out);
     if (eval->scan.posts == NULL || eval->scan.rules == NULL || eval->batch == NULL) {
         return false;
     }

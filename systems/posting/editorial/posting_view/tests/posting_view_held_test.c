@@ -45,6 +45,70 @@ static void t_waiting_shows_held_publication_with_counts(ctest_t *test) {
     CHECK(test, strstr(held_bench.rendered, "waiting: 2") != NULL);
 }
 
+static void held_expect(ctest_t *test, const editorial_posting_answered *answer, const char *tail, const char *words) {
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, answer, tail, answer->tail_bytes), EVTEST_OK);
+    CHECK_EQ_STR(test, held_bench.rendered, words);
+}
+
+static void held_ask_about(editorial_posting_answered *answer, uint32_t num) {
+    posting_view_bench_id(answer->post_id, 0x10u, num);
+    answer->revision = 1u;
+    for (uint32_t slot = 0u; slot < 2u; slot++) posting_view_bench_posts()->entries[slot].event_start_utc = 1800100000;
+}
+
+static void t_schedule_says_what_the_batch_does(ctest_t *test) {
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_SCHEDULE);
+    held_ask_about(&answer, 1u);
+    answer.period_to_utc = 1800100000;
+    held_expect(test, &answer, NULL,
+                "Nothing changed: this post stays held for the week's batch: 1 of 2 approved, goes out at the latest on"
+                " Saturday, 16 January 2027 at 11:46. To send this post on its own, call schedule with at \"YYYY-MM-DD"
+                " HH:MM\" or \"now\".\n");
+    answer.period_to_utc = 0;
+    answer.period_from_utc = 1800000000;
+    answer.count = 1u;
+    held_expect(test, &answer, NULL,
+                "It leaves the week's batch; the other approved posts of that week still wait.\n"
+                "Scheduled post 10000000000000000000000000000001 revision=1 ch=1 due_utc=1800000000\n");
+}
+
+static void t_approve_says_what_the_batch_does(ctest_t *test) {
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_APPROVE);
+    held_ask_about(&answer, 2u);
+    held_expect(test, &answer, NULL,
+                "Approved post 10000000000000000000000000000002 revision=1; not planned: the week's batch is over and no"
+                " free time is left before the start; to send it now, call schedule with at \"now\"\n");
+    posting_view_bench_posts()->entries[0].state = EDITORIAL_POST_DRAFT;
+    held_expect(test, &answer, NULL,
+                "Approved post 10000000000000000000000000000002 revision=1; held for the week's batch: 1 of 2 approved,"
+                " goes out at the latest on Saturday, 16 January 2027 at 11:46\n");
+    CHECK_EQ_U64(test, rules_apply_week_batch(posting_view_bench_rules(), 1u, 0u), RULES_OK);
+    held_expect(test, &answer, NULL, "Approved post 10000000000000000000000000000002 revision=1\n");
+}
+
+static void t_approve_period_says_it_for_each_post(ctest_t *test) {
+    static const char TAIL[] = "10000000000000000000000000000001 1 0\n10000000000000000000000000000002 1 0\n"
+                               "10000000000000000000000000000003 0 1\n";
+    rules_cadence_set rhythm = {.lead_s = 3600u, .max_per_day = 1u, .channel = 1u, .pref_hour = 9u};
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_APPROVE_PERIOD);
+    held_ask_about(&answer, 2u);
+    CHECK_EQ_U64(test, rules_apply_cadence(posting_view_bench_rules(), &rhythm), RULES_OK);
+    posting_view_bench_posts()->entries[0].state = EDITORIAL_POST_DRAFT;
+    answer.count = 2u;
+    answer.refused_count = 1u;
+    answer.tail_bytes = sizeof TAIL - 1u;
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, TAIL, answer.tail_bytes), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "1 approved; planned for Saturday, 16 January 2027 at 09:00\n") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "2 approved; planned for Friday, 15 January 2027 at 09:00\n") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "3 refused: ") != NULL);
+}
+
 CTEST_SUITE("posting_view_held",
+            {"schedule_says_what_the_batch_does", t_schedule_says_what_the_batch_does},
+            {"approve_says_what_the_batch_does", t_approve_says_what_the_batch_does},
+            {"approve_period_says_it_for_each_post", t_approve_period_says_it_for_each_post},
             {"where_shows_held_publication_with_counts", t_where_shows_held_publication_with_counts},
             {"waiting_shows_held_publication_with_counts", t_waiting_shows_held_publication_with_counts})

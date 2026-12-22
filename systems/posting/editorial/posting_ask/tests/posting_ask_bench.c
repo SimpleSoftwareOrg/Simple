@@ -12,6 +12,7 @@ static drafting_state ask_bench_drafting_state;
 static rules_state ask_bench_rules_state;
 static posting_content_state ask_bench_content_state;
 static schedule_state ask_bench_schedule_state;
+static week_batch_state ask_bench_week_state;
 static _Alignas(16) unsigned char ask_bench_area[POSTING_ASK_BENCH_AREA];
 static _Alignas(16) unsigned char ask_bench_journal[POSTING_ASK_BENCH_JOURNAL];
 static _Alignas(16) unsigned char ask_bench_scratch[sizeof(posting_ask_scratch) * 2u];
@@ -25,6 +26,8 @@ static const ev_selector ask_stub_rules_sel[] = {{.name = "editorial.rules", .by
 static const ev_selector ask_stub_content_sel[] = {
     {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_selector ask_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
+
+static const ev_selector ask_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 
 static const ev_module ask_stub_posts = {
     .name = "editorial.posts", .selectors = ask_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -43,6 +46,10 @@ static const ev_module ask_stub_schedule = {
     .name = "editorial.schedule", .selectors = ask_stub_schedule_sel, .selector_count = 1,
     .state_bytes = sizeof(schedule_state)};
 
+static const ev_module ask_stub_week = {
+    .name = "editorial.week_batch", .selectors = ask_stub_week_sel, .selector_count = 1,
+    .state_bytes = sizeof(week_batch_state)};
+
 static const ev_instance ask_bench_instances[] = {
     {.module = &posting_ask_module, .state = &ask_bench_ask_state, .state_bytes = sizeof ask_bench_ask_state},
     {.module = &ask_stub_posts, .state = &ask_bench_posts_state, .state_bytes = sizeof ask_bench_posts_state},
@@ -50,6 +57,7 @@ static const ev_instance ask_bench_instances[] = {
     {.module = &ask_stub_draft, .state = &ask_bench_drafting_state, .state_bytes = sizeof ask_bench_drafting_state},
     {.module = &ask_stub_rules, .state = &ask_bench_rules_state, .state_bytes = sizeof ask_bench_rules_state},
     {.module = &ask_stub_schedule, .state = &ask_bench_schedule_state, .state_bytes = sizeof ask_bench_schedule_state},
+    {.module = &ask_stub_week, .state = &ask_bench_week_state, .state_bytes = sizeof ask_bench_week_state},
 };
 
 static const ev_instance ask_bench_shared[] = {
@@ -107,6 +115,7 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     rules_state_init(&ask_bench_rules_state);
     memset(&ask_bench_content_state, 0, sizeof ask_bench_content_state);
     schedule_init(&ask_bench_schedule_state);
+    week_batch_init(&ask_bench_week_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -334,3 +343,4 @@ bool posting_ask_bench_records_valid(const posting_ask_bench *bench) {
     }
     return true;
 }
+week_batch_state *posting_ask_bench_week_batch(void) { return &ask_bench_week_state; }

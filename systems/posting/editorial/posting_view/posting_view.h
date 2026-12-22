@@ -39,6 +39,8 @@ typedef struct posting_view_scratch {
     char row_buf[1024];
     uint8_t blob_hash[IO_HASH_BYTES];
     posting_view_order order;
+    uint8_t approved_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
+    rules_state plan_room;
 } posting_view_scratch;
 
 _Static_assert(sizeof(posting_view_state) == 16, "posting_view_state is 16 bytes");

@@ -156,7 +156,28 @@ static void t_ask_sched_approving_plans_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_sched_bench, EDITORIAL_SCHEDULE_WANTED), 0);
 }
 
+static void t_ask_sched_held_post_waits_without_a_time(ctest_t *test) {
+    posting_ask_bench_post_spec other = {.num = 2u, .channel = 1u, .text = "Other body",
+                                         .start_utc = POSTING_ASK_BENCH_START_UTC + ASK_SCHED_EVENT_S};
+    editorial_posting_answered answer;
+    ask_sched_setup(test, ASK_SCHED_EVENT_S);
+    CHECK_EQ_U64(test, rules_apply_week_batch(posting_ask_bench_rules(), 1u, 1u), RULES_OK);
+    CHECK(test, posting_ask_bench_seed_post(&other, NULL));
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    for (uint32_t round = 0u; round < 2u; round++) {
+        answer = ask_sched_call(test, "");
+        CHECK_EQ_U64(test, answer.outcome, POSTING_OUTCOME_OK);
+        CHECK_EQ_I64(test, answer.period_from_utc, 0);
+        CHECK_EQ_I64(test, answer.period_to_utc, POSTING_ASK_BENCH_START_UTC + ASK_SCHED_EVENT_S - 86400);
+        CHECK_EQ_U64(test, posting_ask_bench_count(&ask_sched_bench, EDITORIAL_SCHEDULE_WANTED), 0);
+    }
+    ask_sched_expect_due(test, ",\"at\":\"now\"", 0);
+    CHECK(test, posting_ask_bench_mark_approved(1u));
+    ask_sched_expect_due(test, "", ASK_SCHED_RHYTHM_S);
+}
+
 CTEST_SUITE("posting_ask_schedule",
+            {"held_post_waits_without_a_time", t_ask_sched_held_post_waits_without_a_time},
             {"each_form_plans_its_time", t_ask_sched_each_form_plans_its_time},
             {"utc_form_plans_any_second", t_ask_sched_utc_form_plans_any_second},
             {"two_times_are_refused", t_ask_sched_two_times_are_refused},

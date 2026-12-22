@@ -232,7 +232,8 @@ No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `sched
 
 ### When a post goes out (`schedule`)
 
-Approving a post plans nothing. A person calls `schedule`, in one of these forms:
+Approving a post plans nothing, except on a channel with the weekly batch (see below). A person calls `schedule`, in one
+of these forms:
 
 | Call | When the post goes out |
 |---|---|
@@ -252,6 +253,20 @@ They also need the venue's time zone (`rule_set`, kind `zone`), and the form wit
 
 **Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
 goes out only when a person then calls `schedule` with `at`.
+
+**Weekly batch:** with `rule_set`, kind `week_batch_add`, the approved posts of one channel and week wait for each other:
+
+- They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
+- The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
+  unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
+  unplanned, and the alert `week_batch_incomplete` counts it.
+- A post approved after the batch gets the next free time of the rhythm before its event. If there is none it stays
+  approved and unplanned. It never goes out at once by itself.
+- `approve` and `approve_period` say for each post which of these happens, with the day and the time.
+- `schedule` without a time leaves a waiting post waiting and says how many are approved and the latest time. With `at` or
+  `due_utc` that one post leaves the batch; the others still wait.
+- A post that has a planned time keeps it when the rule is switched on or off. A waiting post stays approved when the rule
+  is switched off: call `schedule` for it.
 
 A post that was already handed over for sending cannot be planned again. For a post that missed its time, call `withdraw`,
 `edit`, `approve` and `schedule`.

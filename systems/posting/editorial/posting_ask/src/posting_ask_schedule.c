@@ -48,6 +48,23 @@ static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entr
     posting_ask_emit_reply(run, &spec);
 }
 
+static bool waits_for_week(const posting_ask_run *run, const posts_entry *entry, int64_t *out_latest_utc) {
+    week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
+                              .post_id = entry->post_id};
+    week_batch_approvals approvals = {.now_us = run->now_us};
+    week_batch_outlook outlook;
+    week_batch_outlook_of(&query, &approvals, &outlook);
+    *out_latest_utc = outlook.latest_utc;
+    return outlook.kind == WEEK_BATCH_OUTLOOK_HELD;
+}
+
+static void answer_waiting(const posting_ask_run *run, const posts_entry *entry, int64_t latest_utc) {
+    posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_to_utc = latest_utc,
+                                    .revision = entry->revision, .count = entry->channel,
+                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
+    posting_ask_emit_reply(run, &spec);
+}
+
 static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
     posting_view_buf words = words_of(run);
     posting_when_answer *answer = &run->scratch->when_answer;
@@ -111,6 +128,7 @@ static bool post_may_be_scheduled(const posting_ask_run *run, const posts_entry 
 }
 
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
+    int64_t latest_utc = 0;
     uint8_t least = 0u;
     if (posting_ask_pictures_missing(&run->facts, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
@@ -118,6 +136,8 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
         schedule_utc(run, entry, wish->due_utc);
     } else if (!still_open(run, entry, wish->due_utc)) {
         refuse_closed(run, entry);
+    } else if (wish->form == POSTING_WHEN_FORM_RHYTHM && waits_for_week(run, entry, &latest_utc)) {
+        answer_waiting(run, entry, latest_utc);
     } else {
         schedule_chosen(run, entry, wish);
     }

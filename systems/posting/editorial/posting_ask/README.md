@@ -156,7 +156,9 @@ the period that were not listed are never approved and are counted in `revision`
   descriptor's `image_min` with reason `53`. The tail says both numbers in words; a refused `approve_period` line carries
   them as `<pictures> <least>`. A channel without a descriptor has no minimum.
 - `schedule` takes `post_id` and at most one of `at` and `due_utc`; the due time comes from `src/posting_ask_when.c`:
-  - `post_id` alone: the time of the channel's rhythm (`rules_schedule_post`), with the call's own time as "now";
+  - `post_id` alone: the time of the channel's rhythm (`rules_schedule_post`), with the call's own time as "now"; a post
+    that waits for the weekly batch (`week_batch_outlook_of`) stays held: no `schedule_wanted`, and the answer has outcome
+    ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
   - `due_utc`: that UTC second, unchecked against the past, the event's start, quiet days and the daily limit.

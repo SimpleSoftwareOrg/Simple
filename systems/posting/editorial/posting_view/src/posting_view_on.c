@@ -82,12 +82,8 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
     const char *stale = entry == NULL ? NULL : posts_stale_text(ctx->answer->action, entry->state, ctx->answer->reason);
     if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
-        const char *unit = ctx->answer->revision == 1u ? " character, first field " : " characters, first field ";
-        posting_view_buf_cstr(&buf, "Refused: desk cannot type this post (");
-        posting_view_buf_u64(&buf, ctx->answer->revision);
-        posting_view_buf_cstr(&buf, unit);
-        posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
-        posting_view_buf_cstr(&buf, ").\n");
+        posting_view_buf_cstr(&buf, "Refused: ");
+        posting_view_put_desk(&buf, ctx->answer->revision, (core_str_t){(const char *)ctx->tail.bytes, ctx->tail.len});
         posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }

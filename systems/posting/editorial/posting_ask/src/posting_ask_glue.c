@@ -87,6 +87,7 @@ static const ev_read posting_ask_reads[] = {
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
+    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
 };
 
 const ev_module posting_ask_module = {
@@ -127,6 +128,10 @@ const posting_content_state *posting_ask_read_content(const ev_view *view) {
 
 const schedule_state *posting_ask_read_schedule(const ev_view *view) {
     return ev_view_state(view, 6, sizeof(schedule_state));
+}
+
+const week_batch_state *posting_ask_read_week_batch(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(week_batch_state));
 }
 
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event) {
