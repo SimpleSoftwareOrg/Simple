@@ -90,6 +90,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_order_test",
+    srcs = ["tests/posting_content_order_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_event_times:order_kit"],
+)
+
+c_test(
     name = "posting_content_history_test",
     srcs = ["tests/posting_content_history_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/shared/posting_event_times:history_kit"],

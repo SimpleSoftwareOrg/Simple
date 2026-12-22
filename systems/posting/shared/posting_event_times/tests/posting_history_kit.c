@@ -3,12 +3,15 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_event_times/tests/posting_history_kit.h"
 
-enum { HISTORY_KIT_TIMES = 64, HISTORY_KIT_KINDS = 13 };
+enum { HISTORY_KIT_NUMBERS = 64, HISTORY_KIT_KINDS = 13, HISTORY_KIT_TIMES = 7 };
+
+static const int64_t history_kit_times[HISTORY_KIT_TIMES] = {
+    INT64_MIN, 0, 1, 1800000000000000, 1800000000000001, 3377836800000000, INT64_MAX};
 
 typedef struct history_kit_model {
-    int64_t time_us[POSTING_EVENT_TIMES_KINDS];
+    uint64_t fact_seq[POSTING_EVENT_TIMES_KINDS];
     uint32_t stamp[POSTING_EVENT_TIMES_KINDS];
-    int64_t removed_us;
+    uint64_t removed_seq;
 } history_kit_model;
 
 static history_kit_model history_kit_events[HISTORY_KIT_EVENTS];
@@ -29,7 +32,6 @@ void history_kit_start(uint64_t seed) {
     history_kit_mixed = seed;
     history_kit_count = 0;
     memset(history_kit_events, 0, sizeof history_kit_events);
-    for (uint32_t event = 0; event < HISTORY_KIT_EVENTS; event++) history_kit_events[event].removed_us = -1;
 }
 
 void history_kit_id(uint8_t out[16], uint32_t event) {
@@ -126,34 +128,35 @@ static void history_kit_fill(const uint8_t event_id[16], uint32_t kind, uint32_t
     }
 }
 
-static void history_kit_remove(history_kit_model *held, int64_t time_us) {
-    held->removed_us = time_us;
+static void history_kit_remove(history_kit_model *held, uint64_t source_seq) {
+    held->removed_seq = source_seq;
     for (uint32_t kind = 0; kind < POSTING_EVENT_TIMES_KINDS; kind++) {
-        if (held->stamp[kind] != 0 && held->time_us[kind] <= time_us) held->stamp[kind] = 0;
+        if (held->stamp[kind] != 0 && held->fact_seq[kind] <= source_seq) held->stamp[kind] = 0;
     }
 }
 
-static void history_kit_learn(history_kit_model *held, uint32_t kind, int64_t time_us) {
-    if (time_us < held->removed_us) return;
+static void history_kit_learn(history_kit_model *held, uint32_t kind, uint64_t source_seq) {
+    if (source_seq < held->removed_seq) return;
     if (kind >= POSTING_EVENT_TIMES_KINDS) {
-        history_kit_remove(held, time_us);
+        history_kit_remove(held, source_seq);
         return;
     }
-    if (held->stamp[kind] != 0 && time_us < held->time_us[kind]) return;
+    if (held->stamp[kind] != 0 && source_seq < held->fact_seq[kind]) return;
     held->stamp[kind] = history_kit_count;
-    held->time_us[kind] = time_us;
+    held->fact_seq[kind] = source_seq;
 }
 
 const history_kit_fact *history_kit_next(void) {
     uint32_t event = history_kit_random(HISTORY_KIT_EVENTS);
     uint32_t drawn = history_kit_random(HISTORY_KIT_KINDS);
     uint32_t kind = drawn < 12u ? drawn % POSTING_EVENT_TIMES_KINDS : POSTING_EVENT_REMOVED;
-    int64_t time_us = history_kit_random(HISTORY_KIT_TIMES);
+    uint64_t source_seq = history_kit_random(HISTORY_KIT_NUMBERS);
     uint8_t event_id[16];
     history_kit_count += 1u;
     history_kit_id(event_id, event);
     history_kit_fill(event_id, kind, history_kit_count);
-    history_kit_now.head.time_us = time_us;
-    history_kit_learn(&history_kit_events[event], kind, time_us);
+    history_kit_now.head.cause = source_seq;
+    history_kit_now.head.time_us = history_kit_times[history_kit_random(HISTORY_KIT_TIMES)];
+    history_kit_learn(&history_kit_events[event], kind, source_seq);
     return &history_kit_now;
 }

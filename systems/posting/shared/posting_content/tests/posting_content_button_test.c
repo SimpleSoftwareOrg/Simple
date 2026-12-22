@@ -21,15 +21,15 @@ static uint32_t button_status(const char *base, const char *slug) {
     return button_of_texts(base, slug).status;
 }
 
-static void button_fold(uint16_t kind, const void *payload, uint32_t len, int64_t time_us) {
+static void button_fold(uint16_t kind, const void *payload, uint32_t len, uint64_t number) {
     const ev_selector *selector = &posting_content_module.selectors[0];
-    ev_head head = {.kind = kind, .len = len, .seq = 1, .time_us = time_us};
+    ev_head head = {.kind = kind, .len = len, .seq = 1, .cause = number, .time_us = 5000000};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind == kind) selector->folds[index].fold(&button_state, &head, payload);
     }
 }
 
-static void button_slug(const char *slug, int64_t time_us) {
+static void button_slug(const char *slug, uint64_t number) {
     unsigned char room[sizeof(calendar_put_name) + 64];
     calendar_put_name event = {0};
     size_t len = strlen(slug);
@@ -37,7 +37,7 @@ static void button_slug(const char *slug, int64_t time_us) {
     memcpy(&event.text_bytes, &len, sizeof event.text_bytes);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, slug, len);
-    button_fold(POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, room, (uint32_t)sizeof event + event.text_bytes, time_us);
+    button_fold(POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, room, (uint32_t)sizeof event + event.text_bytes, number);
 }
 
 static bool button_slug_held(const char *want) {
@@ -86,12 +86,12 @@ static void t_button_holds_a_slug_of_56_bytes_and_refuses_57(ctest_t *test) {
     CHECK_EQ_U64(test, button_status("https://example.test/", slug), 4);
 }
 
-static void t_button_slug_is_the_newest_by_origin_time(ctest_t *test) {
+static void t_button_slug_is_the_one_with_the_highest_source_number(ctest_t *test) {
     memset(&button_state, 0, sizeof button_state);
-    button_slug("second", 2000000);
-    button_slug("first", 1000000);
+    button_slug("second", 2000);
+    button_slug("first", 1000);
     CHECK(test, button_slug_held("second"));
-    button_slug("third", 3000000);
+    button_slug("third", 3000);
     CHECK(test, button_slug_held("third"));
 }
 
@@ -100,8 +100,8 @@ static void t_button_slug_of_57_bytes_is_not_stored(ctest_t *test) {
     memset(slug, 'a', sizeof slug);
     slug[57] = 0;
     memset(&button_state, 0, sizeof button_state);
-    button_slug("kept", 1000000);
-    button_slug(slug, 2000000);
+    button_slug("kept", 1000);
+    button_slug(slug, 2000);
     CHECK(test, button_slug_held("kept"));
     CHECK_EQ_U64(test, button_state.unapplied, 1);
 }
@@ -110,10 +110,10 @@ static void t_button_slug_is_forgotten_when_the_event_is_removed(ctest_t *test) 
     calendar_drop_event drop = {0};
     drop.event_id[0] = 7;
     memset(&button_state, 0, sizeof button_state);
-    button_slug("gone", 1000000);
-    button_fold(POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &drop, sizeof drop, 2000000);
+    button_slug("gone", 1000);
+    button_fold(POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &drop, sizeof drop, 2000);
     CHECK_EQ_U64(test, button_state.events[0].used, 0);
-    button_slug("older", 1500000);
+    button_slug("older", 1500);
     CHECK_EQ_U64(test, button_state.events[0].used, 0);
 }
 
@@ -124,6 +124,6 @@ CTEST_SUITE("posting_content_button",
             {"refuses_a_slug_outside_small_letters_digits_and_dashes",
              t_button_refuses_a_slug_outside_small_letters_digits_and_dashes},
             {"holds_a_slug_of_56_bytes_and_refuses_57", t_button_holds_a_slug_of_56_bytes_and_refuses_57},
-            {"slug_is_the_newest_by_origin_time", t_button_slug_is_the_newest_by_origin_time},
+            {"slug_is_the_one_with_the_highest_source_number", t_button_slug_is_the_one_with_the_highest_source_number},
             {"slug_of_57_bytes_is_not_stored", t_button_slug_of_57_bytes_is_not_stored},
             {"slug_is_forgotten_when_the_event_is_removed", t_button_slug_is_forgotten_when_the_event_is_removed})

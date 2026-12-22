@@ -72,8 +72,9 @@ A full event table makes room for an unknown event in this order.
    that no post refers to.
 3. Otherwise the arriving event is dropped and `events_dropped` increments.
 
-The calendar facts may arrive in any order: `posting_event_times` keeps the newest time of each kind and of the removal, and
-an older fact changes nothing (`posting_content_history_test`). It adds 69,672 bytes to the state.
+The calendar facts may arrive in any order: `posting_event_times` keeps the highest source number of each kind and of the
+removal, and a fact with a lower number changes nothing, whatever its time (`posting_content_history_test`,
+`posting_content_order_test`). It adds 69,680 bytes to the state.
 `posting_content_dates_test` folds 600 events in log order and in random orders: all 25 upcoming ones are held.
 
 A later lookup of a post whose event was evicted still shows its text, state, remote id and image names. `has_event` and

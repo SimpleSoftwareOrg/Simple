@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
 
 static drafting_slot find_free_event(const drafting_state *state) {
@@ -49,10 +50,16 @@ void drafting_record_now(drafting_state *state, const ev_head *head) {
     state->has_now = 1u;
 }
 
+posting_event_fact drafting_stamp_fact(const ev_head *head, posting_event_fact fact) {
+    fact.source_seq = head != NULL ? ev_source_seq(head) : 0;
+    fact.time_us = head != NULL ? head->time_us : INT64_MIN;
+    return fact;
+}
+
 drafting_event *drafting_take_fact(drafting_state *data, const ev_head *head, posting_event_fact fact, bool valid) {
     drafting_event *target;
     bool late;
-    fact.time_us = head != NULL ? head->time_us : INT64_MIN;
+    fact = drafting_stamp_fact(head, fact);
     late = posting_event_times_is_late(&data->times, fact.time_us);
     if (!late) drafting_record_now(data, head);
     if (!valid) {
@@ -110,11 +117,12 @@ static void keep_newer_kinds(drafting_state *data, drafting_event *event) {
 
 void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar_drop_event *event) {
     drafting_state *data = state;
-    posting_event_fact fact = {.time_us = head != NULL ? head->time_us : INT64_MIN, .kind = POSTING_EVENT_REMOVED};
+    posting_event_fact fact = {.kind = POSTING_EVENT_REMOVED};
     drafting_slot slot;
     bool late;
     if (data == NULL || event == NULL) return;
     fact.event_id = event->event_id;
+    fact = drafting_stamp_fact(head, fact);
     late = posting_event_times_is_late(&data->times, fact.time_us);
     if (!late) drafting_record_now(data, head);
     slot = drafting_find_event_slot(data, event->event_id);

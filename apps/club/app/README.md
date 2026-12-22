@@ -78,7 +78,7 @@ application and that the lock holds every row of `club_tables`.
 A `backfill` line is new or gone only as `CLUB_SHAPE_STALE`; the reviewer of the lock diff judges it. The flag is for a
 fact route only: an event that states what is now true of a key, into a target that folds it idempotently by key and
 keeps the value with the newest origin `time_us` (the head's; imported records may carry 0, which is oldest, and a tie
-goes to the later delivery). Its history (every record of its kind from the first record of the file, the imported
+goes to the later delivery). For Posting the source's number decides, no longer the newest time. Its history (every record of its kind from the first record of the file, the imported
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
 build refuses it. The flagged routes: Venue's five into Trade that `supply.staff` folds (F525: `staff.shifts_row_set`,

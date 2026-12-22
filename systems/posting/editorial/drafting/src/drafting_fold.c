@@ -208,27 +208,28 @@ void drafting_state_on_window(void *state, const ev_head *head, const editorial_
     data->window_days = event->days_before;
 }
 static void store_post(drafting_post *post, const editorial_post_drafted *event) {
-    *post = (drafting_post){.made_us = post->made_us, .event_known = post->event_known, .revision = event->revision,
+    *post = (drafting_post){.made_seq = post->made_seq, .event_known = post->event_known, .revision = event->revision,
                             .state = EDITORIAL_POST_DRAFT, .channel = event->channel, .brand = event->brand, .kind = event->kind, .used = 1u};
     memcpy(post->post_id, event->post_id, EDITORIAL_ID_BYTES);
     memcpy(post->event_id, event->event_id, EDITORIAL_ID_BYTES);
     memcpy(post->source_hash, event->source_hash, EDITORIAL_HASH_BYTES);
     memcpy(post->lang, event->lang, EDITORIAL_LANG_BYTES);
 }
-static drafting_slot open_post(drafting_state *data, int64_t made_us) {
+static drafting_slot open_post(drafting_state *data) {
     drafting_slot slot = find_free_post(data);
     if (!slot.found || data->post_count >= DRAFTING_POSTS_CAP) return (drafting_slot){0, false};
     data->post_count += 1u;
-    data->posts[slot.index].made_us = made_us;
+    data->posts[slot.index].made_seq = data->times.highest_seq;
     return slot;
 }
 void drafting_state_on_post_draft(void *state, const ev_head *head, const editorial_post_drafted *event, ev_bytes tail) {
     drafting_state *data = state; drafting_slot slot;
+    (void)head;
     if (data == NULL || event == NULL) return;
     if (!drafting_valid_drafted(event, tail)) { drafting_bump_unapplied(data); return; }
     slot = drafting_find_post_slot(data, event->post_id);
     if (!slot.found) {
-        slot = open_post(data, head != NULL ? head->time_us : 0);
+        slot = open_post(data);
         if (!slot.found) { drafting_bump_unapplied(data); return; }
     } else if (event->revision <= data->posts[slot.index].revision) {
         drafting_bump_unapplied(data);

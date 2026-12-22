@@ -114,8 +114,8 @@ it is not newer, and frees the row when the images are not newer. `unapplied` al
 `posts_dates_test` folds the history of 600 events, 25 of them upcoming, in log order and in random orders: all 25 dates
 are held. The images are held too when "now" is known first and each event's date comes before its images.
 
-The two facts and the removal may arrive in any order: `posting_event_times` keeps the newest time of each, and an older
-one changes nothing (`posts_history_test`).
+The two facts and the removal may arrive in any order: `posting_event_times` keeps the highest source number of each, and
+one with a lower number changes nothing, whatever its time (`posts_history_test`, `posts_order_test`).
 
 The content hashes of the evicted event's posts are computed again without image URLs. An approval that covered an
 image address then no longer matches, so that post cannot be scheduled again.
@@ -147,5 +147,5 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 - `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
 - `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 18,921,528 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
-  `count`, `unapplied`, and `posting_event_times` of 69,672 B).
+- `posts_state`: 18,921,536 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+  `count`, `unapplied`, and `posting_event_times` of 69,680 B).
