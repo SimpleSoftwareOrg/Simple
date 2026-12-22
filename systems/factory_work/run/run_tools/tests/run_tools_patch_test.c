@@ -48,6 +48,16 @@ static void t_the_newest_patch_is_shown(ctest_t *test) {
     CHECK(test, run_tools_bench_says(1, 0, SHOWN));
 }
 
+static void t_the_title_is_the_one_read_at_the_start(ctest_t *test) {
+    CHECK(test, open_run(PATCH));
+    book.rows[1].title_bytes = sizeof "At start" - 1u;
+    memcpy(book.rows[1].title, "At start", sizeof "At start" - 1u);
+    CHECK(test, run_tools_bench_rows(&book) && answered("{\"run\":1234}"));
+    core_str_t said = {.ptr = NULL, .len = 0};
+    CHECK(test, run_tools_bench_said(1, 0, &said));
+    CHECK(test, core_str_find(said, core_str_from_cstr("pull request title: At start\n")) < said.len);
+}
+
 static void t_the_places_to_look_at_are_named_first(ctest_t *test) {
     CHECK(test, open_run(TELLING) && answered("{\"run\":1234,\"part\":1}"));
     CHECK(test, run_tools_bench_says(1, 0,
@@ -109,6 +119,7 @@ static void t_the_run_names_the_same_hash(ctest_t *test) {
 
 CTEST_SUITE("run_tools_patch",
             {"the_newest_patch_is_shown", t_the_newest_patch_is_shown},
+            {"the_title_is_the_one_read_at_the_start", t_the_title_is_the_one_read_at_the_start},
             {"the_places_to_look_at_are_named_first", t_the_places_to_look_at_are_named_first},
             {"a_published_run_has_no_title_to_come", t_a_published_run_has_no_title_to_come},
             {"the_run_must_be_named", t_the_run_must_be_named},

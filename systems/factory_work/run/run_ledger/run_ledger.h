@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
@@ -91,6 +92,7 @@ const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_freed(const run_ledger_row *row);
+core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
 bool run_ledger_has_patch(const run_ledger_row *row);
 bool run_ledger_has_said(const run_ledger_row *row);
 bool run_ledger_has_words(const run_ledger_row *row);

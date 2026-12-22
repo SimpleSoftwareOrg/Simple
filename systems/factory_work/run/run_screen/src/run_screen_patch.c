@@ -124,7 +124,7 @@ static void put_name(json_writer_t *writer, const run_screen_sight *sight, const
     core_buf_truncate(words, 0);
     if (run_screen_patch_named(sight)) {
         run_words_put(words, "Pull request title: ");
-        run_tools_say_title(words, sight->issues, row->issue);
+        run_tools_say_title(words, sight->issues, row);
     }
     run_screen_put_member(writer, "name", core_buf_str(words));
 }

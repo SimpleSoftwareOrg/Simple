@@ -73,6 +73,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_newest(book)` | the last row, or NULL when the book is empty |
 | `run_ledger_live(book)` | the first row in phase 1, 2 or 3, else NULL |
 | `run_ledger_can(row, verb)` | whether a verb (2 stop, 3 publish, 4 discard, 5 retry; any other false) is allowed |
+| `run_ledger_title(row, list_text)` | the title a publish of the run takes: the one the brief read at Start, else the listed one |
 | `run_ledger_freed(row)` | whether the factory, and no person, discards or discarded the run after its merge: phase 8 or 9, `pull_state` 2, `by_hand` 0 |
 | `run_ledger_has_patch(row)` | whether a stored patch is named: size and hash are not 0 |
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |

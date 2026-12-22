@@ -15,9 +15,11 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/listing:listing",
         "//systems/factory_work/run/steps:steps",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_names:run_names",
