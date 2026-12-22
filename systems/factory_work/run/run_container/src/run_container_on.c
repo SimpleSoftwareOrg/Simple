@@ -82,15 +82,34 @@ void run_container_on_wanted(const ev_view *view, const ev_head *head, const run
     (void)send_wanted(out, &want, &tail);
 }
 
+static void send_helper(ev_out *out, const run_slot *slot) {
+    run_container_tail tail;
+    run_wanted want;
+    tail_build(&tail, run_names_docker_kill, slot->run_id);
+    tail_value(&tail, slot->run_id);
+    want = want_of(run_keep_helper_id(slot->run_id), slot->task_id, RUN_CONTAINER_KILL_WALL_MS, &tail);
+    (void)send_wanted(out, &want, &tail);
+}
+
 void run_container_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out) {
     const run_table *table = run_container_read_table(view);
     const run_slot *slot = run_keep_find(table, event->run_id);
-    run_container_tail tail;
-    run_wanted want;
     (void)head;
     if (!stoppable(slot) || !send_kill(out, table, event->run_id)) return;
-    tail_build(&tail, run_names_docker_kill, event->run_id);
-    tail_value(&tail, event->run_id);
-    want = want_of(run_keep_helper_id(event->run_id), slot->task_id, RUN_CONTAINER_KILL_WALL_MS, &tail);
-    (void)send_wanted(out, &want, &tail);
+    send_helper(out, slot);
+}
+
+static bool open_run(const run_slot *slot) {
+    if (run_keep_is_helper(slot->run_id)) return false;
+    return slot->state == RUN_STATE_REQUESTED || slot->state == RUN_STATE_STARTED;
+}
+
+void run_container_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
+    const run_table *table = run_container_read_table(view);
+    (void)head;
+    (void)event;
+    if (table == NULL) return;
+    for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
+        if (open_run(&table->slots[index])) send_helper(out, &table->slots[index]);
+    }
 }

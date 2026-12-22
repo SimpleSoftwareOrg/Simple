@@ -228,4 +228,6 @@ typedef struct posix_fs_lstat_info {
 
 posix_fs_lstat_rc posix_fs_lstat(const char *path, posix_fs_lstat_info *out_info);
 
+int64_t posix_fs_open_file(const char *path);
+
 #endif

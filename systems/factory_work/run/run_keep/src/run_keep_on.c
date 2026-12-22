@@ -22,9 +22,16 @@ static proc_start_wanted start_of(const run_table *table, const ev_head *head, c
     return start;
 }
 
+static bool helper_target_ok(const run_table *table, const run_slot *target) {
+    bool live = target != NULL && run_keep_live(target->state);
+    if (live && target->killing != 0u) return true;
+    if (target == NULL || target->starts >= table->starts) return false;
+    return live || target->state == RUN_STATE_UNKNOWN;
+}
+
 static uint8_t helper_refusal(const run_table *table, uint64_t run_id) {
     const run_slot *target = run_keep_find(table, run_keep_target_of(run_id));
-    if (target == NULL || !run_keep_live(target->state) || target->killing == 0u) return RUN_REFUSED_AT_CAPACITY;
+    if (!helper_target_ok(table, target)) return RUN_REFUSED_AT_CAPACITY;
     if (run_keep_helpers(table) >= RUN_KEEP_HELPERS_MAX) return RUN_REFUSED_AT_CAPACITY;
     return 0;
 }
@@ -83,9 +90,13 @@ void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
 }
 
-static void lose_unstarted(ev_out *out, const run_slot *slot) {
+static void lose_open(ev_out *out, const run_slot *slot) {
     run_lost lost = {.task_id = slot->task_id, .run_id = slot->run_id, .request_seq = slot->request_seq,
                      .starts = slot->starts, .request_kind = RUN_PROC_START_WANTED, .reason = RUN_LOST_RESTARTED};
+    if (slot->killing != 0u) {
+        lost.request_seq = slot->kill_seq;
+        lost.request_kind = RUN_PROC_KILL_WANTED;
+    }
     (void)run_keep_send_lost(out, &lost);
 }
 
@@ -94,7 +105,7 @@ void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started
     if (after == NULL) return;
     run_keep_table_on_boot(&after->table, head, event);
     for (uint32_t index = 0; index < RUN_KEEP_SLOTS; index++) {
-        if (after->table.slots[index].state == RUN_STATE_REQUESTED) lose_unstarted(out, &after->table.slots[index]);
+        if (run_keep_live(after->table.slots[index].state)) lose_open(out, &after->table.slots[index]);
     }
     (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
 }

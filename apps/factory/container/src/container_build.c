@@ -4,8 +4,9 @@
 #include <string.h>
 
 #include "apps/factory/container/container.h"
+#include "apps/factory/container/container_policy.h"
 
-enum { CONTAINER_DECIMAL = 10, CONTAINER_CPU_SCALE = 1000 };
+enum { CONTAINER_DECIMAL = 10, CONTAINER_CPU_SCALE = 1000, CONTAINER_PROBE_ID = 1 };
 
 typedef struct container_writer {
     container_list *list;
@@ -165,11 +166,18 @@ static void add_options(container_writer *writer, const container_spec *spec) {
     add_fixed(writer, word_remove, NULL);
     add_fixed(writer, word_init, NULL);
     add_name(writer, flag_name, spec->prefix, CONTAINER_RUN_ID);
+    for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) add_fixed(writer, container_guards[index], NULL);
     if (spec->env_file != NULL) add_fixed(writer, flag_env_file, spec->env_file);
     for (uint32_t index = 0; index < spec->mount_count; index++) add_mount(writer, &spec->mounts[index]);
     add_number(writer, flag_memory, spec->memory_bytes);
     add_cpus(writer, spec->cpu_millis);
     add_number(writer, flag_pids, spec->pids);
+}
+
+static bool policy_holds(container_list *list) {
+    container_fill fill = {.run_id = CONTAINER_PROBE_ID};
+    size_t used = container_render(list, fill, list->probe, sizeof list->probe);
+    return used > 0u && container_policy_check(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
 }
 
 bool container_run_list(const container_spec *spec, container_list *list) {
@@ -178,6 +186,7 @@ bool container_run_list(const container_spec *spec, container_list *list) {
     add_options(&writer, spec);
     add_fixed(&writer, spec->image, NULL);
     for (uint32_t index = 0; index < spec->command_count; index++) add_fixed(&writer, spec->command[index], NULL);
+    if (!writer.failed && !policy_holds(list)) writer.failed = true;
     return done(&writer);
 }
 

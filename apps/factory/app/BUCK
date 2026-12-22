@@ -76,3 +76,32 @@ c_test(
         "//lib/rt/evwire:evwire",
     ],
 )
+c_library(
+    name = "programs",
+    srcs = ["factory_programs.c"],
+    headers = ["factory_programs.h"],
+    exported_deps = [
+        "//lib/drv/proc:proc",
+        "//apps/factory/container:container",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_programs_test",
+    srcs = ["tests/factory_programs_test.c"],
+    deps = [
+        ":programs",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+)
+
+c_test(
+    name = "factory_docker_real_test",
+    srcs = ["tests/factory_docker_real_test.c"],
+    deps = [
+        "//lib/io/posix_proc:posix_proc",
+        "//apps/factory/container:container",
+    ],
+)
