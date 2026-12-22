@@ -17,8 +17,9 @@ end to end (#280): three presses, restart, two clients.
 ## The run screen (#294)
 
 The binary adds the process driver (`lib/drv/proc`) as a tenth root driver row: id 10, slot 8 (the socket driver
-moves to slot 9, the last). It runs the two `docker` rows of `apps/factory/app/factory_programs.c` (a placeholder
-`busybox` image until #296) with the work root `<--dir>/work`; each run's directory is made there
+moves to slot 9, the last). It runs the two `docker` rows of `apps/factory/app/factory_programs.c` (an image
+by digest: the local setting `FACTORY_IMAGE`, else a `busybox` placeholder that prints a numbered line
+each second for ten minutes) with the work root `<--dir>/work`; each run's directory is made there
 (`factory_dirs_open`, mode `0700`). The instance key is the file `proc.key` in the data directory (16 letters or
 digits, made once), so a restart sweeps the children of the earlier start (#291).
 

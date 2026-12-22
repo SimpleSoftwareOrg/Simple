@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 c_library(
     name = "root",
     srcs = [
+        "factory_agent.c",
         "factory_model.c",
         "factory_model_libc.c",
         "factory_procs.c",
@@ -11,6 +12,7 @@ c_library(
         "factory_stream.c",
     ],
     headers = [
+        "factory_agent.h",
         "factory_model.h",
         "factory_procs.h",
         "factory_root.h",
@@ -19,6 +21,7 @@ c_library(
     deps = [
         "//apps/factory/app:app",
         "//apps/factory/app:programs",
+        "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
         "//lib/io/posix_proc:posix_proc",
         "//lib/view/uiscreens:uiscreens",
@@ -29,6 +32,7 @@ c_library(
         "//systems/factory_work/screen/screen_press:screen_press",
     ],
     exported_deps = [
+        "//apps/factory/container:container",
         "//lib/drv/proc:proc",
         "//lib/drv/root:root",
         "//lib/drv/uistream:uistream",
@@ -55,6 +59,16 @@ c_test(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/task/task_keep:task_keep",
+    ],
+)
+
+c_test(
+    name = "factory_agent_test",
+    srcs = ["tests/factory_agent_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/container:container",
+        "//lib/base/core:core",
     ],
 )
 

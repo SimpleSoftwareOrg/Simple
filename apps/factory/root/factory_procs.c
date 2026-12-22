@@ -5,22 +5,17 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/app/factory_programs.h"
+#include "apps/factory/root/factory_agent.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
-enum {
-    FACTORY_KEY_ALPHABET = 62,
-    FACTORY_MEMORY_MIB = 4096,
-    FACTORY_MIB = 1048576,
-    FACTORY_CPU_MILLIS = 1500,
-    FACTORY_PIDS = 256,
-    FACTORY_COMMAND_WORDS = 2
-};
+enum { FACTORY_KEY_ALPHABET = 62 };
 
 typedef struct factory_procs_room {
     procd driver;
     factory_programs programs;
     factory_procs_ports ports;
     factory_dirs dirs;
+    factory_agent agent;
     bool ported;
     char key[FACTORY_KEY_BYTES + 1];
     char work_root[ROOT_PATH_BYTES];
@@ -30,10 +25,6 @@ static const char FACTORY_PROCS_FAILURE[] = "factory: the process driver did not
 static const char FACTORY_WORK_DIR[] = "/work";
 static const char FACTORY_KEY_FILE[] = "proc.key";
 static const char FACTORY_KEY_LETTERS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-static const char FACTORY_DOCKER[] = "/usr/bin/docker";
-static const char FACTORY_PREFIX[] = "factory";
-static const char FACTORY_IMAGE[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
-static const char *const factory_command[FACTORY_COMMAND_WORDS] = {"seq", "1000"};
 
 _Static_assert(sizeof FACTORY_KEY_LETTERS - 1u == FACTORY_KEY_ALPHABET, "the key alphabet has 62 letters");
 
@@ -120,14 +111,6 @@ static void factory_procs_ports_of(void) {
         .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs}};
 }
 
-static container_spec factory_procs_spec(void) {
-    container_spec spec = {.docker = FACTORY_DOCKER, .prefix = FACTORY_PREFIX, .image = FACTORY_IMAGE,
-                           .command = factory_command, .command_count = FACTORY_COMMAND_WORDS,
-                           .memory_bytes = (uint64_t)FACTORY_MEMORY_MIB * FACTORY_MIB,
-                           .cpu_millis = FACTORY_CPU_MILLIS, .pids = FACTORY_PIDS};
-    return spec;
-}
-
 static procd_kinds factory_procs_kinds(void) {
     procd_kinds kinds = {.system = FACTORY_TASK, .start_wanted = RUN_PROC_START_WANTED, .kill_wanted = RUN_PROC_KILL_WANTED,
                          .started = RUN_PROC_STARTED, .exited = RUN_PROC_EXITED, .killed = RUN_PROC_KILLED,
@@ -148,12 +131,21 @@ static procd_config factory_procs_config(const root_crew *crew) {
     return config;
 }
 
+static bool factory_procs_agent(const root_crew *crew) {
+    core_str_t image = secrets_local(&crew->memory->store, core_str_from_cstr(factory_agent_image_setting));
+    if (factory_agent_image(&factory_procs.agent, image)) return true;
+    root_say_lines(crew, core_str_from_cstr(factory_agent_image_failure));
+    return false;
+}
+
 static bool factory_procs_start(const root_crew *crew) {
-    container_spec spec = factory_procs_spec();
+    container_spec spec;
     procd_config config;
     if (!root_path_with(factory_procs.work_root, crew->memory->args.dir, FACTORY_WORK_DIR)) return false;
     factory_procs_ports_of();
     if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
+    if (!factory_procs_agent(crew)) return false;
+    spec = factory_agent_spec(&factory_procs.agent);
     if (!factory_programs_build(&factory_procs.programs, &spec)) return false;
     config = factory_procs_config(crew);
     return procd_init(&factory_procs.driver, &config);
