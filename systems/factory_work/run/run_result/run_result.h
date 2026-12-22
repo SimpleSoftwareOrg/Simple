@@ -5,6 +5,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/patch/patch.h"
+#include "systems/factory_work/run/report/report.h"
 
 enum {
     RUN_RESULT_SLOTS = 4,
@@ -60,6 +61,8 @@ typedef struct run_result_state {
 
 typedef struct run_result_room {
     patch_sum sum;
+    report_reader reader;
+    report agent;
 } run_result_room;
 
 enum { RUN_RESULT_SCRATCH_BYTES = sizeof(run_result_room) };

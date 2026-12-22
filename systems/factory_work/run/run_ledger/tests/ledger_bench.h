@@ -44,6 +44,7 @@ evtest_rc ledger_bench_publish_wanted(uint64_t run_id, int64_t time_us);
 evtest_rc ledger_bench_published(uint64_t run_id, uint32_t pull, int64_t time_us);
 evtest_rc ledger_bench_publish_failed(uint64_t run_id, uint8_t reason, int64_t time_us);
 evtest_rc ledger_bench_pull_seen(uint64_t run_id, uint8_t state, int64_t time_us);
+evtest_rc ledger_bench_report_read(uint64_t run_id, int64_t time_us);
 evtest_rc ledger_bench_pull_merge(uint64_t run_id, uint8_t merge, int64_t time_us);
 evtest_rc ledger_bench_discard_wanted(uint64_t run_id, int64_t time_us);
 evtest_rc ledger_bench_discarded(uint64_t run_id, uint8_t reason, int64_t time_us);

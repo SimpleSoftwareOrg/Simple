@@ -67,6 +67,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 58 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
 | 59 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
 | 60 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
+| 61 | `run.report.read` | 16 bytes | none | the harvest | `run.ledger` |
 
 ### `run.wanted`
 
@@ -192,7 +193,7 @@ added; a reader drops what it does not know. The three were appended as entries 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these sixty entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-two entries become permanent.
 
 `run.lock` is generated with:
 

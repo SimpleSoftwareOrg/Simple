@@ -138,6 +138,17 @@ static void say_result(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, row->has_report != 0u ? "\nreport: yes" : "\nreport: no");
 }
 
+static void say_answers(core_buf_t *text, const run_ledger_row *row) {
+    if (!has_patch(row)) return;
+    if ((row->met | row->not_met | row->not_checked) == 0u) {
+        run_tools_put(text, "\nNo answers to the Done-when items were read from the agent's report");
+        return;
+    }
+    run_tools_put_number(text, "\nThe agent says: ", row->met, " met, ");
+    run_tools_put_number(text, "", row->not_met, " not met, ");
+    run_tools_put_number(text, "", row->not_checked, " not checked");
+}
+
 static void say_pull(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, "\npull request: ");
     if (row->pull == 0u) {
@@ -208,6 +219,7 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_life(text, row, asked->now_us);
     say_cost(text, row);
     say_result(text, row);
+    say_answers(text, row);
     say_pull(text, row);
     say_possible(text, row);
     say_files(text, asked);

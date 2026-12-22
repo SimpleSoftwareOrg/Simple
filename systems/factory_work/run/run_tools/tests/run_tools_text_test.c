@@ -34,7 +34,7 @@ static run_ledger_row full_row(void) {
                           .tokens = {1, 22, 333, 4444, 55555}, .cost_micro = 1020304, .issue = 576,
                           .wall_limit_ms = 3600000, .added = 120, .removed = 4, .patch_bytes = 5321, .pull = 812,
                           .files = 3, .total = 31, .passed = 28, .failed = 1, .phase = RUN_PHASE_PUBLISHED,
-                          .outcome = RUN_AGENT_SUCCESS, .pull_state = RUN_PULL_OPEN, .has_report = 1};
+                          .outcome = RUN_AGENT_SUCCESS, .pull_state = RUN_PULL_OPEN, .has_report = 1, .met = 5, .not_met = 1, .not_checked = 2};
     memcpy(row.base, base_hex, sizeof row.base);
     return row;
 }
@@ -109,7 +109,8 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
 }
 
 static bool state_is(uint8_t outcome, uint8_t cause, const char *want) {
-    run_ledger_row row = {.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .outcome = outcome, .cause = cause, .verdict = RUN_PATCH_EMPTY};
     return strcmp(run_tools_state_word(&row), want) == 0;
 }
 
@@ -169,10 +170,21 @@ static void t_a_run_is_shown_in_full(ctest_t *test) {
                       "cause: none\nexit code: 0\n"
                       "tokens: input 1, output 22, reasoning 333, cache read 4444, cache write 55555\n"
                       "cost: 1.020304 USD\nbase: 0123456789abcdef0123456789abcdef01234567\n"
-                      "patch: 3 files +120 -4, 5321 bytes\nreport: yes\n"
+                      "patch: 3 files +120 -4, 5321 bytes\nreport: yes\nThe agent says: 5 met, 1 not met, 2 not checked\n"
                       "pull request: #812 open, checks: 28 of 31 passed, 1 failed\npossible now: discard, retry\n"
                       "changed files (A added, M modified, D deleted; lines added, lines removed, path):\n"
                       "M 100 4 README.md\nA 20 0 docs/new file.md\n(1 more files not shown)"));
+}
+
+static void t_a_run_without_answers_says_so(ctest_t *test) {
+    run_ledger_row row = full_row();
+    run_tools_row_view view = {.row = &row, .patch = NULL, .now_us = now_us};
+    row.met = 0;
+    row.not_met = 0;
+    row.not_checked = 0;
+    fresh();
+    run_tools_say_run(&text, &view);
+    CHECK(test, holds("\nreport: yes\nNo answers to the Done-when items were read from the agent's report\npull request: "));
 }
 
 static void t_a_young_run_has_little_to_show(ctest_t *test) {
@@ -397,6 +409,7 @@ CTEST_SUITE("run_tools_text",
             {"a_lost_run_in_both_tools", t_a_lost_run_in_both_tools},
             {"only_twenty_runs_are_shown", t_only_twenty_runs_are_shown},
             {"a_run_is_shown_in_full", t_a_run_is_shown_in_full},
+            {"a_run_without_answers_says_so", t_a_run_without_answers_says_so},
             {"a_young_run_has_little_to_show", t_a_young_run_has_little_to_show},
             {"files_of_another_run_are_not_shown", t_files_of_another_run_are_not_shown},
             {"a_patch_with_the_key_is_named_in_words", t_a_patch_with_the_key_is_named_in_words},
