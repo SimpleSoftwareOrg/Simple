@@ -67,7 +67,7 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
 
 bool run_order_over(const run_ledger_row *row, uint32_t steps) {
     if (row == NULL || row->phase != RUN_PHASE_RUNNING || row->halt != RUN_HALT_NONE) return false;
-    return row->step_limit > 0u && steps > row->step_limit;
+    return row->step_limit > 0u && steps >= row->step_limit;
 }
 
 bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event) {

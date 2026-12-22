@@ -108,7 +108,7 @@ static uint8_t ending_of_success(uint8_t verdict) {
 }
 
 bool run_ledger_ran_out(const run_ledger_row *row) {
-    return row != NULL && row->halt == RUN_HALT_STEPS && row->cause == RUN_AGENT_CAUSE_STOPPED;
+    return row != NULL && row->halt == RUN_HALT_STEPS;
 }
 
 uint8_t run_ledger_ending(const run_ledger_row *row) {

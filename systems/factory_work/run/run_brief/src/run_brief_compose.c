@@ -28,7 +28,7 @@ static uint8_t why_of(uint8_t result) {
 
 static uint32_t steps_of(const ev_view *view, uint64_t run_id) {
     const run_ledger_row *row = run_ledger_find(run_brief_read_ledger(view), run_id);
-    return row == NULL ? 0u : row->step_limit;
+    return row == NULL ? 0u : row->halt;
 }
 
 static uint8_t compose_text(const ev_view *view, const run_brief_compose *event, run_brief_room *room, run_brief_store *store) {
