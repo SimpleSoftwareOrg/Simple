@@ -102,6 +102,7 @@ static void pc_note_post(const posting_content_post *post, posting_content_appro
     dest->approved = post->approved_button;
     dest->button_known = post->button_known;
     dest->lost_why = post->lost_why;
+    dest->earlier_why = post->earlier_why;
     dest->older_live = post->older_live;
     dest->is_live = post->is_live;
     if (post->approval_form == PC_FORM_EDIT) dest->for_edit = POSTING_CONTENT_EDIT_WITH_EVENT;
@@ -159,6 +160,7 @@ void pc_drop_approval(posting_content_state *state, uint32_t slot) {
     if (post->has_approval == 0) return;
     pc_check_approval(state, post, &found);
     post->lost_why = post->approval_form > PC_FORM_SEND ? found.edit_why : found.send_why;
+    post->earlier_why = post->lost_why;
     post->has_approval = 0;
     post->approval_form = PC_FORM_OLD;
     memset(post->approved_hash, 0, EDITORIAL_HASH_BYTES);

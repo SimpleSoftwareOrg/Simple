@@ -24,7 +24,8 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_raise(state, &req);
+    posting_plans_drafted(&state->plans, event);
+    if (posting_plans_lost(&state->plans, event->post_id) == NULL) posting_alerts_raise(state, &req);
 }
 
 void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
@@ -36,6 +37,7 @@ void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_hea
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
+    posting_alerts_raise_lost(state, head, event);
 }
 
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
@@ -55,6 +57,8 @@ void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, event->post_id);
+    posting_plans_ended(&state->plans, event->post_id);
 }
 
 void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
@@ -66,6 +70,7 @@ void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
     posting_alerts_close_post(state, event->post_id);
+    posting_plans_ended(&state->plans, event->post_id);
 }
 
 void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *head,
@@ -76,6 +81,7 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
         return;
     }
     posting_alerts_link_pub(state, event->pub_id, event->post_id);
+    posting_plans_went_out(&state->plans, event->post_id, event->pub_id);
     posting_alerts_close_pub(state, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
 }
@@ -89,6 +95,7 @@ void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head 
         return;
     }
     posting_alerts_close_pub(state, event->pub_id);
+    posting_plans_is_live(&state->plans, event->pub_id);
 }
 
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,

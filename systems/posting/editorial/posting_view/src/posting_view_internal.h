@@ -137,4 +137,9 @@ void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_cou
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 
+void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record);
+void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+
 #endif

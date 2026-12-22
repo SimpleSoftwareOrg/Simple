@@ -27,6 +27,18 @@ void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, event->post_id);
+    posting_plans_scheduled(&state->plans, event);
+}
+
+void posting_alerts_raise_lost(posting_alerts_state *state, const ev_head *head, const editorial_post_stale *event) {
+    const posting_plan *plan = posting_plans_lose(&state->plans, event->post_id);
+    posting_alert_raise_req req = {.subject = event->post_id, .post_id = event->post_id, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_APPROVAL_LOST, .reason = event->reason};
+    if (plan == NULL) return;
+    req.due_utc = plan->due_utc;
+    req.channel = plan->channel;
+    posting_alerts_raise(state, &req);
 }
 
 static uint8_t why_missed(const posting_alerts_state *state, int64_t due_utc) {
@@ -50,14 +62,24 @@ void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_he
     posting_alerts_raise(state, &req);
 }
 
-const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
-                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+static const posting_alert_record *open_of_post(const posting_alerts_state *state, uint8_t kind,
+                                                const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_POST_MISSED) continue;
+        if (record->active == 0 || record->kind != kind) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return record;
     }
     return NULL;
+}
+
+const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state *state,
+                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_POST_MISSED, post_id);
+}
+
+const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_APPROVAL_LOST, post_id);
 }
 
 static uint32_t channel_bit(uint8_t channel) {

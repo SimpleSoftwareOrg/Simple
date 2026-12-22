@@ -108,11 +108,13 @@ static bool draft_valid(const editorial_post_drafted *event, ev_bytes tail) {
 static void start_revision(posting_content_post *post, const editorial_post_drafted *event) {
     posting_content_button approved = post->approved_button;
     uint8_t known = post->button_known;
+    uint8_t earlier_why = post->earlier_why;
     uint8_t older_live = post->is_live != 0 || post->older_live != 0 ? 1u : 0u;
     bool same = post->used != 0 && memcmp(post->post_id, event->post_id, EDITORIAL_ID_BYTES) == 0;
     memset(post, 0, sizeof *post);
     if (!same) return;
     post->older_live = older_live;
+    post->earlier_why = earlier_why;
     post->approved_button = approved;
     post->button_known = known;
 }

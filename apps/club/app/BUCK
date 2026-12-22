@@ -1208,3 +1208,9 @@ c_test(
         ":sim_kit",
     ],
 )
+
+c_test(
+    name = "club_posting_lost_test",
+    srcs = ["tests/club_posting_lost_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":order_kit", ":sim_kit", "//systems/posting/editorial/drafting:drafting"],
+)

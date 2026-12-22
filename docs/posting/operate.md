@@ -359,6 +359,13 @@ so it can go out later, once. Until a person acts:
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
 
+**A planned post that lost its approval:** when the event moves, a picture or a setting changes, or an update of Simple no longer
+accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
+`planned=<date and time>`, the reason, and the next step. When the time passes, the same row says `, the time has passed`. `show`
+has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` counts it under `plans_lost`. The row ends when the
+post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first), or when it is withdrawn or
+rejected. A post that was approved without a time gets no alert; `waiting` lists it.
+
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.

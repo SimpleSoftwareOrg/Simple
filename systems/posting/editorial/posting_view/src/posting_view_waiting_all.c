@@ -12,6 +12,7 @@ typedef struct posting_view_groups {
     posting_group desk;
     posting_group channels;
     posting_group missed;
+    posting_group lost;
 } posting_view_groups;
 
 static void scan_drafts(const posts_state *posts, posting_group *group) {
@@ -65,6 +66,7 @@ static void fill_groups(const posting_view_ctx *ctx, posting_view_groups *groups
     scan_alerts(ctx->facts.alerts, POSTING_ALERT_DESK_STOPPED, &groups->desk);
     scan_alerts(ctx->facts.alerts, POSTING_ALERT_CHANNEL_HALTED, &groups->channels);
     scan_alerts(ctx->facts.alerts, POSTING_ALERT_POST_MISSED, &groups->missed);
+    scan_alerts(ctx->facts.alerts, POSTING_ALERT_APPROVAL_LOST, &groups->lost);
 }
 
 static void append_waits_line(posting_view_buf *buf, const posting_view_ctx *ctx,
@@ -74,7 +76,7 @@ static void append_waits_line(posting_view_buf *buf, const posting_view_ctx *ctx
     posting_groups_put_line(buf, ctx->now_us, group, &desc);
 }
 
-static const posting_group_line WAIT_GROUP_DESCS[8] = {
+static const posting_group_line WAIT_GROUP_DESCS[9] = {
     {"drafts", "approve", POSTING_ALERT_ARG_POST, {0}},
     {"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}},
     {"publications_wait", "record_link", POSTING_ALERT_ARG_PUB, {0}},
@@ -82,14 +84,15 @@ static const posting_group_line WAIT_GROUP_DESCS[8] = {
     {"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}},
     {"desk_runs", "clear", POSTING_ALERT_ARG_SITE, {0}},
     {"channels_halted", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}},
-    {"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}
+    {"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}},
+    {"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}
 };
 
 static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx,
                                const posting_view_groups *groups) {
-    const posting_group *items[8] = {&groups->drafts, &groups->held, &groups->waits, &groups->unknown,
-                                          &groups->manual, &groups->desk, &groups->channels, &groups->missed};
-    for (size_t index = 0; index < 8u; index++) {
+    const posting_group *items[9] = {&groups->drafts, &groups->held, &groups->waits, &groups->unknown,
+                                          &groups->manual, &groups->desk, &groups->channels, &groups->missed, &groups->lost};
+    for (size_t index = 0; index < 9u; index++) {
         if (index == 2u) { append_waits_line(buf, ctx, items[index]); continue; }
         posting_groups_put_line(buf, ctx->now_us, items[index], &WAIT_GROUP_DESCS[index]);
     }

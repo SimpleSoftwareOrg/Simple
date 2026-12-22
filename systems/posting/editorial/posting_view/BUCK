@@ -12,6 +12,7 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
@@ -129,5 +130,11 @@ c_test(
 c_fuzz(
     name = "posting_view_fuzz",
     srcs = ["tests/posting_view_fuzz.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_lost_test",
+    srcs = ["tests/posting_view_lost_test.c"],
     deps = [":bench"],
 )

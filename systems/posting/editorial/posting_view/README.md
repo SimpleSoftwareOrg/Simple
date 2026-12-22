@@ -79,11 +79,12 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
-  `planned=<date and time>`. Paging uses
+  `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  has, and the action that is next for the post (`edit`, `approve` or `schedule`). Paging uses
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
-  channels halted, and posts that missed their time (`posts_missed`, action `schedule`). Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
+  channels halted, and posts that missed their time (`posts_missed`, action `schedule`), and planned posts that lost their approval (`plans_lost`, action `show`). Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`

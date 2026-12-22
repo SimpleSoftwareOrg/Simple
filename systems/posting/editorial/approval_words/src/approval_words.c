@@ -122,12 +122,17 @@ static const char *advice_of(const approval_words_case *item) {
     return what_to_do(item->why);
 }
 
-void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
+void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_NOT_HELD) return;
-    posting_view_buf_cstr(buf, item->lead);
     if (item->why == POSTING_APPROVAL_EVENT_MOVED && item->found != NULL) say_moved(buf, item);
     if (item->why == POSTING_APPROVAL_BUTTON_CHANGED && item->found != NULL) say_address(buf, item);
     if (item->why == POSTING_APPROVAL_PICTURES_OVER && item->found != NULL) say_too_many(buf, item);
     if (PLAIN_WORDS[item->why] != NULL) posting_view_buf_cstr(buf, PLAIN_WORDS[item->why]);
+}
+
+void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_NOT_HELD) return;
+    posting_view_buf_cstr(buf, item->lead);
+    approval_words_put_why(buf, item);
     posting_view_buf_cstr(buf, advice_of(item));
 }
