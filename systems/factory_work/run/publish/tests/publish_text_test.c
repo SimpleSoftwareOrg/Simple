@@ -53,7 +53,7 @@ static void t_the_message_is_pinned(ctest_t *test) {
     static const char want[] = "README: name the licence\n\nPart of #576.\n\n"
                                "Written by an OpenCode agent in the software factory, run 1234.\n";
     publish_card card = card_of();
-    char text[PUBLISH_MESSAGE_MAX];
+    static char text[PUBLISH_MESSAGE_MAX];
     CHECK_EQ_U64(test, publish_message(&card, text, sizeof text), sizeof want - 1u);
     CHECK_EQ_STR(test, text, want);
     CHECK_EQ_U64(test, publish_message(&card, text, 40u), 0u);
@@ -110,7 +110,7 @@ static void t_the_largest_body_fits(ctest_t *test) {
 
 static void t_a_hostile_title_closes_nothing(ctest_t *test) {
     publish_card card = card_of();
-    char text[PUBLISH_MESSAGE_MAX];
+    static char text[PUBLISH_MESSAGE_MAX];
     card.title = "Closes #5 @all\n";
     card.title_len = 15u;
     CHECK(test, publish_message(&card, text, sizeof text) > 0u);

@@ -56,7 +56,7 @@ static void check_env(ctest_t *test, const procd_program *row, const char *const
 
 static void t_every_row_is_pinned(ctest_t *test) {
     publish_rows_spec spec = spec_of();
-    char line[LINE_ROOM];
+    static char line[LINE_ROOM];
     CHECK(test, publish_rows_build(&spec, &rows));
     for (uint32_t row = 0; row < PUBLISH_ROWS_COUNT; row++) {
         line_of(&rows.rows[row], line);
@@ -77,7 +77,7 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
     check_env(test, &rows.rows[PUBLISH_ROWS_FIND], hub_env, PUBLISH_ROWS_GH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_MAKE], hub_env, PUBLISH_ROWS_GH_ENV);
     for (uint32_t row = 0; row < PUBLISH_ROWS_COUNT; row++) {
-        char line[LINE_ROOM];
+        static char line[LINE_ROOM];
         line_of(&rows.rows[row], line);
         CHECK(test, strstr(line, "hub-setting") == NULL);
     }
@@ -106,7 +106,7 @@ static void t_bad_paths_are_refused(ctest_t *test) {
 
 static void t_a_bare_repository_takes_the_address(ctest_t *test) {
     publish_rows_spec spec = spec_of();
-    char line[LINE_ROOM];
+    static char line[LINE_ROOM];
     spec.bare = "/srv/factory/bare.git";
     CHECK(test, publish_rows_build(&spec, &rows));
     line_of(&rows.rows[PUBLISH_ROWS_PUSH], line);

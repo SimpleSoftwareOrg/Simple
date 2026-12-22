@@ -15,6 +15,7 @@ enum {
     PUBLISH_HASH_BYTES = 32,
     PUBLISH_HEAD_HEX = 40,
     PUBLISH_TITLE_MAX = 200,
+    PUBLISH_TITLE_ROOM = 208,
     PUBLISH_MESSAGE_MAX = 512,
     PUBLISH_BODY_MAX = 16384,
     PUBLISH_REQUEST_MAX = 24576,
@@ -49,10 +50,13 @@ typedef struct publish_card {
 typedef struct publish_room {
     char body[PUBLISH_BODY_MAX];
     char text[PUBLISH_REQUEST_MAX];
+    char title[PUBLISH_TITLE_ROOM];
+    char head[PUBLISH_HEAD_MAX];
 } publish_room;
 
 _Static_assert(sizeof(publish_card) == 48, "a publish card is 48 bytes");
-_Static_assert(sizeof(publish_room) == PUBLISH_BODY_MAX + PUBLISH_REQUEST_MAX, "the publish room has no padding");
+_Static_assert(sizeof(publish_room) == PUBLISH_BODY_MAX + PUBLISH_REQUEST_MAX + PUBLISH_TITLE_ROOM + PUBLISH_HEAD_MAX,
+               "the publish room has no padding");
 _Static_assert(PATCH_ROWS_BYTES + REPORT_CHECKS * (REPORT_COMMAND + 8) + 1024 < PUBLISH_BODY_MAX, "every body fits");
 
 extern const char publish_branch_prefix[];

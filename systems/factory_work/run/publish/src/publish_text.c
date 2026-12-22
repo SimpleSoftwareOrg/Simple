@@ -141,10 +141,8 @@ static void put_pair(json_writer_t *json, const char *key, core_str_t value) {
 }
 
 size_t publish_request(const publish_card *card, publish_room *room) {
-    char title[PUBLISH_TITLE_MAX + 1];
-    char head[PUBLISH_HEAD_MAX];
-    core_str_t named = {.ptr = title, .len = publish_title(card, title, sizeof title)};
-    core_str_t branch = {.ptr = head, .len = head_of(card, head, sizeof head)};
+    core_str_t named = {.ptr = room->title, .len = publish_title(card, room->title, sizeof room->title)};
+    core_str_t branch = {.ptr = room->head, .len = head_of(card, room->head, sizeof room->head)};
     core_str_t body = {.ptr = room->body, .len = body_of(card, room)};
     core_buf_t text;
     json_writer_t json;

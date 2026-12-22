@@ -20,7 +20,7 @@ static bool named(uint64_t run_id, uint32_t issue, const char *want) {
 
 static bool titled(const char *title, size_t len, const char *want) {
     publish_card card = {.issue = ISSUE, .title = title, .title_len = len & UINT32_MAX};
-    char text[PUBLISH_TITLE_MAX + 1];
+    static char text[PUBLISH_TITLE_MAX + 1];
     size_t got = publish_title(&card, text, sizeof text);
     return got == strlen(want) && memcmp(text, want, got) == 0;
 }
@@ -51,8 +51,8 @@ static void t_an_empty_title_names_the_issue(ctest_t *test) {
 }
 
 static void t_a_long_title_is_cut_at_a_border(ctest_t *test) {
-    char title[LONG_TITLE];
-    char want[PUBLISH_TITLE_MAX + 1];
+    static char title[LONG_TITLE];
+    static char want[PUBLISH_TITLE_MAX + 1];
     memset(title, 'a', sizeof title);
     memset(want, 'a', sizeof want);
     want[PUBLISH_TITLE_MAX] = '\0';
