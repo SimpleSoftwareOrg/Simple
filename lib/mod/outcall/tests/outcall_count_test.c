@@ -159,10 +159,19 @@ static void t_a_hold_counts_from_the_next_tick(ctest_t *test) {
     CHECK_EQ_U64(test, outcall_bench_go_at(0).attempt, 2);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.time_us = outcall_bench_t0, .tick_kind = OUTCALL_BENCH_TICK, .wake_kind = OUTCALL_BENCH_WAKE};
+    CHECK(test, outcall_bench_open());
+    CHECK_EQ_I64(test, outcall_bench_start(1, outcall_bench_t0), EVTEST_OK);
+    CHECK(test, outcall_bench_send(4, 1, outcall_bench_t0) != 0u);
+    CHECK_EQ_U64(test, evtest_kit_idle(outcall_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("outcall_count",
             {"a_wall_clock_set_back_does_not_delay_a_deadline", t_a_wall_clock_set_back_does_not_delay_a_deadline},
             {"a_wall_clock_set_forward_does_not_end_one_early", t_a_wall_clock_set_forward_does_not_end_one_early},
             {"a_long_stall_ends_every_deadline_at_the_first_tick",
              t_a_long_stall_ends_every_deadline_at_the_first_tick},
             {"a_deadline_set_outside_a_tick_starts_at_the_next", t_a_deadline_set_outside_a_tick_starts_at_the_next},
-            {"a_hold_counts_from_the_next_tick", t_a_hold_counts_from_the_next_tick})
+            {"a_hold_counts_from_the_next_tick", t_a_hold_counts_from_the_next_tick},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})
