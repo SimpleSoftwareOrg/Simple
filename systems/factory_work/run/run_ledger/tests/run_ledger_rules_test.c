@@ -1,0 +1,110 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+
+static run_ledger_book rules_book;
+
+static void t_can_matches_the_table(ctest_t *test) {
+    static const unsigned char expected[10][8] = {
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 0, 1, 0, 0, 0, 0, 0},
+        {0, 0, 1, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 1, 1, 1, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, 1, 1, 0, 0},
+        {0, 0, 0, 0, 1, 1, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, 0, 1, 0, 0},
+    };
+    for (uint32_t phase = 0; phase < 10u; phase++) {
+        for (uint32_t verb = 0; verb < 8u; verb++) {
+            run_ledger_row row;
+            (void)memset(&row, 0, sizeof row);
+            row.phase = phase & UINT8_MAX;
+            row.base[0] = 'a';
+            CHECK_EQ_U64(test, run_ledger_can(&row, verb & UINT8_MAX), expected[phase][verb]);
+        }
+    }
+}
+
+static void t_can_edges(ctest_t *test) {
+    run_ledger_row row;
+    (void)memset(&row, 0, sizeof row);
+    CHECK(test, !run_ledger_can(NULL, RUN_VERB_STOP));
+    row.phase = RUN_PHASE_PREPARING;
+    CHECK(test, !run_ledger_can(&row, RUN_VERB_STOP));
+    row.base[0] = 'a';
+    CHECK(test, run_ledger_can(&row, RUN_VERB_STOP));
+    row.phase = RUN_PHASE_READY;
+    row.verdict = RUN_PATCH_EMPTY;
+    CHECK(test, !run_ledger_can(&row, RUN_VERB_PUBLISH));
+    row.verdict = RUN_PATCH_GOOD;
+    CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+    CHECK(test, !run_ledger_can(&row, RUN_VERB_STOP));
+    CHECK(test, run_ledger_can(&row, RUN_VERB_DISCARD));
+    CHECK(test, run_ledger_can(&row, RUN_VERB_RETRY));
+}
+
+static void t_readers_accept_null_and_empty(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    CHECK(test, run_ledger_find(NULL, 1u) == NULL);
+    CHECK(test, run_ledger_newest(NULL) == NULL);
+    CHECK(test, run_ledger_live(NULL) == NULL);
+    CHECK_EQ_U64(test, run_ledger_seconds(NULL, 1000000), 0u);
+    CHECK(test, run_ledger_find(&rules_book, 1u) == NULL);
+    CHECK(test, run_ledger_newest(&rules_book) == NULL);
+    CHECK(test, run_ledger_live(&rules_book) == NULL);
+}
+
+static void t_readers_find_newest_and_live(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 3u;
+    rules_book.rows[0].run_id = 10u;
+    rules_book.rows[0].phase = RUN_PHASE_READY;
+    rules_book.rows[1].run_id = 11u;
+    rules_book.rows[1].phase = RUN_PHASE_RUNNING;
+    rules_book.rows[2].run_id = 12u;
+    rules_book.rows[2].phase = RUN_PHASE_PREPARING;
+    CHECK(test, run_ledger_find(&rules_book, 10u) == &rules_book.rows[0]);
+    CHECK(test, run_ledger_find(&rules_book, 12u) == &rules_book.rows[2]);
+    CHECK(test, run_ledger_find(&rules_book, 99u) == NULL);
+    CHECK(test, run_ledger_newest(&rules_book) == &rules_book.rows[2]);
+    CHECK(test, run_ledger_live(&rules_book) == &rules_book.rows[1]);
+    rules_book.rows[1].phase = RUN_PHASE_DISCARDING;
+    CHECK(test, run_ledger_live(&rules_book) == &rules_book.rows[2]);
+    rules_book.rows[2].phase = RUN_PHASE_DISCARDED;
+    CHECK(test, run_ledger_live(&rules_book) == NULL);
+}
+
+static void t_seconds_rounds_and_clamps(ctest_t *test) {
+    run_ledger_row row;
+    (void)memset(&row, 0, sizeof row);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 5000000), 0u);
+    row.asked_us = 1000000;
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 0), 0u);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 999999), 0u);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 1000000), 0u);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 1999999), 0u);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 3500000), 2u);
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 6999999), 5u);
+    row.ended_us = 2500000;
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 9999999), 1u);
+    row.asked_us = 1;
+    row.ended_us = INT64_MAX;
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 0), UINT32_MAX);
+    row.asked_us = 5000000;
+    row.ended_us = 1000000;
+    CHECK_EQ_U64(test, run_ledger_seconds(&row, 99999999), 0u);
+}
+
+CTEST_SUITE("run_ledger_rules",
+            {"can_matches_the_table", t_can_matches_the_table},
+            {"can_edges", t_can_edges},
+            {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
+            {"readers_find_newest_and_live", t_readers_find_newest_and_live},
+            {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps})
