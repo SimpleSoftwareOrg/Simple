@@ -100,12 +100,13 @@ static bool harvest_given_up(const run_result_slot *slot) {
     return slot->state == RUN_RESULT_SLOT_WAITING && !first_try(slot, RUN_RESULT_AGAIN_HARVEST);
 }
 
-static void resume(const run_result_slot *slot, uint64_t seed, ev_out *out) {
+static uint32_t resume(const run_result_slot *slot, uint64_t seed, ev_out *out) {
     if (slot->state >= RUN_RESULT_SLOT_REMOVING || harvest_given_up(slot)) {
         remove_container(out, slot, seed, STEPS_AGENT_CLEAR);
-        return;
+        return 1u;
     }
     try_again(slot, out);
+    return 0u;
 }
 
 static const run_result_slot *untried(const ev_view *view, uint64_t step_id) {
@@ -117,8 +118,9 @@ static const run_result_slot *untried(const ev_view *view, uint64_t step_id) {
 
 void run_result_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
+    uint64_t seed = head->seq;
     (void)event;
-    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) resume(&table->slots[index], head->seq, out);
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) seed += resume(&table->slots[index], seed, out);
 }
 
 static run_result_room *room_of(ev_out *out) {
@@ -127,11 +129,19 @@ static run_result_room *room_of(ev_out *out) {
     return room == NULL || bytes < sizeof *room ? NULL : room;
 }
 
+static bool task_held(const run_result_table *table, uint64_t task_id) {
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) {
+        const run_result_slot *slot = &table->slots[index];
+        if (slot->state != RUN_RESULT_SLOT_FREE && slot->task_id == task_id) return true;
+    }
+    return false;
+}
+
 void run_result_on_ended(const ev_view *view, const ev_head *head, const run_agent_ended *event, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
     (void)head;
     if (run_result_index(table, event->run_id) < RUN_RESULT_SLOTS) return;
-    if (steps_id(event->run_id, STEPS_HARVEST) == 0u) {
+    if (steps_id(event->run_id, STEPS_HARVEST) == 0u || task_held(table, event->task_id)) {
         run_result_send_failed(out, event->run_id, RUN_RESULT_WHY_BAD);
         return;
     }

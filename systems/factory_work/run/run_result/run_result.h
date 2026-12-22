@@ -8,6 +8,7 @@
 
 enum {
     RUN_RESULT_SLOTS = 4,
+    RUN_RESULT_ENDING_WANTS = 2,
     RUN_RESULT_IDS = 4,
     RUN_RESULT_HASH = 32,
     RUN_RESULT_PAD = 5,

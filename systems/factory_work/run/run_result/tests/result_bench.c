@@ -97,6 +97,11 @@ evtest_rc result_bench_cut_short(uint64_t run_id, uint8_t cause) {
     return bench_step(RUN_AGENT_ENDED, &ended, sizeof ended);
 }
 
+evtest_rc result_bench_cut_short_of(uint64_t run_id, uint64_t task_id) {
+    run_agent_ended ended = {.run_id = run_id, .task_id = task_id, .outcome = 1u, .cause = RUN_AGENT_CAUSE_EXIT};
+    return bench_step(RUN_AGENT_ENDED, &ended, sizeof ended);
+}
+
 evtest_rc result_bench_step_exit(uint64_t step_id, int32_t code) {
     proc_exited exited = {.run_id = step_id, .exit_code = code, .term_kind = PROC_TERM_EXITED};
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
