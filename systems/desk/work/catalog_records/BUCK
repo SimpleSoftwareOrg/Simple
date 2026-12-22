@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "catalog_records",
+    srcs = [],
+    headers = ["catalog_records.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "catalog_records_layout_test",
+    srcs = ["tests/catalog_records_layout_test.c"],
+    deps = [":catalog_records"],
+)

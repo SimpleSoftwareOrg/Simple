@@ -2,6 +2,7 @@
 
 Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192). It has 84 entries.
 Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
+Run and verify record layouts live in the header-only helper `systems/desk/work/catalog_records` (`catalog_records.h`).
 
 | Index | Kind | Entry | Fixed | Tail (max) | Border |
 |---|---|---|---|---|---|

@@ -86,32 +86,6 @@ static void t_work_catalog_pins_step_and_verify_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_VERIFY_MAX, 9);
 }
 
-static void t_work_catalog_pins_sizes_and_offsets(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(work_step), 120);
-    CHECK_EQ_U64(test, offsetof(work_step, target), 24);
-    CHECK_EQ_U64(test, offsetof(work_step, text_ref), 56);
-    CHECK_EQ_U64(test, offsetof(work_step, landmark), 88);
-    CHECK_EQ_U64(test, sizeof(work_playbook_loaded), 48);
-    CHECK_EQ_U64(test, offsetof(work_playbook_loaded, step_count), 40);
-    CHECK_EQ_U64(test, sizeof(work_run_wanted), 104);
-    CHECK_EQ_U64(test, offsetof(work_run_wanted, playbook_hash), 32);
-    CHECK_EQ_U64(test, offsetof(work_run_wanted, content_hash), 64);
-    CHECK_EQ_U64(test, sizeof(work_run_started), 112);
-    CHECK_EQ_U64(test, offsetof(work_run_started, run_id), 96);
-    CHECK_EQ_U64(test, sizeof(work_step_started), 16);
-    CHECK_EQ_U64(test, sizeof(work_step_ended), 16);
-    CHECK_EQ_U64(test, sizeof(work_verify_asked), 48);
-    CHECK_EQ_U64(test, sizeof(work_verify_answered), 48);
-    CHECK_EQ_U64(test, sizeof(work_gate_opened), 40);
-    CHECK_EQ_U64(test, sizeof(work_gate_refused), 40);
-    CHECK_EQ_U64(test, sizeof(work_run_ended), 48);
-    CHECK_EQ_U64(test, offsetof(work_run_ended, result), 38);
-    CHECK_EQ_U64(test, offsetof(work_run_ended, stop_reason), 39);
-    CHECK_EQ_U64(test, offsetof(work_run_ended, next_action), 40);
-    CHECK_EQ_U64(test, sizeof(work_rejected), 16);
-    CHECK_EQ_U64(test, sizeof(work_tick), 8);
-}
-
 static void t_work_playbook_tail_bounds(ctest_t *test) {
     static unsigned char payload[48 + 65 * 120];
     work_playbook_loaded header = {.step_count = 64};
@@ -177,24 +151,6 @@ static void t_work_verify_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_READBACK_SPACING_DEFAULT, 60);
 }
 
-static void t_work_verify_entries_pin_sizes_and_fields(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(work_typed_content), 40);
-    CHECK_EQ_U64(test, sizeof(work_field_ref), 40);
-    CHECK_EQ_U64(test, sizeof(work_preview_fields), 48);
-    CHECK_EQ_U64(test, sizeof(work_preview_asked), 80);
-    CHECK_EQ_U64(test, sizeof(work_preview_ended), 48);
-    CHECK_EQ_U64(test, sizeof(work_gate_result), 80);
-    CHECK_EQ_U64(test, sizeof(work_readback_loaded), 48);
-    CHECK_EQ_U64(test, sizeof(work_readback_started), 48);
-    CHECK_EQ_U64(test, sizeof(work_readback_address), 16);
-    CHECK_EQ_U64(test, sizeof(work_readback_ended), 80);
-    CHECK_EQ_U64(test, WORK_FIELD_TITLE, 1);
-    CHECK_EQ_U64(test, WORK_FIELD_BODY_TEXT, 3);
-    CHECK_EQ_U64(test, WORK_FIELD_EVENT_DATE, 4);
-    CHECK_EQ_U64(test, WORK_FIELD_EVENT_TIME, 5);
-    CHECK_EQ_U64(test, WORK_FIELD_IMAGE_COUNT, 10);
-}
-
 static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STEP_CLASSES_SET, 8213);
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
@@ -209,22 +165,6 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_KEEP_SPAN_DEFAULT_S, 7776000);
     CHECK_EQ_U64(test, WORK_KEEP_SPAN_MIN_S, 604800);
     CHECK_EQ_U64(test, WORK_KEEP_SPAN_MAX_S, 63072000);
-}
-
-static void t_work_evidence_entries_pin_sizes_and_offsets(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(work_step_class), 1);
-    CHECK_EQ_U64(test, sizeof(work_step_classes_set), 40);
-    CHECK_EQ_U64(test, offsetof(work_step_classes_set, step_count), 32);
-    CHECK_EQ_U64(test, sizeof(work_retention_set), 16);
-    CHECK_EQ_U64(test, offsetof(work_retention_set, keep_span_s), 4);
-    CHECK_EQ_U64(test, sizeof(work_frame_removed), 56);
-    CHECK_EQ_U64(test, offsetof(work_frame_removed, removed_time_us), 32);
-    CHECK_EQ_U64(test, offsetof(work_frame_removed, run_id), 40);
-    CHECK_EQ_U64(test, offsetof(work_frame_removed, step_index), 44);
-    CHECK_EQ_U64(test, offsetof(work_frame_removed, retention_class), 46);
-    CHECK_EQ_U64(test, sizeof(work_verify_usage), 48);
-    CHECK_EQ_U64(test, offsetof(work_verify_usage, tokens_in), 36);
-    CHECK_EQ_U64(test, offsetof(work_verify_usage, tokens_out), 40);
 }
 
 static void t_work_site_rest_entries_pin_kinds_and_limits(ctest_t *test) {
@@ -479,14 +419,11 @@ CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
             {"work_catalog_pins_step_and_verify_enums", t_work_catalog_pins_step_and_verify_enums},
-            {"work_catalog_pins_sizes_and_offsets", t_work_catalog_pins_sizes_and_offsets},
             {"work_playbook_tail_bounds", t_work_playbook_tail_bounds},
             {"work_output_ranges_checked", t_work_output_ranges_checked},
             {"work_reserved_bytes_must_be_zero", t_work_reserved_bytes_must_be_zero},
             {"work_verify_entries_pin_kinds_and_limits", t_work_verify_entries_pin_kinds_and_limits},
-            {"work_verify_entries_pin_sizes_and_fields", t_work_verify_entries_pin_sizes_and_fields},
             {"work_evidence_entries_pin_kinds_and_limits", t_work_evidence_entries_pin_kinds_and_limits},
-            {"work_evidence_entries_pin_sizes_and_offsets", t_work_evidence_entries_pin_sizes_and_offsets},
             {"work_site_rest_entries_pin_kinds_and_limits", t_work_site_rest_entries_pin_kinds_and_limits},
             {"work_site_rest_entries_pin_sizes_and_offsets", t_work_site_rest_entries_pin_sizes_and_offsets},
             {"work_bridge_entries_pin_kinds_and_sizes", t_work_bridge_entries_pin_kinds_and_sizes},
