@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "launch", src = "launch", symbol = "factory_launch_script", max_bytes = 65536)
+
+c_embed(name = "factory_call", src = "factory-call", symbol = "factory_call_script", max_bytes = 65536)
+
+c_embed(name = "launch_test", src = "tests/launch_test.sh", symbol = "factory_launch_test_script", max_bytes = 65536)
+
+c_embed(name = "launch_stand_in", src = "tests/stand_in", symbol = "factory_launch_stand_in", max_bytes = 65536)

@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--port PORT] [--no-window] [--refresh SECONDS]"
+names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL)
+dir="" factory="" jui="" settings="" port=18120 window=1 refresh=600
+factory_pid="" jui_pid="" refresh_pid="" stop=0
+declare -A given=()
+problems=()
+
+say() { echo "launch: $*" >&2; }
+die() {
+  say "$*"
+  exit 2
+}
+
+words() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --no-window)
+        window=0
+        shift
+        continue
+        ;;
+      --dir | --factory | --jui | --settings | --port | --refresh) ;;
+      *) die "$usage" ;;
+    esac
+    [ "$#" -ge 2 ] || die "$usage"
+    case "$1" in
+      --dir) dir="$2" ;;
+      --factory) factory="$2" ;;
+      --jui) jui="$2" ;;
+      --settings) settings="$2" ;;
+      --port) port="$2" ;;
+      --refresh) refresh="$2" ;;
+    esac
+    shift 2
+  done
+  [ -n "$dir" ] && [ -n "$factory" ] && [ -n "$settings" ] || die "$usage"
+  [ "$window" = 0 ] || [ -n "$jui" ] || die "$usage"
+  [[ "$port" =~ ^[0-9]{1,5}$ && "$refresh" =~ ^[1-9][0-9]{0,6}$ ]] || die "--port and --refresh take numbers"
+}
+
+read_settings() {
+  local line name known
+  [ -r "$settings" ] || die "cannot read the settings file $settings"
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ -n "$line" && "$line" != \#* ]] || continue
+    name="${line%%=*}"
+    known=0
+    for item in "${names[@]}"; do [ "$item" != "$name" ] || known=1; done
+    if [ "$line" = "$name" ] || [ "$known" = 0 ]; then
+      problems+=("the settings file has a line that is not one of ${names[*]} as NAME=value")
+      continue
+    fi
+    given["$name"]="${line#*=}"
+  done < "$settings"
+}
+
+check_settings() {
+  local name value
+  for name in "${names[@]}"; do
+    [ -n "${given[$name]:-}" ] || problems+=("$name is missing: add it to the settings file")
+  done
+  value="${given[FACTORY_MODEL_KEY_FILE]:-}"
+  if [ -n "$value" ]; then
+    if [ ! -f "$value" ] || [ ! -s "$value" ]; then
+      problems+=("the model key file is missing or empty: write the key into it")
+    elif [[ "$(stat -c %a "$value")" != *00 ]]; then
+      problems+=("the model key file can be read by others: chmod 600 it")
+    fi
+  fi
+  value="${given[FACTORY_TOOLCHAINS]:-}"
+  [ -z "$value" ] || [ -d "$value" ] || problems+=("the toolchain tree of FACTORY_TOOLCHAINS does not exist: prefetch it")
+  value="${given[FACTORY_GH_CONFIG_DIR]:-}"
+  [ -z "$value" ] || [ -d "$value" ] || problems+=("the gh directory of FACTORY_GH_CONFIG_DIR does not exist: run gh auth login")
+}
+
+check_machine() {
+  local tool free
+  [ -x "$factory" ] || problems+=("no factory binary at $factory: build it (README.md)")
+  [ "$window" = 0 ] || [ -x "$jui" ] || problems+=("no JUI binary at $jui: build it (README.md)")
+  for tool in git gh rm install du docker curl jq flock; do
+    command -v "$tool" > /dev/null || problems+=("$tool is not on PATH: install it")
+  done
+  if ! docker info > /dev/null 2>&1; then
+    problems+=("docker does not answer: start it, and check that you may use it")
+  elif [ -n "${given[FACTORY_AGENT_IMAGE]:-}" ]; then
+    if [[ "${given[FACTORY_AGENT_IMAGE]}" != *@sha256:* ]]; then
+      problems+=("FACTORY_AGENT_IMAGE must be <name>@sha256:<64 hex>")
+    elif ! docker image inspect "${given[FACTORY_AGENT_IMAGE]}" > /dev/null 2>&1; then
+      problems+=("the image of FACTORY_AGENT_IMAGE is not here: build it (apps/factory/image/README.md)")
+    fi
+  fi
+  free="$(df --output=avail -BG "$dir" | tail -n 1 | tr -dc 0-9)"
+  if [ "${free:-0}" -lt 20 ]; then
+    problems+=("less than 20 GB free under $dir: make room")
+  elif [ "$free" -lt 60 ]; then
+    say "warning: only $free GB free under $dir"
+  fi
+}
+
+check_all() {
+  local line
+  umask 077
+  mkdir -p "$dir" || die "cannot make $dir"
+  dir="$(cd "$dir" && pwd)"
+  chmod 700 "$dir"
+  exec 9> "$dir/launch.lock"
+  flock -n 9 || die "another launch is running on $dir: stop it first"
+  read_settings
+  check_settings
+  check_machine
+  [ "${#problems[@]}" = 0 ] && return 0
+  for line in "${problems[@]}"; do say "$line"; done
+  exit 2
+}
+
+mirror() {
+  local url="$1" path="$2"
+  if [ ! -d "$path" ]; then
+    rm -rf "$path.partial"
+    git clone --quiet --mirror -- "$url" "$path.partial" 9>&- || die "cannot clone $url"
+    mv "$path.partial" "$path"
+  else
+    git -C "$path" fetch --quiet --prune 9>&- || say "warning: cannot fetch into $path; going on"
+  fi
+}
+
+mirrors() {
+  mirror "${given[FACTORY_JUI_URL]}" "$dir/work/mirror"
+  mirror "${given[FACTORY_GATE_URL]}" "$dir/work/gate-mirror"
+}
+
+keep_fresh() {
+  local nap=""
+  trap '[ -z "$nap" ] || kill "$nap" 2> /dev/null; exit 0' TERM
+  while true; do
+    sleep "$refresh" &
+    nap=$!
+    wait "$nap"
+    mirrors
+  done
+}
+
+credentials() {
+  local file="$dir/credentials" next="$dir/credentials.next" token name
+  if [ -f "$file" ]; then
+    grep -v '^FACTORY_' "$file" > "$next"
+  else
+    token="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+    printf '%s\n' ACCESS_MODE=local "ACCESS_LOCAL_TOKEN=$token" ACCESS_LOCAL_EMAIL=operator@factory.invalid > "$next"
+  fi
+  for name in "${names[@]}"; do printf '%s=%s\n' "$name" "${given[$name]}" >> "$next"; done
+  chmod 600 "$next"
+  mv "$next" "$file"
+}
+
+alive() { [ -n "$1" ] && kill -0 "$1" 2> /dev/null; }
+
+end_child() {
+  local pid="$1" left=200
+  alive "$pid" || return 0
+  kill -TERM "$pid" 2> /dev/null || true
+  while alive "$pid" && [ "$left" -gt 0 ]; do
+    sleep 0.1 || true
+    left=$((left - 1))
+  done
+  ! alive "$pid" || kill -KILL "$pid" 2> /dev/null || true
+}
+
+cleanup() {
+  end_child "$refresh_pid"
+  end_child "$jui_pid"
+  end_child "$factory_pid"
+}
+
+log_end() {
+  say "$1; the end of $dir/factory.log:"
+  tail -n 20 "$dir/factory.log" >&2
+}
+
+start_factory() {
+  local left=600
+  if flock -n "$dir/events.raw.lock" true 2> /dev/null; then rm -f "$dir/ui.sock"; fi
+  "$factory" serve --dir "$dir" --port "$port" --origin "http://127.0.0.1:$port" --credentials "$dir/credentials" \
+    >> "$dir/factory.log" 2>&1 9>&- &
+  factory_pid=$!
+  while [ ! -S "$dir/ui.sock" ]; do
+    [ "$stop" = 0 ] || return 0
+    if ! alive "$factory_pid"; then
+      log_end "the factory ended before it made its socket"
+      exit 1
+    fi
+    if [ "$left" = 0 ]; then
+      log_end "the factory made no socket in 60 s"
+      exit 1
+    fi
+    sleep 0.1 || true
+    left=$((left - 1))
+  done
+  [ "$(stat -c %a "$dir/ui.sock")" = 600 ] || die "the socket $dir/ui.sock is not mode 0600"
+  printf '%s\n' "$port" > "$dir/port"
+}
+
+start_window() {
+  local here
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  echo "socket: $dir/ui.sock"
+  echo "mcp: http://127.0.0.1:$port/mcp"
+  echo "agents: $here/factory-call --dir $dir status"
+  [ "$window" = 1 ] || return 0
+  "$jui" --connect "unix:$dir/ui.sock" 9>&- &
+  jui_pid=$!
+}
+
+finish() {
+  local code=0
+  if [ "$stop" = 0 ] && ! alive "$factory_pid"; then
+    end_child "$jui_pid"
+    log_end "the factory ended by itself"
+    code=1
+  else
+    [ "$stop" = 0 ] || end_child "$jui_pid"
+    end_child "$factory_pid"
+    wait "$factory_pid" || code=$?
+  fi
+  if docker ps --format '{{.Names}}' 2> /dev/null | grep -q -E '^factory-(harvest-)?[0-9]+$'; then
+    echo "launch: a run's container is still there (docker ps); the factory's restart rules look after it"
+  fi
+  exit "$code"
+}
+
+main() {
+  words "$@"
+  check_all
+  mkdir -p "$dir/work/hooks" "$dir/work/gh"
+  trap cleanup EXIT
+  trap 'stop=1' TERM INT
+  mirrors
+  credentials
+  [ "$stop" = 0 ] || exit 0
+  keep_fresh 9>&- &
+  refresh_pid=$!
+  start_factory
+  [ "$stop" = 1 ] || start_window
+  while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
+    sleep 0.2 || true
+  done
+  finish
+}
+
+main "$@"
