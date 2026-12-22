@@ -38,6 +38,7 @@ bool chan_watch_bench_preset(const chan_watch_book *book);
 bool chan_watch_bench_fold(uint16_t kind, const void *payload, uint32_t len);
 bool chan_watch_bench_step(uint16_t kind, const void *payload, uint32_t len);
 bool chan_watch_bench_start(uint64_t starts);
+evtest_idle chan_watch_bench_idle(void);
 bool chan_watch_bench_tick(uint32_t missed);
 
 void chan_watch_bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number);

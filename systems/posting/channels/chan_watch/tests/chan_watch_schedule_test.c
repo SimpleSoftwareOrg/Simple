@@ -149,6 +149,13 @@ static void t_until_slot_and_default_span_stop_watching(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_NONE);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "rmt1"));
+    CHECK_EQ_U64(test, chan_watch_bench_idle(), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("chan_watch_schedule",
             {"default_limits_are_pinned", t_default_limits_are_pinned},
             {"first_check_after_ten_minutes_then_six_hour_repeat",
@@ -157,4 +164,5 @@ CTEST_SUITE("chan_watch_schedule",
             {"only_one_check_in_flight_per_channel", t_only_one_check_in_flight_per_channel},
             {"never_starts_while_reactor_has_call_in_flight", t_never_starts_while_reactor_has_call_in_flight},
             {"at_most_eight_checks_started_per_tick", t_at_most_eight_checks_started_per_tick},
-            {"until_slot_and_default_span_stop_watching", t_until_slot_and_default_span_stop_watching})
+            {"until_slot_and_default_span_stop_watching", t_until_slot_and_default_span_stop_watching},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})

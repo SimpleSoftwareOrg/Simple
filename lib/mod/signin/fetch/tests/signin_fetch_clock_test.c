@@ -112,10 +112,17 @@ static void t_the_ages_saturate(ctest_t *test) {
     CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 0);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    evtest_idle_clock clock = {.time_us = signin_fetch_bench_t0, .tick_kind = SIGNIN_FETCH_BENCH_TICK, .wake_kind = SIGNIN_FETCH_BENCH_WAKE};
+    CHECK(test, signin_fetch_bench_begin());
+    CHECK_EQ_U64(test, evtest_kit_idle(signin_fetch_bench_kit(), &clock), EVTEST_IDLE_OK);
+}
+
 CTEST_SUITE("signin_fetch_clock",
             {"a_wall_clock_set_back_does_not_delay_a_deadline", t_a_wall_clock_set_back_does_not_delay_a_deadline},
             {"a_wall_clock_set_forward_does_not_end_one_early", t_a_wall_clock_set_forward_does_not_end_one_early},
             {"a_long_stall_ends_every_deadline_at_the_first_tick",
              t_a_long_stall_ends_every_deadline_at_the_first_tick},
             {"a_tick_of_unknown_time_still_counts", t_a_tick_of_unknown_time_still_counts},
-            {"the_ages_saturate", t_the_ages_saturate})
+            {"the_ages_saturate", t_the_ages_saturate},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time})
