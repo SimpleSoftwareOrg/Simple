@@ -85,6 +85,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "chan_sync_gosweep_test",
+    srcs = ["tests/chan_sync_gosweep_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "chan_sync_fuzz",
     srcs = ["tests/chan_sync_fuzz.c"],
