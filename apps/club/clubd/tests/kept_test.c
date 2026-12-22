@@ -50,6 +50,7 @@ static bool first_answer_kept(void) {
     uint32_t client = list_tools();
     core_str_t body;
     if (client == 0 || !clubd_kit_quiet() || clubd_kit_status_of(client) != 200) return false;
+    if (!clubd_kit_answer_has(client, "\"result\":")) return false;
     body = hostsim_body_of(&clubd_kit_sim, client);
     if (body.len == 0 || body.len > sizeof first) return false;
     memcpy(first, body.ptr, body.len);

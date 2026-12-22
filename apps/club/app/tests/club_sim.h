@@ -32,6 +32,7 @@ extern walk_kit_file club_sim_walked;
 const root_config *club_sim_root(uint16_t group_steps);
 bool club_sim_people(uint32_t count);
 uint32_t club_sim_tool(const char *tool, const char *arguments);
+bool club_sim_served(core_str_t answer);
 bool club_sim_fresh(const root_config *config);
 bool club_sim_again(void);
 bool club_sim_stopped(void);

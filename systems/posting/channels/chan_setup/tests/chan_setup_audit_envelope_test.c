@@ -116,7 +116,7 @@ static void t_chan_setup_audit_envelope_address_slot_other_silent(ctest_t *test)
 }
 
 static void t_chan_setup_audit_action_above_tools_refused_bad_args(ctest_t *test) {
-    static const uint16_t tools[] = {4u, 159u};
+    static const uint16_t tools[] = {5u, 159u};
     size_t index;
     chan_setup_audit_open(test, &chan_setup_audit_envelope_bench);
     chan_setup_audit_mark(&chan_setup_audit_envelope_before);
@@ -126,6 +126,13 @@ static void t_chan_setup_audit_action_above_tools_refused_bad_args(ctest_t *test
         chan_setup_audit_expect_refusal(test, &chan_setup_audit_envelope_bench,
                                         &chan_setup_audit_envelope_before, 3u);
     }
+}
+
+static void t_chan_setup_audit_the_key_list_tool_is_left_to_its_own_module(ctest_t *test) {
+    chan_setup_audit_open(test, &chan_setup_audit_envelope_bench);
+    chan_setup_audit_mark(&chan_setup_audit_envelope_before);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_envelope_bench, 4u, "{}"), EVTEST_OK);
+    chan_setup_audit_expect_silent(test, &chan_setup_audit_envelope_bench, &chan_setup_audit_envelope_before);
 }
 
 CTEST_SUITE("chan_setup_audit_envelope",
@@ -140,4 +147,6 @@ CTEST_SUITE("chan_setup_audit_envelope",
              t_chan_setup_audit_envelope_address_system_other_silent},
             {"envelope_address_slot_zero_silent", t_chan_setup_audit_envelope_address_slot_zero_silent},
             {"envelope_address_slot_other_silent", t_chan_setup_audit_envelope_address_slot_other_silent},
-            {"action_above_tools_refused_bad_args", t_chan_setup_audit_action_above_tools_refused_bad_args})
+            {"action_above_tools_refused_bad_args", t_chan_setup_audit_action_above_tools_refused_bad_args},
+            {"the_key_list_tool_is_left_to_its_own_module",
+             t_chan_setup_audit_the_key_list_tool_is_left_to_its_own_module})

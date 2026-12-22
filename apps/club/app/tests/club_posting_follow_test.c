@@ -32,7 +32,7 @@ enum {
     CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 42,
     CLUB_POSTING_TEST_POSTING_NUMBER = CLUB_POSTING + 1, CLUB_POSTING_TEST_DAY_MS = 86400000,
     CLUB_POSTING_TEST_ONE_HOUR_S = 3600, CLUB_POSTING_TEST_TEN_MIN_MS = 600000,
-    CLUB_POSTING_TEST_SYNC_MS = 30000, CLUB_POSTING_TEST_POSTING_ACTIONS = 38,
+    CLUB_POSTING_TEST_SYNC_MS = 30000,
     CLUB_POSTING_TEST_BLOBS_STORE = 201326592
 };
 
@@ -187,8 +187,7 @@ static void club_posting_test_call_as(const char *token_name, const char *tool, 
 
 static bool club_posting_test_call_ok(const char *token_name, const char *tool, const char *arguments) {
     club_posting_test_call_as(token_name, tool, arguments);
-    return club_posting_test_reply[0] != '\0' && strstr(club_posting_test_reply, "\"isError\":true") == NULL &&
-           strstr(club_posting_test_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_posting_test_reply));
 }
 
 static void club_posting_test_event_id(uint32_t num, uint8_t target[CALENDAR_ID_BYTES]) {

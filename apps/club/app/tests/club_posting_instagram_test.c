@@ -250,8 +250,7 @@ static void club_ig_call_as(const char *token_name, const char *tool, const char
 
 static bool club_ig_ok(const char *tool, const char *arguments) {
     club_ig_call_as("caller01", tool, arguments);
-    return club_ig_reply[0] != '\0' && strstr(club_ig_reply, "\"isError\":true") == NULL &&
-           strstr(club_ig_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_ig_reply));
 }
 
 static bool club_ig_extract_hex(const char *marker, char *dest, uint32_t digits) {

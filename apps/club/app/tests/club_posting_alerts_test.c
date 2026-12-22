@@ -85,8 +85,7 @@ static void club_alert_call_as(const char *token_name, const char *tool, const c
 
 static bool club_alert_ok(const char *token_name, const char *tool, const char *arguments) {
     club_alert_call_as(token_name, tool, arguments);
-    return club_alert_reply[0] != '\0' && strstr(club_alert_reply, "\"isError\":true") == NULL &&
-           strstr(club_alert_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_alert_reply));
 }
 
 static bool club_alert_extract_hex(const char *marker, char *dest, uint32_t digits) {
