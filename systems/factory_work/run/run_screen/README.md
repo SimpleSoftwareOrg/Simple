@@ -70,9 +70,9 @@ publish sends, never of a work directory. Above the rows:
   because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
 
-Publish on this page names the page's run. It is on only when every part has been shown, first to last (`read`; until then the page says
-"Part 1 of 3, 1 read"), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
-button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
+Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
+the page says "Part 1 of 3, 1 opened"; nobody knows whether an open part was read), and the page's hash and size are those of that run's
+ledger row, and that run can be published. It is the only button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
 and 8,192 bytes of one log, and 46 rows of 72 bytes, each kept twice, still fit the frame's 8 KiB (`run_room_test`). **Known fault of the view, not of the page:** a
 `LogView` of a JUI that keeps each row twice leaves out rows of a window over about 1,440 pixels high, and in a window under about 735
 pixels wide it cuts the ends of rows, both without a sign. Use a window between these sizes until JUI is fixed.
