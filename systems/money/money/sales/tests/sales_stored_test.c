@@ -105,13 +105,14 @@ static void t_a_sale_on_a_stored_hour_past_the_limit_wraps_as_the_fold(ctest_t *
 
 static void t_a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked(ctest_t *test) {
     money_sales_receipt sale = door_sale_at(9, LAST_SECOND_HOUR);
-    money_sales_shared_kept *kept = &image.kept[0];
+    money_sales_shared_kept kept = {.receipt = 9, .night = BENCH_NIGHT, .complete_utc = INT64_MAX, .cash_cents = INT32_MAX,
+                                    .card_cents = INT32_MAX, .other_cents = INT32_MAX, .tip_cents = INT32_MIN,
+                                    .reg = MONEY_REG_DOOR, .status = MONEY_RECEIPT_COMPLETE, .kind = 7};
     start_image();
     (void)add_night(BENCH_NIGHT, MONEY_SOURCE_RECEIPTS);
-    *kept = (money_sales_shared_kept){.receipt = 9, .night = BENCH_NIGHT, .complete_utc = INT64_MAX, .cash_cents = INT32_MAX,
-                                      .card_cents = INT32_MAX, .other_cents = INT32_MAX, .tip_cents = INT32_MIN,
-                                      .reg = MONEY_REG_DOOR, .status = MONEY_RECEIPT_COMPLETE, .kind = 7};
+    sales_bench_keep(&image, 0, &kept);
     image.n_kept = 1;
+    CHECK(test, money_sales_shared_receipt(&image, 9) == &image.kept[0]);
     CHECK(test, sales_bench_open() && sales_bench_preset(&image));
     CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     CHECK_EQ_U64(test, sales_bench_count(), 2);
@@ -122,13 +123,15 @@ static void t_a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked(ctes
 
 static void t_a_stored_complete_record_without_a_time_withdraws_nothing(ctest_t *test) {
     money_sales_receipt sale = door_sale_at(9, 3);
+    money_sales_shared_kept kept = {.receipt = 9, .night = BENCH_NIGHT, .cash_cents = 5000, .reg = MONEY_REG_DOOR,
+                                    .status = MONEY_RECEIPT_COMPLETE, .kind = MONEY_RECEIPT_SALE};
     money_sales_shared_night *night;
     start_image();
     night = add_night(BENCH_NIGHT, MONEY_SOURCE_RECEIPTS);
     night->hours[MONEY_SALES_SHARED_LANE_DOOR][0] = (money_sales_hour){.receipts = 1, .cents = 5000};
-    image.kept[0] = (money_sales_shared_kept){.receipt = 9, .night = BENCH_NIGHT, .cash_cents = 5000, .reg = MONEY_REG_DOOR,
-                                              .status = MONEY_RECEIPT_COMPLETE, .kind = MONEY_RECEIPT_SALE};
+    sales_bench_keep(&image, 0, &kept);
     image.n_kept = 1;
+    CHECK(test, money_sales_shared_receipt(&image, 9) == &image.kept[0]);
     CHECK(test, sales_bench_open() && sales_bench_preset(&image));
     CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
@@ -197,9 +200,11 @@ static void t_stored_nights_out_of_order_are_walked_once_each(ctest_t *test) {
 
 static void t_a_kept_record_of_a_night_out_of_range_is_withdrawn_from_none(ctest_t *test) {
     money_sales_receipt sale = bench_sale(4, BENCH_NIGHT);
+    money_sales_shared_kept kept = {.receipt = 4, .night = INT32_MIN, .complete_utc = INT64_MIN, .reg = MONEY_REG_BAR,
+                                    .status = MONEY_RECEIPT_COMPLETE, .kind = 1};
     start_image();
-    image.kept[7] = (money_sales_shared_kept){.receipt = 4, .night = INT32_MIN, .complete_utc = INT64_MIN,
-                                              .reg = MONEY_REG_BAR, .status = MONEY_RECEIPT_COMPLETE, .kind = 1};
+    sales_bench_keep(&image, 7, &kept);
+    CHECK(test, money_sales_shared_receipt(&image, 4) == &image.kept[7]);
     direct_put(&image, &sale, &sink);
     CHECK(test, direct_outputs_valid(&sink));
     CHECK_EQ_U64(test, sink.commits, 2);

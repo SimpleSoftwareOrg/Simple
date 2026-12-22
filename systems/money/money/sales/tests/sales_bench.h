@@ -28,6 +28,7 @@ bool sales_bench_open(void);
 evtest_kit *sales_bench_kit(void);
 const money_sales_shared_sales *bench_part(void);
 bool sales_bench_preset(const money_sales_shared_sales *part);
+void sales_bench_keep(money_sales_shared_sales *part, uint32_t slot, const money_sales_shared_kept *kept);
 void sales_bench_refusing(bool value);
 
 evtest_rc sales_bench_put(const money_sales_receipt *receipt);
