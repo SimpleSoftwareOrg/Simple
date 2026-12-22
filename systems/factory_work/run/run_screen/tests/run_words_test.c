@@ -234,23 +234,39 @@ static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
 }
 
+static run_ledger_row earlier_row;
+
+static void set_earlier(uint32_t issue, uint8_t phase, uint32_t files) {
+    memset(&earlier_row, 0, sizeof earlier_row);
+    earlier_row.issue = issue;
+    earlier_row.phase = phase;
+    earlier_row.files = files;
+}
+
 static void t_an_earlier_run_says_why(ctest_t *test) {
-    run_ledger_row row = {.issue = 566, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_BINARY, .files = 3, .added = 9};
     core_buf_t text;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &row);
+    set_earlier(566, RUN_PHASE_READY, 3);
+    earlier_row.verdict = RUN_PATCH_BINARY;
+    earlier_row.added = 9;
+    run_screen_say_earlier(&text, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
-    row = (run_ledger_row){.issue = 566, .phase = RUN_PHASE_FAILED, .stage = RUN_STAGE_CLONE, .reason = RUN_WHY_EXIT};
+    set_earlier(566, RUN_PHASE_FAILED, 0);
+    earlier_row.stage = RUN_STAGE_CLONE;
+    earlier_row.reason = RUN_WHY_EXIT;
     core_buf_truncate(&text, 0);
-    run_screen_say_earlier(&text, &row);
+    run_screen_say_earlier(&text, &earlier_row);
     CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, Failed: a step failed");
 }
 
 static bool earlier_is(uint8_t phase, uint32_t pull, const char *want) {
-    run_ledger_row row = {.issue = 570, .phase = phase, .files = 3, .added = 12, .removed = 4, .pull = pull};
     core_buf_t text;
+    set_earlier(570, phase, 3);
+    earlier_row.added = 12;
+    earlier_row.removed = 4;
+    earlier_row.pull = pull;
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_earlier(&text, &row);
+    run_screen_say_earlier(&text, &earlier_row);
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
