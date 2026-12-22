@@ -7,7 +7,7 @@
 static const ev_field run_show_asked_fields[] = {
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_show_asked, run_id), .count = 1},
     {.name = "part", .scalar = EV_U32, .offset = offsetof(run_show_asked, part), .count = 1},
-    {.name = "what", .scalar = EV_U8, .offset = offsetof(run_show_asked, what), .count = 1, .bounded = true, .low = RUN_SHOW_LOG, .high = RUN_SHOW_PATCH},
+    {.name = "what", .scalar = EV_U8, .offset = offsetof(run_show_asked, what), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .offset = offsetof(run_show_asked, reserved), .role = EV_RESERVED, .count = RUN_SHOW_ASKED_RESERVED},
 };
 
@@ -16,15 +16,16 @@ static const ev_field run_show_read_fields[] = {
     {.name = "conn", .scalar = EV_U64, .offset = offsetof(run_show_read, conn), .count = 1},
     {.name = "part", .scalar = EV_U32, .offset = offsetof(run_show_read, part), .count = 1},
     {.name = "bytes", .scalar = EV_U32, .offset = offsetof(run_show_read, bytes), .count = 1},
-    {.name = "patch", .scalar = EV_U8, .offset = offsetof(run_show_read, patch), .count = RUN_SHOW_HASH_BYTES},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(run_show_read, hash), .count = RUN_SHOW_HASH_BYTES},
     {.name = "source", .scalar = EV_U8, .offset = offsetof(run_show_read, source), .count = 1, .bounded = true, .low = RUN_SOURCE_SCREEN,
      .high = RUN_SOURCE_TOOL},
+    {.name = "what", .scalar = EV_U8, .offset = offsetof(run_show_read, what), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .offset = offsetof(run_show_read, reserved), .role = EV_RESERVED, .count = RUN_SHOW_READ_RESERVED},
 };
 
 static const ev_field run_show_part_fields[] = {
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_show_part, run_id), .count = 1},
-    {.name = "patch", .scalar = EV_U8, .offset = offsetof(run_show_part, patch), .count = RUN_SHOW_HASH_BYTES},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(run_show_part, hash), .count = RUN_SHOW_HASH_BYTES},
     {.name = "bytes", .scalar = EV_U32, .offset = offsetof(run_show_part, bytes), .count = 1},
     {.name = "part", .scalar = EV_U32, .offset = offsetof(run_show_part, part), .count = 1},
     {.name = "parts", .scalar = EV_U32, .offset = offsetof(run_show_part, parts), .count = 1},
@@ -33,6 +34,7 @@ static const ev_field run_show_part_fields[] = {
     {.name = "text_bytes", .scalar = EV_U32, .offset = offsetof(run_show_part, text_bytes), .count = 1, .role = EV_TAIL_PART, .bounded = true, .low = 0,
      .high = RUN_SHOW_TEXT_MAX},
     {.name = "status", .scalar = EV_U8, .offset = offsetof(run_show_part, status), .count = 1, .bounded = true, .low = RUN_SHOW_WHOLE, .high = RUN_SHOW_LOST},
+    {.name = "what", .scalar = EV_U8, .offset = offsetof(run_show_part, what), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .offset = offsetof(run_show_part, reserved), .role = EV_RESERVED, .count = RUN_SHOW_PART_RESERVED},
 };
 

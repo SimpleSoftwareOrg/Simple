@@ -179,11 +179,12 @@ step has ended well, so that the harvest can read and judge it. `run.publish.fou
 the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
 
 `run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
-back to the log. `run.show.read {run_id, conn, part, bytes, patch, source}` is the second step, again because a handler may open only a
-blob whose hash its own record names: `patch` and `bytes` are those of the run's ledger row, which are also the ones a publish sends.
-`source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, patch, bytes, part,
-parts, rows, hidden, text_bytes, status}` carries the rows for the screen (`../patch_page`); status 1 means that the store has no blob
-with that hash and size, and then there is no text. The three were appended as entries 57 to 59.
+back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
+only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
+sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
+part, parts, rows, hidden, text_bytes, status, what}` carries the rows for the screen (`../patch_page`); status 1 means that the store
+has no blob with that hash and size, and then there is no text. `what` has no bound in the catalog, so that another text of a run can be
+added; a reader drops what it does not know. The three were appended as entries 57 to 59.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.

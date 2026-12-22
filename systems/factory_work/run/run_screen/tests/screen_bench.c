@@ -57,6 +57,8 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
     {RUN_SHOW_ASKED, &run_show_asked_entry},
+    {RUN_SHOW_READ, &run_show_read_entry},
+    {RUN_SHOW_PART, &run_show_part_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {

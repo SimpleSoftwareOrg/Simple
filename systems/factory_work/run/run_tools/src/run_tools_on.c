@@ -105,7 +105,7 @@ static void refuse_patch(tools_turn *turn, const run_ledger_row *row) {
 }
 
 static void answer_patch(tools_turn *turn) {
-    run_show_read asked = {.conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL};
+    run_show_read asked = {.conn = turn->call->ticket.conn, .source = RUN_SOURCE_TOOL, .what = RUN_SHOW_PATCH};
     const run_ledger_row *row;
     if (!run_tools_read_part(&turn->reader, &asked)) {
         refuse(turn, core_buf_cstr(&turn->text));
@@ -118,7 +118,7 @@ static void answer_patch(tools_turn *turn) {
     }
     asked.run_id = row->run_id;
     asked.bytes = row->patch_bytes;
-    memcpy(asked.patch, row->patch, sizeof asked.patch);
+    memcpy(asked.hash, row->patch, sizeof asked.hash);
     (void)run_tools_emit_show(turn->out, &asked);
 }
 
