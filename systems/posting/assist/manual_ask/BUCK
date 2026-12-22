@@ -29,7 +29,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/manual_ask_bench.c"],
+    srcs = ["tests/manual_ask_bench.c", "tests/manual_ask_audit_bench.c"],
     headers = ["tests/manual_ask_bench.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
@@ -64,8 +64,68 @@ c_test(
     deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
+c_test(
+    name = "manual_ask_audit_access_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_access_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_list_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_list_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_pack_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_pack_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_posted_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_posted_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_url_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_url_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_skip_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_skip_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_fold_test",
+    srcs = ["tests/manual_ask_audit_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_fold_site_test",
+    srcs = ["tests/manual_ask_audit_fold_site_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_caps_test",
+    srcs = ["tests/manual_ask_audit_caps_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "manual_ask_audit_envelope_test",
+    srcs = ["tests/manual_ask_audit_helpers.c", "tests/manual_ask_audit_envelope_test.c"],
+    deps = [":bench", "//lib/base/core:core", "//lib/view/rows:rows"],
+)
+
 c_fuzz(
     name = "manual_ask_fuzz",
-    srcs = ["tests/manual_ask_fuzz.c"],
+    srcs = ["tests/manual_ask_fuzz.c", "tests/manual_ask_audit_fuzz_cases.c"],
     deps = [":bench"],
 )

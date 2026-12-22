@@ -9,7 +9,7 @@
 
 enum {
     BENCH_TRACE_MAX = 256,
-    BENCH_REC_BYTES = 24
+    BENCH_REC_BYTES = 56
 };
 
 static const int64_t bench_day_us = INT64_C(86400000000);
@@ -46,6 +46,11 @@ evtest_rc bench_type(const unsigned char *bytes, uint16_t len);
 evtest_rc bench_key(uint16_t key_code, uint8_t modifiers, uint8_t flags, uint16_t site_id);
 evtest_rc bench_sent(uint64_t request_id);
 evtest_rc bench_failed(uint64_t request_id, uint32_t error_code);
+
+evtest_rc input_audit_type_raw(const unsigned char *bytes, uint32_t tail_bytes, uint16_t declared_bytes);
+evtest_rc input_audit_blob_type(const guest_input_blob_type_wanted *event);
+bool input_audit_single_refused(uint16_t reason, uint16_t detail);
+bool input_audit_state_equals(const input_state *saved);
 
 uint32_t bench_outputs(void);
 uint16_t bench_out_kind(uint32_t index);

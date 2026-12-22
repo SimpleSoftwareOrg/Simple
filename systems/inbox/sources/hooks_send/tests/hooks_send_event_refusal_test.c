@@ -137,7 +137,7 @@ static void t_hooks_send_event_refusal_go_operation_mismatch(ctest_t *test) {
     CHECK(test, item != NULL && item->state == 2U && item->go_seq == 0U);
 }
 
-static void t_hooks_send_event_refusal_go_arg_reserved_state_in_flight(ctest_t *test) {
+static void t_hooks_send_event_refusal_go_arg_reserved_keeps_wanted(ctest_t *test) {
     const hooks_send_item *item;
     outcall_go event;
     hooks_send_arg arg;
@@ -150,10 +150,10 @@ static void t_hooks_send_event_refusal_go_arg_reserved_state_in_flight(ctest_t *
     CHECK(test, hooks_send_bench_go_raw(&event));
     hooks_send_event_refusal_check_refused_go(test);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 3U && item->has_go == 1U);
+    CHECK(test, item != NULL && item->state == 2U && item->has_go == 0U && item->go_seq == 0U);
 }
 
-static void t_hooks_send_event_refusal_go_send_seq_mismatch_state_in_flight(ctest_t *test) {
+static void t_hooks_send_event_refusal_go_send_seq_mismatch_keeps_wanted(ctest_t *test) {
     const hooks_send_item *item;
     outcall_go event;
     CHECK(test, hooks_send_bench_open());
@@ -162,10 +162,10 @@ static void t_hooks_send_event_refusal_go_send_seq_mismatch_state_in_flight(ctes
     CHECK(test, hooks_send_bench_go_raw(&event));
     hooks_send_event_refusal_check_refused_go(test);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 3U && item->has_go == 1U);
+    CHECK(test, item != NULL && item->state == 2U && item->has_go == 0U && item->go_seq == 0U);
 }
 
-static void t_hooks_send_event_refusal_go_reply_id_mismatch_state_in_flight(ctest_t *test) {
+static void t_hooks_send_event_refusal_go_reply_id_mismatch_keeps_wanted(ctest_t *test) {
     const hooks_send_item *item;
     outcall_go event;
     hooks_send_arg arg;
@@ -178,26 +178,21 @@ static void t_hooks_send_event_refusal_go_reply_id_mismatch_state_in_flight(ctes
     CHECK(test, hooks_send_bench_go_raw(&event));
     hooks_send_event_refusal_check_refused_go(test);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 3U && item->has_go == 1U);
+    CHECK(test, item != NULL && item->state == 2U && item->has_go == 0U && item->go_seq == 0U);
 }
 
-static void t_hooks_send_event_refusal_page_window_closed_marks_in_flight(ctest_t *test) {
+static void t_hooks_send_event_refusal_page_window_closed_keeps_wanted(ctest_t *test) {
     sources_send_wanted_page wanted;
     const hooks_send_item *item;
-    outcall_result res;
     int64_t closed_us = ((int64_t)HOOKS_SEND_BENCH_BASE_S + 3600LL) * 1000000LL;
     CHECK(test, hooks_send_bench_open());
     hooks_send_bench_make_page_wanted(0x19U, 18U, 10U, &wanted);
     CHECK(test, hooks_send_bench_send_wanted_page(&wanted));
     item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
     CHECK(test, item != NULL && hooks_send_bench_go_for_at(item, closed_us));
-    CHECK_EQ_U64(test, hooks_send_bench_count_kind(SOURCES_OUTCALL_REQUEST_BLOBS), 0);
+    hooks_send_event_refusal_check_refused_go(test);
     item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
-    CHECK(test, item != NULL && item->state == 3U && item->has_go == 1U);
-    CHECK(test, hooks_send_bench_answer_inline(200U, "{\"message_id\":\"m_window_fake\"}", 0U,
-                                               item->go_seq));
-    CHECK(test, hooks_send_event_refusal_last_result(&res));
-    CHECK_EQ_U64(test, res.outcome, 0);
+    CHECK(test, item != NULL && item->state == 2U && item->has_go == 0U && item->go_seq == 0U);
 }
 
 static void t_hooks_send_event_refusal_want_route_invalid(ctest_t *test) {
@@ -250,7 +245,7 @@ static void t_hooks_send_event_refusal_want_operation_mismatch(ctest_t *test) {
     CHECK(test, item != NULL && item->state == 2U && item->call == 1U);
 }
 
-static void t_hooks_send_event_refusal_want_send_seq_mismatch_accepted(ctest_t *test) {
+static void t_hooks_send_event_refusal_want_send_seq_mismatch_ignored(ctest_t *test) {
     const hooks_send_item *item;
     outcall_want want;
     CHECK(test, hooks_send_bench_open());
@@ -259,10 +254,10 @@ static void t_hooks_send_event_refusal_want_send_seq_mismatch_accepted(ctest_t *
     CHECK(test, hooks_send_bench_want_event(&want));
     CHECK_EQ_U64(test, hooks_send_bench_output_count(), 0);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 2U && item->call == 9U && item->attempts == 2U);
+    CHECK(test, item != NULL && item->state == 2U && item->call == 1U && item->attempts == 1U);
 }
 
-static void t_hooks_send_event_refusal_want_arg_reserved_accepted(ctest_t *test) {
+static void t_hooks_send_event_refusal_want_arg_reserved_ignored(ctest_t *test) {
     const hooks_send_item *item;
     outcall_want want;
     hooks_send_arg arg;
@@ -275,10 +270,10 @@ static void t_hooks_send_event_refusal_want_arg_reserved_accepted(ctest_t *test)
     CHECK(test, hooks_send_bench_want_event(&want));
     CHECK_EQ_U64(test, hooks_send_bench_output_count(), 0);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 2U && item->call == 8U && item->attempts == 2U);
+    CHECK(test, item != NULL && item->state == 2U && item->call == 1U && item->attempts == 1U);
 }
 
-static void t_hooks_send_event_refusal_want_call_zero_accepted(ctest_t *test) {
+static void t_hooks_send_event_refusal_want_call_zero_ignored(ctest_t *test) {
     const hooks_send_item *item;
     outcall_want want;
     CHECK(test, hooks_send_bench_open());
@@ -287,7 +282,7 @@ static void t_hooks_send_event_refusal_want_call_zero_accepted(ctest_t *test) {
     CHECK(test, hooks_send_bench_want_event(&want));
     CHECK_EQ_U64(test, hooks_send_bench_output_count(), 0);
     item = hooks_send_find_reply(hooks_send_bench_book(), item->reply_id);
-    CHECK(test, item != NULL && item->state == 2U && item->call == 0U && item->attempts == 2U);
+    CHECK(test, item != NULL && item->state == 2U && item->call == 1U && item->attempts == 1U);
 }
 
 CTEST_SUITE("hooks_send_event_refusal",
@@ -296,19 +291,19 @@ CTEST_SUITE("hooks_send_event_refusal",
             {"go_call_zero", t_hooks_send_event_refusal_go_call_zero},
             {"go_call_unknown", t_hooks_send_event_refusal_go_call_unknown},
             {"go_operation_mismatch", t_hooks_send_event_refusal_go_operation_mismatch},
-            {"go_arg_reserved_state_in_flight",
-             t_hooks_send_event_refusal_go_arg_reserved_state_in_flight},
-            {"go_send_seq_mismatch_state_in_flight",
-             t_hooks_send_event_refusal_go_send_seq_mismatch_state_in_flight},
-            {"go_reply_id_mismatch_state_in_flight",
-             t_hooks_send_event_refusal_go_reply_id_mismatch_state_in_flight},
-            {"page_window_closed_marks_in_flight",
-             t_hooks_send_event_refusal_page_window_closed_marks_in_flight},
+            {"go_arg_reserved_keeps_wanted",
+             t_hooks_send_event_refusal_go_arg_reserved_keeps_wanted},
+            {"go_send_seq_mismatch_keeps_wanted",
+             t_hooks_send_event_refusal_go_send_seq_mismatch_keeps_wanted},
+            {"go_reply_id_mismatch_keeps_wanted",
+             t_hooks_send_event_refusal_go_reply_id_mismatch_keeps_wanted},
+            {"page_window_closed_keeps_wanted",
+             t_hooks_send_event_refusal_page_window_closed_keeps_wanted},
             {"want_route_invalid", t_hooks_send_event_refusal_want_route_invalid},
             {"want_service_mismatch", t_hooks_send_event_refusal_want_service_mismatch},
             {"want_unknown_reply", t_hooks_send_event_refusal_want_unknown_reply},
             {"want_operation_mismatch", t_hooks_send_event_refusal_want_operation_mismatch},
-            {"want_send_seq_mismatch_accepted",
-             t_hooks_send_event_refusal_want_send_seq_mismatch_accepted},
-            {"want_arg_reserved_accepted", t_hooks_send_event_refusal_want_arg_reserved_accepted},
-            {"want_call_zero_accepted", t_hooks_send_event_refusal_want_call_zero_accepted})
+            {"want_send_seq_mismatch_ignored",
+             t_hooks_send_event_refusal_want_send_seq_mismatch_ignored},
+            {"want_arg_reserved_ignored", t_hooks_send_event_refusal_want_arg_reserved_ignored},
+            {"want_call_zero_ignored", t_hooks_send_event_refusal_want_call_zero_ignored})

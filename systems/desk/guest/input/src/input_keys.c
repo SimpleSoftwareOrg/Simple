@@ -31,6 +31,21 @@ bool input_is_refused_chord(uint16_t key_code, uint8_t modifiers) {
     return has_shift && key_code != GUEST_KEY_TAB;
 }
 
+static bool input_key_is_listed(uint16_t key_code) {
+    switch (key_code) {
+    case GUEST_KEY_SPACE:
+    case GUEST_KEY_ENTER:
+    case GUEST_KEY_TAB:
+    case GUEST_KEY_BACKSPACE:
+    case GUEST_KEY_ESCAPE:
+    case GUEST_KEY_ARROW_UP:
+    case GUEST_KEY_ARROW_DOWN:
+        return true;
+    default:
+        return false;
+    }
+}
+
 input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
     input_problem problem = {0, 0};
     if (input_is_refused_chord(event->key_code, event->modifiers)) {
@@ -38,8 +53,7 @@ input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
         problem.detail = event->key_code;
         return problem;
     }
-    if ((event->modifiers & ~GUEST_MOD_MASK) != 0 || event->key_code < GUEST_KEY_A ||
-        event->key_code > GUEST_KEY_ARROW_RIGHT) {
+    if ((event->modifiers & ~GUEST_MOD_MASK) != 0 || !input_key_is_listed(event->key_code)) {
         problem.reason = GUEST_REFUSE_BAD_KEY;
         problem.detail = event->key_code;
     }

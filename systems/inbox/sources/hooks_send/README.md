@@ -90,6 +90,11 @@ reply to it ends `failed` before any call.
   `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
 - `HTTPS_BAD_BLOB`, `HTTPS_BUSY`, pre-send `UNREACHABLE`/`TLS`/`TIMEOUT` (`exchanged = 0`), and cancels before
   `outcall.go` end `failed` (`NOT_SENT` 4 or `UNREACHABLE` 2).
+- An `outcall.want` whose call is zero, or whose sequence, reply id or reserved argument does not match a queued item,
+  is ignored.
+- An `outcall.go` on another service or operation is ignored. A go whose call, sequence, reply id or reserved argument
+  does not match a wanted send, or whose answer window is closed, is refused with an `outcall.result` (`REFUSED`,
+  `NOT_SENT`) and leaves the send wanted.
 - A timeout or a restart in flight ends `unknown`, never sent twice without a person.
 
 ## Answer window at send time

@@ -63,3 +63,14 @@ Every handled call writes one `assist.manual_audited` (32 B): `pub_id` (or zero)
 - URL length: `1..512` bytes; `close_reason`: `1..5` (distinct from `desk_report`'s string `reason`).
 - Passes over tool indices outside `8..11` so `desk_ask` (`0..2`) and `desk_setup` (`3..7`) handle theirs.
 - State size: `manual_ask_state` is `4,256` bytes (`<= EV_MAX_STATE_BYTES`).
+
+## Tests
+
+`tests/manual_ask_bench.c` runs the module under `evtest` with invented references and local pack fixtures.
+`manual_ask_access_test` and `manual_ask_actions_test` cover the original gating and action paths.
+`manual_ask_audit_access_test` pins caller gates, ticket and address drops, tool pass-through and clock refusals.
+`manual_ask_audit_list_test` and `manual_ask_audit_pack_test` pin list and pack argument refusals and bounds.
+`manual_ask_audit_posted_test`, `manual_ask_audit_url_test` and `manual_ask_audit_skip_test` pin posted, URL and skip refusals.
+`manual_ask_audit_fold_test`, `manual_ask_audit_fold_site_test` and `manual_ask_audit_caps_test` pin stored-event drops and caps.
+`manual_ask_audit_envelope_test` pins reader, scratch, state and emit reserve refusals.
+`manual_ask_fuzz` drives structured and raw arguments, stored calls and stored folds.

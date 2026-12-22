@@ -118,6 +118,16 @@ void hooks_send_book_on_send_ended(void *state, const ev_head *head,
     hooks_send_recount(book);
 }
 
+static void hooks_send_apply_want(hooks_send_book *book, uint32_t slot, uint32_t call) {
+    book->last_call = call;
+    book->items[slot].call = call;
+    book->items[slot].state = HOOKS_SEND_SLOT_WANTED;
+    book->items[slot].left_s = 0U;
+    book->items[slot].has_go = 0U;
+    book->items[slot].go_seq = 0U;
+    if (book->items[slot].attempts < UINT8_MAX) book->items[slot].attempts += 1U;
+}
+
 void hooks_send_book_on_outcall_want(void *state, const ev_head *head,
                                      const outcall_want *event) {
     hooks_send_state *holder = state;
@@ -129,13 +139,8 @@ void hooks_send_book_on_outcall_want(void *state, const ev_head *head,
     memcpy(&arg, event->arg, sizeof arg);
     slot = hooks_send_find_slot_reply(book, arg.reply_id);
     if (slot == HOOKS_SEND_NO_SLOT || book->items[slot].operation != event->operation) return;
-    book->last_call = event->call;
-    book->items[slot].call = event->call;
-    book->items[slot].state = HOOKS_SEND_SLOT_WANTED;
-    book->items[slot].left_s = 0U;
-    book->items[slot].has_go = 0U;
-    book->items[slot].go_seq = 0U;
-    if (book->items[slot].attempts < UINT8_MAX) book->items[slot].attempts += 1U;
+    if (!hooks_send_want_arg_matches(&book->items[slot], event)) return;
+    hooks_send_apply_want(book, slot, event->call);
 }
 
 void hooks_send_book_on_outcall_go(void *state, const ev_head *head,
@@ -147,6 +152,8 @@ void hooks_send_book_on_outcall_go(void *state, const ev_head *head,
     slot = hooks_send_find_slot_call(book, event->call);
     if (slot == HOOKS_SEND_NO_SLOT || book->items[slot].state != HOOKS_SEND_SLOT_WANTED) return;
     if (book->items[slot].operation != event->operation) return;
+    if (!hooks_send_go_arg_matches(&book->items[slot], event)) return;
+    if (hooks_send_window_closed(&book->items[slot], head)) return;
     book->items[slot].state = HOOKS_SEND_SLOT_IN_FLIGHT;
     book->items[slot].go_seq = head->seq;
     book->items[slot].go_starts = event->starts;

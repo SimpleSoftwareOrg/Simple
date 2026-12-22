@@ -32,6 +32,7 @@ static const ev_kind_ref bench_inputs[] = {
     {GUEST_INPUT_MOVE_WANTED, &guest_input_move_wanted_entry},
     {GUEST_INPUT_CLICK_WANTED, &guest_input_click_wanted_entry},
     {GUEST_INPUT_TYPE_WANTED, &guest_input_type_wanted_entry},
+    {GUEST_INPUT_BLOB_TYPE_WANTED, &guest_input_blob_type_wanted_entry},
     {GUEST_INPUT_KEY_WANTED, &guest_input_key_wanted_entry},
     {GUEST_INPUT_SENT, &guest_input_sent_entry},
     {GUEST_INPUT_FAILED, &guest_input_failed_entry},
@@ -149,6 +150,36 @@ evtest_rc bench_sent(uint64_t request_id) {
 evtest_rc bench_failed(uint64_t request_id, uint32_t error_code) {
     guest_input_failed event = {.request_id = request_id, .error_code = error_code};
     return bench_step_raw(GUEST_INPUT_FAILED, &event, sizeof event);
+}
+
+evtest_rc input_audit_type_raw(const unsigned char *bytes, uint32_t tail_bytes, uint16_t declared_bytes) {
+    guest_input_type_wanted event = {0};
+    uint32_t fixed = sizeof event;
+    if (tail_bytes > sizeof bench_type_buf - fixed) return EVTEST_INVALID;
+    event.text_bytes = declared_bytes;
+    memset(bench_type_buf, 0, fixed + tail_bytes);
+    memcpy(bench_type_buf, &event, fixed);
+    if (tail_bytes > 0 && bytes != NULL) memcpy(bench_type_buf + fixed, bytes, tail_bytes);
+    return bench_step_raw(GUEST_INPUT_TYPE_WANTED, bench_type_buf, fixed + tail_bytes);
+}
+
+evtest_rc input_audit_blob_type(const guest_input_blob_type_wanted *event) {
+    return bench_step_raw(GUEST_INPUT_BLOB_TYPE_WANTED, event, sizeof *event);
+}
+
+bool input_audit_single_refused(uint16_t reason, uint16_t detail) {
+    guest_input_refused event;
+    const unsigned char zeros[4] = {0, 0, 0, 0};
+    if (bench_outputs() != 1) return false;
+    if (bench_out_kind(0) != GUEST_INPUT_REFUSED) return false;
+    memcpy(&event, bench_out_payload(0), sizeof event);
+    if (event.reason != reason) return false;
+    if (event.detail != detail) return false;
+    return memcmp(event.reserved, zeros, sizeof zeros) == 0;
+}
+
+bool input_audit_state_equals(const input_state *saved) {
+    return memcmp(bench_state(), saved, sizeof *saved) == 0;
 }
 
 uint32_t bench_outputs(void) {

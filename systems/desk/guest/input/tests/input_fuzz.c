@@ -6,7 +6,7 @@
 
 #include "systems/desk/guest/input/tests/input_bench.h"
 
-enum { FUZZ_HDR = 2, FUZZ_MAX_STEPS = 16, FUZZ_TYPE_BYTES = 2056 };
+enum { FUZZ_HDR = 2, FUZZ_MAX_STEPS = 16, FUZZ_TYPE_BYTES = 2064 };
 
 static input_state fuzz_state;
 static input_state fuzz_saved;
@@ -66,8 +66,39 @@ static void fuzz_build_move_intent(const uint8_t *rec, size_t avail, uint16_t *k
     *len = sizeof event;
 }
 
+static void input_audit_fuzz_blob_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    guest_input_blob_type_wanted event = {0};
+    for (uint32_t index = 0; index < EV_BLOB_HASH_BYTES; index++) {
+        event.blob_hash[index] = rec[(index + 5u) % avail];
+    }
+    event.offset = fuzz_u32(rec, avail, 1) % 8194u;
+    event.length = fuzz_u32(rec, avail, 5) % 8196u;
+    event.key_events = fuzz_u32(rec, avail, 9) % 40u;
+    event.site_id = (uint16_t)(fuzz_u32(rec, avail, 11) & 0xFFFFu);
+    event.field_code = rec[13 % avail];
+    memcpy(fuzz_payload, &event, sizeof event);
+    *kind = GUEST_INPUT_BLOB_TYPE_WANTED;
+    *len = sizeof event;
+}
+
+static void input_audit_fuzz_type_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    uint16_t tlen = (uint16_t)((fuzz_u32(rec, avail, 1) % 2051u) & 0xFFFFu);
+    uint16_t declared = tlen;
+    guest_input_type_wanted event;
+    if ((rec[14 % avail] & 1u) != 0u) declared = (uint16_t)(tlen + 1u);
+    event = (guest_input_type_wanted){.text_bytes = declared};
+    memcpy(fuzz_payload, &event, sizeof event);
+    for (uint16_t index = 0; index < tlen; index++) fuzz_payload[8 + index] = rec[(index + 3u) % avail];
+    *kind = GUEST_INPUT_TYPE_WANTED;
+    *len = (uint32_t)(8u + tlen);
+}
+
 static void fuzz_build_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
-    uint8_t choice = rec[0] % 4u;
+    uint8_t choice = rec[0] % 11u;
+    if (choice == 4) {
+        input_audit_fuzz_blob_intent(rec, avail, kind, len);
+        return;
+    }
     if (choice == 3) {
         fuzz_build_move_intent(rec, avail, kind, len);
         return;
@@ -80,12 +111,7 @@ static void fuzz_build_intent(const uint8_t *rec, size_t avail, uint16_t *kind, 
         *kind = GUEST_INPUT_CLICK_WANTED;
         *len = sizeof event;
     } else if (choice == 1) {
-        uint16_t tlen = (uint16_t)((fuzz_u32(rec, avail, 1) % 2049u) & 0xFFFFu);
-        guest_input_type_wanted event = {.text_bytes = tlen};
-        memcpy(fuzz_payload, &event, sizeof event);
-        for (uint16_t index = 0; index < tlen; index++) fuzz_payload[8 + index] = rec[(index + 3u) % avail];
-        *kind = GUEST_INPUT_TYPE_WANTED;
-        *len = (uint32_t)(8u + tlen);
+        input_audit_fuzz_type_intent(rec, avail, kind, len);
     } else {
         guest_input_key_wanted event = {(uint16_t)(fuzz_u32(rec, avail, 1) & 0xFFFFu),
                                         (uint16_t)(fuzz_u32(rec, avail, 3) & 0xFFFFu),
@@ -103,7 +129,7 @@ static void fuzz_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint
 }
 
 static void fuzz_build_control(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
-    uint8_t choice = rec[0] % 6u;
+    uint8_t choice = (uint8_t)((rec[0] % 11u) - 5u);
     uint32_t out_pair[2] = {0, 0};
     if (choice == 0) {
         guest_input_sent event = {fuzz_u64(rec, avail, 1)};
@@ -130,7 +156,7 @@ static void fuzz_build_control(const uint8_t *rec, size_t avail, uint16_t *kind,
 
 static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
     memset(fuzz_payload, 0, sizeof fuzz_payload);
-    if (rec[0] % 9u < 3u) fuzz_build_intent(rec, avail, kind, len);
+    if (rec[0] % 11u < 5u) fuzz_build_intent(rec, avail, kind, len);
     else fuzz_build_control(rec, avail, kind, len);
 }
 

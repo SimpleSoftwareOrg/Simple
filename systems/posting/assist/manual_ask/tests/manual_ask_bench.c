@@ -352,6 +352,7 @@ evtest_rc manual_ask_bench_ask_raw(manual_ask_bench *bench, const call_request *
     return result;
 }
 
+
 evtest_rc manual_ask_bench_ask(manual_ask_bench *bench, const manual_ask_bench_call *call) {
     core_str_t args = call->args != NULL ? core_str_from_cstr(call->args) : (core_str_t){"{}", 2u};
     call_request req = {.ticket = {.conn = call->conn == 0u ? 1u : call->conn, .person = call->person,
