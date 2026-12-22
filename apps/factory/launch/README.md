@@ -32,7 +32,8 @@ One more name may be there:
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
-want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent.
+want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch warns when less than 20 GiB are
+available, and starts anyway.
 
 ## Start and stop
 

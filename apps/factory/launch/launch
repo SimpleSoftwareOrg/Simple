@@ -84,6 +84,14 @@ check_settings() {
   [ -z "$value" ] || [ -d "$value" ] || problems+=("the gh directory of FACTORY_GH_CONFIG_DIR does not exist: run gh auth login")
 }
 
+check_memory() {
+  local available
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
+  available="$(free -m 2> /dev/null | awk '/^Mem:/ {print $7}' || true)"
+  [ -z "$available" ] || [ "$available" -ge 20480 ] \
+    || say "warning: only $((available / 1024)) GB of memory available: two runs at once may want 20"
+}
+
 check_machine() {
   local tool free
   [ -x "$factory" ] || problems+=("no factory binary at $factory: build it (README.md)")
@@ -108,6 +116,7 @@ check_machine() {
   elif [ "$free" -lt 60 ]; then
     say "warning: only $free GB free under $dir"
   fi
+  check_memory
 }
 
 check_all() {

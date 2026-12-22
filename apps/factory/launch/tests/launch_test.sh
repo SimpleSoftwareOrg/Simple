@@ -174,7 +174,8 @@ for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY
 done
 mkdir "$work/little"
 printf '#!/bin/sh\nprintf "Avail\\n25G\\n"\n' > "$work/little/df"
-chmod 755 "$work/little/df"
+printf '#!/bin/sh\necho "Mem: 63000 40000 1000 100 9000 12288"\n' > "$work/little/free"
+chmod 755 "$work/little/df" "$work/little/free"
 runs_case() {
   printf '%s\n' "$2" | cat "$work/good" - > "$work/settings"
   rm -rf "$work/dir"
@@ -183,14 +184,17 @@ runs_case() {
   runner=$!
   started+=("$runner")
   await grep -q "$1" "$work/out"
+  [ -z "${3:-}" ] || await test -f "$work/dir/credentials"
   kill -TERM "$runner" 2> /dev/null || true
   wait "$runner" || true
 }
 runs_case 'FACTORY_RUNS_AT_ONCE must be 1 or 2' FACTORY_RUNS_AT_ONCE=3
 runs_case 'less than 30 GB free' FACTORY_RUNS_AT_ONCE=2
-runs_case 'only 25 GB free' FACTORY_RUNS_AT_ONCE=1
+grep -q 'only 12 GB of memory available' "$work/out" || fail "two runs with little memory are not warned of"
+runs_case 'only 25 GB free' FACTORY_RUNS_AT_ONCE=1 written
+if grep -q 'of memory available' "$work/out"; then fail "one run is warned of memory"; fi
 grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "the number of runs is not in the credentials"
-runs_case 'only 25 GB free' '# no number of runs'
+runs_case 'only 25 GB free' '# no number of runs' written
 if grep -q '^FACTORY_RUNS_AT_ONCE' "$work/dir/credentials"; then fail "a number of runs was made up"; fi
 echo "launch_test: the number of runs and the disk it needs ok"
 mkdir "$work/no-timeout"
