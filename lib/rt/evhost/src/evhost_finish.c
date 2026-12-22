@@ -27,7 +27,7 @@ bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool agai
 
 static evhost_rc fold_record(evhost *host, uint16_t system, const rawfile_record *record) {
     const evplan_kind *kind;
-    ev_head head = record->head;
+    ev_head head = evstep_head_of(record);
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return EVHOST_OK;
     if (record->system != (uint32_t)system + 1u) return EVHOST_OK;
     kind = evplan_kind_of(&host->plan, system, record->head.kind);

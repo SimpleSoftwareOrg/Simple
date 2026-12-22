@@ -414,17 +414,22 @@ static uint32_t posting_setup_sys_drive_send(ctest_t *test) {
     return sent;
 }
 
-static void posting_setup_sys_replay_check(ctest_t *test) {
+static void posting_setup_sys_refold(void) {
     uint32_t offset = 0u;
     rawfile_record rec;
-    const chan_sync_book *sync;
-    const posting_setup_state *owners;
     evplan_clear_states(&sys_env.plan, 0u);
     while (offset < sys_env.area.used &&
            rawfile_parse(sys_env.area.bytes + offset, sys_env.area.used - offset, offset, &rec)) {
-        evstep_fold(&sys_env.plan, 0u, &rec.head, rec.payload);
+        ev_head head = evstep_head_of(&rec);
+        evstep_fold(&sys_env.plan, 0u, &head, rec.payload);
         offset += rec.size;
     }
+}
+
+static void posting_setup_sys_replay_check(ctest_t *test) {
+    const chan_sync_book *sync;
+    const posting_setup_state *owners;
+    posting_setup_sys_refold();
     sync = posting_setup_sys_state("channels.sync");
     owners = posting_setup_sys_state("editorial.setup_owners");
     CHECK_EQ_U64(test, sync->channels[0].switch_on, 0u);
@@ -470,8 +475,6 @@ static void t_posting_setup_sys_show_blob_when_long(ctest_t *test) {
     CHECK(test, strstr(sys_env.reply_text, "setup_show_blob: ") != NULL);
 }
 static void t_posting_setup_sys_route_story_applies_and_replays(ctest_t *test) {
-    uint32_t offset = 0u;
-    rawfile_record rec;
     const posting_content_state *content;
     CHECK(test, posting_setup_sys_open());
     posting_setup_sys_add_person(test, 1u, "Owner", "owner@venue-example.test");
@@ -482,12 +485,7 @@ static void t_posting_setup_sys_route_story_applies_and_replays(ctest_t *test) {
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_ROUTE_STORY_SET), 1u);
     content = posting_setup_sys_state("posting.content");
     CHECK_EQ_U64(test, content->route_story[0], 2u);
-    evplan_clear_states(&sys_env.plan, 0u);
-    while (offset < sys_env.area.used &&
-           rawfile_parse(sys_env.area.bytes + offset, sys_env.area.used - offset, offset, &rec)) {
-        evstep_fold(&sys_env.plan, 0u, &rec.head, rec.payload);
-        offset += rec.size;
-    }
+    posting_setup_sys_refold();
     content = posting_setup_sys_state("posting.content");
     CHECK_EQ_U64(test, content->route_story[0], 2u);
 }

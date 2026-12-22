@@ -119,9 +119,11 @@ A backfill route `R` (A → B) into a target B that is already listed gets the r
 before `R` routed them, once, after B has taken everything else.
 
 Who may set the flag: only a fact route (an event that states what is now true of a key, such as a person added or a
-calendar event set) whose target folds it idempotently by key and keeps, per key, the value with the newest origin
-`time_us` (a tie goes to the later delivery). History arrives after records B already folded, from `R` itself (the
-newer values of the same keys) and from other routes, so a target that folds in arrival order would end stale. A
+calendar event set) whose target folds it idempotently by key and keeps, per key, the value with the highest source
+number (`ev_source_seq` of `lib/rt/evcontract/evsource.h`); time only sets now. The number is the order in which A
+wrote the facts; a time is not, because a clock can jump ahead or be set back. History arrives after records B already
+folded, from `R` itself (the newer values of the same keys) and from other routes, so a target that folds in arrival
+order would end stale. A
 request-like route (a call, an ask, a verdict: anything a target acts on once) must never be flagged: its history
 would act on old requests again. `ev_entry` has no request marking yet, so `evlink` cannot refuse such a flag; the
 reviewer of the lock diff does (each backfill route has a `backfill` line in the club's shape lock).

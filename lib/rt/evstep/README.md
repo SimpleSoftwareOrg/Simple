@@ -7,7 +7,8 @@ what each handler call committed when the call returns, and folds each record in
 kind. It implements the module contract's `ev_out` (reserve, commit, scratch) and fills the `ev_view` of each call
 (tail, blob window). When a handler breaks a declaration it refuses the step: the area is cut back to the input
 record, one `rt.step_refused` record is added and the caller is told to rebuild state. It also folds one stored
-record (`evstep_fold`, for recovery) and calls one handler alone (`evstep_call`, for the test bench).
+record (`evstep_fold`, for recovery), makes the head a fold gets from a stored record (`evstep_head_of`) and calls one
+handler alone (`evstep_call`, for the test bench).
 
 The module does no I/O, allocates nothing, has no writable data and keeps no state between calls: the same input
 against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy of section 3.8 of
@@ -345,6 +346,18 @@ accepted: the contract's rule against `seq` 0 is about a step's input.
 `evstep_fold` folds one record into every fold reference of its kind in `system`. It does nothing for a NULL or
 unbuilt plan, an unknown system, a kind with no entry, a NULL head, a `len` above `EV_MAX_PAYLOAD_BYTES`, a NULL
 payload with `len > 0`, or a fold row whose `least` is above `len`. It does not run `evcat_layout`: the caller does.
+
+## The head a fold or a handler gets (`evstep_head_of`)
+
+`evstep_head_of(record)` is the stored head, except that for a RECEIVED record `cause` is the record's `origin.seq`:
+its number in the source system's stream, read by modules with `ev_source_seq`. A RECEIVED `rt.step_refused` keeps
+`cause` 0, because its readers take a 0 there for a refusal of another system's step. The stored bytes keep `cause`
+0 for every input; a driver or outlet gets the stored head.
+
+Every place that folds or handles a stored record takes its head from here, so that a state is the same live, after
+a restart, after a refused step and in replay: the engine's loop (also for the running form, whose origin it reads
+from the frame), `evhost`'s recovery and refold, `evreplay`'s fold, and the kit of `evtest`. A test bench that folds
+parsed records itself does the same. `lib/rt/evhost/tests/evhost_source_test.c` fails when any of them forgets it.
 
 ## Choices of the merged engine, now the contract (section 3.8)
 

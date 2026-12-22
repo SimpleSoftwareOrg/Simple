@@ -440,7 +440,12 @@ file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox s
 clerk flips a byte of Back's state in the first or the last of three asks of a group, `pair_knob.stray_cheat`
 `CHEAT_STATE`: the step is refused `EV_REFUSED_STATE_CHANGED` naming the clerk, the ask's kind and `seq`, the refused
 step closes its group, the other asks are answered; it passes unchanged on the engine before P752), `evhost_limit_test` (the
-stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_wait_test` and `evhost_wait_crash_test` (inputs that may wait, on the `wide`
+stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_source_test` (the number
+of a routed fact in its source's stream, on `tests/press.c`: `press` writes facts with rising, equal, far-future and
+set-back times, `shelf` gets some of them late over a flagged route and keeps every number its folds and its handler
+saw; equal to the file's records live, after a restart inside and after the history, after a refused step and in
+`evreplay`, strict and `fold_only`; a refusal routed back has none; the file's bytes are those the build before
+`evstep_head_of` wrote), `evhost_wait_test` and `evhost_wait_crash_test` (inputs that may wait, on the `wide`
 and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.job` stand for the close),
 `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,

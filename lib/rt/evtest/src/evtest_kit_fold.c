@@ -14,7 +14,7 @@ evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event) {
     checked = evtest_check_event(&kit->bench, event);
     if (checked != EVTEST_OK) return checked;
     if (!evtest_seq_has_room(&kit->bench)) return EVTEST_ARG;
-    head = evtest_head_of(event, kit->bench.next_seq);
+    head = evtest_head_of(&kit->bench, event, kit->bench.next_seq);
     if (!evtest_kit_take(kit, &head, event->payload == NULL ? none : event->payload, event->stored)) {
         return EVTEST_MEMORY;
     }
