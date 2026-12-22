@@ -62,5 +62,11 @@ const mail_replies_book *inbox_setup_bench_replies(void);
 const inbox_view_access_book *inbox_setup_bench_access(void);
 const inbox_setup_audit_book *inbox_setup_bench_audit(void);
 void inbox_setup_bench_hex(const uint8_t *bytes, size_t count, char *out);
+bool inbox_setup_audit_fold_viewed(inbox_setup_bench *bench, const mail_setup_viewed *event);
+bool inbox_setup_audit_fold_removed(inbox_setup_bench *bench, const mail_message_removed *event);
+uint32_t inbox_setup_audit_output_total(void);
+uint64_t inbox_setup_audit_state_digest(void);
+evtest_rc inbox_setup_audit_step_call(inbox_setup_bench *bench, const call_request *request,
+                                     const char *args_json, bool stored);
 
 #endif

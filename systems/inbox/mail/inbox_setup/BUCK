@@ -52,6 +52,36 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "inbox_setup_audit_envelope_test",
+    srcs = ["tests/inbox_setup_audit_envelope_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_setup_audit_args_basic_test",
+    srcs = ["tests/inbox_setup_audit_args_basic_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_setup_audit_args_access_test",
+    srcs = ["tests/inbox_setup_audit_args_access_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_setup_audit_erase_test",
+    srcs = ["tests/inbox_setup_audit_erase_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_setup_audit_audit_test",
+    srcs = ["tests/inbox_setup_audit_audit_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "inbox_setup_fuzz",
     srcs = ["tests/inbox_setup_fuzz.c"],

@@ -22,6 +22,7 @@ static uint32_t inbox_setup_bench_erased_seen;
 static uint32_t inbox_setup_bench_access_seen;
 static uint32_t inbox_setup_bench_window_seen;
 static uint32_t inbox_setup_bench_retention_seen;
+static uint32_t inbox_setup_bench_outputs_seen;
 
 static const ev_instance inbox_setup_bench_insts[] = {
     {.module = &messages_module, .state = &inbox_setup_bench_msg_state,
@@ -53,6 +54,7 @@ static void inbox_setup_bench_clear_obs(void) {
     inbox_setup_bench_access_seen = 0U;
     inbox_setup_bench_window_seen = 0U;
     inbox_setup_bench_retention_seen = 0U;
+    inbox_setup_bench_outputs_seen = 0U;
 }
 
 static void inbox_setup_bench_record_reply(const ev_head *head, const unsigned char *payload) {
@@ -106,6 +108,7 @@ static void inbox_setup_bench_collect(const inbox_setup_bench *bench) {
         ev_head head;
         const unsigned char *payload = NULL;
         if (!evtest_output(&bench->kit.bench, index, &head, &payload)) continue;
+        inbox_setup_bench_outputs_seen += 1U;
         if (head.kind == MAIL_CALL_REPLY) inbox_setup_bench_record_reply(&head, payload);
         else if (head.kind == MAIL_SETUP_VIEWED && head.len == sizeof(mail_setup_viewed)) {
             memcpy(&inbox_setup_bench_viewed_rec, payload, sizeof(mail_setup_viewed));
@@ -250,4 +253,71 @@ void inbox_setup_bench_hex(const uint8_t *bytes, size_t count, char *out) {
         out[index * 2U + 1U] = digits[bytes[index] & 0x0FU];
     }
     out[count * 2U] = '\0';
+}
+
+bool inbox_setup_audit_fold_viewed(inbox_setup_bench *bench, const mail_setup_viewed *event) {
+    if (bench == NULL || event == NULL) return false;
+    return inbox_setup_bench_fold(bench, MAIL_SETUP_VIEWED, event, sizeof *event);
+}
+
+bool inbox_setup_audit_fold_removed(inbox_setup_bench *bench, const mail_message_removed *event) {
+    if (bench == NULL || event == NULL) return false;
+    return inbox_setup_bench_fold(bench, MAIL_MESSAGE_REMOVED, event, sizeof *event);
+}
+
+uint32_t inbox_setup_audit_output_total(void) {
+    return inbox_setup_bench_outputs_seen;
+}
+
+static uint64_t inbox_setup_audit_digest_mix(uint64_t digest, const void *bytes, size_t count) {
+    const unsigned char *data = bytes;
+    for (size_t index = 0; index < count; index++) {
+        digest ^= data[index];
+        digest *= 1099511628211ULL;
+    }
+    return digest;
+}
+
+uint64_t inbox_setup_audit_state_digest(void) {
+    uint64_t digest = 1469598103934665603ULL;
+    digest = inbox_setup_audit_digest_mix(digest, &inbox_setup_bench_msg_state.book,
+                                          sizeof inbox_setup_bench_msg_state.book);
+    digest = inbox_setup_audit_digest_mix(digest, &inbox_setup_bench_rep_state.book,
+                                          sizeof inbox_setup_bench_rep_state.book);
+    digest = inbox_setup_audit_digest_mix(digest, &inbox_setup_bench_view_state.roles,
+                                          sizeof inbox_setup_bench_view_state.roles);
+    digest = inbox_setup_audit_digest_mix(digest, &inbox_setup_bench_view_state.access,
+                                          sizeof inbox_setup_bench_view_state.access);
+    return digest;
+}
+
+static bool inbox_setup_audit_step_prepare(const call_request *request, const char *args_json,
+                                           uint32_t *total) {
+    call_request copy = *request;
+    uint32_t args_len = 0;
+    size_t len;
+    if (args_json == NULL) return false;
+    len = strlen(args_json);
+    if (len > sizeof inbox_setup_bench_buf - sizeof copy) return false;
+    if (!inbox_setup_bench_u32(len, &args_len)) return false;
+    if (!inbox_setup_bench_u32(sizeof copy + len, total)) return false;
+    copy.args_bytes = args_len;
+    memcpy(inbox_setup_bench_buf, &copy, sizeof copy);
+    if (len > 0U) memcpy(inbox_setup_bench_buf + sizeof copy, args_json, len);
+    return true;
+}
+
+evtest_rc inbox_setup_audit_step_call(inbox_setup_bench *bench, const call_request *request,
+                                      const char *args_json, bool stored) {
+    evtest_event event;
+    evtest_rc result;
+    uint32_t total = 0;
+    if (bench == NULL || request == NULL) return EVTEST_ARG;
+    if (!inbox_setup_audit_step_prepare(request, args_json, &total)) return EVTEST_ARG;
+    inbox_setup_bench_clear_obs();
+    event = (evtest_event){.kind = MAIL_CALL_ASKED, .len = total, .payload = inbox_setup_bench_buf,
+                           .time_us = bench->time_us, .stored = stored};
+    result = evtest_kit_step(&bench->kit, &event);
+    if (result == EVTEST_OK) inbox_setup_bench_collect(bench);
+    return result;
 }

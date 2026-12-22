@@ -40,7 +40,7 @@ const inbox_setup_audit_row *inbox_setup_audit_newest(const inbox_setup_audit_bo
 }
 
 static bool inbox_setup_same_day(const inbox_setup_audit_row *kept, const inbox_setup_audit_row *row) {
-    return kept->person == row->person && kept->caller == row->caller && kept->day == row->day;
+    return kept->person == row->person && kept->day == row->day;
 }
 
 static inbox_setup_audit_row *inbox_setup_find_rest(inbox_setup_audit_book *audit,
