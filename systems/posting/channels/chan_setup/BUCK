@@ -28,7 +28,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/chan_setup_bench.c"],
-    headers = ["tests/chan_setup_bench.h"],
+    headers = ["tests/chan_setup_bench.h", "tests/chan_setup_audit_kit.h"],
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcat:evcat",
@@ -57,6 +57,66 @@ c_test(
     name = "chan_setup_actions_test",
     srcs = ["tests/chan_setup_actions_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "chan_setup_audit_show_status_args_test",
+    srcs = ["tests/chan_setup_audit_show_status_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_switch_args_test",
+    srcs = ["tests/chan_setup_audit_switch_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_watch_args_test",
+    srcs = ["tests/chan_setup_audit_watch_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_watch_behavior_test",
+    srcs = ["tests/chan_setup_audit_watch_behavior_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "chan_setup_audit_switch_rules_test",
+    srcs = ["tests/chan_setup_audit_switch_rules_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_gate_test",
+    srcs = ["tests/chan_setup_audit_gate_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_envelope_test",
+    srcs = ["tests/chan_setup_audit_envelope_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_status_reply_test",
+    srcs = ["tests/chan_setup_audit_status_reply_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_fold_test",
+    srcs = ["tests/chan_setup_audit_fold_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_audit_fold_extra_test",
+    srcs = ["tests/chan_setup_audit_fold_extra_test.c"],
+    deps = [":bench"],
 )
 
 c_fuzz(

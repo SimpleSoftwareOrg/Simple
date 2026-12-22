@@ -76,11 +76,23 @@ static bool chan_setup_check_owner_gate(chan_setup_run *run) {
     return true;
 }
 
+static bool chan_setup_person_active(const chan_setup_state *state, uint32_t person) {
+    const chan_setup_person *record;
+    if (state == NULL || person == 0u || person > CHAN_SETUP_PEOPLE_CAP) return false;
+    record = &state->people[person - 1u];
+    return record->number == person && record->active == 1u;
+}
+
 static bool chan_setup_check_status_access(chan_setup_run *run) {
     uint8_t role;
     if (run->call->ticket.caller != CALL_CALLER_PERSON || run->call->ticket.person == 0u) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_CALLER,
                                "Refused: only an active person may view channel status.\n");
+        return false;
+    }
+    if (!chan_setup_person_active(run->facts.owners, run->call->ticket.person)) {
+        chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_NOT_OWNER,
+                               "Refused: only an active owner or a posting reader may view channel status.\n");
         return false;
     }
     if (chan_setup_is_owner(run->facts.owners, &run->call->ticket)) return true;

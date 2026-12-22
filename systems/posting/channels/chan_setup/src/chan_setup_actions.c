@@ -1,5 +1,3 @@
-#include <string.h>
-
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 static const char *const SHOW_KEYS[1] = {"channel"};
@@ -131,17 +129,12 @@ void chan_setup_do_switch(chan_setup_run *run) {
     chan_setup_finish(run, &spec);
 }
 
-static bool chan_setup_watch_link_present(const chan_watch_book *watch, const uint8_t pub_id[CHANNELS_ID_BYTES],
-                                          uint32_t *used_out) {
-    bool found = false;
+static uint32_t chan_setup_watch_links_used(const chan_watch_book *watch) {
     uint32_t used = 0u;
-    for (uint32_t idx = 0u; idx < CHAN_WATCH_LINK_CAP; idx++) {
-        if (watch->links[idx].used == 0u) continue;
-        used += 1u;
-        if (memcmp(watch->links[idx].pub_id, pub_id, CHANNELS_ID_BYTES) == 0) found = true;
+    for (uint32_t index = 0u; index < CHAN_WATCH_LINK_CAP; index++) {
+        if (watch->links[index].used != 0u) used += 1u;
     }
-    *used_out = used;
-    return found;
+    return used;
 }
 
 static bool chan_setup_read_policy(args_reader *reader, channels_watch_config *cfg, bool *has_pol, bool *bad) {
@@ -190,9 +183,8 @@ static uint8_t chan_setup_watch_kind(const chan_setup_watch_req *req) {
 }
 
 static bool chan_setup_check_watch_until(chan_setup_run *run, const chan_setup_watch_req *req) {
-    uint32_t used = 0u;
     if (!req->has_until) return true;
-    if (!chan_setup_watch_link_present(run->facts.watch, req->until_ev.pub_id, &used) && used >= CHAN_WATCH_LINK_CAP) {
+    if (chan_setup_watch_links_used(run->facts.watch) >= CHAN_WATCH_LINK_CAP) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_FULL,
                                "Refused: watch links table is full (max 1024).\n");
         return false;

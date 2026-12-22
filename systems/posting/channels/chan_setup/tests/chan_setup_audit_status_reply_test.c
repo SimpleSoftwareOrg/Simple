@@ -1,0 +1,93 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_setup/tests/chan_setup_audit_kit.h"
+
+static chan_setup_bench chan_setup_audit_status_bench;
+
+static void chan_setup_audit_status_fill_fail(uint8_t channel) {
+    chan_sync_channel *sync = &chan_setup_bench_sync()->channels[channel - 1u];
+    sync->last_fail_set = 1u;
+    sync->last_fail_utc = 1800000100;
+    sync->last_fail_result = 5u;
+    sync->last_fail_outcome = 1u;
+    sync->last_fail_status = 422u;
+}
+
+static void chan_setup_audit_status_fill_channel(uint8_t channel) {
+    chan_sync_book *book = chan_setup_bench_sync();
+    posting_content_state *content = chan_setup_bench_content();
+    chan_sync_channel *sync = &book->channels[channel - 1u];
+    posting_content_channel *slot = &content->channels[channel - 1u];
+    slot->has_desc = 1u;
+    slot->has_set = 1u;
+    slot->mode = 1u;
+    slot->enabled = 1u;
+    slot->desc.channel = channel;
+    slot->desc.mode = 1u;
+    slot->desc.service = 1u;
+    slot->desc.enabled = 1u;
+    sync->channel = channel;
+    sync->has_desc = 1u;
+    sync->mode = 1u;
+    sync->service = 1u;
+    sync->enabled = 1u;
+    sync->switch_on = 1u;
+    sync->halted = 1u;
+    sync->halt_reason = 1u;
+    sync->last_ok_set = 1u;
+    sync->last_ok_utc = 1800000000;
+    sync->last_ok_remote_bytes = 128u;
+    memset(sync->last_ok_remote_id, 'Q', 128u);
+    chan_setup_audit_status_fill_fail(channel);
+}
+
+static void chan_setup_audit_status_fill_all(void) {
+    uint8_t channel;
+    for (channel = 1u; channel <= 16u; channel++) {
+        chan_setup_audit_status_fill_channel(channel);
+    }
+}
+
+static void t_chan_setup_audit_status_reply_fits_8192_with_16_channels_and_128_byte_ids(ctest_t *test) {
+    size_t index;
+    uint32_t q_count = 0u;
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    chan_setup_audit_status_fill_all();
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{}"), EVTEST_OK);
+    chan_setup_audit_expect_allowed(test, &chan_setup_audit_status_bench, 6u);
+    CHECK(test, chan_setup_audit_status_bench.reply_len < 8192u);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "ch=16 ") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "fail_status=422") != NULL);
+    for (index = 0u; index < chan_setup_audit_status_bench.reply_len; index++) {
+        if (chan_setup_audit_status_bench.reply_text[index] == 'Q') q_count += 1u;
+    }
+    CHECK_EQ_U64(test, q_count, 2048u);
+}
+
+static void t_chan_setup_audit_status_out_of_range_words_use_safe_defaults(ctest_t *test) {
+    chan_sync_channel *sync;
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    chan_setup_audit_status_fill_channel(1u);
+    sync = &chan_setup_bench_sync()->channels[0];
+    sync->mode = 200u;
+    sync->halt_reason = 200u;
+    sync->last_fail_result = 200u;
+    sync->last_fail_outcome = 200u;
+    sync->last_fail_status = 600u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{\"channel\":1}"),
+                 EVTEST_OK);
+    chan_setup_audit_expect_allowed(test, &chan_setup_audit_status_bench, 6u);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "mode=none") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "why=none") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "fail_class=none") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "fail_reason=ok") != NULL);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "fail_status=0") != NULL);
+}
+
+CTEST_SUITE("chan_setup_audit_status_reply",
+            {"status_reply_fits_8192_with_16_channels_and_128_byte_ids",
+             t_chan_setup_audit_status_reply_fits_8192_with_16_channels_and_128_byte_ids},
+            {"status_out_of_range_words_use_safe_defaults",
+             t_chan_setup_audit_status_out_of_range_words_use_safe_defaults})
