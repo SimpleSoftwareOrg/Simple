@@ -89,6 +89,7 @@ static const ev_entry *const work_entries[] = {
     &framecheck_wanted_entry,
     &framecheck_done_entry,
     &work_screen_checks_loaded_entry,
+    &work_control_checks_loaded_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

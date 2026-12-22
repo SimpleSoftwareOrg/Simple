@@ -6,7 +6,7 @@ static bool cbind_images_valid(const unsigned char *tail, uint8_t count) {
     work_club_image_ref ref;
     for (uint8_t idx = 0u; idx < count; idx++) {
         memcpy(&ref, tail + (size_t)idx * WORK_CLUB_IMAGE_REF_BYTES, sizeof ref);
-        if (ref.byte_len == 0u || ref.byte_len > WORK_CONTENT_IMAGE_BYTES_MAX) return false;
+        if (ref.byte_len > WORK_CONTENT_IMAGE_BYTES_MAX) return false;
         if (ref.reserved[0] != 0u || ref.reserved[1] != 0u || ref.reserved[2] != 0u || ref.reserved[3] != 0u) return false;
     }
     return true;
@@ -19,7 +19,7 @@ static bool cbind_job_ids_ok(const work_club_job_content *event) {
 }
 
 static bool cbind_job_bounds_ok(const work_club_job_content *event) {
-    return event->text_bytes <= WORK_CONTENT_TEXT_MAX && event->image_count <= WORK_CONTENT_IMAGES_MAX &&
+    return event->image_count <= WORK_CONTENT_IMAGES_MAX &&
            event->flags <= WORK_RUN_FLAG_MASK && cbind_job_ids_ok(event);
 }
 
@@ -227,6 +227,17 @@ void content_bind_state_on_go(content_bind_state *state, const ev_head *head, co
     state->call_in_flight = 1u;
 }
 
+static void cbind_clear_stored(content_bind_state *state) {
+    memset(state->stored_text_hash, 0, WORK_CONTENT_HASH_BYTES);
+    memset(state->stored_text_envelope, 0, WORK_CONTENT_HASH_BYTES);
+    for (size_t index = 0u; index < WORK_CONTENT_IMAGES_MAX; index++) {
+        memset(state->stored_image_hash[index], 0, WORK_CONTENT_HASH_BYTES);
+        memset(state->stored_image_envelope[index], 0, WORK_CONTENT_HASH_BYTES);
+    }
+    state->stored_text_valid = 0u;
+    state->stored_image_mask = 0u;
+}
+
 void content_bind_state_on_result(content_bind_state *state, const ev_head *head, const outcall_result *event) {
     (void)head;
     if (state->active_go_seq != 0u && event->go_seq == state->active_go_seq) state->active_go_seq = 0u;
@@ -235,7 +246,8 @@ void content_bind_state_on_result(content_bind_state *state, const ev_head *head
 void content_bind_state_on_done(content_bind_state *state, const ev_head *head, const outcall_done *event) {
     cbind_done_arg arg;
     (void)head;
-    if (event->service != CBIND_SERVICE || event->call != state->active_call) return;
+    if (state->has_job == 0u || state->call_in_flight == 0u) return;
+    if (event->service != CBIND_SERVICE || event->operation != CBIND_OP_BLOB || event->call != state->active_call) return;
     state->call_in_flight = 0u;
     state->active_go_seq = 0u;
     memcpy(&arg, event->done_arg, sizeof arg);
@@ -250,6 +262,7 @@ void content_bind_state_on_content_failed(content_bind_state *state, const ev_he
     (void)head;
     (void)event;
     memset(&state->job, 0, sizeof state->job);
+    cbind_clear_stored(state);
     state->has_job = 0u;
     state->phase = CBIND_PHASE_IDLE;
     state->fetch_slot = 0u;

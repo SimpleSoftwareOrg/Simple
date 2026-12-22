@@ -7,6 +7,7 @@ c_library(
         "work_catalog.c",
         "work_club_entries.c",
         "work_content_entries.c",
+        "work_control_entries.c",
         "work_entries.c",
         "work_evidence_entries.c",
         "work_keys_entries.c",
@@ -19,6 +20,7 @@ c_library(
         "work_catalog.h",
         "work_club.h",
         "work_content.h",
+        "work_control.h",
         "work_keys.h",
         "work_screen.h",
     ],
@@ -74,8 +76,14 @@ c_test(
     deps = [":catalog", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evcat:evcat"],
 )
 
+c_test(
+    name = "work_control_catalog_test",
+    srcs = ["tests/work_control_catalog_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
 c_fuzz(
     name = "work_values_fuzz",
-    srcs = ["tests/work_values_fuzz.c"],
+    srcs = ["tests/work_values_fuzz.c", "tests/work_values_control.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

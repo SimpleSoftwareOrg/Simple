@@ -173,7 +173,8 @@ static bool cbind_reply_open_key(cbind_reply_scan *scan, uint8_t key, jpull_kind
         scan->item_count = 0u;
         return true;
     }
-    if (key == CBIND_KEY_RPC || key == CBIND_KEY_IS_ERROR || key == CBIND_KEY_TYPE || key == CBIND_KEY_TEXT) {
+    if (key == CBIND_KEY_ID || key == CBIND_KEY_RPC || key == CBIND_KEY_IS_ERROR ||
+        key == CBIND_KEY_TYPE || key == CBIND_KEY_TEXT) {
         return false;
     }
     return true;
@@ -260,6 +261,11 @@ bool cbind_parse_reply(core_str_t body, unsigned char *work, size_t work_bytes, 
     return true;
 }
 
+static bool cbind_decode_args_ok(core_str_t quoted, const unsigned char *work, size_t work_bytes) {
+    return work_bytes >= (size_t)WORK_CONTENT_TEXT_MAX * 2u &&
+           cbind_reply_room_ok(work, work_bytes) && cbind_reply_quoted_ok(quoted);
+}
+
 bool cbind_decode_json_string(core_str_t quoted, unsigned char *work, size_t work_bytes, core_str_t *out_text) {
     jpull_t parser;
     jpull_tok_t tok;
@@ -267,7 +273,7 @@ bool cbind_decode_json_string(core_str_t quoted, unsigned char *work, size_t wor
     jpull_limits_t limits = {1u, WORK_CONTENT_TEXT_MAX, false};
     if (out_text == NULL) return false;
     *out_text = (core_str_t){NULL, 0u};
-    if (!cbind_reply_room_ok(work, work_bytes) || !cbind_reply_quoted_ok(quoted)) return false;
+    if (!cbind_decode_args_ok(quoted, work, work_bytes)) return false;
     if (!jpull_init(&parser, work + WORK_CONTENT_TEXT_MAX, work_bytes - WORK_CONTENT_TEXT_MAX, &limits) ||
         !jpull_feed(&parser, quoted, true)) return false;
     if (jpull_next(&parser, &tok) != JP_STRING) return false;

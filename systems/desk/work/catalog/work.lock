@@ -315,4 +315,14 @@ range record left 0 1279
 range record top 0 799
 range record width 1 1280
 range record height 1 800
-head 84 366ed417605feaa79bfe22a867c76e3cbaf0e6a87f01a839cca7f38224a7b52c
+84 work.control_checks_loaded 1e096b65987723f9553d8dc8f88ba215906690b6899c6f036711500bb3807d34
+range field record_count 1 64
+range record has_crop 0 1
+range record tol_pct 0 100
+range record fallback_qid 0 4
+range record label_len 0 64
+range record left 0 1279
+range record top 0 799
+range record width 1 1280
+range record height 1 800
+head 85 b04f9da35658a1ba279a74f1fd822d821728e45754021314955b6c624fd7c0b7

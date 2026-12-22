@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posting_content_shape",
@@ -11,4 +11,28 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_content_shape_test",
+    srcs = [
+        "tests/posting_content_shape_support.c",
+        "tests/posting_content_shape_test.c",
+    ],
+    deps = [":posting_content_shape"],
+)
+
+c_test(
+    name = "posting_content_shape_refusal_test",
+    srcs = [
+        "tests/posting_content_shape_support.c",
+        "tests/posting_content_shape_refusal_test.c",
+    ],
+    deps = [":posting_content_shape"],
+)
+
+c_fuzz(
+    name = "posting_content_shape_fuzz",
+    srcs = ["tests/posting_content_shape_fuzz.c"],
+    deps = [":posting_content_shape"],
 )

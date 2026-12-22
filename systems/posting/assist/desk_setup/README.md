@@ -28,3 +28,13 @@ Credentials are never arguments to any action. Place tokens and keys in the host
 
 - Passes over tool indices outside 3..7 so `desk_ask` handles 0..2.
 - `desk_setup_state` is 15,144 B (128 people, 4 seeded owners, 64-entry audit ring).
+
+## Tests
+
+`tests/desk_setup_bench.c` runs the module under `evtest` with invented people (`owner@venue-example.test`) and the ask/jobs stubs.
+`desk_setup_access_test` covers owner gating and pass-through tools; `desk_setup_actions_test` covers action changes.
+`desk_setup_audit_show_caller_test`, `desk_setup_audit_site_lease_test` and `desk_setup_audit_playbook_test` pin each argument refusal.
+`desk_setup_audit_access_test` pins owner-gate refusals, tool pass-through and audit hashes.
+`desk_setup_audit_envelope_test` pins ticket, address, reader, unavailable and emit refusals.
+`desk_setup_audit_events_test` and `desk_setup_audit_folds_test` pin stored-event fold refusals and stale drops.
+`desk_setup_fuzz` sends structured and raw arguments, stored calls and stored events through the module.

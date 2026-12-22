@@ -22,8 +22,14 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/telegram_send_bench.c"],
-    headers = ["tests/telegram_send_bench.h"],
+    srcs = [
+        "tests/telegram_send_bench.c",
+        "tests/telegram_send_audit_support.c",
+    ],
+    headers = [
+        "tests/telegram_send_bench.h",
+        "tests/telegram_send_audit_support.h",
+    ],
     exported_deps = [
         ":telegram_send",
         "//lib/base/core:core",
@@ -40,6 +46,60 @@ c_test(
     name = "telegram_send_test",
     srcs = ["tests/telegram_send_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_send_audit_request_test",
+    srcs = ["tests/telegram_send_audit_request_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_answer_test",
+    srcs = ["tests/telegram_send_audit_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_driver_test",
+    srcs = ["tests/telegram_send_audit_driver_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_retry_test",
+    srcs = ["tests/telegram_send_audit_retry_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_json_test",
+    srcs = ["tests/telegram_send_audit_json_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_json_number_test",
+    srcs = ["tests/telegram_send_audit_json_number_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_body_test",
+    srcs = ["tests/telegram_send_audit_body_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_flow_test",
+    srcs = ["tests/telegram_send_audit_flow_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_send_audit_done_test",
+    srcs = ["tests/telegram_send_audit_done_test.c"],
+    deps = [":bench"],
 )
 
 c_fuzz(

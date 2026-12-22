@@ -134,9 +134,24 @@ static void pdj_put_digits(char *dst, uint32_t value, size_t width) {
     }
 }
 
+static bool pdj_is_leap_year(uint16_t year) {
+    if (year % 400u == 0u) return true;
+    if (year % 100u == 0u) return false;
+    return year % 4u == 0u;
+}
+
+static uint8_t pdj_month_length(uint16_t year, uint8_t month) {
+    static const uint8_t lengths[12] = {
+        31u, 28u, 31u, 30u, 31u, 30u, 31u, 31u, 30u, 31u, 30u, 31u
+    };
+    if (month != 2u) return lengths[month - 1u];
+    return pdj_is_leap_year(year) ? 29u : 28u;
+}
+
 static bool pdj_date_valid(const post_local_date *date) {
     if (date->year < 1970u || date->year > 2199u) return false;
-    if (date->month < 1u || date->month > 12u || date->day < 1u || date->day > 31u) return false;
+    if (date->month < 1u || date->month > 12u) return false;
+    if (date->day < 1u || date->day > pdj_month_length(date->year, date->month)) return false;
     return date->hour <= 23u && date->minute <= 59u;
 }
 

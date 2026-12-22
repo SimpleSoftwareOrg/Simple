@@ -19,4 +19,8 @@ Each pending entry holds the derived 16-byte message id, the 48-byte `mail_recei
 
 ## Tests
 
-`tests/mail_bridge_test.c` pins the handler pairs, the blob-stored handler, the selector, and the module reads.
+`tests/mail_bridge_test.c` pins the handler pairs, the module reads, every direct mapping byte for byte, the
+reserved bytes copied as the code does, the fixed lengths and the absence of tails.
+`tests/mail_bridge_window_test.c` pins the window mapping, the 32-entry ring, and the selector refusals.
+`tests/mail_bridge_input_test.c` pins short, long and out-of-range input refused with nothing emitted.
+`tests/mail_bridge_fuzz.c` feeds arbitrary bytes to every handler kind and checks the mapped output.

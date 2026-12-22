@@ -8,7 +8,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 - Allows only `caller == 1` (`CALL_CALLER_PERSON`), person 1..128, active, with case-insensitive email match in `people.owners_seeded`,
   except `status`, which also allows a posting reader or editor role.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
-- Fails closed. Writes one `channels.setup_audited` (56 B) per call.
+- Fails closed. Writes one `channels.setup_audited` (56 B) per handled call addressed to this subsystem; a call for
+  another system or slot is dropped without a trace.
 - Stores SHA-256 of `pub_id` in `value_hash` for `watch_until_set`.
 
 ## Tool indices and actions (family `posting`)
@@ -43,3 +44,18 @@ Credentials are never arguments to any action. Place API tokens and keys in the 
 - Refuses `watch_until_set` when `pub_id` is all zero or `chan_watch.links` is at its 1,024-entry cap.
 - `chan_setup_state` is 15,144 B (128 people, 4 seeded owners, 64-entry audit ring).
 - `status` reads `channels.sync` and `posting.content` roles; it never reads or prints post text, tokens or secret lengths.
+
+## Tests
+
+- `tests/chan_setup_bench.c`, `tests/chan_setup_bench.h`: shared `evtest_kit` bench, owner and channel seeding.
+- `tests/chan_setup_audit_kit.h`: refusal code, single audit, reply, no-tool-event and unchanged-state assertions.
+- `tests/chan_setup_audit_envelope_test.c`: invalid envelopes, catalog rejection, action range, silent drops.
+- `tests/chan_setup_audit_show_status_args_test.c`: show and status missing, wrong-type, duplicate, unknown, and bounds.
+- `tests/chan_setup_audit_switch_args_test.c`: switch missing, wrong-type, duplicate, unknown, and bounds.
+- `tests/chan_setup_audit_watch_args_test.c`: watch policy and until missing, wrong-type, duplicates, bounds, `pub_id` forms.
+- `tests/chan_setup_audit_watch_behavior_test.c`: policy, until, hash, both groups, and 1,024-link cap.
+- `tests/chan_setup_audit_switch_rules_test.c`: each switch-ready refusal alone, ids on channel or route, switch off allowed.
+- `tests/chan_setup_audit_gate_test.c`: owner gate refusals for all tools, status roles, and single audit per handled call.
+- `tests/chan_setup_audit_status_reply_test.c`: 8,192-byte reply with 16 channels and 128-byte far-side ids, safe words.
+- `tests/chan_setup_audit_fold_test.c`, `tests/chan_setup_audit_fold_extra_test.c`: stored-event fold drops and owner checks.
+- `tests/chan_setup_fuzz.c`: fuzz target over envelopes, identities, channel states, watch links and argument shapes.
