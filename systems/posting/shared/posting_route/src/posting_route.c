@@ -4,11 +4,18 @@
 
 enum { ROUTE_SAYS_POST = 1, ROUTE_SAYS_STORY = 2 };
 
+bool posting_route_has_brand(const posting_route_row *route, const posting_route_subject *subject) {
+    if (route->brand == 0 || route->brand == subject->brand) return true;
+    if ((route->flags & POSTING_ROUTE_EXTRA_BRANDS) == 0 || route->brand > POSTING_ROUTE_BRANDS) return false;
+    return ((subject->extra_brands >> (route->brand - 1u)) & 1u) != 0;
+}
+
 bool posting_route_matches(const posting_route_row *route, const posting_route_subject *subject) {
     if (route->used == 0 || route->enabled == 0 || route->channel != subject->channel) return false;
-    if (route->brand != 0 && route->brand != subject->brand) return false;
+    if (memcmp(route->lang, subject->lang, POSTING_ROUTE_LANG_BYTES) != 0) return false;
     if (subject->kind >= POSTING_ROUTE_KINDS || ((route->kind_mask >> subject->kind) & 1u) == 0) return false;
-    return memcmp(route->lang, subject->lang, POSTING_ROUTE_LANG_BYTES) == 0;
+    if ((route->flags & POSTING_ROUTE_NEEDS_NAME) != 0 && subject->is_named == 0) return false;
+    return posting_route_has_brand(route, subject);
 }
 
 static uint8_t channel_story_of(const posting_route_table *table, uint8_t channel) {

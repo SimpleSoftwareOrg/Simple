@@ -32,7 +32,21 @@ static const route_case ROUTE_CASES[] = {
     {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 0, .lang = "en"},
      .subject = {.channel = 4, .brand = 2, .lang = "en"}},
     {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 255, .lang = "en"},
-     .subject = {.channel = 4, .brand = 2, .kind = 4, .lang = "en"}}
+     .subject = {.channel = 4, .brand = 2, .kind = 4, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 3, .kind_mask = 1, .lang = "en", .flags = 0},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 4, .is_named = 0, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 3, .kind_mask = 1, .lang = "en", .flags = 2},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 4, .is_named = 0, .lang = "en"}, .matches = 1},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 3, .kind_mask = 1, .lang = "en", .flags = 2},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 8, .is_named = 0, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 8, .kind_mask = 1, .lang = "en", .flags = 2},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 128, .is_named = 0, .lang = "en"}, .matches = 1},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 9, .kind_mask = 1, .lang = "en", .flags = 2},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 255, .is_named = 0, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en", .flags = 1},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 0, .is_named = 0, .lang = "en"}},
+    {.row = {.used = 1, .enabled = 1, .channel = 4, .brand = 2, .kind_mask = 1, .lang = "en", .flags = 1},
+     .subject = {.channel = 4, .brand = 2, .extra_brands = 0, .is_named = 1, .lang = "en"}, .matches = 1}
 };
 
 static posting_route_table route_table;
@@ -56,7 +70,7 @@ static bool route_read(posting_route_ids *dest, uint8_t kind, const char *value)
 }
 
 static void t_a_rule_matches_only_what_it_names(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof ROUTE_CASES / sizeof ROUTE_CASES[0], 11);
+    CHECK_EQ_U64(test, sizeof ROUTE_CASES / sizeof ROUTE_CASES[0], 18);
     for (size_t index = 0; index < sizeof ROUTE_CASES / sizeof ROUTE_CASES[0]; index++) {
         const route_case *item = &ROUTE_CASES[index];
         CHECK_EQ_U64(test, posting_route_matches(&item->row, &item->subject) ? 1u : 0u, item->matches);

@@ -5,17 +5,26 @@
 _Static_assert(POSTING_ROUTE_ROUTES == EDITORIAL_ROUTES_MAX, "the table holds every route");
 _Static_assert(POSTING_ROUTE_CHANNELS == EDITORIAL_CHANNELS_MAX, "the table holds every channel");
 _Static_assert(POSTING_ROUTE_KINDS == EDITORIAL_KIND_MAX + 1, "a route names every kind of event");
+_Static_assert(POSTING_ROUTE_NEEDS_NAME == EDITORIAL_ROUTE_REQUIRE_NAMED, "the flag that asks for a name");
+_Static_assert(POSTING_ROUTE_EXTRA_BRANDS == EDITORIAL_ROUTE_EXTRA_BRANDS, "the flag that looks at extra brands");
 _Static_assert(POSTING_ROUTE_IDS == EDITORIAL_ROUTE_IDS_MAX, "a route holds every id of its fact");
 _Static_assert(POSTING_ROUTE_ID_BYTES == EDITORIAL_ROUTE_ID_BYTES_MAX, "an id fits as it is");
 _Static_assert(POSTING_ROUTE_ID_KINDS == EDITORIAL_ROUTE_ID_KIND_MAX, "every kind of id is known");
 
-static posting_route_subject pc_subject_of(const posting_content_post *post) {
-    return (posting_route_subject){.channel = post->channel, .brand = post->brand, .kind = post->kind,
-                                   .lang = {post->lang[0], post->lang[1]}};
+static posting_route_subject pc_subject_of(const posting_content_state *state, const posting_content_post *post) {
+    uint32_t slot = pc_find_event(state, post->event_id);
+    posting_route_subject subject = {.channel = post->channel, .brand = post->brand, .kind = post->kind, .is_named = 1,
+                                     .lang = {post->lang[0], post->lang[1]}};
+    if (slot == PC_NO_SLOT || state->events[slot].has_core == 0) return subject;
+    subject.brand = state->events[slot].brand;
+    subject.extra_brands = state->events[slot].extra_brands;
+    subject.kind = state->events[slot].kind;
+    if (state->events[slot].has_name == 0 || state->events[slot].name_len == 0) subject.is_named = 0;
+    return subject;
 }
 
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post) {
-    posting_route_subject subject = pc_subject_of(post);
+    posting_route_subject subject = pc_subject_of(state, post);
     return posting_route_ids_for(&state->places, &subject);
 }
 
@@ -25,7 +34,7 @@ void pc_fill_place(const posting_content_state *state, const posting_content_pos
     posting_route_subject subject;
     dest->story = posting_route_story_of(&state->places, 0, channel);
     if (post != NULL && post->channel == channel) {
-        subject = pc_subject_of(post);
+        subject = pc_subject_of(state, post);
         ids = posting_route_ids_for(&state->places, &subject);
         dest->story = posting_route_story_for(&state->places, &subject);
     }
@@ -39,7 +48,7 @@ uint8_t posting_content_post_story_of(const posting_content_state *state, const 
     if (state == NULL || post_id == NULL) return 0u;
     slot = pc_find_post(state, post_id);
     if (slot == PC_NO_SLOT) return 0u;
-    subject = pc_subject_of(&state->posts[slot]);
+    subject = pc_subject_of(state, &state->posts[slot]);
     if (subject.channel != channel) return posting_route_story_of(&state->places, 0, channel);
     return posting_route_story_for(&state->places, &subject);
 }

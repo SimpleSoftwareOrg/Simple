@@ -10,6 +10,9 @@
 enum {
     POSTING_ROUTE_ROUTES = 64,
     POSTING_ROUTE_CHANNELS = 16,
+    POSTING_ROUTE_NEEDS_NAME = 1,
+    POSTING_ROUTE_EXTRA_BRANDS = 2,
+    POSTING_ROUTE_BRANDS = 8,
     POSTING_ROUTE_KINDS = 4,
     POSTING_ROUTE_LANG_BYTES = 2,
     POSTING_ROUTE_IDS = 4,
@@ -67,11 +70,14 @@ typedef struct posting_route_table {
 typedef struct posting_route_subject {
     uint8_t channel;
     uint8_t brand;
+    uint8_t extra_brands;
     uint8_t kind;
+    uint8_t is_named;
     char lang[POSTING_ROUTE_LANG_BYTES];
-    uint8_t reserved[3];
+    uint8_t reserved;
 } posting_route_subject;
 
+bool posting_route_has_brand(const posting_route_row *route, const posting_route_subject *subject);
 bool posting_route_matches(const posting_route_row *route, const posting_route_subject *subject);
 uint8_t posting_route_story_for(const posting_route_table *table, const posting_route_subject *subject);
 uint8_t posting_route_story_of(const posting_route_table *table, uint16_t route_id, uint8_t channel);

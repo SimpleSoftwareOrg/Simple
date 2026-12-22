@@ -9,6 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
+#include "systems/posting/shared/posting_route/posting_route.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -79,18 +80,7 @@ typedef struct drafting_event {
     calendar_image_row images[CALENDAR_IMAGES_MAX];
 } drafting_event;
 
-typedef struct drafting_route {
-    uint32_t lead_s;
-    uint16_t route_id;
-    uint8_t channel;
-    uint8_t brand;
-    uint8_t kind_mask;
-    uint8_t enabled;
-    char lang[EDITORIAL_LANG_BYTES];
-    uint8_t flags;
-    uint8_t used;
-    uint8_t reserved[2];
-} drafting_route;
+typedef posting_route_row drafting_route;
 
 typedef struct drafting_channel {
     uint8_t channel;

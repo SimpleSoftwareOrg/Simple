@@ -124,7 +124,9 @@ typedef struct posting_content_event {
     uint8_t images_cut;
     uint8_t used;
     uint8_t slug_len;
-    uint8_t reserved[3];
+    uint8_t brand;
+    uint8_t extra_brands;
+    uint8_t kind;
     char name[CALENDAR_TEXT_MAX];
     char slug[POSTING_CONTENT_SLUG_BYTES];
     char djs[CALENDAR_DJS_MAX];

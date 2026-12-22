@@ -5,7 +5,7 @@
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
-enum { KIT_EVENT_BRAND = 8 };
+enum { KIT_EVENT_BRAND = 1 };
 
 calendar_event_set posting_content_kit_event_fact(const uint8_t event_id[CALENDAR_ID_BYTES], int64_t start_utc) {
     calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = KIT_EVENT_BRAND,
@@ -66,6 +66,7 @@ bool posting_content_kit_event(posting_content_state *state, const uint8_t event
     event->has_core = 1;
     event->start_utc = start_utc;
     event->end_utc = start_utc + 7200;
+    event->brand = KIT_EVENT_BRAND;
     event->status = POSTING_CONTENT_STATUS_PUBLISHED;
     return true;
 }
