@@ -30,7 +30,7 @@ one readable line for each to stderr, which this screen shows.
 
 ## The look and the appender (`run_screen_look.h`)
 
-`run_screen_look` draws surface `run` (basic catalog) from a `run.screen` state, or the idle screen from none:
+`run_screen_render` draws surface `run` (basic catalog) from a `run.screen` state, or the idle screen from none:
 a title, `Status: ${/status}`, a Start button (busy while `/starting`, checked by "not `/active`": "Already
 running"), a Stop button (busy while `/stopping`, checked by `/active`: "Not running"), and a `LogView` of the JUI
 log catalog (`io.github.simplesoftwareorg.jui.log.v1`, label "Output", at most 40 lines shown). The data model has

@@ -25,7 +25,7 @@ typedef struct run_screen_out {
     uint32_t len;
 } run_screen_out;
 
-extern const uiscreens_look run_screen_look;
+a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw);
 
 size_t run_screen_status(const run_view *view, char *text, size_t cap);
 run_screen_said run_screen_append(const run_view *view, run_screen_cursor *cursor, run_screen_out *out);

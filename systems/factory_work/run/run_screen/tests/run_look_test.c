@@ -93,7 +93,7 @@ static void init_surface(a2ui_view_surface_t *surface, look_arena *arena) {
 static a2ui_view_rc_t draw(a2ui_view_surface_t *surface, const run_view *state, uint32_t bytes, uint32_t index) {
     uiscreens_draw request = {.state = state, .bytes = bytes, .surface = index, .out = surface, .scratch = &scratch};
     a2ui_view_reset(surface);
-    return run_screen_look.render(&request);
+    return run_screen_render(&request);
 }
 
 static void open_look(void) {

@@ -7,7 +7,7 @@ The pure module of the factory's skeleton screen (#280).
   line that does not decode, emits nothing. `context`, `timestamp` and `metadata` are ignored.
 - Selector `screen.count` (`screen_count`, 24 bytes): `presses` (from `screen.pressed`), `opened` (from
   `ui.opened`) and `closed` (from `ui.closed`). Every count stops at its maximum.
-- Look `screen_press_look` (`lib/view/uiscreens`): surface 0 is JUI's skeleton (a column of `Count: ${/count}`
+- Look `screen_press_render` (`lib/view/uiscreens`): surface 0 is JUI's skeleton (a column of `Count: ${/count}`
   and an Add button) with `/count` = `presses`. No state draws count 0; state of another size is refused;
   surfaces 1 and up are absent.
 
