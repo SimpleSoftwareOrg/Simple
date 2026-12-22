@@ -27,6 +27,9 @@ static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
     spec = good;
     spec.blobs = NULL;
     CHECK(test, !scan_rows_build(&spec, &rows));
+    spec = good;
+    spec.key_file = "/srv/data/../key";
+    CHECK(test, !scan_rows_build(&spec, &rows));
     CHECK(test, !scan_rows_build(NULL, &rows));
     CHECK(test, !scan_rows_build(&good, NULL));
 }

@@ -38,7 +38,7 @@ static unsigned char wanted_at(const scan_needle *needle, size_t index) {
 }
 
 static unsigned char seen_as(const scan_needle *needle, unsigned char byte) {
-    if (needle->form == SCAN_HEX && byte >= 'A' && byte <= 'F') return (unsigned char)(byte - 'A' + 'a');
+    if (needle->form == SCAN_HEX && byte >= 'A' && byte <= 'F') return byte | 0x20u;
     if (needle->form != SCAN_BASE64) return byte;
     if (byte == '-') return '+';
     return byte == '_' ? '/' : byte;
