@@ -11,6 +11,20 @@ flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//
 mkdir -p "$out.d"
 : > "$out.verdicts"
 code=0
+printable() {
+  LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C cut -b 1-300 | sed -e 's/##\[/## [/g' -e 's/^/  | /'
+}
+show() {
+  local lines
+  lines="$(wc -l < "$1")"
+  if [ "$lines" -le 80 ]; then printable < "$1"; return; fi
+  head -n 60 "$1" | printable
+  echo "  ... $((lines - 80)) lines left out ..."
+  tail -n 20 "$1" | printable
+}
+reproduce() {
+  echo "reproduce, from Simple's root inside the worker image: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1"
+}
 gate/tools/buck2 build "${flags[@]}" --show-full-output "$@" > "$out.listing" || code=1
 gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
 gate/tools/buck2 kill > /dev/null 2>&1 || true
@@ -30,6 +44,14 @@ ran="$(wc -l < "$out.verdicts")"
 failed="$(grep -c -v -P '\tpass$' "$out.verdicts" || true)"
 echo "fuzz: $# targets, $ran verdicts, $failed failed (-seed=1 -runs=$FUZZ_RUNS)"
 grep -v -P '\tpass$' "$out.verdicts" || true
+for target in "$@"; do
+  verdict="$(awk -F'\t' -v target="$target" '$1 == target { print $2; exit }' "$out.verdicts")"
+  [ "$verdict" != pass ] || continue
+  report="$out.d/$(printf '%s' "$target" | tr -c 'A-Za-z0-9_\n' '_')/report.txt"
+  echo "fuzz: $target: ${verdict:-no verdict}"
+  if [ -f "$report" ]; then show "$report"; else echo "  no report: not built, or its run left none"; fi
+  reproduce "$target"
+done
 [ "$ran" = "$#" ] || code=1
 [ "$failed" = 0 ] || code=1
 exit "$code"
