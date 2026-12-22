@@ -288,6 +288,20 @@ static bool parse_hunk_header(const patch_line *line, hunk_counts *counts) {
     return true;
 }
 
+bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines) {
+    patch_line header = {(const unsigned char *)line, len};
+    hunk_counts counts;
+    if (line == NULL || !parse_hunk_header(&header, &counts)) {
+        return false;
+    }
+    if (counts.old_lines > UINT32_MAX || counts.new_lines > UINT32_MAX) {
+        return false;
+    }
+    *old_lines = counts.old_lines & UINT32_MAX;
+    *new_lines = counts.new_lines & UINT32_MAX;
+    return true;
+}
+
 static bool read_body_line(patch_scan *scan, patch_line *line) {
     if (!patch_next_line(scan, line)) {
         return false;

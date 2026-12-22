@@ -5,7 +5,7 @@
 
 #include "systems/factory_work/run/run_tools/run_tools_text.h"
 
-enum { SAY_SECOND_US = 1000000 };
+enum { SAY_SECOND_US = 1000000, SAY_HASH_BYTES = 4, SAY_HASH_SHIFT = 4, SAY_HASH_MASK = 15 };
 
 static const char ask_again[] = "\nrefreshing, ask again";
 
@@ -17,6 +17,14 @@ void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number,
     run_tools_put(text, before);
     core_buf_put_u64(text, number);
     run_tools_put(text, after);
+}
+
+void run_tools_put_hash(core_buf_t *text, const uint8_t *hash) {
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t index = 0; index < SAY_HASH_BYTES; index++) {
+        core_buf_put_char(text, digits[hash[index] >> SAY_HASH_SHIFT]);
+        core_buf_put_char(text, digits[hash[index] & SAY_HASH_MASK]);
+    }
 }
 
 void run_tools_put_signed(core_buf_t *text, int32_t number) {
@@ -97,7 +105,7 @@ static void say_log_lines(core_buf_t *text, core_str_t rows, size_t start) {
     while (from < rows.len) {
         size_t end = line_end(rows, from);
         run_tools_put(text, "\n");
-        run_tools_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = end - from});
+        hide_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = end - from});
         from = end + 1u;
     }
 }

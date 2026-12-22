@@ -56,6 +56,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_UNKNOWN, &proc_unknown_entry},
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
+    {RUN_SHOW_ASKED, &run_show_asked_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -152,6 +153,25 @@ evtest_rc screen_bench_ready(uint64_t run_id, const char *rows) {
     memcpy(payload, &ready, sizeof ready);
     memcpy(payload + sizeof ready, rows, ready.rows_bytes);
     return bench_step(RUN_PATCH_READY, payload, (sizeof ready + ready.rows_bytes) & UINT32_MAX);
+}
+
+evtest_rc screen_bench_patch(uint64_t run_id, const char *text) {
+    run_patch_ready ready = {.run_id = run_id, .bytes = strlen(text) & UINT32_MAX, .files = 1u};
+    if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
+    bench_blobs[bench_blob_count] = text;
+    bench_hash(bench_blob_count, ready.patch);
+    bench_blob_count++;
+    return bench_step(RUN_PATCH_READY, &ready, sizeof ready);
+}
+
+void screen_bench_tamper(const char *text) {
+    bench_blobs[bench_blob_count - 1u] = text;
+    if (text == NULL) bench_blob_count--;
+}
+
+evtest_rc screen_bench_show(uint64_t run_id, uint32_t part, uint8_t what) {
+    run_show_asked asked = {.run_id = run_id, .part = part, .what = what};
+    return bench_step(RUN_SHOW_ASKED, &asked, sizeof asked);
 }
 
 evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, const char *text) {

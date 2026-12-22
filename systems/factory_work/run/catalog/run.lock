@@ -166,4 +166,11 @@ range field wire_bytes 0 32768
 range field has_report 0 1
 56 run.publish.found 56aba1cd4f9264a35c56ff30a44f7f3f516f91c9e66fce3992713d6f0abeff23
 range field step 0 10
-head 57 338b653f681eaa2e599d26acf9e963dc016a4ae7362a88250502da0433bc0efa
+57 run.show.asked 32d8489c130236e1fd561eceb7e45e678a15656d4382563c27690e952bf40167
+range field what 1 2
+58 run.show.read fccc9cddf41c0d245f54f439d0fb7a3deda9c5631beed0c5219fb457bf8c9b74
+range field source 1 2
+59 run.show.part 50a4742b9dfabfa68190b708b49ca6f4c19f45290066274e8e0d3bf9c2b98187
+range field text_bytes 0 8000
+range field status 0 1
+head 60 9dfd19fa8316212d221766e6e718e7e9a87a62039f1205ba0a0d44261b41bf57

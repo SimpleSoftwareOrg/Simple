@@ -10,6 +10,8 @@
 
 enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
+enum { ROWS_DRAWN = 48, JUMP = 64, PARTS_MOST = 1000 };
+
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
@@ -29,6 +31,16 @@ static bool draw(void) {
 
 static bool is_key(core_str_t key, const char *want) {
     return core_str_eq(key, core_str_from_cstr(want));
+}
+
+static bool is_drawn(core_str_t name) {
+    static const char *const both[] = {"run_title", "run_answer", "run_log", "/answer"};
+    bool paged = look_kit_view.patch.open != 0u;
+    if (core_str_starts_with(name, core_str_from_cstr("patch_")) || is_key(name, "/patch")) return paged;
+    for (size_t index = 0; paged && index < sizeof both / sizeof both[0]; index++) {
+        if (is_key(name, both[index])) return true;
+    }
+    return !paged;
 }
 
 static size_t quoted(core_str_t json) {
@@ -57,6 +69,7 @@ static size_t words_of_components(void) {
     size_t total = 0;
     for (size_t index = 0; index < surface.comp_count; index++) {
         const a2ui_view_comp_t *comp = &surface.mem.comps[index];
+        if (!is_drawn(comp->comp_id)) continue;
         for (size_t each = 0; each < comp->prop_count; each++) {
             const a2ui_view_prop_t *prop = &surface.mem.props[comp->prop_start + each];
             bool shown = is_key(prop->key, "text") || is_key(prop->key, "title") || is_key(prop->key, "label");
@@ -69,7 +82,9 @@ static size_t words_of_components(void) {
 
 static size_t words_of_data(void) {
     size_t total = 0;
-    for (size_t index = 0; index < surface.data_count; index++) total += quoted(surface.mem.data[index].json) * COPIES;
+    for (size_t index = 0; index < surface.data_count; index++) {
+        if (is_drawn(surface.mem.data[index].path)) total += quoted(surface.mem.data[index].json) * COPIES;
+    }
     return total;
 }
 
@@ -131,6 +146,17 @@ static void leaves_room_for_the_log(ctest_t *test) {
     CHECK(test, words_of_components() + words_of_data() + LOG_SHARE <= FRAME_TEXT_BYTES);
 }
 
+static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
+    run_screen_patch *patch;
+    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    look_kit_ledger.rows[0].run_id = INT64_MAX;
+    patch = look_kit_patch(PARTS_MOST - 2u, PARTS_MOST);
+    patch->bytes = UINT32_MAX;
+    patch->hidden = RUN_SHOW_TEXT_MAX;
+    CHECK(test, draw() && words_of_data() > 0u);
+    CHECK(test, words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH * COPIES + JUMP <= FRAME_TEXT_BYTES);
+}
+
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
     add_pull(open_fullest(RUN_PHASE_FAILED, RUN_STAGE_HARVEST, RUN_PATCH_WHY_UNCHECKED));
     leaves_room_for_the_log(test);
@@ -149,5 +175,6 @@ static void t_earlier_runs_leave_room_too(ctest_t *test) {
 }
 
 CTEST_SUITE("run_room",
+            {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},
             {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
             {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

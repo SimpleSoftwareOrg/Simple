@@ -215,15 +215,19 @@ static void t_the_raw_output_is_in_no_reply(ctest_t *test) {
     CHECK(test, leaks(RUN_TOOLS_LOG, "\nreadable"));
 }
 
+static bool may_emit(uint16_t kind) {
+    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_SHOW_READ;
+}
+
 static void t_the_module_cannot_reach_the_raw_output(ctest_t *test) {
     for (uint32_t index = 0; index < run_tools_module.read_count; index++) {
         CHECK(test, strcmp(run_tools_module.reads[index].selector, "run.output") != 0);
     }
     for (uint32_t index = 0; index < run_tools_module.handler_count; index++) {
         const ev_handler *handler = &run_tools_module.handlers[index];
-        CHECK(test, handler->kind == RUN_CALL_ASKED || handler->kind == RUN_ANSWERED);
+        CHECK(test, handler->kind == RUN_CALL_ASKED || handler->kind == RUN_ANSWERED || handler->kind == RUN_SHOW_READ);
         for (uint32_t emit = 0; emit < handler->emit_count; emit++) {
-            CHECK(test, handler->emits[emit].kind == RUN_CALL_REPLY || handler->emits[emit].kind == RUN_ASKED);
+            CHECK(test, may_emit(handler->emits[emit].kind));
         }
     }
 }

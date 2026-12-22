@@ -61,7 +61,7 @@ bool run_screen_stopping(const run_screen_sight *sight) {
     return sight->screen->stopping != 0u && (row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING);
 }
 
-static void put_count(core_buf_t *into, const char *before, uint64_t count, const char *after) {
+void run_screen_put_count(core_buf_t *into, const char *before, uint64_t count, const char *after) {
     run_screen_put_word(into, before);
     core_buf_put_u64(into, count);
     run_screen_put_word(into, after);
@@ -83,9 +83,13 @@ static const char *phase_words(const run_screen_sight *sight, const run_ledger_r
     return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
 }
 
+void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
+    run_screen_put_word(into, phase_words(NULL, row));
+}
+
 void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (row != NULL) put_count(into, "", row->run_id, "");
+    if (row != NULL) run_screen_put_count(into, "", row->run_id, "");
 }
 
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
@@ -97,15 +101,15 @@ void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    put_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
+    run_screen_put_count(into, "", run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us), " s");
 }
 
 void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return;
-    put_count(into, "Issue #", row->issue, ", ");
-    put_count(into, "", tokens_of(row), " tokens");
+    run_screen_put_count(into, "Issue #", row->issue, ", ");
+    run_screen_put_count(into, "", tokens_of(row), " tokens");
     if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_screen_put_agent(into, row);
 }
 
@@ -166,11 +170,11 @@ size_t run_screen_title_most(const run_screen_sight *sight) {
 
 static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
     if (count <= shown) {
-        put_count(into, "Open issues listed: ", count, ".");
+        run_screen_put_count(into, "Open issues listed: ", count, ".");
         return;
     }
-    put_count(into, "Open issues listed: ", shown, ", ");
-    put_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
+    run_screen_put_count(into, "Open issues listed: ", shown, ", ");
+    run_screen_put_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
 }
 
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
@@ -206,26 +210,30 @@ void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight) {
         run_screen_put_word(into, row->has_report != 0u ? "No files changed, with a report" : "No files changed, without a report");
         return;
     }
-    put_count(into, "", row->files, row->files == 1u ? " file, +" : " files, +");
+    run_screen_put_count(into, "", row->files, row->files == 1u ? " file, +" : " files, +");
     core_buf_put_u64(into, row->added);
-    put_count(into, " -", row->removed, ", patch check ");
-    run_screen_put_word(into, row->verdict == RUN_PATCH_GOOD ? "passed" : "failed");
+    run_screen_put_count(into, " -", row->removed, ", patch ");
+    if (run_ledger_has_patch(row)) {
+        run_tools_put_hash(into, row->patch);
+        run_screen_put_word(into, " ");
+    }
+    run_screen_put_word(into, row->verdict == RUN_PATCH_GOOD ? "check passed" : "check failed");
     run_screen_put_word(into, row->has_report != 0u ? ", with a report" : ", without a report");
 }
 
 static void put_checks(core_buf_t *into, const run_ledger_row *row) {
     if (row->total == 0u) return;
-    put_count(into, ", ", row->passed, " of ");
-    put_count(into, "", row->total, " checks passed");
-    if (row->failed != 0u) put_count(into, ", ", row->failed, " failed");
+    run_screen_put_count(into, ", ", row->passed, " of ");
+    run_screen_put_count(into, "", row->total, " checks passed");
+    if (row->failed != 0u) run_screen_put_count(into, ", ", row->failed, " failed");
 }
 
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL || row->pull == 0u) return;
-    put_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
+    run_screen_put_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
     put_checks(into, row);
-    put_count(into, run_screen_site, row->pull, "");
+    run_screen_put_count(into, run_screen_site, row->pull, "");
 }
 
 static bool is_plain(unsigned char letter) {
@@ -246,18 +254,13 @@ static void put_path(core_buf_t *into, core_str_t path) {
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
 }
 
-bool run_screen_inside(core_str_t text, size_t place) {
-    const unsigned char *bytes = (const unsigned char *)text.ptr;
-    return place > 0u && (bytes[place] & RUN_SCREEN_LEAD_MASK) == RUN_SCREEN_LEAD_INSIDE;
-}
-
 void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
     size_t cut = most - RUN_SCREEN_DOTS;
     if (title.len <= most) {
         core_buf_put_str(into, title);
         return;
     }
-    while (run_screen_inside(title, cut)) cut--;
+    while (viewlog_inside(title, cut)) cut--;
     core_buf_put_str(into, (core_str_t){title.ptr, cut});
     run_screen_put_word(into, "...");
 }
@@ -290,15 +293,15 @@ static void put_short(core_buf_t *into, const run_ledger_row *row) {
 }
 
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row) {
-    put_count(into, "#", row->issue, ", ");
+    run_screen_put_count(into, "#", row->issue, ", ");
     run_screen_put_word(into, phase_words(NULL, row));
     put_short(into, row);
     if (row->pull != 0u) {
-        put_count(into, ", pull request #", row->pull, "");
+        run_screen_put_count(into, ", pull request #", row->pull, "");
         return;
     }
     if (row->files == 0u) return;
-    put_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
+    run_screen_put_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
     core_buf_put_u64(into, row->added);
-    put_count(into, " -", row->removed, "");
+    run_screen_put_count(into, " -", row->removed, "");
 }

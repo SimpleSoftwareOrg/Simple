@@ -48,9 +48,38 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
     return spoken;
 }
 
+static void patch_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
+    if (run_screen_shown_patch(sight) == NULL) return;
+    add(list, "patch_title", true);
+    add(list, "patch_facts", true);
+    add(list, "patch_note", run_screen_patch_noted(sight));
+    add(list, "run_answer", answered);
+    add(list, "patch_buttons", true);
+    add(list, "run_log_area", true);
+}
+
+static void part_children(run_screen_children *list, const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    bool many = patch != NULL && patch->parts > 1u;
+    add(list, "patch_publish", true);
+    add(list, "patch_back", many);
+    add(list, "patch_next", many);
+    add(list, "patch_close", true);
+}
+
+static a2ui_view_rc_t put_log(const uiscreens_draw *draw, bool patch) {
+    a2ui_view_rc_t step_rc = a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("maxLines"), core_str_from_cstr(patch ? "0" : "40"));
+    if (step_rc != A2UI_VIEW_OK) return step_rc;
+    return a2ui_view_prop_json(draw->out, draw->scratch, core_str_from_cstr("followTail"), core_str_from_cstr(patch ? "false" : "true"));
+}
+
 static void page_children(run_screen_children *list, const run_screen_sight *sight, bool answered) {
     bool idle = run_screen_row(sight) == NULL;
     add(list, "run_title", true);
+    if (run_screen_shown_patch(sight) != NULL) {
+        add(list, "patch_card", true);
+        return;
+    }
     add(list, "run_form", true);
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
@@ -88,18 +117,27 @@ static a2ui_view_rc_t put_variant(const uiscreens_draw *draw, const char *name) 
     return a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("variant"), core_str_from_cstr(name));
 }
 
-a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
-    const run_ledger_row *row = run_screen_row(sight);
+static void body_children(run_screen_children *list, const run_ledger_row *row) {
+    add(list, "run_log_area", true);
+    add(list, "run_side", row != NULL && row->files != 0u);
+}
+
+static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     run_screen_spoken spoken = spoken_of(draw, sight);
     run_screen_children list = {.count = 0};
-    if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
-    if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+    if (live == RUN_SCREEN_LIVE_PATCH) patch_children(&list, sight, spoken.answer);
+    if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken);
-    if (live == RUN_SCREEN_LIVE_BODY) {
-        add(&list, "run_log_area", true);
-        add(&list, "run_side", row != NULL && row->files != 0u);
-    }
+    if (live == RUN_SCREEN_LIVE_BODY) body_children(&list, run_screen_row(sight));
     return a2ui_view_prop_children(draw->out, draw->scratch, list.names, list.count);
+}
+
+a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
+    const run_ledger_row *row = run_screen_row(sight);
+    if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
+    if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+    if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight) != NULL);
+    return put_children(draw, sight, live);
 }

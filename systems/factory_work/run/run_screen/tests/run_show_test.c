@@ -1,0 +1,101 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_screen/tests/screen_bench.h"
+
+enum { RUN = 1000, NEXT = 2000, FAR = 3, LINES = 300, LONG_BYTES = 8192 };
+
+static const char PATCH[] =
+    "diff --git a/a.md b/a.md\nindex 1111111..2222222 100644\n--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-old\n+new\n+++ b/other.md\n";
+static const char SHOWN[] =
+    "# diff --git a/a.md b/a.md\n# index 1111111..2222222 100644\n# --- a/a.md\n# +++ b/a.md\n# @@ -1 +1,2 @@\n-old\n+new\n"
+    "+++ b/other.md\n";
+
+static char many[LONG_BYTES];
+
+static const run_screen_patch *shown(void) {
+    return &screen_bench_view()->patch;
+}
+
+static void ready_run(ctest_t *test, const char *text) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_run(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_begin(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_started(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_ended(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_patch(RUN, text), EVTEST_OK);
+}
+
+static bool is_ledger_hash(void) {
+    const run_ledger_row *row = run_ledger_find(screen_bench_ledger(), RUN);
+    return row != NULL && memcmp(row->patch, shown()->hash, sizeof row->patch) == 0;
+}
+
+static void t_a_press_opens_the_stored_patch(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_U64(test, shown()->open, 0u);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_SHOW_READ), 1u);
+    CHECK_EQ_U64(test, screen_bench_kinds(RUN_SHOW_PART), 1u);
+    CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_WHOLE && is_ledger_hash());
+    CHECK_EQ_U64(test, shown()->run_id, RUN);
+    CHECK_EQ_U64(test, shown()->bytes, sizeof PATCH - 1u);
+    CHECK(test, shown()->parts == 1u && shown()->rows == 8u && shown()->hidden == 0u);
+    CHECK_EQ_MEM(test, shown()->text, shown()->text_bytes, SHOWN, sizeof SHOWN - 1u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_the_log_comes_back(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->open, 1u);
+    CHECK_EQ_I64(test, screen_bench_run(NEXT), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->open, 0u);
+}
+
+static void check_lost(ctest_t *test, const char *text) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    screen_bench_tamper(text);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->status == RUN_SHOW_LOST && is_ledger_hash());
+    CHECK(test, shown()->text_bytes == 0u && shown()->rows == 0u && shown()->parts == 0u && shown()->text[0] == '\0');
+}
+
+static void t_a_patch_that_does_not_match_shows_no_text(ctest_t *test) {
+    check_lost(test, NULL);
+    check_lost(test, "diff --git a/b.md b/b.md\n");
+}
+
+static void t_a_run_without_a_patch_opens_nothing(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(NEXT, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && screen_bench_kinds(RUN_SHOW_READ) == 0u);
+}
+
+static void t_a_long_patch_has_parts(ctest_t *test) {
+    size_t used = 0;
+    for (uint32_t index = 0; index < LINES; index++, used += sizeof "+line\n" - 1u) memcpy(many + used, "+line\n", sizeof "+line\n");
+    ready_run(test, many);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 1, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->part == 1u && shown()->parts == 2u);
+    CHECK_EQ_U64(test, shown()->rows, LINES - RUN_SHOW_ROWS_MAX);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, FAR, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->part, 1u);
+}
+
+CTEST_SUITE("run_show",
+            {"a_press_opens_the_stored_patch", t_a_press_opens_the_stored_patch},
+            {"the_log_comes_back", t_the_log_comes_back},
+            {"a_patch_that_does_not_match_shows_no_text", t_a_patch_that_does_not_match_shows_no_text},
+            {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
+            {"a_long_patch_has_parts", t_a_long_patch_has_parts})

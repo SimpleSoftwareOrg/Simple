@@ -17,7 +17,7 @@
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/run_tools/run_tools.h"
 
-enum { RUN_TOOLS_BENCH_ARGS_MAX = 1024, RUN_TOOLS_BENCH_SECOND = 1000000 };
+enum { RUN_TOOLS_BENCH_ARGS_MAX = 1024, RUN_TOOLS_BENCH_SECOND = 1000000, RUN_TOOLS_BENCH_FILL = 0x1A };
 
 bool run_tools_bench_open(bool with_order);
 int64_t run_tools_bench_now(void);
@@ -31,6 +31,8 @@ evtest_rc run_tools_bench_stored(uint64_t run_id, uint8_t stream, uint8_t fill);
 evtest_rc run_tools_bench_window(uint64_t run_id, uint8_t stream, const char *lines);
 evtest_rc run_tools_bench_restart(void);
 evtest_rc run_tools_bench_refold(void);
+void run_tools_bench_blob(const char *text);
+bool run_tools_bench_shown(run_show_read *event);
 bool run_tools_bench_rows(const run_ledger_book *book);
 bool run_tools_bench_issues(const run_issues_book *book);
 bool run_tools_bench_screen(const run_view *screen);

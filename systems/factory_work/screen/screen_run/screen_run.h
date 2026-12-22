@@ -23,5 +23,6 @@ uint32_t screen_run_number(core_str_t text);
 uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context);
 uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context);
 bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked);
+bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked);
 
 #endif

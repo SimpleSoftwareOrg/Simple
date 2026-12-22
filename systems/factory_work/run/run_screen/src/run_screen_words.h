@@ -30,8 +30,10 @@ void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_file(core_buf_t *into, core_str_t row);
 void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most);
 void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row);
-bool run_screen_inside(core_str_t text, size_t place);
+void run_screen_put_count(core_buf_t *into, const char *before, uint64_t count, const char *after);
+void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
+const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
+bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_active(const run_screen_sight *sight);
-void run_screen_pieces(json_writer_t *writer, core_str_t line);
 
 #endif
