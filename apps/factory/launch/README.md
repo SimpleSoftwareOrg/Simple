@@ -1,0 +1,85 @@
+# factory launcher
+
+One command starts the factory and JUI's Linux window connected to it, and stops both. It is a bash script, not a C program: it only
+checks, clones and supervises processes, and needs no build.
+
+## Build both programs
+
+In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`. In JUI: build the Linux app as its README says.
+Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
+
+## Settings
+
+A file of `NAME=value` lines that is yours and not in the repository. It is read line by line and never run; a value is taken as it
+stands. Empty lines and lines that start with `#` are skipped.
+
+| Name | Value |
+|---|---|
+| `FACTORY_AGENT_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
+| `FACTORY_MODEL_KEY_FILE` | a file holding the model key, readable by you alone (mode 0600) |
+| `FACTORY_TOOLCHAINS` | the prefetched toolchain trees |
+| `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
+| `FACTORY_JUI_URL` | where JUI is cloned from (a URL or a local mirror) |
+| `FACTORY_GATE_URL` | where JUI's gate submodule is cloned from |
+
+## Start and stop
+
+```
+apps/factory/launch/launch --dir DIR --factory FACTORY --jui JUI --settings FILE [--port 18120] [--no-window] [--refresh 600]
+```
+
+It checks everything first and names all that is wrong. The first start clones both repositories, which takes a while; later both
+are fetched at the start and every `--refresh` seconds. It then prints the socket, the MCP address and a command for agents, and
+starts the window with `--connect unix:DIR/ui.sock` and your environment (choose the Vulkan driver there).
+
+Close the window, or send `launch` SIGTERM or SIGINT, and both end; the exit code is the factory's. If the factory ends first, the
+window is ended and the exit code is 1. `--no-window` runs until SIGTERM. A run's container that is still there is left to the
+factory's restart rules.
+
+## Calls
+
+```
+apps/factory/launch/factory-call --dir DIR ACTION [JSON]
+```
+
+One MCP call of the tool `factory`. It prints the answer's text; exit 1 for a tool error, 2 when there is no answer. The token goes
+to `curl` on stdin, so it is in no process list.
+
+For an MCP client, give the header from an environment variable and do not write the token into its configuration:
+
+```json
+{
+  "mcpServers": {
+    "factory": {
+      "type": "http",
+      "url": "http://127.0.0.1:18120/mcp",
+      "headers": { "Cf-Access-Jwt-Assertion": "${FACTORY_LOCAL_TOKEN}" }
+    }
+  }
+}
+```
+
+`FACTORY_LOCAL_TOKEN` is the value of `ACCESS_LOCAL_TOKEN` in `DIR/credentials`.
+
+## What is in DIR
+
+| Path | What | May it be deleted when stopped |
+|---|---|---|
+| `events.raw`, `blobs/`, `proc.key` | the factory's history | no: it is the factory |
+| `credentials` | the local token and the settings; the settings lines are rewritten at each start | yes: a new token is made |
+| `work/mirror`, `work/gate-mirror` | what runs are cloned from | yes: cloned again |
+| `work/runs/`, `work/briefs/` | each run's clone and brief | only those of ended runs |
+| `work/hooks`, `work/gh` | empty directories the factory uses | yes |
+| `factory.log`, `launch.lock`, `port`, `ui.sock` | this start | yes |
+
+## Test
+
+```
+apps/factory/launch/tests/launch_test.sh
+```
+
+Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. It needs `python3` for the stand-in's
+socket.
+
+CI does not run it: the gate has no rule for a script's test. `BUCK` only gives each script a target, so that a change here selects
+this package and not the whole tree. Run the test before a change.
