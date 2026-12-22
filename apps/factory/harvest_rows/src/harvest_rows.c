@@ -35,11 +35,11 @@ static uint32_t take_templates(harvest_rows *rows) {
     uint32_t ids = 0;
     for (uint32_t index = 1; index < rows->list.count; index++) {
         const container_piece *piece = &rows->list.pieces[index];
-        bool id = piece->slot == CONTAINER_RUN_ID;
+        bool numbered = piece->slot == CONTAINER_RUN_ID;
         rows->templates[index - 1u] = (procd_template){.prefix = piece->prefix, .suffix = piece->suffix,
-                                                       .slot = id ? PROCD_SLOT_UINT : PROCD_SLOT_NONE,
+                                                       .slot = numbered ? PROCD_SLOT_UINT : PROCD_SLOT_NONE,
                                                        .source = PROCD_FROM_REQUEST};
-        ids += id ? 1u : 0u;
+        ids += numbered ? 1u : 0u;
     }
     return ids;
 }
