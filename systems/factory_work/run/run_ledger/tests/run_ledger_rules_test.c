@@ -169,7 +169,8 @@ static void t_a_good_patch_or_another_phase_is_no_ending(ctest_t *test) {
 }
 
 static uint8_t unfinished(uint8_t phase, uint8_t outcome, uint8_t cause, uint8_t verdict) {
-    run_ledger_row row = {.phase = phase, .outcome = outcome, .cause = cause, .verdict = verdict};
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = phase, .outcome = outcome, .cause = cause, .verdict = verdict};
     return run_ledger_unfinished(&row);
 }
 
