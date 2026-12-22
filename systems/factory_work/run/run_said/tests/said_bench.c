@@ -19,6 +19,7 @@ static const void *bench_bytes;
 static size_t bench_len;
 static uint64_t bench_starts;
 static int64_t bench_now;
+static bool bench_folds;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
 static _Alignas(16) unsigned char bench_scratch[RUN_KEEP_SCRATCH_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
@@ -72,6 +73,7 @@ bool said_bench_open(void) {
     memset(&bench_table, 0, sizeof bench_table);
     memset(&bench_said, 0, sizeof bench_said);
     bench_bytes = NULL;
+    bench_folds = false;
     bench_starts = 1;
     bench_now = bench_t0;
     if (evtest_kit_open(&bench_kit, &config, &extra, NULL) != EVTEST_OK) return false;
@@ -79,8 +81,9 @@ bool said_bench_open(void) {
 }
 
 static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
-    evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_now, .stored = false};
+    evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_now, .stored = bench_folds};
     bench_now += BENCH_SECOND;
+    if (bench_folds) return evtest_kit_fold(&bench_kit, &event);
     return evtest_kit_step(&bench_kit, &event);
 }
 
@@ -134,6 +137,10 @@ evtest_rc said_bench_output(uint64_t run_id, uint8_t stream, const void *bytes, 
     bench_bytes = bytes;
     bench_len = len;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
+}
+
+void said_bench_replay(bool only_folds) {
+    bench_folds = only_folds;
 }
 
 void said_bench_forget(void) {

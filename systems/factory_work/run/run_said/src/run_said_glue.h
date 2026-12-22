@@ -36,6 +36,8 @@ void run_said_table_on_exited(run_said_table *table, const ev_head *head, const 
 void run_said_table_on_killed(run_said_table *table, const ev_head *head, const proc_killed *event);
 void run_said_table_on_timed_out(run_said_table *table, const ev_head *head, const proc_timed_out *event);
 void run_said_table_on_unknown(run_said_table *table, const ev_head *head, const proc_unknown *event);
+void run_said_table_on_lost(run_said_table *table, const ev_head *head, const run_lost *event);
+void run_said_table_on_close(run_said_table *table, const ev_head *head, const io_blob_close *event);
 void run_said_table_on_blob(run_said_table *table, const ev_head *head, const io_blob_stored *event);
 void run_said_table_on_ready(run_said_table *table, const ev_head *head, const run_said_ready *event);
 

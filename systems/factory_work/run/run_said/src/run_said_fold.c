@@ -33,7 +33,7 @@ void run_said_table_on_stored(run_said_table *table, const ev_head *head, const 
 
 static void end_run(run_said_table *table, uint64_t run_id) {
     run_said_slot *slot = slot_in(table, run_id, RUN_SAID_SLOT_RUNNING);
-    if (slot != NULL) slot->state = RUN_SAID_SLOT_STORING;
+    if (slot != NULL) memset(slot, 0, sizeof *slot);
 }
 
 void run_said_table_on_exited(run_said_table *table, const ev_head *head, const proc_exited *event) {
@@ -54,6 +54,20 @@ void run_said_table_on_timed_out(run_said_table *table, const ev_head *head, con
 void run_said_table_on_unknown(run_said_table *table, const ev_head *head, const proc_unknown *event) {
     (void)head;
     end_run(table, event->run_id);
+}
+
+void run_said_table_on_lost(run_said_table *table, const ev_head *head, const run_lost *event) {
+    (void)head;
+    end_run(table, event->run_id);
+}
+
+void run_said_table_on_close(run_said_table *table, const ev_head *head, const io_blob_close *event) {
+    uint32_t place = run_said_place(table);
+    uint64_t run_id = steps_run(event->stream);
+    (void)head;
+    if (!steps_is(event->stream, STEPS_SAID, STEPS_SAID) || place >= RUN_SAID_SLOTS || run_said_find(table, run_id) < RUN_SAID_SLOTS) return;
+    table->slots[place].run_id = run_id;
+    table->slots[place].state = RUN_SAID_SLOT_STORING;
 }
 
 void run_said_table_on_blob(run_said_table *table, const ev_head *head, const io_blob_stored *event) {

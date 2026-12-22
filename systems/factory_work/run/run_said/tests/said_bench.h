@@ -23,6 +23,7 @@ evtest_rc said_bench_output(uint64_t run_id, uint8_t stream, const void *bytes, 
 void said_bench_forget(void);
 evtest_rc said_bench_restart(void);
 evtest_rc said_bench_refold(void);
+void said_bench_replay(bool only_folds);
 void said_bench_hash(uint32_t number, uint8_t *hash);
 const run_said_table *said_bench_table(void);
 uint32_t said_bench_kinds(uint16_t kind);

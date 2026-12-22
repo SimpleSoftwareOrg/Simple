@@ -57,8 +57,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
                     "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 opened."
                     " Publish needs all parts opened.\",\"note\":\"\","
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
-                    "or too many were open."
-                    " Its claimed checks go public.\",\"what\":\"2\","
+                    "or too many were open.\",\"what\":\"2\","
                     "\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true}"));
 }
 
@@ -182,6 +181,7 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
 static run_ledger_row *open_words(uint32_t part, uint32_t parts) {
     run_ledger_row *row = open_ready();
     row->said = (run_ledger_said){.bytes = 1, .commands = 62, .failed = 9, .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
+    row->has_report = 1;
     look_kit_patch(part, parts)->what = RUN_SHOW_SAID;
     return row;
 }

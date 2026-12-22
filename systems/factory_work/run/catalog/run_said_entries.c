@@ -26,6 +26,8 @@ static const ev_field run_said_read_fields[] = {
     {.name = "report", .scalar = EV_U8, .offset = offsetof(run_said_read, report), .count = RUN_SAID_HASH_BYTES},
     {.name = "source", .scalar = EV_U8, .offset = offsetof(run_said_read, source), .count = 1, .bounded = true, .low = RUN_SOURCE_SCREEN,
      .high = RUN_SOURCE_TOOL},
+    {.name = "status", .scalar = EV_U8, .offset = offsetof(run_said_read, status), .count = 1, .bounded = true, .low = 0,
+     .high = RUN_SAID_WHOLE},
     {.name = "reserved", .scalar = EV_U8, .offset = offsetof(run_said_read, reserved), .role = EV_RESERVED, .count = RUN_SAID_READ_RESERVED},
 };
 

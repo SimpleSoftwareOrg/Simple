@@ -137,10 +137,17 @@ static void t_a_damaged_chunk_is_refused(ctest_t *test) {
     close_store();
 }
 
+static bool put_long_start(void) {
+    for (uint32_t index = 0; index < SAID_CHUNKS_MAX - 1u; index++) {
+        if (!put_chunk(one_path, rest_of_a_row, sizeof rest_of_a_row - 1u)) return false;
+    }
+    return true;
+}
+
 static void t_a_long_run_still_shows_its_last_message(ctest_t *test) {
     said_text said;
     CHECK(test, open_store());
-    for (uint32_t index = 0; index < SAID_CHUNKS_MAX - 1u; index++) CHECK(test, put_chunk(one_path, rest_of_a_row, sizeof rest_of_a_row - 1u));
+    CHECK(test, put_long_start());
     CHECK(test, put_chunk(two_path, clean, sizeof clean - 1u) && put_list(0));
     CHECK(test, run() && said_open(core_buf_str(&into), &said));
     CHECK(test, said.facts.message == SAID_MESSAGE && said.facts.whole == 0u);

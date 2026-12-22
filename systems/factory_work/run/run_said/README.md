@@ -6,7 +6,7 @@ stream 1 only these two fields are, taken out and checked.
 | Step | What happens |
 |---|---|
 | `proc.output_stored`, stream 1 of a run | the chunk's hash is kept in a ring of the last 240 |
-| the run's process ends | the list of hashes goes to the blob store (`lib/fmt/said`) |
+| the run's process ends | the list of hashes goes to the blob store (`lib/fmt/said`), and the slot keeps only the run id |
 | the list is stored | `factory-said` starts with its path (`apps/factory/said`), 60 s at most |
 | its first output chunk is stored | `run.said.ready` with its counts and hash, status 5 (a part was read) or 6 (all) |
 
@@ -22,6 +22,9 @@ What was not read ends with a `run.said.ready` too, and its status says why:
 | 2 | the list could not be stored, or the program failed, was killed or ran out of time |
 | 3 | no place for one more program |
 | 4 | the factory restarted while the agent or the program ran, or the list was being stored |
+
+A log from before this module has no such list, so its runs leave no slot behind and a start says nothing about them: a slot is free when
+the run ends or is lost, and only the list's own `io.blob_close` takes one again.
 
 The ledger shows status 1 from the moment the list is sent until the end. Status 0 stays for a run without a slot and for one that was
 made before this module.

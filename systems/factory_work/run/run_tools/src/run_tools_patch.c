@@ -115,7 +115,8 @@ void run_tools_on_said_read(const ev_view *view, const ev_head *head, const run_
     (void)head;
     if (event->source != RUN_SOURCE_TOOL || scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
-    from = (said_page_from){.said = stored_of(view, event->hash), .report = stored_of(view, event->report), .room = &scratch->words};
+    from = (said_page_from){.said = stored_of(view, event->hash), .report = stored_of(view, event->report), .room = &scratch->words,
+                            .reading = event->status == RUN_SAID_READING};
     is_error = say_words(&text, event, &from, (char *)scratch->arena);
     run_tools_reply(out, event->conn, core_buf_str(&text), is_error);
 }

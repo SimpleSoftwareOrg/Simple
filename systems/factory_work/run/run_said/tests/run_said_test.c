@@ -230,6 +230,31 @@ static void t_a_run_lost_by_a_restart_has_its_reason(ctest_t *test) {
     CHECK_EQ_U64(test, said_bench_kinds(RUN_IO_BLOB_PART), 0u);
 }
 
+static void old_run(ctest_t *test, uint64_t run_id, uint16_t kind) {
+    CHECK_EQ_I64(test, said_bench_run(run_id), EVTEST_OK);
+    CHECK_EQ_I64(test, said_bench_chunk(run_id, PROC_STREAM_STDOUT, 0), EVTEST_OK);
+    if (kind == RUN_PROC_EXITED) CHECK_EQ_I64(test, said_bench_exit(run_id, 1, 0), EVTEST_OK);
+    else CHECK_EQ_I64(test, said_bench_end(kind, run_id, 1), EVTEST_OK);
+    CHECK_EQ_U64(test, run_said_find(said_bench_table(), run_id), RUN_SAID_SLOTS);
+}
+
+static void t_a_log_from_before_leaves_no_run_behind(ctest_t *test) {
+    static const uint16_t ends[] = {RUN_PROC_EXITED, RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_UNKNOWN, RUN_LOST};
+    said_list_head head;
+    CHECK(test, said_bench_open());
+    said_bench_replay(true);
+    for (uint64_t index = 0; index < RUN_SAID_SLOTS * 2u; index++) {
+        old_run(test, NEXT + index, ends[index % (sizeof ends / sizeof ends[0])]);
+    }
+    said_bench_replay(false);
+    CHECK_EQ_I64(test, said_bench_restart(), EVTEST_OK);
+    CHECK_EQ_U64(test, said_bench_kinds(RUN_SAID_READY), 0u);
+    CHECK_EQ_I64(test, said_bench_run(RUN), EVTEST_OK);
+    CHECK_EQ_I64(test, said_bench_exit(RUN, 0, 0), EVTEST_OK);
+    CHECK(test, taken_list(&head) && run_said_index(said_bench_table(), RUN, RUN_SAID_SLOT_STORING) < RUN_SAID_SLOTS);
+    CHECK_EQ_I64(test, said_bench_refold(), EVTEST_OK);
+}
+
 static void t_no_run_loses_its_place_to_a_newer_one(ctest_t *test) {
     CHECK(test, said_bench_open());
     for (uint64_t index = 0; index < RUN_SAID_SLOTS; index++) {
@@ -257,4 +282,5 @@ CTEST_SUITE("run_said", {"the_list_is_stored_when_the_agent_ends", t_the_list_is
             {"a_step_takes_no_place", t_a_step_takes_no_place},
             {"a_restart_ends_what_was_open", t_a_restart_ends_what_was_open},
             {"a_run_lost_by_a_restart_has_its_reason", t_a_run_lost_by_a_restart_has_its_reason},
+            {"a_log_from_before_leaves_no_run_behind", t_a_log_from_before_leaves_no_run_behind},
             {"no_run_loses_its_place_to_a_newer_one", t_no_run_loses_its_place_to_a_newer_one})

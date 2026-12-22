@@ -111,7 +111,7 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
 static void say_words(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
     if (is_said(patch) || row == NULL) return;
     run_tools_say_said(into, row);
-    run_words_put(into, ". Its claimed checks go public.");
+    run_words_put(into, row->has_report != 0u ? ". Its claimed checks go public." : ".");
 }
 
 static void say_what(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {

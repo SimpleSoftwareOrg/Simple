@@ -115,7 +115,11 @@ static void t_the_claimed_checks_are_whole_and_first(ctest_t *test) {
 
 static void t_an_output_that_was_not_read_leaves_the_claims(ctest_t *test) {
     const page_ask ask = {.width = PAGE_WIDTH, .bytes = PAGE_BYTES, .rows = PAGE_LINES};
-    const said_page_from from = {.report = core_str_from_cstr(REPORT), .room = &room};
+    said_page_from from = {.report = core_str_from_cstr(REPORT), .room = &room, .reading = true};
+    (void)core_buf_init(&shown, page_room, sizeof page_room);
+    CHECK_EQ_U64(test, said_page_write(&shown, &from, &ask).parts, 1u);
+    CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL && strstr(core_buf_cstr(&shown), "# The agent's output is being read: ") != NULL);
+    from.reading = false;
     (void)core_buf_init(&shown, page_room, sizeof page_room);
     CHECK_EQ_U64(test, said_page_write(&shown, &from, &ask).parts, 1u);
     CHECK(test, strstr(core_buf_cstr(&shown), " make test\n") != NULL && strstr(core_buf_cstr(&shown), "# The agent's output was not read: ") != NULL);

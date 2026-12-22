@@ -87,6 +87,16 @@ static void t_words_that_are_gone_are_not_made_up(ctest_t *test) {
     CHECK(test, core_str_find(said, core_str_from_cstr("last message, ")) == CORE_NPOS);
 }
 
+static void t_words_on_their_way_are_not_called_unread(ctest_t *test) {
+    core_str_t said = {NULL, 0};
+    CHECK(test, open_run(words(), REPORT));
+    book.rows[1].said = (run_ledger_said){.status = RUN_SAID_READING};
+    run_tools_bench_said_blobs((core_str_t){NULL, 0}, REPORT);
+    CHECK(test, run_tools_bench_rows(&book) && answered("{\"run\":1234}") && asked.status == RUN_SAID_READING);
+    CHECK(test, run_tools_bench_said(1, 0, &said));
+    CHECK(test, core_str_find(said, core_str_from_cstr("# The agent's output is being read: ")) != CORE_NPOS);
+}
+
 static void check_line(ctest_t *test, run_ledger_said said, const char *want) {
     static char room[STORED_BYTES];
     static run_ledger_row row;
@@ -130,6 +140,7 @@ CTEST_SUITE("run_tools_said",
             {"a_part_that_is_not_there_is_refused", t_a_part_that_is_not_there_is_refused},
             {"a_run_without_words_says_so", t_a_run_without_words_says_so},
             {"words_that_are_gone_are_not_made_up", t_words_that_are_gone_are_not_made_up},
+            {"words_on_their_way_are_not_called_unread", t_words_on_their_way_are_not_called_unread},
             {"the_run_has_one_line_about_it", t_the_run_has_one_line_about_it},
             {"counts_at_their_limit_are_least_numbers", t_counts_at_their_limit_are_least_numbers},
             {"output_that_is_not_there_has_its_reason", t_output_that_is_not_there_has_its_reason})

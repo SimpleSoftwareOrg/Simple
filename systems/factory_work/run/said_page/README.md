@@ -9,4 +9,4 @@ Writes one part of the page "the agent says" (#302), for the screen and for `fac
    output was too long the counts say "at least".
 
 Messages and commands have stars like the log. Rows with `#` are worded by the factory, rows with a space are the agent's.
-Without stored words the page says that the output was not read; it never makes up a message.
+Without stored words the page says that the output is being read (`reading`) or that it was not read; it never makes up a message.

@@ -101,6 +101,18 @@ static void run_said_table_thunk_unknown(void *state, const ev_head *head, const
     run_said_table_on_unknown(state, head, &event);
 }
 
+static void run_said_table_thunk_lost(void *state, const ev_head *head, const unsigned char *payload) {
+    run_lost event;
+    memcpy(&event, payload, sizeof event);
+    run_said_table_on_lost(state, head, &event);
+}
+
+static void run_said_table_thunk_close(void *state, const ev_head *head, const unsigned char *payload) {
+    io_blob_close event;
+    memcpy(&event, payload, sizeof event);
+    run_said_table_on_close(state, head, &event);
+}
+
 static void run_said_table_thunk_blob(void *state, const ev_head *head, const unsigned char *payload) {
     io_blob_stored event;
     memcpy(&event, payload, sizeof event);
@@ -178,6 +190,10 @@ static const ev_fold run_said_table_folds[] = {
      .fold = run_said_table_thunk_timed_out},
     {.kind = RUN_PROC_UNKNOWN, .least = sizeof(proc_unknown), .entry = &proc_unknown_entry,
      .fold = run_said_table_thunk_unknown},
+    {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry,
+     .fold = run_said_table_thunk_lost},
+    {.kind = RUN_IO_BLOB_CLOSE, .least = sizeof(io_blob_close), .entry = &io_blob_close_entry,
+     .fold = run_said_table_thunk_close},
     {.kind = RUN_IO_BLOB_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry,
      .fold = run_said_table_thunk_blob},
     {.kind = RUN_SAID_READY, .least = sizeof(run_said_ready), .entry = &run_said_ready_entry,

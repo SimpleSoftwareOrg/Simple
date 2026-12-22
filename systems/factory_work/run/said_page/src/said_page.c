@@ -8,6 +8,9 @@
 
 enum { SAID_ROW_BYTES = 160, SAID_MILLIS_PER_TENTH = 100, SAID_TENTHS = 10 };
 
+static const char being_read[] = "The agent's output is being read: its last message and its commands are not known yet.";
+static const char not_read[] = "The agent's output was not read: its last message and its commands are not known.";
+
 typedef struct said_row {
     char room[SAID_ROW_BYTES];
     core_buf_t text;
@@ -149,6 +152,6 @@ page_got said_page_write(core_buf_t *into, const said_page_from *from, const pag
     if (!page_rows_ask_ok(ask) || (some && !said_open(from->said, &said))) return pen.got;
     put_claims(&pen, report_of(from));
     if (some) put_said(&pen, &said);
-    else page_rows_put(&pen, PAGE_ROWS_OURS, core_str_from_cstr("The agent's output was not read: its last message and its commands are not known."));
+    else page_rows_put(&pen, PAGE_ROWS_OURS, core_str_from_cstr(from->reading ? being_read : not_read));
     return page_rows_end(&pen);
 }
