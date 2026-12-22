@@ -52,10 +52,24 @@ c_test(
     deps = [":helpers", "//systems/posting/foreign:foreign"],
 )
 
+c_library(
+    name = "rows_kit",
+    srcs = ["tests/posts_rows_kit.c"],
+    headers = ["tests/posts_rows_kit.h"],
+    deps = ["//systems/posting/foreign:foreign"],
+    exported_deps = [":helpers"],
+)
+
+c_test(
+    name = "posts_event_end_test",
+    srcs = ["tests/posts_event_end_test.c"],
+    deps = [":rows_kit", "//systems/posting/foreign:foreign"],
+)
+
 c_test(
     name = "posts_year_test",
     srcs = ["tests/posts_year_test.c"],
-    deps = [":helpers", "//systems/posting/foreign:foreign"],
+    deps = [":rows_kit"],
 )
 
 c_test(
