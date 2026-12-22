@@ -113,7 +113,8 @@ void run_result_on_check(const ev_view *view, const ev_head *head, const run_pat
 }
 
 static uint8_t at_most_a_byte(uint32_t count) {
-    return count > UINT8_MAX ? UINT8_MAX : (uint8_t)count;
+    uint32_t kept = count > UINT8_MAX ? UINT8_MAX : count;
+    return kept & UINT8_MAX;
 }
 
 void run_result_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out) {
