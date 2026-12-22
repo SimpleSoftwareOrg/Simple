@@ -198,3 +198,13 @@ c_library(
     ],
     visibility = ["//lib/drv/uistream/..."],
 )
+
+c_test(
+    name = "hostsim_stream_test",
+    srcs = ["tests/hostsim_stream_test.c"],
+    deps = [
+        ":hostsim_stream_kit",
+        "//lib/view/uiscreens:uilook",
+        "//lib/view/uiscreens:uiscreens",
+    ],
+)

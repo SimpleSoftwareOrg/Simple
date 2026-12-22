@@ -579,3 +579,35 @@ two directions kept apart so JUI (`#598`) and Simple can test against the exact 
   `updateDataModel` (`{"count":0}`), and incremented `updateDataModel` (`path: "/count"`, `value: 1`).
 - `lib/fmt/a2uiwire/tests/session.client.jsonl` — one `add` action line for `surfaceId: "skeleton"`,
   `sourceComponentId: "add_button"`, `timestamp: "1970-01-01T00:00:01.000Z"`, `context: {}`.
+
+## Implementation (#275)
+
+#275 implements this note as Option A: the driver renders from selector state with a pure function and writes
+A2UI lines to the socket; it stores `ui.opened`, `ui.action` and `ui.closed` but **no record per outbound
+frame**. This is a recorded departure from the rule in `docs/architecture.md` that effects are event-based.
+Option D (an event per send request) is later work.
+
+| Part | Where |
+|---|---|
+| Catalog `ui` (the three events, ranges, lock) | `lib/mod/ui/catalog` |
+| Pure screens: full, diff, delete + full, skip | `lib/view/uiscreens` |
+| Driver: socket, slots, inlet, queue, deadlines | `lib/drv/uistream` |
+| Simulated app, end-to-end and crash tests | `lib/sim/hostsim/tests/stream*`, `hostsim_stream_test.c` |
+
+How it differs from the sketch above:
+
+- An app turns the stream on with one custom row in its root driver table (#264); there is no new endpoint
+  kind and no setting. `clubd` does not turn it on yet.
+- The driver cannot use `lib/view` (borders), so it draws through a screens port (`REFRESH`, `NEXT`, `RESET`,
+  `SKIPPED`); the app maps it onto `uiscreens`.
+- Refresh happens when the event file's synced end moves. The first full unit of a session is drawn from the
+  latest synced state, which can precede that session's own `ui.opened`; two groups can merge into one diff.
+- The driver polls every 50 ms (no wait port until #266).
+- Root has no stop hook for a custom row: a stop or crash writes no `ui.closed` (reason `5` stays unwritten)
+  and leaves the socket file stale; the next start replaces it. Readers treat sessions of an older `starts` as
+  closed.
+- A stale slot that catches up gets delete + full, not a diff. Reasons `6` and `8` stay reserved.
+
+Replay reproduces every stored event, every fold and therefore every render; it cannot reproduce which units
+were sent, delayed or skipped, or how bytes were split across writes (`ui.closed.sent` and `.skipped` are the
+only traces).
