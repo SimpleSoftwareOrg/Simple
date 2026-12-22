@@ -28,6 +28,18 @@ static void t_the_idle_time_before_a_run_is_not_taken_off_it(ctest_t *test) {
     CHECK_EQ_U64(test, run_bench_slot(1u)->killing, 1u);
 }
 
+static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_want(1u, 7u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_idle(), EVTEST_IDLE_OK);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_want(1u, 7u), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_started(1u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_idle(), EVTEST_IDLE_OK);
+    CHECK_EQ_I64(test, stop(1u), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_idle(), EVTEST_IDLE_OK);
+}
+
 static void t_a_stall_expires_the_old_run_and_not_the_new_one(ctest_t *test) {
     proc_kill_wanted kill = {.starts = 1u, .run_id = 1u, .grace_ms = RUN_KEEP_GRACE_MS, .reason = PROC_KILL_TIMEOUT_POLICY};
     CHECK(test, run_bench_open());
@@ -176,6 +188,7 @@ static void t_a_restart_during_a_kill_names_the_kill(ctest_t *test) {
 
 CTEST_SUITE("run_keep_time",
             {"the_idle_time_before_a_run_is_not_taken_off_it", t_the_idle_time_before_a_run_is_not_taken_off_it},
+            {"every_wait_starts_after_the_idle_time", t_every_wait_starts_after_the_idle_time},
             {"a_stall_expires_the_old_run_and_not_the_new_one", t_a_stall_expires_the_old_run_and_not_the_new_one},
             {"a_stop_after_a_quiet_time_has_its_full_margin", t_a_stop_after_a_quiet_time_has_its_full_margin},
             {"a_late_answer_leaves_a_lost_run_alone", t_a_late_answer_leaves_a_lost_run_alone},

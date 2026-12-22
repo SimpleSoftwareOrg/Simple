@@ -95,6 +95,11 @@ evtest_rc run_bench_end(uint16_t kind, uint64_t run_id) {
     return EVTEST_ARG;
 }
 
+evtest_idle run_bench_idle(void) {
+    evtest_idle_clock clock = {.time_us = bench_now, .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE};
+    return evtest_kit_idle(&run_bench_kit, &clock);
+}
+
 evtest_rc run_bench_tick(uint32_t missed, uint32_t at_s) {
     clock_tick tick = {.missed = missed, .at_s = at_s, .asked_s = at_s};
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);

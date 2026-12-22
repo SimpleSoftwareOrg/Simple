@@ -12,7 +12,7 @@ need_state need_states[1];
 evtest_need need_of(const need_state *state, bool time_known) {
     evtest_need none = {.seconds = 0, .data_time = false};
     uint32_t seconds;
-    if (state->owed > 0) return (evtest_need){.seconds = 1, .data_time = false};
+    if (state->owed > 0 || state->spare > 0) return (evtest_need){.seconds = 1, .data_time = false};
     if (state->due_s == 0) return none;
     if (state->data_time == 0) return (evtest_need){.seconds = state->due_s, .data_time = false};
     seconds = state->due_s < NEED_DATA_CAP ? state->due_s : NEED_DATA_CAP;
@@ -23,12 +23,17 @@ void need_apply_set(need_state *state, const need_set *order) {
     state->due_s = order->due_s;
     state->owed = order->owed;
     state->data_time = order->data_time;
+    state->spare = need_mode == NEED_MODE_TICK_FRESH && order->due_s > 0 ? 1u : 0u;
 }
 
 void need_apply_tick(need_state *state, uint32_t missed) {
     uint32_t step = missed == UINT32_MAX ? UINT32_MAX : missed + 1u;
     state->wake_s = 0;
     if (state->due_s == 0) return;
+    if (state->spare > 0) {
+        state->spare = 0;
+        return;
+    }
     if (state->due_s <= step) {
         state->due_s = 0;
         state->expired++;
@@ -144,9 +149,14 @@ static void post_tick(ev_out *out, const evtest_need *need, uint32_t at_s) {
     if (need_mode == NEED_MODE_TICK_TWICE) emit_wake(out, after_s, from_s);
 }
 
+static bool rings(void) {
+    return need_mode == NEED_MODE_TICK_RINGS || need_mode == NEED_MODE_TICK_FRESH;
+}
+
 static void on_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     need_state after = state_of(view);
     bool works = after.owed > 0 && need_mode != NEED_MODE_TICK_IDLE;
+    uint32_t expired = after.expired;
     clock_tick tick;
     evtest_need need;
     memcpy(&tick, payload, sizeof tick);
@@ -154,7 +164,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     if (works) after.owed--;
     need = need_of(&after, head->time_us != INT64_MIN);
     if (need_mode == NEED_MODE_TICK_WAKE_FIRST) post_tick(out, &need, tick.at_s);
-    if (works) emit_work(out);
+    if (works || (rings() && after.expired > expired)) emit_work(out);
     if (need_mode != NEED_MODE_TICK_WAKE_FIRST) post_tick(out, &need, tick.at_s);
 }
 

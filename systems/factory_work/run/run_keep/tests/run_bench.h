@@ -25,6 +25,7 @@ evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id);
 evtest_rc run_bench_started(uint64_t run_id);
 evtest_rc run_bench_output(uint64_t run_id, uint8_t stream, uint32_t index);
 evtest_rc run_bench_end(uint16_t kind, uint64_t run_id);
+evtest_idle run_bench_idle(void);
 evtest_rc run_bench_tick(uint32_t missed, uint32_t at_s);
 evtest_rc run_bench_restart(uint64_t starts);
 evtest_rc run_bench_fold_stored(uint16_t kind, const void *payload, uint32_t len);

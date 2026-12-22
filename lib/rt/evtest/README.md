@@ -225,12 +225,23 @@ a start handler, and a global `need_mode` that breaks one rule at a time).
 | `evtest_kit_spoiled` | true or false | see below |
 | `evtest_output_is` | true when output `index` exists with `expected->kind`, `len` and payload bytes; false otherwise, for a NULL expectation and for NULL bytes with `len` above 0 | works on any bench |
 | `evtest_only_output` | true when there is exactly one output and it is as expected | works on any bench |
+| `evtest_kit_idle` | `IDLE_OK`; `IDLE_EARLY`; `IDLE_ENDLESS`; `IDLE_STEP` for a NULL argument or a tick step that is not `OK` | see "A wait after idle time" |
 | `evtest_kit_start` | as `evtest_kit_step`: `OK`, `REFUSED`, `MEMORY` when the journal has less room than the step budget (nothing runs, nothing refolded), `ARG` for `starts` 0, a spoiled or closed kit, numbers near the end, or a journal that does not read back (nothing changed) | what a restart does to the kit's system: refold from the journal, then one `rt.started` step, payload `{starts}`, at `time_us` |
 | `evtest_kit_fold_delivery` | `OK`; `ARG` when the last numbered kit call was not a successful delivery, after a refused one, for an input that is not the delivered one (kind, length, CRC-32C of the payload), when the input or the first output is already journaled; `MEMORY` without room for the input and every output (nothing folded) | folds and journals the delivered input with the `seq` the delivery gave it, then every output, as a host folds the step |
 | `evtest_outputs_caused_by` | true when there is at least one output and every output has that `cause` and `time_us`, numbered `cause + 1` onward | works on any bench; false after a cascade |
 
 Every kit call clears the last refusal first, unless the kit is spoiled. The checks of an event change nothing, as
 on the bench: no number is taken, nothing is journaled.
+
+### A wait after idle time
+
+`missed` of a tick reaches back to the clock's previous tick, which may lie long before the event that began a wait: the
+clock is silent while nobody asks. A count set outside a tick therefore needs a mark that the next tick clears without
+taking anything off (ruling BJ5). Every module that takes `missed` off a count has a test that begins each of its waits
+and then calls `evtest_kit_idle(&kit, &clock)`, with the `clock.tick` and `clock.wake` kinds of its catalog and the time
+of the last event. It steps a tick with `missed` 2,999, which must emit nothing but wakes (else `IDLE_EARLY`: the wait
+lost the idle time before it), then a second one, which must emit something else (else `IDLE_ENDLESS`: nothing was
+waiting, or longer than 3,000 seconds, and the first tick proved nothing).
 
 ### Journal
 
