@@ -83,7 +83,7 @@ static void t_rows_are_checked_at_init(ctest_t *test) {
     config.program_count = 0u;
     CHECK(test, refuses(&config));
     config = base_config();
-    config.program_count = 17u;
+    config.program_count = PROCD_PROGRAMS_MAX + 1u;
     CHECK(test, refuses(&config));
     config = base_config();
     rows[1].name = "echo";
