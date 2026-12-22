@@ -8,19 +8,27 @@ static bool starts(uint8_t verb) {
     return verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
 }
 
+static const run_ledger_row *in_the_way(const run_ledger_book *book, uint32_t issue) {
+    const run_ledger_row *same = run_ledger_working_on(book, issue);
+    if (same != NULL) return same;
+    if (run_ledger_working(book) < run_ledger_limit(book)) return NULL;
+    return run_ledger_working_newest(book);
+}
+
 static void choose_new(run_order_choice *choice, const run_ledger_book *book, uint64_t new_id) {
-    const run_ledger_row *live = run_ledger_live(book);
+    const run_ledger_row *other = in_the_way(book, choice->issue);
     choice->run_id = 0;
     if (choice->issue == 0u || choice->issue > RUN_ORDER_ISSUE_MAX) choice->answer = RUN_ANSWER_BAD_ISSUE;
     else if (choice->wall_limit_ms > RUN_ASKED_WALL_MAX_MS) choice->answer = RUN_ANSWER_REFUSED;
-    else if (live != NULL) choice->answer = RUN_ANSWER_BUSY;
-    if (live != NULL && choice->answer == RUN_ANSWER_BUSY) choice->run_id = live->run_id;
+    else if (other != NULL) choice->answer = RUN_ANSWER_BUSY;
+    if (other != NULL && choice->answer == RUN_ANSWER_BUSY) choice->run_id = other->run_id;
     if (choice->answer == RUN_ANSWER_TAKEN) choice->run_id = new_id;
 }
 
 static const run_ledger_row *row_of(const run_ledger_book *book, const run_asked *asked) {
-    if (asked->run_id == 0u && asked->source != RUN_SOURCE_SCREEN) return run_ledger_newest(book);
-    return asked->run_id == 0u ? NULL : run_ledger_find(book, asked->run_id);
+    if (asked->run_id != 0u) return run_ledger_find(book, asked->run_id);
+    if (asked->source == RUN_SOURCE_SCREEN || run_ledger_working(book) > 1u) return NULL;
+    return run_ledger_newest(book);
 }
 
 static void choose_row(run_order_choice *choice, const run_ledger_book *book, const run_asked *asked) {

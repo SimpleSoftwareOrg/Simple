@@ -281,8 +281,11 @@ static void t_a_long_log_keeps_its_newest_whole_lines(ctest_t *test) {
 }
 
 static bool answers(run_answered answer, const run_ledger_row *row, const char *want) {
+    static run_ledger_book one;
+    one.used = row == NULL ? 0u : 1u;
+    if (row != NULL) one.rows[0] = *row;
     fresh();
-    run_tools_say_answer(&text, &answer, row);
+    run_tools_say_answer(&text, &answer, &one);
     return reads(want);
 }
 
@@ -300,8 +303,9 @@ static void t_taken_orders_have_their_words(ctest_t *test) {
 }
 
 static void t_refusals_have_their_words(ctest_t *test) {
-    run_ledger_row row = {.run_id = 1200, .phase = RUN_PHASE_PREPARING};
+    static run_ledger_row row;
     run_answered answer = {.run_id = 1200, .verb = RUN_VERB_PUBLISH, .answer = RUN_ANSWER_BUSY};
+    row = (run_ledger_row){.run_id = 1200, .phase = RUN_PHASE_PREPARING};
     CHECK(test, answers(answer, &row, "busy: run 1200 is working"));
     answer.answer = RUN_ANSWER_UNKNOWN_RUN;
     CHECK(test, answers(answer, NULL, "no such run"));
@@ -314,6 +318,23 @@ static void t_refusals_have_their_words(ctest_t *test) {
     CHECK(test, answers(answer, NULL, "issue must be an integer from 1 to 99999999"));
     answer.answer = RUN_ANSWER_REFUSED;
     CHECK(test, answers(answer, NULL, "refused: a run takes at most 60 minutes"));
+}
+
+static void t_a_busy_answer_says_why_when_two_may_run(ctest_t *test) {
+    run_answered answer = {.run_id = 1200, .issue = 7, .verb = RUN_VERB_START, .answer = RUN_ANSWER_BUSY};
+    book = (run_ledger_book){.used = 1, .limit = 2};
+    book.rows[0] = (run_ledger_row){.run_id = 1200, .issue = 7, .phase = RUN_PHASE_RUNNING};
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, reads("busy: run 1200 is working on issue 7"));
+    answer.issue = 8;
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, reads("busy: run 1200 is working on issue 7, and no more runs start at once"));
+    book.limit = 1;
+    fresh();
+    run_tools_say_answer(&text, &answer, &book);
+    CHECK(test, reads("busy: run 1200 is working"));
 }
 
 static void t_every_word_is_known(ctest_t *test) {
@@ -349,4 +370,5 @@ CTEST_SUITE("run_tools_text",
             {"a_long_log_keeps_its_newest_whole_lines", t_a_long_log_keeps_its_newest_whole_lines},
             {"taken_orders_have_their_words", t_taken_orders_have_their_words},
             {"refusals_have_their_words", t_refusals_have_their_words},
+            {"a_busy_answer_says_why_when_two_may_run", t_a_busy_answer_says_why_when_two_may_run},
             {"every_word_is_known", t_every_word_is_known})

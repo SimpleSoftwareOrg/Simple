@@ -60,6 +60,11 @@ static uint32_t publishable(const run_ledger_book *book) {
     return count;
 }
 
+static bool which_of_two(const tools_turn *turn) {
+    if (turn->order.run_id != 0u || turn->order.verb == RUN_VERB_START || turn->order.verb == RUN_VERB_ISSUES) return false;
+    return run_ledger_working(run_tools_read_ledger(turn->view)) > 1u;
+}
+
 static bool name_run(tools_turn *turn) {
     const run_ledger_book *book = run_tools_read_ledger(turn->view);
     const run_ledger_row *newest = run_ledger_newest(book);
@@ -70,6 +75,10 @@ static bool name_run(tools_turn *turn) {
 }
 
 static void send_order(tools_turn *turn) {
+    if (which_of_two(turn)) {
+        refuse(turn, "two runs are working: name the run");
+        return;
+    }
     if (!name_run(turn)) {
         refuse(turn, "more than one run is ready: name the run");
         return;
@@ -135,6 +144,6 @@ void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_a
     if (event->source != RUN_SOURCE_TOOL || event->call_seq == 0u || wait == NULL) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
-    run_tools_say_answer(&text, event, run_ledger_find(run_tools_read_ledger(view), event->run_id));
+    run_tools_say_answer(&text, event, run_tools_read_ledger(view));
     run_tools_reply(out, wait->conn, core_buf_str(&text), event->answer == RUN_ANSWER_TAKEN ? 0 : 1);
 }

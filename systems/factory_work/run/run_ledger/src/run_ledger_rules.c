@@ -25,15 +25,40 @@ const run_ledger_row *run_ledger_newest(const run_ledger_book *book) {
     return &book->rows[book->used - 1u];
 }
 
+static bool works(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING || row->phase == RUN_PHASE_HARVESTING;
+}
+
+static uint32_t rows_used(const run_ledger_book *book) {
+    if (book == NULL) return 0;
+    return book->used < RUN_LEDGER_ROWS ? book->used : RUN_LEDGER_ROWS;
+}
+
 const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
-    uint32_t used;
-    if (book == NULL) return NULL;
-    used = book->used < RUN_LEDGER_ROWS ? book->used : RUN_LEDGER_ROWS;
-    for (uint32_t index = 0; index < used; index++) {
-        uint8_t phase = book->rows[index].phase;
-        if (phase == RUN_PHASE_PREPARING || phase == RUN_PHASE_RUNNING || phase == RUN_PHASE_HARVESTING) {
-            return &book->rows[index];
-        }
+    for (uint32_t index = 0; index < rows_used(book); index++) {
+        if (works(&book->rows[index])) return &book->rows[index];
+    }
+    return NULL;
+}
+
+uint32_t run_ledger_working(const run_ledger_book *book) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < rows_used(book); index++) {
+        if (works(&book->rows[index])) count++;
+    }
+    return count;
+}
+
+const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book) {
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        if (works(&book->rows[index - 1u])) return &book->rows[index - 1u];
+    }
+    return NULL;
+}
+
+const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue) {
+    for (uint32_t index = 0; index < rows_used(book); index++) {
+        if (works(&book->rows[index]) && book->rows[index].issue == issue) return &book->rows[index];
     }
     return NULL;
 }
