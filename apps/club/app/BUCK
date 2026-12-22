@@ -373,6 +373,12 @@ c_test(
 )
 
 c_test(
+    name = "club_low_disk_test",
+    srcs = ["tests/club_low_disk_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_posting_ontime_test",
     srcs = ["tests/club_posting_ontime_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
