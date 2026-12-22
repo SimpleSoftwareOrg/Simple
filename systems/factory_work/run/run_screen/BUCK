@@ -52,12 +52,14 @@ c_library(
     srcs = [
         "src/run_screen_append.c",
         "src/run_screen_look.c",
+        "src/run_screen_page.c",
         "src/run_screen_piece.c",
         "src/run_screen_reasons.c",
         "src/run_screen_words.c",
     ],
     headers = [
         "run_screen_look.h",
+        "src/run_screen_page.h",
         "src/run_screen_words.h",
     ],
     deps = [
@@ -100,6 +102,15 @@ c_test(
 c_test(
     name = "run_look_test",
     srcs = ["tests/run_look_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "run_room_test",
+    srcs = ["tests/run_room_test.c"],
     deps = [
         ":look_kit",
         "//lib/base/core:core",

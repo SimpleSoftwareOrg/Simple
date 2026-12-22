@@ -34,7 +34,7 @@ static const char START[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"start\"
                             "\"context\":{\"issue\":\"576\"}}}\n";
 static const char STOP[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
                            "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                           "\"context\":{}}}\n";
+                           "\"context\":{\"run\":\"51\"}}}\n";
 static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";

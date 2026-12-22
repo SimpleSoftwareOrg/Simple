@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -12,10 +13,11 @@ static void say_taken(core_buf_t *text, const run_answered *answer) {
 }
 
 static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_row *row) {
-    run_tools_put_number(text, "run ", answer->run_id, " is ");
-    run_tools_put(text, row == NULL ? "gone" : run_tools_phase_word(row->phase));
-    if (row != NULL && answer->verb == RUN_VERB_PUBLISH && row->phase == RUN_PHASE_READY && row->verdict != RUN_PATCH_GOOD) {
-        run_tools_put(text, ", but its patch is refused (");
+    bool ended = run_ledger_ending(row) != RUN_ENDING_NONE;
+    run_tools_put_number(text, "run ", answer->run_id, ended ? ": " : " is ");
+    run_tools_put(text, row == NULL ? "gone" : run_tools_state_word(row));
+    if (ended && answer->verb == RUN_VERB_PUBLISH) {
+        run_tools_put(text, ", its patch is refused (");
         run_tools_put(text, run_tools_verdict_word(row->verdict));
         run_tools_put(text, ")");
     }

@@ -16,5 +16,6 @@ Each `run.asked` gets exactly one `run.answered` with the same `call_seq`, `verb
 | discard | unknown run; wrong state | `run.discard.wanted` |
 | issues | never | `run.issues.wanted` |
 
-`run_id` 0 means the newest row and the answer names the real one. Which phase allows what is `run_ledger_can`. A wall
+`run_id` 0 means the newest row for a tool, and the answer names the real one. A press must name its run: with `run_id` 0 it is
+refused as an unknown run, because the newest run may have changed since the screen was drawn. Which phase allows what is `run_ledger_can`. A wall
 limit of 0 becomes one hour. A stop while the brief is being written is *wrong state*: it takes seconds, ask again.

@@ -35,16 +35,20 @@ uint8_t screen_run_verb(const a2ui_in_event_t *event) {
     return SCREEN_RUN_NONE;
 }
 
-uint32_t screen_run_number(core_str_t text) {
+static uint64_t screen_run_digits(core_str_t text, size_t most) {
     core_str_t digits = core_str_trim(text);
     const unsigned char *bytes = (const unsigned char *)digits.ptr;
-    uint32_t value = 0;
-    if (digits.len == 0u || digits.len > SCREEN_RUN_DIGITS) return 0;
+    uint64_t value = 0;
+    if (digits.len == 0u || digits.len > most) return 0;
     for (size_t index = 0; index < digits.len; index++) {
         if (bytes[index] < '0' || bytes[index] > '9') return 0;
         value = value * SCREEN_RUN_TEN + bytes[index] - '0';
     }
     return value;
+}
+
+uint32_t screen_run_number(core_str_t text) {
+    return screen_run_digits(text, SCREEN_RUN_DIGITS) & UINT32_MAX;
 }
 
 static bool screen_run_ended(jpull_kind_t kind) {
@@ -56,30 +60,37 @@ static uint32_t screen_run_deeper(uint32_t depth, jpull_kind_t kind) {
     return kind == JP_END_OBJ || kind == JP_END_ARR ? depth - 1u : depth;
 }
 
-static uint32_t screen_run_value(jpull_t *pull) {
+static uint64_t screen_run_value(jpull_t *pull, size_t most) {
     jpull_tok_t token;
     jpull_kind_t kind = jpull_next(pull, &token);
-    return kind == JP_STRING || kind == JP_NUMBER ? screen_run_number(token.text) : 0u;
+    return kind == JP_STRING || kind == JP_NUMBER ? screen_run_digits(token.text, most) : 0u;
 }
 
-static uint32_t screen_run_member(jpull_t *pull) {
+static uint64_t screen_run_member(jpull_t *pull, const char *name, size_t most) {
     jpull_tok_t token;
     uint32_t depth = 0;
     jpull_kind_t kind = jpull_next(pull, &token);
     while (!screen_run_ended(kind)) {
         depth = screen_run_deeper(depth, kind);
-        if (kind == JP_KEY && depth == 1u && screen_run_same(token.text.ptr, token.text.len, "issue")) return screen_run_value(pull);
+        if (kind == JP_KEY && depth == 1u && screen_run_same(token.text.ptr, token.text.len, name)) return screen_run_value(pull, most);
         kind = jpull_next(pull, &token);
     }
     return 0;
 }
 
-uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context) {
+static bool screen_run_open(a2ui_scratch_t *scratch, core_str_t context) {
     jpull_limits_t limits = jpull_limits_default();
-    if (scratch == NULL || context.len == 0u) return 0;
-    if (!jpull_init(&scratch->pull, scratch->room, sizeof scratch->room, &limits)) return 0;
-    if (!jpull_feed(&scratch->pull, context, true)) return 0;
-    return screen_run_member(&scratch->pull);
+    if (scratch == NULL || context.len == 0u) return false;
+    return jpull_init(&scratch->pull, scratch->room, sizeof scratch->room, &limits) && jpull_feed(&scratch->pull, context, true);
+}
+
+uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context) {
+    if (!screen_run_open(scratch, context)) return 0;
+    return screen_run_member(&scratch->pull, "issue", SCREEN_RUN_DIGITS) & UINT32_MAX;
+}
+
+uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context) {
+    return screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "run", SCREEN_RUN_ID_DIGITS) : 0u;
 }
 
 bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked) {
@@ -89,10 +100,11 @@ bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *as
     if (!a2ui_decode_line(&scratch->wire, line, &scratch->event)) return false;
     *asked = (run_asked){.verb = screen_run_verb(&scratch->event), .source = RUN_SOURCE_SCREEN};
     if (asked->verb == SCREEN_RUN_NONE) return false;
-    if (asked->verb != RUN_VERB_START || !action->has_context) return true;
+    if (asked->verb == RUN_VERB_ISSUES || !action->has_context) return true;
     if (action->context.offset > line.len || action->context.len > line.len - action->context.offset) return true;
     context = (core_str_t){.ptr = line.ptr + action->context.offset, .len = action->context.len};
-    asked->issue = screen_run_issue(&scratch->wire, context);
+    if (asked->verb == RUN_VERB_START) asked->issue = screen_run_issue(&scratch->wire, context);
+    else asked->run_id = screen_run_id(&scratch->wire, context);
     return true;
 }
 

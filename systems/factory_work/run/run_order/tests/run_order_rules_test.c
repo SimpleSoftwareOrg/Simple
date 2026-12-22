@@ -27,7 +27,7 @@ static void t_every_verb_in_every_phase(ctest_t *test) {
     for (uint8_t phase = 1; phase < PHASES; phase++) {
         one_row(phase, true);
         for (uint8_t verb = RUN_VERB_START; verb <= RUN_VERB_RETRY; verb++) {
-            CHECK_EQ_I64(test, answer_of(verb, 0, ISSUE) + '0', want[verb][phase]);
+            CHECK_EQ_I64(test, answer_of(verb, ROW, ISSUE) + '0', want[verb][phase]);
         }
         CHECK_EQ_U64(test, answer_of(RUN_VERB_ISSUES, 0, 0), RUN_ANSWER_TAKEN);
     }
@@ -74,16 +74,28 @@ static void t_the_newest_or_the_named_run_is_taken(ctest_t *test) {
     CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_UNKNOWN_RUN);
 }
 
+static void t_a_press_must_name_its_run(ctest_t *test) {
+    run_asked asked = {.verb = RUN_VERB_PUBLISH, .source = RUN_SOURCE_SCREEN};
+    one_row(RUN_PHASE_READY, true);
+    CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_UNKNOWN_RUN);
+    CHECK(test, run_order_choose(&book, &asked, NEW).row == NULL);
+    asked.verb = RUN_VERB_RETRY;
+    CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_UNKNOWN_RUN);
+    asked.source = RUN_SOURCE_TOOL;
+    CHECK_EQ_U64(test, run_order_choose(&book, &asked, NEW).answer, RUN_ANSWER_TAKEN);
+}
+
 static void t_a_stop_waits_for_the_brief(ctest_t *test) {
     one_row(RUN_PHASE_PREPARING, false);
-    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, 0, 0), RUN_ANSWER_WRONG_STATE);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, ROW, 0), RUN_ANSWER_WRONG_STATE);
     one_row(RUN_PHASE_READY, true);
     book.rows[0].verdict = RUN_PATCH_DENIED_PATH;
-    CHECK_EQ_U64(test, answer_of(RUN_VERB_PUBLISH, 0, 0), RUN_ANSWER_WRONG_STATE);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_PUBLISH, ROW, 0), RUN_ANSWER_WRONG_STATE);
 }
 
 CTEST_SUITE("run_order_rules",
             {"every_verb_in_every_phase", t_every_verb_in_every_phase},
             {"a_start_checks_issue_wall_and_live_run", t_a_start_checks_issue_wall_and_live_run},
             {"the_newest_or_the_named_run_is_taken", t_the_newest_or_the_named_run_is_taken},
+            {"a_press_must_name_its_run", t_a_press_must_name_its_run},
             {"a_stop_waits_for_the_brief", t_a_stop_waits_for_the_brief})

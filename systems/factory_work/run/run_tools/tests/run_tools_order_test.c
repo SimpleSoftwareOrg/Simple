@@ -18,7 +18,7 @@ static const whole_case whole_cases[] = {
     {RUN_TOOLS_STOP, RUN_PHASE_PREPARING, 1, 0, 0, "run 1200 is preparing: this is not possible now"},
     {RUN_TOOLS_PUBLISH, RUN_PHASE_READY, 0, 0, RUN_PUBLISH_WANTED, "run 1200: publishing"},
     {RUN_TOOLS_PUBLISH, RUN_PHASE_READY, 1, RUN_PATCH_LINK, 0,
-     "run 1200 is ready, but its patch is refused (a link): this is not possible now"},
+     "run 1200: ended with a refused patch, its patch is refused (a link): this is not possible now"},
     {RUN_TOOLS_PUBLISH, RUN_PHASE_PUBLISHED, 1, 0, 0, "run 1200 is published: this is not possible now"},
     {RUN_TOOLS_DISCARD, RUN_PHASE_FAILED, 0, 0, RUN_DISCARD_WANTED, "run 1200: discarding"},
     {RUN_TOOLS_DISCARD, RUN_PHASE_RUNNING, 1, 0, 0, "run 1200 is running: this is not possible now"},

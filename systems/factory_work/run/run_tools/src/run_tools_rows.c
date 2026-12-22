@@ -26,7 +26,7 @@ static bool has_patch(const run_ledger_row *row) {
 }
 
 static void say_state(core_buf_t *text, const run_ledger_row *row) {
-    run_tools_put(text, run_tools_phase_word(row->phase));
+    run_tools_put(text, run_tools_state_word(row));
     if (row->stage == RUN_STAGE_NONE) return;
     run_tools_put(text, row->phase == RUN_PHASE_FAILED ? " at " : ", failed at ");
     run_tools_put(text, run_tools_stage_word(row->stage));
@@ -65,7 +65,7 @@ static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_u
     run_tools_put_number(text, "run ", row->run_id, "");
     run_tools_put_number(text, ": issue ", row->issue, ", ");
     say_state(text, row);
-    if (row->outcome != 0u) {
+    if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
         run_tools_put(text, ", ");
         run_tools_put(text, run_tools_outcome_word(row->outcome));
     }

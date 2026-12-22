@@ -19,6 +19,11 @@ enum {
     RUN_STAGE_DISCARD = 6
 };
 
+enum {
+    RUN_ENDING_NONE = 0, RUN_ENDING_LOST = 1, RUN_ENDING_STOPPED = 2, RUN_ENDING_CRASHED = 3, RUN_ENDING_TIMEOUT = 4,
+    RUN_ENDING_QUOTA = 5, RUN_ENDING_FAILED = 6, RUN_ENDING_EMPTY = 7, RUN_ENDING_REFUSED = 8, RUN_ENDING_KINDS = 9
+};
+
 typedef struct run_ledger_row {
     uint64_t run_id;
     int64_t asked_us;
@@ -71,6 +76,7 @@ const run_ledger_row *run_ledger_find(const run_ledger_book *book, uint64_t run_
 const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
+uint8_t run_ledger_ending(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 
 #endif
