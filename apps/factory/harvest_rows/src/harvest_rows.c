@@ -18,7 +18,8 @@ static bool take_mounts(const container_spec *run, harvest_rows *rows, uint32_t 
         const container_mount *mount = &run->mounts[index];
         if (mount->target == NULL) return false;
         if (strcmp(mount->target, harvest_key_place) == 0) continue;
-        rows->mounts[(*count)++] = *mount;
+        rows->mounts[*count] = *mount;
+        *count += 1u;
     }
     return true;
 }
