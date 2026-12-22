@@ -68,6 +68,8 @@ _Static_assert(sizeof(telegram_send_req_work) <= TELEGRAM_SEND_SCRATCH_BYTES, "r
 _Static_assert(sizeof(telegram_send_parse_work) <= TELEGRAM_SEND_SCRATCH_BYTES, "parse work fits scratch");
 
 bool telegram_send_all_zero(const uint8_t *bytes, size_t count);
+bool telegram_send_valid_wanted(const sources_send_wanted *event);
+bool telegram_send_go_arg_matches(const telegram_send_item *item, const outcall_go *event);
 void telegram_send_bump(uint32_t *counter);
 uint32_t telegram_send_next_call(uint32_t current_call);
 uint32_t telegram_send_clamp_retry(uint32_t first, uint32_t second);

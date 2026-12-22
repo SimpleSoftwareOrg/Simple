@@ -97,15 +97,11 @@ static void telegram_send_refuse_go(ev_out *out, uint64_t go_seq) {
 
 static const telegram_send_item *telegram_send_match_go(const telegram_send_book *book,
                                                         const outcall_go *event) {
-    telegram_send_arg arg;
     uint32_t slot;
-    memcpy(&arg, event->arg, sizeof arg);
-    if (!telegram_send_all_zero(arg.reserved, sizeof arg.reserved)) return NULL;
     slot = telegram_send_find_slot_call(book, event->call);
     if (slot == TELEGRAM_SEND_NO_SLOT) return NULL;
     if (book->items[slot].state != TELEGRAM_SEND_SLOT_WANTED) return NULL;
-    if (book->items[slot].send_seq != arg.send_seq) return NULL;
-    if (memcmp(book->items[slot].reply_id, arg.reply_id, 16U) != 0) return NULL;
+    if (!telegram_send_go_arg_matches(&book->items[slot], event)) return NULL;
     return &book->items[slot];
 }
 

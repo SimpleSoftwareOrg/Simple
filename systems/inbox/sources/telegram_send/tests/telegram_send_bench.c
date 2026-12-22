@@ -242,3 +242,5 @@ bool telegram_send_bench_all_outputs_lack(const char *needle) {
     }
     return true;
 }
+
+evtest_kit *telegram_send_audit_kit(void) { return &tg_send_kit; }

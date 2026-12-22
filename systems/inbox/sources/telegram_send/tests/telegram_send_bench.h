@@ -67,4 +67,6 @@ bool telegram_send_bench_all_outputs_lack(const char *needle);
 void telegram_send_bench_set_blob(const unsigned char *bytes, uint32_t len,
                                   const uint8_t hash[SOURCES_HASH_BYTES]);
 
+evtest_kit *telegram_send_audit_kit(void);
+
 #endif

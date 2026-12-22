@@ -28,16 +28,26 @@ static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
     return telegram_send_emit_wake(out, &wake);
 }
 
+static uint8_t telegram_send_wanted_refusal(const telegram_send_book *book,
+                                            const sources_send_wanted *event) {
+    if (event->text_bytes > TELEGRAM_SEND_TEXT_MAX_BYTES) return SOURCES_SEND_FAIL_TOO_LONG;
+    if (!telegram_send_valid_wanted(event)) return SOURCES_SEND_FAIL_NOT_SENT;
+    if (telegram_send_find_free_slot(book) == TELEGRAM_SEND_NO_SLOT) return SOURCES_SEND_FAIL_NOT_SENT;
+    return 0U;
+}
+
 void telegram_send_on_send_wanted(const ev_view *view, const ev_head *head,
                                   const sources_send_wanted *event, ev_out *out) {
     const telegram_send_book *book = telegram_send_read_book(view);
     telegram_send_item staged;
+    uint8_t refusal;
     (void)head;
     if (book == NULL || event == NULL || out == NULL) return;
     if (event->channel != SOURCES_CHANNEL_TELEGRAM) return;
     if (telegram_send_find_slot_reply(book, event->reply_id) != TELEGRAM_SEND_NO_SLOT) return;
-    if (telegram_send_find_free_slot(book) == TELEGRAM_SEND_NO_SLOT) {
-        telegram_send_emit_ended(out, event->reply_id, SOURCES_SEND_OUTCOME_FAILED, SOURCES_SEND_FAIL_NOT_SENT);
+    refusal = telegram_send_wanted_refusal(book, event);
+    if (refusal != 0U) {
+        telegram_send_emit_ended(out, event->reply_id, SOURCES_SEND_OUTCOME_FAILED, refusal);
         return;
     }
     if (telegram_send_has_active(book)) return;

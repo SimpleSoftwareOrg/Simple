@@ -2,7 +2,7 @@
 
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
 
-static bool telegram_send_valid_wanted(const sources_send_wanted *event) {
+bool telegram_send_valid_wanted(const sources_send_wanted *event) {
     if (event->channel != SOURCES_CHANNEL_TELEGRAM || event->send_seq == 0U) return false;
     if (!telegram_send_all_zero(event->reserved, sizeof event->reserved)) return false;
     if (event->text_bytes == 0U || event->text_bytes > TELEGRAM_SEND_TEXT_MAX_BYTES) return false;
@@ -89,9 +89,11 @@ void telegram_send_book_on_outcall_go(void *state, const ev_head *head, const ou
     telegram_send_state *holder = state;
     telegram_send_book *book = &holder->book;
     uint32_t slot;
-    if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_TELEGRAM_SEND) return;
+    if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_TELEGRAM_SEND ||
+        event->operation != SOURCES_OP_SEND_MESSAGE) return;
     slot = telegram_send_find_slot_call(book, event->call);
     if (slot == TELEGRAM_SEND_NO_SLOT || book->items[slot].state != TELEGRAM_SEND_SLOT_WANTED) return;
+    if (!telegram_send_go_arg_matches(&book->items[slot], event)) return;
     book->items[slot].state = TELEGRAM_SEND_SLOT_IN_FLIGHT;
     book->items[slot].go_seq = head->seq;
     book->items[slot].go_starts = event->starts;

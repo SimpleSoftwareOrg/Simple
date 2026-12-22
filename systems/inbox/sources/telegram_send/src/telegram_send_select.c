@@ -34,6 +34,15 @@ bool telegram_send_all_zero(const uint8_t *bytes, size_t count) {
     return seen == 0U;
 }
 
+bool telegram_send_go_arg_matches(const telegram_send_item *item, const outcall_go *event) {
+    telegram_send_arg arg;
+    if (item == NULL || event == NULL) return false;
+    memcpy(&arg, event->arg, sizeof arg);
+    if (!telegram_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
+    if (item->send_seq != arg.send_seq) return false;
+    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+}
+
 void telegram_send_bump(uint32_t *counter) {
     if (*counter < UINT32_MAX) *counter += 1U;
 }
