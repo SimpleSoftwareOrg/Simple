@@ -13,6 +13,7 @@ enum {
     RUN_PUBLISHED_BYTES = 56,
     RUN_PUBLISH_FAILED_BYTES = 16,
     RUN_PULL_SEEN_BYTES = 24,
+    RUN_PULL_MERGE_BYTES = 16,
     RUN_PATCH_CHECK_BYTES = 80,
     RUN_PUBLISH_FOUND_BYTES = 56,
     RUN_RESULT_HASH_BYTES = 32,
@@ -23,7 +24,8 @@ enum {
     RUN_RESULT_HEX = 40,
     RUN_PUBLISH_WANTED_RESERVED = 5,
     RUN_PUBLISH_FAILED_RESERVED = 6,
-    RUN_PULL_SEEN_RESERVED = 3
+    RUN_PULL_SEEN_RESERVED = 3,
+    RUN_PULL_MERGE_RESERVED = 3
 };
 
 enum { RUN_PATCH_ROWS_MAX = 8192, RUN_PATCH_LAST_STEP = 0, RUN_PUBLISH_TITLE_MAX = 200, RUN_PUBLISH_LAST_STEP = 10 };
@@ -45,6 +47,8 @@ enum {
 enum { RUN_PATCH_WHY_SECRET = 10, RUN_PATCH_WHY_UNCHECKED = 11 };
 
 enum { RUN_PULL_OPEN = 1, RUN_PULL_MERGED = 2, RUN_PULL_CLOSED = 3 };
+
+enum { RUN_MERGE_CLEAR = 1, RUN_MERGE_CONFLICT = 2, RUN_MERGE_UNKNOWN = 3 };
 
 typedef struct run_patch_ready {
     uint64_t run_id;
@@ -104,6 +108,13 @@ typedef struct run_pull_seen {
     uint8_t reserved[RUN_PULL_SEEN_RESERVED];
 } run_pull_seen;
 
+typedef struct run_pull_merge {
+    uint64_t run_id;
+    uint32_t pull;
+    uint8_t merge;
+    uint8_t reserved[RUN_PULL_MERGE_RESERVED];
+} run_pull_merge;
+
 typedef struct run_patch_check {
     uint64_t run_id;
     uint32_t bytes;
@@ -133,6 +144,8 @@ _Static_assert(sizeof(run_publish_failed) == RUN_PUBLISH_FAILED_BYTES, "run.publ
 _Static_assert(offsetof(run_publish_failed, reason) == 9, "run.publish.failed.reason at 9");
 _Static_assert(sizeof(run_pull_seen) == RUN_PULL_SEEN_BYTES, "run.pull.seen is 24 bytes");
 _Static_assert(offsetof(run_pull_seen, state) == 20, "run.pull.seen.state at 20");
+_Static_assert(sizeof(run_pull_merge) == RUN_PULL_MERGE_BYTES, "run.pull.merge is 16 bytes");
+_Static_assert(offsetof(run_pull_merge, merge) == 12, "run.pull.merge.merge at 12");
 _Static_assert(sizeof(run_patch_check) == RUN_PATCH_CHECK_BYTES, "run.patch.check is 80 bytes");
 _Static_assert(offsetof(run_patch_check, report) == 48, "run.patch.check.report at 48");
 _Static_assert(sizeof(run_publish_found) == RUN_PUBLISH_FOUND_BYTES, "run.publish.found is 56 bytes");
@@ -144,6 +157,7 @@ extern const ev_entry run_publish_wanted_entry;
 extern const ev_entry run_published_entry;
 extern const ev_entry run_publish_failed_entry;
 extern const ev_entry run_pull_seen_entry;
+extern const ev_entry run_pull_merge_entry;
 extern const ev_entry run_patch_check_entry;
 extern const ev_entry run_publish_found_entry;
 

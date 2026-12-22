@@ -1,8 +1,8 @@
 # run.pull
 
 A module of the `run` subsystem of the `factory` system (#308). While a published pull request is open it asks
-GitHub now and then how the pull request's checks stand and emits `run.pull.seen` only when the parsed counts
-change. It is pure: no I/O, no allocation, no writable data.
+GitHub now and then how the pull request's checks stand and whether it conflicts with main. It emits
+`run.pull.seen` only when the parsed counts change and `run.pull.merge` only when the merge word changes. It is pure: no I/O, no allocation, no writable data.
 
 | Part | Contract |
 |---|---|
@@ -15,7 +15,8 @@ change. It is pure: no I/O, no allocation, no writable data.
 
 The table has eight slots of 48 bytes (`RUN_PULL_SLOT_BYTES`), `wake_s`, `evicted` and `claims`. A slot holds the
 published `run_id`, the `step_run` of its current child step, `pull`, `left_s`, `life_s`, counters `used`, `asking`,
-`misses`, `has`, the last parsed `pull_state seen`, and the marks `fresh_left` and `fresh_life`. `pull.h` is the pure parser of the `gh` line.
+`misses`, `has`, the last parsed `pull_state seen`, the marks `fresh_left` and `fresh_life`, and `unsure`.
+`pull.h` is the pure parser of the `gh` line.
 
 ## Claim
 
@@ -45,12 +46,17 @@ sets `asking` 1 and stores `steps_run(id)` in the slot's `step_run`; an answer b
 
 `proc.output_stored` of stdout chunk 0 for the asking step opens its blob (the event carries the hash), parses it
 with `pull_read`, and when it is valid and differs from `seen` or `has` is 0 emits `run.pull.seen
-{run_id, pull, total, passed, failed, pending, state}`. Its fold stores `seen` and sets `has` 1. A refused line is
+{run_id, pull, total, passed, failed, pending, state}`. Its fold stores `seen` and sets `has` 1. In the same step it
+emits `run.pull.merge {run_id, pull, merge}` when the pull request is open, the line has a merge word and it differs
+from `seen.merge`; that fold stores it. A merged or closed pull request tells no merge: GitHub answers `UNKNOWN` then. A refused line is
 not a miss and changes nothing; a repeated answer emits nothing.
 
 All seven endings (`proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused`,
 `run.refused`, `run.lost`) of the asking step clear `asking`. `proc.exited` with exit 0 and one stdout chunk sets
-`misses` 0 and `left_s` 60 when `seen.pending > 0` or `seen.total == 0`, else 300. Any other ending raises `misses`
+`misses` 0 and `left_s` 60 when `seen.pending > 0`, `seen.total == 0` or `seen.merge` is unknown, else 300. GitHub works the merge out
+in the background after a question, so the first answer after a change of main can be `UNKNOWN`; the next question then comes
+after a minute, for at most five such answers in a row (`unsure` counts them); from the sixth on it is 300 again. A known
+answer sets `unsure` to 0. Any other ending raises `misses`
 (up to 9) and sets `left_s` 60, 120, 240, then 300. Any other id is ignored. Ending handlers only post the clock
 wake with `clockwake_after_step`; the tick handler posts with `clockwake_after_tick`; `run.published` posts with
 `clockwake_after_step`.
@@ -63,8 +69,8 @@ posts the wake with `clockwake_after_start`. `run_pull_clock_probe` names `run.p
 ## Handlers and folds
 
 Handlers: `run.published`, `clock.tick`, `proc.output_stored`, the seven endings and `rt.started`. Folds:
-`run.published`, `run.wanted`, `run.pull.seen`, the seven endings, `clock.tick`, `clock.wake` and `rt.started`.
-Emits: `run.wanted` and `clock.wake` on a due tick, `run.pull.seen` on a changed answer, `clock.wake` from claims,
+`run.published`, `run.wanted`, `run.pull.seen`, `run.pull.merge`, the seven endings, `clock.tick`, `clock.wake` and `rt.started`.
+Emits: `run.wanted` and `clock.wake` on a due tick, `run.pull.seen` and `run.pull.merge` on a changed answer, `clock.wake` from claims,
 endings and restarts.
 
 ## Tests
@@ -74,6 +80,7 @@ after 30 s, 60 s while pending, 300 s when settled, no question after merged or 
 failed / merged answers, the miss waits and clearing them, two due pull requests one child at a time, an ignored
 field 24 step id and refolding. `tests/run_pull_end_test.c` covers each of the seven endings, restart within 1 s,
 eviction by the rule and the same step twice on a bench with `run.keep`. `tests/run_pull_time_test.c` covers idle
-time before a claim, an answer and a miss, a stall in the wait and the end of the day. `tests/run_pull_odd_test.c`
+time before a claim, an answer and a miss, a stall in the wait and the end of the day. `tests/run_pull_merge_test.c`
+covers a conflict beside green checks, its end, the unknown answer, its wait and the bound on it, and a merged pull request. `tests/run_pull_odd_test.c`
 covers malformed and huge output, a rate limit, a pull request closed by hand, checks that never appear, four live
 runs (`run.keep` refuses: a miss) and the answer for an evicted slot.

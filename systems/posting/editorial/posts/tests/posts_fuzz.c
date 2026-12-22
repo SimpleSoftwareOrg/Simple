@@ -28,6 +28,7 @@ static uint16_t pick_kind(uint8_t selector) {
         EDITORIAL_POST_WITHDRAWN,
         EDITORIAL_REJECTED,
         POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
+        POSTING_FOREIGN_CALENDAR_EVENT_SET,
         0xFFFF,
     };
     return kinds[selector % (sizeof kinds / sizeof kinds[0])];
@@ -48,8 +49,20 @@ static void check_entry_invariant(size_t slot) {
     require(memcmp(digest, entry->content_hash, EDITORIAL_HASH_BYTES) == 0);
 }
 
+static void check_row_invariant(size_t slot) {
+    const posts_event_images *row = &fuzz_state.events[slot];
+    require(row->used <= 1 && row->count <= CALENDAR_IMAGES_MAX);
+    require(row->reserved[0] == 0 && row->reserved[1] == 0);
+    require(row->used == 1 || (row->event_end_s == 0 && row->order == 0));
+    for (size_t other = slot + 1u; row->used == 1 && other < POSTS_EVENTS_CAP; other++) {
+        if (fuzz_state.events[other].used == 0) continue;
+        require(memcmp(fuzz_state.events[other].event_id, row->event_id, EDITORIAL_ID_BYTES) != 0);
+    }
+}
+
 static void check_invariants(void) {
     uint32_t used = 0;
+    for (size_t slot = 0; slot < POSTS_EVENTS_CAP; slot++) check_row_invariant(slot);
     require(fuzz_state.count <= POSTS_CAP);
     for (size_t slot = 0; slot < POSTS_CAP; slot++) {
         if (fuzz_state.entries[slot].state == 0) continue;

@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -20,6 +21,9 @@ static void t_limits_and_sizes_match_spec(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_CHANNELS_MAX, 16);
     CHECK_EQ_U64(test, sizeof(posts_entry), 352);
     CHECK_EQ_U64(test, sizeof(posts_event_images), 4768);
+    CHECK_EQ_U64(test, offsetof(posts_event_images, reserved), 26);
+    CHECK_EQ_U64(test, offsetof(posts_event_images, event_end_s), 28);
+    CHECK_EQ_U64(test, offsetof(posts_event_images, images), 32);
     CHECK_EQ_U64(test, sizeof(posts_state), 18851856);
     CHECK_EQ_U64(test, posts_module.state_bytes, 18851856);
 }

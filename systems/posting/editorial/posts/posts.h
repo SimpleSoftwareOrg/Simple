@@ -61,7 +61,8 @@ typedef struct posts_event_images {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t count;
     uint8_t used;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
+    uint32_t event_end_s;
     calendar_image_row images[CALENDAR_IMAGES_MAX];
 } posts_event_images;
 

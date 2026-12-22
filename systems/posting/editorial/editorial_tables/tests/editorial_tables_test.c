@@ -14,6 +14,8 @@ static void t_posting_tool_table_valid_and_ordered(ctest_t *test) {
     CHECK_EQ_STR(test, posting_action_rows[0].name, "waiting");
     CHECK_EQ_STR(test, posting_action_rows[1].name, "show");
     CHECK_EQ_STR(test, posting_action_rows[2].name, "edit");
+    CHECK_EQ_STR(test, posting_action_rows[2].summary,
+                 "Create a new post revision from inline text or an uploaded text blob.");
     CHECK_EQ_STR(test, posting_action_rows[3].name, "approve");
     CHECK_EQ_STR(test, posting_action_rows[4].name, "approve_period");
     CHECK_EQ_STR(test, posting_action_rows[5].name, "reject");

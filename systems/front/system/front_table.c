@@ -356,7 +356,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "posting", .name = "show", .tool = "posting_show",
      .summary = "Show one post's metadata, text blob reference, hash, cuts and publications."},
     {.family = "posting", .name = "edit", .tool = "posting_edit",
-     .summary = "Create a new post revision from an uploaded text blob reference."},
+     .summary = "Create a new post revision from inline text or an uploaded text blob."},
     {.family = "posting", .name = "approve", .tool = "posting_approve",
      .summary = "Approve one draft post matching the content hash the caller saw."},
     {.family = "posting", .name = "approve_period", .tool = "posting_approve_period",
@@ -430,6 +430,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "posting", .name = "clear", .tool = "posting_clear",
      .summary = "Clear an open desk stop for a site and reason after handling it at the console."},
 #include "systems/front/system/front_actions_inbox.h"
+    {.family = "posting", .name = "compose", .tool = "posting_compose",
+     .summary = "Create a draft post from given text, tied to no calendar event; one key makes one post."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
