@@ -433,7 +433,8 @@ build that has the system delivers it when it returns).
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_many_test` (a build of 240 routes, then one of 300 whose 60 new
-routes take their history, 360 route rows: a crash at every step, then every record taken once by every target and
+routes take their history, 360 route rows: a crash at every step, on a fresh file and on one whose targets have all
+taken a record, then every record taken once by every target and
 `evreplay` `SAME`), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
 file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_stray_state_test` (P752: with `check_states`, Front's
 clerk flips a byte of Back's state in the first or the last of three asks of a group, `pair_knob.stray_cheat`

@@ -134,7 +134,7 @@ The history marker. `evlink_begin`, for each listed target B with no open marker
 build into B whose `since` `S0` is above the floor `max(64, import_end)` (a new route is placed at `E` first). With `P`
 B's position after recovery, it adds a marker row per such route and moves B's position to 64, the first record: the
 history includes the imported range. The marker row is `from` = R's `from`, `from_kind` = R's `from_kind`, `into` = B,
-`into_kind` = `0xFFFF` (no kind), `since` = `P`, the gate. No other `since` changes. A marker is open while its own
+`into_kind` = `0xFFFF` (no kind), `since` = `P`, the gate. No other `since` changes, but for `P` = 64 (below). A marker is open while its own
 `since` is above 64.
 
 The imported range. Ordinary links never start below `import_end`: the import carried its own deliveries. A route
@@ -143,6 +143,20 @@ records too; a route already listed at the import end (`S0` at the floor) starts
 deliveries are never repeated. A target listed for the first time after the import's first OPEN is no different: its
 backfill routes are placed at `E` and start history at once, so a new system takes the imported facts too. A target with an open marker may hold a position in `[64, import_end)`, and a target
 with any marker row RECEIVED records with origins there; any other target may not (`CORRUPT`).
+
+A target that took nothing. When `P` is 64 (B was listed in the first OPEN of a file without an import and has taken no
+record since), nothing lies before the gate and B takes every record from 64 on in file order. The marker is then written
+closed and R's `since` is 64: the rows a finished history leaves, so R's earlier records are ordinary ones.
+
+| Stored marker `since` | Stored `since` of its route | Meaning |
+|---|---|---|
+| above 64 | any | open: the history runs up to this gate |
+| 64 | 64 | closed: finished, or B had taken nothing |
+| 64 | above 64 | closed: the route was retired and listed again (below), or a build before the fix of 2026-12-22 closed it at once because `P` was 64 |
+
+The builds before and after that fix read these rows alike, so either opens a file of the other. A closed marker is never
+opened again, on purpose: a history that such an earlier build closed stays undelivered, because a file must not deliver
+old records when only the build changed (`evlink_gate_test`).
 
 Routing while B has an open marker (gate `P`): a record at `p` goes to B through route Q when `since(Q) <= p` and
 `p >= P`, or when Q has an open marker and `64 <= p < since(Q)` (the history). `rt.step_refused` goes to B only at
@@ -360,7 +374,8 @@ forward, a plain route never below the import end, an imported time-0 fact losin
 over plain records then replay, a plain route retired in the catch-up dropping nothing, the history route retired in
 the catch-up being dropped, a route listed again leaving its closed marker shut, a new target taking the imported
 range once, a marker in the last route row and one past it),
-`evlink_import_test`
+`evlink_gate_test` (a target that took nothing takes the history once, across restarts and with records waiting; two files
+the build before wrote, `tests/data/shut_before.raw` and `history_before.raw`, are continued byte for byte), `evlink_import_test`
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed
 byte, kind, time, length, origin, stored positions), `evlink_crash_test` (exactly once at every crash step, new
