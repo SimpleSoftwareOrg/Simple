@@ -44,6 +44,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
     {RUN_REFUSED, &run_refused_entry},
     {RUN_LOST, &run_lost_entry},
+    {RUN_CLOCK_TICK, &clock_tick_entry},
 };
 
 static void bench_hash(uint32_t blob, uint8_t *hash) {
@@ -170,6 +171,13 @@ evtest_rc result_bench_deadline(uint64_t run_id) {
     run_lost lost = {.run_id = steps_id(run_id, bench_harvest), .task_id = RESULT_BENCH_TASK,
                      .request_kind = RUN_PROC_START_WANTED, .reason = RUN_LOST_DEADLINE};
     return bench_step(RUN_LOST, &lost, sizeof lost);
+}
+
+evtest_rc result_bench_tick(uint32_t seconds) {
+    clock_tick tick = {0};
+    bench_now += (int64_t)seconds * BENCH_SECOND;
+    tick.at_s = (uint32_t)(bench_now / BENCH_SECOND);
+    return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 
 evtest_rc result_bench_restart(void) {

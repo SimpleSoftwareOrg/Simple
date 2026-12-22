@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/patch/patch.h"
 
@@ -11,11 +12,11 @@ enum {
     RUN_RESULT_ENDING_WANTS = 2,
     RUN_RESULT_IDS = 4,
     RUN_RESULT_HASH = 32,
-    RUN_RESULT_PAD = 5,
     RUN_RESULT_STREAMS = 2,
     RUN_RESULT_STREAM_MASK = 3,
     RUN_RESULT_WALL_MS = 120000,
     RUN_RESULT_CLEAR_WALL_MS = 60000,
+    RUN_RESULT_RETRY_S = 30,
     RUN_RESULT_HARVEST_NAMES = 2,
     RUN_RESULT_PATCH_MAX = 262144,
     RUN_RESULT_REPORT_MAX = 16384,
@@ -61,7 +62,8 @@ typedef struct run_result_slot {
     uint8_t state;
     uint8_t again;
     uint8_t harvest_left;
-    uint8_t pad[RUN_RESULT_PAD];
+    uint8_t reported;
+    uint32_t due_s;
     uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
 } run_result_slot;
 
@@ -69,6 +71,8 @@ _Static_assert(sizeof(run_result_slot) == 112, "a result slot is 112 bytes");
 
 typedef struct run_result_table {
     run_result_slot slots[RUN_RESULT_SLOTS];
+    uint32_t wake_s;
+    uint32_t reserved;
 } run_result_table;
 
 typedef struct run_result_state {
@@ -86,5 +90,8 @@ uint32_t run_result_step_index(const run_result_table *table, uint64_t step_id, 
 uint32_t run_result_free_slot(const run_result_table *table);
 
 extern const ev_module run_result_module;
+extern const clockwake_probe run_result_clock_probe;
+
+clockwake_need run_result_need(const run_result_table *table, int64_t time_us);
 
 #endif
