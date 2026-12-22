@@ -15,6 +15,9 @@ static _Alignas(16) unsigned char desk_bench_journal[DESK_SETUP_BENCH_JOURNAL];
 static _Alignas(16) unsigned char desk_bench_scratch[sizeof(desk_setup_scratch) * 2u];
 static _Alignas(8) unsigned char desk_bench_sent[CALL_REQUEST_BYTES + CALL_ARGS_MAX];
 static _Alignas(8) unsigned char desk_bench_evbuf[512];
+static desk_setup_state desk_setup_audit_saved_owners;
+static desk_ask_state desk_setup_audit_saved_ask;
+static desk_jobs_state desk_setup_audit_saved_jobs;
 
 static const ev_selector desk_stub_ask_sel[] = {{.name = "assist.desk_ask", .bytes = sizeof(desk_ask_state)}};
 static const ev_selector desk_stub_jobs_sel[] = {{.name = "assist.desk_jobs", .bytes = sizeof(desk_jobs_state)}};
@@ -246,4 +249,53 @@ bool desk_setup_bench_records_valid(const desk_setup_bench *bench) {
         if (evcat_entry(&assist_catalog, head.kind) == NULL) return false;
     }
     return true;
+}
+
+bool desk_setup_audit_open_seeded(desk_setup_bench *bench, const char *person_email, const char *owner_email) {
+    const char *owners[1];
+    if (person_email == NULL || owner_email == NULL) return false;
+    if (!desk_setup_bench_open(bench)) return false;
+    if (desk_setup_bench_add_person(bench, 1u, "Owner", person_email) != EVTEST_OK) return false;
+    owners[0] = owner_email;
+    return desk_setup_bench_seed_owners(bench, owners, 1u, 100) == EVTEST_OK;
+}
+
+evtest_rc desk_setup_audit_ask_call(desk_setup_bench *bench, uint16_t tool, const char *args) {
+    desk_setup_bench_call call = {.tool = tool, .caller = 1u, .person = 1u, .args = args};
+    return desk_setup_bench_ask(bench, &call);
+}
+
+evtest_rc desk_setup_audit_ask_stored(desk_setup_bench *bench, const call_request *req,
+                                       const unsigned char *tail, uint32_t tail_len) {
+    uint32_t safe = tail_len <= CALL_ARGS_MAX ? tail_len : CALL_ARGS_MAX;
+    uint32_t req_len = 0u;
+    evtest_event event;
+    evtest_rc status;
+    if (!desk_setup_bench_u32(sizeof *req, &req_len)) return EVTEST_ARG;
+    memcpy(desk_bench_sent, req, req_len);
+    if (safe > 0u && tail != NULL) memcpy(desk_bench_sent + req_len, tail, safe);
+    event = (evtest_event){.kind = ASSIST_CALL_ASKED, .len = req_len + safe, .payload = desk_bench_sent,
+                           .time_us = (int64_t)DESK_SETUP_BENCH_START_UTC * 1000000, .stored = true};
+    status = evtest_kit_step(&bench->kit, &event);
+    desk_setup_bench_capture(bench);
+    return status;
+}
+
+void desk_setup_audit_mark_state(void) {
+    memcpy(&desk_setup_audit_saved_owners, &desk_bench_owners_state, sizeof desk_bench_owners_state);
+    memcpy(&desk_setup_audit_saved_ask, &desk_bench_ask_state, sizeof desk_bench_ask_state);
+    memcpy(&desk_setup_audit_saved_jobs, &desk_bench_jobs_state, sizeof desk_bench_jobs_state);
+}
+
+bool desk_setup_audit_state_same(void) {
+    if (memcmp(&desk_setup_audit_saved_owners, &desk_bench_owners_state,
+               offsetof(desk_setup_state, audit_head)) != 0) {
+        return false;
+    }
+    if (memcmp(&desk_setup_audit_saved_ask, &desk_bench_ask_state, sizeof desk_bench_ask_state) != 0) return false;
+    return memcmp(&desk_setup_audit_saved_jobs, &desk_bench_jobs_state, sizeof desk_bench_jobs_state) == 0;
+}
+
+uint32_t desk_setup_audit_output_total(const desk_setup_bench *bench) {
+    return evtest_output_count(&bench->kit.bench);
 }

@@ -71,4 +71,12 @@ bool desk_setup_bench_first(const desk_setup_bench *bench, uint16_t kind, ev_hea
 bool desk_setup_bench_audit(const desk_setup_bench *bench, assist_setup_audited *out);
 bool desk_setup_bench_records_valid(const desk_setup_bench *bench);
 
+bool desk_setup_audit_open_seeded(desk_setup_bench *bench, const char *person_email, const char *owner_email);
+evtest_rc desk_setup_audit_ask_call(desk_setup_bench *bench, uint16_t tool, const char *args);
+evtest_rc desk_setup_audit_ask_stored(desk_setup_bench *bench, const call_request *req,
+                                       const unsigned char *tail, uint32_t tail_len);
+void desk_setup_audit_mark_state(void);
+bool desk_setup_audit_state_same(void);
+uint32_t desk_setup_audit_output_total(const desk_setup_bench *bench);
+
 #endif

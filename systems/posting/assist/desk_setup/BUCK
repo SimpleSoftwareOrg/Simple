@@ -57,6 +57,49 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "desk_setup_audit_show_caller_test",
+    srcs = ["tests/desk_setup_audit_show_caller_test.c"],
+    deps = [":bench"],
+)
+
+
+c_test(
+    name = "desk_setup_audit_site_lease_test",
+    srcs = ["tests/desk_setup_audit_site_lease_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "desk_setup_audit_playbook_test",
+    srcs = ["tests/desk_setup_audit_playbook_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "desk_setup_audit_access_test",
+    srcs = ["tests/desk_setup_audit_access_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "desk_setup_audit_events_test",
+    srcs = ["tests/desk_setup_audit_events_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "desk_setup_audit_envelope_test",
+    srcs = ["tests/desk_setup_audit_envelope_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "desk_setup_audit_folds_test",
+    srcs = ["tests/desk_setup_audit_folds_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "desk_setup_fuzz",
     srcs = ["tests/desk_setup_fuzz.c"],
