@@ -6,10 +6,7 @@ c_library(
         "desk_ctl.c",
         "desk_ctl_control_checks.c",
         "desk_ctl_playbook_checks.c",
-        "desk_ctl_request.c",
         "desk_ctl_settings_apply.c",
-        "desk_ctl_spool.c",
-        "desk_ctl_spool_apply.c",
         "desk_ctl_status.c",
         "desk_ctl_status_facts.c",
     ],
@@ -31,6 +28,7 @@ c_library(
     exported_deps = [
         "//apps/desk/app:app",
         "//apps/desk/ctl_cfg:ctl_cfg",
+        "//apps/desk/ctl_spool:ctl_spool",
         "//apps/desk/ctl_status:ctl_status",
         "//lib/base/core:core",
         "//lib/base/ports:ports",

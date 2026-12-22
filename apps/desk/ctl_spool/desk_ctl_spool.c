@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl/desk_ctl.h"
+#include "apps/desk/ctl_spool/desk_ctl_spool.h"
 
 static void desk_sp_set_ignored_outcome(desk_ctl_state *ctl, const char *reason) {
     memset(ctl->last_control_site, 0, sizeof ctl->last_control_site);

@@ -1,7 +1,8 @@
-# apps/desk/ctl: desk settings applier, status file, spool and observer
+# apps/desk/ctl: desk settings applier, status file, and observer
 
-`apps/desk/ctl` applies loaded desk settings to the event log, renders and writes the worker status file, processes
-the control spool, and observes driver and work events for status. It performs no allocation.
+`apps/desk/ctl` applies loaded desk settings to the event log, renders and writes the worker status file, and observes
+driver and work events for status. It performs no allocation. The control spool request codec and processor live in
+`apps/desk/ctl_spool`; its header also holds the shared desk control state types.
 
 ## Playbook checks and local screen checks
 
@@ -38,9 +39,9 @@ their largest `uint32_t` values and the other fact lines; site blocks are omitte
 ## Other responsibilities
 
 `desk_ctl_apply_next_setting` pushes one differing setting event per call. `desk_ctl_render_status` and
-`desk_ctl_maybe_write_status` write the status file at most once per `1000` ms. `desk_ctl_process_spool` reads control
-requests and applies `work.site_cleared`, `work.site_rested`, or `work.site_enabled_set`. `desk_ctl_observe` notes
-refusal and control outcomes for status.
+`desk_ctl_maybe_write_status` write the status file at most once per `1000` ms. `desk_ctl_observe` notes refusal and
+control outcomes for status. The spool processor in `apps/desk/ctl_spool` applies `work.site_cleared`,
+`work.site_rested`, or `work.site_enabled_set`.
 
 ## Limits and failure cases
 
