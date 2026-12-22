@@ -1,0 +1,149 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/brief/agents.h"
+#include "systems/factory_work/run/brief/issue_42.h"
+#include "systems/factory_work/run/run_brief/tests/brief_bench.h"
+
+enum { RUN = 1000, OTHER = 2000, THIRD = 3000, LONG_RULES = 16385 };
+
+static const char base_line[] = "0123456789abcdef0123456789abcdef01234567\n";
+static char long_rules[LONG_RULES];
+
+static bool card_and_head(uint64_t run_id, const void *card, size_t len) {
+    uint64_t issue = brief_step_id(run_id, BRIEF_STEP_ISSUE);
+    uint64_t head = brief_step_id(run_id, BRIEF_STEP_HEAD);
+    if (brief_bench_output(issue, card, len) != EVTEST_OK || brief_bench_exit(issue, 0, 1u) != EVTEST_OK) return false;
+    if (brief_bench_output(head, base_line, sizeof base_line - 1u) != EVTEST_OK) return false;
+    return brief_bench_exit(head, 0, 1u) == EVTEST_OK;
+}
+
+static bool rules_of(uint64_t run_id, const void *rules, size_t len) {
+    uint64_t step_id = brief_step_id(run_id, BRIEF_STEP_RULES);
+    if (brief_bench_output(step_id, rules, len) != EVTEST_OK) return false;
+    return brief_bench_exit(step_id, 0, 1u) == EVTEST_OK;
+}
+
+static bool failed_with(uint64_t run_id, uint8_t step, uint8_t reason) {
+    run_brief_failed failed = {.run_id = run_id, .task_id = BRIEF_BENCH_TASK, .step = step, .reason = reason};
+    return brief_bench_has(RUN_BRIEF_FAILED, &failed, sizeof failed);
+}
+
+static void t_bad_and_duplicate_wants_are_refused(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(0u, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, failed_with(0u, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_BAD));
+    CHECK_EQ_I64(test, brief_bench_want(72057594037927936u, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, failed_with(72057594037927936u, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_BAD));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 1u);
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_TAKEN));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_U64(test, brief_bench_table()->refused, 3u);
+    CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->state == RUN_BRIEF_SLOT_WORKING);
+}
+
+static void t_a_failed_step_ends_the_brief(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_ISSUE), 128, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_EXIT));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_I64(test, brief_bench_want(OTHER, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_output(brief_step_id(OTHER, BRIEF_STEP_ISSUE), brief_issue_42, brief_issue_42_len),
+                 EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(OTHER, BRIEF_STEP_ISSUE), 0, 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_end(RUN_PROC_KILLED, brief_step_id(OTHER, BRIEF_STEP_HEAD)), EVTEST_OK);
+    CHECK(test, failed_with(OTHER, BRIEF_STEP_HEAD, RUN_BRIEF_WHY_ENDED));
+    CHECK_EQ_I64(test, brief_bench_want(THIRD, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_end(RUN_PROC_START_REFUSED, brief_step_id(THIRD, BRIEF_STEP_ISSUE)), EVTEST_OK);
+    CHECK(test, failed_with(THIRD, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_REFUSED));
+    CHECK_EQ_I64(test, brief_bench_end(RUN_PROC_TIMED_OUT, brief_step_id(RUN, BRIEF_STEP_ISSUE)), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_BRIEF_FAILED), 0u);
+    CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->why == RUN_BRIEF_WHY_EXIT);
+}
+
+static void t_missing_output_fails_the_step(ctest_t *test) {
+    uint64_t head = brief_step_id(THIRD, BRIEF_STEP_HEAD);
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_ISSUE), 0, 1u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_OUTPUT));
+    CHECK_EQ_I64(test, brief_bench_want(OTHER, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_output(brief_step_id(OTHER, BRIEF_STEP_ISSUE), brief_issue_42, brief_issue_42_len),
+                 EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(OTHER, BRIEF_STEP_ISSUE), 0, 2u), EVTEST_OK);
+    CHECK(test, failed_with(OTHER, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_OUTPUT));
+    CHECK_EQ_I64(test, brief_bench_want(THIRD, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_output(brief_step_id(THIRD, BRIEF_STEP_ISSUE), brief_issue_42, brief_issue_42_len),
+                 EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(THIRD, BRIEF_STEP_ISSUE), 0, 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_output(head, "not a hash\n", 11u), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_BRIEF_BASED), 0u);
+    CHECK_EQ_I64(test, brief_bench_exit(head, 0, 1u), EVTEST_OK);
+    CHECK(test, failed_with(THIRD, BRIEF_STEP_HEAD, RUN_BRIEF_WHY_OUTPUT));
+}
+
+static void t_a_bad_card_fails_the_compose(ctest_t *test) {
+    static const char no_list[] = "{\"title\":\"t\",\"body\":\"No list here.\"}";
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(RUN, "not json", 8u));
+    CHECK(test, rules_of(RUN, brief_agents, brief_agents_len));
+    CHECK(test, failed_with(RUN, BRIEF_STEP_STORE, RUN_BRIEF_WHY_ISSUE));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_IO_BLOB_PART), 0u);
+    CHECK_EQ_I64(test, brief_bench_want(OTHER, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(OTHER, no_list, sizeof no_list - 1u));
+    CHECK(test, rules_of(OTHER, brief_agents, brief_agents_len));
+    CHECK(test, failed_with(OTHER, BRIEF_STEP_STORE, RUN_BRIEF_WHY_NO_DONE));
+}
+
+static void t_long_rules_fail_the_compose(ctest_t *test) {
+    memset(long_rules, 'r', sizeof long_rules);
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(THIRD, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(THIRD, brief_issue_42, brief_issue_42_len));
+    CHECK(test, rules_of(THIRD, long_rules, sizeof long_rules));
+    CHECK(test, failed_with(THIRD, BRIEF_STEP_STORE, RUN_BRIEF_WHY_RULES));
+    CHECK(test, brief_bench_slot(THIRD) != NULL && brief_bench_slot(THIRD)->state == RUN_BRIEF_SLOT_FAILED);
+}
+
+static void t_a_failed_store_ends_the_brief(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(RUN, brief_issue_42, brief_issue_42_len));
+    CHECK(test, rules_of(RUN, brief_agents, brief_agents_len));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_IO_BLOB_CLOSE), 1u);
+    CHECK_EQ_I64(test, brief_bench_stored(OTHER, IO_STORED_OK, 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_I64(test, brief_bench_stored(RUN, IO_STORED_DISK, 1u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_STORE, RUN_BRIEF_WHY_STORE));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
+    CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->state == RUN_BRIEF_SLOT_FAILED);
+}
+
+static void t_a_restart_fails_the_working_brief(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_output(brief_step_id(RUN, BRIEF_STEP_ISSUE), brief_issue_42, brief_issue_42_len),
+                 EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_ISSUE), 0, 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_restart(), EVTEST_OK);
+    CHECK(test, brief_bench_kinds(RUN_LOST) >= 1u);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_HEAD, RUN_BRIEF_WHY_ENDED));
+    CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->state == RUN_BRIEF_SLOT_FAILED);
+}
+
+CTEST_SUITE("run_brief_fail",
+            {"bad_and_duplicate_wants_are_refused", t_bad_and_duplicate_wants_are_refused},
+            {"a_failed_step_ends_the_brief", t_a_failed_step_ends_the_brief},
+            {"missing_output_fails_the_step", t_missing_output_fails_the_step},
+            {"a_bad_card_fails_the_compose", t_a_bad_card_fails_the_compose},
+            {"long_rules_fail_the_compose", t_long_rules_fail_the_compose},
+            {"a_failed_store_ends_the_brief", t_a_failed_store_ends_the_brief},
+            {"a_restart_fails_the_working_brief", t_a_restart_fails_the_working_brief})

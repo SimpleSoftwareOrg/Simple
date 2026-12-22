@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_brief",
+    srcs = [
+        "src/run_brief_compose.c",
+        "src/run_brief_fold.c",
+        "src/run_brief_glue.c",
+        "src/run_brief_on.c",
+        "src/run_brief_send.c",
+        "src/run_brief_table.c",
+    ],
+    headers = [
+        "run_brief.h",
+        "src/run_brief_glue.h",
+        "src/run_brief_send.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    exported_deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/brief:brief",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/clone:clone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_brief_table_test",
+    srcs = ["tests/run_brief_table_test.c"],
+    deps = [":run_brief"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/brief_bench.c"],
+    headers = ["tests/brief_bench.h"],
+    exported_deps = [
+        ":run_brief",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_clone:run_clone",
+        "//systems/factory_work/run/run_container:run_container",
+        "//systems/factory_work/run/run_keep:run_keep",
+    ],
+)
+
+c_test(
+    name = "run_brief_fail_test",
+    srcs = ["tests/run_brief_fail_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/brief:agents",
+        "//systems/factory_work/run/brief:issue_42",
+    ],
+)
+
+c_test(
+    name = "run_brief_test",
+    srcs = ["tests/run_brief_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/brief:agents",
+        "//systems/factory_work/run/brief:golden_42",
+        "//systems/factory_work/run/brief:issue_42",
+    ],
+)

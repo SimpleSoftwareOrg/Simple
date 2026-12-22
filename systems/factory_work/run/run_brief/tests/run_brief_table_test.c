@@ -1,0 +1,112 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_brief/run_brief.h"
+
+enum { RUN = 1000, OTHER = 2000 };
+
+static const run_brief_wanted good_want = {.run_id = RUN, .task_id = 3u, .wall_limit_ms = 60000u, .issue = 42u};
+static run_brief_table table;
+
+static void t_a_fresh_slot_holds_the_want(ctest_t *test) {
+    run_brief_slot slot = run_brief_fresh(&good_want, 5u);
+    CHECK_EQ_U64(test, slot.run_id, RUN);
+    CHECK_EQ_U64(test, slot.task_id, 3u);
+    CHECK_EQ_U64(test, slot.age, 5u);
+    CHECK_EQ_U64(test, slot.wall_limit_ms, 60000u);
+    CHECK_EQ_U64(test, slot.issue, 42u);
+    CHECK_EQ_U64(test, slot.state, RUN_BRIEF_SLOT_WORKING);
+    CHECK_EQ_U64(test, slot.step, BRIEF_STEP_ISSUE);
+    CHECK_EQ_U64(test, slot.has, 0u);
+    CHECK_EQ_U64(test, sizeof(run_brief_table), RUN_BRIEF_TABLE_BYTES);
+}
+
+static void t_a_step_id_finds_its_working_slot(ctest_t *test) {
+    memset(&table, 0, sizeof table);
+    table.slots[2] = run_brief_fresh(&good_want, 1u);
+    CHECK_EQ_U64(test, run_brief_index(&table, RUN), 2u);
+    CHECK_EQ_U64(test, run_brief_index(&table, OTHER), RUN_BRIEF_SLOTS);
+    CHECK_EQ_U64(test, run_brief_index(NULL, RUN), RUN_BRIEF_SLOTS);
+    CHECK_EQ_U64(test, run_brief_step_index(&table, brief_step_id(RUN, BRIEF_STEP_ISSUE)), 2u);
+    CHECK_EQ_U64(test, run_brief_step_index(&table, brief_step_id(RUN, BRIEF_STEP_HEAD)), RUN_BRIEF_SLOTS);
+    CHECK_EQ_U64(test, run_brief_step_index(&table, RUN), RUN_BRIEF_SLOTS);
+    table.slots[2].step = BRIEF_STEP_HEAD;
+    CHECK_EQ_U64(test, run_brief_step_index(&table, brief_step_id(RUN, BRIEF_STEP_HEAD)), 2u);
+    table.slots[2].state = RUN_BRIEF_SLOT_DONE;
+    CHECK_EQ_U64(test, run_brief_step_index(&table, brief_step_id(RUN, BRIEF_STEP_HEAD)), RUN_BRIEF_SLOTS);
+    CHECK_EQ_U64(test, run_brief_index(&table, RUN), 2u);
+}
+
+static void t_refusals_come_in_order(ctest_t *test) {
+    run_brief_wanted want = good_want;
+    memset(&table, 0, sizeof table);
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &want), 0u);
+    want.issue = 0u;
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &want), RUN_BRIEF_WHY_BAD);
+    want = good_want;
+    want.run_id = 0u;
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &want), RUN_BRIEF_WHY_BAD);
+    want.run_id = 72057594037927936u;
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &want), RUN_BRIEF_WHY_BAD);
+    table.slots[0] = run_brief_fresh(&good_want, 1u);
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &good_want), RUN_BRIEF_WHY_TAKEN);
+    for (uint32_t index = 0; index < RUN_BRIEF_SLOTS; index++) {
+        table.slots[index] = run_brief_fresh(&good_want, index + 1u);
+        table.slots[index].run_id = OTHER + index;
+    }
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &good_want), RUN_BRIEF_WHY_FULL);
+}
+
+static void t_the_oldest_ended_slot_is_reused(ctest_t *test) {
+    memset(&table, 0, sizeof table);
+    CHECK_EQ_U64(test, run_brief_free_slot(&table), 0u);
+    for (uint32_t index = 0; index < RUN_BRIEF_SLOTS; index++) {
+        table.slots[index] = run_brief_fresh(&good_want, 10u - index);
+        table.slots[index].run_id = OTHER + index;
+    }
+    CHECK_EQ_U64(test, run_brief_free_slot(&table), RUN_BRIEF_SLOTS);
+    table.slots[3].state = RUN_BRIEF_SLOT_DONE;
+    table.slots[6].state = RUN_BRIEF_SLOT_FAILED;
+    CHECK_EQ_U64(test, run_brief_free_slot(&table), 6u);
+    CHECK_EQ_U64(test, run_brief_free_slot(NULL), RUN_BRIEF_SLOTS);
+}
+
+static void t_a_step_passes_only_with_its_output(ctest_t *test) {
+    run_brief_slot slot = run_brief_fresh(&good_want, 1u);
+    proc_exited good = {.run_id = 1u, .stdout_chunks = 1u, .term_kind = PROC_TERM_EXITED};
+    proc_exited bad = good;
+    bad.exit_code = 1;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &bad), RUN_BRIEF_WHY_EXIT);
+    bad = good;
+    bad.term_kind = PROC_TERM_SIGNALED;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &bad), RUN_BRIEF_WHY_EXIT);
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), RUN_BRIEF_WHY_OUTPUT);
+    slot.has = RUN_BRIEF_HAS_CARD;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), 0u);
+    bad = good;
+    bad.output_truncated = 1u;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &bad), RUN_BRIEF_WHY_OUTPUT);
+    bad = good;
+    bad.stdout_chunks = 2u;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &bad), RUN_BRIEF_WHY_OUTPUT);
+    slot.step = BRIEF_STEP_HEAD;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), RUN_BRIEF_WHY_OUTPUT);
+    slot.base[0] = 'a';
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), 0u);
+    slot.step = BRIEF_STEP_RULES;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), RUN_BRIEF_WHY_OUTPUT);
+    slot.has = RUN_BRIEF_HAS_CARD | RUN_BRIEF_HAS_RULES;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), 0u);
+    slot.step = BRIEF_STEP_PUT;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), 0u);
+}
+
+CTEST_SUITE("run_brief_table",
+            {"a_fresh_slot_holds_the_want", t_a_fresh_slot_holds_the_want},
+            {"a_step_id_finds_its_working_slot", t_a_step_id_finds_its_working_slot},
+            {"refusals_come_in_order", t_refusals_come_in_order},
+            {"the_oldest_ended_slot_is_reused", t_the_oldest_ended_slot_is_reused},
+            {"a_step_passes_only_with_its_output", t_a_step_passes_only_with_its_output})
