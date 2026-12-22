@@ -42,6 +42,7 @@ c_library(
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/editorial/week_rule_setup:week_rule_setup",
+        "//systems/posting/editorial/form_setup:form_setup",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_keys:posting_keys",
@@ -382,6 +383,21 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_form_setup_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_form_setup_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+        "//systems/venue/people/catalog:catalog",
     ],
 )
 

@@ -688,7 +688,7 @@ case listed
  \\u000a- limits_set (posting_limits_set): Set the missed-window limit and or planning window days. Arguments: missed_limit_s, planning_window_days.
  \\u000a- editors_set (posting_editors_set): Grant or revoke reader or editor role for a person. Arguments: person (required), role (required).
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
- \\u000a- rule_set (posting_rule_set): Set or remove timezone, cadence, quiet date, term or slot rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, local_day, term, event_id, due_utc.
+ \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
  \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
@@ -743,17 +743,17 @@ case listed
  "section":{"type":"string","enum":["all","channels","routes","rules","limits","access"],"description":"setup_show."},
  "channel":{"type":"integer","minimum":1,"maximum":16,"description":"channel_set, channel_desc_set, route_set, route_ids_set, rule_set, chan_setup_show, switch_set, watch_set, desk_setup_show, desk_site_set, playbook_set, status, compose."},
  "mode":{"type":"integer","minimum":1,"maximum":3,"description":"channel_set, channel_desc_set."},
- "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set."},
+ "enabled":{"type":"boolean","description":"channel_set, channel_desc_set, route_set, approvers_set, switch_set, desk_caller_set. rule_set: route_form: false removes it."},
  "lang_count":{"type":"integer","minimum":1,"maximum":4,"description":"channel_set."},
  "name":{"type":"string","minLength":1,"maxLength":32,"description":"channel_set, channel_desc_set, playbook_set."},
  "outcome_class":{"type":"integer","minimum":0,"maximum":4,"description":"channel_desc_set."},
  "service":{"type":"integer","minimum":0,"maximum":8,"description":"channel_desc_set."},
  "image_rule":{"type":"integer","minimum":0,"maximum":3,"description":"channel_desc_set."},
  "image_min":{"type":"integer","minimum":0,"maximum":16,"description":"channel_desc_set."},
- "image_max":{"type":"integer","minimum":0,"maximum":16,"description":"channel_desc_set."},
+ "image_max":{"type":"integer","minimum":0,"maximum":16,"description":"channel_desc_set, rule_set."},
  "flags":{"type":"integer","minimum":0,"maximum":255,"description":"channel_desc_set, route_set, desk_site_set."},
  "media_formats":{"type":"integer","minimum":0,"maximum":15,"description":"channel_desc_set."},
- "text_max_chars":{"type":"integer","minimum":0,"description":"channel_desc_set."},
+ "text_max_chars":{"type":"integer","minimum":0,"description":"channel_desc_set, rule_set."},
  "caption_max_chars":{"type":"integer","minimum":0,"description":"channel_desc_set."},
  "image_max_bytes":{"type":"integer","minimum":0,"description":"channel_desc_set."},
  "sched_min_s":{"type":"integer","minimum":0,"description":"channel_desc_set."},
@@ -770,7 +770,7 @@ case listed
  "aspect_pref_x1000":{"type":"integer","minimum":0,"maximum":65535,"description":"channel_desc_set."},
  "langs":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"string","minLength":2,"maxLength":2},
  "description":"channel_desc_set."},
- "route_id":{"type":"integer","minimum":0,"maximum":64,"description":"route_set, route_ids_set. rule_set: Only kind route_story, which needs it with channel and story."},
+ "route_id":{"type":"integer","minimum":0,"maximum":64,"description":"route_set, route_ids_set. rule_set: route_story and route_form."},
  "brand":{"type":"integer","minimum":0,"maximum":8,"description":"route_set, compose."},
  "kind_mask":{"type":"integer","minimum":0,"maximum":15,"description":"route_set."},
  "lang":{"type":"string","minLength":2,"maxLength":2,"description":"route_set, compose."},
@@ -784,7 +784,7 @@ case listed
  "planning_window_days":{"type":"integer","minimum":1,"maximum":365,"description":"limits_set."},
  "person":{"type":"integer","minimum":1,"description":"editors_set, approvers_set, desk_caller_set."},
  "role":{"type":"integer","minimum":0,"maximum":2,"description":"editors_set."},
- "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story"],"description":"rule_set."},
+ "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form"],"description":"rule_set."},
  "std_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_start_month":{"type":"integer","minimum":0,"maximum":12,"description":"rule_set."},
@@ -798,6 +798,13 @@ case listed
  "forbid_prices":{"type":"boolean","description":"rule_set."},
  "order_rank":{"type":"integer","minimum":0,"maximum":16,"description":"rule_set."},
  "story":{"type":"boolean","description":"rule_set."},
+ "parts":{"type":"array","items":{"enum":["title","date","short","full","lineup","dress","prices"]},
+ "description":"rule_set."},
+ "date_style":{"enum":["short","long"],"description":"rule_set."},
+ "lang_two":{"type":"string","minLength":2,"maxLength":2,"description":"rule_set."},
+ "variants":{"type":"array","maxItems":4,"items":{"type":"string","maxLength":32},
+ "description":"rule_set."},
+ "prefix":{"type":"string","maxLength":160,"description":"rule_set: image_form: empty clears."},
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},
  "term":{"type":"string","minLength":1,"maxLength":64,"description":"rule_set."},
  "old_publisher_stopped":{"type":"boolean","description":"switch_set."},
