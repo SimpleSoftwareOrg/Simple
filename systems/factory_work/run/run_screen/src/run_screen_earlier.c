@@ -30,12 +30,20 @@ typedef struct run_screen_picks {
     uint32_t left;
 } run_screen_picks;
 
+static void keep(run_screen_picks *picks, const run_ledger_row *row, bool ready) {
+    if (picks->count == RUN_SCREEN_EARLIER_MAX) {
+        if (ready) picks->left++;
+        return;
+    }
+    picks->rows[picks->count] = row;
+    picks->count++;
+}
+
 static void pick(run_screen_picks *picks, const run_ledger_book *ledger, bool ready) {
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
         if (run_ledger_can(row, RUN_VERB_PUBLISH) != ready) continue;
-        if (picks->count < RUN_SCREEN_EARLIER_MAX) picks->rows[picks->count++] = row;
-        else if (ready) picks->left++;
+        keep(picks, row, ready);
     }
 }
 
