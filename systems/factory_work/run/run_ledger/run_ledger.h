@@ -7,7 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 240, RUN_LEDGER_BOOK_BYTES = 15368, RUN_LEDGER_RESERVED = 7 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 240, RUN_LEDGER_BOOK_BYTES = 15368, RUN_LEDGER_RESERVED = 6 };
 
 enum {
     RUN_PHASE_FREE = 0, RUN_PHASE_PREPARING = 1, RUN_PHASE_RUNNING = 2, RUN_PHASE_HARVESTING = 3, RUN_PHASE_READY = 4,
@@ -58,6 +58,7 @@ typedef struct run_ledger_row {
     uint8_t met;
     uint8_t not_met;
     uint8_t not_checked;
+    uint8_t refused;
     uint8_t reserved[RUN_LEDGER_RESERVED];
 } run_ledger_row;
 

@@ -102,7 +102,13 @@ static uint8_t same_verdict(const run_publish_slot *slot, const proc_exited *exi
     return slot->step == PUBLISH_STEP_FETCHED ? RUN_WHY_BRANCH : RUN_WHY_DIFFERENT;
 }
 
-uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited) {
+static uint8_t scan_verdict(const proc_exited *exited) {
+    if (exited->term_kind != PROC_TERM_EXITED) return RUN_WHY_UNCHECKED;
+    if (exited->exit_code == RUN_PUBLISH_SCAN_FOUND) return RUN_WHY_SECRET;
+    return exited->exit_code == 0 ? 0u : RUN_WHY_UNCHECKED;
+}
+
+static uint8_t git_verdict(const run_publish_slot *slot, const proc_exited *exited) {
     if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) return RUN_WHY_EXIT;
     if (run_publish_proves(slot->step)) return same_verdict(slot, exited);
     if (!reads_output(slot->step)) return 0;
@@ -111,7 +117,12 @@ uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exi
     return exited->stdout_chunks == 1u && answer_ok(slot) ? 0u : RUN_WHY_OUTPUT;
 }
 
+uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited) {
+    return slot->step == PUBLISH_STEP_SCAN ? scan_verdict(exited) : git_verdict(slot, exited);
+}
+
 uint8_t run_publish_next(const run_publish_slot *slot) {
+    if (slot->step == PUBLISH_STEP_SCAN) return PUBLISH_STEP_REF;
     if (slot->step == PUBLISH_STEP_COPY && slot->head[0] != 0) return PUBLISH_STEP_FETCH;
     if (slot->step == PUBLISH_STEP_THERE) return PUBLISH_STEP_FIND;
     if (slot->step == PUBLISH_STEP_FIND && slot->pull != 0u) return RUN_PUBLISH_ENDED;

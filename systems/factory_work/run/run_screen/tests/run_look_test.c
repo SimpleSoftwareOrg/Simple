@@ -244,6 +244,8 @@ static void t_the_colour_says_how_the_run_stands(ctest_t *test) {
     CHECK(test, toned("success\"", "default\""));
     row->stage = RUN_STAGE_PUBLISH;
     CHECK(test, toned("warning\"", "default\""));
+    row->refused = RUN_WHY_SECRET;
+    CHECK(test, toned("error\"", "primary\""));
     row->verdict = RUN_PATCH_LINK;
     CHECK(test, toned("error\"", "primary\""));
     row = open_result(RUN_PHASE_PUBLISHED);

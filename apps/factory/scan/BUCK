@@ -45,6 +45,15 @@ c_test(
     ],
 )
 
+c_test(
+    name = "scan_request_test",
+    srcs = ["tests/scan_request_test.c"],
+    deps = [
+        ":scan_report",
+        "//systems/factory_work/run/publish:publish",
+    ],
+)
+
 c_fuzz(
     name = "scan_report_fuzz",
     srcs = ["tests/scan_report_fuzz.c"],

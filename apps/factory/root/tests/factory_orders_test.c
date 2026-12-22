@@ -362,9 +362,30 @@ static void t_a_merge_frees_its_own_run_while_another_works(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);
 }
 
+static void t_a_key_in_the_composed_texts_stops_the_publish(ctest_t *test) {
+    uint32_t git = 0;
+    CHECK(test, start_factory(0));
+    CHECK(test, says(ASK_START, "started for issue 576", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
+    procs_world.programs[TOOL_SCAN].code = 1;
+    git = starts_of("/usr/bin/git");
+    CHECK(test, says(publish_newest(), "publishing", false));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, starts_of("/usr/bin/factory-scan"), 2u);
+    CHECK_EQ_U64(test, newest_row().stage, RUN_STAGE_PUBLISH);
+    CHECK_EQ_U64(test, newest_row().reason, RUN_WHY_SECRET);
+    CHECK_EQ_U64(test, starts_of("/usr/bin/git"), git);
+    CHECK_EQ_U64(test, newest_row().phase, RUN_PHASE_READY);
+    CHECK(test, says(publish_newest(), "this is not possible now", true));
+    CHECK_EQ_U64(test, starts_of("/usr/bin/factory-scan"), 2u);
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
 CTEST_SUITE("factory_orders",
             {"each_subsystem_answers_only_its_own_tools", t_each_subsystem_answers_only_its_own_tools},
             {"a_found_key_makes_publishing_impossible", t_a_found_key_makes_publishing_impossible},
+            {"a_key_in_the_composed_texts_stops_the_publish", t_a_key_in_the_composed_texts_stops_the_publish},
             {"a_scan_that_cannot_check_fails_the_run", t_a_scan_that_cannot_check_fails_the_run},
             {"a_clean_patch_becomes_a_pull_request", t_a_clean_patch_becomes_a_pull_request},
             {"a_commit_that_is_not_the_shown_patch_stays_here", t_a_commit_that_is_not_the_shown_patch_stays_here},

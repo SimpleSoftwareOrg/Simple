@@ -6,7 +6,7 @@ be publishable. It is a trusted program of the factory's host: it reads files, r
 own process does not read the key for it, and only paths are in its arguments.
 
 Exit 0: neither file holds the key. 1: one does. 2: it could not be checked: no readable key, not one key line, a file it cannot read or
-of 1 MiB or more, a report that is not one valid JSON document or is over 16,384 bytes. Every exit but 0 refuses the run.
+of 1 MiB or more, a report that is not one valid JSON document or is over 32,768 bytes. Every exit but 0 refuses the run.
 
 The report is all that the harvest writes to stderr. So one stray line there, a warning of the container program for example, also
 refuses the run.

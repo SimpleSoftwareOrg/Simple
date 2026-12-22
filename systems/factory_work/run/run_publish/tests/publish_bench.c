@@ -147,6 +147,11 @@ evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks) {
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
 }
 
+evtest_rc publish_bench_signaled(uint64_t run_id) {
+    proc_exited exited = {.run_id = run_id, .exit_code = 0, .signal = 9, .term_kind = PROC_TERM_SIGNALED};
+    return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
+}
+
 evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id) {
     proc_killed killed = {.run_id = run_id, .signal = 15, .reason = PROC_KILL_CANCEL};
     proc_timed_out timed = {.run_id = run_id, .wall_limit_ms = RUN_PUBLISH_STEP_WALL_MS, .signal = 9};
@@ -204,7 +209,7 @@ evtest_rc publish_bench_asked(uint8_t step) {
     static const char dir[] = "publish/1";
     unsigned char payload[sizeof(run_wanted) + RUN_PUBLISH_TAIL_MAX];
     size_t program = strlen(publish_programs[step]);
-    run_wanted want = {.run_id = steps_id(bench_state.table.slots[0].seq, (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
+    run_wanted want = {.run_id = steps_id(publish_bench_seq(), (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
                        .task_id = PUBLISH_BENCH_RUN, .wall_limit_ms = RUN_PUBLISH_STEP_WALL_MS,
                        .stream_mask = RUN_PUBLISH_STREAMS, .program_bytes = program & UINT16_MAX,
                        .cwd_bytes = sizeof dir - 1u};

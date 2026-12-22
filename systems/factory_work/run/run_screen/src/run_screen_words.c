@@ -118,12 +118,12 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_screen_put_agent(into, row);
 }
 
-static void say_failed(core_buf_t *into, const run_ledger_row *row) {
-    const char *stage = row->stage <= RUN_STAGE_DISCARD ? run_screen_stages[row->stage] : run_screen_stages[0];
+static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
+    const char *stage = at_stage <= RUN_STAGE_DISCARD ? run_screen_stages[at_stage] : run_screen_stages[0];
     run_screen_put_word(into, "Publish is off, ");
     run_screen_put_word(into, stage);
     run_screen_put_word(into, " failed: ");
-    run_screen_put_reason(into, row->stage, row->reason);
+    run_screen_put_reason(into, at_stage, reason);
     run_screen_put_word(into, ".");
     run_screen_put_word(into, run_screen_again);
 }
@@ -136,6 +136,10 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
         run_screen_put_word(into, run_screen_again);
         return;
     }
+    if (row->refused != 0u) {
+        say_failed(into, RUN_STAGE_PUBLISH, row->refused);
+        return;
+    }
     if (row->stage != RUN_STAGE_PUBLISH) return;
     run_screen_put_word(into, "Publishing failed: ");
     run_screen_put_reason(into, row->stage, row->reason);
@@ -146,7 +150,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     uint8_t phase = row == NULL || row->phase > RUN_PHASE_DISCARDED ? RUN_PHASE_FREE : row->phase;
     run_screen_put_word(into, run_screen_whys[phase]);
-    if (phase == RUN_PHASE_FAILED) say_failed(into, row);
+    if (phase == RUN_PHASE_FAILED) say_failed(into, row->stage, row->reason);
     if (phase == RUN_PHASE_READY) say_ready(into, row);
     if (phase != RUN_PHASE_PREPARING || run_ledger_can(row, RUN_VERB_STOP)) return;
     run_screen_put_word(into, " Stop works once the repository is cloned.");

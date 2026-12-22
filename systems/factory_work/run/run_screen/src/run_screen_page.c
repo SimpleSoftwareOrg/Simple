@@ -111,6 +111,7 @@ static const char *tone_of(const run_ledger_row *row) {
     if (row->phase == RUN_PHASE_PUBLISHED) return "success";
     if (row->phase != RUN_PHASE_READY) return "default";
     if (ending != RUN_ENDING_NONE) return "error";
+    if (row->refused != 0u) return "error";
     return row->stage == RUN_STAGE_PUBLISH ? "warning" : "success";
 }
 

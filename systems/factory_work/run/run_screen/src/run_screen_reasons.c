@@ -31,6 +31,10 @@ static const run_screen_reason run_screen_own[] = {
      .reason = RUN_WHY_PIECES},
     {.words = "the branch on the server was moved or does not stand on the base of the run", .stage = RUN_STAGE_PUBLISH,
      .reason = RUN_WHY_BRANCH},
+    {.words = "the text of the pull request contains the model key", .stage = RUN_STAGE_PUBLISH,
+     .reason = RUN_WHY_SECRET},
+    {.words = "the text of the pull request could not be checked for the model key, publish again",
+     .stage = RUN_STAGE_PUBLISH, .reason = RUN_WHY_UNCHECKED},
 };
 
 static const char *const run_screen_common[] = {

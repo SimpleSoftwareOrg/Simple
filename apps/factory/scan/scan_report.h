@@ -8,7 +8,7 @@
 #include "apps/factory/scan/scan.h"
 #include "lib/fmt/jpull/jpull.h"
 
-enum { SCAN_REPORT_MAX = 16384, SCAN_SHOWN_BYTES = 62 };
+enum { SCAN_REPORT_MAX = 32768, SCAN_SHOWN_BYTES = 62 };
 
 typedef struct scan_shown {
     size_t start;

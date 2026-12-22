@@ -91,10 +91,14 @@ static bool order(void) {
     return publish_bench_want(&want) == EVTEST_OK;
 }
 
-static bool stored(void) {
+static bool kept(void) {
     if (publish_bench_stored(id_of(PUBLISH_STEP_MESSAGE), IO_STORED_OK, PUBLISH_BENCH_MESSAGE_FILL) != EVTEST_OK) return false;
     if (publish_bench_kinds(RUN_WANTED) != 0u) return false;
     return publish_bench_stored(id_of(PUBLISH_STEP_REQUEST), IO_STORED_OK, PUBLISH_BENCH_REQUEST_FILL) == EVTEST_OK;
+}
+
+static bool stored(void) {
+    return kept() && publish_bench_exit(id_of(PUBLISH_STEP_SCAN), 0, 0u) == EVTEST_OK;
 }
 
 static bool said(uint8_t step, const char *text) {
@@ -150,7 +154,9 @@ static void t_the_texts_are_stored_first(ctest_t *test) {
     CHECK_EQ_U64(test, publish_bench_kinds(RUN_WANTED), 0u);
     CHECK(test, publish_bench_part(message, sizeof message - 1u));
     CHECK(test, publish_bench_part(request, sizeof request - 1u));
-    CHECK(test, stored());
+    CHECK(test, kept());
+    CHECK(test, asked_with(PUBLISH_STEP_SCAN, "mirror", (asked_words){.first = message_hex, .second = request_hex}));
+    CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_SCAN), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_REF, "mirror", name));
 }
 

@@ -6,6 +6,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/image/image_factory_harvest.h"
 #include "apps/factory/publish_rows/publish_rows.h"
+#include "apps/factory/scan_rows/scan_rows.h"
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/publish/publish.h"
 
@@ -107,6 +108,7 @@ static void t_the_names_are_those_of_the_module(ctest_t *test) {
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_THERE], publish_programs[PUBLISH_STEP_DIFF]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_COPY], clone_rows_programs[CLONE_ROWS_COPY]);
     CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SWITCH], clone_rows_programs[CLONE_ROWS_SWITCH]);
+    CHECK_EQ_STR(test, publish_programs[PUBLISH_STEP_SCAN], scan_rows_program);
 }
 
 static const char *harvest_part(void) {
