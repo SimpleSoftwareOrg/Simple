@@ -53,13 +53,15 @@ void week_batch_note_wake(week_batch_wake_need *need, uint32_t seconds, bool dat
 void week_batch_emit_wake(ev_out *out, const clock_tick *tick, const week_batch_state *state,
                           const week_batch_wake_need *need) {
     clockwake_need clock_need;
+    uint32_t longest_s = 0u;
     if (out == NULL || need == NULL || need->active == 0u || need->seconds == 0u) {
         return;
     }
     clock_need.seconds = need->seconds;
     clock_need.data_time = need->data_time != 0u;
-    if (clock_need.data_time && clock_need.seconds > CLOCKWAKE_DATA_MAX_S) {
-        clock_need.seconds = CLOCKWAKE_DATA_MAX_S;
+    longest_s = need->seconds > EDITORIAL_SOON_S ? CLOCKWAKE_DATA_MAX_S : EDITORIAL_SOON_WAIT_MAX_S;
+    if (clock_need.data_time && clock_need.seconds > longest_s) {
+        clock_need.seconds = longest_s;
     }
     if (tick != NULL) {
         (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clock_need, tick);

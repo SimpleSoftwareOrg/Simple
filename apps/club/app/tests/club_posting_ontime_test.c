@@ -301,13 +301,31 @@ static void club_ontime_t_an_idle_club_stays_idle(ctest_t *test) {
     club_ontime_check_sent(test, 1u);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &waiting), RAWFILE_OK);
-    CHECK(test, waiting.ticks <= idle.ticks + 3u * 24u + 4u);
+    CHECK(test, waiting.ticks <= idle.ticks + 109u);
     CHECK_EQ_U64(test, waiting.missed, 0u);
+}
+
+static void club_ontime_t_a_day_with_one_post_costs_few_ticks(ctest_t *test) {
+    static char post[33];
+    club_ontime_tally before = {0};
+    club_ontime_tally after = {0};
+    club_ontime_open(test);
+    club_ontime_approved(test, "one-day", 2u * CLUB_ONTIME_DAY_S, post);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &before), RAWFILE_OK);
+    CHECK(test, club_sim_again());
+    club_ontime_schedule(test, post, CLUB_ONTIME_DAY_S / 2u);
+    club_ontime_pass(test, CLUB_ONTIME_DAY_S);
+    club_ontime_check_sent(test, 1u);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &after), RAWFILE_OK);
+    CHECK(test, after.ticks - before.ticks >= 47u && after.ticks - before.ticks <= 74u);
 }
 
 CTEST_SUITE("club_posting_ontime",
             {"a_post_after_a_quiet_time_leaves_on_time", club_ontime_t_a_post_after_a_quiet_time_leaves_on_time},
             {"four_posts_in_a_row_leave_on_time", club_ontime_t_four_posts_in_a_row_leave_on_time},
             {"a_moved_post_and_a_restart_keep_the_time", club_ontime_t_a_moved_post_and_a_restart_keep_the_time},
+            {"a_day_with_one_post_costs_few_ticks", club_ontime_t_a_day_with_one_post_costs_few_ticks},
             {"a_weekly_batch_leaves_on_time", club_ontime_t_a_weekly_batch_leaves_on_time},
             {"an_idle_club_stays_idle", club_ontime_t_an_idle_club_stays_idle})

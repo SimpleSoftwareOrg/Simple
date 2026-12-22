@@ -48,9 +48,9 @@ int64_t schedule_time_us_to_utc(int64_t time_us) {
 }
 
 uint32_t schedule_clamp_wait(uint64_t diff_s) {
-    uint32_t result = CLOCKWAKE_DATA_MAX_S;
+    uint32_t result = diff_s > EDITORIAL_SOON_S ? CLOCKWAKE_DATA_MAX_S : EDITORIAL_SOON_WAIT_MAX_S;
     if (diff_s == 0) return 1u;
-    if (diff_s < CLOCKWAKE_DATA_MAX_S) memcpy(&result, &diff_s, sizeof result);
+    if (diff_s < result) memcpy(&result, &diff_s, sizeof result);
     return result;
 }
 

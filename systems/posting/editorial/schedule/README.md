@@ -67,8 +67,10 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - Only a tick knows the time. Every accepted request asks for a tick after 1 second, because the last tick can be as old
   as the quiet time before the request; that tick then asks for the exact wait. `wake.after_s` in a request's result and in
   the state outside a tick counts from the last tick, and nothing is asked for by it.
-- A tick asks for the earliest due second, but for 3,600 seconds at most (`CLOCKWAKE_DATA_MAX_S`), so a waiting post costs
-  one tick an hour and a clock that is set is seen within the hour. No tick is asked for when no post waits.
+- A tick asks for the earliest due second, but for 3,600 seconds at most (`CLOCKWAKE_DATA_MAX_S`), and for 300 seconds at
+  most (`EDITORIAL_SOON_WAIT_MAX_S`) while that second is no more than 3 hours away (`EDITORIAL_SOON_S`) by the clock of
+  the moment. A clock that was up to two hours slow and is set right lets a due post leave within 5 minutes. A day with one
+  post, planned 12 hours ahead, costs 47 ticks. No tick is asked for when no post waits.
 - Every `clock.tick` clears the pending wake `wake_s`, also one without a time. A request after a tick is never held back by
   a wake that is already spent.
 - With a known time a post becomes `editorial.pub_due` within 2 seconds of its due second, never before it, however long

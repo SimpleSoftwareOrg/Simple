@@ -33,7 +33,9 @@ data, no I/O, and no clock read.
 - Switching the rule on never sends at once: approved posts get a time from the cadence. Posts whose event started more
   than a day ago (`WEEK_BATCH_LOOK_BACK_S`) are left alone. A planned post keeps its time when the rule changes.
 - Each channel and week has its own deadline. One handler call releases one week; a wake of one second takes the next.
-- A wait for a deadline or a planned time is at most 3,600 seconds (`CLOCKWAKE_DATA_MAX_S`); the tick then waits again.
+- A wait for a deadline or a planned time is at most 3,600 seconds (`CLOCKWAKE_DATA_MAX_S`), and at most 300 seconds
+  (`EDITORIAL_SOON_WAIT_MAX_S`) while that time is no more than 3 hours away (`EDITORIAL_SOON_S`); the tick then waits
+  again.
 - A rule that is off behaves exactly as before: the module emits nothing for that channel.
 - `week_batch_outlook_of` answers, without changing anything, what happens to an approved post: held (counts and latest
   time), planned (due time) or no free time. The posts of `week_batch_approvals` count as approved already.

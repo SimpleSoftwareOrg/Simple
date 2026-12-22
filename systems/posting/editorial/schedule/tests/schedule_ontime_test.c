@@ -11,6 +11,7 @@ enum {
     ONTIME_DAY_S = 86400,
     ONTIME_MONTH_S = 2592000,
     ONTIME_SOON_S = 120,
+    ONTIME_FIVE_MINUTES_S = 300,
     ONTIME_CHANNEL = 1,
     ONTIME_PERSON = 7
 };
@@ -22,10 +23,12 @@ typedef struct ontime_clock {
     uint32_t left;
     uint32_t missed;
     int64_t late_s;
+    int64_t wrong_s;
     bool time_unknown;
 } ontime_clock;
 
 static const uint32_t ontime_quiet[] = {ONTIME_HOUR_S, ONTIME_DAY_S, ONTIME_MONTH_S};
+static const int64_t ontime_wrong[] = {-ONTIME_HOUR_S, -2 * ONTIME_HOUR_S};
 static ontime_clock ontime;
 
 static void ontime_take_wake(const unsigned char *payload) {
@@ -56,8 +59,9 @@ static void ontime_take_outputs(void) {
 }
 
 static bool ontime_deliver(uint16_t kind, const void *payload, uint32_t len) {
+    int64_t shown_s = sched_bench_now_utc() + ontime.wrong_s;
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .stored = true,
-                          .time_us = ontime.time_unknown ? INT64_MIN : sched_bench_now_utc() * 1000000};
+                          .time_us = ontime.time_unknown ? INT64_MIN : shown_s * 1000000};
     if (evtest_kit_deliver(sched_bench_kit(), &event) != EVTEST_OK) return false;
     ontime_take_outputs();
     return evtest_kit_fold_delivery(sched_bench_kit(), &event) == EVTEST_OK;
@@ -184,6 +188,34 @@ static void test_a_tick_without_a_time_loses_no_wake(ctest_t *test) {
     ontime_check_left(test, 1u);
 }
 
+static void test_a_clock_set_right_lets_a_due_post_leave_soon(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof ontime_wrong / sizeof ontime_wrong[0]; index++) {
+        CHECK(test, ontime_open());
+        CHECK(test, sched_bench_approve(1u, 1u, ONTIME_PERSON));
+        ontime.wrong_s = ontime_wrong[index];
+        CHECK(test, ontime_plan(1u, ONTIME_SOON_S));
+        CHECK(test, ontime_pass(ONTIME_SOON_S));
+        CHECK_EQ_U64(test, ontime.left, 0u);
+        ontime.wrong_s = 0;
+        CHECK(test, ontime_pass(ONTIME_FIVE_MINUTES_S));
+        CHECK_EQ_U64(test, ontime.left, 1u);
+        CHECK_EQ_U64(test, ontime.missed, 0u);
+        CHECK(test, ontime.late_s >= 0 && ontime.late_s <= ONTIME_FIVE_MINUTES_S);
+    }
+}
+
+static void test_a_day_with_one_post_costs_few_ticks(ctest_t *test) {
+    CHECK(test, ontime_open());
+    CHECK(test, sched_bench_approve(1u, 1u, ONTIME_PERSON));
+    CHECK(test, ontime_plan(1u, 12u * ONTIME_HOUR_S));
+    CHECK(test, ontime_pass(9u * ONTIME_HOUR_S));
+    CHECK_EQ_U64(test, ontime.ticks, 10u);
+    CHECK(test, ontime_pass(15u * ONTIME_HOUR_S));
+    ontime_check_left(test, 1u);
+    CHECK_EQ_U64(test, ontime.ticks, 47u);
+    CHECK_EQ_U64(test, ontime.due_s, 0u);
+}
+
 static void test_waiting_costs_at_most_one_tick_an_hour(ctest_t *test) {
     uint32_t before = 0u;
     CHECK(test, ontime_open());
@@ -209,4 +241,6 @@ CTEST_SUITE("schedule_ontime",
             {"post_moved_to_an_earlier_time_leaves_on_time", test_post_moved_to_an_earlier_time_leaves_on_time},
             {"post_leaves_on_time_after_a_restart", test_post_leaves_on_time_after_a_restart},
             {"a_tick_without_a_time_loses_no_wake", test_a_tick_without_a_time_loses_no_wake},
+            {"a_clock_set_right_lets_a_due_post_leave_soon", test_a_clock_set_right_lets_a_due_post_leave_soon},
+            {"a_day_with_one_post_costs_few_ticks", test_a_day_with_one_post_costs_few_ticks},
             {"waiting_costs_at_most_one_tick_an_hour", test_waiting_costs_at_most_one_tick_an_hour})
