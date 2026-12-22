@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 typedef struct posting_view_alert_cursor {
+    int64_t event_utc;
     int64_t last_us;
     uint8_t kind;
     uint8_t subject[EDITORIAL_ID_BYTES];
@@ -10,45 +11,49 @@ typedef struct posting_view_alert_cursor {
     uint8_t reserved[5];
 } posting_view_alert_cursor;
 
-static bool alert_after_cursor(const posting_alert_record *record, const posting_view_alert_cursor *cursor) {
-    if (cursor->active == 0) return true;
-    if (record->last_us != cursor->last_us) return record->last_us < cursor->last_us;
-    if (record->kind != cursor->kind) return record->kind > cursor->kind;
-    return memcmp(record->subject, cursor->subject, EDITORIAL_ID_BYTES) > 0;
-}
-
-static bool alert_before_best(const posting_alert_record *record, const posting_alert_record *best) {
-    if (best == NULL) return true;
-    if (record->last_us != best->last_us) return record->last_us > best->last_us;
-    if (record->kind != best->kind) return record->kind < best->kind;
-    return memcmp(record->subject, best->subject, EDITORIAL_ID_BYTES) < 0;
-}
-
-static const posting_alert_record *next_alert(const posting_alerts_state *state,
-                                              const posting_view_alert_cursor *cursor,
-                                              posting_view_alert_cursor *next) {
-    const posting_alert_record *best = NULL;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || !alert_after_cursor(record, cursor)) continue;
-        if (alert_before_best(record, best)) best = record;
-    }
-    if (best == NULL) {
-        next->active = 0;
-        return NULL;
-    }
-    next->last_us = best->last_us;
-    next->kind = best->kind;
-    memcpy(next->subject, best->subject, EDITORIAL_ID_BYTES);
-    next->active = 1u;
-    return best;
-}
-
 static bool alert_post_present(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         if (post_id[index] != 0) return true;
     }
     return false;
+}
+
+static void order_alerts(const posting_view_facts *facts) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &facts->alerts->records[slot];
+        const posts_entry *entry = NULL;
+        if (record->active != 0 && alert_post_present(record->post_id)) {
+            entry = posts_find(facts->posts, record->post_id);
+        }
+        facts->order->alert_utc[slot] = entry == NULL ? 0 : posting_names_start_utc(facts, entry);
+    }
+}
+
+static int compare_alert(int64_t event_utc, const posting_alert_record *record,
+                         const posting_view_alert_cursor *other) {
+    if (event_utc != other->event_utc) return event_utc < other->event_utc ? -1 : 1;
+    if (record->last_us != other->last_us) return record->last_us > other->last_us ? -1 : 1;
+    if (record->kind != other->kind) return record->kind < other->kind ? -1 : 1;
+    return memcmp(record->subject, other->subject, EDITORIAL_ID_BYTES);
+}
+
+static const posting_alert_record *next_alert(const posting_view_facts *facts,
+                                              const posting_view_alert_cursor *cursor,
+                                              posting_view_alert_cursor *next) {
+    const posting_alert_record *best = NULL;
+    memset(next, 0, sizeof *next);
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &facts->alerts->records[slot];
+        int64_t event_utc = facts->order->alert_utc[slot];
+        if (record->active == 0) continue;
+        if (cursor->active != 0 && compare_alert(event_utc, record, cursor) <= 0) continue;
+        if (best != NULL && compare_alert(event_utc, record, next) >= 0) continue;
+        best = record;
+        *next = (posting_view_alert_cursor){.event_utc = event_utc, .last_us = record->last_us,
+                                            .kind = record->kind, .active = 1u};
+        memcpy(next->subject, record->subject, EDITORIAL_ID_BYTES);
+    }
+    return best;
 }
 
 static void format_alert_event(posting_view_buf *buf, const posting_view_ctx *ctx,
@@ -172,7 +177,7 @@ static size_t collect_alert_rows(const posting_view_ctx *ctx, size_t offset, siz
     size_t emitted = 0;
     while (emitted < cap) {
         posting_view_alert_cursor next;
-        const posting_alert_record *record = next_alert(ctx->facts.alerts, &cursor, &next);
+        const posting_alert_record *record = next_alert(&ctx->facts, &cursor, &next);
         if (record == NULL) break;
         if (step >= offset) {
             if (!append_whole_alert_row(buf, ctx, record)) return emitted;
@@ -192,39 +197,23 @@ static void append_alerts_header(posting_view_buf *buf, const posting_view_ctx *
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void append_alerts_fitting(const posting_view_ctx *ctx, size_t total, size_t offset,
-                                  posting_view_buf *reply) {
-    size_t shown;
-    reply->cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;
-    shown = collect_alert_rows(ctx, offset, POSTING_VIEW_INLINE_MAX, reply);
-    reply->cap = POSTING_VIEW_REPLY_MAX;
-    reply->overflow = false;
-    posting_view_put_more(reply, total - offset - shown, offset + shown);
-}
-
-static void send_alerts_blob(const posting_view_ctx *ctx, size_t total, size_t offset, bool with_rows) {
+static void send_alerts_part(const posting_view_ctx *ctx, size_t total, size_t offset, size_t limit) {
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
-    size_t emitted = collect_alert_rows(ctx, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     uint32_t list_len = 0;
+    size_t shown;
+    size_t listed = collect_alert_rows(ctx, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     append_alerts_header(&reply, ctx, total);
     posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
-    if (offset + emitted < total) posting_view_buf_cstr(&reply, " truncated=1");
+    if (offset + listed < total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
-    if (with_rows) append_alerts_fitting(ctx, total, offset, &reply);
-    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
-}
-
-static void send_alerts_inline(const posting_view_ctx *ctx, size_t total, size_t offset, size_t limit) {
-    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
-    append_alerts_header(&reply, ctx, total);
-    if (offset < total) (void)collect_alert_rows(ctx, offset, limit, &reply);
-    if (reply.overflow) {
-        send_alerts_blob(ctx, total, offset, true);
-        return;
-    }
+    reply.cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;
+    shown = collect_alert_rows(ctx, offset, limit, &reply);
+    reply.cap = POSTING_VIEW_REPLY_MAX;
+    reply.overflow = false;
+    posting_view_put_more(&reply, total - offset - shown, offset + shown);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -232,10 +221,16 @@ void posting_view_render_alerts(const posting_view_ctx *ctx) {
     size_t total = posting_alerts_active(ctx->facts.alerts);
     size_t offset = ctx->answer->revision;
     size_t limit = ctx->answer->count;
+    size_t shown;
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     if (limit == 0 || limit > POSTING_VIEW_INLINE_MAX) limit = POSTING_VIEW_INLINE_MAX;
-    if (total > limit && offset < total) {
-        send_alerts_blob(ctx, total, offset, false);
+    order_alerts(&ctx->facts);
+    append_alerts_header(&reply, ctx, total);
+    if (offset > 0 && offset >= total) posting_view_put_past_end(&reply, offset, total);
+    shown = collect_alert_rows(ctx, offset, limit, &reply);
+    if (offset < total && offset + shown < total) {
+        send_alerts_part(ctx, total, offset, limit);
         return;
     }
-    send_alerts_inline(ctx, total, offset, limit);
+    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

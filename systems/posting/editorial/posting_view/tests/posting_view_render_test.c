@@ -53,7 +53,7 @@ static void t_posting_view_waiting_order_and_actions(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "action=refresh_auth") != NULL);
 }
 
-static void t_posting_view_waiting_switches_to_blob(ctest_t *test) {
+static void t_posting_view_waiting_shows_rows_and_more(ctest_t *test) {
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
                                       .action = 0, .outcome = 1, .count = 16};
@@ -67,7 +67,9 @@ static void t_posting_view_waiting_switches_to_blob(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "waiting: 17\nlist_blob: ") != NULL);
     CHECK(test, posting_view_bench_blob(&view_ren_bench, &blob, &blob_len));
     CHECK_EQ_U64(test, posting_view_bench_count(&view_ren_bench, EDITORIAL_IO_BLOB_CLOSE), 1);
-    CHECK(test, blob_len > 0 && view_ren_bench.rendered_len < 200u);
+    CHECK(test, blob_len > 0 && view_ren_bench.rendered_len <= 4096u);
+    CHECK(test, strstr(view_ren_bench.rendered, "\npost 10000000000000000000000000000001 ") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "\nmore=1 offset=16\n") != NULL);
 }
 
 static void posting_view_ren_check_show_blob(ctest_t *test, const char *secret) {
@@ -285,7 +287,7 @@ static void t_posting_view_alerts_newest_first_and_actions(ctest_t *test) {
     view_ren_check_alerts_tail(test);
 }
 
-static void t_posting_view_alerts_switch_to_blob(ctest_t *test) {
+static void t_posting_view_alerts_show_rows_and_more(ctest_t *test) {
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
                                       .action = 19, .outcome = 1, .count = 16};
@@ -305,7 +307,9 @@ static void t_posting_view_alerts_switch_to_blob(ctest_t *test) {
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
     CHECK(test, strstr(view_ren_bench.rendered, "alerts: 17 dropped=0\nlist_blob: ") != NULL);
     CHECK(test, posting_view_bench_blob(&view_ren_bench, &blob, &blob_len));
-    CHECK(test, blob_len > 0u && view_ren_bench.rendered_len < 200u);
+    CHECK(test, blob_len > 0u && view_ren_bench.rendered_len <= 4096u);
+    CHECK(test, strstr(view_ren_bench.rendered, "\nalert kind=") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "\nmore=1 offset=16\n") != NULL);
 }
 
 static void view_ren_seed_full_tables(void) {
@@ -444,13 +448,13 @@ static void t_posting_view_waiting_all_lists_needs_per_site(ctest_t *test) {
 CTEST_SUITE("posting_view_render",
             {"waiting_order_and_actions", t_posting_view_waiting_order_and_actions},
             {"desk_refusal_period_and_waiting", t_posting_view_desk_refusal_period_and_waiting},
-            {"waiting_switches_to_blob", t_posting_view_waiting_switches_to_blob},
+            {"waiting_shows_rows_and_more", t_posting_view_waiting_shows_rows_and_more},
             {"show_emits_blob_and_prints_text_last", t_posting_view_show_emits_blob_and_prints_text_last},
             {"where_inline_and_blob", t_posting_view_where_inline_and_blob},
             {"period_inline_and_blob", t_posting_view_period_inline_and_blob},
             {"simple_refusal_and_broken", t_posting_view_simple_refusal_and_broken},
             {"alerts_newest_first_and_actions", t_posting_view_alerts_newest_first_and_actions},
-            {"alerts_switch_to_blob", t_posting_view_alerts_switch_to_blob},
+            {"alerts_show_rows_and_more", t_posting_view_alerts_show_rows_and_more},
             {"waiting_all_groups_and_small_with_full_tables", t_posting_view_waiting_all_groups_and_small_with_full_tables},
             {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups},
             {"alerts_show_desk_place_and_clear", t_posting_view_alerts_show_desk_place_and_clear},

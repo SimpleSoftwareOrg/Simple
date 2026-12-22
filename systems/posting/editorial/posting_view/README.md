@@ -17,7 +17,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 
 ## Names on rows
 
-Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
+The reply buffer and the picture lines are in `../posting_lines`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
 `title` is last because it may hold spaces. Fields that were there before keep their place.
 
 - The channel name is the one in `editorial.drafting`. An unknown channel name leaves `channel=` out.
@@ -42,14 +42,13 @@ Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<n
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
-- `waiting`: oldest first across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
+- `waiting`: earliest event date first, then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
   each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
-  When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
-  512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
+  Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
@@ -62,12 +61,11 @@ Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<n
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
   weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
-- `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
+- `alerts`: open alerts, rows without an event first, then earliest event date; within one date newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
-  `offset`/`limit` (1..16); more than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes),
-  never including post or message text.
+  `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person, and
   channels halted. Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
@@ -85,10 +83,17 @@ Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<n
 
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
-- `waiting` and `alerts` rows that fit the row cap but not the 4,096 bytes: the answer holds the `list_blob` line, then
-  the whole rows that fit, then `more=<n> offset=<next>`. Ask again with that offset for the rest.
-- More rows than the row cap asked for: the answer holds the `list_blob` line only.
 - A blob or an inline answer never ends in a cut row.
+
+## Long lists
+
+`waiting` and `alerts` always answer with the rows from `offset` that fit: at most `limit` (16) rows and 4,096 bytes.
+When rows are left, the answer also has a `list_blob` line (up to 512 rows / 65,480 bytes from `offset`) under the
+header, and ends with `more=<n> offset=<next>`. Asking with that offset gives the next rows; over an unchanged state no
+row is lost or shown twice. An offset past the end answers `no rows at offset=<n>; the list has <total>`.
+
+`where` and `approve_period` take no offset. Above 16 rows or 4,096 bytes they still answer with the `list_blob` line
+alone.
 - `show` reply buffer: `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
 - Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own

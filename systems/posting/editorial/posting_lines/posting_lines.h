@@ -1,0 +1,35 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_LINES_POSTING_LINES_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_LINES_POSTING_LINES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+typedef struct posting_view_buf {
+    char *data;
+    size_t cap;
+    size_t used;
+    bool overflow;
+    uint8_t pad[7];
+} posting_view_buf;
+
+void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
+void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
+void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
+void posting_view_buf_u64(posting_view_buf *buf, uint64_t value);
+void posting_view_buf_i64(posting_view_buf *buf, int64_t value);
+void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len);
+void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t width);
+void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
+void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
+
+const posting_content_event *posting_lines_event(const posting_content_state *content,
+                                               const uint8_t event_id[EDITORIAL_ID_BYTES]);
+void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
+                                 const uint8_t event_id[EDITORIAL_ID_BYTES], core_str_t images);
+
+#endif
