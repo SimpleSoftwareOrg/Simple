@@ -49,7 +49,7 @@ static const char RUN_COMPONENTS[] =
     "\"@checks\":[{\"condition\":{\"@path\":\"/active\"},\"message\":\"Not running\"}]},"
     "{\"id\":\"run_stop_label\",\"component\":\"Text\",\"text\":\"Stop\"},"
     "{\"id\":\"run_log\",\"component\":\"LogView\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.log.v1\","
-    "\"label\":\"Output\",\"maxLines\":40}]}}\n";
+    "\"label\":\"Output\",\"maxLines\":40,\"weight\":1}]}}\n";
 static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":"
     "{\"active\":false,\"starting\":false,\"stopping\":false,\"status\":\"idle\"}}}\n";
@@ -93,7 +93,7 @@ static void init_surface(a2ui_view_surface_t *surface, look_arena *arena) {
 static a2ui_view_rc_t draw(a2ui_view_surface_t *surface, const run_view *state, uint32_t bytes, uint32_t index) {
     uiscreens_draw request = {.state = state, .bytes = bytes, .surface = index, .out = surface, .scratch = &scratch};
     a2ui_view_reset(surface);
-    return run_screen_look.render(&request);
+    return run_screen_render(&request);
 }
 
 static void open_look(void) {

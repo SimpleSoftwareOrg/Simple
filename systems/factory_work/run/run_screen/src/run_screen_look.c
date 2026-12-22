@@ -54,6 +54,7 @@ static const run_screen_prop log_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.log.v1\""},
     {"label", "\"Output\""},
     {"maxLines", "40"},
+    {"weight", "1"},
 };
 
 static const run_screen_part run_screen_parts[] = {
@@ -127,7 +128,7 @@ static a2ui_view_rc_t run_screen_data(const uiscreens_draw *draw, const run_view
     return step_rc;
 }
 
-static a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw) {
+a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw) {
     a2ui_view_rc_t step_rc;
     if (draw == NULL || draw->out == NULL || draw->scratch == NULL) return A2UI_VIEW_BAD_ARG;
     if (draw->surface != 0u) return A2UI_VIEW_OK;
@@ -139,5 +140,3 @@ static a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw) {
     if (step_rc == A2UI_VIEW_OK) step_rc = run_screen_data(draw, draw->state);
     return step_rc;
 }
-
-const uiscreens_look run_screen_look = {.render = run_screen_render};

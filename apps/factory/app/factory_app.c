@@ -7,6 +7,7 @@
 #include "systems/factory_front/mcp/catalog/mcp_catalog.h"
 #include "systems/factory_front/system/front_system.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/system/factory_system.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 
@@ -74,4 +75,10 @@ const root_binding factory_bindings[FACTORY_BINDINGS] = {
     {.system = FACTORY_TASK, .kind = TASK_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
     {.system = FACTORY_FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = FACTORY_TASK, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = FACTORY_TASK, .kind = RUN_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = FACTORY_TASK, .kind = RUN_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = FACTORY_TASK, .kind = RUN_PROC_START_WANTED, .driver = FACTORY_PROCS_DRIVER},
+    {.system = FACTORY_TASK, .kind = RUN_PROC_KILL_WANTED, .driver = FACTORY_PROCS_DRIVER},
+    {.system = FACTORY_TASK, .kind = RUN_IO_BLOB_PART, .reply = RUN_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+    {.system = FACTORY_TASK, .kind = RUN_IO_BLOB_CLOSE, .reply = RUN_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
 };

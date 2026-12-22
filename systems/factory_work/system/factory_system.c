@@ -3,16 +3,37 @@
 #include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_agent/run_agent.h"
+#include "systems/factory_work/run/run_brief/run_brief.h"
+#include "systems/factory_work/run/run_clone/run_clone.h"
+#include "systems/factory_work/run/run_container/run_container.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_output/run_output.h"
+#include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
+#include "systems/factory_work/screen/screen_press/screen_press.h"
+#include "systems/factory_work/screen/screen_run/screen_run.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-enum { FACTORY_STEP_BYTES = 524288, FACTORY_INBOX_BYTES = 4096, FACTORY_INBOX_INPUTS = 2 };
+enum { FACTORY_STEP_BYTES = 1048576, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;
 static task_keep_state factory_keep_state;
+static screen_press_state factory_press_state;
+static run_table factory_run_table;
+static run_output_state factory_run_outputs;
+static run_clone_table factory_run_clones;
+static run_brief_state factory_run_briefs;
+static run_agent_state factory_run_agents;
+static run_screen_state factory_run_screen;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -29,15 +50,59 @@ static const ev_instance factory_instances[FACTORY_INSTANCES] = {
     {.module = &task_keep_module, .state = &factory_keep_state, .state_bytes = sizeof factory_keep_state},
 };
 
+static const ev_instance factory_screen_instances[FACTORY_SCREEN_INSTANCES] = {
+    {.module = &screen_press_module, .state = &factory_press_state, .state_bytes = sizeof factory_press_state},
+    {.module = &screen_run_module},
+};
+
+static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
+    {.module = &run_keep_module, .state = &factory_run_table, .state_bytes = sizeof factory_run_table},
+    {.module = &run_container_module},
+    {.module = &run_output_module, .state = &factory_run_outputs, .state_bytes = sizeof factory_run_outputs},
+    {.module = &run_clone_module, .state = &factory_run_clones, .state_bytes = sizeof factory_run_clones},
+    {.module = &run_brief_module, .state = &factory_run_briefs, .state_bytes = sizeof factory_run_briefs},
+    {.module = &run_agent_module, .state = &factory_run_agents, .state_bytes = sizeof factory_run_agents},
+    {.module = &run_screen_module, .state = &factory_run_screen, .state_bytes = sizeof factory_run_screen},
+};
+
 static const ev_subsystem factory_subsystems[] = {
     {.name = "task",
      .catalog = &factory_task_catalog,
      .instances = factory_instances,
      .instance_count = FACTORY_INSTANCES},
+    {.name = "screen",
+     .catalog = &factory_screen_catalog,
+     .instances = factory_screen_instances,
+     .instance_count = FACTORY_SCREEN_INSTANCES},
+    {.name = "run",
+     .catalog = &factory_run_catalog,
+     .instances = factory_run_instances,
+     .instance_count = FACTORY_RUN_INSTANCES},
 };
 
-static const ev_kind_ref factory_inputs[] = {{TASK_CLOCK_TICK, &clock_tick_entry}};
-static const ev_kind_ref factory_outlets[] = {{TASK_CLOCK_WAKE, &clock_wake_entry}};
+static const ev_kind_ref factory_inputs[] = {
+    {TASK_CLOCK_TICK, &clock_tick_entry},
+    {SCREEN_UI_OPENED, &ui_opened_entry},
+    {SCREEN_UI_ACTION, &ui_action_entry},
+    {SCREEN_UI_CLOSED, &ui_closed_entry},
+    {RUN_CLOCK_TICK, &clock_tick_entry},
+    {RUN_PROC_STARTED, &proc_started_entry},
+    {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
+    {RUN_PROC_EXITED, &proc_exited_entry},
+    {RUN_PROC_KILLED, &proc_killed_entry},
+    {RUN_PROC_TIMED_OUT, &proc_timed_out_entry},
+    {RUN_PROC_UNKNOWN, &proc_unknown_entry},
+    {RUN_PROC_START_REFUSED, &proc_start_refused_entry},
+    {RUN_IO_BLOB_STORED, &io_blob_stored_entry},
+};
+static const ev_kind_ref factory_outlets[] = {
+    {TASK_CLOCK_WAKE, &clock_wake_entry},
+    {RUN_CLOCK_WAKE, &clock_wake_entry},
+    {RUN_PROC_START_WANTED, &proc_start_wanted_entry},
+    {RUN_PROC_KILL_WANTED, &proc_kill_wanted_entry},
+    {RUN_IO_BLOB_PART, &io_blob_part_entry},
+    {RUN_IO_BLOB_CLOSE, &io_blob_close_entry},
+};
 
 const ev_system factory_system = {
     .name = "factory",

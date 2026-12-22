@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/clock/catalog/clockwake.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_output/run_output.h"
@@ -22,6 +23,8 @@ enum {
 
 enum { RUN_SCREEN_WALL_MS = 3600000, RUN_SCREEN_ASK_S = 1, RUN_SCREEN_SIGNALED = 128, RUN_SCREEN_VIEW_BYTES = 49400 };
 
+enum { RUN_SCREEN_ISSUE = 576, RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
+
 typedef struct run_view {
     uint64_t run_id;
     uint64_t log_first;
@@ -34,7 +37,8 @@ typedef struct run_view {
     uint8_t phase;
     uint8_t ending;
     uint8_t stopping;
-    uint8_t reserved[5];
+    uint8_t briefed;
+    uint8_t reserved[4];
     char text[RUN_OUTPUT_TEXT_MAX];
 } run_view;
 

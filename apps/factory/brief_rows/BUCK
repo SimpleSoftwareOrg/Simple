@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "brief_rows",
+    srcs = ["src/brief_rows.c"],
+    headers = ["brief_rows.h"],
+    deps = ["//apps/factory/clone_rows:clone_rows"],
+    exported_deps = ["//lib/drv/proc:proc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "brief_rows_test",
+    srcs = ["tests/brief_rows_test.c"],
+    deps = [
+        ":brief_rows",
+        "//apps/factory/clone_rows:clone_rows",
+        "//systems/factory_work/run/brief:brief",
+    ],
+)

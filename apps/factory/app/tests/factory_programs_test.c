@@ -9,16 +9,21 @@
 static const char *const true_word[] = {"true"};
 static factory_programs programs;
 
-static container_spec small_spec(void) {
-    container_spec spec = {.docker = "/usr/bin/docker", .prefix = "factory",
-                           .image = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
-                           .command = true_word, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
-                           .pids = 64};
-    return spec;
+static factory_programs_spec small_spec(void) {
+    container_spec container = {.docker = "/usr/bin/docker", .prefix = "factory",
+                                .image = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
+                                .command = true_word, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
+                                .pids = 64};
+    return (factory_programs_spec){
+        .container = container,
+        .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
+                  .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"},
+        .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
+                  .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"}};
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
-    container_spec spec = small_spec();
+    factory_programs_spec spec = small_spec();
     const procd_program *run = &programs.rows[FACTORY_PROGRAM_RUN];
     const procd_template *name = &programs.templates[FACTORY_PROGRAM_RUN][3];
     CHECK(test, factory_programs_build(&programs, &spec));
@@ -39,7 +44,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
 }
 
 static void t_the_kill_row_takes_the_run_id_from_the_request(ctest_t *test) {
-    container_spec spec = small_spec();
+    factory_programs_spec spec = small_spec();
     const procd_program *kill = &programs.rows[FACTORY_PROGRAM_KILL];
     const procd_template *target = &programs.templates[FACTORY_PROGRAM_KILL][2];
     CHECK(test, factory_programs_build(&programs, &spec));
@@ -54,11 +59,55 @@ static void t_the_kill_row_takes_the_run_id_from_the_request(ctest_t *test) {
 }
 
 static void t_a_bad_spec_gives_no_rows(ctest_t *test) {
-    container_spec spec = small_spec();
-    spec.image = "busybox:latest";
+    factory_programs_spec spec = small_spec();
+    spec.container.image = "busybox:latest";
     CHECK(test, !factory_programs_build(&programs, &spec));
+    spec = small_spec();
+    spec.clone.hooks = "hooks";
+    CHECK(test, !factory_programs_build(&programs, &spec));
+    spec = small_spec();
+    spec.brief.config = NULL;
+    CHECK(test, !factory_programs_build(&programs, &spec));
+    spec = small_spec();
     CHECK(test, !factory_programs_build(NULL, &spec));
     CHECK(test, !factory_programs_build(&programs, NULL));
+}
+
+static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    const procd_program *copy = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_COPY];
+    const procd_program *pick = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_SWITCH];
+    const procd_program *size = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_SIZE];
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_STR(test, copy->name, "git-clone");
+    CHECK_EQ_STR(test, copy->path, "/usr/bin/git");
+    CHECK_EQ_U64(test, copy->template_count, 9u);
+    CHECK_EQ_STR(test, copy->templates[5].prefix, "--config=core.hooksPath=/data/factory/work/hooks");
+    CHECK_EQ_U64(test, copy->templates[5].slot, PROCD_SLOT_NONE);
+    CHECK_EQ_U64(test, copy->env_count, CLONE_ROWS_ENV_COUNT);
+    CHECK(test, copy->environment == clone_rows_environment);
+    CHECK_EQ_STR(test, pick->name, "git-switch");
+    CHECK_EQ_U64(test, pick->template_count, 4u);
+    CHECK(test, pick->templates[3].prefix == NULL);
+    CHECK_EQ_U64(test, pick->templates[3].slot, PROCD_SLOT_IDENT);
+    CHECK_EQ_U64(test, pick->templates[3].source, PROCD_FROM_REQUEST);
+    CHECK_EQ_STR(test, size->name, "du-size");
+    CHECK_EQ_STR(test, size->path, "/usr/bin/du");
+    CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_GATE].name, "git-gate");
+}
+
+static void t_the_brief_rows_are_the_last(ctest_t *test) {
+    factory_programs_spec spec = small_spec();
+    const procd_program *issue = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_ISSUE];
+    const procd_program *put = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_PUT];
+    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 13u);
+    CHECK_EQ_STR(test, issue->name, "gh-issue");
+    CHECK_EQ_STR(test, issue->path, "/usr/bin/gh");
+    CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_RULES].path, "/usr/bin/git");
+    CHECK_EQ_STR(test, put->name, "install-brief");
+    CHECK_EQ_STR(test, put->templates[2].prefix, "/data/factory/blobs/");
+    CHECK(test, put->templates == programs.brief.put);
 }
 
 static void t_the_driver_has_room_for_every_helper(ctest_t *test) {
@@ -78,4 +127,6 @@ CTEST_SUITE("factory_programs",
             {"the_docker_row_comes_from_the_spec", t_the_docker_row_comes_from_the_spec},
             {"the_kill_row_takes_the_run_id_from_the_request", t_the_kill_row_takes_the_run_id_from_the_request},
             {"a_bad_spec_gives_no_rows", t_a_bad_spec_gives_no_rows},
+            {"the_clone_rows_follow_the_container_rows", t_the_clone_rows_follow_the_container_rows},
+            {"the_brief_rows_are_the_last", t_the_brief_rows_are_the_last},
             {"the_driver_has_room_for_every_helper", t_the_driver_has_room_for_every_helper})

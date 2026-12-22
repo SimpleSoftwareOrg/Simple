@@ -113,6 +113,19 @@ static void t_a_0600_key_is_indexed_with_its_hex(ctest_t *test) {
     CHECK_EQ_U64(test, fake_closes, fake_opens);
 }
 
+static void t_a_check_reads_the_file_and_keeps_nothing(ctest_t *test) {
+    static const factory_model_scratch clean;
+    fake_file(model_line, 0600);
+    CHECK_EQ_I64(test, factory_model_check(&fake_port, key_path, &scratch), FACTORY_MODEL_OK);
+    CHECK_EQ_MEM(test, scratch.key, sizeof scratch.key, clean.key, sizeof clean.key);
+    CHECK_EQ_I64(test, factory_model_check(&fake_port, "", &scratch), FACTORY_MODEL_NONE);
+    CHECK_EQ_I64(test, factory_model_check(&fake_port, key_path, NULL), FACTORY_MODEL_UNREADABLE);
+    fake_file("", 0600);
+    CHECK_EQ_I64(test, factory_model_check(&fake_port, key_path, &scratch), FACTORY_MODEL_BAD_KEY);
+    fake_file(model_line, 0644);
+    CHECK_EQ_I64(test, factory_model_check(&fake_port, key_path, &scratch), FACTORY_MODEL_WIDE);
+}
+
 static void t_a_mode_wider_than_0600_refuses_and_fails_closed(ctest_t *test) {
     static const int64_t wide[WIDE_MODES] = {0640, 0644, 0604, 0606, 0660, 0666, 0700, 0601, 0610, 04600, 01600};
     static const int64_t narrow[NARROW_MODES] = {0600, 0400, 0200, 0};
@@ -213,6 +226,7 @@ static void t_a_real_file_is_read_by_its_mode(ctest_t *test) {
 CTEST_SUITE("factory_model",
             {"no_setting_seals_an_empty_index", t_no_setting_seals_an_empty_index},
             {"a_0600_key_is_indexed_with_its_hex", t_a_0600_key_is_indexed_with_its_hex},
+            {"a_check_reads_the_file_and_keeps_nothing", t_a_check_reads_the_file_and_keeps_nothing},
             {"a_mode_wider_than_0600_refuses_and_fails_closed", t_a_mode_wider_than_0600_refuses_and_fails_closed},
             {"unreadable_files_are_refused", t_unreadable_files_are_refused},
             {"bad_keys_are_refused", t_bad_keys_are_refused},

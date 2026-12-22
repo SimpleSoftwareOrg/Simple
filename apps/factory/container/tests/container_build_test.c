@@ -148,7 +148,8 @@ static void t_the_largest_spec_fits(ctest_t *test) {
     const char *five[CONTAINER_WORDS_MAX] = {big_word, big_word, big_word, big_word, big_word};
     container_mount pair[CONTAINER_MOUNTS_MAX] = {{big_source, "/work/repo", true, false}, {big_source, "/cache", true, false},
                                                   {big_source, "/work/repo/gate/toolchains/prefetched", false, true},
-                                                  {big_source, "/run/factory/model.key", false, true}};
+                                                  {big_source, "/run/factory/model.key", false, true},
+                                                  {big_source, "/work/brief", true, true}};
     container_spec spec = {.docker = big_docker, .prefix = big_prefix, .image = big_image, .env_file = big_env,
                            .command = five, .mounts = pair, .memory_bytes = UINT64_MAX,
                            .command_count = CONTAINER_WORDS_MAX, .mount_count = CONTAINER_MOUNTS_MAX,
@@ -156,8 +157,8 @@ static void t_the_largest_spec_fits(ctest_t *test) {
     fill_largest();
     CHECK(test, container_spec_ok(&spec));
     CHECK(test, container_run_list(&spec, &list));
-    CHECK_EQ_U64(test, list.count, 26u);
-    CHECK_EQ_U64(test, list.used, 3506u);
+    CHECK_EQ_U64(test, list.count, 27u);
+    CHECK_EQ_U64(test, list.used, 3789u);
 }
 
 CTEST_SUITE("container_build",

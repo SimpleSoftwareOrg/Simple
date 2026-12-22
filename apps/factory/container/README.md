@@ -26,7 +26,7 @@ list's own text: do not copy or move a list once built.
 | `run`, `--rm`, `--init` | fixed |
 | `--name=<prefix>-<run id>` | `prefix` and the run id |
 | `--env-file=<path>` | `env_file`, only when it is set |
-| `--volume=<source>:<target>`, `:ro` when read-only | each of `mounts` (at most 2) |
+| `--volume=<source>:<target>`, `:ro` when read-only | each of `mounts` (at most 5) |
 | `--volume=<source>/<run id>:<target>` | a mount with `per_run`: the run's own work tree |
 | `--memory=<bytes>` | `memory_bytes`, at least 6,291,456 |
 | `--cpus=<whole>.<three digits>` | `cpu_millis`, 1 to 1,024,000 |
@@ -54,13 +54,14 @@ the container's limits are the three docker options above.
 | `prefix` | 1 to 32 bytes of lower-case letters, digits, `.`, `_`, `-`; first a letter or a digit |
 | `image` | a lower-case repository (letters, digits, `.`, `_`, `-`, `/`, first a letter or digit), then `@sha256:` and 64 lower-case hex digits; no tag, no registry port |
 | `command` | 1 to 5 words, each 1 to 256 bytes of printable ASCII without space, never starting with `-` |
-| `mounts` | at most 2 |
+| `mounts` | at most 5 |
 
 No value can start with `-`, so none can become a docker option. Nothing passes through a shell: the driver starts
 the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quotes in a word reach the container's
 command unchanged. Flags for the command belong in the image's entry program.
 
-The largest spec gives 17 pieces and 3,247 bytes of text, under the driver's 16 templates and 4,096 bytes per row.
+The largest spec gives 27 pieces and 3,789 bytes of text, under the driver's 32 templates and 4,096 bytes per row.
+
 ## The policy
 
 What an agent container may get is one table, `src/container_policy.c` (#297). `container_policy_check` judges a whole
@@ -81,6 +82,7 @@ the first word that does not start with `-` is the image.
 | the build cache | `/cache` | read-write; the source ends with the run id, so no run reads another's outputs |
 | the prefetched toolchain trees | `/work/repo/gate/toolchains/prefetched` | read-only, shared by every run |
 | the model key file | `/run/factory/model.key` | read-only, one file |
+| the run's brief | `/work/brief` | read-only; the source ends with the run id (#300) |
 
 **The model key** reaches the container only as that file. The image's OpenCode config reads it by path
 (`{file:/run/factory/model.key}`). The argument list, `ps`, this table, the image and every event hold the path alone.
