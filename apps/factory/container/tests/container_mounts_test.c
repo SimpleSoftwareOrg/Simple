@@ -6,7 +6,7 @@
 #include "apps/factory/container/container.h"
 #include "apps/factory/container/container_policy.h"
 
-enum { RUNS = 4, LIMITS = 2, MASKS = 16, BYTES = CONTAINER_TEXT_BYTES + CONTAINER_PIECES_MAX * CONTAINER_DIGITS_MAX };
+enum { RUNS = 4, LIMITS = 2, MASKS = 32, BYTES = CONTAINER_TEXT_BYTES + CONTAINER_PIECES_MAX * CONTAINER_DIGITS_MAX };
 
 static const char image[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
 static const char *const five[CONTAINER_WORDS_MAX] = {"agent-harness", "task.json", "a;b|c", "x", "y"};
@@ -15,6 +15,7 @@ static const container_mount places[CONTAINER_MOUNTS_MAX] = {
     {.source = "/data/factory/cache", .target = "/cache", .per_run = true},
     {.source = "/data/factory/toolchains/29b32a9501b3cfc9", .target = "/work/repo/gate/toolchains/prefetched", .read_only = true},
     {.source = "/data/factory/secrets/model.key", .target = "/run/factory/model.key", .read_only = true},
+    {.source = "/data/factory/briefs", .target = "/work/brief", .per_run = true, .read_only = true},
 };
 static const uint64_t run_ids[RUNS] = {0u, 1u, 42u, UINT64_MAX};
 static container_list list;
@@ -65,8 +66,8 @@ static void t_every_built_list_passes_the_policy(ctest_t *test) {
             }
         }
     }
-    CHECK_EQ_U64(test, specs, 320u);
-    CHECK_EQ_U64(test, passed, 1280u);
+    CHECK_EQ_U64(test, specs, 640u);
+    CHECK_EQ_U64(test, passed, 2560u);
 }
 
 static void t_each_forbidden_mount_is_refused(ctest_t *test) {
@@ -82,7 +83,8 @@ static void t_each_forbidden_mount_is_refused(ctest_t *test) {
         {"/data/factory/runs", "/etc", true, false}, {"/data/factory/cache", "/cache", true, true},
         {"/data/factory/toolchains", "/work/repo/gate/toolchains/prefetched", false, false},
         {"/data/factory/secrets/model.key", "/run/factory/model.key", false, false},
-        {"/home/agent/model.key", "/run/factory/model.key", false, true}};
+        {"/home/agent/model.key", "/run/factory/model.key", false, true},
+        {"/data/factory/briefs", "/work/brief", true, false}, {"/data/factory/briefs", "/work/brief", false, true}};
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
         CHECK(test, !builds_with(bad[index]));
         CHECK_EQ_U64(test, list.count, 0u);
@@ -90,6 +92,7 @@ static void t_each_forbidden_mount_is_refused(ctest_t *test) {
     CHECK(test, builds_with(places[0]));
     CHECK(test, builds_with(places[2]));
     CHECK(test, builds_with(places[3]));
+    CHECK(test, builds_with(places[4]));
 }
 
 CTEST_SUITE("container_mounts",
