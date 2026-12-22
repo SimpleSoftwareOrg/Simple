@@ -47,4 +47,67 @@ range field reason 1 5
 14 run.container.wanted 8689e501c79bd261061063c89205ec5daacc2b31a18a2e0dd92b1d1867392cdf
 range field wall_limit_ms 1 86400000
 15 run.container.stop 544c05b273a54219837eb1b95cc6439129b9d4036f2ad9da662a84393d68eed1
-head 16 d9d1b0fbdabc50a8082a0b0280bc30622e8d4534d2ab2468667236906c591a8c
+16 run.output.wanted c77d84a9b7215fee0d537cbdf330bce2639c7dbe88a7b1de7f0be799580b240e
+range field count 1 48
+range field stream 1 2
+range field from_end 0 1
+17 run.output.window b457cd4bfced97a159399d570c61be29b4b5a33d07c3545191762e177c8e096d
+range field count 0 48
+range field text_bytes 0 49344
+range field stream 1 2
+range field status 0 4
+18 run.output.indexed a48b034a28279b07b24e8ccff603a9b136c581192e31daf1856e4704ce8953b0
+range field stream 1 2
+range field open 0 1
+range field missing 0 1
+19 run.output.dropped b53f7e19b8da3f1de644026130f937f3537c6837bb6ab18bcccb3e17f46a02e9
+range field stream 0 2
+range field reason 1 2
+20 run.output.read d47677b984c46ce3f1981c0c51d29d63a989807152a01c6ae7b21426bcd09629
+range field count 1 48
+range field stream 1 2
+range field from_end 0 1
+21 run.screen.pressed e83178c34f9c8ad033d2ef1dc1aad19979d637dc4da96efc855e83ab3a51eb87
+range field button 1 2
+22 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+23 run.clone.wanted 67123dab000a4d424d1e0fc664ceb49cfd827bb6e5259af29ebe7b81cf345314
+range field wall_limit_ms 1 86400000
+24 run.clone.based 612d21348dff00c1d24401154b4d16d416cca3a291916870340a9422fa3be5e7
+25 run.clone.sized 43164fd11b9e3b3119d15e480d270c08b165f26c258974b70aae40a5648014cf
+26 run.clone.failed 9cdd0d7feafb555e6fbc52e6069c229b9161b5322d1a7a351838a2bb1cd89781
+range field step 0 6
+range field reason 1 9
+27 run.agent.read 4fb2eb9219c0081263f7fc00abd06fa5ff183585e0dd71ce34134418923316ba
+range field records 1 28
+range field layout 1 1
+range field tally.first_error 0 4
+range field tally.has_cost 0 1
+28 run.agent.step 9de09ccf23c515208792f81b93d1d28decc457e3ac297e2d163b6b3e1cb02d66
+29 run.agent.tool d38efb4308c8457e09cbed8b8e684b9acef30b7980a98a3bc420892b9c3f5985
+range field state 0 3
+30 run.agent.usage ed334a70e1a2e6b8ffdc29cc2444511fd886fc4eaa21676453176f004a8b83c3
+range field has_cost 0 1
+31 run.agent.ended 86a5e263311cb9bbe5ae9986e8d9f8efa695ac1790457841244054ef519a2ffb
+range field outcome 1 5
+range field cause 0 13
+range field tally.first_error 0 4
+range field tally.has_cost 0 1
+32 run.brief.wanted 6254251ea55597d8fd89f7aee5f71e6a71c50968183c98c3ef29bd9a2047b788
+range field wall_limit_ms 1 86400000
+range field issue 1 4294967295
+33 run.brief.based 4d942eecf73f65df9da4d06c7f0c655dc0f37d839fa27b587f64a01a27d1476e
+34 run.brief.compose 251c01bf0a92e49206869956f4299a0c9c439806dd7bd2c1aa515eb2042c6d23
+range field issue 1 4294967295
+35 run.brief.ready 07034a5f6dc44444a3e0fbf1016970b11839ab37bf4e99dffdd70bd8d14db575
+range field bytes 1 49152
+range field issue 1 4294967295
+36 run.brief.failed 01cd611c446d1e588ae483b56b196fbaf19f47cae2c9aa6cba975d6976c85a96
+range field step 0 4
+range field reason 1 11
+37 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+38 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+head 39 b75b4ceae386bcf37fc2a8ace6027f6c2603809ad5443a0ec773cd6e42531005
