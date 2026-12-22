@@ -33,7 +33,7 @@ factory that was killed in between sends it again at its next start.
 A harvest or a scan open when the server restarts, or one whose end the process driver calls unknown, runs once more,
 each under its own step number (harvest again 18, scan again 19). The restart's second attempt is sent by this module's
 own start handler, not from `run.lost`: one more command in every `run.lost` step would not fit the step budget. The
-first harvest's container may still run, so a second harvest is preceded by step 20, `docker rm -f
+first harvest's container may still run, so a second harvest is preceded by step 23, `docker rm -f
 factory-harvest-<R> factory-harvest-<R>-2` with a 60-second limit (it ends with 0 when there is none). When that does not end with 0 there is
 no second harvest and the run fails. The second container is `factory-harvest-<R>-2`. The scan is a plain process and
 has no container. A second loss fails the run, and so does a step lost to its deadline.
