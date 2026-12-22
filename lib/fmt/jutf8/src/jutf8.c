@@ -1,12 +1,14 @@
 #include "lib/fmt/jutf8/jutf8.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 
 enum {
     NOT_OVERLONG_THREE_BYTE_SECOND_FIRST = 0xA0,
     NOT_SURROGATE_SECOND_LAST = 0x9F,
     NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST = 0x90,
-    UNICODE_MAX_SECOND_LAST = 0x8F
+    UNICODE_MAX_SECOND_LAST = 0x8F,
+    UTF8_LEAD_PAYLOAD = 0x7F
 };
 
 static bool cont(unsigned char c, unsigned char lo, unsigned char hi) { return c >= lo && c <= hi; }
@@ -50,4 +52,34 @@ size_t json_utf8_seq_len(const unsigned char *p, size_t n) {
         }
     }
     return len;
+}
+
+typedef struct code_range {
+    uint32_t first;
+    uint32_t last;
+} code_range;
+
+static const code_range hidden[] = {{0x80, 0x9F},     {0xAD, 0xAD},     {0x61C, 0x61C},   {0x180E, 0x180E},
+                                    {0x200B, 0x200F}, {0x2028, 0x202E}, {0x2060, 0x206F}, {0xFEFF, 0xFEFF},
+                                    {0xFFF9, 0xFFFB}, {0xE0000, 0xE007F}};
+
+static uint32_t code_point(const unsigned char *p, size_t len) {
+    uint32_t point = p[0] & (UTF8_LEAD_PAYLOAD >> len);
+    for (size_t k = 1; k < len; k++) {
+        point = (point << UTF8_CONTINUATION_BITS) | (p[k] & UTF8_CONTINUATION_MASK);
+    }
+    return point;
+}
+
+bool json_utf8_hidden(const unsigned char *p, size_t len) {
+    if (len < UTF8_MULTIBYTE_MIN_LENGTH) {
+        return false;
+    }
+    uint32_t point = code_point(p, len);
+    for (size_t k = 0; k < sizeof hidden / sizeof hidden[0]; k++) {
+        if (point >= hidden[k].first && point <= hidden[k].last) {
+            return true;
+        }
+    }
+    return false;
 }
