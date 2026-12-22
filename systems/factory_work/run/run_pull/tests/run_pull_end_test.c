@@ -12,7 +12,7 @@ static void t_each_of_the_seven_endings_frees_asking(ctest_t *test) {
     uint64_t step;
     CHECK(test, pull_bench_open());
     CHECK_EQ_I64(test, pull_bench_published(1000u, 42u, 77u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(29u, 30u), EVTEST_OK);
+    CHECK(test, pull_bench_asks_after(30u));
     for (uint32_t index = 0; index < 7u; index++) {
         step = pull_bench_asking_step();
         CHECK(test, step != 0u);
@@ -21,8 +21,7 @@ static void t_each_of_the_seven_endings_frees_asking(ctest_t *test) {
         CHECK_EQ_U64(test, pull_bench_slot(1000u)->misses, index + 1u);
         CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, waits[index]);
         if (index == 6u) break;
-        CHECK_EQ_I64(test, pull_bench_tick(waits[index] - 1u, 100u), EVTEST_OK);
-        CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
+        CHECK(test, pull_bench_asks_after(waits[index]));
         CHECK_EQ_U64(test, pull_bench_slot(1000u)->asking, 1u);
     }
 }
@@ -32,14 +31,16 @@ static void t_a_restart_asks_again_within_one_second(ctest_t *test) {
     uint64_t second;
     CHECK(test, pull_bench_open());
     CHECK_EQ_I64(test, pull_bench_published(1000u, 42u, 77u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(29u, 30u), EVTEST_OK);
+    CHECK(test, pull_bench_asks_after(30u));
     first = pull_bench_asking_step();
     CHECK(test, first != 0u);
     CHECK_EQ_I64(test, pull_bench_restart(), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->asking, 0u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->left_s, 1u);
     CHECK_EQ_U64(test, pull_bench_slot(1000u)->misses, 0u);
-    CHECK_EQ_I64(test, pull_bench_tick(0u, 100u), EVTEST_OK);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 1u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
     second = pull_bench_asking_step();
     CHECK(test, second != 0u && second != first);
@@ -90,6 +91,7 @@ static void t_an_expired_slot_is_reused_before_slot_zero(ctest_t *test) {
     for (uint32_t pull = 1u; pull <= 8u; pull++) {
         CHECK_EQ_I64(test, pull_bench_published(1000u + pull, pull, pull), EVTEST_OK);
     }
+    CHECK_EQ_I64(test, pull_bench_tick(0u, 1u), EVTEST_OK);
     CHECK_EQ_I64(test, pull_bench_tick(UINT32_MAX, 86400u), EVTEST_OK);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 0u);
     CHECK_EQ_U64(test, table->slots[0].life_s, 0u);
@@ -108,15 +110,14 @@ static void t_the_same_step_twice_is_not_refused_and_gives_two_answers(ctest_t *
     uint64_t second;
     CHECK(test, pull_bench_open());
     CHECK_EQ_I64(test, pull_bench_published(1000u, 42u, 77u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(29u, 30u), EVTEST_OK);
+    CHECK(test, pull_bench_asks_after(30u));
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_REFUSED), 0u);
     first = pull_bench_asking_step();
     CHECK_EQ_I64(test, pull_bench_output(first, "OPEN 5 4 1\n"), EVTEST_OK);
     CHECK(test, pull_bench_has(RUN_PULL_SEEN, &pending, sizeof pending));
     CHECK_EQ_I64(test, pull_bench_exit(first, 0, 1u), EVTEST_OK);
-    CHECK_EQ_I64(test, pull_bench_tick(59u, 100u), EVTEST_OK);
-    CHECK_EQ_U64(test, pull_bench_kinds(RUN_WANTED), 1u);
+    CHECK(test, pull_bench_asks_after(60u));
     CHECK_EQ_U64(test, pull_bench_kinds(RUN_REFUSED), 0u);
     second = pull_bench_asking_step();
     CHECK(test, second != 0u && second != first);

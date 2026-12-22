@@ -84,8 +84,10 @@ void run_pull_table_on_tick(run_pull_table *table, const ev_head *head, const cl
     for (uint32_t index = 0; index < RUN_PULL_SLOTS; index++) {
         run_pull_slot *slot = &table->slots[index];
         if (slot->used == 0u) continue;
-        slot->left_s = left_after(slot->left_s, elapsed);
-        slot->life_s = left_after(slot->life_s, elapsed);
+        if (slot->fresh_left == 0u) slot->left_s = left_after(slot->left_s, elapsed);
+        if (slot->fresh_life == 0u) slot->life_s = left_after(slot->life_s, elapsed);
+        slot->fresh_left = 0u;
+        slot->fresh_life = 0u;
     }
 }
 
@@ -101,7 +103,7 @@ void run_pull_table_on_boot(run_pull_table *table, const ev_head *head, const ev
     for (uint32_t index = 0; index < RUN_PULL_SLOTS; index++) {
         run_pull_slot *slot = &table->slots[index];
         if (slot->used == 0u) continue;
-        if (run_pull_waiting(slot)) slot->left_s = 1u;
+        if (run_pull_waiting(slot)) run_pull_wait(slot, 1u);
         slot->asking = 0u;
     }
 }

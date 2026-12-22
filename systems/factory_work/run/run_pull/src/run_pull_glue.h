@@ -38,6 +38,7 @@ run_pull_slot *run_pull_step_slot(run_pull_table *table, uint64_t step_id);
 const run_pull_slot *run_pull_step_find(const run_pull_table *table, uint64_t step_id);
 run_pull_slot *run_pull_due(run_pull_table *table);
 run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event);
+void run_pull_wait(run_pull_slot *slot, uint32_t left_s);
 bool run_pull_exited_good(const proc_exited *event);
 void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good);
 

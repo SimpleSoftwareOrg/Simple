@@ -8,7 +8,7 @@ Pure: no I/O, no allocation. `pull_rows_build` fills one `procd_program` row nam
   `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`. Nothing is read or copied from `config`.
 - `pull_rows_build(spec, rows)`: writes `HOME=<home>` and `GH_CONFIG_DIR=<config>` into `rows->home` and
   `rows->config`, lists the seven environment entries (nothing is inherited), and fills the row with program
-  `gh-pull`, path `spec->gh`, nine templates and that environment. A bad spec or NULL argument returns false and
+  `gh-pull`, path `spec->program`, nine templates and that environment. A bad spec or NULL argument returns false and
   leaves a cleared struct.
 
 The nine templates are the arguments `pr`, `view`, the pull number (`PROCD_SLOT_UINT` from the request), `--repo`,

@@ -12,6 +12,9 @@ enum {
     BENCH_SECOND = 1000000,
     BENCH_FILL = 0x55,
     BENCH_WALL_MS = 120000,
+    BENCH_LONG_MS = 86400000,
+    BENCH_TAIL = 4,
+    BENCH_POSTERS = 2,
     BENCH_SCRATCH = RUN_KEEP_SCRATCH_BYTES > RUN_PULL_TABLE_BYTES ? RUN_KEEP_SCRATCH_BYTES : RUN_PULL_TABLE_BYTES
 };
 
@@ -44,6 +47,7 @@ static const ev_subsystem bench_subsystem = {
     .instance_count = sizeof bench_instances / sizeof bench_instances[0]};
 
 static const ev_kind_ref bench_inputs[] = {
+    {RUN_WANTED, &run_wanted_entry},
     {RUN_PUBLISHED, &run_published_entry},
     {RUN_PULL_SEEN, &run_pull_seen_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
@@ -75,13 +79,27 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     return NULL;
 }
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    clockwake_need need = clockwake_least(run_pull_need(&bench_pull.table), run_keep_need(&bench_runs));
+    (void)bench;
+    (void)context;
+    (void)time_known;
+    return (evtest_need){.seconds = need.seconds, .data_time = need.data_time};
+}
+
+static const evtest_need_config bench_clock = {.need = bench_need, .wake_selector = "run.pull",
+                                               .wake_offset = offsetof(run_pull_table, wake_s),
+                                               .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE,
+                                               .posters = BENCH_POSTERS};
+
 bool pull_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.pull",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of,
+                               .need = &bench_clock};
     memset(&bench_runs, 0, sizeof bench_runs);
     memset(&bench_pull, 0, sizeof bench_pull);
     bench_blob_count = 0;
@@ -106,6 +124,21 @@ evtest_rc pull_bench_published(uint64_t run_id, uint32_t issue, uint32_t pull) {
 evtest_rc pull_bench_tick(uint32_t missed, uint32_t at_s) {
     clock_tick tick = {.missed = missed, .at_s = at_s, .asked_s = at_s};
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
+}
+
+bool pull_bench_asks_after(uint32_t wait_s) {
+    if (pull_bench_tick(0u, 1u) != EVTEST_OK || pull_bench_kinds(RUN_WANTED) != 0u) return false;
+    if (pull_bench_tick(wait_s - 2u, wait_s) != EVTEST_OK || pull_bench_kinds(RUN_WANTED) != 0u) return false;
+    return pull_bench_tick(0u, wait_s + 1u) == EVTEST_OK && pull_bench_kinds(RUN_WANTED) == 1u;
+}
+
+evtest_rc pull_bench_live(uint64_t run_id) {
+    unsigned char record[RUN_WANTED_BYTES + BENCH_TAIL];
+    run_wanted want = {.run_id = run_id, .wall_limit_ms = BENCH_LONG_MS, .program_bytes = 2, .cwd_bytes = 2,
+                       .stream_mask = 3};
+    memcpy(record, &want, sizeof want);
+    memcpy(record + sizeof want, "shwd", BENCH_TAIL);
+    return bench_step(RUN_WANTED, record, sizeof record);
 }
 
 evtest_rc pull_bench_output_stream(uint64_t step_id, uint8_t stream, uint32_t index, const char *text) {

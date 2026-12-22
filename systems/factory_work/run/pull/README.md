@@ -1,7 +1,7 @@
 # factory_work/run/pull: the parser of a pull request's check counts
 
-A pure helper of the `run` subsystem (#308). No I/O, no allocation, no state. It reads the one line `gh pull`
-prints for a pull request's checks:
+A pure helper of the `run` subsystem (#308). No I/O, no allocation, no state. It reads the one line the
+`gh-pull` row prints for a pull request's checks:
 
 ```
 STATE TOTAL PASSED PENDING
