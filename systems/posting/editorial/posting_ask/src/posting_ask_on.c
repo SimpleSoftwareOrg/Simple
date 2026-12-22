@@ -90,6 +90,18 @@ static void run_known_tool(const posting_ask_run *run) {
     POSTING_ASK_HANDLERS[run->call->ticket.tool](run);
 }
 
+static void refuse_unread(const ev_view *view, const posting_ask_run *run, posting_ask_work *work) {
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    core_str_t args = {.ptr = (const char *)tail, .len = tail_bytes};
+    if (run->action == POSTING_TOOL_EDIT && tail != NULL && tail_bytes == run->call->args_bytes &&
+        posting_ask_edit_text_not_utf8(args, &work->arena)) {
+        posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, POSTING_REASON_INVALID_UTF8);
+        return;
+    }
+    posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
+}
+
 static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask_work *work) {
     uint8_t denied;
     if (!load_facts(view, run->out, run)) {
@@ -102,10 +114,7 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
     }
     denied = authorize_action(run->facts.access, &run->call->ticket, run->action);
     if (denied != POSTING_REASON_OK) { posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, denied); return; }
-    if (!open_reader(work, view, run)) {
-        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
-        return;
-    }
+    if (!open_reader(work, view, run)) { refuse_unread(view, run, work); return; }
     run_known_tool(run);
 }
 
@@ -180,14 +189,14 @@ static void pack_edit_wanted(editorial_draft_wanted *wanted, const editorial_pos
 }
 
 static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edit_blob *event,
-                         const posts_entry *entry, const unsigned char *blob) {
+                         const posts_entry *entry, const char *text) {
     editorial_draft_wanted wanted;
     unsigned char *tail;
     posting_ask_answer_spec spec;
     pack_edit_wanted(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
-    if (event->text_bytes > 0) memcpy(tail, blob, event->text_bytes);
+    if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
     ev_commit(run->out);
     posting_ask_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
     spec = (posting_ask_answer_spec){.post_id = event->post_id, .event_id = entry->event_id,
@@ -197,10 +206,9 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     posting_ask_emit_reply(run, &spec);
 }
 
-static void finish_edit_blob(const posting_ask_run *run, const editorial_posting_edit_blob *event,
-                             const unsigned char *blob) {
+void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
+                             const char *text) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
-    const char *text = event->text_bytes > 0 ? (const char *)blob : "";
     if (entry == NULL) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
@@ -210,7 +218,7 @@ static void finish_edit_blob(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
         return;
     }
-    emit_edit_ok(run, event, entry, blob);
+    emit_edit_ok(run, event, entry, text);
 }
 
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
@@ -230,5 +238,5 @@ void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_REFUSED, reason);
         return;
     }
-    finish_edit_blob(&run, event, blob);
+    posting_ask_finish_edit(&run, event, event->text_bytes > 0 ? (const char *)blob : "");
 }

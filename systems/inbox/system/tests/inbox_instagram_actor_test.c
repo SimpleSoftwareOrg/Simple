@@ -110,7 +110,7 @@ static void t_inbox_instagram_comment_reply_sent_once_escaped_and_hidden(ctest_t
     inbox_ig_actor_script(actor_bench_twin(), HTTPS_ANSWERED, 200, inbox_ig_actor_comment_answer);
     CHECK(test, inbox_ig_actor_reply(thread_id, 0x11U, inbox_ig_actor_text, reply_id));
     CHECK(test, actor_bench_tick(1U));
-    inbox_ig_actor_check_wire(test, "/v21.0/ig_cmt_actor_01/replies", inbox_ig_actor_comment_expect_body);
+    inbox_ig_actor_check_wire(test, "/v26.0/ig_cmt_actor_01/replies", inbox_ig_actor_comment_expect_body);
     inbox_ig_actor_check_auth_state(test, reply_id);
     CHECK(test, actor_bench_tick(30U));
     CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
@@ -124,7 +124,7 @@ static void t_inbox_instagram_message_sent_inside_window_escaped_hidden(ctest_t 
     inbox_ig_actor_script(actor_bench_twin(), HTTPS_ANSWERED, 200, inbox_ig_actor_dm_answer);
     CHECK(test, inbox_ig_actor_reply(thread_id, 0x12U, inbox_ig_actor_text, reply_id));
     CHECK(test, actor_bench_tick(1U));
-    inbox_ig_actor_check_wire(test, "/v21.0/me/messages", inbox_ig_actor_dm_expect_body);
+    inbox_ig_actor_check_wire(test, "/v26.0/me/messages", inbox_ig_actor_dm_expect_body);
     inbox_ig_actor_check_auth_state(test, reply_id);
     CHECK(test, actor_bench_tick(30U));
     CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
@@ -141,7 +141,7 @@ static void t_inbox_instagram_message_send_at_last_second_inside_window(ctest_t 
     CHECK(test, actor_bench_tick(3599U));
     CHECK_EQ_U64(test, actor_bench_twin()->reply_calls, 1);
     CHECK_EQ_U64(test, mail_replies_find(actor_bench_replies_state(), reply_id)->state, 4);
-    CHECK_EQ_STR(test, actor_bench_twin()->last_reply_path, "/v21.0/me/messages");
+    CHECK_EQ_STR(test, actor_bench_twin()->last_reply_path, "/v26.0/me/messages");
 }
 
 static void t_inbox_instagram_message_after_window_fails_window_closed(ctest_t *test) {

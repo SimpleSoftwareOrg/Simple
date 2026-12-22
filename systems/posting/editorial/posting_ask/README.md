@@ -12,7 +12,7 @@ and `clear`).
 |---:|---|---|---|---|
 | 0 | `posting_waiting` | `waiting` | reader (1+) | `posting_answered`, `posting_audited` |
 | 1 | `posting_show` | `show` | reader (1+) | `posting_answered`, `posting_audited` |
-| 2 | `posting_edit` | `edit` | editor (2) | `posting_edit_blob` -> `edit_wanted`, `posting_answered`, `posting_audited` |
+| 2 | `posting_edit` | `edit` | editor (2) | `edit_wanted` (inline) or `posting_edit_blob` -> `edit_wanted`, `posting_answered`, `posting_audited` |
 | 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
 | 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
 | 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
@@ -35,12 +35,18 @@ define no unschedule transition; use `withdraw` to stop a scheduled post or `sch
   Empty list means nobody may approve. An editor without the approver right is refused on `approve`,
   `approve_period`, and `clear`.
 
-## Blob reference handoff for `edit`
+## Text for `edit`
 
-Inline `text` in `posting_edit` is refused. The caller passes `text_blob: {"hash": "<64 hex>", "bytes": 0..8192}`.
-Because `ev_view_blob` only serves a hash present as 32 raw bytes in the handler's payload, `call.asked` emits
-internal `editorial.posting_edit_blob` carrying the raw 32-byte hash, and its handler reads and SHA-256 checks
-the blob bytes before emitting `editorial.edit_wanted`.
+The caller gives exactly one of `text` and `text_blob`. Both together are refused with `35`, neither with `39`.
+`images` works the same with both.
+
+Inline `text` is a JSON string of 0..8,192 bytes of UTF-8 after decoding. Not a string is `35`, longer is `3`, invalid
+UTF-8 (a lone surrogate escape included) is `47`. The call handler runs the post checks and emits `edit_wanted` with
+the exact text as its tail; the answer carries the text's SHA-256 and size.
+
+`text_blob` is `{"hash": "<64 hex>", "bytes": 0..8192}`. Because `ev_view_blob` only serves a hash present as 32 raw
+bytes in the handler's payload, `call.asked` emits internal `editorial.posting_edit_blob` carrying the raw 32-byte
+hash, and its handler reads and SHA-256 checks the blob bytes before emitting `editorial.edit_wanted`.
 
 ## Audit
 
@@ -125,7 +131,7 @@ the period that were not listed are never approved and are counted in `revision`
   listed draft whose hash still matches and refuses each other listed pair with its reason (`49` when outside the
   period). Drafts in the period not listed in `items` are counted in `revision` (`unlisted_in_period`), never approved,
   and the call still answers OK when a listed pair is approved or no pairs are listed.
-- `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
+- `edit`: text, inline or as a blob, 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
 - `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
   any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
@@ -150,6 +156,7 @@ the period that were not listed are never approved and are counted in `revision`
 - `tests/posting_ask_audit_access_test.c`: access refusals for every tool.
 - `tests/posting_ask_audit_read_args_test.c`: waiting, show, where, alerts and waiting_all argument refusals.
 - `tests/posting_ask_audit_edit_args_test.c`: edit argument, blob and image refusals.
+- `tests/posting_ask_audit_inline_test.c`: inline edit text: sizes, exact bytes, refusals and audit.
 - `tests/posting_ask_audit_write_args_test.c`: approve, approve_period, reject, withdraw and schedule argument
   refusals.
 - `tests/posting_ask_audit_clear_args_test.c`: clear argument and alias refusals.

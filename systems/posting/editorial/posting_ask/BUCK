@@ -75,6 +75,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_ask_audit_inline_test",
+    srcs = ["tests/posting_ask_audit_kit.c", "tests/posting_ask_audit_inline_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//systems/posting/editorial/posting_view:posting_view"],
+)
+
+c_test(
     name = "posting_ask_audit_write_args_test",
     srcs = ["tests/posting_ask_audit_kit.c", "tests/posting_ask_audit_write_args_test.c"],
     deps = [":bench", "//systems/posting/editorial/posting_view:posting_view"],

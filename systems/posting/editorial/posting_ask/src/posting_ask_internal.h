@@ -104,6 +104,10 @@ uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 bool posting_ask_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
                               uint8_t *out_count, uint8_t *out_reason);
 
+void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
+                             const char *text);
+bool posting_ask_edit_text_not_utf8(core_str_t args, core_arena_t *arena);
+
 void posting_ask_do_waiting(const posting_ask_run *run);
 void posting_ask_do_show(const posting_ask_run *run);
 void posting_ask_do_where(const posting_ask_run *run);

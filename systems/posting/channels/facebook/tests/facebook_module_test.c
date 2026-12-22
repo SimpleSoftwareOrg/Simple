@@ -68,7 +68,7 @@ static void t_module_builds_check_without_leaking_credentials(ctest_t *test) {
     memcpy(&fixed, payload, sizeof fixed);
     CHECK(test, bench_fill_event(&fixed, payload + sizeof fixed, head.len - (uint32_t)sizeof fixed, &filled));
     CHECK(test, bench_str_is(filled.method, "GET"));
-    CHECK(test, bench_str_is(filled.path, "/v21.0/100000000001/feed?fields=id,message,created_time&limit=10"));
+    CHECK(test, bench_str_is(filled.path, "/v26.0/100000000001/feed?fields=id,message,created_time&limit=10"));
     CHECK(test, bench_str_is(filled.auth, FX_EXPECTED_AUTH));
 }
 
@@ -100,7 +100,7 @@ static void t_module_send_uses_posting_content_and_route_page_id(ctest_t *test) 
     memcpy(&fixed, payload, sizeof fixed);
     CHECK(test, bench_fill_event(&fixed, payload + sizeof fixed, head.len - (uint32_t)sizeof fixed, &filled));
     CHECK(test, bench_str_is(filled.method, "POST"));
-    CHECK(test, bench_str_is(filled.path, "/v21.0/100000000001/feed"));
+    CHECK(test, bench_str_is(filled.path, "/v26.0/100000000001/feed"));
     CHECK(test, bench_str_is(filled.body, "message=Approved%20show%20text"));
 }
 
@@ -221,7 +221,7 @@ static void t_module_send_photo_posts_to_photos_and_parses_photo_answer(ctest_t 
     memcpy(&fb_photo_fixed, payload, sizeof fb_photo_fixed);
     CHECK(test, bench_fill_event(&fb_photo_fixed, payload + sizeof fb_photo_fixed,
                                  head.len - (uint32_t)sizeof fb_photo_fixed, &fb_photo_filled));
-    CHECK(test, bench_str_is(fb_photo_filled.path, "/v21.0/100000000001/photos"));
+    CHECK(test, bench_str_is(fb_photo_filled.path, "/v26.0/100000000001/photos"));
     CHECK(test, bench_str_is(fb_photo_filled.body,
                              "url=https%3A%2F%2Fimg.example.test%2Fposter.jpg&message=Photo%20show%20tonight"));
     check_photo_answer(test, go_seq);

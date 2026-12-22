@@ -1,11 +1,12 @@
 # Facebook Page channel codec
 
-Request builder and answer parser for the Facebook Pages Graph API (`graph.facebook.com`, API version `v21.0`).
+Request builder and answer parser for the Facebook Pages Graph API (`graph.facebook.com`, API version `v26.0`).
 Pure C, static memory only, no allocation, no I/O, no writable static state.
 
 ## API version and credentials
 
-- The Graph API version is kept in one constant: `FACEBOOK_GRAPH_VERSION` (`"v21.0"`) in `facebook_common.h`.
+- The Graph API version is kept in one constant: `FACEBOOK_GRAPH_VERSION` (`"v26.0"`) in `facebook_common.h`.
+- Version `v26.0` was chosen on 2026-12-22. Check it against the version table of the Graph API again each year.
 - Host: `FACEBOOK_GRAPH_HOST` (`"graph.facebook.com"`).
 - Service number: `CHANNELS_SERVICE_SOCIAL_FEED` (`4`), slot `CHANNELS_SLOT_SOCIAL_FEED` (`4`).
 - The Page access token is named in the authorization template as `CRED_SECRET("FACEBOOK_PAGE_TOKEN")` inside
@@ -17,11 +18,11 @@ Pure C, static memory only, no allocation, no I/O, no writable static state.
 
 | Operation | Contract code | Method | Path | Body |
 |---|---|---|---|---|
-| Send text | `CHANNELS_OP_SEND` (1) | `POST` | `/v21.0/<page-id>/feed` | `message=...` (optional `&link=...`) |
-| Send photo | `CHANNELS_OP_SEND` (1, `is_photo`) | `POST` | `/v21.0/<page-id>/photos` | `url=...` (optional `&message=...`) |
-| Edit text | `CHANNELS_OP_EDIT` (2) | `POST` | `/v21.0/<post-id>` | `message=...` |
-| Delete | `CHANNELS_OP_DELETE` (3) | `DELETE` | `/v21.0/<post-id>` | empty |
-| Check listing | `CHANNELS_OP_CHECK` (4) | `GET` | `/v21.0/<page-id>/feed?fields=id,message,created_time&limit=10` | empty |
+| Send text | `CHANNELS_OP_SEND` (1) | `POST` | `/v26.0/<page-id>/feed` | `message=...` (optional `&link=...`) |
+| Send photo | `CHANNELS_OP_SEND` (1, `is_photo`) | `POST` | `/v26.0/<page-id>/photos` | `url=...` (optional `&message=...`) |
+| Edit text | `CHANNELS_OP_EDIT` (2) | `POST` | `/v26.0/<post-id>` | `message=...` |
+| Delete | `CHANNELS_OP_DELETE` (3) | `DELETE` | `/v26.0/<post-id>` | empty |
+| Check listing | `CHANNELS_OP_CHECK` (4) | `GET` | `/v26.0/<page-id>/feed?fields=id,message,created_time&limit=10` | empty |
 | Token refresh / publish step / other | 0, 5, 6, >6 | refused | none | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `http_status = 0` |
 
 Form values are percent-encoded with a small RFC 3986 encoder in `src/facebook_request.c` (unreserved bytes kept;
@@ -89,7 +90,7 @@ holds an address and neither this README nor the posting notes states an address
 
 ## Assumed, to check against the live service
 
-- API version `v21.0` is current and supports all five endpoints above.
+- API version `v26.0` is current and supports all five endpoints above.
 - The Page access token is stored as `CRED_SECRET("FACEBOOK_PAGE_TOKEN")` rather than refreshed via `CRED_TAKEN`.
 - The Page id is stored as `CRED_IDENTITY("FACEBOOK_PAGE_ID")`.
 - Compound post ids match `<digits>_<digits>` and fit within 36 bytes (`CHANNELS_DONE_REMOTE_ID_MAX`).
