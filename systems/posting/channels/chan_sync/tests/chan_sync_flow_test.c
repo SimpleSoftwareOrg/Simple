@@ -7,7 +7,7 @@
 
 static void t_switch_starts_off_and_blocks_due_publication(ctest_t *test) {
     chan_sync_waiting_info wait;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, !chan_sync_switch_is_on(bench_book(), 1));
     CHECK(test, bench_queue_pub(10, 1, EDITORIAL_MODE_API));
@@ -24,7 +24,7 @@ static void t_turning_switch_on_emits_one_outcall_want(ctest_t *test) {
     outcall_want want;
     channels_call_arg arg;
     uint8_t expected_id[16];
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_queue_pub(20, 3, EDITORIAL_MODE_API));
     CHECK(test, bench_set_switch(3, 1));
@@ -45,7 +45,7 @@ static void t_turning_switch_on_emits_one_outcall_want(ctest_t *test) {
 }
 
 static void setup_two_busy_channels(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_set_switch(1, 1));
@@ -73,7 +73,7 @@ static void t_one_in_flight_per_channel_with_two_channels_busy(ctest_t *test) {
 }
 
 static void t_manual_and_desk_publications_are_ignored(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_mode_channel(6, EDITORIAL_MODE_MANUAL, EDITORIAL_CLASS_MANUAL));
     CHECK(test, bench_add_mode_channel(7, EDITORIAL_MODE_DESK, EDITORIAL_CLASS_DESK));
     CHECK(test, bench_set_switch(6, 1));
@@ -90,7 +90,7 @@ static void t_manual_and_desk_publications_are_ignored(ctest_t *test) {
 static void setup_two_step(ctest_t *test, outcall_want *want) {
     channels_done_arg quota_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .error_code = 0, .expires_in_s = 100};
     outcall_done done;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5, 5, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5, 1));
     CHECK(test, bench_queue_pub(55, 5, EDITORIAL_MODE_API));
@@ -129,7 +129,7 @@ static void t_two_step_channel_runs_container_then_publish_separately(ctest_t *t
 }
 
 static void t_unknown_time_tick_emits_no_call(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1, 1));
     CHECK(test, bench_queue_pub(7, 1, EDITORIAL_MODE_API));
@@ -146,7 +146,7 @@ static void story_refusal_case(ctest_t *test, uint32_t num, uint8_t code, uint8_
     channels_story_refused story;
     uint8_t expected[16];
     int matched;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(num, 5u, EDITORIAL_MODE_API));
@@ -168,7 +168,7 @@ static void story_far_side_case(ctest_t *test) {
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED,
                              .error_code = CHANNELS_REFUSE_STORY_NO_IMAGE};
     outcall_done done;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(72u, 5u, EDITORIAL_MODE_API));

@@ -30,7 +30,7 @@ static void t_chan_sync_ended_remote_id_eight_bytes_is_ordinary(ctest_t *test) {
     unsigned char buf[sizeof ended + 8];
     uint32_t len;
     const char *remote = NULL;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
     len = append_ended_tail(&ended, "quota123", buf);
     CHECK(test, bench_fold(CHANNELS_ENDED, buf, len));
@@ -48,7 +48,7 @@ static void t_chan_sync_ended_remote_id_thirty_four_bytes_is_ordinary(ctest_t *t
     unsigned char buf[sizeof ended + 34];
     uint32_t len;
     const char *remote = NULL;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     len = append_ended_tail(&ended, tail, buf);
     CHECK(test, bench_fold(CHANNELS_ENDED, buf, len));
@@ -80,7 +80,7 @@ static void fold_carousel_ready(ctest_t *test, uint32_t pub_number, uint8_t slot
 static void t_chan_sync_quota_read_and_carousel_entry_drive_send(ctest_t *test) {
     outcall_want want;
     channels_call_arg arg;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(500u, 5u, EDITORIAL_MODE_API));
@@ -97,7 +97,7 @@ static void t_chan_sync_quota_read_and_carousel_entry_drive_send(ctest_t *test) 
 static void t_chan_sync_bad_carousel_ready_leaves_stage_unchanged(ctest_t *test) {
     outcall_want want;
     channels_call_arg arg;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(501u, 5u, EDITORIAL_MODE_API));
@@ -128,7 +128,7 @@ static void old_log_fold_started_and_live(ctest_t *test) {
 static void t_chan_sync_old_log_without_new_entries_replays_same_state(ctest_t *test) {
     static chan_sync_book before;
     const char *remote = NULL;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1u, 1u, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1u, 1u));
     CHECK(test, bench_queue_pub(600u, 1u, EDITORIAL_MODE_API));

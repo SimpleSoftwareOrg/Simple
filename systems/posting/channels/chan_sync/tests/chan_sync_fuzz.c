@@ -106,7 +106,7 @@ static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
     } else if (choice == 5) {
         fuzz_answer_flying(cursor);
     } else {
-        (void)bench_start(take_u32(cursor));
+        (void)chan_sync_bench_start(take_u32(cursor));
     }
 }
 
@@ -131,7 +131,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_cursor cursor = {.data = data, .size = size, .pos = 0};
     uint8_t stored_count;
     uint8_t step_count;
-    if (!bench_open()) return 0;
+    if (!chan_sync_bench_open()) return 0;
     stored_count = (uint8_t)(take_byte(&cursor) % 15);
     for (uint8_t idx = 0; idx < stored_count && cursor.pos < cursor.size; idx++) {
         fold_stored_one(&cursor, take_byte(&cursor));

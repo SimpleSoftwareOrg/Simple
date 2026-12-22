@@ -118,14 +118,23 @@ static void t_a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix(ct
     sweep(test, false, fresh_ranges[22]);
 }
 
-static void t_a_crash_at_points_277_to_300_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_277_to_288_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[23]);
+}
+
+static void t_a_crash_at_points_289_to_300_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[24]);
 }
 
-static void t_fresh_crash_301_336_prefix(ctest_t *test) {
+static void t_a_crash_at_points_301_to_312_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[25]);
+}
+
+static void t_a_crash_at_points_313_to_324_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[26]);
+}
+
+static void t_a_crash_at_points_325_to_336_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[27]);
 }
 
@@ -141,8 +150,11 @@ static void t_a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix(ctest_t 
     sweep(test, true, restart_ranges[2]);
 }
 
-static void t_a_crash_at_points_37_to_60_of_a_restart_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix(ctest_t *test) {
     sweep(test, true, restart_ranges[3]);
+}
+
+static void t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix(ctest_t *test) {
     sweep(test, true, restart_ranges[4]);
 }
 
@@ -159,33 +171,45 @@ static void t_counts(ctest_t *test) {
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
-CTEST_SUITE("club_crash_start", {"the_split_sweeps_cover_every_crash_point_once", t_cover}, {"a_fresh_start_has_384_crash_points_and_a_restart_52", t_counts},
-            {"a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_13_to_24_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_25_to_36_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_37_to_48_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_49_to_60_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_61_to_72_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_61_to_72_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_73_to_84_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_73_to_84_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_85_to_96_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_85_to_96_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_97_to_108_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_97_to_108_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_109_to_120_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_109_to_120_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_121_to_132_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_121_to_132_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_133_to_144_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_133_to_144_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_145_to_156_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_145_to_156_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_157_to_168_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_157_to_168_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_169_to_180_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_169_to_180_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_277_to_300_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_277_to_300_of_a_fresh_start_recovers_a_prefix},
-            {"fresh_crash_301_336_prefix", t_fresh_crash_301_336_prefix},
-            {"a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix},
-            {"a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix},
-            {"a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix},
-            {"a_crash_at_points_37_to_60_of_a_restart_recovers_a_prefix", t_a_crash_at_points_37_to_60_of_a_restart_recovers_a_prefix})
+static const ctest_case_t club_crash_start_cases[] = {
+    {"the_split_sweeps_cover_every_crash_point_once", t_cover},
+    {"a_fresh_start_has_384_crash_points_and_a_restart_52", t_counts},
+    {"a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_13_to_24_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_25_to_36_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_37_to_48_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_49_to_60_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_61_to_72_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_61_to_72_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_73_to_84_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_73_to_84_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_85_to_96_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_85_to_96_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_97_to_108_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_97_to_108_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_109_to_120_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_109_to_120_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_121_to_132_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_121_to_132_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_133_to_144_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_133_to_144_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_145_to_156_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_145_to_156_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_157_to_168_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_157_to_168_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_169_to_180_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_169_to_180_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_277_to_288_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_277_to_288_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_289_to_300_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_289_to_300_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_301_to_312_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_301_to_312_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_313_to_324_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_313_to_324_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_325_to_336_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_325_to_336_of_a_fresh_start_recovers_a_prefix},
+    {"a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix},
+    {"a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix},
+    {"a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix},
+    {"a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix},
+    {"a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix}
+};
+
+int main(int argc, char **argv) {
+    return ctest_run(argc, argv, "club_crash_start", club_crash_start_cases,
+                     sizeof club_crash_start_cases / sizeof club_crash_start_cases[0]);
+}

@@ -8,7 +8,7 @@
 static outcall_want quota_open_two_step(ctest_t *test) {
     outcall_want want;
     memset(&want, 0, sizeof want);
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5u, 1u));
     CHECK(test, bench_queue_pub(400u, 5u, EDITORIAL_MODE_API));

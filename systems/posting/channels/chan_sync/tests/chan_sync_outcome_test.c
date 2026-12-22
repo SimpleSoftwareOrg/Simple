@@ -8,7 +8,7 @@
 static outcall_want start_single(ctest_t *test, uint8_t channel, uint8_t cls, uint32_t pub_num) {
     outcall_want want;
     memset(&want, 0, sizeof want);
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(channel, channel, cls, 0));
     CHECK(test, bench_set_switch(channel, 1));
     CHECK(test, bench_queue_pub(pub_num, channel, EDITORIAL_MODE_API));
@@ -132,7 +132,7 @@ static bool open_auth_channel(uint8_t channel, uint32_t first_pub, uint32_t seco
 }
 
 static void setup_auth_two_channels(ctest_t *test, outcall_want *first, outcall_want *second) {
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, open_auth_channel(1, 10, 11));
     CHECK(test, open_auth_channel(2, 20, 0));
     CHECK(test, bench_tick(0));
@@ -164,7 +164,7 @@ static void t_unauthorized_halts_only_that_channel_and_alerts(ctest_t *test) {
 static void t_five_consecutive_failures_stop_channel_and_alert(ctest_t *test) {
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED};
     channels_alert alert;
-    CHECK(test, bench_open());
+    CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
     CHECK(test, bench_set_switch(1, 1));
     for (uint32_t round = 1; round <= 5; round++) {

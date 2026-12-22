@@ -246,16 +246,32 @@ static void desk_stage_check_local_determinism(ctest_t *test, uint32_t case_id) 
                               core_str_from_cstr("  data/events.raw\n")) != CORE_NPOS);
 }
 
-static void desk_stage_t_same_bytes_each_case(ctest_t *test) {
-    for (uint32_t case_id = 0u; case_id < 9u; case_id++) {
-        desk_stage_check_case_determinism(test, case_id);
-    }
+static void desk_stage_t_same_bytes_cases_0_to_2(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 0u);
+    desk_stage_check_case_determinism(test, 1u);
+    desk_stage_check_case_determinism(test, 2u);
 }
 
-static void desk_stage_t_local_same_bytes_each_case(ctest_t *test) {
-    for (uint32_t case_id = 9u; case_id < 13u; case_id++) {
-        desk_stage_check_local_determinism(test, case_id);
-    }
+static void desk_stage_t_same_bytes_cases_3_to_5(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 3u);
+    desk_stage_check_case_determinism(test, 4u);
+    desk_stage_check_case_determinism(test, 5u);
+}
+
+static void desk_stage_t_same_bytes_cases_6_to_8(ctest_t *test) {
+    desk_stage_check_case_determinism(test, 6u);
+    desk_stage_check_case_determinism(test, 7u);
+    desk_stage_check_case_determinism(test, 8u);
+}
+
+static void desk_stage_t_local_same_bytes_cases_9_to_10(ctest_t *test) {
+    desk_stage_check_local_determinism(test, 9u);
+    desk_stage_check_local_determinism(test, 10u);
+}
+
+static void desk_stage_t_local_same_bytes_cases_11_to_12(ctest_t *test) {
+    desk_stage_check_local_determinism(test, 11u);
+    desk_stage_check_local_determinism(test, 12u);
 }
 
 static void desk_stage_t_second_seed_pacing(ctest_t *test) {
@@ -421,7 +437,9 @@ CTEST_SUITE("desk_e2e",
             {"desk_e2e_prepare_only_waits_at_gate_no_submit", desk_stage_t_prepare_only},
             {"desk_e2e_screen_own_question_reaches_verifier", desk_stage_t_no_default_question},
             {"desk_e2e_scripted_club_forms_are_real_bytes", desk_stage_t_scripted_club_forms},
-            {"desk_e2e_same_bytes_each_case", desk_stage_t_same_bytes_each_case},
+            {"desk_e2e_same_bytes_cases_0_to_2", desk_stage_t_same_bytes_cases_0_to_2},
+            {"desk_e2e_same_bytes_cases_3_to_5", desk_stage_t_same_bytes_cases_3_to_5},
+            {"desk_e2e_same_bytes_cases_6_to_8", desk_stage_t_same_bytes_cases_6_to_8},
             {"desk_e2e_second_seed_same_outcome_and_pacing", desk_stage_t_second_seed_pacing},
             {"desk_e2e_verifier_refused_preview_stops_model_bad_reply",
              desk_stage_t_verifier_refused},
@@ -437,5 +455,7 @@ CTEST_SUITE("desk_e2e",
              desk_stage_t_local_crop_model},
             {"desk_e2e_local_crop_blob_missing_refuses_playbook",
              desk_stage_t_local_crop_missing},
-            {"desk_e2e_local_same_bytes_each_case",
-             desk_stage_t_local_same_bytes_each_case})
+            {"desk_e2e_local_same_bytes_cases_9_to_10",
+             desk_stage_t_local_same_bytes_cases_9_to_10},
+            {"desk_e2e_local_same_bytes_cases_11_to_12",
+             desk_stage_t_local_same_bytes_cases_11_to_12})

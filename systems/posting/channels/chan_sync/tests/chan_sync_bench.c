@@ -77,7 +77,7 @@ static const evtest_need_config bench_need_config = {
     .cross_count = 0,
 };
 
-bool bench_open(void) {
+bool chan_sync_bench_open(void) {
     evwire_report report;
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
                             .module = "channels.sync", .area = bench_area, .area_bytes = sizeof bench_area,
@@ -124,7 +124,7 @@ bool bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return opened && evtest_kit_step(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_start(uint64_t starts) {
+bool chan_sync_bench_start(uint64_t starts) {
     return opened && evtest_kit_start(&kit, starts, bench_time_us) == EVTEST_OK;
 }
 
@@ -230,7 +230,7 @@ bool bench_answer(const outcall_done *done) {
     return bench_step(CHANNELS_OUTCALL_DONE, done, sizeof *done);
 }
 
-uint32_t bench_out_count(void) {
+uint32_t chan_sync_bench_out_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
