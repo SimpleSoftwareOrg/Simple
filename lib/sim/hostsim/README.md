@@ -133,6 +133,13 @@ driver's own flow tests (`lib/drv/uistream/tests/uistream_flow_test.c`) use it w
 clients are not part of `hostsim_settle`'s calm checks, so these tests run for a fixed time with
 `hostsim_run_for`.
 
+## Processes
+
+The configuration's `process_ended(process_context)`, when set, is called whenever the simulated server process
+ends: at a crash (`hostsim_crash`, and a `DIE` that fires) and at an exit through the root's exit path. A test
+that gives the root a process world (`lib/sim/simproc`, #286) sets it to a function that calls
+`simproc_parent_died`, so the children of the dead process die by their parent-death signal and the next start is
+a new parent. `hostsim` itself does not depend on `simproc`; `hostsim_procs_test` covers the hook.
 
 ## The key fixture
 

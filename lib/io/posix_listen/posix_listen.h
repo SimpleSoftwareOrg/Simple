@@ -32,7 +32,8 @@
  *                          (1..len; may be short) or -errno (-EAGAIN when the buffer is full).
  *   close(ctx, fd)         closes fd; the result is ignored by the module and a close is never retried.
  *   wait_readable(ctx, fds, n, timeout_ms) blocks until at least one of the n fds (0 <= n <= 1 + PLIS_MAX_CONN,
- *                          0 only from plis_wait_some, which then asks for a plain sleep of the timeout; each >= 0) is readable (POLLIN) or has hung up or failed (POLLHUP, POLLERR), or
+ *                          0 only from plis_wait_some, which then asks for a plain sleep of the timeout; each >= 0)
+ *                          is readable (POLLIN) or has hung up or failed (POLLHUP, POLLERR), or
  *                          until timeout_ms milliseconds passed (0 = do not block). Returns the number of ready
  *                          fds (>= 1), 0 on timeout, or -errno (-EINTR when a signal interrupted it). It must
  *                          not allocate. The fd for a listening socket is ready when a connection waits.

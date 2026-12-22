@@ -47,6 +47,7 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
            "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/e2e",
            "tools/dump", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck",
            "lib/io/posix_proc",
+           "lib/sim/simproc",
            "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
            "tools/deskcrop"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",

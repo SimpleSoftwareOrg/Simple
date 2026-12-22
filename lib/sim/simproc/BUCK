@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "simproc",
+    srcs = glob(["src/*.c"]),
+    headers = ["simproc.h", "src/simproc_internal.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/simkit.h"],
+    deps = [],
+    exported_deps = [
+        ":simproc",
+        "//lib/sim/simclock:simclock",
+    ],
+)
+
+c_test(
+    name = "simproc_start_test",
+    srcs = ["tests/simkit.c", "tests/simproc_start_test.c"],
+    deps = [":simproc", ":testkit"],
+)
+c_test(
+    name = "simproc_kill_test",
+    srcs = ["tests/simkit.c", "tests/simproc_kill_test.c"],
+    deps = [":simproc", ":testkit"],
+)
+
+c_test(
+    name = "simproc_fault_test",
+    srcs = ["tests/simkit.c", "tests/simproc_fault_test.c"],
+    deps = [":simproc", ":testkit"],
+)
+c_test(
+    name = "simproc_seed_test",
+    srcs = ["tests/simkit.c", "tests/simproc_seed_test.c"],
+    deps = [":simproc", ":testkit"],
+)
+
+c_test(
+    name = "simproc_orphan_test",
+    srcs = ["tests/simkit.c", "tests/simproc_orphan_test.c"],
+    deps = [":simproc", ":testkit"],
+)
