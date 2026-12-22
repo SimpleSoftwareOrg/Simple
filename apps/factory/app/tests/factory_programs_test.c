@@ -10,11 +10,15 @@
 
 static const char *const true_word[] = {"true"};
 static factory_programs programs;
+static const container_mount run_mounts[] = {
+    {.source = "/srv/factory/work/runs", .target = "/work/repo", .per_run = true},
+    {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
+    {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true}};
 
 static factory_programs_spec small_spec(void) {
     container_spec container = {.docker = "/usr/bin/docker", .prefix = "factory",
                                 .image = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
-                                .command = true_word, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
+                                .command = true_word, .mounts = run_mounts, .mount_count = 3, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
                                 .pids = 64};
     return (factory_programs_spec){
         .container = container,
@@ -37,7 +41,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     CHECK(test, factory_programs_build(&programs, &spec));
     CHECK_EQ_STR(test, run->name, "docker");
     CHECK_EQ_STR(test, run->path, "/usr/bin/docker");
-    CHECK_EQ_U64(test, run->template_count, 16u);
+    CHECK_EQ_U64(test, run->template_count, 19u);
     CHECK(test, run->templates == programs.templates[FACTORY_PROGRAM_RUN]);
     CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][0].prefix, "run");
     CHECK_EQ_U64(test, programs.templates[FACTORY_PROGRAM_RUN][0].slot, PROCD_SLOT_NONE);
@@ -45,7 +49,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     CHECK(test, name->suffix == NULL);
     CHECK_EQ_U64(test, name->slot, PROCD_SLOT_UINT);
     CHECK_EQ_U64(test, name->source, PROCD_FROM_RUN_ID);
-    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][15].prefix, "true");
+    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][18].prefix, "true");
     CHECK(test, !run->untrusted);
     CHECK_EQ_U64(test, run->env_count, 0u);
     CHECK_EQ_U64(test, run->nproc_limit, 0u);

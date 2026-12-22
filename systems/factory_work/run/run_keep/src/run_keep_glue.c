@@ -114,13 +114,13 @@ static const ev_emit run_keep_wanted_emits[] = {
 };
 
 static const ev_emit run_keep_tick_emits[] = {
-    {.kind = RUN_PROC_KILL_WANTED, .most = RUN_KEEP_SLOTS, .entry = &proc_kill_wanted_entry},
-    {.kind = RUN_LOST, .most = RUN_KEEP_SLOTS, .entry = &run_lost_entry},
+    {.kind = RUN_PROC_KILL_WANTED, .most = RUN_KEEP_LIVE_MAX, .entry = &proc_kill_wanted_entry},
+    {.kind = RUN_LOST, .most = RUN_KEEP_LIVE_MAX, .entry = &run_lost_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_keep_boot_emits[] = {
-    {.kind = RUN_LOST, .most = RUN_KEEP_SLOTS, .entry = &run_lost_entry},
+    {.kind = RUN_LOST, .most = RUN_KEEP_LIVE_MAX, .entry = &run_lost_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

@@ -9,7 +9,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.discard.wanted`, `run.discarded` |
+| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.discard.wanted`, `run.discarded` |
 | state | `run_ledger_book`, 14,856 bytes: `used`, `evicted`, 64 rows of 232 bytes |
 | scratch | none |
 

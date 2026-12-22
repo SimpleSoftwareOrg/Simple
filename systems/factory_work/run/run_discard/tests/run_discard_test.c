@@ -89,13 +89,12 @@ static void t_every_driver_ending_goes_on(ctest_t *test) {
     }
 }
 
-static void t_a_restart_goes_on_with_the_next_step(ctest_t *test) {
+static void t_a_restart_ends_it(ctest_t *test) {
     CHECK(test, discard_bench_open());
     CHECK_EQ_I64(test, discard_bench_want(RUN), EVTEST_OK);
     CHECK(test, exits(0u, 0) && exits(1u, 0));
     CHECK_EQ_I64(test, discard_bench_restart(), EVTEST_OK);
-    CHECK(test, asked(3u));
-    CHECK(test, exits(3u, 0));
+    CHECK(test, !asked(3u));
     CHECK(test, ended(RUN, RUN_WHY_ENDED));
     CHECK(test, is_free());
 }
@@ -160,7 +159,7 @@ CTEST_SUITE("run_discard",
             {"a_failed_step_stops_nothing", t_a_failed_step_stops_nothing},
             {"the_first_reason_is_kept", t_the_first_reason_is_kept},
             {"every_driver_ending_goes_on", t_every_driver_ending_goes_on},
-            {"a_restart_goes_on_with_the_next_step", t_a_restart_goes_on_with_the_next_step},
+            {"a_restart_ends_it", t_a_restart_ends_it},
             {"a_full_run_table_ends_it", t_a_full_run_table_ends_it},
             {"a_second_ask_is_refused", t_a_second_ask_is_refused},
             {"a_fifth_run_is_refused", t_a_fifth_run_is_refused},

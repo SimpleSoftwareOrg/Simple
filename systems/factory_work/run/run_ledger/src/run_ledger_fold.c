@@ -99,6 +99,12 @@ void run_ledger_book_on_clone_failed(run_ledger_book *book, const ev_head *head,
     mark_failed(row, RUN_STAGE_CLONE, event->reason, head);
 }
 
+void run_ledger_book_on_refused(run_ledger_book *book, const ev_head *head, const run_refused *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
+    if (row == NULL) return;
+    mark_failed(row, RUN_STAGE_RUN, RUN_WHY_REFUSED, head);
+}
+
 void run_ledger_book_on_agent_usage(run_ledger_book *book, const ev_head *head, const run_agent_usage *event) {
     run_ledger_row *row = row_of(book, event->run_id);
     (void)head;

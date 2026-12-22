@@ -157,6 +157,19 @@ static void t_clone_failure_ends_preparing(ctest_t *test) {
     CHECK_EQ_I64(test, row->ended_us, LEDGER_BASED_US);
 }
 
+static void t_a_refused_container_ends_the_run(ctest_t *test) {
+    run_refused refused = {.run_id = LEDGER_RUN, .task_id = LEDGER_BENCH_TASK, .reason = RUN_REFUSED_AT_CAPACITY};
+    const run_ledger_row *row;
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_fold(RUN_REFUSED, &refused, sizeof refused, LEDGER_BASED_US), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK(test, row != NULL && run_ledger_live(ledger_bench_book()) == NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->phase, RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, row->stage, RUN_STAGE_RUN);
+    CHECK_EQ_U64(test, row->reason, RUN_WHY_REFUSED);
+}
+
 static void t_patch_failure_ends_harvesting(ctest_t *test) {
     const run_ledger_row *row;
     open_and_answer(test, LEDGER_RUN);
@@ -396,6 +409,7 @@ CTEST_SUITE("run_ledger",
             {"whole_life_hashes", t_whole_life_hashes},
             {"brief_failure_ends_preparing", t_brief_failure_ends_preparing},
             {"clone_failure_ends_preparing", t_clone_failure_ends_preparing},
+            {"a_refused_container_ends_the_run", t_a_refused_container_ends_the_run},
             {"patch_failure_ends_harvesting", t_patch_failure_ends_harvesting},
             {"publish_failure_allows_second_publish", t_publish_failure_allows_second_publish},
             {"discard_failure_allows_second_discard", t_discard_failure_allows_second_discard},

@@ -150,7 +150,6 @@ static const ev_emit run_discard_refused_emits[] = {
 };
 
 static const ev_emit run_discard_lost_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_DISCARDED, .most = 1, .entry = &run_discarded_entry},
 };
 

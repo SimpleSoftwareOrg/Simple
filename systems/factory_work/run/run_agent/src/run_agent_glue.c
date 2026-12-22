@@ -42,12 +42,6 @@ static void run_agent_thunk_start_refused(const ev_view *view, const ev_head *he
     run_agent_on_start_refused(view, head, &event, out);
 }
 
-static void run_agent_thunk_refused(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    run_refused event;
-    memcpy(&event, payload, sizeof event);
-    run_agent_on_refused(view, head, &event, out);
-}
-
 static void run_agent_thunk_lost(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     run_lost event;
     memcpy(&event, payload, sizeof event);
@@ -101,10 +95,6 @@ static const ev_emit run_agent_start_refused_emits[] = {
     {.kind = RUN_AGENT_ENDED, .most = 1, .entry = &run_agent_ended_entry},
 };
 
-static const ev_emit run_agent_refused_emits[] = {
-    {.kind = RUN_AGENT_ENDED, .most = 1, .entry = &run_agent_ended_entry},
-};
-
 static const ev_emit run_agent_lost_emits[] = {
     {.kind = RUN_AGENT_ENDED, .most = 1, .entry = &run_agent_ended_entry},
 };
@@ -128,13 +118,16 @@ static const ev_handler run_agent_handlers[] = {
     {.kind = RUN_PROC_START_REFUSED, .least = sizeof(proc_start_refused), .entry = &proc_start_refused_entry,
      .handle = run_agent_thunk_start_refused, .emits = run_agent_start_refused_emits,
      .emit_count = sizeof run_agent_start_refused_emits / sizeof run_agent_start_refused_emits[0]},
-    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
-     .handle = run_agent_thunk_refused, .emits = run_agent_refused_emits,
-     .emit_count = sizeof run_agent_refused_emits / sizeof run_agent_refused_emits[0]},
     {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry,
      .handle = run_agent_thunk_lost, .emits = run_agent_lost_emits,
      .emit_count = sizeof run_agent_lost_emits / sizeof run_agent_lost_emits[0]},
 };
+
+static void run_agent_table_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    run_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_agent_table_on_refused(state, head, &event);
+}
 
 static const ev_fold run_agent_table_folds[] = {
     {.kind = RUN_CONTAINER_WANTED, .least = sizeof(run_container_wanted), .entry = &run_container_wanted_entry,
@@ -143,6 +136,8 @@ static const ev_fold run_agent_table_folds[] = {
      .fold = run_agent_table_thunk_read},
     {.kind = RUN_AGENT_ENDED, .least = sizeof(run_agent_ended), .entry = &run_agent_ended_entry,
      .fold = run_agent_table_thunk_ended},
+    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
+     .fold = run_agent_table_thunk_refused},
 };
 
 static const ev_selector run_agent_selectors[] = {

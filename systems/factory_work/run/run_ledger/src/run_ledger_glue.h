@@ -17,6 +17,7 @@ void run_ledger_book_on_clone_based(run_ledger_book *book, const ev_head *head, 
 void run_ledger_book_on_proc_started(run_ledger_book *book, const ev_head *head, const proc_started *event);
 void run_ledger_book_on_brief_failed(run_ledger_book *book, const ev_head *head, const run_brief_failed *event);
 void run_ledger_book_on_clone_failed(run_ledger_book *book, const ev_head *head, const run_clone_failed *event);
+void run_ledger_book_on_refused(run_ledger_book *book, const ev_head *head, const run_refused *event);
 void run_ledger_book_on_agent_usage(run_ledger_book *book, const ev_head *head, const run_agent_usage *event);
 void run_ledger_book_on_agent_ended(run_ledger_book *book, const ev_head *head, const run_agent_ended *event);
 void run_ledger_book_on_patch_ready(run_ledger_book *book, const ev_head *head, const run_patch_ready *event);

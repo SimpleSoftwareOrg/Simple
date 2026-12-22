@@ -47,3 +47,12 @@ void run_agent_table_on_ended(run_agent_table *agents, const ev_head *head, cons
     slot->cause = event->cause;
     slot->tally = event->tally;
 }
+
+void run_agent_table_on_refused(run_agent_table *agents, const ev_head *head, const run_refused *event) {
+    uint32_t index = run_agent_reading(agents, event->run_id);
+    (void)head;
+    if (index >= RUN_AGENT_SLOTS || event->reason == RUN_REFUSED_DUPLICATE) return;
+    agents->slots[index].state = RUN_AGENT_SLOT_ENDED;
+    agents->slots[index].outcome = RUN_AGENT_CRASHED;
+    agents->slots[index].cause = RUN_AGENT_CAUSE_REFUSED;
+}

@@ -28,7 +28,7 @@
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-enum { FACTORY_STEP_BYTES = 1048576, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
+enum { FACTORY_STEP_BYTES = 2097152, FACTORY_INBOX_BYTES = 131072, FACTORY_INBOX_INPUTS = 2 };
 
 static call_state factory_call_state;
 static declare_state factory_declare_state;

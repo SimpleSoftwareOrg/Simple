@@ -54,6 +54,8 @@ void run_discard_table_on_refused(run_discard_table *table, const ev_head *head,
 }
 
 void run_discard_table_on_lost(run_discard_table *table, const ev_head *head, const run_lost *event) {
+    uint32_t index = run_discard_step_index(table, event->run_id);
     (void)head;
     end_step(table, event->run_id, RUN_WHY_ENDED);
+    if (index < RUN_DISCARD_SLOTS) table->slots[index].step = RUN_DISCARD_STEPS;
 }

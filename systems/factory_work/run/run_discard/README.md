@@ -19,7 +19,8 @@ so discarding the same run again needs new ones. That is harmless, because remov
 
 The end is always one `run.discarded {run_id, reason}`: 0 when all four steps worked, else the first failure. A failed step
 does not stop the others, but a step that `run.keep` refuses does: `run.refused` answers `run.wanted` in the same step, and
-the runtime allows no loop between the two.
+the runtime allows no loop between the two. A step lost in a restart also ends the discard: a start of the host asks for no new
+program, so its step stays small. Asking again is safe.
 
 | Reason | When |
 |---|---|

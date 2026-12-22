@@ -41,6 +41,12 @@ static void run_ledger_book_thunk_clone_failed(void *state, const ev_head *head,
     run_ledger_book_on_clone_failed(state, head, &event);
 }
 
+static void run_ledger_book_thunk_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    run_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_refused(state, head, &event);
+}
+
 static void run_ledger_book_thunk_agent_usage(void *state, const ev_head *head, const unsigned char *payload) {
     run_agent_usage event;
     memcpy(&event, payload, sizeof event);
@@ -114,6 +120,8 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_brief_failed},
     {.kind = RUN_CLONE_FAILED, .least = sizeof(run_clone_failed), .entry = &run_clone_failed_entry,
      .fold = run_ledger_book_thunk_clone_failed},
+    {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
+     .fold = run_ledger_book_thunk_refused},
     {.kind = RUN_AGENT_USAGE, .least = sizeof(run_agent_usage), .entry = &run_agent_usage_entry,
      .fold = run_ledger_book_thunk_agent_usage},
     {.kind = RUN_AGENT_ENDED, .least = sizeof(run_agent_ended), .entry = &run_agent_ended_entry,
