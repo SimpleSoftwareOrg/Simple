@@ -219,7 +219,7 @@ static void t_channel_halted_stays_open_until_the_switch(ctest_t *test) {
 
 static void t_stopped_channel_advice_names_the_step(ctest_t *test) {
     CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 1u),
-                 "renew the key, then switch the channel on again");
+                 "renew the key, then switch the channel on again; if it stops on this post again, withdraw it, or change it");
     CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 2u),
                  "put the key in place, then switch the channel on again");
     CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_CHANNEL_HALTED, 3u),

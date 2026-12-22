@@ -198,7 +198,11 @@ posts wait.
 2. Withdraw the waiting posts that should no longer go out.
 3. Call `posting_switch_set` with `enabled` `true` again, also when the switch already reads on. The answer says why the
    channel was stopped and that it runs again.
-Posts that waited go out then, one at a time; there is no age limit yet. If the cause is still there, the channel stops
+Posts that waited go out then, one at a time and with the channel's `min_gap_s` between two new posts. A new post whose time
+passed longer ago than `missed_limit_s` (6 hours when unset) is not sent: `posting_show` gives `state=failed, not sent: its
+time passed too long ago; to send it, edit it, approve it and schedule it again`. Edits and deletes always go out, however late.
+If one post stops the channel each time (the alert names it with `post_id=...`), withdraw it, or change it. A post the full
+queue could not take stays `due` and goes out when there is room. If the cause is still there, the channel stops
 again with a new alert. Nothing else starts it: no restart and no waiting. A post with an unknown outcome is not repeated.
 
 Checked against: `systems/posting/editorial/posting_setup/README.md`, `posting_setup_chan.c`, `posting_setup_limits.c`,
@@ -345,7 +349,7 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
-| `failed` | Did not publish (retryable only if nothing left the host) | `retry` |
+| `failed`, then the refusal in words when one is stored | Did not publish (retryable only if nothing left the host) | `retry` |
 | `unknown` | May have published; never auto-repeated | `check_or_resolve` |
 | `waits_person` | Stopped for a person | `record_link` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
 

@@ -98,7 +98,9 @@ const char *posting_alerts_advice(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_REFRESH_FAILED) return "renew the key, then switch the channel on again";
     if (kind != POSTING_ALERT_CHANNEL_HALTED) return NULL;
     if (reason == CHANNELS_ALERT_NOT_CONFIGURED) return "put the key in place, then switch the channel on again";
-    if (reason == CHANNELS_ALERT_AUTH_EXPIRED) return "renew the key, then switch the channel on again";
+    if (reason == CHANNELS_ALERT_AUTH_EXPIRED) {
+        return "renew the key, then switch the channel on again; if it stops on this post again, withdraw it, or change it";
+    }
     return "look at the last failure, then switch the channel on again";
 }
 

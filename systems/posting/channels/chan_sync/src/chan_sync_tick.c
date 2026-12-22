@@ -74,14 +74,14 @@ static void start_refresh_item(chan_sync_after *after, uint8_t channel, ev_out *
 }
 
 static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
-    uint32_t index = chan_sync_pick_due(&after->book, channel);
+    int64_t now_utc = posting_media_time_utc(after->head.time_us);
+    uint32_t index = chan_sync_pick_due(&after->book, channel, now_utc);
     chan_sync_item *item;
-    int64_t now_utc;
     if (index == CHAN_SYNC_QUEUE_CAP) return false;
+    if (chan_sync_refuse_late(after, index, out)) return false;
     item = &after->book.items[index];
     if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return true;
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || item->stage != CHAN_STAGE_FIRST) return true;
-    now_utc = posting_media_time_utc(after->head.time_us);
     if (!posting_media_quota_needs_read(&chan->quota, now_utc)) return true;
     (void)chan_sync_start_quota(after, channel, item, out);
     return false;
@@ -96,7 +96,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     }
     if (chan->switch_on == 0) return;
     if (!quota_gate(after, chan, channel, out)) return;
-    index = chan_sync_pick_due(&after->book, channel);
+    index = chan_sync_pick_due(&after->book, channel, posting_media_time_utc(after->head.time_us));
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     operation = after->book.items[index].operation;
     (void)start_item(after, &after->book.items[index], operation, out);
@@ -122,5 +122,6 @@ void chan_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clo
             pick_for_channel(after, channel, out);
         }
     }
+    chan_sync_tell_room(after, out);
     chan_sync_wake_after_tick(out, event);
 }

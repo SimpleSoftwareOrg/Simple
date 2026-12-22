@@ -24,13 +24,18 @@ static void record_success(chan_sync_channel *chan, int64_t time_utc, const chan
     if (bytes > 0 && tail.bytes != NULL) memcpy(chan->last_ok_remote_id, tail.bytes, bytes);
 }
 
+static bool ended_proves_nothing(const channels_ended *event) {
+    if (event->http_status != 0) return false;
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
+}
+
 static void record_failure(chan_sync_channel *chan, int64_t time_utc, const channels_ended *event) {
     chan->last_fail_utc = time_utc;
     chan->last_fail_set = 1;
     chan->last_fail_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
     chan->last_fail_result = event->result;
     chan->last_fail_outcome = event->outcall_outcome;
-    if (chan->fail_streak < UINT32_MAX) chan->fail_streak++;
+    if (!ended_proves_nothing(event) && chan->fail_streak < UINT32_MAX) chan->fail_streak++;
 }
 
 static void save_container(chan_sync_item *item, ev_bytes tail) {
@@ -149,7 +154,7 @@ void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const 
     }
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) {
-        index = chan_sync_find_free(book);
+        index = chan_sync_find_place(book, 0, CHAN_NO_ROOM_FOLLOW);
         if (index == CHAN_SYNC_QUEUE_CAP) return;
         init_started_slot(&book->items[index], event);
     }
@@ -255,7 +260,32 @@ static void apply_ended_item(chan_sync_channel *chan, chan_sync_item *item,
     else free_item(item);
 }
 
+static bool ended_may_be_public(const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP) return false;
+    if (event->result == CHANNELS_RESULT_LIVE) return true;
+    return event->result == CHANNELS_RESULT_UNKNOWN && event->step != CHANNELS_STEP_CONTAINER &&
+           event->outcall_outcome != OUTCALL_OUTCOME_UNAUTHORIZED;
+}
+
+static void record_post_time(chan_sync_channel *chan, int64_t now_utc, const channels_ended *event) {
+    if (now_utc <= 0 || !ended_may_be_public(event)) return;
+    chan->last_post_utc = now_utc;
+    chan->last_post_set = 1;
+}
+
+static bool ended_tells_of_room(const channels_ended *event) {
+    return event->result == CHANNELS_RESULT_QUEUE_BUSY && event->call == 0 &&
+           posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
+}
+
+static void fold_room(chan_sync_channel *chan, uint16_t operation) {
+    uint8_t kept = operation == CHANNELS_OP_SEND ? CHAN_NO_ROOM_FOLLOW : CHAN_NO_ROOM_SEND;
+    chan->no_room &= kept;
+    chan->room_hold_s = CHAN_SYNC_ROOM_HOLD_S;
+}
+
 static void record_ended_outcome(chan_sync_channel *chan, int64_t now_utc, const channels_ended *event, ev_bytes tail) {
+    record_post_time(chan, now_utc, event);
     if (ended_is_ok(event->result)) record_success(chan, now_utc, event, tail);
     else if (event->result != CHANNELS_RESULT_QUEUE_BUSY) record_failure(chan, now_utc, event);
     if (ended_rearmed_token(event) && chan->refresh_used != 0 && chan->halted == 0) chan->refresh_used = 0;
@@ -269,6 +299,10 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
     chan = &book->channels[event->channel - 1];
+    if (ended_tells_of_room(event)) {
+        fold_room(chan, event->operation);
+        return;
+    }
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) return;

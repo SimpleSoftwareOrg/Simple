@@ -16,6 +16,8 @@ typedef struct e2e_post_spec {
     const char *variant;
     const char *const *variants;
     int64_t due_utc;
+    uint32_t event_num;
+    uint32_t reserved;
 } e2e_post_spec;
 
 typedef struct e2e_chan_spec {

@@ -10,10 +10,10 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | Part | Content |
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
-| selector | `channels.sync` (`chan_sync_book`, 35,736 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op` |
-| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 |
-| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `outcall.want`, `clock.wake` |
+| selector | `channels.sync` (`chan_sync_book`, 35,872 bytes) |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set` |
+| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 (slot 4 is only folded) |
+| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `channels.refusal_text`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
@@ -100,7 +100,23 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
       captured refresh and before the first authorized answer keeps `refresh_used = 1` and the cleared halt.
   - `UNKNOWN` / `LOST` / `BAD_ANSWER` / exchanged timeout / 5xx / ambiguous flags: `UNKNOWN` (`retryable = 0`).
 - **Repeated failure:** 5 consecutive failures on a channel halt that channel and emit
-  `channels.alert(REPEATED_FAILURE, stopped = 1)`. Any success resets the streak.
+  `channels.alert(REPEATED_FAILURE, stopped = 1)`. Any success resets the streak. A refusal of our own before a call
+  (`CONTENT_REFUSED` or `NOT_CONFIGURED` with HTTP status 0) neither counts nor resets it: it says nothing about the channel.
+- **Missed limit:** a new post is not sent when its due time lies more than the missed limit back (`editorial.missed_limit_set`,
+  21,600 s when unset; the shared rule is `systems/posting/shared/posting_missed`). It is judged when the post would leave,
+  not while the channel is off or stopped. The tick then emits `channels.refusal_text` with the reason in words and
+  `channels.ended(CONTENT_REFUSED)` with `call = 0`, and the item leaves the queue; at most one post per tick. An edit and a
+  delete have no limit, so a cancelled event always comes down.
+- **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
+  went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
+  Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a
+  clock set back by more than the gap the post leaves.
+- **Room in the queue:** new posts take at most 48 of the 64 places, edits and deletes 16, of which one channel holds at
+  most 15. Each described API channel keeps a share of 3 places for posts and 1 for edits and deletes, so a stopped channel with
+  a long queue never blocks another. An entry that finds no place is counted in `dropped` and noted per channel (`no_room`). When there is a place
+  again the tick emits `channels.ended(QUEUE_BUSY)` with a zero `pub_id` and `call = 0` for one channel, `operation` `SEND` for
+  posts or `EDIT` for edits and deletes, at most once in 60 s per channel; `editorial.publications` and
+  `editorial.pub_follow` then offer what still waits. An entry that is queued already changes nothing when it comes again.
 - **Starting a stopped channel:** `channels.switch_set` with `enabled = 1` clears the halt whatever its reason, also when
   the switch already reads on, and resets the failure streak and the spent refresh. The refresh floor and a wait set by
   the far side stay. If the cause is still there, the next call stops the channel again with one new alert. A restart,
@@ -139,7 +155,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | Limit | Value | Past the limit |
 |---|---:|---|
 | Channels | 16 | ignored / `NULL` / empty info |
-| Waiting queue | 64 items | `dropped` increments; no overwrite |
+| Waiting queue | 64 items, 48 of them new posts | `dropped` and `no_room`; offered again when there is room |
+| Edits and deletes of one channel | 15 items | same |
+| Age of a new post | the missed limit, 60..604,800 s | `CONTENT_REFUSED` with words, not sent |
 | Check attempts | 5 | `channels.alert(UNKNOWN_GAVE_UP)` |
 | Check/retry backoff | 60..900 s | capped at 900 s |
 | Rate-limit hold | 360..3,600 s | clamped to 3,600 s |
@@ -162,12 +180,16 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
 | `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
+| `../chan_sync_base/src/chan_sync_places.c` | the places, the shares and who has room again |
+| `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
 | `src/chan_sync_select.c` | public selectors |
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
+| `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
+| `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |
 | `tests/chan_sync_gosweep_test.c` | ignored go and answer events, terminal `outcall.done` outcomes, `rt.started`, second go, channels, refresh |
 | `tests/chan_sync_fuzz.c` | fuzz target folding extreme stored records and refresh answers first |

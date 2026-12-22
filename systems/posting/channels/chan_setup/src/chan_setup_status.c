@@ -82,6 +82,7 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
     held = chan_sync_waiting(facts->sync, channel).total;
     if (held > 0u) {
         chan_setup_buf_kv(buf, " held=", held);
+        if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
         chan_setup_buf_cstr(buf, " (waiting, the channel is stopped: ");
         chan_setup_buf_cstr(buf, chan_setup_halt_word(sync->halt_reason));
         chan_setup_buf_cstr(buf, ")");

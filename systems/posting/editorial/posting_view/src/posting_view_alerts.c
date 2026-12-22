@@ -65,6 +65,9 @@ static void format_alert_place(posting_view_buf *buf, const posting_view_ctx *ct
         format_alert_event(buf, ctx, record);
         return;
     }
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && posting_alerts_has_post(record)) {
+        posting_view_buf_id(buf, " post_id=", record->post_id);
+    }
     if (record->kind != POSTING_ALERT_DESK_STOPPED) return;
     posting_view_buf_cstr(buf, " site=");
     posting_view_buf_u64(buf, record->site_id);

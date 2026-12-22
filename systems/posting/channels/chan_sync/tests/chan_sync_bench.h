@@ -17,6 +17,7 @@ enum {
     BENCH_CHANNEL_DESC_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
     BENCH_CHANNEL_SET_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
     BENCH_PUB_FOLLOW_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
+    BENCH_MISSED_LIMIT_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 4,
     BENCH_BASE_TIME_S = 1796032800
 };
 
@@ -36,6 +37,8 @@ bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, 
 bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class);
 bool bench_set_switch(uint8_t channel, uint8_t enabled);
 bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled);
+bool bench_set_gap(uint8_t channel, uint32_t min_gap_s);
+bool bench_set_missed_limit(uint32_t limit_s);
 bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode);
 bool bench_answer(const outcall_done *done);
 outcall_done bench_make_done(uint32_t call, uint8_t service, uint16_t operation, uint8_t outcome);

@@ -29,7 +29,11 @@ enum {
     PUBLICATIONS_REFUSAL_TEXT_MAX = 128,
     PUBLICATIONS_ADDRESS_BYTES = 536,
     PUBLICATIONS_BOOK_BYTES = 5271336,
-    PUBLICATIONS_NO_CLASS = 0xFF
+    PUBLICATIONS_NO_CLASS = 0xFF,
+    PUBLICATIONS_OFFERS_MAX = 16,
+    PUBLICATIONS_OFFER_NONE = 0,
+    PUBLICATIONS_OFFER_TAKEN = 1,
+    PUBLICATIONS_OFFER_AGAIN = 2
 };
 
 typedef struct publications_refusal {
@@ -60,7 +64,7 @@ typedef struct publications_book {
     uint32_t count;
     uint32_t n_rejected;
     uint32_t n_ignored;
-    uint32_t reserved;
+    uint32_t offers;
     publications_refusal refusals[PUBLICATIONS_REFUSALS_CAP];
     publications_job_link jobs[PUBLICATIONS_JOB_LINKS_CAP];
     uint32_t refusal_head;

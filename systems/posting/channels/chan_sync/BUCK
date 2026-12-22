@@ -98,6 +98,18 @@ c_fuzz(
 )
 
 c_test(
+    name = "chan_sync_late_test",
+    srcs = ["tests/chan_sync_late_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_sync_room_test",
+    srcs = ["tests/chan_sync_room_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "chan_sync_unhalt_test",
     srcs = ["tests/chan_sync_unhalt_test.c"],
     deps = [":bench"],

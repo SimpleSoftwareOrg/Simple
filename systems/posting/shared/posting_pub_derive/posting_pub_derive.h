@@ -64,7 +64,7 @@ typedef struct publications_record {
     uint8_t retryable;
     uint8_t reason;
     uint8_t checks_done;
-    uint8_t reserved[1];
+    uint8_t offer;
 } publications_record;
 
 typedef struct publications_channel {

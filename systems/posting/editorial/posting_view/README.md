@@ -52,6 +52,8 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
   changed` when its post no longer wants it. The stop is read from the open `channel_halted` alert.
+  In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
+  a stopped channel names the post that stopped it with `post_id=<hex>`.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints

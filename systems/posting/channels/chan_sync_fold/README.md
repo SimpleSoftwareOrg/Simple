@@ -21,7 +21,9 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
   live post in the quota ring, and applies the result to the item: live/refreshed free it, container ready keeps
   its id up to 31 bytes and moves to publish, wait results schedule a retry or hold, unknown halts an
   unauthorized channel and schedules a listing check, a refused key halts the channel and
-  keeps the item queued, other terminal results free it.
+  keeps the item queued, other terminal results free it. A refusal of our own (HTTP status 0 with `CONTENT_REFUSED` or
+  `NOT_CONFIGURED`) leaves the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
+  `QUEUE_BUSY` with a zero publication id and no call is the room signal: it clears that `no_room` bit and starts the 60 s hold.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 
 ## Limits and failure cases

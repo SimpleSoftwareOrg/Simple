@@ -162,12 +162,50 @@ static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_
     }
 }
 
+static bool ended_offers_room(const channels_ended *event) {
+    static const uint8_t none[EDITORIAL_ID_BYTES];
+    return event->result == CHANNELS_RESULT_QUEUE_BUSY && event->call == 0u &&
+           memcmp(event->pub_id, none, sizeof none) == 0;
+}
+
+static void offer_action_again(ev_out *out, const pub_follow_action *action) {
+    editorial_pub_follow_op operation;
+    unsigned char *tail;
+    memset(&operation, 0, sizeof operation);
+    memcpy(operation.pub_id, action->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(operation.old_pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
+    memcpy(operation.post_id, action->post_id, EDITORIAL_ID_BYTES);
+    operation.revision = action->revision;
+    operation.operation = action->operation == CHANNELS_OP_EDIT ? EDITORIAL_FOLLOW_OP_EDIT : EDITORIAL_FOLLOW_OP_DELETE;
+    operation.channel = action->channel;
+    operation.remote_id_bytes = action->remote_id_bytes;
+    tail = pub_follow_emit_pub_follow_op(out, &operation, action->remote_id_bytes);
+    if (tail == NULL) return;
+    if (action->remote_id_bytes > 0) memcpy(tail, action->remote_id, action->remote_id_bytes);
+    ev_commit(out);
+}
+
+static void offer_actions_again(const pub_follow_state *follow, uint8_t channel, ev_out *out) {
+    uint32_t count = pub_follow_count(follow);
+    uint32_t offered = 0;
+    for (uint32_t index = 0; index < count && offered < PUB_FOLLOW_OFFERS_MAX; index++) {
+        const pub_follow_action *action = &follow->actions[index];
+        if (action->channel != channel || action->status != PUB_FOLLOW_STATUS_PENDING) continue;
+        offer_action_again(out, action);
+        offered++;
+    }
+}
+
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const pub_follow_action *action;
     (void)head;
     if (follow == NULL || event == NULL) return;
     if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return;
+    if (ended_offers_room(event)) {
+        offer_actions_again(follow, event->channel, out);
+        return;
+    }
     action = pub_follow_action_for(follow, event->pub_id, event->channel);
     if (action == NULL || action->operation != event->operation) return;
     pub_follow_handle_ended(view, out, action, event);

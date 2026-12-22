@@ -250,7 +250,7 @@ static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {
     before = *posting_bench_sync(&unhalt_sys_bench);
     CHECK(test, posting_bench_restart(&unhalt_sys_bench));
     CHECK_EQ_MEM(test, posting_bench_sync(&unhalt_sys_bench), sizeof before, &before, sizeof before);
-    CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 86400u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 18000u), EVSTEP_DONE);
     CHECK_EQ_U64(test, unhalt_sys_requests(), 1u);
     unhalt_sys_on(test);
     before = *posting_bench_sync(&unhalt_sys_bench);

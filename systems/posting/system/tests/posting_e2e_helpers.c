@@ -150,7 +150,7 @@ static void fill_draft_images(const e2e_post_spec *spec, editorial_draft_wanted 
 static void fill_draft_req(const e2e_post_spec *spec, uint16_t text_len, editorial_draft_wanted *req) {
     memset(req, 0, sizeof *req);
     posting_bench_id(req->post_id, 0x10u, spec->num);
-    posting_bench_id(req->event_id, 0x20u, spec->num);
+    posting_bench_id(req->event_id, 0x20u, spec->event_num != 0 ? spec->event_num : spec->num);
     req->event_start_utc = POSTING_BENCH_START_UTC + 7200;
     req->revision = 1u;
     req->text_bytes = text_len;
