@@ -21,3 +21,9 @@ c_test(
     srcs = ["tests/task_lock_test.c"],
     deps = [":catalog", ":task_lock", "//lib/rt/evcat:evcat"],
 )
+
+c_test(
+    name = "task_rows_test",
+    srcs = ["tests/task_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
