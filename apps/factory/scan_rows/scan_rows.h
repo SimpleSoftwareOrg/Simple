@@ -1,0 +1,26 @@
+#ifndef APPS_FACTORY_SCAN_ROWS_SCAN_ROWS_H
+#define APPS_FACTORY_SCAN_ROWS_SCAN_ROWS_H
+
+#include <stdbool.h>
+
+#include "lib/drv/proc/proc.h"
+
+enum { SCAN_ROWS_TEMPLATES = 3, SCAN_ROWS_ENV = 1, SCAN_ROWS_PATH_MAX = 256, SCAN_ROWS_TEXT_BYTES = SCAN_ROWS_PATH_MAX + 2 };
+
+typedef struct scan_rows_spec {
+    const char *scan;
+    const char *key_file;
+    const char *blobs;
+} scan_rows_spec;
+
+typedef struct scan_rows {
+    char blob_prefix[SCAN_ROWS_TEXT_BYTES];
+    procd_template templates[SCAN_ROWS_TEMPLATES];
+    procd_program row;
+} scan_rows;
+
+extern const char scan_rows_program[];
+
+bool scan_rows_build(const scan_rows_spec *spec, scan_rows *rows);
+
+#endif

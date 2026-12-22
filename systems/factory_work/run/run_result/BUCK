@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_result",
+    srcs = [
+        "src/run_result_fold.c",
+        "src/run_result_glue.c",
+        "src/run_result_on.c",
+        "src/run_result_send.c",
+        "src/run_result_table.c",
+    ],
+    headers = [
+        "run_result.h",
+        "src/run_result_glue.h",
+        "src/run_result_send.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/run_names:run_names",
+        "//systems/factory_work/run/steps:steps",
+    ],
+    exported_deps = [
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/patch:patch",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/result_bench.c"],
+    headers = ["tests/result_bench.h"],
+    exported_deps = [
+        ":run_result",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    deps = ["//systems/factory_work/run/steps:steps"],
+)
+
+c_test(
+    name = "run_result_test",
+    srcs = ["tests/run_result_test.c"],
+    deps = [
+        ":bench",
+        "//apps/factory/harvest_rows:harvest_rows",
+        "//systems/factory_work/run/steps:steps",
+    ],
+)

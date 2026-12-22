@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "scan_key",
+    srcs = [
+        "src/scan_holds.c",
+        "src/scan_key.c",
+    ],
+    headers = ["scan.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-scan",
+    srcs = ["src/main.c"],
+    deps = [
+        ":scan_key",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_test(
+    name = "scan_test",
+    srcs = ["tests/scan_test.c"],
+    deps = [":scan_key"],
+)
