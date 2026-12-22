@@ -11,7 +11,7 @@ enum {
     KIT_DATA_CAP = 2 * 1024 * 1024,
     KIT_STORE_BYTES = KIT_DATA_CAP + 65536,
     KIT_KINDS = 256,
-    KIT_REFS = 512,
+    KIT_REFS = 1024,
     KIT_INSTANCES = 8,
     KIT_PLANS = 2,
     KIT_BLOCKS = 2

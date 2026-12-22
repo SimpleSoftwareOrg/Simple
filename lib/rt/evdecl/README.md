@@ -36,7 +36,7 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 
 | Constant | Value | Constant | Value |
 |---|---|---|---|
-| `EV_MAX_SYSTEMS` | 16 | `EV_MAX_ROUTES` | 256 |
+| `EV_MAX_SYSTEMS` | 16 | `EV_MAX_ROUTES` | 512 |
 | `EV_MAX_SUBSYSTEMS` | 5 | `EV_MAX_INPUTS` | 256 |
 | `EV_MAX_INSTANCES` | 20 | `EV_MAX_OUTLETS` | 256 |
 | `EV_MAX_SHARED` | 8 | `EV_MAX_NAME_BYTES` | 47 |

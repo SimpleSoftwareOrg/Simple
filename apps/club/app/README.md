@@ -333,6 +333,7 @@ and 52 crash points. `editorial.posting_editor_set` and `editorial.posting_appro
 | Target | Checks |
 |---|---|
 | `club_wiring_test` | sizes, the six systems, strict and bench builds, the envelope route removed, the catalogs, the pinned bounds, the budgets, the systems whose tools Front serves (1 to 6: 1 to 5 since F512 added Trade, 6 since F532 added House; `mcpserve_served_systems` of the plan's mcpserve view; a PR that adds a system updates it) |
+| `club_route_rows_test` | 32 of the 512 route rows stay free (`lib/rt/evlink` README, "Raising the route limit"); a failure says what to do |
 | `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers; `only_front_declares_families_and_actions` (D19) |
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, House's blob writes to the store, the HTTPS answers, the clock inputs, `every_system_inbox_holds_its_clock_ticks` (for the club and the served demo: each system's `inbox_inputs` at least its `ROOT_DRIVER_CLOCK` bindings, both read from the tables; Venue 5 of 5, Money 5 of 5 since ruling CI1, Outside 4 of 4, Front 4 of 1), the marks, the template's sizes, `the_template_memory_fits_a_replay` |
