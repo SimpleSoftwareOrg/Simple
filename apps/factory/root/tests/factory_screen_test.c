@@ -49,7 +49,7 @@ static const char RUN_IDLE[] =
     "{\"issue\":\"\",\"active\":false,\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\","
     "\"why\":\"\",\"answer\":\"\",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: "
     "a program could not start. Open issues listed: 0.\","
-    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[]}}}\n"
+    "\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[]}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"

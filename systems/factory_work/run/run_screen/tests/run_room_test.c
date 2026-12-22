@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
+#include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
@@ -42,7 +43,8 @@ static size_t quoted(core_str_t json) {
 }
 
 static size_t repeats(core_str_t name) {
-    return core_str_starts_with(name, core_str_from_cstr("issue_")) ? RUN_SCREEN_ISSUES_MAX : 1u;
+    if (core_str_starts_with(name, core_str_from_cstr("issue_"))) return run_screen_issues_shown(&look_kit_sight);
+    return core_str_starts_with(name, core_str_from_cstr("earlier_")) ? run_screen_earlier(&look_kit_sight) : 1u;
 }
 
 static size_t copies(core_str_t name) {
@@ -138,4 +140,14 @@ static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
     leaves_room_for_the_log(test);
 }
 
-CTEST_SUITE("run_room", {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})
+static void t_earlier_runs_leave_room_too(ctest_t *test) {
+    const run_ledger_row one = *open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    for (uint32_t index = 0; index < RUN_LEDGER_ROWS; index++) look_kit_ledger.rows[index] = one;
+    look_kit_ledger.used = RUN_LEDGER_ROWS;
+    add_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
+    leaves_room_for_the_log(test);
+}
+
+CTEST_SUITE("run_room",
+            {"earlier_runs_leave_room_too", t_earlier_runs_leave_room_too},
+            {"the_fullest_screen_leaves_room_for_the_log", t_the_fullest_screen_leaves_room_for_the_log})

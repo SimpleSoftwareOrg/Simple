@@ -54,8 +54,13 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "run_form", true);
     add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
-    add(list, "run_issues", !run_screen_active(sight));
+    add(list, "run_lists", !run_screen_active(sight) || run_screen_earlier(sight) > 0u);
     add(list, "run_card", !idle);
+}
+
+static void lists_children(run_screen_children *list, const run_screen_sight *sight) {
+    add(list, "run_issues", !run_screen_active(sight));
+    add(list, "run_earlier", run_screen_earlier(sight) > 0u);
 }
 
 static void run_children(run_screen_children *list, const run_screen_spoken *spoken) {
@@ -90,6 +95,7 @@ a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
+    if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken);
     if (live == RUN_SCREEN_LIVE_BODY) {
         add(&list, "run_log_area", true);
