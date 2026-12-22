@@ -89,7 +89,7 @@ no blob window, and no `rt.started` step. Budgets are not checked at open: the s
 
 The kit adds the cascade (`evtest_kit_step`), the `rt.started` step (`evtest_kit_start`), folds of outputs and of a
 whole delivery, the blob window and refolds. Neither has a raw file, links, routes, outlets, an inbox or a clock; a
-routed input is stepped as a driver input of its kind (see "A routed input").
+routed input is stepped by its kind, with the number of its source when the test sets one (see "A routed input").
 
 ## Results
 
@@ -300,11 +300,17 @@ requires the same records (kind, payload, `seq`, `cause`, time, `stored` for REC
 
 ### A routed input
 
-There is no call for it: list the routed kind (the target's foreign kind) in `inputs` and step it with `stored` true
-and the origin's `time_us`. A handler cannot tell that step from the host's step of the RECEIVED record: the head
-(`seq`, `cause` 0, `len`, `time_us`), the payload, the view and the folds are the same; only the record's frame in
-the file differs. Its system number matches too once the config says which system the module lives in (see "The system
-number").
+List the routed kind (the target's foreign kind) in `inputs` and step it with `stored` true and the origin's
+`time_us`. The number the event has in its source's stream comes from `evtest_set_source(&kit->bench, seq)`: from then
+on every fold, delivery and step of a kind above scope 0, on the bench and on the kit, has it, and the module reads it
+with `ev_source_seq` (`lib/rt/evcontract/evsource.h`). It is 0 after an open. It stays until it is set again, so set 0
+before an input of the system's own driver. A step with a number runs as the RECEIVED record of a routed input, 16
+bytes longer than an EVENT; the kit's journal keeps the number, so a refold and a start fold the same. The runtime's
+own events (`rt.started`, `rt.step_refused`) never have one.
+
+A handler cannot tell that step from the host's step of the RECEIVED record: the head (`seq`, `cause`, `len`,
+`time_us`), the payload, the view and the folds are the same; only the record's frame in the file differs. Its system
+number matches too once the config says which system the module lives in (see "The system number").
 
 ### The system number
 
@@ -440,6 +446,7 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_start_test.c` | a start after a folded request settles it; `starts` 0; a start that refuses; no journal room; the refold; plan order and numbering; the unknown time; refusal cleared; spoiled; a journal that does not read back; a cascade at start; arguments |
 | `tests/evtest_kit_host_test.c` | against a real host: a start that emits, one that changes nothing, one that settles a wait, two instances, an unknown time, a refused start, a routed input stepped with `stored` and the origin's time, a delivery folded whole, a module that announces its system number and a routed input in the second system of a two-system application (kit with `system_number` 2): the same records and states |
 | `tests/evtest_system_number_test.c` | the default 1 (0 and 1), a bench of system 3, a kit of system 2 before and after refolds with the state the refold rebuilds, the cap and one past it, the number with a `system_name` that is not that system's name |
+| `tests/evtest_kit_source_test.c` | the source number: 0 until set and after an open; the same in a bench delivery, a kit delivery, a step and a fold; a step equals a delivery folded whole; kept by a refold and by a refused step; none for a runtime event |
 | `tests/evtest_kit_delivery_test.c` | a delivery folded whole equals a step of the same event (journal and state byte for byte, `stored` both ways); order; the wrong input given back; a second fold; after `fold_outputs`; after a refusal; room; the last numbered call; a failed check keeps the delivery; no outputs; spoiled; `evtest_outputs_caused_by` true with three outputs and false for a wrong cause, a wrong time, no output and a cascade |
 | `tests/evtest_kit_wait_example_test.c` | the three tests of a waiting module above |
 | `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs, refold, start (with `chain.wake`, which emits into the cascade or refuses at start) and fold of a whole delivery (the delivered event given back, or arbitrary bytes) over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |

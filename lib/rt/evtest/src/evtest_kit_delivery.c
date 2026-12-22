@@ -55,7 +55,7 @@ evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event) {
     outputs_need = evtest_outputs_need(&kit->bench);
     room = evtest_journal_room(kit);
     if (outputs_need > room || evtest_journal_need(event->len) > room - outputs_need) return EVTEST_MEMORY;
-    head = evtest_head_of(event, seq);
+    head = evtest_head_of(&kit->bench, event, seq);
     if (!evtest_kit_take(kit, &head, event->len == 0 ? none : event->payload, event->stored)) return EVTEST_MEMORY;
     return evtest_take_outputs(kit);
 }

@@ -7,7 +7,7 @@ core_str_t secrets_local(const secrets *store, core_str_t name) {
     }
     rule = secrets_book_rule(store, name);
     if (rule != NULL) {
-        return rule->host_count == 0 ? keybook_value(&store->keys.book, name) : secrets_none();
+        return rule->host_count == 0 ? secrets_rule_value(store, rule) : secrets_none();
     }
     if (credfile_hosts_of(&store->index, name).count != 0) {
         return secrets_none();

@@ -5,12 +5,13 @@
 
 #include "apps/club/app/tests/club_inbox_support.h"
 #include "ctest/ctest.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/system/posting_system.h"
 
-enum { CLUB_INBOX_TEST_POSTING = 6 };
+enum { CLUB_INBOX_TEST_POSTING = 6, CLUB_INBOX_TEST_ASK_AT_MS = 60000 };
 
 static const ev_subsystem club_inbox_test_stub_parts[] = {
     {.name = "mail", .catalog = &mail_catalog, .instances = NULL, .instance_count = 0}};
@@ -63,6 +64,14 @@ static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
     return true;
 }
 
+static uint16_t club_inbox_test_seven_actions(declare_action *kept) {
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < FRONT_ACTIONS; index++) {
+        if (strcmp(front_actions[index].family, "inbox") != 0) kept[count++] = front_actions[index];
+    }
+    return count;
+}
+
 static void club_inbox_test_build_seven_front(club_inbox_test_seven *seven) {
     seven->front = front_system;
     memcpy(seven->parts, front_system.subsystems, sizeof seven->parts);
@@ -75,7 +84,8 @@ static void club_inbox_test_build_seven_front(club_inbox_test_seven *seven) {
     seven->instances[1].bind_count = 10u;
     memcpy(&seven->declared, seven->instances[5].initial, sizeof seven->declared);
     seven->declared.table.family_count = FRONT_FAMILIES - 1u;
-    seven->declared.table.action_count = FRONT_ACTIONS - CLUB_INBOX_TEST_INBOX_ACTIONS;
+    seven->declared.table.actions = seven->actions;
+    seven->declared.table.action_count = club_inbox_test_seven_actions(seven->actions);
     seven->instances[5].initial = &seven->declared;
     seven->parts[0].instances = seven->instances;
     seven->front.subsystems = seven->parts;
@@ -170,17 +180,36 @@ static void club_inbox_test_snap_equal(ctest_t *test, const club_inbox_test_snap
     }
 }
 
+static void club_inbox_test_every_tool_has_a_row(ctest_t *test) {
+    uint32_t bytes = 0;
+    const endpoints_state *table = hostsim_state(&club_sim_host, CLUB_FRONT, "endpoints.table", &bytes);
+    CHECK(test, table != NULL && bytes == sizeof *table);
+    if (table == NULL || bytes != sizeof *table) return;
+    CHECK(test, table->menu.tool_count > 0u);
+    CHECK_EQ_U64(test, table->menu.action_count, table->menu.tool_count);
+}
+
+static void club_inbox_test_served_day(ctest_t *test) {
+    uint64_t now = hostsim_now(&club_sim_host);
+    CHECK(test, now < CLUB_INBOX_TEST_ASK_AT_MS);
+    CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_INBOX_TEST_ASK_AT_MS - now), HOSTSIM_RUNNING);
+    CHECK(test, club_inbox_test_ok("caller01", "people", "\"action\":\"list\""));
+    CHECK(test, strncmp(club_inbox_test_reply, "HTTP/1.1 200 ", 13u) == 0);
+    club_inbox_test_every_tool_has_a_row(test);
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_DAY_MS));
+}
+
 static void club_inbox_test_t_silent_day(ctest_t *test) {
     uint32_t bad = 0;
     memset(&club_inbox_test_snap_seven, 0, sizeof club_inbox_test_snap_seven);
     memset(&club_inbox_test_snap_full, 0, sizeof club_inbox_test_snap_full);
     club_inbox_test_build_seven();
     CHECK(test, club_inbox_test_start_with(&club_inbox_test_seven_env.root));
-    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_DAY_MS));
+    club_inbox_test_served_day(test);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_keep_rec, &club_inbox_test_snap_seven), RAWFILE_OK);
     CHECK(test, club_inbox_test_start());
-    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_DAY_MS));
+    club_inbox_test_served_day(test);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_keep_rec, &club_inbox_test_snap_full), RAWFILE_OK);
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_inbox_rec, &bad), RAWFILE_OK);

@@ -214,8 +214,7 @@ static void club_inbox_test_call_tool(const char *token_name, const char *tool, 
 
 bool club_inbox_test_ok(const char *token_name, const char *tool, const char *arguments) {
     club_inbox_test_call_tool(token_name, tool, arguments);
-    return club_inbox_test_reply[0] != '\0' && strstr(club_inbox_test_reply, "\"isError\":true") == NULL &&
-           strstr(club_inbox_test_reply, "\"isError\": true") == NULL;
+    return club_sim_served(core_str_from_cstr(club_inbox_test_reply));
 }
 
 bool club_inbox_test_refused(const char *token_name, const char *tool, const char *arguments) {

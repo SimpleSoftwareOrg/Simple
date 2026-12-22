@@ -101,7 +101,7 @@ static bool listed(const char *word) {
 
 static bool keep_list(void) {
     core_str_t answer = answer_to(TOOLS_LIST);
-    if (answer.len == 0u || answer.len > sizeof before) return false;
+    if (!club_sim_served(answer) || answer.len > sizeof before) return false;
     memcpy(before, answer.ptr, answer.len);
     before_bytes = answer.len;
     return true;

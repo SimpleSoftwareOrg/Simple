@@ -1,0 +1,95 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keyserve",
+    srcs = [
+        "src/keyserve_address.c",
+        "src/keyserve_answer.c",
+        "src/keyserve_change.c",
+        "src/keyserve_line.c",
+        "src/keyserve_list.c",
+        "src/keyserve_opening.c",
+        "src/keyserve_port.c",
+        "src/keyserve_rate.c",
+        "src/keyserve_request.c",
+        "src/keyserve_slots.c",
+        "src/keyserve_told.c",
+    ],
+    headers = [
+        "keyserve.h",
+        "src/keyserve_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/drv/webhead:webhead",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keyserve_kit",
+    srcs = [
+        "tests/keyserve_kit.c",
+        "tests/keyserve_kit_app.c",
+        "tests/keyserve_kit_ask.c",
+        "tests/keyserve_kit_net.c",
+        "tests/keyserve_kit_seen.c",
+        "tests/keyserve_kit_token.c",
+    ],
+    headers = ["tests/keyserve_kit.h"],
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":keyserve",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["//lib/drv/keyserve/..."],
+)
+
+_DEPS = [
+    ":keyserve",
+    ":keyserve_kit",
+]
+
+c_test(name = "keyserve_address_test", srcs = ["tests/keyserve_address_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_change_test", srcs = ["tests/keyserve_change_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_crash_test", srcs = ["tests/keyserve_crash_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_fault_test", srcs = ["tests/keyserve_fault_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_init_test", srcs = ["tests/keyserve_init_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_limit_test", srcs = ["tests/keyserve_limit_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_opening_test", srcs = ["tests/keyserve_opening_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_outcome_test", srcs = ["tests/keyserve_outcome_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_page_test", srcs = ["tests/keyserve_page_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_refusal_test", srcs = ["tests/keyserve_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_replay_test", srcs = ["tests/keyserve_replay_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_silence_test", srcs = ["tests/keyserve_silence_test.c"], deps = _DEPS)
+
+c_test(name = "keyserve_stranger_test", srcs = ["tests/keyserve_stranger_test.c"], deps = _DEPS)
+
+c_fuzz(name = "keyserve_address_fuzz", srcs = ["tests/keyserve_address_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "keyserve_stream_fuzz", srcs = ["tests/keyserve_stream_fuzz.c"], deps = _DEPS)

@@ -38,6 +38,8 @@ that a later chunk continues is shown up to the end of its first chunk only.
 `run.issues`, each of which may be NULL. The run on screen is the newest of the ledger, which is also the one the buttons mean.
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
+The components and their fixed properties are the table of `../run_parts`.
+
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. All components are always
 sent; what the page, the run's card and its body hold (`src/run_screen_page.c`) follows the run, so a text with nothing to say takes
 no room: no card before the first run, no issue list while a run is going, no file list without files. The free height goes to the

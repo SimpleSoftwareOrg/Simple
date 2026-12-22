@@ -323,7 +323,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 | `kind` | `scope × 4096 + index` in the owning system's numbering (decision 4); never `EV_NO_KIND` |
 | `reserved` | always 0; the layout check refuses anything else |
 | `seq` | position in the owning system's stream, from 1 |
-| `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). Inside an imported range any value |
+| `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). In memory, for a routed record: its number in the source's stream (`ev_source_seq` of `evsource.h`); stored as 0. Inside an imported range any value |
 | `time_us` | the step's stamp, microseconds since 1970 UTC: the wall clock when a driver input or `rt.started` started the step, the origin record's stamp when a routed record did (decision 10); `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
 | `ev_bytes` | a read-only byte range; used for the tail argument of typed folds |
 | `ev_view_read` | one declared read of the instance: the state object and its size |

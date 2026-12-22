@@ -42,7 +42,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.brief.wanted` | 1 | `wall_limit_ms` |
 | `run.clone.based` | 1 | `base` |
 | `run.brief.titled` | 1 | `title_bytes`, `title` |
-| `proc.started` | 1 | phase 2, `started_us` (only for the row's own run id) |
+| `proc.started` | 1 | phase 2, `started_us` for the row's own run id; a harvest step that starts while the run is collecting drops the reason its harvest failed |
 | `run.brief.failed`, `run.clone.failed` | 1 | phase 7, stage 1 or 2, `reason`, `ended_us` |
 | `run.agent.usage` | 1, 2 | add `tokens[i]`, and `cost_micro` when `has_cost`; saturate at `UINT64_MAX` |
 | `run.agent.ended` | 1, 2 | `outcome`, `cause`, `exit_code`, `ended_us`, phase 3 |
