@@ -64,6 +64,7 @@ bool reviews_send_bench_open(void) {
     return evtest_kit_open(&reviews_send_kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
+evtest_kit *reviews_send_bench_kit(void) { return &reviews_send_kit; }
 const reviews_send_book *reviews_send_bench_book(void) { return &reviews_send_module_state.book; }
 bool reviews_send_bench_refold(void) { return evtest_kit_refold(&reviews_send_kit) == EVTEST_OK; }
 

@@ -25,6 +25,7 @@ typedef struct inbox_view_bench {
 bool inbox_view_bench_open(inbox_view_bench *bench);
 void inbox_view_bench_reset(inbox_view_bench *bench);
 bool inbox_view_bench_step(inbox_view_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+bool inbox_view_bench_step_stored(inbox_view_bench *bench, uint16_t kind, const void *payload, uint32_t len);
 bool inbox_view_bench_add_person(inbox_view_bench *bench, uint32_t person, const char *name, const char *email);
 bool inbox_view_bench_seed_owner(inbox_view_bench *bench, const char *email);
 bool inbox_view_bench_remove_person(inbox_view_bench *bench, uint32_t person);

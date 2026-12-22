@@ -107,15 +107,11 @@ static void reviews_send_refuse_go(ev_out *out, uint64_t go_seq) {
 
 static const reviews_send_item *reviews_send_match_go(const reviews_send_book *book,
                                                       const outcall_go *event) {
-    reviews_send_arg arg;
     uint32_t slot;
-    memcpy(&arg, event->arg, sizeof arg);
-    if (!reviews_send_all_zero(arg.reserved, sizeof arg.reserved)) return NULL;
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT) return NULL;
     if (book->items[slot].state != REVIEWS_SEND_SLOT_WANTED) return NULL;
-    if (book->items[slot].send_seq != arg.send_seq) return NULL;
-    if (memcmp(book->items[slot].reply_id, arg.reply_id, 16U) != 0) return NULL;
+    if (!reviews_send_go_arg_matches(&book->items[slot], event)) return NULL;
     return &book->items[slot];
 }
 

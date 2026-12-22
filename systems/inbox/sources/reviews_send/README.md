@@ -39,6 +39,19 @@ Reference method: `accounts.locations.reviews.updateReply`.
   refresh call is made here. `404` (the review is gone) and every other unexpected status end `failed` (`REFUSED`).
 - `HTTPS_BAD_BLOB`, `HTTPS_BUSY`, pre-send `UNREACHABLE`/`TLS`/`TIMEOUT` (`exchanged = 0`), and cancels before
   `outcall.go` end `failed` (`NOT_SENT` or `UNREACHABLE`).
+- An `outcall.go` on another service or operation is ignored. A go whose call, sequence, reply id or reserved argument
+  does not match a wanted send is refused with an `outcall.result` (`REFUSED`, `NOT_SENT`) and leaves it waiting.
 - `5xx`, malformed JSON, a 200 without `"comment"`, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`, exchanged
   `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
 - A timeout or a restart in flight ends `unknown`, never sent twice without a person.
+
+## Tests
+
+- `tests/reviews_send_test.c` — request shape, success and error outcomes, retries, restart, cancel, and limits.
+- `tests/reviews_send_refusal_json_test.c` — malformed answer JSON, nesting depth, and code parsing refusals.
+- `tests/reviews_send_refusal_answer_test.c` — answer body bounds and driver outcome mapping refusals.
+- `tests/reviews_send_refusal_http_test.c` — HTTP status and error-code classification refusals.
+- `tests/reviews_send_refusal_wanted_test.c` — send wanted field refusals and ignored duplicate or wrong-channel inputs.
+- `tests/reviews_send_refusal_request_test.c` — cancel states, outcall go argument refusals, and request budget clamping.
+- `tests/reviews_send_refusal_done_test.c` — outcall done outcome classification, bounds clamping, and retry waits.
+- `tests/reviews_send_parse_fuzz.c` — fuzz target for arbitrary answer bodies and driver outcomes.

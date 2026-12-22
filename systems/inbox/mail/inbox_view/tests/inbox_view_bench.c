@@ -143,6 +143,14 @@ bool inbox_view_bench_step(inbox_view_bench *bench, uint16_t kind, const void *p
     return true;
 }
 
+bool inbox_view_bench_step_stored(inbox_view_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evtest_event event = {.kind = kind, .len = len, .payload = payload,
+                          .time_us = bench->time_us, .stored = true};
+    if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) return false;
+    inbox_view_bench_collect(bench);
+    return true;
+}
+
 static bool inbox_view_bench_fold(inbox_view_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload,
                           .time_us = bench->time_us, .stored = true};

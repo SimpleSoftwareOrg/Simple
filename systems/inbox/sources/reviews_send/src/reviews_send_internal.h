@@ -71,6 +71,7 @@ void reviews_send_bump(uint32_t *counter);
 uint32_t reviews_send_next_call(uint32_t current_call);
 uint32_t reviews_send_clamp_retry(uint32_t first, uint32_t second);
 bool reviews_send_valid_wanted(const sources_send_wanted *event);
+bool reviews_send_go_arg_matches(const reviews_send_item *item, const outcall_go *event);
 uint32_t reviews_send_find_slot_reply(const reviews_send_book *book, const uint8_t reply_id[16]);
 uint32_t reviews_send_find_slot_call(const reviews_send_book *book, uint32_t call);
 uint32_t reviews_send_find_slot_go(const reviews_send_book *book, uint64_t go_seq);

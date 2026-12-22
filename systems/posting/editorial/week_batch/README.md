@@ -37,7 +37,7 @@ data, no I/O, and no clock read.
 | Posts scanned per group | `POSTS_CAP` 2,048 | stored `count` clamped |
 | Week day | 0..84,005 (`EDITORIAL_RULE_DAY_MAX`) | stored release event ignored |
 | Channel | 1..16 | stored release event ignored |
-| Total and left-out | 1..2,048, left-out <= total | stored release event ignored |
+| Total and left-out | total 1..2,048, left-out 0..2,048, left-out <= total | stored release event ignored |
 
 Invalid stored release events (wrong length, reserved bytes, out-of-range values) and unknown fold kinds increment
 `unapplied`. If `rules_schedule_post` refuses a release due to missing cadence or too-late time, the due second
@@ -53,4 +53,4 @@ falls back to the current second so the batch still goes out. `week_batch_state`
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
 - `src/week_batch_on.c` — handlers for post, rule, and clock events.
 - `src/week_batch_glue.c` — selector, fold thunks, reads, module descriptor.
-- `tests/` — release, boundary, liveness, capacity, and fuzz tests.
+- `tests/` — release, boundary, liveness, capacity, state refusal, query refusal, handler refusal, and fuzz tests.

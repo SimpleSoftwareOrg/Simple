@@ -48,6 +48,24 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "week_batch_state_refusal_test",
+    srcs = ["tests/week_batch_state_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "week_batch_query_refusal_test",
+    srcs = ["tests/week_batch_query_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "week_batch_handler_refusal_test",
+    srcs = ["tests/week_batch_handler_refusal_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "week_batch_fuzz",
     srcs = ["tests/week_batch_fuzz.c"],

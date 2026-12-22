@@ -89,9 +89,11 @@ void reviews_send_book_on_outcall_go(void *state, const ev_head *head, const out
     reviews_send_state *holder = state;
     reviews_send_book *book = &holder->book;
     uint32_t slot;
-    if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS_SEND) return;
+    if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS_SEND ||
+        event->operation != SOURCES_OP_REPLY_REVIEW) return;
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT || book->items[slot].state != REVIEWS_SEND_SLOT_WANTED) return;
+    if (!reviews_send_go_arg_matches(&book->items[slot], event)) return;
     book->items[slot].state = REVIEWS_SEND_SLOT_IN_FLIGHT;
     book->items[slot].go_seq = head->seq;
     book->items[slot].go_starts = event->starts;
