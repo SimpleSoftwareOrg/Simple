@@ -14,7 +14,7 @@ Pure: no I/O, no allocation. The module `run.publish` asks for the rows by name;
 | `gh-pull-make` | `api --method POST repos/SimpleSoftwareOrg/jui/pulls --input <blobs>/<hash> --jq .number` | the request hash |
 | `git-diff` | `--attr-source=<the empty tree> diff-tree -r -p <fixed options> <base> <commit> --` | the base and the commit |
 | `git-fetch` | `fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance <url> refs/heads/agent/<name>` | the branch name |
-| `git-parent` | `--no-replace-objects rev-parse <commit>^@` | the commit |
+| `git-fetched` | `--no-replace-objects rev-parse FETCH_HEAD FETCH_HEAD^@` | |
 
 - `publish_rows_build(spec, rows)`: `spec {git, hub, blobs, home, config, bare}`; every path passes `clone_rows_path_ok`,
   else false and a cleared struct. `rows` holds the texts its rows point at, so it must stay where it is.

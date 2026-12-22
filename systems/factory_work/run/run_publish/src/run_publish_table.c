@@ -32,7 +32,7 @@ bool run_publish_compares(uint8_t step) {
 }
 
 bool run_publish_proves(uint8_t step) {
-    return run_publish_compares(step) || step == PUBLISH_STEP_PARENT;
+    return run_publish_compares(step) || step == PUBLISH_STEP_FETCHED;
 }
 
 static uint32_t index_of(const run_publish_table *table, uint64_t step_id) {
@@ -98,7 +98,8 @@ static bool answer_ok(const run_publish_slot *slot) {
 static uint8_t same_verdict(const run_publish_slot *slot, const proc_exited *exited) {
     if (exited->output_truncated != 0u) return RUN_WHY_OUTPUT;
     if (exited->stdout_chunks > 1u) return RUN_WHY_PIECES;
-    return exited->stdout_chunks == 1u && (slot->has & RUN_PUBLISH_HAS_FOUND) != 0u ? 0u : RUN_WHY_DIFFERENT;
+    if (exited->stdout_chunks == 1u && (slot->has & RUN_PUBLISH_HAS_FOUND) != 0u) return 0;
+    return slot->step == PUBLISH_STEP_FETCHED ? RUN_WHY_BRANCH : RUN_WHY_DIFFERENT;
 }
 
 uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exited) {

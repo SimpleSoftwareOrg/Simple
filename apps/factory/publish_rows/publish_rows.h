@@ -25,7 +25,7 @@ typedef enum publish_rows_index {
     PUBLISH_ROWS_MAKE = 5,
     PUBLISH_ROWS_DIFF = 6,
     PUBLISH_ROWS_FETCH = 7,
-    PUBLISH_ROWS_PARENT = 8
+    PUBLISH_ROWS_FETCHED = 8
 } publish_rows_index;
 
 typedef struct publish_rows_spec {

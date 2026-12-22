@@ -21,7 +21,8 @@ enum {
     PUBLISH_BENCH_SYSTEM = 1,
     PUBLISH_BENCH_TITLE = 25,
     PUBLISH_BENCH_MESSAGE_FILL = 0xab,
-    PUBLISH_BENCH_REQUEST_FILL = 0xcd
+    PUBLISH_BENCH_REQUEST_FILL = 0xcd,
+    PUBLISH_BENCH_TIP_ROOM = 2 * (RUN_RESULT_HEX + 1) + 1
 };
 
 extern const char publish_bench_title[PUBLISH_BENCH_TITLE];
@@ -37,6 +38,11 @@ evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks);
 evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id);
 evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len);
 evtest_rc publish_bench_same(uint64_t run_id);
+proc_output_stored publish_bench_piece(uint64_t run_id);
+evtest_rc publish_bench_store(const proc_output_stored *stored);
+evtest_rc publish_bench_cut(uint64_t run_id);
+evtest_rc publish_bench_found(uint8_t step);
+const char *publish_bench_tip(char *lines, const char *tip, const char *parent);
 evtest_rc publish_bench_asked(uint8_t step);
 evtest_rc publish_bench_stored(uint64_t step_id, uint8_t outcome, uint8_t fill);
 evtest_rc publish_bench_restart(void);

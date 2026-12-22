@@ -25,7 +25,7 @@ static const char *const want_lines[PUBLISH_ROWS_COUNT] = {
     "--src-prefix=a/ --dst-prefix=b/ --ignore-submodules=none {} {} -- ",
     "fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance https://github.com/SimpleSoftwareOrg/jui.git "
     "refs/heads/agent/{} ",
-    "--no-replace-objects rev-parse {}^@ "};
+    "--no-replace-objects rev-parse FETCH_HEAD FETCH_HEAD^@ "};
 static const char *const diff_env[PUBLISH_ROWS_DIFF_ENV] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0",
     "GIT_ATTR_NOSYSTEM=1"};
@@ -86,7 +86,7 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
     }
     check_env(test, &rows.rows[PUBLISH_ROWS_DIFF], diff_env, PUBLISH_ROWS_DIFF_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_FETCH], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
-    check_env(test, &rows.rows[PUBLISH_ROWS_PARENT], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
+    check_env(test, &rows.rows[PUBLISH_ROWS_FETCHED], clone_rows_environment, CLONE_ROWS_ENV_COUNT);
     check_env(test, &rows.rows[PUBLISH_ROWS_PUSH], push_env, PUBLISH_ROWS_PUSH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_FIND], hub_env, PUBLISH_ROWS_GH_ENV);
     check_env(test, &rows.rows[PUBLISH_ROWS_MAKE], hub_env, PUBLISH_ROWS_GH_ENV);
@@ -100,7 +100,7 @@ static void t_only_three_rows_know_the_setting(ctest_t *test) {
 static void t_the_names_are_those_of_the_module(ctest_t *test) {
     static const uint8_t steps[PUBLISH_ROWS_COUNT] = {PUBLISH_STEP_REF, PUBLISH_STEP_APPLY, PUBLISH_STEP_COMMIT,
                                                       PUBLISH_STEP_PUSH, PUBLISH_STEP_FIND, PUBLISH_STEP_MAKE,
-                                                      PUBLISH_STEP_DIFF, PUBLISH_STEP_FETCH, PUBLISH_STEP_PARENT};
+                                                      PUBLISH_STEP_DIFF, PUBLISH_STEP_FETCH, PUBLISH_STEP_FETCHED};
     for (uint32_t row = 0; row < PUBLISH_ROWS_COUNT; row++) {
         CHECK_EQ_STR(test, publish_rows_programs[row], publish_programs[steps[row]]);
     }

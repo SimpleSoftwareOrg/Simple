@@ -134,7 +134,7 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 }
 
 static const char *const last_names[] = {"docker-harvest", "factory-scan", "git-remote-ref", "git-apply", "git-commit",
-                                         "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "git-fetch", "git-parent",
+                                         "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "git-fetch", "git-fetched",
                                          "rm-run", "rm-cache", "rm-brief", "rm-publish", "gh-pull"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {

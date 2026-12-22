@@ -19,7 +19,7 @@ typedef struct publish_rows_text {
 
 const char *const publish_rows_programs[PUBLISH_ROWS_COUNT] = {"git-remote-ref", "git-apply", "git-commit",
                                                                "git-push", "gh-pull-find", "gh-pull-make", "git-diff",
-                                                               "git-fetch", "git-parent"};
+                                                               "git-fetch", "git-fetched"};
 const char publish_rows_url[] = "https://github.com/SimpleSoftwareOrg/jui.git";
 
 static const char publish_rows_empty[] = "";
@@ -46,7 +46,8 @@ static const publish_rows_word diff_words[] = {
     {.prefix = "--inter-hunk-context=0"}, {.prefix = "--diff-algorithm=myers"}, {.prefix = "--indent-heuristic"},
     {.prefix = "--src-prefix=a/"}, {.prefix = "--dst-prefix=b/"}, {.prefix = "--ignore-submodules=none"},
     {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "--"}};
-static const publish_rows_word parent_words[] = {{.prefix = "--no-replace-objects"}, {.prefix = "rev-parse"}};
+static const publish_rows_word fetched_words[] = {
+    {.prefix = "--no-replace-objects"}, {.prefix = "rev-parse"}, {.prefix = "FETCH_HEAD"}, {.prefix = "FETCH_HEAD^@"}};
 static const publish_rows_word find_words[] = {
     {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "GET"}, {.prefix = "repos/SimpleSoftwareOrg/jui/pulls"},
     {.prefix = "-f"}, {.prefix = "state=all"}, {.prefix = "-f"},
@@ -108,11 +109,8 @@ static void there_rows(const publish_rows_spec *spec, publish_rows *rows, const 
                                        {.prefix = "refs/heads/agent/", .slot = PROCD_SLOT_IDENT}};
     open_row(rows, PUBLISH_ROWS_FETCH, spec->git);
     put_words(rows, PUBLISH_ROWS_FETCH, fetch, sizeof fetch / sizeof fetch[0]);
-    open_row(rows, PUBLISH_ROWS_PARENT, spec->git);
-    put_words(rows, PUBLISH_ROWS_PARENT, parent_words, sizeof parent_words / sizeof parent_words[0]);
-    rows->templates[PUBLISH_ROWS_PARENT][2] = (procd_template){.prefix = publish_rows_empty, .suffix = "^@",
-                                                               .slot = PROCD_SLOT_IDENT, .source = PROCD_FROM_REQUEST};
-    rows->rows[PUBLISH_ROWS_PARENT].template_count++;
+    open_row(rows, PUBLISH_ROWS_FETCHED, spec->git);
+    put_words(rows, PUBLISH_ROWS_FETCHED, fetched_words, sizeof fetched_words / sizeof fetched_words[0]);
 }
 
 static void local_rows(const publish_rows_spec *spec, publish_rows *rows) {

@@ -47,7 +47,8 @@ static const char *const clone_words[] = {
 static const char *const publish_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
     "unexpected output", "bad content", "lost from the store", "the change does not equal the patch that was shown",
-    "the comparison with the patch was cut short, publish again"};
+    "the comparison with the patch was cut short, publish again",
+    "the branch on the server was moved or does not stand on the base of the run"};
 
 static const char *const harvest_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",

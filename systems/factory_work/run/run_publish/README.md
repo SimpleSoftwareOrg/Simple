@@ -16,7 +16,7 @@ writes them) and then takes these steps, each a run of its own:
 | 11 | `git-diff` | the attempt's | the commit's own diff against the base; it must be the scanned patch |
 | 6 | `git-push` | the attempt's | no force, 300 s; then 7 |
 | 12 | `git-fetch` | the attempt's | the branch that is there, 300 s |
-| 13 | `git-parent` | the attempt's | its commit must have one parent, the run's base |
+| 13 | `git-fetched` | the attempt's | what was fetched must be the commit of step 0, with one parent, the run's base |
 | 14 | `git-diff` | the attempt's | its diff against the base; it must be the scanned patch; then 7 |
 | 7 | `gh-pull-find` | `gh` | the number of the branch's pull request; over 0: done |
 | 8 | `gh-pull-make` | `gh` | makes it; its number: done |
@@ -39,16 +39,18 @@ folds to its end.
 A branch that is already there may come from an earlier attempt, from a build without the comparison, or from somebody else.
 So it is fetched and held to the same: its commit stands directly on the base and changes what the patch shows. Only then is
 a request looked for or made. The request names the branch, not the commit: who can push to `agent/` can still move it later.
+The message and the author of a commit that is there are not compared.
 
 ## Failures
 
 `run.publish.failed {run_id, step, reason}`: 1 bad (run id, issue 0, no patch, base), 2 taken, 3 full (two at work), 4
 refused, 5 exit, 6 ended, 7 output, 8 content (not the scanned patch or report, not good any more, or not of the given
-length), 9 store (a blob is gone or was not stored), 10 different (the commit does not change what the patch shows, or does
-not stand on the base), 11 pieces (the diff came in more than one piece, because git paused for over 2 s; asking again
-helps). Reasons 1 to 3 have step 0 and take no slot. A restart fails a run whose texts were being stored (step 9, reason 6).
-Nothing is retried here. Asking again is safe at any point: the name of the branch is the same, so step 0 finds a branch that
-was pushed and step 7 a pull request that was made.
+length), 9 store (a blob is gone or was not stored), 10 different (the commit does not change what the patch shows), 11
+pieces (the diff came in more than one piece, because git paused for over 2 s; asking again helps), 12 branch (what was
+fetched is not the commit of step 0, or has another parent than the base, or more than one). Reasons 1 to 3 have step 0 and
+take no slot. A restart fails a run whose texts were being stored (step 9, reason 6). Nothing is retried here. Asking again
+is safe at any point: the name of the branch is the same, so step 0 finds a branch that was pushed and step 7 a pull request
+that was made.
 
 ## State
 

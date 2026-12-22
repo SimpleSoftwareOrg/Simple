@@ -108,10 +108,8 @@ static bool same(uint8_t step) {
 }
 
 static bool on_the_base(void) {
-    char line[RUN_RESULT_HEX + 2] = {0};
-    memcpy(line, publish_bench_base, RUN_RESULT_HEX);
-    line[RUN_RESULT_HEX] = '\n';
-    return said(PUBLISH_STEP_PARENT, line);
+    char lines[PUBLISH_BENCH_TIP_ROOM];
+    return said(PUBLISH_STEP_FETCHED, publish_bench_tip(lines, head_line, publish_bench_base));
 }
 
 static bool fetched(void) {
@@ -215,7 +213,7 @@ static void t_a_known_branch_is_fetched(ctest_t *test) {
 static void t_a_known_branch_is_compared(ctest_t *test) {
     char cwd[CWD_ROOM];
     CHECK(test, order() && stored() && fetched());
-    CHECK(test, asked(PUBLISH_STEP_PARENT, dir_of(cwd), other_name));
+    CHECK(test, asked(PUBLISH_STEP_FETCHED, dir_of(cwd), NULL));
     CHECK(test, on_the_base());
     CHECK(test, asked_diff(PUBLISH_STEP_THERE, cwd));
     CHECK(test, same(PUBLISH_STEP_THERE));

@@ -43,6 +43,7 @@ static const ev_subsystem bench_subsystem = {
 static const ev_kind_ref bench_inputs[] = {
     {RUN_WANTED, &run_wanted_entry},
     {RUN_PUBLISH_WANTED, &run_publish_wanted_entry},
+    {RUN_PUBLISH_FOUND, &run_publish_found_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_PROC_EXITED, &proc_exited_entry},
@@ -165,10 +166,38 @@ evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len) {
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
 }
 
-evtest_rc publish_bench_same(uint64_t run_id) {
+proc_output_stored publish_bench_piece(uint64_t run_id) {
     proc_output_stored stored = {.run_id = run_id, .length = 1u, .stream = PROC_STREAM_STDOUT};
     memcpy(stored.hash, bench_state.table.slots[0].patch, sizeof stored.hash);
-    return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
+    return stored;
+}
+
+evtest_rc publish_bench_store(const proc_output_stored *stored) {
+    return bench_step(RUN_PROC_OUTPUT_STORED, stored, sizeof *stored);
+}
+
+evtest_rc publish_bench_same(uint64_t run_id) {
+    proc_output_stored stored = publish_bench_piece(run_id);
+    return publish_bench_store(&stored);
+}
+
+evtest_rc publish_bench_cut(uint64_t run_id) {
+    proc_exited exited = {.run_id = run_id, .stdout_chunks = 1u, .term_kind = PROC_TERM_EXITED, .output_truncated = 1u};
+    return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
+}
+
+const char *publish_bench_tip(char *lines, const char *tip, const char *parent) {
+    memcpy(lines, tip, RUN_RESULT_HEX);
+    lines[RUN_RESULT_HEX] = '\n';
+    memcpy(lines + RUN_RESULT_HEX + 1, parent, RUN_RESULT_HEX);
+    lines[2 * RUN_RESULT_HEX + 1] = '\n';
+    lines[2 * RUN_RESULT_HEX + 2] = '\0';
+    return lines;
+}
+
+evtest_rc publish_bench_found(uint8_t step) {
+    run_publish_found found = {.run_id = PUBLISH_BENCH_RUN, .step = step};
+    return bench_step(RUN_PUBLISH_FOUND, &found, sizeof found);
 }
 
 evtest_rc publish_bench_asked(uint8_t step) {

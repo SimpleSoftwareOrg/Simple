@@ -60,7 +60,6 @@ static void tail_name(run_publish_tail *tail, const run_publish_slot *slot) {
 
 static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
     if (step == PUBLISH_STEP_SWITCH || run_publish_compares(step)) tail_put(tail, slot->base, sizeof slot->base);
-    else if (step == PUBLISH_STEP_PARENT) tail_put(tail, slot->head, sizeof slot->head);
     else if (step == PUBLISH_STEP_APPLY) tail_hash(tail, slot->patch);
     else if (step == PUBLISH_STEP_COMMIT) tail_hash(tail, slot->message);
     else if (step == PUBLISH_STEP_MAKE) tail_hash(tail, slot->request);
@@ -68,7 +67,7 @@ static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint
 }
 
 static bool has_word(uint8_t step) {
-    return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD;
+    return step != PUBLISH_STEP_COPY && step != PUBLISH_STEP_HEAD && step != PUBLISH_STEP_FETCHED;
 }
 
 static void tail_build(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {

@@ -37,7 +37,7 @@ typedef enum publish_step {
     PUBLISH_STEP_REQUEST = 10,
     PUBLISH_STEP_DIFF = 11,
     PUBLISH_STEP_FETCH = 12,
-    PUBLISH_STEP_PARENT = 13,
+    PUBLISH_STEP_FETCHED = 13,
     PUBLISH_STEP_THERE = 14
 } publish_step;
 

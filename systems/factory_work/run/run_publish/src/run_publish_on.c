@@ -36,14 +36,17 @@ static bool read_ref(const run_publish_slot *slot, const unsigned char *bytes, u
 }
 
 static bool on_the_base(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len) {
+    char tip[RUN_RESULT_HEX];
     char parent[RUN_RESULT_HEX];
-    return publish_read_head(bytes, len, parent) && memcmp(parent, slot->base, sizeof parent) == 0;
+    uint32_t line = RUN_RESULT_HEX + 1u;
+    if (len != 2u * line || !publish_read_head(bytes, line, tip) || !publish_read_head(bytes + line, line, parent)) return false;
+    return memcmp(tip, slot->head, sizeof tip) == 0 && memcmp(parent, slot->base, sizeof parent) == 0;
 }
 
 static bool read_step(const run_publish_slot *slot, const unsigned char *bytes, uint32_t len, run_publish_found *found) {
     if (slot->step == PUBLISH_STEP_REF) return read_ref(slot, bytes, len, found->head);
     if (slot->step == PUBLISH_STEP_HEAD) return publish_read_head(bytes, len, found->head);
-    if (slot->step == PUBLISH_STEP_PARENT) return on_the_base(slot, bytes, len);
+    if (slot->step == PUBLISH_STEP_FETCHED) return on_the_base(slot, bytes, len);
     if (slot->step != PUBLISH_STEP_FIND && slot->step != PUBLISH_STEP_MAKE) return false;
     return publish_read_number(bytes, len, &found->pull);
 }
