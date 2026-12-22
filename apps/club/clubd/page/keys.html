@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posting keys</title>
+<link rel="stylesheet" href="/keys/app.css">
+<script src="/keys/app.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Posting keys</h1>
+<p class="soft">A saved key can never be read again, here or in Claude.</p>
+<p class="soft" id="who"></p>
+<noscript><p class="answer">This page needs JavaScript.</p></noscript>
+<div id="answer" role="status" tabindex="-1"></div>
+<p id="signin" hidden><a class="button" href="/keys">Sign in again</a></p>
+<section id="summary" aria-labelledby="summary-title" hidden>
+<h2 id="summary-title"></h2>
+<ul id="missing"></ul>
+<p class="soft">This page does not check a key with the service.</p>
+</section>
+<div id="list"></div>
+<p><button type="button" id="again" class="quiet" hidden>Read the list again</button></p>
+</main>
+</body>
+</html>

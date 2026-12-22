@@ -44,8 +44,14 @@ c_library(
         "//systems/posting/editorial/week_rule_setup:week_rule_setup",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
-    exported_deps = ["//lib/base/core:core", "//lib/rt/evdecl:evdecl", "//lib/view/declare:declare"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/keybook:keybook",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
     visibility = ["PUBLIC"],
 )
 

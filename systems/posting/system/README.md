@@ -111,7 +111,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   withdrawing and rescheduling while stopped, and restart.
 - `tests/posting_compose_system_test.c` — `compose` to one send request, the key refused at every later stage and after
   a restart, a route without kinds, the destination, and drafts kept or made stale by settings.
-- `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the three functions for drivers, two replays with the
+- `tests/posting_keys_system_test.c` — the key list for an owner and for staff, the functions for drivers, the rule table against the list, two replays with the
   same state and answer, and a marked value from a real key book that is in no answer and not in the raw log.
 - `tests/posting_viber_system_test.c` — text and picture Viber calls reach a simulated far side with the expanded
   token header and body, no token byte is in the raw log or any state, and an unknown outcome is not retried
@@ -122,6 +122,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 `posting_key_owner(context, email)`, `posting_key_change(context, number)` and `posting_key_page(context)` read the system's state on
 the host's thread: the person number of the active owner with an e-mail (0 before owners are known), the number of the last folded
 change of a key (0 when there is none), and the last folded address of the key page (empty when the page is off).
+`posting_key_rules(count)` gives the constant table of the keys that the list shows, for the page that sets them; it holds no value.
 
 ## Application tool table and routing
 
