@@ -77,6 +77,7 @@ static uint64_t tokens_of(const run_ledger_row *row) {
 
 static const char *phase_words(const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
+    if (row->phase > RUN_PHASE_DISCARDED) return "";
     if (ending != RUN_ENDING_NONE) return run_screen_endings[ending];
     return run_screen_stopping(sight) ? "Stopping" : run_screen_phases[row->phase];
 }
@@ -88,7 +89,7 @@ void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
 
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
-    if (row == NULL || row->phase > RUN_PHASE_DISCARDED) return;
+    if (row == NULL) return;
     run_screen_put_word(into, phase_words(sight, row));
 }
 
@@ -151,13 +152,24 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     run_screen_put_word(into, ".");
 }
 
-static void put_listed(core_buf_t *into, uint32_t count) {
-    if (count <= RUN_SCREEN_ISSUES_MAX) {
+uint32_t run_screen_issues_shown(const run_screen_sight *sight) {
+    return run_screen_earlier(sight) > 0u ? RUN_SCREEN_ISSUES_FEW : RUN_SCREEN_ISSUES_MAX;
+}
+
+size_t run_screen_title_most(const run_screen_sight *sight) {
+    uint32_t shown = run_screen_issues_shown(sight);
+    uint32_t count = sight == NULL || sight->issues == NULL ? 0u : sight->issues->count;
+    size_t bytes = shown == RUN_SCREEN_ISSUES_FEW ? RUN_SCREEN_TITLES_FEW : RUN_SCREEN_TITLES_BYTES;
+    return bytes / (count == 0u || count > shown ? shown : count);
+}
+
+static void put_listed(core_buf_t *into, uint32_t count, uint32_t shown) {
+    if (count <= shown) {
         put_count(into, "Open issues listed: ", count, ".");
         return;
     }
-    put_count(into, "The first ", RUN_SCREEN_ISSUES_MAX, " of ");
-    put_count(into, "", count, " open issues. Type the number of another one.");
+    put_count(into, "Open issues listed: ", shown, ", ");
+    put_count(into, "and ", (uint64_t)count - shown, " more. To start one of those, type its number.");
 }
 
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
@@ -177,7 +189,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
         run_screen_put_reason(into, RUN_STAGE_NONE, book->reason);
         run_screen_put_word(into, ". ");
     }
-    put_listed(into, book->count);
+    put_listed(into, book->count, run_screen_issues_shown(sight));
 }
 
 static bool has_result(const run_ledger_row *row) {
@@ -238,8 +250,7 @@ bool run_screen_inside(core_str_t text, size_t place) {
     return place > 0u && (bytes[place] & RUN_SCREEN_LEAD_MASK) == RUN_SCREEN_LEAD_INSIDE;
 }
 
-void run_screen_say_title(core_buf_t *into, core_str_t title, uint32_t rows) {
-    size_t most = RUN_SCREEN_TITLES_BYTES / (rows == 0u || rows > RUN_SCREEN_ISSUES_MAX ? RUN_SCREEN_ISSUES_MAX : rows);
+void run_screen_say_title(core_buf_t *into, core_str_t title, size_t most) {
     size_t cut = most - RUN_SCREEN_DOTS;
     if (title.len <= most) {
         core_buf_put_str(into, title);
@@ -266,4 +277,17 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
     put_plain(into, parts[2]);
     run_screen_put_word(into, " ");
     put_path(into, rest);
+}
+
+void run_screen_say_earlier(core_buf_t *into, const run_ledger_row *row) {
+    put_count(into, "#", row->issue, ", ");
+    run_screen_put_word(into, phase_words(NULL, row));
+    if (row->pull != 0u) {
+        put_count(into, ", pull request #", row->pull, "");
+        return;
+    }
+    if (row->files == 0u) return;
+    put_count(into, ", ", row->files, row->files == 1u ? " file, +" : " files, +");
+    core_buf_put_u64(into, row->added);
+    put_count(into, " -", row->removed, "");
 }
