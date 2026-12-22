@@ -247,4 +247,21 @@ range field reason 1 2
 range field route_id 0 64
 range field channel 1 16
 range field story 0 1
-head 67 199ad6a8b58118297e7fd8b7284f8671a3c8dd5bec99c33984408943176e131e
+67 editorial.route_form_set 2f283cd7d3440cb6cf3b87ab43d932a0abe33b03118762c979f06064818188fb
+range field route_id 1 64
+range field channel 1 16
+range field parts 0 127
+range field date_style 0 1
+range field image_max 0 4
+range field variant_count 0 4
+range field enabled 0 1
+range field text_max_chars 0 8192
+68 editorial.image_form_set bee6950a48b07cef7bfe5f341f626d7499083dea003eb1b4d133a7e646f7c5c6
+range field prefix_bytes 0 160
+range field channel 1 16
+69 editorial.post_images_set ca728fe69988c81ebc8ebc18a96d4b3e02b43f360b90cd35acec53821f46d75a
+range field count 0 4
+range field cut 0 1
+range record var_len 1 32
+range record url_len 9 256
+head 70 45d7bf5e2da191b88687f865680937809dae739484e6dc3077c48c415028cb1e
