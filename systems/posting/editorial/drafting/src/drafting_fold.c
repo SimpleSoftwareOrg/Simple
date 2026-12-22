@@ -12,10 +12,6 @@ drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_
     }
     return (drafting_slot){0, false};
 }
-typedef struct drafting_prepared {
-    drafting_event *target;
-    bool is_new;
-} drafting_prepared;
 
 static drafting_slot find_free_event(const drafting_state *state) {
     for (size_t index = 0; index < DRAFTING_EVENTS_CAP; index++)
@@ -52,11 +48,23 @@ bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[E
     return false;
 }
 
-static drafting_event *ensure_event(drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
+static void drafting_release_event(drafting_state *data, drafting_event *target) {
+    memset(target, 0, sizeof *target);
+    if (data->event_count > 0) data->event_count -= 1u;
+}
+
+static drafting_slot claim_event_slot(drafting_state *state, int64_t now_utc) {
+    drafting_slot slot = find_free_event(state);
+    if (slot.found) return slot;
+    slot = drafting_find_oldest_ended(state, now_utc);
+    if (slot.found) drafting_release_event(state, &state->events[slot.index]);
+    return slot;
+}
+
+static drafting_event *ensure_event(drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], int64_t now_utc) {
     drafting_slot slot = drafting_find_event_slot(state, event_id);
     if (slot.found) return &state->events[slot.index];
-    if (state->event_count >= DRAFTING_EVENTS_CAP) return NULL;
-    slot = find_free_event(state);
+    slot = claim_event_slot(state, now_utc);
     if (!slot.found) return NULL;
     memset(&state->events[slot.index], 0, sizeof state->events[slot.index]);
     memcpy(state->events[slot.index].event_id, event_id, CALENDAR_ID_BYTES);
@@ -72,9 +80,7 @@ static void record_now(drafting_state *state, const ev_head *head) {
 }
 
 bool drafting_apply_core(drafting_event *target, const calendar_event_set *event) {
-    if (event->brand < 1u || event->brand > CALENDAR_BRANDS_MAX || event->status > CALENDAR_STATUS_MAX) return false;
-    if (event->kind > CALENDAR_KIND_MAX || event->flags > CALENDAR_FLAGS_MAX) return false;
-    if (!drafting_is_zero(event->reserved, sizeof event->reserved) || event->end_utc < event->start_utc) return false;
+    if (!drafting_valid_core(event)) return false;
     memcpy(target->event_id, event->event_id, CALENDAR_ID_BYTES);
     target->core = *event;
     target->has_core = 1u;
@@ -84,8 +90,7 @@ bool drafting_apply_core(drafting_event *target, const calendar_event_set *event
 
 static bool apply_short_text(char dst[CALENDAR_TEXT_MAX], uint8_t *dst_len,
                              const calendar_put_name *event, ev_bytes tail) {
-    if (event->text_bytes > CALENDAR_TEXT_MAX || !drafting_valid_tail(event->text_bytes, tail)) return false;
-    if (!drafting_is_zero(event->reserved, sizeof event->reserved)) return false;
+    if (!drafting_valid_short_text(event, tail)) return false;
     memset(dst, 0, CALENDAR_TEXT_MAX);
     if (event->text_bytes > 0) memcpy(dst, tail.bytes, event->text_bytes);
     *dst_len = drafting_u8_of(event->text_bytes);
@@ -112,8 +117,7 @@ static void store_content_lengths(drafting_event *target, const calendar_event_c
 }
 bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail) {
     drafting_content_parts parts;
-    if (event->cut_fields > CALENDAR_CONTENT_CUT_MASK) return false;
-    if (!drafting_is_zero(event->reserved, sizeof event->reserved) || !drafting_split_content(event, tail, &parts)) return false;
+    if (!drafting_valid_content(event, tail, &parts)) return false;
     copy_part(target->djs, sizeof target->djs, parts.djs, event->djs_bytes);
     copy_part(target->description_en, sizeof target->description_en, parts.description_en, event->description_en_bytes);
     copy_part(target->description_bg, sizeof target->description_bg, parts.description_bg, event->description_bg_bytes);
@@ -124,21 +128,9 @@ bool drafting_apply_content(drafting_event *target, const calendar_event_content
     store_content_lengths(target, event); return true;
 }
 
-static bool ticket_row_valid(const calendar_ticket_row *row) {
-    if (row->price < 0 || row->per_couple > 1u) return false;
-    if (row->en_len > CALENDAR_TICKET_NAME_EN_MAX || row->bg_len > CALENDAR_TICKET_NAME_BG_MAX) return false;
-    return drafting_is_zero(row->reserved, sizeof row->reserved);
-}
-
 bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail) {
     uint32_t expected = (uint32_t)event->count * CALENDAR_TICKET_ROW_BYTES;
-    if (event->count > CALENDAR_TICKETS_MAX || event->cut > 1u) return false;
-    if (!drafting_is_zero(event->reserved, sizeof event->reserved) || !drafting_valid_tail(expected, tail)) return false;
-    for (uint8_t index = 0; index < event->count; index++) {
-        calendar_ticket_row row;
-        memcpy(&row, tail.bytes + (size_t)index * CALENDAR_TICKET_ROW_BYTES, sizeof row);
-        if (!ticket_row_valid(&row)) return false;
-    }
+    if (!drafting_valid_tickets(event, tail)) return false;
     memset(target->tickets, 0, sizeof target->tickets);
     if (expected > 0) memcpy(target->tickets, tail.bytes, expected);
     target->tickets_count = event->count;
@@ -147,22 +139,9 @@ bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets
     return true;
 }
 
-static bool image_row_valid(const calendar_image_row *row) {
-    if (row->var_len == 0 || row->var_len > CALENDAR_IMAGE_VARIANT_MAX) return false;
-    if (row->url_len < 9u || row->url_len > CALENDAR_IMAGE_URL_MAX) return false;
-    if (row->reserved != 0 || !drafting_is_zero(row->pad, sizeof row->pad)) return false;
-    return drafting_valid_variant(row->variant, row->var_len) && memcmp(row->url, "https://", 8u) == 0;
-}
-
 bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail) {
     uint32_t expected = (uint32_t)event->count * CALENDAR_IMAGE_ROW_BYTES;
-    if (event->count > CALENDAR_IMAGES_MAX || event->cut > 1u) return false;
-    if (!drafting_is_zero(event->reserved, sizeof event->reserved) || !drafting_valid_tail(expected, tail)) return false;
-    for (uint8_t index = 0; index < event->count; index++) {
-        calendar_image_row row;
-        memcpy(&row, tail.bytes + (size_t)index * CALENDAR_IMAGE_ROW_BYTES, sizeof row);
-        if (!image_row_valid(&row)) return false;
-    }
+    if (!drafting_valid_images(event, tail)) return false;
     memset(target->images, 0, sizeof target->images);
     if (expected > 0) memcpy(target->images, tail.bytes, expected);
     target->images_count = event->count;
@@ -171,37 +150,32 @@ bool drafting_apply_images(drafting_event *target, const calendar_event_images_s
     return true;
 }
 
-static drafting_prepared prepare_event(drafting_state *data, const ev_head *head,
-                                       const uint8_t event_id[CALENDAR_ID_BYTES]) {
-    drafting_prepared prepared = {.target = NULL, .is_new = !drafting_find_event_slot(data, event_id).found};
+static drafting_event *prepare_event(drafting_state *data, const ev_head *head,
+                                     const uint8_t event_id[CALENDAR_ID_BYTES], bool valid) {
+    int64_t now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : INT64_MIN;
+    drafting_event *target = NULL;
     record_now(data, head);
-    prepared.target = ensure_event(data, event_id);
-    if (prepared.target == NULL) drafting_bump_unapplied(data);
-    return prepared;
-}
-static void drafting_release_event(drafting_state *data, drafting_event *target) {
-    memset(target, 0, sizeof *target);
-    if (data->event_count > 0) data->event_count -= 1u;
-}
-static void drafting_settle_event(drafting_state *data, drafting_prepared prepared, bool applied) {
-    if (applied) return;
-    drafting_bump_unapplied(data);
-    if (prepared.is_new) drafting_release_event(data, prepared.target);
+    if (valid) target = ensure_event(data, event_id, now_utc);
+    if (target == NULL) drafting_bump_unapplied(data);
+    return target;
 }
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event) {
+    drafting_event *target;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_core(prepared.target, event));
+    target = prepare_event(state, head, event->event_id, drafting_valid_core(event));
+    if (target != NULL && !drafting_apply_core(target, event)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_name(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+    drafting_event *target;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_name(prepared.target, event, tail));
+    target = prepare_event(state, head, event->event_id, drafting_valid_short_text(event, tail));
+    if (target != NULL && !drafting_apply_name(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_slug(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
+    drafting_event *target;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_slug(prepared.target, event, tail));
+    target = prepare_event(state, head, event->event_id, drafting_valid_short_text(event, tail));
+    if (target != NULL && !drafting_apply_slug(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar_drop_event *event) {
     drafting_state *data = state; drafting_slot slot;
@@ -211,19 +185,23 @@ void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar
     drafting_release_event(data, &data->events[slot.index]);
 }
 void drafting_state_on_cal_body(void *state, const ev_head *head, const calendar_event_content_set *event, ev_bytes tail) {
+    drafting_event *target;
+    drafting_content_parts parts;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_content(prepared.target, event, tail));
+    target = prepare_event(state, head, event->event_id, drafting_valid_content(event, tail, &parts));
+    if (target != NULL && !drafting_apply_content(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_tix(void *state, const ev_head *head, const calendar_event_tickets_set *event, ev_bytes tail) {
+    drafting_event *target;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_tickets(prepared.target, event, tail));
+    target = prepare_event(state, head, event->event_id, drafting_valid_tickets(event, tail));
+    if (target != NULL && !drafting_apply_tickets(target, event, tail)) drafting_bump_unapplied(state);
 }
 void drafting_state_on_cal_img(void *state, const ev_head *head, const calendar_event_images_set *event, ev_bytes tail) {
+    drafting_event *target;
     if (state == NULL || event == NULL) return;
-    drafting_prepared prepared = prepare_event(state, head, event->event_id);
-    if (prepared.target != NULL) drafting_settle_event(state, prepared, drafting_apply_images(prepared.target, event, tail));
+    target = prepare_event(state, head, event->event_id, drafting_valid_images(event, tail));
+    if (target != NULL && !drafting_apply_images(target, event, tail)) drafting_bump_unapplied(state);
 }
 
 bool drafting_valid_route_event(const editorial_route_set *event) {

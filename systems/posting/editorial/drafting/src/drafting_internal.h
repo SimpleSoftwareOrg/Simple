@@ -45,10 +45,16 @@ bool drafting_valid_withdrawn(const editorial_post_withdrawn *event, ev_bytes ta
 bool drafting_valid_due(const editorial_pub_due *event);
 bool drafting_valid_live(const editorial_pub_live *event, ev_bytes tail);
 bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+bool drafting_valid_core(const calendar_event_set *event);
+bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
+bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
+bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
 bool drafting_valid_route_event(const editorial_route_set *event);
 bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
 
 drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
+drafting_slot drafting_find_oldest_ended(const drafting_state *state, int64_t now_utc);
 drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);

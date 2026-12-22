@@ -83,6 +83,12 @@ Shared selector (`posting.content`):
 ## Limits and failure cases
 
 - Capacities: 64 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
+- A full event table frees one ended event for an unknown arriving event: the earliest `end_utc` first, ties by lowest
+  event id. An event without its core facts counts as the oldest. An event ending at the fold time has not ended.
+- "Now" is the time of the record being folded, in whole seconds, never a clock.
+- An event that a `draft`, `approved` or `scheduled` post refers to is never freed. A published post stays `scheduled`,
+  so its event keeps its slot after it ended.
+- When no event can be freed, the arriving event is dropped and bumps `unapplied`. A refused record frees nothing.
 - Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
 - Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
 - State size: `drafting_state` is 1,849,512 bytes; `drafting_scratch` is 34,624 bytes.
@@ -107,5 +113,7 @@ Shared selector (`posting.content`):
 - `drafting_audit_change_test` and `drafting_audit_withdraw_test` pin change, removal, cancellation, hiding and
   idempotent repeats with and without live publications and disabled channels.
 - `drafting_audit_caps_test` pins sizes, batch caps, window boundary and saturation.
+- `drafting_evict_test` pins which event a full table frees; `drafting_evict_history_test` pins 200 past events followed
+  by 10 upcoming ones, and equal states after a second fold of the same records.
 - `drafting_audit_selectors_test` pins selector arguments, null defaults, image selection and UTF-8 text cuts.
 - `drafting_fuzz` drives stored folds, handler steps and capacity sequences over all input shapes.
