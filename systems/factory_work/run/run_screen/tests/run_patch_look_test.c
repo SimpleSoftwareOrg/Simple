@@ -49,12 +49,12 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"run_title\",\"patch_card\"]"));
-    CHECK(test, has("\"children\":[\"patch_title\",\"patch_facts\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"children\":[\"patch_publish\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, issue #576: Ready\","
-                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3.\",\"note\":\"\","
-                    "\"back\":\"0\",\"next\":\"2\",\"publish\":true,\"earlier\":true,\"later\":true}"));
+                    "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 read. Publish needs all.\",\"note\":\"\","
+                    "\"back\":\"0\",\"next\":\"2\",\"name\":\"Pull request title: Work on issue 576\",\"publish\":false,\"earlier\":true,\"later\":true}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -73,19 +73,53 @@ static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
     CHECK(test, !has("1a1a1a1a"));
 }
 
-static void t_hidden_places_are_said_above_the_part(ctest_t *test) {
+static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
+    run_screen_patch *patch;
     (void)open_ready();
-    look_kit_patch(0, 2)->hidden = 2;
-    CHECK(test, shows("[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"note\":\"2 places in this part are hidden by stars: they look like keys or paths of this machine.\""));
-    look_kit_patch(0, 2)->hidden = 1;
-    CHECK(test, shows("\"note\":\"1 place in this part is hidden by stars: it looks like a key or a path of this machine.\""));
+    patch = look_kit_patch(0, 2);
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, has("\"note\":\"1 place looks like a key or a path of this machine: line 12\""));
+    for (uint32_t index = 0; index < RUN_SHOW_LINES_MAX; index++) patch->lines[index] = index + 1u;
+    patch->marked = RUN_SHOW_LINES_MAX;
+    CHECK(test, shows("\"note\":\"6 places look like a key or a path of this machine: lines 1, 2, 3, 4, 5, 6\""));
+    patch->marked++;
+    CHECK(test, shows("\"note\":\"7 places look like a key or a path of this machine: lines 1, 2, 3, 4, 5, 6 and more\""));
+}
+
+static void t_publish_waits_for_the_last_part(ctest_t *test) {
+    (void)open_ready();
+    (void)look_kit_patch(0, 2);
+    CHECK(test, shows("Part 1 of 2, 1 read. Publish needs all.\"") && has("\"publish\":false,\"earlier\":false"));
+    (void)look_kit_patch(1, 2);
+    CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
+    look_kit_patch(1, 2)->read = 0;
+    CHECK(test, shows("Part 2 of 2, 0 read. Publish") && has("\"publish\":false,\"earlier\":true"));
+}
+
+static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    look_kit_list("576\tREADME: closes #5 @all\n", 1);
+    CHECK(test, shows("\"name\":\"Pull request title: README: closes 5 all\""));
+    row->phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, shows("\"name\":\"\"") && has("\"children\":[\"patch_title\",\"patch_facts\""));
+}
+
+static void t_every_other_publish_opens_the_page(ctest_t *test) {
+    size_t presses = 0;
+    (void)open_ready();
+    CHECK(test, emits());
+    for (const char *place = strstr(out_room, "{\"name\":\"publish\""); place != NULL; place = strstr(place + 1, "{\"name\":\"publish\"")) presses++;
+    CHECK_EQ_U64(test, presses, 1u);
+    CHECK(test, has("{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}"));
 }
 
 static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
-    CHECK(test, shows("[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
     CHECK(test, has("\"children\":[\"patch_publish\",\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
     CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false}"));
@@ -137,14 +171,17 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, shows("[\"patch_title\",\"patch_facts\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
 }
 
 CTEST_SUITE("run_patch_look",
             {"the_page_names_the_run_the_hash_and_the_part", t_the_page_names_the_run_the_hash_and_the_part},
             {"the_card_names_the_same_hash", t_the_card_names_the_same_hash},
             {"a_run_without_a_stored_patch_has_none_to_show", t_a_run_without_a_stored_patch_has_none_to_show},
-            {"hidden_places_are_said_above_the_part", t_hidden_places_are_said_above_the_part},
+            {"the_places_to_look_at_are_named_above_the_part", t_the_places_to_look_at_are_named_above_the_part},
+            {"publish_waits_for_the_last_part", t_publish_waits_for_the_last_part},
+            {"the_title_is_the_one_a_publish_sends", t_the_title_is_the_one_a_publish_sends},
+            {"every_other_publish_opens_the_page", t_every_other_publish_opens_the_page},
             {"a_lost_patch_shows_no_text_and_no_publish", t_a_lost_patch_shows_no_text_and_no_publish},
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},

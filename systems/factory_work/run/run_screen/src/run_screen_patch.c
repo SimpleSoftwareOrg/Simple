@@ -21,14 +21,23 @@ static bool is_whole(const run_screen_patch *patch) {
     return patch != NULL && patch->status == RUN_SHOW_WHOLE && patch->part < patch->parts;
 }
 
+static bool is_read(const run_screen_patch *patch) {
+    return is_whole(patch) && patch->read >= patch->parts;
+}
+
 static bool is_same(const run_screen_patch *patch, const run_ledger_row *row) {
     if (patch == NULL || row == NULL || patch->bytes != row->patch_bytes) return false;
     return memcmp(patch->hash, row->patch, sizeof patch->hash) == 0;
 }
 
+bool run_screen_patch_named(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
+}
+
 bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && (patch->hidden > 0u || !is_whole(patch));
+    return patch != NULL && (patch->marked > 0u || !is_whole(patch));
 }
 
 static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -54,7 +63,12 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
     }
     if (!is_whole(patch)) return;
     run_screen_put_count(into, ". Part ", (uint64_t)patch->part + 1u, " of ");
-    run_screen_put_count(into, "", patch->parts, ".");
+    run_screen_put_count(into, "", patch->parts, "");
+    if (is_read(patch)) {
+        run_screen_put_word(into, ".");
+        return;
+    }
+    run_screen_put_count(into, ", ", patch->read, " read. Publish needs all.");
 }
 
 static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -63,10 +77,16 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
         run_screen_put_word(into, "The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.");
         return;
     }
-    if (patch->hidden == 0u) return;
-    run_screen_put_count(into, "", patch->hidden, "");
-    run_screen_put_word(into, patch->hidden == 1u ? " place in this part is hidden by stars: it looks like a key or a path of this machine."
-                                                  : " places in this part are hidden by stars: they look like keys or paths of this machine.");
+    if (patch->marked > 0u) run_tools_say_marked(into, patch->marked, patch->lines);
+}
+
+static void put_name(json_writer_t *writer, const run_screen_sight *sight, const run_ledger_row *row, core_buf_t *words) {
+    core_buf_truncate(words, 0);
+    if (row != NULL && run_ledger_can(row, RUN_VERB_PUBLISH)) {
+        run_screen_put_word(words, "Pull request title: ");
+        run_tools_say_title(words, sight->issues, row->issue);
+    }
+    run_screen_put_member(writer, "name", core_buf_str(words));
 }
 
 static void say_back(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -86,25 +106,27 @@ static void put_flag(json_writer_t *writer, const char *key, bool lit) {
 
 static void put_flags(json_writer_t *writer, const run_screen_patch *patch, const run_ledger_row *row) {
     bool whole = is_whole(patch);
-    put_flag(writer, "publish", whole && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
+    put_flag(writer, "publish", is_read(patch) && is_same(patch, row) && run_ledger_can(row, RUN_VERB_PUBLISH));
     put_flag(writer, "earlier", whole && patch->part > 0u);
     put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
 }
 
-static void put_open(json_writer_t *writer, const run_screen_patch *patch, const run_ledger_row *row, core_buf_t *words) {
+static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
     static const char *const keys[] = {"run", "title", "facts", "note", "back", "next"};
     static const run_screen_say says[] = {say_run, say_title, say_facts, say_note, say_back, say_next};
+    const run_screen_patch *patch = &sight->screen->patch;
+    const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
     for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
         core_buf_truncate(words, 0);
         says[index](words, patch, row);
         run_screen_put_member(writer, keys[index], core_buf_str(words));
     }
+    put_name(writer, sight, row, words);
     put_flags(writer, patch, row);
 }
 
 void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
-    const run_screen_patch *patch = run_screen_shown_patch(sight);
     json_w_begin_object(writer);
-    if (patch != NULL) put_open(writer, patch, run_ledger_find(sight->ledger, patch->run_id), words);
+    if (run_screen_shown_patch(sight) != NULL) put_open(writer, sight, words);
     json_w_end_object(writer);
 }

@@ -7,7 +7,8 @@ const declare_server factory_front_server = {
     .version = "0.1.0",
     .instructions = "Factory server. Call the factory family with action issues to list open issues, start with an "
                     "issue number to run an agent on it, runs and run to follow it, log for its last lines, stop to "
-                    "end it, patch to read what it changed, publish to open a pull request, retry to run again and discard to delete its files. "
+                    "end it, patch with a run number to read what it changed, part by part, publish with a run number to open "
+                    "a public pull request, retry to run again and discard to delete its files. "
                     "Actions status and add list and add tasks.",
     .has_directory = 1,
 };
@@ -54,7 +55,7 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_log"},
     {.family = "factory",
      .name = "publish",
-     .summary = "Opens a public pull request from a checked patch, under the GitHub login of the factory.",
+     .summary = "Opens a public pull request from a run's patch, under the GitHub login of the factory (run number). Read all parts of the patch first.",
      .tool = "factory_publish"},
     {.family = "factory",
      .name = "discard",
@@ -66,7 +67,7 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_retry"},
     {.family = "factory",
      .name = "patch",
-     .summary = "Shows a run's patch before it is published (optional run number and part).",
+     .summary = "Shows a run's patch before it is published (run number, optional part).",
      .tool = "factory_patch"},
 };
 

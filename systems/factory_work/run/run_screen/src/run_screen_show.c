@@ -6,6 +6,8 @@
 #include "systems/factory_work/run/patch_page/patch_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
 
+_Static_assert(RUN_SHOW_LINES_MAX == PATCH_PAGE_LINES_MAX, "the event names as many lines as the page");
+
 void run_screen_on_show_asked(const ev_view *view, const ev_head *head, const run_show_asked *event, ev_out *out) {
     const run_ledger_row *row = run_ledger_find(run_screen_read_ledger(view), event->run_id);
     run_show_read read = {.run_id = event->run_id, .part = event->part, .source = RUN_SOURCE_SCREEN, .what = RUN_SHOW_PATCH};
@@ -24,7 +26,8 @@ static uint32_t write_part(run_show_part *shown, core_str_t patch, run_screen_sc
     page = patch_page_write(&text, patch, &ask);
     shown->parts = page.parts;
     shown->rows = page.rows;
-    shown->hidden = page.hidden;
+    shown->marked = page.marked;
+    memcpy(shown->lines, page.lines, sizeof shown->lines);
     return core_buf_len(&text) & UINT32_MAX;
 }
 
@@ -57,21 +60,36 @@ void run_screen_view_on_show_asked(run_view *screen, const ev_head *head, const 
     if (event->what == RUN_SHOW_LOG) screen->patch.open = 0;
 }
 
-void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const run_show_part *event, ev_bytes tail) {
-    run_screen_patch *patch = &screen->patch;
-    if (event->what != RUN_SHOW_PATCH || tail.len != event->text_bytes || tail.len > sizeof patch->text) return;
-    if (event->status == RUN_SHOW_WHOLE && event->part >= event->parts) return;
-    memset(patch, 0, sizeof *patch);
+static uint32_t read_after(const run_screen_patch *patch, const run_show_part *event) {
+    bool same = patch->run_id == event->run_id && memcmp(patch->hash, event->hash, sizeof patch->hash) == 0;
+    uint32_t read = same ? patch->read : 0u;
+    if (event->status != RUN_SHOW_WHOLE) return 0;
+    return event->part == read ? read + 1u : read;
+}
+
+static void keep_facts(run_screen_patch *patch, const run_show_part *event) {
     patch->run_id = event->run_id;
-    patch->key = head->seq;
     patch->bytes = event->bytes;
     patch->part = event->part;
     patch->parts = event->parts;
     patch->rows = event->rows;
-    patch->hidden = event->hidden;
-    patch->text_bytes = tail.len;
+    patch->marked = event->marked;
     patch->status = event->status;
-    patch->open = 1;
+    memcpy(patch->lines, event->lines, sizeof patch->lines);
     memcpy(patch->hash, event->hash, sizeof patch->hash);
+}
+
+void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const run_show_part *event, ev_bytes tail) {
+    run_screen_patch *patch = &screen->patch;
+    uint32_t read;
+    if (event->what != RUN_SHOW_PATCH || tail.len != event->text_bytes || tail.len > sizeof patch->text) return;
+    if (event->status == RUN_SHOW_WHOLE && event->part >= event->parts) return;
+    read = read_after(patch, event);
+    memset(patch, 0, sizeof *patch);
+    keep_facts(patch, event);
+    patch->key = head->seq;
+    patch->read = read;
+    patch->open = 1;
+    patch->text_bytes = tail.len;
     if (tail.len > 0u) memcpy(patch->text, tail.bytes, tail.len);
 }

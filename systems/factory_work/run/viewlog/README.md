@@ -9,6 +9,7 @@ more than the room the caller gives; the caller asks again until it says `VIEWLO
 first line and sends `"clear": true` when the client has shown lines. `viewlog_forget` starts a client anew.
 
 A line longer than 100 bytes goes out as several, cut between letters, because a `LogView` does not wrap. `../hide` judges the
-whole line before it is cut. A `plain` text goes out as it is: it is hidden and cut already.
+whole line before it is cut. A `plain` text goes out as it is: it is cut already, and nothing of a patch is hidden.
 
-The tests are in `../run_screen/tests/run_append_test.c`, through the view of the module.
+`tests/viewlog_test.c` tries every room from one byte to a whole message; `../run_screen/tests/run_append_test.c` tests the same through the
+view of the module.

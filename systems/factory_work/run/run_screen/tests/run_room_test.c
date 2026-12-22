@@ -10,7 +10,7 @@
 
 enum { FRAME_TEXT_BYTES = 8192, LOG_SHARE = 2048, COPIES = 2, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8 };
 
-enum { ROWS_DRAWN = 48, JUMP = 64, PARTS_MOST = 1000 };
+enum { ROWS_DRAWN = 46, JUMP = 64, PARTS_MOST = 1000 };
 
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000 };
 
@@ -150,9 +150,11 @@ static void t_a_patch_page_leaves_room_for_its_rows(ctest_t *test) {
     run_screen_patch *patch;
     (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
     look_kit_ledger.rows[0].run_id = INT64_MAX;
+    look_kit_ledger.rows[0].issue = FIRST_ISSUE;
     patch = look_kit_patch(PARTS_MOST - 2u, PARTS_MOST);
     patch->bytes = UINT32_MAX;
-    patch->hidden = RUN_SHOW_TEXT_MAX;
+    patch->marked = UINT32_MAX;
+    memset(patch->lines, UINT8_MAX, sizeof patch->lines);
     CHECK(test, draw() && words_of_data() > 0u);
     CHECK(test, words_of_components() + words_of_data() + ROWS_DRAWN * RUN_SHOW_WIDTH * COPIES + JUMP <= FRAME_TEXT_BYTES);
 }

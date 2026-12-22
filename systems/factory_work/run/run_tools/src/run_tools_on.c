@@ -52,29 +52,7 @@ static bool open_arguments(tools_turn *turn, run_tools_scratch *scratch) {
     return args_open(&turn->reader, &turn->arena, object, &turn->text);
 }
 
-static uint32_t publishable(const run_ledger_book *book) {
-    uint32_t count = 0;
-    if (book == NULL) return 0;
-    for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
-        if (run_ledger_can(&book->rows[index], RUN_VERB_PUBLISH)) count++;
-    }
-    return count;
-}
-
-static bool name_run(tools_turn *turn) {
-    const run_ledger_book *book = run_tools_read_ledger(turn->view);
-    const run_ledger_row *newest = run_ledger_newest(book);
-    if (turn->order.verb != RUN_VERB_PUBLISH || turn->order.run_id != 0u) return true;
-    if (publishable(book) > 1u) return false;
-    if (newest != NULL) turn->order.run_id = newest->run_id;
-    return true;
-}
-
 static void send_order(tools_turn *turn) {
-    if (!name_run(turn)) {
-        refuse(turn, "more than one run is ready: name the run");
-        return;
-    }
     if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) == NULL) {
         refuse(turn, "busy, ask again");
         return;

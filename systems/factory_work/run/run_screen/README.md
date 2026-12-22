@@ -2,7 +2,7 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,536 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (59,560 bytes) with the screen's run, the last
 48 lines of its stderr, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, and the part of a patch that is open.
 
@@ -65,12 +65,17 @@ the run and its state, the first 8 digits of the patch's hash (the card says the
 rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
 publish sends, never of a work directory. Above the rows:
 
-- how many places of this part are hidden by stars;
+- the title the pull request will get, by the same function and from the same issue list as a publish;
+- how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
+  because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
 
-Publish on this page names the page's run. It is on only when text is shown, and the page's hash and size are those of that run's
-ledger row, and that run can be published. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
-and 8,192 bytes of one log, and 48 rows of 72 bytes, each kept twice, still fit the frame's 8 KiB (`run_room_test`).
+Publish on this page names the page's run. It is on only when every part has been shown, first to last (`read`; until then the page says
+"Part 1 of 3, 1 read"), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
+button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
+and 8,192 bytes of one log, and 46 rows of 72 bytes, each kept twice, still fit the frame's 8 KiB (`run_room_test`). **Known fault of the view, not of the page:** a
+`LogView` of a JUI that keeps each row twice leaves out rows of a window over about 1,440 pixels high, and in a window under about 735
+pixels wide it cuts the ends of rows, both without a sign. Use a window between these sizes until JUI is fixed.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while a run is live). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or
@@ -93,5 +98,5 @@ buttons go first. Therefore:
 The log is not in the data model, and neither are the rows of a patch. `run_screen_append` hands the held lines, or the open part of a
 patch, to `../viewlog`, which writes the `juiAppendLog` messages from a per-client cursor. A part of a patch counts as another run's log:
 opening it, turning to another part and closing it each clear the view first. Its rows go out as they are, because `../patch_page` has
-already hidden and cut them; hiding again here would hide more than the page says. A cursor the caller forgets (a fresh surface, a reset
+already cut them, and nothing of a patch is hidden. A cursor the caller forgets (a fresh surface, a reset
 client) gets the held lines again.

@@ -16,9 +16,9 @@ enum {
     RUN_SCREEN_BEAT_S = 10,
     RUN_SCREEN_ROWS_MAX = 2048,
     RUN_SCREEN_RESERVED = 5,
-    RUN_SCREEN_PATCH_RESERVED = 6,
-    RUN_SCREEN_PATCH_BYTES = 8080,
-    RUN_SCREEN_VIEW_BYTES = 59536
+    RUN_SCREEN_PATCH_RESERVED = 2,
+    RUN_SCREEN_PATCH_BYTES = 8104,
+    RUN_SCREEN_VIEW_BYTES = 59560
 };
 
 enum { RUN_SCREEN_STREAM = PROC_STREAM_STDERR };
@@ -30,8 +30,10 @@ typedef struct run_screen_patch {
     uint32_t part;
     uint32_t parts;
     uint32_t rows;
-    uint32_t hidden;
+    uint32_t marked;
     uint32_t text_bytes;
+    uint32_t lines[RUN_SHOW_LINES_MAX];
+    uint32_t read;
     uint8_t hash[RUN_SHOW_HASH_BYTES];
     uint8_t status;
     uint8_t open;
@@ -58,8 +60,8 @@ typedef struct run_view {
     run_screen_patch patch;
 } run_view;
 
-_Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,080 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,536 bytes");
+_Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,104 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,560 bytes");
 
 typedef struct run_screen_scratch {
     char text[RUN_SHOW_TEXT_MAX + 1];
