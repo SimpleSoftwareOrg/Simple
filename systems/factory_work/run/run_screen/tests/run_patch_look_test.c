@@ -133,12 +133,12 @@ static void t_a_title_of_200_bytes_is_shown_whole(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     memset(title, 'w', RUN_BRIEF_TITLE_KEPT);
     titled(row, title);
-    core_buf_t text;
-    (void)core_buf_init(&text, wanted, sizeof wanted);
-    core_buf_put_str(&text, core_str_from_cstr("\"name\":\"Pull request title: "));
-    core_buf_put_str(&text, core_str_from_cstr(title));
-    core_buf_put(&text, "\"", 1u);
-    CHECK(test, shows(core_buf_cstr(&text)));
+    core_buf_t part;
+    (void)core_buf_init(&part, wanted, sizeof wanted);
+    core_buf_put_str(&part, core_str_from_cstr("\"name\":\"Pull request title: "));
+    core_buf_put_str(&part, core_str_from_cstr(title));
+    core_buf_put(&part, "\"", 1u);
+    CHECK(test, shows(core_buf_cstr(&part)));
 }
 
 static void t_every_other_publish_opens_the_page(ctest_t *test) {
