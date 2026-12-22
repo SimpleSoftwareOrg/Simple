@@ -8,14 +8,18 @@ static void fill_text_line(rows *builder, const void *subject) {
     rows_text(builder, POSTING_VIEW_KEY_TEXT, *text);
 }
 
-void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error) {
+static void send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error) {
     rows_reply reply = {.fill = fill_text_line, .subject = &text, .is_error = is_error};
     call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, ctx->answer->call.ticket.conn, &fixed);
-    unsigned char *tail = posting_view_emit_call_reply(ctx->out, &fixed, bytes);
+    uint32_t bytes = rows_prepare(&reply, conn, &fixed);
+    unsigned char *tail = posting_view_emit_call_reply(out, &fixed, bytes);
     if (tail == NULL) return;
     if (bytes > 0) rows_fill(&reply, tail, bytes);
-    ev_commit(ctx->out);
+    ev_commit(out);
+}
+
+void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error) {
+    send_reply(ctx->out, ctx->answer->call.ticket.conn, text, is_error);
 }
 
 static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
@@ -78,17 +82,6 @@ static void send_refusal(const posting_view_ctx *ctx) {
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
 }
 
-static void send_broken_direct(ev_out *out, uint64_t conn) {
-    core_str_t text = core_str_from_cstr("Failed: the posting tool is not available; nothing was changed.\n");
-    rows_reply reply = {.fill = fill_text_line, .subject = &text, .is_error = 1u};
-    call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, conn, &fixed);
-    unsigned char *tail = posting_view_emit_call_reply(out, &fixed, bytes);
-    if (tail == NULL) return;
-    if (bytes > 0) rows_fill(&reply, tail, bytes);
-    ev_commit(out);
-}
-
 static void dispatch_ok(const posting_view_ctx *ctx) {
     uint8_t action = ctx->answer->action;
     if (action == POSTING_TOOL_WAITING) { posting_view_render_waiting(ctx); return; }
@@ -106,7 +99,8 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!load_view_facts(view, out, &ctx)) {
-        send_broken_direct(out, event->call.ticket.conn);
+        send_reply(out, event->call.ticket.conn,
+                   core_str_from_cstr("Failed: the posting tool is not available; nothing was changed.\n"), 1u);
         return;
     }
     if (event->outcome == POSTING_OUTCOME_OK) {

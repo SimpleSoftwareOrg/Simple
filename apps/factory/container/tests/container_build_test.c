@@ -10,15 +10,15 @@ static const char image[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66
 static const char *const words[] = {"agent-harness", "task.json"};
 static const char *const true_word[] = {"true"};
 static const container_mount mounts[] = {
-    {.source = "/data/factory/runs", .target = "/work/repo", .per_run = true},
-    {.source = "/data/factory/cache", .target = "/cache", .per_run = true},
+    {.source = "/srv/factory/runs", .target = "/work/repo", .per_run = true},
+    {.source = "/srv/factory/cache", .target = "/cache", .per_run = true},
 };
 
 static const char expected_full[] =
     "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-42\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
-    "--network=bridge\0" "--env=HOME=/tmp/home\0" "--env-file=/data/factory/agent.env\0"
-    "--volume=/data/factory/runs/42:/work/repo\0" "--volume=/data/factory/cache/42:/cache\0" "--memory=4294967296\0"
+    "--network=bridge\0" "--env=HOME=/tmp/home\0" "--env-file=/srv/factory/agent.env\0"
+    "--volume=/srv/factory/runs/42:/work/repo\0" "--volume=/srv/factory/cache/42:/cache\0" "--memory=4294967296\0"
     "--cpus=1.500\0" "--pids-limit=256\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "agent-harness\0" "task.json\0";
 
@@ -49,7 +49,7 @@ static char big_word[CONTAINER_WORD_MAX + 1];
 
 static container_spec base_spec(void) {
     container_spec spec = {.docker = "/usr/bin/docker", .prefix = "factory", .image = image,
-                           .env_file = "/data/factory/agent.env", .command = words, .mounts = mounts,
+                           .env_file = "/srv/factory/agent.env", .command = words, .mounts = mounts,
                            .memory_bytes = UINT64_C(4294967296), .command_count = 2, .mount_count = 2,
                            .cpu_millis = 1500, .pids = 256};
     return spec;
@@ -108,10 +108,10 @@ static void t_the_pieces_mark_their_slots(ctest_t *test) {
     CHECK(test, list.pieces[4].suffix == NULL);
     CHECK_EQ_U64(test, list.pieces[4].slot, CONTAINER_RUN_ID);
     CHECK_EQ_STR(test, list.pieces[5].prefix, "--user=1000:1000");
-    CHECK_EQ_STR(test, list.pieces[13].prefix, "--volume=/data/factory/runs/");
+    CHECK_EQ_STR(test, list.pieces[13].prefix, "--volume=/srv/factory/runs/");
     CHECK_EQ_STR(test, list.pieces[13].suffix, ":/work/repo");
     CHECK_EQ_U64(test, list.pieces[13].slot, CONTAINER_RUN_ID);
-    CHECK_EQ_STR(test, list.pieces[14].prefix, "--volume=/data/factory/cache/");
+    CHECK_EQ_STR(test, list.pieces[14].prefix, "--volume=/srv/factory/cache/");
     CHECK_EQ_STR(test, list.pieces[14].suffix, ":/cache");
     CHECK_EQ_U64(test, list.pieces[14].slot, CONTAINER_RUN_ID);
     CHECK_EQ_STR(test, list.pieces[20].prefix, "task.json");

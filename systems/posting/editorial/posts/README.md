@@ -32,8 +32,8 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `posts_why_not_approvable` | Returns `0` if approvable, else an `editorial.rejected` reason code (fail closed if unused mask unknown). |
 | `posts_why_not_approvable_for` | Same check using an explicit `posts_cut_check` (`cut_mask`, `used_fields`, `has_used_fields`). |
 
-`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events and
-`calendar.event_images_set`, reads `editorial.posts` and `editorial.rules`, and handles:
+`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events,
+`calendar.event_set` and `calendar.event_images_set`, reads `editorial.posts` and `editorial.rules`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -88,11 +88,20 @@ the same state until the next draft resets `hash_version = 2`. New approvals via
 
 ## Image table eviction
 
-A full image table makes room for the images of an unknown event in this order:
-1. The row, oldest arrival first, that has posts and whose posts are all `withdrawn`, `rejected`, or for an event that
-   started before the time of the record being folded (whole seconds; a start at that time is not before it).
-2. The row, oldest arrival first, that no post refers to. Its event time is not known here.
-3. Otherwise the arriving images are ignored and `unapplied` increments.
+Each row holds one event: its images and `event_end_s`, the end of the event in whole seconds, 1 to 4,294,967,295
+(earlier and later ends are kept as the nearest of these). The end comes only from `calendar.event_set`, which also claims
+a row for an event without images. 0 means the end is not known, so the event may still be upcoming.
+
+A full table makes room for an unknown event in this order. "Now" is the time of the record being folded, in whole seconds.
+1. The row with the earliest known end before now, ties by lowest event id. An event ending now has not ended. A post does
+   not hold the row of an ended event.
+2. Unless the arriving record is a `calendar.event_set` of an event that has ended: a row whose end is not known. First the
+   oldest arrival with posts that are all `withdrawn`, `rejected`, or for an event that started before now, then the
+   oldest arrival that no post refers to.
+3. Otherwise the arriving record is ignored. `unapplied` increments, except for a `calendar.event_set` of an ended event.
+
+A row whose known end is not past is never evicted, with or without a post. `calendar.event_removed` is not folded here: the
+row of a removed event stays until its end has passed.
 
 The content hashes of the evicted event's posts are computed again without image URLs. An approval that covered an
 image address then no longer matches, so that post cannot be scheduled again.

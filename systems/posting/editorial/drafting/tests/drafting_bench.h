@@ -43,6 +43,7 @@ void drafting_bench_forget(void);
 const drafting_state *drafting_bench_state(void);
 void drafting_bench_event_id(uint8_t out[16], uint32_t num);
 bool drafting_bench_restart(void);
+bool drafting_bench_refold(void);
 
 evtest_rc drafting_bench_fold(uint16_t kind, const void *payload, uint32_t len, bool stored);
 evtest_rc drafting_bench_step(uint16_t kind, const void *payload, uint32_t len);

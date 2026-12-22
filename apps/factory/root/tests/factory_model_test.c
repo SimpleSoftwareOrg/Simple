@@ -16,7 +16,7 @@ enum { FAKE_FD = 9, FAKE_STEP = 1000, FAKE_ROOM = 4200, LONG_PATH = 1024, WIDE_M
 static const char model_key[] = "fake-model-key-0123456789abcdef-not-real";
 static const char model_line[] = "fake-model-key-0123456789abcdef-not-real\n";
 static const char model_hex[] = "66616b652d6d6f64656c2d6b65792d303132333435363738396162636465662d6e6f742d7265616c";
-static const char key_path[] = "/data/factory/secrets/model.key";
+static const char key_path[] = "/srv/factory/secrets/model.key";
 static char fake_bytes[FAKE_ROOM];
 static size_t fake_len;
 static size_t fake_at;

@@ -9,8 +9,8 @@
 static const char image[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
 static const char *const words[] = {"agent-harness", "task.json"};
 static const container_mount mounts[] = {
-    {.source = "/data/factory/runs", .target = "/work", .per_run = true},
-    {.source = "/data/factory/cache", .target = "/cache", .read_only = true},
+    {.source = "/srv/factory/runs", .target = "/work", .per_run = true},
+    {.source = "/srv/factory/cache", .target = "/cache", .read_only = true},
 };
 
 static const char *const bad_images[] = {
@@ -42,7 +42,7 @@ static const char *const bad_paths[] = {
 
 static container_spec base_spec(void) {
     container_spec spec = {.docker = "/usr/bin/docker", .prefix = "factory", .image = image,
-                           .env_file = "/data/factory/agent.env", .command = words, .mounts = mounts,
+                           .env_file = "/srv/factory/agent.env", .command = words, .mounts = mounts,
                            .memory_bytes = UINT64_C(4294967296), .command_count = 2, .mount_count = 2,
                            .cpu_millis = 1500, .pids = 256};
     return spec;

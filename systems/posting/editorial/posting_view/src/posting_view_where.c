@@ -35,8 +35,7 @@ static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry)
     posting_view_buf_u64(buf, entry->channel);
     posting_view_buf_cstr(buf, " lang=");
     posting_view_buf_plain(buf, entry->lang, EDITORIAL_LANG_BYTES);
-    posting_view_buf_cstr(buf, " post=");
-    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_id(buf, " post=", entry->post_id);
     posting_view_buf_cstr(buf, " rev=");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, " post_state=");
@@ -111,14 +110,12 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
 static bool format_where_held(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
     week_batch_counts counts;
     uint8_t pub_id[EDITORIAL_ID_BYTES];
-    if (!posting_view_held_counts(ctx, entry, &counts) || !posting_view_facts_pub_id(entry, pub_id)) {
+    if (!posting_view_facts_post_held(&ctx->facts, entry, &counts) || !posting_view_facts_pub_id(entry, pub_id)) {
         return false;
     }
-    posting_view_buf_cstr(buf, " pub=");
-    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_id(buf, " pub=", pub_id);
     posting_view_buf_cstr(buf, " state=held ");
     posting_view_append_held_reason(buf, &counts);
-    posting_view_buf_raw(buf, "\n", 1u);
     return true;
 }
 
@@ -140,7 +137,6 @@ static const char *where_follow_status_name(uint8_t operation, uint8_t status) {
     if (status >= 8u) return "unknown";
     if (status == 6u) return "manual_remove";
     if (operation == CHANNELS_OP_DELETE) return delete_names[status];
-    if (operation == CHANNELS_OP_EDIT) return edit_names[status];
     return edit_names[status];
 }
 
@@ -168,16 +164,9 @@ static void format_where_address(posting_view_buf *buf, const publications_chann
     posting_view_buf_plain(buf, item->url.ptr, item->url.len);
 }
 
-static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
-                             const publications_channel_view *item) {
-    format_where_prefix(buf, entry);
-    if (item == NULL) {
-        if (format_where_held(ctx, buf, entry)) return;
-        posting_view_buf_cstr(buf, " pub=none state=none\n");
-        return;
-    }
-    posting_view_buf_cstr(buf, " pub=");
-    posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
+static void format_where_published(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
+                                   const publications_channel_view *item) {
+    posting_view_buf_id(buf, " pub=", item->pub_id);
     posting_view_buf_cstr(buf, " state=");
     posting_view_buf_cstr(buf, where_pub_state_name(ctx, item));
     posting_view_buf_cstr(buf, " confirmed=");
@@ -185,7 +174,21 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
     format_where_follow(ctx, buf, item);
     format_where_marks(ctx, buf, item, entry->post_id);
     format_where_address(buf, item);
+}
+
+static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
+                             const publications_channel_view *item) {
+    size_t mark = buf->used;
+    if (buf->overflow) return;
+    format_where_prefix(buf, entry);
+    if (item != NULL) {
+        format_where_published(ctx, buf, entry, item);
+    } else if (!format_where_held(ctx, buf, entry)) {
+        posting_view_buf_cstr(buf, " pub=none state=none");
+    }
+    posting_names_append_tail(buf, &ctx->facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
+    if (buf->overflow) buf->used = mark;
 }
 
 static size_t append_post_pubs(const posting_view_ctx *ctx, const posts_entry *entry,
