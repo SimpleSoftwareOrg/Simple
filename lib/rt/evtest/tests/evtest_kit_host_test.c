@@ -27,6 +27,7 @@ static evtest_rc replay(const rest_record *record) {
     ev_started started;
     evtest_event event = {.kind = record->head.kind, .len = record->head.len, .payload = record->payload,
                           .time_us = record->head.time_us, .stored = record->type == RAWFILE_RECEIVED};
+    evtest_set_source(&kit.bench, record->source);
     if (record->head.kind != EV_KIND_STARTED) return evtest_kit_step(&kit, &event);
     memcpy(&started, record->payload, sizeof started);
     return evtest_kit_start(&kit, started.starts, record->head.time_us);
@@ -152,7 +153,8 @@ static void t_a_routed_input_is_the_host_received_step(ctest_t *test) {
     CHECK_EQ_I64(test, took.time_us, far_records[2].head.time_us);
     CHECK_EQ_I64(test, took.time_us, rest_wall_us(REST_WALL_SECONDS, REST_WALL_MS));
     CHECK_EQ_U64(test, took.seq, 2);
-    CHECK_EQ_U64(test, took.cause, 0);
+    CHECK_EQ_U64(test, took.cause, far_records[2].head.seq);
+    CHECK_EQ_U64(test, records[1].head.cause, 0);
     CHECK_EQ_U64(test, took.system, 1);
     CHECK_EQ_U64(test, took.value, 41);
 }

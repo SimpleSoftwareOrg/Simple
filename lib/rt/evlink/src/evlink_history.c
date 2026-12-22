@@ -121,6 +121,7 @@ static evlink_rc start_target(evlink *links, uint16_t target) {
     for (index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         if (!startable(links, index, target)) continue;
         if (add_marker(links, &links->routes[index], slot->next) != EVLINK_OK) return EVLINK_BACKFILL;
+        if (slot->next == EVLINK_FIRST_RECORD) links->routes[index].since = EVLINK_FIRST_RECORD;
         started = true;
     }
     if (!started) return EVLINK_OK;

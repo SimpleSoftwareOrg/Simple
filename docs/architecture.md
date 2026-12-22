@@ -258,7 +258,8 @@ typedef struct {
     uint16_t kind;      /* index into the scope's catalog */
     uint16_t reserved;  /* zero */
     uint64_t seq;       /* position in the owning system's log */
-    uint64_t cause;     /* seq of the event whose handler emitted this one; 0 for an input from a driver */
+    uint64_t cause;     /* seq of the event whose handler emitted this one; 0 for an input from a driver;
+                         * in memory, for a routed record: its number in the source's stream, stored as 0 */
     int64_t time_us;    /* wall clock of the input that started the step, set by the host */
 } ev_head;              /* 32 bytes; the payload follows, aligned to 8 */
 
@@ -483,7 +484,7 @@ deploy. The log also gives `ahead=`, the number of records the live binary skipp
 | A new kind, subsystem or system (systems at the end), or a new route whose source kind or target system is new | 1 PR, deploys on merge | `oneway=no` |
 | A new version of a fact (a new field, so a new entry replaces an old one) | 2 deploys: readers first (fold v1 and v2, emit v1), then writers (emit v2). A rollback from the writer lands on a reader that folds v2 | `oneway=no` on both |
 | New values in an existing kind (a widened range) | readers first, unless a test at the live commit shows the old fold ignores unknown values | `oneway=no`; the catalog lock's growth (`tools/evlock.py`) shows it for review |
-| The `backfill` flag on a route into a listed system (the target then takes the route's earlier records once) | 1 PR, for a fact route only, whose target folds by key and keeps the newest origin time. The live build must already have route history (`lib/rt/evlink` README, "Route history") | `oneway=no`; `yes` or `unknown` when the live build is older than route history |
+| The `backfill` flag on a route into a listed system (the target then takes the route's earlier records once) | 1 PR, for a fact route only, whose target folds by key and keeps, per key, the value with the highest source number (`ev_source_seq`); time only sets now. The live build must already have route history (`lib/rt/evlink` README, "Route history") | `oneway=no`; `yes` or `unknown` when the live build is older than route history |
 | Removing a route | move it to `retired`. The new build refuses the file (`EVLINK_DROPPED`) while a record of the route is undelivered, so let the live build deliver them all first | `oneway=no`; the rehearsal fails while a record is undelivered |
 | A known kind newly routed into a known system (the `backfill` flag does not change this); removing, reordering or renaming a system; renaming an entry | not rollback-safe | blocked: a planned manual deploy |
 | A changed money, books or monthend read answer | the read gate is always strict for these (`gate.py` `STRICT_FAMILIES`) | blocked: avoid it, or plan a deploy with an owner ruling |

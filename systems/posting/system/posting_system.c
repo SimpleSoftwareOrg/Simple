@@ -13,6 +13,7 @@
 #include "systems/posting/assist/manual/manual.h"
 #include "systems/posting/assist/manual_ask/manual_ask.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_keys/chan_keys.h"
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
 #include "systems/posting/channels/chan_watch/chan_watch.h"
@@ -64,6 +65,7 @@ static facebook_state posting_facebook_state;
 static instagram_state posting_instagram_state;
 static gbp_state posting_gbp_state;
 static chan_setup_state posting_channels_setup_state;
+static chan_keys_state posting_channels_keys_state;
 static declare_state posting_channels_declare_state;
 static call_state posting_channels_call_state;
 static desk_jobs_state posting_desk_jobs_state;
@@ -183,6 +185,8 @@ static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] 
     {.module = &declare_module, .state = &posting_channels_declare_state,
      .initial = &posting_channels_declare_initial, .state_bytes = sizeof posting_channels_declare_state},
     {.module = &call_7_module, .state = &posting_channels_call_state, .state_bytes = sizeof posting_channels_call_state},
+    {.module = &chan_keys_module, .state = &posting_channels_keys_state,
+     .state_bytes = sizeof posting_channels_keys_state},
 };
 
 static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
@@ -262,6 +266,8 @@ static const ev_kind_ref posting_inputs[] = {
     {ASSIST_DESK_LEASE_MINUTES_SET, &assist_desk_lease_minutes_set_entry},
     {ASSIST_IO_BLOB_STORED, &io_blob_stored_entry},
     {CHANNELS_OUTCALL_ANSWERED_HEADERS, &outcall_answered_headers_entry},
+    {CHANNELS_KEY_CHANGED, &channels_key_changed_entry},
+    {CHANNELS_KEY_PAGE, &channels_key_page_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -291,3 +297,18 @@ const ev_system posting_system = {
     .inbox_bytes = POSTING_INBOX_BYTES,
     .inbox_inputs = POSTING_INBOX_INPUTS,
 };
+
+uint32_t posting_key_owner(const void *context, core_str_t email) {
+    (void)context;
+    return chan_keys_owner_of(&posting_channels_setup_state, email);
+}
+
+uint32_t posting_key_change(const void *context, uint32_t number) {
+    (void)context;
+    return chan_keys_change_of(&posting_channels_keys_state, number);
+}
+
+core_str_t posting_key_page(const void *context) {
+    (void)context;
+    return chan_keys_page_of(&posting_channels_keys_state);
+}

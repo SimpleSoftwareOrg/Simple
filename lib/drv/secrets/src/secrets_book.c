@@ -70,14 +70,23 @@ secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, 
     return SECRETS_E_FILE;
 }
 
+static bool secrets_book_in_use(const secrets_keys *keys) {
+    return keys->state == SECRETS_BOOK_READY || keys->state == SECRETS_BOOK_UNSURE;
+}
+
+core_str_t secrets_rule_value(const secrets *store, const keybook_rule *rule) {
+    if (rule->number == store->keys.blocked) {
+        return secrets_none();
+    }
+    return keybook_value(&store->keys.book, core_str_from_cstr(rule->name));
+}
+
 const keybook_rule *secrets_book_rule(const secrets *store, core_str_t name) {
     const secrets_keys *keys = &store->keys;
-    if (keys->state != SECRETS_BOOK_READY || !keybook_holds(&keys->book, name)) {
-        return NULL;
-    }
-    for (size_t index = 0; index < keys->config.rule_count; index++) {
-        if (core_str_eq(core_str_from_cstr(keys->config.rules[index].name), name)) {
-            return &keys->config.rules[index];
+    for (size_t index = 0; secrets_book_in_use(keys) && index < keys->config.rule_count; index++) {
+        const keybook_rule *rule = &keys->config.rules[index];
+        if (core_str_eq(core_str_from_cstr(rule->name), name)) {
+            return keybook_holds(&keys->book, name) || rule->number == keys->blocked ? rule : NULL;
         }
     }
     return NULL;
@@ -96,12 +105,12 @@ core_str_t secrets_book_for_host(const secrets *store, const keybook_rule *rule,
     if (!secrets_rule_sends(rule, host)) {
         return secrets_none();
     }
-    return keybook_value(&store->keys.book, core_str_from_cstr(rule->name));
+    return secrets_rule_value(store, rule);
 }
 
 core_str_t secrets_book_at(const secrets *store, core_str_t host, uint32_t *left) {
     const secrets_keys *keys = &store->keys;
-    for (size_t index = 0; keys->state == SECRETS_BOOK_READY && index < keys->config.rule_count; index++) {
+    for (size_t index = 0; secrets_book_in_use(keys) && index < keys->config.rule_count; index++) {
         core_str_t value = secrets_book_for_host(store, &keys->config.rules[index], host);
         if (value.len == 0) {
             continue;

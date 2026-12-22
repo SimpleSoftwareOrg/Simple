@@ -18,6 +18,7 @@ typedef struct many_room {
 static many_room host_room;
 static many_room replay_room;
 static evhost_config config;
+static uint16_t least_rows;
 
 static const uint16_t BEFORE_NOTES[] = {0, 39, 40, 41, 98, 99, 99, 40};
 static const uint16_t LATER_NOTES[] = {99, 0, 40, 57, 99, 39};
@@ -56,18 +57,24 @@ static void later_process(void) {
     evhost_close(&kit_host);
 }
 
-static void first_session(void) {
+static void no_session(void) {
     kit_reset();
     many_routes_reset();
+    least_rows = MANY_ROUTES;
+}
+
+static void first_session(void) {
+    no_session();
     (void)open_on(many_routes_before_application());
     push_notes(BEFORE_NOTES, 1);
     (void)kit_drain(NULL);
     evhost_close(&kit_host);
+    least_rows = 360;
 }
 
-static uint64_t scenario_steps(void) {
+static uint64_t scenario_steps(void (*session)(void)) {
     uint64_t first;
-    first_session();
+    session();
     first = simfs_steps(&kit_fs);
     before_process();
     later_process();
@@ -131,7 +138,7 @@ static void last_process(ctest_t *test) {
     kit_process_died();
     many_routes_reset();
     CHECK_EQ_I64(test, open_on(many_routes_application()), EVHOST_OK);
-    CHECK_EQ_U64(test, kit_host.links.route_count, 360);
+    CHECK(test, kit_host.links.route_count == 360 || kit_host.links.route_count == least_rows);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     expect_every_hall_whole(test);
     evhost_close(&kit_host);
@@ -139,11 +146,11 @@ static void last_process(ctest_t *test) {
     expect_every_hall_whole(test);
 }
 
-static void sweep(ctest_t *test, simfs_fault_kind_t kind) {
-    uint64_t steps = scenario_steps();
+static void sweep(ctest_t *test, simfs_fault_kind_t kind, void (*session)(void)) {
+    uint64_t steps = scenario_steps(session);
     CHECK(test, steps > 20);
     for (uint64_t step = 1; step <= steps; step++) {
-        first_session();
+        session();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){kind, step}));
         before_process();
         later_process();
@@ -153,11 +160,34 @@ static void sweep(ctest_t *test, simfs_fault_kind_t kind) {
 }
 
 static void t_360_route_rows_cut_at_each_write_deliver_every_note_once(ctest_t *test) {
-    sweep(test, SIMFS_FAULT_DIE);
+    sweep(test, SIMFS_FAULT_DIE, first_session);
+}
+
+static void t_a_fresh_file_cut_at_each_write_delivers_every_note_once(ctest_t *test) {
+    sweep(test, SIMFS_FAULT_DIE, no_session);
 }
 
 static void t_360_route_rows_crashed_at_each_write_deliver_every_note_once(ctest_t *test) {
-    sweep(test, SIMFS_FAULT_CRASH);
+    sweep(test, SIMFS_FAULT_CRASH, first_session);
+}
+
+static void t_a_fresh_file_crashed_at_each_write_delivers_every_note_once(ctest_t *test) {
+    sweep(test, SIMFS_FAULT_CRASH, no_session);
+}
+
+static void t_a_hall_that_took_nothing_takes_every_earlier_note(ctest_t *test) {
+    static const uint16_t unrouted[] = {40, 98, 99, 99};
+    no_session();
+    CHECK_EQ_I64(test, open_on(many_routes_before_application()), EVHOST_OK);
+    push_notes(unrouted, sizeof unrouted / sizeof unrouted[0]);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    evhost_close(&kit_host);
+    CHECK_EQ_U64(test, many_routes_tally(MANY_LEFT)->taken[99], 2);
+    CHECK_EQ_U64(test, many_routes_tally(MANY_RIGHT)->taken[99], 0);
+    least_rows = 360;
+    last_process(test);
+    CHECK_EQ_U64(test, many_routes_tally(MANY_RIGHT)->taken[99], 2);
+    last_process(test);
 }
 
 static void t_a_build_of_240_routes_grows_to_360_rows_and_replays_same(ctest_t *test) {
@@ -181,4 +211,9 @@ CTEST_SUITE("evhost_crash_many",
             {"360_route_rows_cut_at_each_write_deliver_every_note_once",
              t_360_route_rows_cut_at_each_write_deliver_every_note_once},
             {"360_route_rows_crashed_at_each_write_deliver_every_note_once",
-             t_360_route_rows_crashed_at_each_write_deliver_every_note_once})
+             t_360_route_rows_crashed_at_each_write_deliver_every_note_once},
+            {"a_fresh_file_cut_at_each_write_delivers_every_note_once",
+             t_a_fresh_file_cut_at_each_write_delivers_every_note_once},
+            {"a_fresh_file_crashed_at_each_write_delivers_every_note_once",
+             t_a_fresh_file_crashed_at_each_write_delivers_every_note_once},
+            {"a_hall_that_took_nothing_takes_every_earlier_note", t_a_hall_that_took_nothing_takes_every_earlier_note})

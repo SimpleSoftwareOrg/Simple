@@ -116,6 +116,7 @@ const dump_new_row dump_new_rows[] = {
     {"channels.watch", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_watch:chan_watch_schedule_test"},
     {"channels.setup_owners", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/chan_setup:chan_setup_access_test"},
+    {"channels.keys", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_keys:chan_keys_fold_test"},
     {"channels.telegram_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/telegram:telegram_request_build_test"},
     {"channels.viber_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/viber:viber_request_build_test"},

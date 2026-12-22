@@ -31,7 +31,7 @@ static uint64_t clean_points(void) {
     asked = club_sim_tool("people", LIST);
     if (asked == 0 || hostsim_settle(&club_sim_host) != HOSTSIM_RUNNING) return 0;
     points = club_sim_points() - before;
-    if (hostsim_answer_of(&club_sim_host, asked).len == 0 || !club_sim_stopped()) return 0;
+    if (!club_sim_served(hostsim_answer_of(&club_sim_host, asked)) || !club_sim_stopped()) return 0;
     return club_sim_walk(&club_sim_clean) ? points : 0;
 }
 

@@ -106,7 +106,7 @@ static void t_chan_setup_show_and_table(ctest_t *test) {
     CHECK(test, strstr(chan_act_bench.reply_text, "switch=1") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text, "route=1") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text, "ids=1") != NULL);
-    CHECK_EQ_U64(test, chan_setup_tool_table.tool_count, 4);
+    CHECK_EQ_U64(test, chan_setup_tool_table.tool_count, 5);
     CHECK(test, chan_setup_bench_records_valid(&chan_act_bench));
 }
 

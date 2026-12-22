@@ -115,6 +115,7 @@ typedef struct rest_knobs {
 
 typedef struct rest_record {
     rawfile_type type;
+    uint64_t source;
     ev_head head;
     unsigned char payload[REST_PAYLOAD_CAP];
 } rest_record;

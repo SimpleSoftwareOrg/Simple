@@ -23,14 +23,14 @@ Subsystems and shared instances in `posting_system`:
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
   `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
-- `channels` (slot 2) — built: catalog (33 entries), 13 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
+- `channels` (slot 2) — built: catalog (35 entries), 14 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
-  `declare.rows`, `call.unwrap_7`; helper `chan_sync_base`.
+  `declare.rows`, `call.unwrap_7`, `chan_keys`; helper `chan_sync_base`.
 - `assist` (slot 4) — built: catalog (26 entries), 7 instances: `desk_jobs`, `manual`, `desk_ask`, `declare.rows`,
   `call.unwrap_7`, `desk_setup`, `manual_ask`.
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
-- shared packages — `posting_content`, `posting_desk_json`, `posting_media`, `posting_pub_derive`,
+- shared packages — `posting_content`, `posting_desk_json`, `posting_keys`, `posting_media`, `posting_pub_derive`,
   `posting_pub_rules`, `posting_utf8`.
 
 ## Built so far
@@ -38,14 +38,14 @@ Subsystems and shared instances in `posting_system`:
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog, lock file, and tests.
 - `systems/posting/editorial/catalog` — 70-entry `posting.editorial` catalog (ends with
   `editorial.post_images_set`), lock file, and tests.
-- `systems/posting/channels/catalog` — 33-entry `posting.channels` catalog (ends with `channels.story_refused`),
+- `systems/posting/channels/catalog` — 35-entry `posting.channels` catalog (ends with `channels.key_page`),
   lock file, and tests.
 - `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock
   file, and tests.
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
   `drafting`, `week_batch`, `week_rule_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
   helpers `editorial_follow`, `editorial_inputs`, `posting_content_shape`.
-- `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `outcall.queue`, and codecs
+- `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, and `desk_setup`.
 - shared modules — `posting_content`, `posting_desk_json`, `posting_media`, `posting_pub_derive`,
