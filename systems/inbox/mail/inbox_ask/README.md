@@ -62,4 +62,8 @@ Every call writes exactly one `mail.inbox_viewed` audit entry and one `mail.inbo
 
 - `tests/inbox_ask_access_test.c`: every role, zero oracle, one audit entry per call, mark batch/single, unknown tool.
 - `tests/inbox_ask_replies_test.c`: draft/model draft/rewrite/approve/withdraw/resolve, approval refusals, inline text.
+- `tests/inbox_ask_refusal_test.c`: ticket, address, authorization, argument, blob, offset, and thread refusals.
+- `tests/inbox_ask_read_refusal_test.c`: mark single refusals and audit argument refusals.
+- `tests/inbox_ask_reply_refusal_test.c`: draft, rewrite, and approve refusals, including capacity and windows.
+- `tests/inbox_ask_resolve_refusal_test.c`: approve invariant probes, withdraw and resolve refusals, reply argument refusals.
 - `tests/inbox_ask_fuzz.c`: arbitrary JSON arguments and extreme caller/tool values over seeded threads.
