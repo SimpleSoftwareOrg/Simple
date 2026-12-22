@@ -99,3 +99,9 @@ c_fuzz(name = "cred_text_shares_fuzz", srcs = ["tests/cred_text_shares_fuzz.c"],
 c_fuzz(name = "cred_index_fuzz", srcs = ["tests/cred_index_fuzz.c"], deps = [":cred"])
 
 c_fuzz(name = "cred_fill_forms_fuzz", srcs = ["tests/cred_fill_forms_fuzz.c"] + _FX, deps = _DEPS)
+
+_REPLAY = ["tests/cred_replay_test.c"] + _FX
+
+c_test(name = "cred_fill_replay_test", srcs = ["tests/cred_fill_fuzz.c"] + _REPLAY, deps = _DEPS)
+
+c_test(name = "cred_writer_replay_test", srcs = ["tests/cred_writer_fuzz.c"] + _REPLAY, deps = _DEPS)
