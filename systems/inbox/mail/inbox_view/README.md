@@ -54,4 +54,9 @@ Total module state is 260,432 bytes; scratch is 262,432 bytes (261,920-byte blob
 - `tests/inbox_view_audit_test.c`: split windows, 64-row per-person per-day cap, folded count row, ring wrap counts, filters.
 - `tests/inbox_view_render_test.c`: waiting ordering, get refs and fates, removed message omits ref, long-list blob ref,
   owner-only and reason sentences, byte-identical not-found answers.
+- `tests/inbox_view_answer_refusal_test.c`: error outcomes, owner-only texts, unchanged answers, swept reply, silent action.
+- `tests/inbox_view_roles_fold_refusal_test.c`: people fold refusals and catalog layout rejections.
+- `tests/inbox_view_owners_fold_refusal_test.c`: owner-seed refusals and catalog layout rejections.
+- `tests/inbox_view_access_audit_fold_refusal_test.c`: grant, erasure, and audit refusals, erased table full.
+- `tests/inbox_view_verdict_refusal_test.c`: verdict refusals, caller lookups, null arguments, unknown names.
 - `tests/inbox_view_fuzz.c`: extreme stored states and arbitrary `mail.inbox_answered` events.

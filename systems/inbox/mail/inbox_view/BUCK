@@ -60,6 +60,36 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "inbox_view_answer_refusal_test",
+    srcs = ["tests/inbox_view_answer_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_roles_fold_refusal_test",
+    srcs = ["tests/inbox_view_roles_fold_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_owners_fold_refusal_test",
+    srcs = ["tests/inbox_view_owners_fold_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_access_audit_fold_refusal_test",
+    srcs = ["tests/inbox_view_access_audit_fold_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_verdict_refusal_test",
+    srcs = ["tests/inbox_view_verdict_refusal_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "inbox_view_fuzz",
     srcs = ["tests/inbox_view_fuzz.c"],
