@@ -58,7 +58,7 @@ static void tail_name(run_publish_tail *tail, const run_publish_slot *slot) {
 }
 
 static void tail_word(run_publish_tail *tail, const run_publish_slot *slot, uint8_t step) {
-    if (step == PUBLISH_STEP_SWITCH) tail_put(tail, slot->base, sizeof slot->base);
+    if (step == PUBLISH_STEP_SWITCH || step == PUBLISH_STEP_DIFF) tail_put(tail, slot->base, sizeof slot->base);
     else if (step == PUBLISH_STEP_APPLY) tail_hash(tail, slot->patch);
     else if (step == PUBLISH_STEP_COMMIT) tail_hash(tail, slot->message);
     else if (step == PUBLISH_STEP_MAKE) tail_hash(tail, slot->request);
@@ -90,7 +90,7 @@ void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t st
     run_wanted want = {.run_id = steps_id(slot->seq, (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
                        .task_id = slot->run_id, .wall_limit_ms = wall_of(step), .stream_mask = RUN_PUBLISH_STREAMS};
     unsigned char *rest;
-    if (step >= PUBLISH_PROGRAMS) return;
+    if (step >= PUBLISH_PROGRAMS || publish_programs[step] == NULL) return;
     tail_build(&tail, slot, step);
     want.arg_count = tail.args > 0u ? 1u : 0u;
     want.program_bytes = tail.program & UINT16_MAX;

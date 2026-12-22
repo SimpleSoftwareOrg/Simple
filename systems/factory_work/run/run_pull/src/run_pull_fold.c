@@ -35,6 +35,12 @@ void run_pull_table_on_seen(run_pull_table *table, const ev_head *head, const ru
     slot->has = 1u;
 }
 
+void run_pull_table_on_merge(run_pull_table *table, const ev_head *head, const run_pull_merge *event) {
+    uint32_t index = run_pull_index(table, event->run_id);
+    (void)head;
+    if (index < RUN_PULL_SLOTS) table->slots[index].seen.merge = event->merge;
+}
+
 void run_pull_table_on_exited(run_pull_table *table, const ev_head *head, const proc_exited *event) {
     (void)head;
     run_pull_table_on_end(table, event->run_id, run_pull_exited_good(event));

@@ -28,22 +28,31 @@ void run_pull_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_pull_need(after), event);
 }
 
+static void tell_counts(ev_out *out, const run_pull_slot *slot, const pull_state *state) {
+    run_pull_seen seen = {.run_id = slot->run_id, .pull = slot->pull, .total = state->total, .passed = state->passed,
+                          .failed = state->failed, .pending = state->pending, .state = state->state};
+    if (slot->has != 0u && pull_same(&slot->seen, state)) return;
+    (void)run_pull_emit_seen(out, &seen);
+}
+
+static void tell_merge(ev_out *out, const run_pull_slot *slot, const pull_state *state) {
+    run_pull_merge told = {.run_id = slot->run_id, .pull = slot->pull, .merge = state->merge};
+    if (state->state != PULL_OPEN || state->merge == PULL_MERGE_UNTOLD || state->merge == slot->seen.merge) return;
+    (void)run_pull_emit_merge(out, &told);
+}
+
 void run_pull_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {
     const run_pull_table *table = run_pull_read_table(view);
     const run_pull_slot *slot = run_pull_step_find(table, event->run_id);
     const unsigned char *bytes;
     uint32_t len = 0;
     pull_state state;
-    run_pull_seen seen;
     (void)head;
     if (slot == NULL || event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || !pull_read(bytes, len, &state)) return;
-    if (slot->has != 0u && pull_same(&slot->seen, &state)) return;
-    seen = (run_pull_seen){.run_id = slot->run_id, .pull = slot->pull, .total = state.total,
-                           .passed = state.passed, .failed = state.failed, .pending = state.pending,
-                           .state = state.state};
-    (void)run_pull_emit_seen(out, &seen);
+    tell_counts(out, slot, &state);
+    tell_merge(out, slot, &state);
 }
 
 static void ending_post(const ev_view *view, ev_out *out, uint64_t step_id, bool good) {

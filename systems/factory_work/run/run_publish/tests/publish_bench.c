@@ -41,6 +41,7 @@ static const ev_subsystem bench_subsystem = {
     .instance_count = sizeof bench_instances / sizeof bench_instances[0]};
 
 static const ev_kind_ref bench_inputs[] = {
+    {RUN_WANTED, &run_wanted_entry},
     {RUN_PUBLISH_WANTED, &run_publish_wanted_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
@@ -162,6 +163,26 @@ evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len) {
                                  .stream = PROC_STREAM_STDOUT};
     bench_blob_add(bytes, len, stored.hash);
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
+}
+
+evtest_rc publish_bench_same(uint64_t run_id) {
+    proc_output_stored stored = {.run_id = run_id, .length = 1u, .stream = PROC_STREAM_STDOUT};
+    memcpy(stored.hash, bench_state.table.slots[0].patch, sizeof stored.hash);
+    return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
+}
+
+evtest_rc publish_bench_asked(uint8_t step) {
+    static const char dir[] = "publish/1";
+    unsigned char payload[sizeof(run_wanted) + RUN_PUBLISH_TAIL_MAX];
+    size_t program = strlen(publish_programs[step]);
+    run_wanted want = {.run_id = steps_id(bench_state.table.slots[0].seq, (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
+                       .task_id = PUBLISH_BENCH_RUN, .wall_limit_ms = RUN_PUBLISH_STEP_WALL_MS,
+                       .stream_mask = RUN_PUBLISH_STREAMS, .program_bytes = program & UINT16_MAX,
+                       .cwd_bytes = sizeof dir - 1u};
+    memcpy(payload, &want, sizeof want);
+    memcpy(payload + sizeof want, publish_programs[step], program);
+    memcpy(payload + sizeof want + program, dir, sizeof dir - 1u);
+    return bench_step(RUN_WANTED, payload, (sizeof want + program + sizeof dir - 1u) & UINT32_MAX);
 }
 
 evtest_rc publish_bench_stored(uint64_t step_id, uint8_t outcome, uint8_t fill) {

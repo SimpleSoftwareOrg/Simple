@@ -13,6 +13,7 @@ c_library(
         "brief.h",
         "src/brief_text.h",
     ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = ["//lib/fmt/jpull:jpull"],
     visibility = ["PUBLIC"],
 )

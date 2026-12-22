@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/drv/secrets/secrets.h"
+#include "lib/drv/secrets/tests/secrets_fuzz_book.h"
 #include "lib/drv/secrets/tests/secrets_fuzz_model.h"
 #include "lib/sim/simfs/simfs.h"
 
@@ -24,7 +25,7 @@ enum {
     OP_BYTES = 3,
     VALUE_ROOM = SECRETS_VALUE_MAX + 200,
     SEED_ROOM = CREDFILE_BYTES + 2048,
-    HELD_PER_HOST = SECRETS_KEYS / 2 + SECRETS_TAKEN
+    HELD_PER_HOST = SECRETS_KEYS / 2 + SECRETS_TAKEN + FUZZ_BOOK_RULES
 };
 
 typedef struct fuzz_pools {
@@ -100,13 +101,8 @@ static void check_walk(core_str_t host) {
 }
 
 static bool store_zero(void) {
-    const unsigned char *bytes = (const unsigned char *)&fuzz_store;
-    for (size_t index = 0; index < sizeof fuzz_store; index++) {
-        if (bytes[index] != 0) {
-            return false;
-        }
-    }
-    return true;
+    static const secrets blank;
+    return memcmp(&fuzz_store, &blank, sizeof blank) == 0;
 }
 
 static bool zero_from(const void *memory, size_t from, size_t bytes) {
@@ -299,6 +295,7 @@ static bool mirrored(void) {
     if (secrets_load(&mirror_store, simfs_port(&fuzz_disk), core_str_from_cstr(file_name), &why) != SECRETS_OK) {
         return false;
     }
+    memcpy(&mirror_store.keys, &fuzz_store.keys, sizeof mirror_store.keys);
     for (size_t index = SECRETS_TAKEN; index > 0; index--) {
         const secrets_slot *held = &fuzz_store.slots[index - 1u];
         core_str_t name = {held->name, held->name_len};
@@ -361,7 +358,7 @@ static void forget_and_check(void) {
 static void run_operation(core_str_t file, const unsigned char *operation) {
     core_str_t name = pools.names[operation[1] % pools.name_count];
     core_str_t host = pools.hosts[operation[2] % pools.host_count];
-    switch (operation[0] % 8u) {
+    switch (operation[0] % 10u) {
     case 0:
     case 1:
         check_pair(name, host);
@@ -380,6 +377,10 @@ static void run_operation(core_str_t file, const unsigned char *operation) {
     case 6:
         forget_and_check();
         break;
+    case 8:
+    case 9:
+        fuzz_book_step(&fuzz_store, operation);
+        break;
     default:
         load_and_check(file);
     }
@@ -392,6 +393,7 @@ static void run_case(const unsigned char *data, size_t size) {
     core_str_t file = {size < 2 ? NULL : (const char *)data + 2, file_len};
     const unsigned char *operations = size < 2 ? NULL : data + 2 + file_len;
     size_t count = (left - file_len) / OP_BYTES;
+    fuzz_book_begin();
     load_and_check(file);
     check_pairs();
     for (size_t index = 0; index < count && index < OPS_MAX; index++) {
@@ -466,6 +468,7 @@ static void start_once(void) {
     }
     run_big_seeds();
     run_passage_scenario();
+    fuzz_book_scenario(&fuzz_store);
     started = true;
 }
 

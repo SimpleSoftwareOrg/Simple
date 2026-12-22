@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/venue/club_venue.h"
@@ -10,7 +11,7 @@
 #include "systems/outside/viva/viva_parse/viva_parse.h"
 #include "systems/outside/viva/viva_sync/viva_sync.h"
 
-enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW, HOLD_ROW, ACCOUNT_ROW };
+enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW, HOLD_ROW, ACCOUNT_ROW, OWNERS_ROW, IMAGE_ROW };
 
 static const char venue_file[] =
     "ICASH_DOOR_REGISTERS=1,5\nICASH_BAR_REGISTERS=4\nICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=3,7\n"
@@ -36,7 +37,7 @@ static secrets_rc kit_load(const char *text) {
     if (!core_buf_init(&why, why_memory, sizeof why_memory)) return SECRETS_E_ARG;
     return secrets_load(&store, files, core_str_from_cstr("credentials"), &why);
 }
-static char problem[64];
+static char problem[192];
 
 static root_setting_job job_of(const void *state) {
     memset(payload, 0, sizeof payload);
@@ -185,8 +186,9 @@ static void t_a_payload_room_too_small_is_a_refusal(ctest_t *test) {
 }
 
 static void t_the_names_of_unknown_keys_and_rules_are_safe(ctest_t *test) {
-    CHECK_EQ_STR(test, club_venue_key_name(16), "an unknown key");
-    CHECK_EQ_STR(test, club_venue_rule_text(17), "breaks an unknown rule");
+    CHECK_EQ_STR(test, club_venue_key_name(17), "an unknown key");
+    CHECK_EQ_STR(test, club_venue_rule_text(18), "breaks an unknown rule");
+    CHECK_EQ_STR(test, club_venue_key_name(16), "D1_IMAGE_BASE");
     CHECK_EQ_STR(test, club_venue_key_name(15), "CLUB_OWNERS");
     CHECK_EQ_STR(test, club_venue_key_name(14), "D1_BRAND_8");
     CHECK_EQ_STR(test, club_venue_rule_text(13), "repeats the outside id of an earlier brand");
@@ -206,7 +208,7 @@ static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, VENUE_KEY_TERMINALS, 5);
     CHECK_EQ_U64(test, VENUE_KEY_SALES_FROM, 6);
     CHECK_EQ_U64(test, VENUE_KEY_BRAND_FIRST, 7);
-    CHECK_EQ_U64(test, VENUE_KEYS, 16);
+    CHECK_EQ_U64(test, VENUE_KEYS, 17);
     CHECK_EQ_U64(test, VENUE_OK, 0);
     CHECK_EQ_U64(test, VENUE_NOT_IDS, 1);
     CHECK_EQ_U64(test, VENUE_TOO_MANY, 2);
@@ -221,8 +223,8 @@ static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, VENUE_NOT_AN_ADDRESS, 11);
     CHECK_EQ_U64(test, VENUE_NOT_A_NAME, 12);
     CHECK_EQ_U64(test, VENUE_SAME_BRAND, 13);
-    CHECK_EQ_U64(test, VENUE_RULES, 17);
-    CHECK_EQ_U64(test, CLUB_SETTINGS, 6);
+    CHECK_EQ_U64(test, VENUE_RULES, 18);
+    CHECK_EQ_U64(test, CLUB_SETTINGS, 7);
     CHECK_EQ_U64(test, CLUB_HOLD_SLOTS, 1);
     CHECK_EQ_U64(test, CLUB_VENUE_ICASH_KEYS, 5);
     CHECK_EQ_U64(test, CLUB_VENUE_BRAND_KEYS, 8);
@@ -272,6 +274,98 @@ static void t_the_account_keys_are_on_only_when_both_reach_accounts(ctest_t *tes
     CHECK_EQ_I64(test, account_posted(keys_for_another_host, &off), 2);
 }
 
+static const char image_file[] = "D1_IMAGE_BASE=https://media.example.test/events/\n";
+
+static char image_text[512];
+
+static const char *image_line(const char *value) {
+    (void)snprintf(image_text, sizeof image_text, "D1_IMAGE_BASE=%s\n", value);
+    return image_text;
+}
+
+static int image_verdict(const char *text, const d1_content_base *state, uint32_t *length) {
+    if (kit_load(text) != SECRETS_OK) return -1;
+    return run(IMAGE_ROW, state, length);
+}
+
+static void image_state_of_payload(uint32_t length, d1_content_base *base) {
+    d1_image_base_set fixed;
+    memcpy(&fixed, payload, sizeof fixed);
+    d1_parse_image_base_from(&fixed, (ev_bytes){.bytes = payload + sizeof fixed, .len = length - sizeof fixed}, base);
+}
+
+static const char *image_of_length(size_t length) {
+    static char value[300];
+    memset(value, 'a', sizeof value);
+    memcpy(value, "https://", 8);
+    value[length] = '\0';
+    return value;
+}
+
+static void t_the_image_row_names_the_outside_selector_and_kind(ctest_t *test) {
+    CHECK_EQ_U64(test, VENUE_KEY_IMAGE_BASE, 16);
+    CHECK_EQ_U64(test, VENUE_NOT_AN_IMAGE_BASE, 17);
+    CHECK_EQ_STR(test, club_settings[IMAGE_ROW].selector, "d1.image_base");
+    CHECK_EQ_U64(test, club_settings[IMAGE_ROW].system, 2);
+    CHECK_EQ_U64(test, club_settings[IMAGE_ROW].kind, 8208);
+    CHECK_EQ_U64(test, club_settings[IMAGE_ROW].state_bytes, 264);
+    CHECK_EQ_STR(test, club_settings[OWNERS_ROW].selector, "people.owners");
+}
+
+static void t_an_image_base_is_posted_until_the_state_holds_it(ctest_t *test) {
+    static d1_content_base state;
+    uint32_t length = 0;
+    CHECK_EQ_I64(test, image_verdict(image_file, NULL, &length), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, length, 8 + 34);
+    CHECK_EQ_I64(test, image_verdict(image_file, &state, &length), ROOT_SETTING_POST);
+    image_state_of_payload(length, &state);
+    CHECK_EQ_U64(test, state.url_len, 34);
+    CHECK(test, memcmp(state.url, "https://media.example.test/events/", 34) == 0);
+    CHECK_EQ_I64(test, image_verdict(image_file, &state, &length), ROOT_SETTING_SAME);
+    CHECK_EQ_I64(test, image_verdict(image_line("https://media.example.test/other/"), &state, &length), ROOT_SETTING_POST);
+}
+
+static void t_a_removed_image_base_posts_the_empty_base_once(ctest_t *test) {
+    static d1_content_base state;
+    uint32_t length = 0;
+    CHECK_EQ_I64(test, image_verdict(image_file, NULL, &length), ROOT_SETTING_POST);
+    image_state_of_payload(length, &state);
+    CHECK_EQ_I64(test, image_verdict("ACCESS_MODE=enforce\n", &state, &length), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, length, 8);
+    CHECK_EQ_U64(test, payload[0], 0);
+    CHECK_EQ_U64(test, payload[1], 0);
+    image_state_of_payload(length, &state);
+    CHECK_EQ_U64(test, state.url_len, 0);
+    CHECK_EQ_I64(test, image_verdict("ACCESS_MODE=enforce\n", &state, &length), ROOT_SETTING_SAME);
+}
+
+static void t_a_missing_image_base_matches_a_zero_state(ctest_t *test) {
+    static d1_content_base state;
+    uint32_t length = 0;
+    CHECK_EQ_I64(test, image_verdict("ACCESS_MODE=enforce\n", &state, &length), ROOT_SETTING_SAME);
+}
+
+static void t_an_image_base_holds_at_most_256_bytes(ctest_t *test) {
+    uint32_t length = 0;
+    CHECK_EQ_I64(test, image_verdict(image_line(image_of_length(256)), NULL, &length), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, length, 264);
+    CHECK_EQ_I64(test, image_verdict(image_line(image_of_length(257)), NULL, &length), ROOT_SETTING_REFUSED);
+    CHECK_EQ_I64(test, image_verdict(image_line(image_of_length(9)), NULL, &length), ROOT_SETTING_POST);
+    CHECK_EQ_I64(test, image_verdict(image_line(image_of_length(8)), NULL, &length), ROOT_SETTING_REFUSED);
+}
+
+static void t_a_wrong_image_base_is_refused_by_name_and_rule(ctest_t *test) {
+    static const char *const wrong[] = {"http://media.example.test/", "https://media.example.test/a b",
+                                        "https://media.example.test/?w=1", "https://media.example.test/#top",
+                                        "https:///events/", "https://:80/events/", "ftp://media.example.test/",
+                                        "https://media.example.test/\x7f"};
+    uint32_t length = 0;
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) {
+        CHECK_EQ_I64(test, image_verdict(image_line(wrong[index]), NULL, &length), ROOT_SETTING_REFUSED);
+        CHECK_EQ_STR(test, problem, "D1_IMAGE_BASE is not an https:// address of 9 to 256 bytes 0x21 to 0x7E with a host and no ? or #");
+    }
+}
+
 CTEST_SUITE("club_venue_settings",
             {"the_venue_rows_name_outside_selectors_and_kinds", t_the_venue_rows_name_outside_selectors_and_kinds},
             {"the_hold_row_posts_one_slot_to_front_until_the_pace_holds_it",
@@ -286,5 +380,11 @@ CTEST_SUITE("club_venue_settings",
             {"the_names_of_unknown_keys_and_rules_are_safe", t_the_names_of_unknown_keys_and_rules_are_safe},
             {"the_key_and_rule_numbers_are_fixed", t_the_key_and_rule_numbers_are_fixed},
             {"the_account_row_posts_to_viva_sync", t_the_account_row_posts_to_viva_sync},
+            {"the_image_row_names_the_outside_selector_and_kind", t_the_image_row_names_the_outside_selector_and_kind},
+            {"an_image_base_is_posted_until_the_state_holds_it", t_an_image_base_is_posted_until_the_state_holds_it},
+            {"a_removed_image_base_posts_the_empty_base_once", t_a_removed_image_base_posts_the_empty_base_once},
+            {"a_missing_image_base_matches_a_zero_state", t_a_missing_image_base_matches_a_zero_state},
+            {"an_image_base_holds_at_most_256_bytes", t_an_image_base_holds_at_most_256_bytes},
+            {"a_wrong_image_base_is_refused_by_name_and_rule", t_a_wrong_image_base_is_refused_by_name_and_rule},
             {"the_account_keys_are_on_only_when_both_reach_accounts",
              t_the_account_keys_are_on_only_when_both_reach_accounts})

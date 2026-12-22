@@ -9,7 +9,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.discard.wanted`, `run.discarded` |
+| folds | `run.answered`, `run.brief.wanted`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.discard.wanted`, `run.discarded` |
 | state | `run_ledger_book`, 14,856 bytes: `used`, `evicted`, 64 rows of 232 bytes |
 | scratch | none |
 
@@ -17,7 +17,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 
 `run_ledger_row` is 232 bytes: the run id, the ask, start and end times, the five token counters and cost, the issue,
 wall limit, patch counters and hash, pull and its state, exit code, test totals, phase, outcome, cause, stage, reason,
-verdict, report flag, base and report hash, and 4 reserved bytes.
+verdict, report flag, base and report hash, whether the pull conflicts with main, and 3 reserved bytes.
 
 The phases are free (0), preparing (1), running (2), harvesting (3), ready (4), publishing (5), published (6), failed
 (7), discarding (8) and discarded (9). The stages are none (0), brief (1), clone (2), run (3), harvest (4), publish (5)
@@ -45,6 +45,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.published` | 5 | phase 6, `pull`, `pull_state` 1 |
 | `run.publish.failed` | 5 | phase 4, stage 5, `reason` (it may be published again) |
 | `run.pull.seen` | 6 | `total`, `passed`, `failed`, `pull_state` |
+| `run.pull.merge` | 6 | `merge` 1 clear or 2 conflicts with main; 3, not known now, keeps what was known |
 | `run.discard.wanted` | 4, 6, 7 | phase 8 |
 | `run.discarded` | 8 | reason 0: phase 9; else phase 7, stage 6, `reason` |
 

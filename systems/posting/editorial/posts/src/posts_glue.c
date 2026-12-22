@@ -54,6 +54,12 @@ static void posts_posts_thunk_event_images(void *state, const ev_head *head, con
     posts_posts_on_event_images(state, head, &event, tail);
 }
 
+static void posts_posts_thunk_event_set(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    posts_posts_on_event_set(state, head, &event);
+}
+
 static void posts_thunk_draft_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                      ev_out *out) {
     editorial_draft_wanted event;
@@ -192,6 +198,8 @@ static const ev_fold posts_posts_folds[] = {
      .entry = &editorial_post_withdrawn_entry, .fold = posts_posts_thunk_post_withdrawn},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
      .entry = &calendar_event_images_set_entry, .fold = posts_posts_thunk_event_images},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set),
+     .entry = &calendar_event_set_entry, .fold = posts_posts_thunk_event_set},
 };
 
 static const ev_selector posts_selectors[] = {

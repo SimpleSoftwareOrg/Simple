@@ -22,10 +22,10 @@ static factory_programs_spec small_spec(void) {
                                 .pids = 64};
     return (factory_programs_spec){
         .container = container,
-        .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/data/factory/work/mirror",
-                  .hooks = "/data/factory/work/hooks", .gate = "/data/factory/work/gate-mirror"},
+        .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
+                  .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror"},
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
-                  .home = "/data/factory/work/gh", .config = "/data/factory/work/gh", .blobs = "/data/factory/blobs"},
+                  .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh", .blobs = "/srv/factory/blobs"},
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
                    .label = list_rows_label},
         .scan = {.scan = "/usr/bin/factory-scan", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
@@ -95,7 +95,7 @@ static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
     CHECK_EQ_STR(test, copy->name, "git-clone");
     CHECK_EQ_STR(test, copy->path, "/usr/bin/git");
     CHECK_EQ_U64(test, copy->template_count, 9u);
-    CHECK_EQ_STR(test, copy->templates[5].prefix, "--config=core.hooksPath=/data/factory/work/hooks");
+    CHECK_EQ_STR(test, copy->templates[5].prefix, "--config=core.hooksPath=/srv/factory/work/hooks");
     CHECK_EQ_U64(test, copy->templates[5].slot, PROCD_SLOT_NONE);
     CHECK_EQ_U64(test, copy->env_count, CLONE_ROWS_ENV_COUNT);
     CHECK(test, copy->environment == clone_rows_environment);
@@ -118,7 +118,7 @@ static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
     CHECK_EQ_STR(test, issue->path, "/usr/bin/gh");
     CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_RULES].path, "/usr/bin/git");
     CHECK_EQ_STR(test, put->name, "install-brief");
-    CHECK_EQ_STR(test, put->templates[2].prefix, "/data/factory/blobs/");
+    CHECK_EQ_STR(test, put->templates[2].prefix, "/srv/factory/blobs/");
     CHECK(test, put->templates == programs.brief.put);
 }
 
@@ -134,14 +134,14 @@ static void t_the_issue_list_follows_the_brief(ctest_t *test) {
 }
 
 static const char *const last_names[] = {"docker-harvest", "factory-scan", "git-remote-ref", "git-apply", "git-commit",
-                                         "git-push", "gh-pull-find", "gh-pull-make", "rm-run", "rm-cache", "rm-brief",
-                                         "rm-publish", "gh-pull"};
+                                         "git-push", "gh-pull-find", "gh-pull-make", "git-diff", "rm-run", "rm-cache",
+                                         "rm-brief", "rm-publish", "gh-pull"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
     factory_programs_spec spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     CHECK(test, factory_programs_build(&programs, &spec));
-    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 27u);
+    CHECK_EQ_U64(test, FACTORY_PROGRAMS, 28u);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAMS);
     for (uint32_t index = 0; index < count; index++) {
         CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_HARVEST + index].name, last_names[index]);

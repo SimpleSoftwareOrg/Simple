@@ -119,21 +119,28 @@ static bool terminator_at(const unsigned char *bytes, size_t len, size_t *end) {
 }
 
 webhead_end_rc webhead_end(unsigned char *bytes, size_t len, size_t *end) {
+    *end = 0;
     if (terminator_at(bytes, len, end)) return WEBHEAD_END_FOUND;
     if (len < WEBHEAD_BYTES_MAX) return WEBHEAD_END_MORE;
     memset(bytes, 0, len);
     return WEBHEAD_END_OVERSIZE;
 }
 
-uint16_t webhead_scan(const unsigned char *bytes, size_t end, webhead_fields *fields) {
+static bool lines_scanned(const unsigned char *bytes, size_t end, webhead_fields *fields) {
     size_t position = 0;
     webhead_bytes line;
-    memset(fields, 0, sizeof *fields);
-    if (!next_line(bytes, end, &position, &line) || !request_line(line, fields)) return WEBHEAD_BAD_REQUEST;
+    if (!next_line(bytes, end, &position, &line) || !request_line(line, fields)) return false;
     while (position < end) {
-        if (!next_line(bytes, end, &position, &line)) return WEBHEAD_BAD_REQUEST;
-        if (line.len == 0) return 0;
-        if (!header_line(line, fields)) return WEBHEAD_BAD_REQUEST;
+        if (!next_line(bytes, end, &position, &line)) return false;
+        if (line.len == 0) return true;
+        if (!header_line(line, fields)) return false;
     }
+    return false;
+}
+
+uint16_t webhead_scan(const unsigned char *bytes, size_t end, webhead_fields *fields) {
+    memset(fields, 0, sizeof *fields);
+    if (lines_scanned(bytes, end, fields)) return 0;
+    memset(fields, 0, sizeof *fields);
     return WEBHEAD_BAD_REQUEST;
 }

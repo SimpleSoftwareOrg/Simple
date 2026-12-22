@@ -95,6 +95,12 @@ static void run_ledger_book_thunk_pull_seen(void *state, const ev_head *head, co
     run_ledger_book_on_pull_seen(state, head, &event);
 }
 
+static void run_ledger_book_thunk_pull_merge(void *state, const ev_head *head, const unsigned char *payload) {
+    run_pull_merge event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_pull_merge(state, head, &event);
+}
+
 static void run_ledger_book_thunk_discard_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_discard_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -138,6 +144,8 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_publish_failed},
     {.kind = RUN_PULL_SEEN, .least = sizeof(run_pull_seen), .entry = &run_pull_seen_entry,
      .fold = run_ledger_book_thunk_pull_seen},
+    {.kind = RUN_PULL_MERGE, .least = sizeof(run_pull_merge), .entry = &run_pull_merge_entry,
+     .fold = run_ledger_book_thunk_pull_merge},
     {.kind = RUN_DISCARD_WANTED, .least = sizeof(run_discard_wanted), .entry = &run_discard_wanted_entry,
      .fold = run_ledger_book_thunk_discard_wanted},
     {.kind = RUN_DISCARDED, .least = sizeof(run_discarded), .entry = &run_discarded_entry,

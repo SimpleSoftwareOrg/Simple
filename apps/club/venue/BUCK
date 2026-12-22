@@ -6,6 +6,7 @@ c_library(
         "src/club_venue_d1.c",
         "src/club_venue_icash.c",
         "src/club_venue_ids.c",
+        "src/club_venue_image.c",
         "src/club_venue_owners.c",
         "src/club_venue_settings.c",
         "src/club_venue_viva.c",
@@ -65,3 +66,5 @@ c_test(
 )
 
 c_fuzz(name = "club_venue_owners_fuzz", srcs = ["tests/club_venue_owners_fuzz.c"], deps = [":venue"])
+
+c_fuzz(name = "club_venue_image_fuzz", srcs = ["tests/club_venue_image_fuzz.c"], deps = [":venue"])

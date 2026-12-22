@@ -10,7 +10,8 @@ static const char *const key_names[VENUE_KEYS] = {
     "ICASH_DOOR_REGISTERS", "ICASH_BAR_REGISTERS", "ICASH_CASH_PAY_TYPES", "ICASH_CARD_PAY_TYPES", "ICASH_TIP_ITEMS",
     "VIVA_TILL_TERMINALS",  "VIVA_SALES_FROM",     "D1_BRAND_1",           "D1_BRAND_2",           "D1_BRAND_3",
     "D1_BRAND_4",           "D1_BRAND_5",          "D1_BRAND_6",           "D1_BRAND_7",           "D1_BRAND_8",
-    "CLUB_OWNERS"};
+    "CLUB_OWNERS",
+    "D1_IMAGE_BASE"};
 
 static const char *const rule_texts[VENUE_RULES] = {
     "is valid",
@@ -29,7 +30,8 @@ static const char *const rule_texts[VENUE_RULES] = {
     "repeats the outside id of an earlier brand",
     "is not a comma list of emails of 3 to 64 bytes 0x21 to 0x7E with one @ neither first nor last",
     "lists more than 4 owners",
-    "repeats an email (ASCII case ignored)"};
+    "repeats an email (ASCII case ignored)",
+    "is not an https:// address of 9 to 256 bytes 0x21 to 0x7E with a host and no ? or #"};
 
 
 const char *club_venue_key_name(uint32_t key) { return key < VENUE_KEYS ? key_names[key] : "an unknown key"; }

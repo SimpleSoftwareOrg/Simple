@@ -1,0 +1,116 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+
+static const int64_t COMPOSE_FIRST_START_UTC = 1;
+static const int64_t COMPOSE_LAST_START_UTC = 7258031999;
+
+static const char *const COMPOSE_NAMES[] = {"key", "channel", "lang", "brand", "start_utc", "text"};
+static const args_keys COMPOSE_KEYS = {
+    .names = COMPOSE_NAMES, .count = 6, .echo = ARGS_ECHO_NONE,
+    .before = "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc and text.\n"};
+
+static const char KEY_RULE[] = "Refused: key must be 1..64 characters of a-z, 0-9 and -.\n";
+static const char LANG_RULE[] = "Refused: lang must be two lowercase letters.\n";
+static const char TEXT_RULE[] = "Refused: text must be 1..8192 bytes of UTF-8.\n";
+static const char CHANNEL_RULE[] = "Refused: channel must be 1..16.\n";
+static const char BRAND_RULE[] = "Refused: brand must be 1..8.\n";
+static const char START_RULE[] = "Refused: start_utc must be UTC seconds after 0 and before 7258032000.\n";
+
+static const args_field KEY_FIELD = {.name = "key", .missing = KEY_RULE, .wrong = KEY_RULE};
+static const args_field LANG_FIELD = {.name = "lang", .missing = LANG_RULE, .wrong = LANG_RULE};
+static const args_field TEXT_FIELD = {.name = "text", .missing = TEXT_RULE, .wrong = TEXT_RULE};
+static const args_field CHANNEL_FIELD = {.name = "channel", .missing = CHANNEL_RULE, .wrong = CHANNEL_RULE,
+                                         .low = 1, .high = EDITORIAL_CHANNELS_MAX};
+static const args_field BRAND_FIELD = {.name = "brand", .missing = BRAND_RULE, .wrong = BRAND_RULE,
+                                       .low = 1, .high = EDITORIAL_BRANDS_MAX};
+
+static void read_start(args_reader *reader, posting_compose_input *input) {
+    args_field field = {.name = "start_utc", .missing = START_RULE, .wrong = START_RULE,
+                        .low = COMPOSE_FIRST_START_UTC, .high = COMPOSE_LAST_START_UTC};
+    (void)args_i64(reader, &field, &input->start_utc);
+}
+
+static bool lower_letter(unsigned char letter) {
+    return letter >= 'a' && letter <= 'z';
+}
+
+static bool key_valid(core_str_t key) {
+    if (key.len == 0 || key.len > POSTING_COMPOSE_KEY_MAX) return false;
+    for (size_t index = 0; index < key.len; index++) {
+        unsigned char letter = (unsigned char)key.ptr[index];
+        bool digit = letter >= '0' && letter <= '9';
+        if (!lower_letter(letter) && !digit && letter != '-') return false;
+    }
+    return true;
+}
+
+static void read_key(args_reader *reader, posting_compose_input *input) {
+    if (args_string(reader, &KEY_FIELD, &input->key) != ARGS_GIVEN) return;
+    if (!key_valid(input->key)) args_fail(reader, KEY_RULE);
+}
+
+static void read_lang(args_reader *reader, posting_compose_input *input) {
+    core_str_t lang = {NULL, 0};
+    if (args_string(reader, &LANG_FIELD, &lang) != ARGS_GIVEN) return;
+    if (lang.len != EDITORIAL_LANG_BYTES || !lower_letter((unsigned char)lang.ptr[0]) ||
+        !lower_letter((unsigned char)lang.ptr[1])) {
+        args_fail(reader, LANG_RULE);
+        return;
+    }
+    memcpy(input->lang, lang.ptr, EDITORIAL_LANG_BYTES);
+}
+
+static void read_small(args_reader *reader, const args_field *field, uint8_t *out) {
+    uint64_t value = 0;
+    if (args_u64(reader, field, &value) != ARGS_GIVEN) return;
+    if (value > UINT8_MAX) {
+        args_fail(reader, field->wrong);
+        return;
+    }
+    memcpy(out, &value, sizeof *out);
+}
+
+static void read_text(args_reader *reader, posting_compose_input *input) {
+    if (args_string(reader, &TEXT_FIELD, &input->text) != ARGS_GIVEN) return;
+    if (input->text.len == 0) args_fail(reader, TEXT_RULE);
+}
+
+static bool refuse_words(const posting_compose_run *run, const core_buf_t *words) {
+    posting_compose_answer answer = {.words = {.ptr = words->data, .len = words->len},
+                                     .audit_outcome = POSTING_AUDIT_INVALID, .reason = POSTING_REASON_BAD_ARGS};
+    posting_compose_answer_call(run, &answer);
+    return false;
+}
+
+static bool text_fits(const posting_compose_run *run, core_str_t text) {
+    if (text.len <= EDITORIAL_TEXT_MAX) return true;
+    posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_TOO_LONG, TEXT_RULE);
+    return false;
+}
+
+static void read_fields(args_reader *reader, posting_compose_input *input) {
+    (void)args_known(reader, &COMPOSE_KEYS);
+    read_key(reader, input);
+    read_small(reader, &CHANNEL_FIELD, &input->channel);
+    read_lang(reader, input);
+    read_small(reader, &BRAND_FIELD, &input->brand);
+    read_start(reader, input);
+    read_text(reader, input);
+}
+
+bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input) {
+    args_reader reader;
+    core_arena_t arena;
+    core_buf_t words;
+    if (!core_arena_init(&arena, run->scratch->arena, sizeof run->scratch->arena) ||
+        !core_buf_init(&words, run->scratch->words, sizeof run->scratch->words) ||
+        !args_open(&reader, &arena, tail, &words)) {
+        posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS,
+                               "Refused: the arguments must be one JSON object in valid UTF-8.\n");
+        return false;
+    }
+    read_fields(&reader, input);
+    if (args_failing(&reader)) return refuse_words(run, &words);
+    return text_fits(run, input->text);
+}

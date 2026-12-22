@@ -29,6 +29,17 @@ static const char *const refused[] = {
     "OPEN 10000 1 1", "OPEN 3 2 2", "OPEN 1 2", "OPEN 1 1 0 x\n", "OPEN 1 1 0\n\n", "OPEN 1 1 0\r\n"
 };
 
+static const char *const odd_merges[] = {
+    "OPEN 1 1 0 ", "OPEN 1 1 0 mergeable", "OPEN 1 1 0  MERGEABLE", "OPEN 1 1 0 MERGEABLE ", "OPEN 1 1 0 MERGEABLES",
+    "OPEN 1 1 0 CONFLICT", "OPEN 1 1 0MERGEABLE", "OPEN 1 1 MERGEABLE", "OPEN 1 1 0 UNKNOWN 1", "MERGEABLE"
+};
+
+static uint8_t merge_of(const char *text) {
+    pull_state state;
+    if (!pull_read((const unsigned char *)text, strlen(text), &state) || state.total != 14u) return UINT8_MAX;
+    return state.merge;
+}
+
 static bool zero_state(const pull_state *state) {
     static const pull_state zero;
     return memcmp(state, &zero, sizeof zero) == 0;
@@ -61,6 +72,18 @@ static void t_read_refuses_anything_else(ctest_t *test) {
     CHECK(test, !pull_read((const unsigned char *)"OPEN 1 1 0", 10u, NULL));
 }
 
+static void t_the_merge_word_is_read(ctest_t *test) {
+    CHECK_EQ_U64(test, merge_of("OPEN 14 14 0\n"), PULL_MERGE_UNTOLD);
+    CHECK_EQ_U64(test, merge_of("OPEN 14 14 0 MERGEABLE\n"), PULL_MERGE_CLEAR);
+    CHECK_EQ_U64(test, merge_of("OPEN 14 14 0 CONFLICTING\n"), PULL_MERGE_CONFLICT);
+    CHECK_EQ_U64(test, merge_of("MERGED 14 14 0 UNKNOWN"), PULL_MERGE_UNKNOWN);
+    for (size_t index = 0; index < sizeof odd_merges / sizeof odd_merges[0]; index++) {
+        pull_state state;
+        CHECK(test, !pull_read((const unsigned char *)odd_merges[index], strlen(odd_merges[index]), &state));
+        CHECK(test, zero_state(&state));
+    }
+}
+
 static void t_same_compares_every_count(ctest_t *test) {
     pull_state one = {.total = 5u, .passed = 3u, .failed = 0u, .pending = 2u, .state = PULL_OPEN};
     pull_state two = one;
@@ -86,4 +109,5 @@ static void t_same_compares_every_count(ctest_t *test) {
 CTEST_SUITE("pull_read",
             {"read_accepts_whole_lines", t_read_accepts_whole_lines},
             {"read_refuses_anything_else", t_read_refuses_anything_else},
+            {"the_merge_word_is_read", t_the_merge_word_is_read},
             {"same_compares_every_count", t_same_compares_every_count})

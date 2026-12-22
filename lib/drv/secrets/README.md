@@ -3,11 +3,13 @@
 `lib/drv/secrets` holds every secret the server has: the values of the credentials file, each bound to the hosts it
 may be sent to, and the values captured from outside answers (session tokens) in a second namespace. It emits and
 reads no event and prints nothing: the stored log holds nothing secret, and this library is where a secret is kept
-out of it. It is state that the root (`lib/drv/root`) and the HTTPS driver (`lib/drv/https`) use; it has no turn.
+out of it. It also keeps the keys a person sets while the server runs, in a key book on disk ("The key book" below).
+It is state that the root (`lib/drv/root`) and the HTTPS driver (`lib/drv/https`) use; it has no turn.
 
 Contract: `plan/wave5/host.md` section 4.4 (`secrets.h` and its rules), 4.3 (the HTTPS driver: lookups, capture, the
 echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulings J2, J12, J13, Q8, BO (T547c). It depends on
-`lib/fmt/credfile` (the file format, its limits and every refusal text) and `lib/base` only.
+`lib/fmt/credfile` (the file format, its limits and every refusal text), `lib/fmt/keybook` (the book, its file and the
+rule table) and `lib/base` only.
 
 ## The header
 
@@ -15,7 +17,9 @@ echo check, "Short secrets"), 4.11 (`lib/fmt/cred`), 7.2 (the start), D24; rulin
 includes, the forward declaration `typedef struct secrets_store secrets;`, the layout of the store (`secrets_slot`,
 `struct secrets_store`) and the `_Static_assert`s that tie `SECRETS_KEYS`, `SECRETS_NAME_MAX`, `SECRETS_VALUE_MAX` and
 `SECRETS_HOSTS` to the `CREDFILE_*` values), with the one declaration T547b adds after `secrets_taken`:
-`secrets_for_host_at`, and the one T547c adds after it: `secrets_taken_for_host`.
+`secrets_for_host_at`, and the one T547c adds after it: `secrets_taken_for_host`. The key book (posting keys, task s02) is
+later than that section: the types and calls named `secrets_key...`, `secrets_book...` and `secrets_change`, and `keys`
+at the end of the store.
 
 ## What it holds and for how long
 
@@ -24,17 +28,19 @@ includes, the forward declaration `typedef struct secrets_store secrets;`, the l
 | `bytes` | 16,384 | the file's bytes as read (`CREDFILE_BYTES`) | `secrets_load` | the next `secrets_load` or `secrets_forget` |
 | `index` | 592 | `credfile`'s index: offsets into `bytes` | `secrets_load` | as `bytes` |
 | `slots` | 8 x 4,422 | captured values: name (64), host (253), value (4,096) and their lengths | `secrets_take` | replaced by a take of the same name and host, the next `secrets_load` or `secrets_forget` |
+| `keys.book` | 69,936 | the key book: up to 32 keys, each with its previous value | `secrets_keys_open`, `secrets_key_change` | the next `secrets_load`, `secrets_keys_open` or `secrets_forget` |
+| `keys.draft`, `keys.file` | 69,936 and 69,848 | the changed book and its file bytes | inside one call | the end of the same call: zero between calls |
 
-`sizeof(secrets)` is 52,352 bytes, the same for every file: the root declares one store `static`. Nothing is kept on
+`sizeof(secrets)` is 262,144 bytes, the same for every file: the root declares one store `static`. Nothing is kept on
 the stack or anywhere else; the library allocates nothing, has no writable static data and copies no value except
-the captured value `secrets_take` is given.
+the captured value `secrets_take` is given and the key value `secrets_key_change` is given.
 
 The club's file (section 4.4, "Keys of a file"): 4 local `ACCESS_*` keys, 12 secrets sent to a host each with a
 host line, and 16 configuration values (`VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM`, the six keys `ICASH_BAR_REGISTERS`,
 `ICASH_DOOR_REGISTERS`, `ICASH_CARD_PAY_TYPES`, `ICASH_CASH_PAY_TYPES`, `ICASH_TIP_ITEMS`, `ICASH_RECEIPTS_FROM`, and
 `D1_BRAND_1` to `D1_BRAND_8`): 4 + 12 + 16 = 32 values and 12 host lines, 44 keys of 48. The arithmetic holds; the
 section's words "six `ICASH_*` registers, pay types, tip items and start date" mean six keys in all, not nine. The
-club needs the fixed 52,352 bytes and a file of at most 16,384 bytes (test `the_club_file_holds_44_keys_with_4_to_spare`).
+club needs the fixed 262,144 bytes and a file of at most 16,384 bytes (test `the_club_file_holds_44_keys_with_4_to_spare`).
 
 ## The interface
 
@@ -48,12 +54,18 @@ club needs the fixed 52,352 bytes and a file of at most 16,384 bytes (test `the_
 | `secrets_taken_for_host(store, name, host)` | The captured value under `name` that may be sent to `host` (T547c, ruling BO): the value taken from `host` itself if held; else, when a passage of the file names `host` as a further host, the value under `name` taken from that passage's taking host; else `{NULL, 0}` (also for a NULL store, a NULL view with a length, an empty host). It never gives a configured secret |
 | `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the captured values `secrets_taken_for_host` can give for `host` (taken from `host`, and taken from its giving host under a name not also taken from `host`), in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
+| `secrets_keys_open(store, config, why)` | Opens the key book; call it after `secrets_load`, which closes it. See "The key book" |
+| `secrets_key_change(store, change, facts)` | Sets, brings back, removes or renews one key: on disk first, then in memory |
+| `secrets_key_facts(store, number, facts)` | What is known of a key, without its value |
 
-Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take` or
-`secrets_forget`. A name is matched byte for byte. Lookups on a store never loaded, after a failed load or after a
+Every returned value is a view into the store, valid until the next `secrets_load`, `secrets_take`, `secrets_forget`,
+`secrets_keys_open` or `secrets_key_change`. A name is matched byte for byte. Lookups on a store never loaded, after a failed load or after a
 forget give `{NULL, 0}`.
 
 ## Walking every secret held for a host
+
+With an open key book the walk is: configured secrets whose name has no row in the book, then the book's values for the
+host in the order of the rule table, then the taken values. So the echo check also finds a key from its first use on.
 
 `secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of rulings X2 and AB1 to AB3
 (`plan/wave5/host.md` 4.3, "Echo check"): before each exchange it calls `secrets_for_host_at(store, host, p)` for `p`
@@ -66,9 +78,15 @@ value passed to the host, the giving host's slot whose name the host does not ho
 driver builds the index before the exchange and takes nothing before the search, so no view outlives a
 `secrets_take`. The bound: a file holds 48 keys and a secret sent to a host needs its own host line, so at most 24
 configured secrets name one host (a passage is a key too); with the 8 slots, which a passage only lets a second host
-see, that is at most 32 positions for a host (test
-`a_host_holds_at_most_32_secrets`). Each call scans the index from the start (at most 48 entries, each one lookup), so
-a whole walk costs at most 33 such scans; building and searching the driver's index dominates by far.
+see, that is at most 32 positions for a host without a key book (test `a_host_holds_at_most_32_secrets`). A book adds at
+most 32, so **a host holds at most 64 secrets** (test `a_host_holds_at_most_64_secrets_with_a_full_book`). Each call scans
+the index and the rule table from the start (at most 48 and 32 entries, each one lookup), so a whole walk costs at most
+65 such scans; building and searching the driver's index dominates by far.
+
+The driver's index takes `CRED_INDEX_WINDOWS` (163,840) windows, at most one for each byte. The most a host can bring: the
+file's 16,384 bytes, the book's 32 x 1,024 = 32,768, the slots' 8 x 4,096 = 32,768, and the forms in the driver's outputs
+of 2,048 + 8,192 + 16,384 (as `lib/fmt/cred`'s README counts them) and four header values of 128: 27,136. Together 109,056: it
+fits, with 54,784 to spare (test `all_a_host_can_hold_fits_the_echo_index`).
 
 ## The host rule
 
@@ -94,6 +112,58 @@ never fold). For `DELTA_ID_HOSTS=delta.example`:
 | `bücher.example` in UTF-8 when `xn--bcher-kva.example` is bound | no; the A-label is given, in either case |
 
 An internationalised name can only be bound as its A-label: a host line with a UTF-8 host refuses the file.
+
+## The key book
+
+A book is one file of a directory of its own (`lib/fmt/keybook`: layout, limits, damage check). Its keys are set while
+the server runs. Every user asks this library at each use, so a new key is in the next request without a restart.
+Without `secrets_keys_open` nothing here applies.
+
+`secrets_keys_config`: the port of the keys directory, the file name, a random port, and the constant rule table (name,
+hosts, form and number of each key, at most 32). The store keeps the ports, the name and the table by reference: they
+must live as long as the store.
+
+**Opening.** No file: an empty book in memory with a fresh random salt; nothing is written. A good file: its rows are used.
+A file that cannot be read or is damaged: `SECRETS_E_FILE`, `why` gets one text, no key is taken from it, and the
+credentials file answers for every name as if there were no book, **also for a key that was removed on the page**. The
+server can run on. Each later change first reads the file again: it is refused while the file is bad, and works once
+the file is gone or repaired. A bad file is never overwritten. Opening forgets the values taken from hosts of the table.
+
+**Lookups.** A name that is in the table and has a row in the book is answered from the book alone: `secrets_for_host` only for
+a host of its rule, `secrets_local` only when the rule has no host. A removed key keeps its row and answers nothing, even when
+the credentials file has the name. A name without a row is answered from the credentials file. A row whose name is not in the
+table is kept in the file and never given.
+
+**Changes.** `secrets_change`: kind (`SET`, `BACK`, `REMOVE`, `RENEW`), rule number, value (only for set and renew, from outside the
+store), person, UTC seconds. The order: check, change a second copy of the book, write it with one `replace` (mode 0600),
+exchange it in memory, forget every value taken from a host of the rule (it was fetched with the old key), wipe the copy.
+A renewal is a set by the server (source 2). It is refused when the name answers no value now, so it cannot bring back a
+key that a person removed meanwhile.
+
+| Result of a change | When |
+|---|---|
+| `SECRETS_KEY_OK` | on disk and in use; `facts` holds the new facts |
+| `SECRETS_KEY_E_RULE` | no rule has the number |
+| `SECRETS_KEY_E_FORM` | the value does not have the form of the rule |
+| `SECRETS_KEY_E_SAME` | the value is already current, or the key is already removed |
+| `SECRETS_KEY_E_ABSENT` | nothing to bring back, to remove or to renew. A key that is only in the credentials file cannot be removed: set it first |
+| `SECRETS_KEY_E_FULL` | 32 other rows (rows of unknown names count), or the change counter is at its end |
+| `SECRETS_KEY_E_FILE` | the book cannot be used, or the write failed |
+| `SECRETS_KEY_E_ARG` | NULL, no open book, an unknown kind, a value with back or remove, a value inside the store |
+
+After any refusal every key is as before and `facts` is zero (`SECRETS_KEY_E_ARG` leaves it alone). One exception: a change that
+finds a repaired file reads it, also when the change itself is then refused.
+
+**Crashes.** The file is the old book or the new one, never a mix. One case differs from memory: when the write fails after the
+rename (the last fsync), the port reports a failure, the old key stays in use, and the file already holds the new book. The
+next successful change writes the book in memory over it; a restart before that uses the new one. A crash can also
+leave the port's temporary file with the values beside the book, in the same private directory; the next change overwrites it.
+
+`secrets_key_facts` gives set or not, has previous, source, person, time, change number and fingerprint. `SECRETS_KEY_E_ABSENT`: no row;
+`SECRETS_KEY_E_RULE`, `SECRETS_KEY_E_FILE` and `SECRETS_KEY_E_ARG` as above. A removed key has a row: `SECRETS_KEY_OK` with `set` false.
+
+A book value under the echo check's minimum ("Short secrets") is not searched for in answers and is not named
+anywhere: only a rule of form 2 (a number) or 4 (a short secret) allows one.
 
 ## The two namespaces
 
@@ -149,6 +219,10 @@ and `why`'s overflow flag is set; the file stays loaded. 24 lines of 64-byte nam
 | larger than 16,384 bytes (`read_all` says `TOO_BIG`, or claims more than it was given room for) | `SECRETS_E_FILE` | `the credentials file is larger than 16384 bytes` |
 | a refused line or binding | `SECRETS_E_FILE` | `credfile`'s text: `the credentials file is invalid at line N: ...` (its README, "Refusal texts") |
 | bad arguments | `SECRETS_E_ARG` | nothing |
+| the key book is missing or good | `SECRETS_OK` | nothing |
+| the key book cannot be read | `SECRETS_E_FILE` | `cannot read the key book` |
+| the key book has another size, version or sum, or impossible rows | `SECRETS_E_FILE` | `the key book is damaged or of another version; its keys are not used and none can be changed` |
+| no file, and the random port failed | `SECRETS_E_FILE` | `no random bytes for a new key book` |
 
 Every text names at most a line number and a key, never a value. The library itself logs and prints nothing.
 
@@ -158,12 +232,17 @@ Every text names at most a line number and a key, never a value. The library its
   partial read (`E_IO` leaves a prefix in `bytes`) and a refused file leave nothing; after a successful load every byte
   past the file and every slot is zero.
 - `secrets_take`: the slot it writes, before it writes.
-- `secrets_forget`: the whole store.
+- `secrets_forget`: the whole store, the key book included.
+- `secrets_keys_open`: everything of the key book before it reads; the file bytes after it read. A refused book is empty.
+- `secrets_key_change`: the copy and the file bytes before it returns, whatever the result; a replaced value stays only as the
+  row's previous value; the slots it forgets. The caller wipes its own buffer.
+
+A value of the credentials file that a key of the book hides stays in `bytes` until the next load.
 
 Wipes go through `secrets_wipe`, a store loop through a `volatile unsigned char *` (as `lib/fmt/pct` does in T538c):
 every store through a volatile lvalue is an observable side effect the compiler may not remove (C17 5.1.2.3).
-`mbedtls_platform_zeroize` is not used because this package's contract lists `lib/fmt/credfile` as its only
-dependency and links no mbedTLS. The file's bytes are read straight into the store, so there is no other buffer to
+`mbedtls_platform_zeroize` is not used: this package does not use mbedTLS itself (`lib/fmt/keybook` does). The
+file's bytes are read straight into the store, so there is no other buffer to
 wipe; the port's own buffers are the port's (the production `posix_fs` reads straight into the given buffer).
 
 ## What the callers must do
@@ -172,7 +251,8 @@ The root:
 - calls `secrets_load` before any file is opened or call made (7.2), prints `<program>: ` and `why` for a refusal and
   exits 1 (the server fails closed without its file), and prints each short-secret line after `<program>: `;
 - gives `why` room for the longest refusal text and the short-secret lines (4 KiB is enough) and checks its overflow;
-- calls `secrets_forget` before it exits, on every path.
+- calls `secrets_forget` before it exits, on every path;
+- with a key book, calls `secrets_keys_open` after `secrets_load`, prints `why` and **runs on** when it is refused.
 
 The HTTPS driver:
 - looks up a value with `secrets_for_host` or `secrets_taken_for_host` for the request's own host, and with nothing
@@ -212,13 +292,21 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   takes in two orders give the same answers and walks.
 - `secrets_wipe_test`: the whole store scanned for every fixture value after a failed load, a refused file, a too
   large file, a reload, a replacement and a forget; every returned text scanned for the values.
+- `secrets_book_test`: file value, book value, back, removed for one name; hosts of the rule; a local rule; unknown rows; no
+  open; facts; renewal; every refusal; bad arguments.
+- `secrets_book_walk_test`: the walk equal to the lookups with and without hidden values, its order, the values taken from
+  the rule's hosts gone after each kind of change and the others kept, 64 secrets for one host.
+- `secrets_book_disk_test`: every write failure and a crash at each step (`CRASH` and `DIE` 1 to 4) with and without an old book,
+  memory equal to the file after a reopen; file mode and step count; missing, short, long, damaged, unreadable and
+  repaired files; no random bytes.
+- `secrets_book_wipe_test`: the whole store scanned after each change, refusal, reopen, load and forget.
 - `secrets_fuzz`: file bytes and a script of lookups, takes, forgets and reloads. After every load it checks the store
   against a model built by its own parser of the documented format (`tests/secrets_fuzz_model.c`): every lookup on
   names and hosts drawn from the file and variants of them (upper case, trailing dot, port, subdomain, one byte short)
   agrees with the model, and every take and captured lookup agrees with a model of the slots. For each host of the pools, after every load, take
   and lookup step, the walk `secrets_for_host_at` gives the views the model allows for that host, in its order (a
   configured value at the same offset in the store as in the file, a taken value with the same bytes), then empty, at
-  most 32 of them, and nothing at position 65,535. `secrets_taken_for_host` agrees with the model's passages for every
+  most 38 of them, and nothing at position 65,535. `secrets_taken_for_host` agrees with the model's passages for every
   pair, and after each take for the taken name at the first 48 pooled hosts and, with the walk, at every host a passage
   names; after each accepted load the model finds no two
   passages sharing a taking or a further host; at the end of each case the slots are taken again in reverse order into
@@ -226,7 +314,11 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   the whole store zero, which holds no run of a value's bytes (a value of NUL bytes aside, as zero is what a wipe
   writes).
 
-The load runs over `lib/sim/simfs`. The library writes no file, so there is no crash point to test. `simfs` cannot
+  The script also sets, brings back, removes and renews keys of a fixed table whose names meet those of the files, lets
+  writes fail, damages, repairs and removes the book's file and opens it (`tests/secrets_fuzz_book.c`, at most 6 such steps
+  a case); results, lookups, walks and facts agree with a model of the book, and the copies are zero after each step.
+
+The load and the key book run over `lib/sim/simfs`. `simfs` cannot
 fail a read with partial output, and a faulting kfs fake needs a five-parameter `read_all`, over the limit of four;
 the partial-read path is the same code as every other read failure (forget the whole store), which the tests cover.
 

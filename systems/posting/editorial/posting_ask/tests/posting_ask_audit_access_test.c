@@ -97,7 +97,7 @@ static void t_posting_ask_audit_editor_without_approver_refused(ctest_t *test) {
 }
 
 static void t_posting_ask_audit_unknown_tool_refused_once(ctest_t *test) {
-    static const uint16_t unknown_tools[] = {22u, 23u, 159u};
+    static const uint16_t unknown_tools[] = {23u, 24u, 159u};
     posting_ask_audit_call call = {.tool = 0u, .caller = CALL_CALLER_PERSON, .person = 5u, .args = "{}"};
     posting_ask_audit_open(test);
     posting_ask_audit_grant_editor(test, 5u, 2u);

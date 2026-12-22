@@ -22,12 +22,14 @@ enum {
     RUN_PULL_MISS2_S = 120,
     RUN_PULL_MISS3_S = 240,
     RUN_PULL_SETTLED_S = 300,
-    RUN_PULL_MISSES_MAX = 9
+    RUN_PULL_MISSES_MAX = 9,
+    RUN_PULL_UNSURE_MAX = 5
 };
 
 const run_pull_table *run_pull_read_table(const ev_view *view);
 unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
 bool run_pull_emit_seen(ev_out *out, const run_pull_seen *event);
+bool run_pull_emit_merge(ev_out *out, const run_pull_merge *event);
 
 run_pull_table *run_pull_begin(const ev_view *view, ev_out *out);
 bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq);
@@ -57,6 +59,7 @@ void run_pull_on_boot(const ev_view *view, const ev_head *head, const ev_started
 void run_pull_table_on_published(run_pull_table *table, const ev_head *head, const run_published *event);
 void run_pull_table_on_wanted(run_pull_table *table, const ev_head *head, const run_wanted *event);
 void run_pull_table_on_seen(run_pull_table *table, const ev_head *head, const run_pull_seen *event);
+void run_pull_table_on_merge(run_pull_table *table, const ev_head *head, const run_pull_merge *event);
 void run_pull_table_on_exited(run_pull_table *table, const ev_head *head, const proc_exited *event);
 void run_pull_table_on_killed(run_pull_table *table, const ev_head *head, const proc_killed *event);
 void run_pull_table_on_timed_out(run_pull_table *table, const ev_head *head, const proc_timed_out *event);

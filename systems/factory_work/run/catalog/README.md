@@ -63,9 +63,10 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 54 | `declare.row` | 48 bytes | text: the declaration | `declare` | `call` |
 | 55 | `run.patch.check` | 80 bytes | none | the harvest (internal) | `run.result` |
 | 56 | `run.publish.found` | 56 bytes | none | the publisher (internal) | `run.publish` |
-| 57 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
-| 58 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
-| 59 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
+| 57 | `run.pull.merge` | 16 bytes | none | the pull watcher | `run.pull`, `run.ledger` |
+| 58 | `run.show.asked` | 16 bytes | none | `screen.run` | `run.screen` handles and folds it |
+| 59 | `run.show.read` | 64 bytes | none | `run.screen`, `run.tools` (internal) | the one that emitted it |
+| 60 | `run.show.part` | 96 bytes | text: rows of the patch, at most 8,000 bytes | `run.screen` (internal) | `run.screen` folds it |
 
 ### `run.wanted`
 
@@ -159,7 +160,7 @@ record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.an
 `run_order_events.h`.
 
 Every failure reason of entries 42, 45, 48 and 51 is one of: 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended,
-7 output, 8 content, 9 store.
+7 output, 8 content, 9 store. Entry 45 has one more: 10 different, the commit is not the patch that was shown.
 
 ### The result entries (#303, #305 to #309)
 
@@ -169,14 +170,15 @@ only; `+x` or `-x` follows the letter when the patch changes who may execute the
 Verdicts: 0 good, 1 empty, 2 malformed, 3 too many files, 4 denied path, 5 link, 6 submodule, 7 binary, 8 odd
 path, 9 too large, 10 bad mode. `run.patch.failed {run_id, step, reason}` ends a harvest; its step is 0.
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
-request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 10)
+request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,
 2 merged, 3 closed. The types are in `run_result_events.h`.
 
 Two entries are internal second steps, because a handler may open a blob window only for a hash named in its own record
 and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, report}` names the harvested patch once its
 step has ended well, so that the harvest can read and judge it. `run.publish.found {run_id, pull, step, head}` keeps what
-the publisher read in a step's output: the commit of the branch, or the number of the pull request (0 for none).
+the publisher read in a step's output: the commit of the branch, the number of the pull request (0 for none), or only the
+step when the commit's own diff equals the scanned patch (step 11).
 
 `run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
 back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
@@ -185,7 +187,7 @@ sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for th
 part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say
 which lines of the patch look like a key or a path of this machine; status 1 means that the store
 has no blob with that hash and size, and then there is no text. `what` has no bound in the catalog, so that another text of a run can be
-added; a reader drops what it does not know. The three were appended as entries 57 to 59.
+added; a reader drops what it does not know. The three were appended as entries 58 to 60.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.

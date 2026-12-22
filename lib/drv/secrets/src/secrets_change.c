@@ -1,0 +1,150 @@
+#include <string.h>
+
+#include "lib/drv/secrets/src/secrets_internal.h"
+
+enum { SECRETS_BOOK_MODE = 0600 };
+
+static const keybook_rule *secrets_rule_numbered(const secrets_keys *keys, uint32_t number) {
+    for (size_t index = 0; index < keys->config.rule_count; index++) {
+        if (keys->config.rules[index].number == number) {
+            return &keys->config.rules[index];
+        }
+    }
+    return NULL;
+}
+
+static bool secrets_change_brings(const secrets_change *change) {
+    return change->kind == SECRETS_KEY_SET || change->kind == SECRETS_KEY_RENEW;
+}
+
+static bool secrets_change_ok(const secrets *store, const secrets_change *change) {
+    if (store->keys.state == SECRETS_BOOK_CLOSED || change == NULL || !secrets_view_ok(change->value)) {
+        return false;
+    }
+    if (change->kind == SECRETS_KEY_BACK || change->kind == SECRETS_KEY_REMOVE) {
+        return change->value.len == 0;
+    }
+    return secrets_change_brings(change) && (change->value.len == 0 || secrets_outside(store, change->value));
+}
+
+static bool secrets_key_answers(const secrets *store, core_str_t name) {
+    if (keybook_holds(&store->keys.book, name)) {
+        return keybook_value(&store->keys.book, name).len > 0;
+    }
+    return credfile_value(&store->index, name).len > 0;
+}
+
+static secrets_key_rc secrets_change_refusal(secrets *store, const keybook_rule *rule, const secrets_change *change) {
+    if (rule == NULL) {
+        return SECRETS_KEY_E_RULE;
+    }
+    if (secrets_change_brings(change) && !keybook_form_ok(rule, change->value)) {
+        return SECRETS_KEY_E_FORM;
+    }
+    if (store->keys.state != SECRETS_BOOK_READY && secrets_book_read(store) != NULL) {
+        return SECRETS_KEY_E_FILE;
+    }
+    if (change->kind == SECRETS_KEY_RENEW && !secrets_key_answers(store, core_str_from_cstr(rule->name))) {
+        return SECRETS_KEY_E_ABSENT;
+    }
+    return SECRETS_KEY_OK;
+}
+
+static secrets_key_rc secrets_book_result(keybook_rc result) {
+    switch (result) {
+    case KEYBOOK_OK:
+        return SECRETS_KEY_OK;
+    case KEYBOOK_SAME:
+        return SECRETS_KEY_E_SAME;
+    case KEYBOOK_ABSENT:
+    case KEYBOOK_NO_PREVIOUS:
+        return SECRETS_KEY_E_ABSENT;
+    case KEYBOOK_FULL:
+    case KEYBOOK_SPENT:
+        return SECRETS_KEY_E_FULL;
+    default:
+        return SECRETS_KEY_E_FILE;
+    }
+}
+
+static keybook_rc secrets_draft_apply(keybook *draft, core_str_t name, const secrets_change *change) {
+    keybook_by person = {change->person, change->seconds, KEYBOOK_SOURCE_PERSON};
+    keybook_by server = {change->person, change->seconds, KEYBOOK_SOURCE_SERVER};
+    switch (change->kind) {
+    case SECRETS_KEY_SET:
+        return keybook_set(draft, name, change->value, &person);
+    case SECRETS_KEY_RENEW:
+        return keybook_set(draft, name, change->value, &server);
+    case SECRETS_KEY_BACK:
+        return keybook_back(draft, name, &person);
+    case SECRETS_KEY_REMOVE:
+        return keybook_remove(draft, name, &person);
+    default:
+        return KEYBOOK_BAD_ARG;
+    }
+}
+
+static bool secrets_draft_write(secrets_keys *keys) {
+    const ports_kfs_t *dir = &keys->config.dir;
+    size_t len = 0;
+    ports_kfs_err_t written = PORTS_KFS_E_ARG;
+    if (keybook_write(&keys->draft, keys->file, sizeof keys->file, &len) == KEYBOOK_OK) {
+        written = dir->ops->replace(dir->ctx, keys->config.file, keys->file, len, SECRETS_BOOK_MODE);
+    }
+    secrets_wipe(keys->file, sizeof keys->file);
+    return written == PORTS_KFS_OK;
+}
+
+static secrets_key_rc secrets_change_commit(secrets_keys *keys, core_str_t name, const secrets_change *change, keybook_fact *facts) {
+    keybook_rc result;
+    memcpy(&keys->draft, &keys->book, sizeof keys->draft);
+    result = secrets_draft_apply(&keys->draft, name, change);
+    if (result == KEYBOOK_OK) {
+        result = keybook_facts(&keys->draft, name, facts);
+    }
+    if (result != KEYBOOK_OK) {
+        return secrets_book_result(result);
+    }
+    if (!secrets_draft_write(keys)) {
+        memset(facts, 0, sizeof *facts);
+        return SECRETS_KEY_E_FILE;
+    }
+    memcpy(&keys->book, &keys->draft, sizeof keys->book);
+    return SECRETS_KEY_OK;
+}
+
+secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts) {
+    const keybook_rule *rule;
+    secrets_key_rc result;
+    if (store == NULL || facts == NULL || !secrets_change_ok(store, change)) {
+        return SECRETS_KEY_E_ARG;
+    }
+    memset(facts, 0, sizeof *facts);
+    rule = secrets_rule_numbered(&store->keys, change->number);
+    result = secrets_change_refusal(store, rule, change);
+    if (result != SECRETS_KEY_OK) {
+        return result;
+    }
+    result = secrets_change_commit(&store->keys, core_str_from_cstr(rule->name), change, facts);
+    keybook_wipe(&store->keys.draft);
+    if (result == SECRETS_KEY_OK) {
+        secrets_drop_taken(store, rule);
+    }
+    return result;
+}
+
+secrets_key_rc secrets_key_facts(const secrets *store, uint32_t number, keybook_fact *facts) {
+    const keybook_rule *rule;
+    if (store == NULL || facts == NULL || store->keys.state == SECRETS_BOOK_CLOSED) {
+        return SECRETS_KEY_E_ARG;
+    }
+    memset(facts, 0, sizeof *facts);
+    rule = secrets_rule_numbered(&store->keys, number);
+    if (rule == NULL) {
+        return SECRETS_KEY_E_RULE;
+    }
+    if (store->keys.state != SECRETS_BOOK_READY) {
+        return SECRETS_KEY_E_FILE;
+    }
+    return secrets_book_result(keybook_facts(&store->keys.book, core_str_from_cstr(rule->name), facts));
+}

@@ -84,6 +84,11 @@ static bool said(uint8_t step, const char *text) {
     return publish_bench_exit(id_of(step), 0, 1u) == EVTEST_OK;
 }
 
+static bool same(void) {
+    if (publish_bench_same(id_of(PUBLISH_STEP_DIFF)) != EVTEST_OK) return false;
+    return publish_bench_exit(id_of(PUBLISH_STEP_DIFF), 0, 1u) == EVTEST_OK;
+}
+
 static bool published(uint32_t pull) {
     run_published done = {.run_id = RUN, .issue = PUBLISH_BENCH_ISSUE, .pull = pull};
     memcpy(done.head, head_line, sizeof done.head);
@@ -103,7 +108,7 @@ static bool until_push(void) {
     for (uint8_t step = PUBLISH_STEP_COPY; step < PUBLISH_STEP_HEAD; step++) {
         if (publish_bench_exit(id_of(step), 0, 0u) != EVTEST_OK) return false;
     }
-    return said(PUBLISH_STEP_HEAD, head_line);
+    return said(PUBLISH_STEP_HEAD, head_line) && same();
 }
 
 static void t_the_texts_are_stored_first(ctest_t *test) {
@@ -138,6 +143,8 @@ static void t_the_commit_is_pushed(ctest_t *test) {
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_COMMIT), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_HEAD, cwd, NULL));
     CHECK(test, said(PUBLISH_STEP_HEAD, head_line));
+    CHECK(test, asked(PUBLISH_STEP_DIFF, cwd, publish_bench_base));
+    CHECK(test, same());
     CHECK(test, asked(PUBLISH_STEP_PUSH, cwd, name));
     CHECK_EQ_I64(test, publish_bench_exit(id_of(PUBLISH_STEP_PUSH), 0, 0u), EVTEST_OK);
     CHECK(test, asked(PUBLISH_STEP_FIND, "gh", name));

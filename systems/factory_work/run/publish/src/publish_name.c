@@ -1,24 +1,27 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/publish/publish.h"
 
-enum { PUBLISH_NIBBLE = 4, PUBLISH_LOW_NIBBLE = 15, PUBLISH_DEL = 127, PUBLISH_LINK_BYTES = 3 };
+enum { PUBLISH_NIBBLE = 4, PUBLISH_LOW_NIBBLE = 15, PUBLISH_DEL = 127, PUBLISH_LOWER = 32 };
 
 const char publish_branch_prefix[] = "agent/";
-const char *const publish_programs[PUBLISH_PROGRAMS] = {"git-remote-ref", "git-clone", "git-switch",
-                                                        "git-apply", "git-commit", "git-head",
-                                                        "git-push", "gh-pull-find", "gh-pull-make"};
+const char *const publish_programs[PUBLISH_PROGRAMS] = {
+    [PUBLISH_STEP_REF] = "git-remote-ref", [PUBLISH_STEP_COPY] = "git-clone", [PUBLISH_STEP_SWITCH] = "git-switch",
+    [PUBLISH_STEP_APPLY] = "git-apply", [PUBLISH_STEP_COMMIT] = "git-commit", [PUBLISH_STEP_HEAD] = "git-head",
+    [PUBLISH_STEP_PUSH] = "git-push", [PUBLISH_STEP_FIND] = "gh-pull-find", [PUBLISH_STEP_MAKE] = "gh-pull-make",
+    [PUBLISH_STEP_DIFF] = "git-diff"};
 
 static const char publish_digits[] = "0123456789abcdef";
 static const char publish_dash[] = "-";
 static const char publish_space[] = " ";
 static const char publish_odd[] = "?";
-static const char publish_link[] = "://";
+static const char publish_marks[] = "#@[]";
 static const char publish_untitled[] = "Work on issue ";
 
 size_t publish_name(const publish_card *card, char *text, size_t cap) {
@@ -35,15 +38,59 @@ size_t publish_name(const publish_card *card, char *text, size_t cap) {
     return core_buf_overflow(&name) ? 0u : core_buf_len(&name);
 }
 
-static bool dropped(core_str_t rest) {
-    core_str_t link = core_str_from_cstr(publish_link);
-    return rest.ptr[0] == '#' || rest.ptr[0] == '@' || core_str_starts_with(rest, link);
+static size_t left_out(core_str_t rest) {
+    const unsigned char *bytes = (const unsigned char *)rest.ptr;
+    size_t size = 0;
+    if (rest.len == 0u) return 0;
+    if (memchr(publish_marks, bytes[0], sizeof publish_marks - 1u) != NULL) return 1;
+    size = json_utf8_seq_len(bytes, rest.len);
+    return json_utf8_hidden(bytes, size) ? size : 0u;
 }
 
-static size_t title_step(core_buf_t *title, core_str_t rest) {
+static core_str_t kept_after(core_str_t rest) {
+    core_str_t next = {.ptr = rest.ptr + 1, .len = rest.len - 1u};
+    size_t gone = left_out(next);
+    while (gone > 0u) {
+        next = (core_str_t){.ptr = next.ptr + gone, .len = next.len - gone};
+        gone = left_out(next);
+    }
+    return next;
+}
+
+static bool link_colon(core_str_t rest) {
+    core_str_t first = {.ptr = NULL, .len = 0};
+    core_str_t second = {.ptr = NULL, .len = 0};
+    if (rest.ptr[0] != ':') return false;
+    first = kept_after(rest);
+    if (first.len == 0u || first.ptr[0] != '/') return false;
+    second = kept_after(first);
+    return second.len > 0u && second.ptr[0] == '/';
+}
+
+static bool digit(char byte) {
+    unsigned char value = (unsigned char)byte;
+    return value >= '0' && value <= '9';
+}
+
+static bool letter_or_digit(char byte) {
+    unsigned char value = (unsigned char)byte;
+    unsigned char lower = value | PUBLISH_LOWER;
+    return digit(byte) || (lower >= 'a' && lower <= 'z');
+}
+
+static bool issue_dash(core_str_t before, core_str_t rest) {
+    core_str_t next = {.ptr = NULL, .len = 0};
+    if (rest.ptr[0] != '-' || before.len < 2u) return false;
+    if (((unsigned char)before.ptr[before.len - 2u] | PUBLISH_LOWER) != 'g') return false;
+    if (((unsigned char)before.ptr[before.len - 1u] | PUBLISH_LOWER) != 'h') return false;
+    if (before.len > 2u && letter_or_digit(before.ptr[before.len - 3u])) return false;
+    next = kept_after(rest);
+    return next.len > 0u && digit(next.ptr[0]);
+}
+
+static size_t title_put(core_buf_t *title, core_str_t rest) {
     const unsigned char *bytes = (const unsigned char *)rest.ptr;
     size_t size = json_utf8_seq_len(bytes, rest.len);
-    if (dropped(rest)) return 1;
     if (size == 0u && rest.len < UTF8_MAX_LENGTH && bytes[0] >= UTF8_TWO_BYTE_LEAD) return rest.len;
     if (core_buf_len(title) + (size == 0u ? 1u : size) > PUBLISH_TITLE_MAX) return rest.len;
     if (size == 0u) {
@@ -56,6 +103,13 @@ static size_t title_step(core_buf_t *title, core_str_t rest) {
     }
     core_buf_put(title, bytes, size);
     return size;
+}
+
+static size_t title_step(core_buf_t *title, core_str_t rest) {
+    size_t gone = left_out(rest);
+    if (gone > 0u) return gone;
+    if (link_colon(rest) || issue_dash(core_buf_str(title), rest)) return 1;
+    return title_put(title, rest);
 }
 
 static bool blank(core_str_t text) {

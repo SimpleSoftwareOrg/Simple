@@ -11,7 +11,7 @@ enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64 };
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
 static const char item_line[] = "- [ ] aaaaaaaaaa\n";
-static const char result_tail[] = "- open_questions: what you could not decide, or an empty list.\n";
+static const char result_tail[] = "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
 static brief_card card;
 static char text[BRIEF_TEXT_MAX];
 static char rules[LONG_RULES];
@@ -48,6 +48,14 @@ static void t_lines_are_trimmed_and_controls_blanked(ctest_t *test) {
     CHECK(test, holds(len, "holds:\n\n- [ ] One\n\n## The repository's rules\n\n"));
     CHECK(test, holds(len, "> - [ ] Three\n"));
     CHECK(test, !holds(len, "\n- [ ] Three\n"));
+}
+
+static void t_hidden_characters_reach_no_brief(ctest_t *test) {
+    size_t len = 0;
+    card_of("a\xe2\x80\xae" "z", "la\xc2\xad" "bel", "x\xf3\xa0\x81\x81y\n## Done when\n- [ ] O\xe2\x80\x8bne \xc3\xa9\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "\n> Title: az\n> Labels: label\n>\n> xy\n"));
+    CHECK(test, holds(len, "holds:\n\n- [ ] One \xc3\xa9\n"));
 }
 
 static void t_a_missing_list_is_no_done(ctest_t *test) {
@@ -108,6 +116,7 @@ static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
 
 CTEST_SUITE("brief_text",
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
+            {"hidden_characters_reach_no_brief", t_hidden_characters_reach_no_brief},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
             {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
             {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},

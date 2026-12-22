@@ -9,7 +9,7 @@ enum { LONG_VALUE = 1100 };
 
 static const char local_image[] = "factory-agent@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 static const factory_agent_places places = {
-    .runs = "/data/factory/work/runs", .caches = "/data/factory/work/cache", .briefs = "/data/factory/work/briefs"};
+    .runs = "/srv/factory/work/runs", .caches = "/srv/factory/work/cache", .briefs = "/srv/factory/work/briefs"};
 static factory_agent agent;
 static container_list list;
 static char text[CONTAINER_PROBE_BYTES];
@@ -58,9 +58,9 @@ static void t_the_agent_gets_its_five_mounts(ctest_t *test) {
     CHECK_EQ_STR(test, spec.command[0], "factory-agent");
     CHECK_EQ_STR(test, spec.command[1], "opencode-go/deepseek-v4.1-flash");
     CHECK_EQ_U64(test, spec.mount_count, 5u);
-    CHECK(test, argument("--volume=/data/factory/work/runs/42:/work/repo"));
-    CHECK(test, argument("--volume=/data/factory/work/cache/42:/cache"));
-    CHECK(test, argument("--volume=/data/factory/work/briefs/42:/work/brief:ro"));
+    CHECK(test, argument("--volume=/srv/factory/work/runs/42:/work/repo"));
+    CHECK(test, argument("--volume=/srv/factory/work/cache/42:/cache"));
+    CHECK(test, argument("--volume=/srv/factory/work/briefs/42:/work/brief:ro"));
     CHECK(test, argument("--volume=/data/toolchains:/work/repo/gate/toolchains/prefetched:ro"));
     CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
 }

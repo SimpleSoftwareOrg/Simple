@@ -56,22 +56,28 @@ bool drafting_route_matches(const drafting_state *state, const drafting_route *r
     return drafting_route_matches_with(state, route, event, NULL);
 }
 
-static bool route_covers_post(const drafting_route *route, const drafting_event *event, const drafting_post *post) {
+static calendar_event_set drafting_core_of_post(const drafting_state *state, const drafting_post *post) {
+    drafting_slot slot = drafting_find_event_slot(state, post->event_id);
+    if (slot.found) return state->events[slot.index].core;
+    return (calendar_event_set){.brand = post->brand, .kind = post->kind};
+}
+
+static bool route_covers_post(const drafting_route *route, const calendar_event_set *core, const drafting_post *post) {
     if (route->used == 0 || route->enabled == 0 || route->channel != post->channel) return false;
     if (route->lang[0] != post->lang[0] || route->lang[1] != post->lang[1]) return false;
-    if (event->core.kind > CALENDAR_KIND_MAX || ((route->kind_mask >> event->core.kind) & 1u) == 0) return false;
-    return brand_matches(route, &event->core);
+    if (core->kind > CALENDAR_KIND_MAX || ((route->kind_mask >> core->kind) & 1u) == 0) return false;
+    return brand_matches(route, core);
 }
 
 bool drafting_post_matches_any_route(const drafting_state *state, const drafting_post *post,
                                      const drafting_route *override_route,
                                      const drafting_channel *override_channel) {
-    drafting_slot event_slot = drafting_find_event_slot(state, post->event_id);
-    if (!event_slot.found || !channel_enabled_with_override(state, post->channel, override_channel)) return false;
+    calendar_event_set core = drafting_core_of_post(state, post);
+    if (!channel_enabled_with_override(state, post->channel, override_channel)) return false;
     for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
         const drafting_route *route = &state->routes[index];
         if (override_route != NULL && override_route->route_id == index + 1u) route = override_route;
-        if (route_covers_post(route, &state->events[event_slot.index], post)) return true;
+        if (route_covers_post(route, &core, post)) return true;
     }
     return false;
 }

@@ -12,8 +12,8 @@ enum { WORDS = 20, IMAGE_AT = 18, CLONE_AT = 12, CACHE_AT = 13, TOOLS_AT = 14, R
 static const char *const good[WORDS] = {
     "/usr/bin/docker", "run", "--rm", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
     "--security-opt=no-new-privileges", "--read-only", "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824", "--network=bridge",
-    "--env=HOME=/tmp/home", "--volume=/data/factory/runs/42:/work/repo", "--volume=/data/factory/cache/42:/cache",
-    "--volume=/data/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
+    "--env=HOME=/tmp/home", "--volume=/srv/factory/runs/42:/work/repo", "--volume=/srv/factory/cache/42:/cache",
+    "--volume=/srv/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
     "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
     "agent-harness"};
 
@@ -62,8 +62,8 @@ static void t_the_valid_list_passes(ctest_t *test) {
     CHECK_EQ_U64(test, without(CLONE_AT), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, without(CACHE_AT), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, without(TOOLS_AT), CONTAINER_POLICY_OK);
-    CHECK_EQ_U64(test, with_extra("--env-file=/data/factory/agent.env"), CONTAINER_POLICY_OK);
-    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, with_extra("--env-file=/srv/factory/agent.env"), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, replaced(WORDS - 1u, "--privileged"), CONTAINER_POLICY_OK);
 }
 
@@ -105,8 +105,8 @@ static void t_clone_mounts_outside_the_table_are_refused(ctest_t *test) {
         "--volume=/home/agent/42:/work/repo", "--volume=/root/42:/work/repo", "--volume=/run/42:/work/repo",
         "--volume=/var/run/42:/work/repo", "--volume=/var/lib/docker/42:/work/repo", "--volume=/etc/42:/work/repo",
         "--volume=/proc/42:/work/repo", "--volume=/home:/work/repo", "--volume=/data/../home/42:/work/repo",
-        "--volume=/data//42:/work/repo", "--volume=/data/factory/runs/41:/work/repo", "--volume=/data/factory/runs/42:/work",
-        "--volume=/data/factory/runs/42:/", "--volume=/data/factory/runs/42", "--volume=/data/factory/runs/42:/work/repo:ro",
+        "--volume=/data//42:/work/repo", "--volume=/srv/factory/runs/41:/work/repo", "--volume=/srv/factory/runs/42:/work",
+        "--volume=/srv/factory/runs/42:/", "--volume=/srv/factory/runs/42", "--volume=/srv/factory/runs/42:/work/repo:ro",
         "--volume=relative/42:/work/repo", "--volume=/data/docker.sock/42:/work/repo"};
     for (size_t index = 0; index < sizeof clones / sizeof clones[0]; index++) {
         CHECK_EQ_U64(test, replaced(CLONE_AT, clones[index]), CONTAINER_POLICY_MOUNT);
@@ -122,15 +122,15 @@ static void t_other_mounts_outside_the_table_are_refused(ctest_t *test) {
         "--volume=/run/docker.sock:/work/repo/gate/toolchains/prefetched:ro",
         "--volume=/data/x/docker.sock:/work/repo/gate/toolchains/prefetched:ro",
         "--volume=/:/work/repo/gate/toolchains/prefetched:ro", "--volume=/home/agent:/work/repo/gate/toolchains/prefetched:ro",
-        "--volume=/data/factory/toolchains/k:/work/repo/gate/toolchains/prefetched"};
+        "--volume=/srv/factory/toolchains/k:/work/repo/gate/toolchains/prefetched"};
     for (size_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
         CHECK_EQ_U64(test, replaced(TOOLS_AT, tools[index]), CONTAINER_POLICY_MOUNT);
     }
-    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/data/factory/cache/42:/cache:ro"), CONTAINER_POLICY_MOUNT);
-    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/data/factory/cache:/cache"), CONTAINER_POLICY_MOUNT);
-    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/model.key"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/srv/factory/cache/42:/cache:ro"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, replaced(CACHE_AT, "--volume=/srv/factory/cache:/cache"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/model.key"), CONTAINER_POLICY_MOUNT);
     CHECK_EQ_U64(test, with_extra("--volume=/home/agent/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_MOUNT);
-    CHECK_EQ_U64(test, with_extra("--volume=/data/factory/secrets/model.key:/run/factory/other.key:ro"), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/other.key:ro"), CONTAINER_POLICY_MOUNT);
 }
 
 static void t_the_list_shape_is_checked(ctest_t *test) {
