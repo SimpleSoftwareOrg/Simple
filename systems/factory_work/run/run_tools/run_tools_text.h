@@ -11,6 +11,7 @@
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
+#include "systems/factory_work/run/hide/hide.h"
 
 enum {
     RUN_TOOLS_TEXT_BYTES = 32768,
@@ -44,13 +45,13 @@ const char *run_tools_pull_word(uint8_t state);
 const char *run_tools_stage_word(uint8_t stage);
 const char *run_tools_reason_word(uint8_t stage, uint8_t reason);
 
-size_t run_tools_hidden(core_str_t line, size_t place);
-size_t run_tools_step(core_str_t line, size_t place, bool *hide);
 void run_tools_put(core_buf_t *text, const char *words);
 void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number, const char *after);
+void run_tools_put_hash(core_buf_t *text, const uint8_t *hash);
 void run_tools_put_signed(core_buf_t *text, int32_t number);
-void run_tools_put_line(core_buf_t *text, core_str_t line);
 
+void run_tools_say_marked(core_buf_t *text, uint32_t marked, const uint32_t *lines);
+void run_tools_say_title(core_buf_t *text, const run_issues_book *book, uint32_t issue);
 bool run_tools_issues_stale(const run_issues_book *book, int64_t now_us);
 void run_tools_say_issues(core_buf_t *text, const run_issues_book *book, int64_t now_us);
 void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t now_us);

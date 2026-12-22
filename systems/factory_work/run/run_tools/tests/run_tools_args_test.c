@@ -43,6 +43,11 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", no_arguments},
     {RUN_TOOLS_RUNS, "{\"run\":1}", no_arguments},
     {RUN_TOOLS_LOG, "nope", not_object},
+    {RUN_TOOLS_PATCH, "{\"run\":0}", "run must be a run number, a positive integer"},
+    {RUN_TOOLS_PATCH, "{\"run\":7,\"part\":0}", "part must be an integer from 1 to 1000"},
+    {RUN_TOOLS_PATCH, "{\"offset\":1}", "unknown argument; the arguments are run and part"},
+    {RUN_TOOLS_PATCH, "{}", "run is required: the number of the run, as in runs"},
+    {RUN_TOOLS_PATCH, "{\"run\":7}", "no such run"},
     {RUN_TOOLS_COUNT, "{}", "no such tool"},
 };
 

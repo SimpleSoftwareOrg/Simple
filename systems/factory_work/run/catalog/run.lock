@@ -169,4 +169,10 @@ range field step 0 14
 57 run.pull.merge 77d6b9c0d26f616a6a2a30f0e96e75bfdff631039a30d557ac405cf762799ee1
 range field pull 1 4294967295
 range field merge 1 3
-head 58 45606e5a1501b31e6fa7ac63ef7d3cd3031f0b06c74b151ea2dcdcb821b4ea8e
+58 run.show.asked 32d8489c130236e1fd561eceb7e45e678a15656d4382563c27690e952bf40167
+59 run.show.read 7bc0764e885c4408186af51eeac5b003c74664672c0e2c05d32c7e49b613be1b
+range field source 1 2
+60 run.show.part 7208ab2d9dc81eaaeef96553198fc0c692a955bdb286b9647ef4a5328135b8e7
+range field text_bytes 0 8000
+range field status 0 1
+head 61 9ac08c876b6dd2210cdd1369a5cdca789518608e845b8c1851d5bd1691a2b53e

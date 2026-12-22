@@ -5,7 +5,7 @@
 
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
 
-enum { LOOK_KIT_RUN = 1000, LOOK_KIT_ISSUE = 576, LOOK_KIT_SECOND = 1000000 };
+enum { LOOK_KIT_RUN = 1000, LOOK_KIT_ISSUE = 576, LOOK_KIT_SECOND = 1000000, LOOK_KIT_FILL = 0x1A, LOOK_KIT_BYTES = 4096 };
 
 extern run_view look_kit_view;
 extern run_ledger_book look_kit_ledger;
@@ -15,5 +15,6 @@ extern const run_screen_sight look_kit_sight;
 run_ledger_row *look_kit_open(uint8_t phase);
 void look_kit_list(const char *text, uint32_t count);
 void look_kit_rows(const char *rows);
+run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts);
 
 #endif

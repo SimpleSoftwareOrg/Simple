@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/hide/hide.h"
 
 enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
 
@@ -125,7 +125,7 @@ static size_t hidden_path(core_str_t line, size_t place) {
     return path_bytes(line, place);
 }
 
-size_t run_tools_hidden(core_str_t line, size_t place) {
+size_t hide_bytes(core_str_t line, size_t place) {
     size_t length;
     if (line.ptr == NULL || place >= line.len) return 0;
     if (after_name(line, place)) return path_bytes(line, place);
@@ -144,18 +144,18 @@ static void put_shown(core_buf_t *text, core_str_t part) {
     else core_buf_put_str(text, part);
 }
 
-size_t run_tools_step(core_str_t line, size_t place, bool *hide) {
-    size_t hidden = run_tools_hidden(line, place);
+size_t hide_step(core_str_t line, size_t place, bool *hide) {
+    size_t hidden = hide_bytes(line, place);
     size_t shown = hidden > 0u ? hidden : word_bytes(line, place);
     *hide = hidden > 0u;
     return shown > 0u ? shown : 1u;
 }
 
-void run_tools_put_line(core_buf_t *text, core_str_t line) {
+void hide_put_line(core_buf_t *text, core_str_t line) {
     size_t place = 0;
     while (place < line.len) {
         bool hide = false;
-        size_t step = run_tools_step(line, place, &hide);
+        size_t step = hide_step(line, place, &hide);
         if (hide) put_hidden(text, step);
         else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = step});
         place += step;

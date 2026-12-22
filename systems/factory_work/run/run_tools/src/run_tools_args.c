@@ -8,11 +8,14 @@ enum { ARGS_MINUTE_MS = 60000 };
 
 static const char *const start_names[] = {"issue", "minutes"};
 static const char *const run_names[] = {"run"};
+static const char *const part_names[] = {"run", "part"};
 
 static const args_keys start_keys = {.names = start_names, .count = 2, .echo = ARGS_ECHO_NONE,
                                      .before = "unknown argument; the arguments are issue and minutes", .after = ""};
 static const args_keys run_keys = {.names = run_names, .count = 1, .echo = ARGS_ECHO_NONE,
                                    .before = "unknown argument; the only argument is run", .after = ""};
+static const args_keys part_keys = {.names = part_names, .count = 2, .echo = ARGS_ECHO_NONE,
+                                    .before = "unknown argument; the arguments are run and part", .after = ""};
 static const args_keys no_keys = {.names = run_names, .count = 0, .echo = ARGS_ECHO_NONE,
                                   .before = "unknown argument; this tool takes no arguments", .after = ""};
 
@@ -25,6 +28,11 @@ static const args_field minutes_field = {.name = "minutes", .missing = NULL,
 static const args_field run_field = {.name = "run", .missing = NULL,
                                      .wrong = "run must be a run number, a positive integer; leave it out for the newest run",
                                      .bad = NULL, .low = 1, .high = INT64_MAX};
+
+static const args_field named_field = {.name = "run", .missing = "run is required: the number of the run, as in runs",
+                                       .wrong = "run must be a run number, a positive integer", .bad = NULL, .low = 1, .high = INT64_MAX};
+static const args_field part_field = {.name = "part", .missing = NULL, .wrong = "part must be an integer from 1 to 1000", .bad = NULL,
+                                      .low = 1, .high = RUN_TOOLS_PARTS_MAX};
 
 static const uint8_t tool_verbs[RUN_TOOLS_COUNT] = {
     [RUN_TOOLS_START] = RUN_VERB_START, [RUN_TOOLS_STOP] = RUN_VERB_STOP, [RUN_TOOLS_PUBLISH] = RUN_VERB_PUBLISH,
@@ -42,6 +50,15 @@ static void read_start(args_reader *reader, run_asked *order) {
     (void)args_u64(reader, &minutes_field, &minutes);
     order->issue = issue & UINT32_MAX;
     order->wall_limit_ms = (minutes * ARGS_MINUTE_MS) & UINT32_MAX;
+}
+
+bool run_tools_read_part(args_reader *reader, run_show_read *asked) {
+    uint64_t part = 1;
+    (void)args_known(reader, &part_keys);
+    (void)args_u64(reader, &named_field, &asked->run_id);
+    (void)args_u64(reader, &part_field, &part);
+    asked->part = (part - 1u) & UINT32_MAX;
+    return !args_failing(reader);
 }
 
 bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order) {

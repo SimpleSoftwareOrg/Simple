@@ -42,6 +42,7 @@ void run_screen_begin(run_view *screen, uint64_t run_id) {
     memset(screen, 0, offsetof(run_view, rows));
     screen->wake_s = wake_s;
     screen->run_id = run_id;
+    screen->patch.open = 0;
 }
 
 void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len) {

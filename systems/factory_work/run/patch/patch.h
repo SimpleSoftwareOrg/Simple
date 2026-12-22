@@ -28,6 +28,7 @@ typedef struct patch_sum {
 } patch_sum;
 
 uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum);
+bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines);
 bool patch_path_ok(const char *path, size_t len);
 bool patch_path_denied(const char *path, size_t len);
 

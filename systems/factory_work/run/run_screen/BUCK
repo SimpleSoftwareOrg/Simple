@@ -7,12 +7,16 @@ c_library(
         "src/run_screen_glue.c",
         "src/run_screen_log.c",
         "src/run_screen_on.c",
+        "src/run_screen_show.c",
     ],
     headers = [
         "run_screen.h",
         "src/run_screen_glue.h",
     ],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/patch_page:patch_page",
+    ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -47,6 +51,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "run_show_test",
+    srcs = ["tests/run_show_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "look",
     srcs = [
@@ -55,7 +65,7 @@ c_library(
         "src/run_screen_earlier.c",
         "src/run_screen_look.c",
         "src/run_screen_page.c",
-        "src/run_screen_piece.c",
+        "src/run_screen_patch.c",
         "src/run_screen_reasons.c",
         "src/run_screen_words.c",
     ],
@@ -75,6 +85,7 @@ c_library(
         "//lib/view/uiscreens:uiscreens",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "//systems/factory_work/run/viewlog:viewlog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -105,6 +116,15 @@ c_test(
 c_test(
     name = "run_look_test",
     srcs = ["tests/run_look_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "run_patch_look_test",
+    srcs = ["tests/run_patch_look_test.c"],
     deps = [
         ":look_kit",
         "//lib/base/core:core",

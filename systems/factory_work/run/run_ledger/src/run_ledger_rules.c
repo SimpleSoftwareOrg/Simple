@@ -67,6 +67,13 @@ bool run_ledger_freed(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_DISCARDING || row->phase == RUN_PHASE_DISCARDED;
 }
 
+bool run_ledger_has_patch(const run_ledger_row *row) {
+    uint32_t bits = 0;
+    if (row == NULL || row->patch_bytes == 0u) return false;
+    for (size_t index = 0; index < sizeof row->patch; index++) bits |= row->patch[index];
+    return bits != 0u;
+}
+
 static uint8_t ending_of_success(uint8_t verdict) {
     return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
 }

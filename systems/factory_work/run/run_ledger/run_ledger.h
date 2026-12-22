@@ -79,6 +79,7 @@ const run_ledger_row *run_ledger_newest(const run_ledger_book *book);
 const run_ledger_row *run_ledger_live(const run_ledger_book *book);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_freed(const run_ledger_row *row);
+bool run_ledger_has_patch(const run_ledger_row *row);
 uint8_t run_ledger_ending(const run_ledger_row *row);
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us);
 

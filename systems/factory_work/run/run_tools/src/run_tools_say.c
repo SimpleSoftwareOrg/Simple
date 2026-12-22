@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/publish/publish.h"
 #include "systems/factory_work/run/run_tools/run_tools_text.h"
 
-enum { SAY_SECOND_US = 1000000 };
+enum { SAY_SECOND_US = 1000000, SAY_HASH_BYTES = 4, SAY_HASH_SHIFT = 4, SAY_HASH_MASK = 15 };
 
 static const char ask_again[] = "\nrefreshing, ask again";
 
@@ -19,10 +20,34 @@ void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number,
     run_tools_put(text, after);
 }
 
+void run_tools_put_hash(core_buf_t *text, const uint8_t *hash) {
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t index = 0; index < SAY_HASH_BYTES; index++) {
+        core_buf_put_char(text, digits[hash[index] >> SAY_HASH_SHIFT]);
+        core_buf_put_char(text, digits[hash[index] & SAY_HASH_MASK]);
+    }
+}
+
 void run_tools_put_signed(core_buf_t *text, int32_t number) {
     int64_t wide = number;
     if (wide < 0) run_tools_put(text, "-");
     core_buf_put_u64(text, (uint64_t)(wide < 0 ? -wide : wide));
+}
+
+void run_tools_say_marked(core_buf_t *text, uint32_t marked, const uint32_t *lines) {
+    run_tools_put_number(text, "", marked, marked == 1u ? " place looks" : " places look");
+    run_tools_put(text, " like a key or a path of this machine: ");
+    for (uint32_t index = 0; index < marked && index < RUN_SHOW_LINES_MAX; index++) {
+        run_tools_put_number(text, index == 0u ? (marked == 1u ? "line " : "lines ") : ", ", lines[index], "");
+    }
+    if (marked > RUN_SHOW_LINES_MAX) run_tools_put(text, " and more");
+}
+
+void run_tools_say_title(core_buf_t *text, const run_issues_book *book, uint32_t issue) {
+    char title[PUBLISH_TITLE_MAX + 1];
+    core_str_t listed = listing_title(run_issues_text(book), issue);
+    publish_card card = {.issue = issue, .title = listed.ptr, .title_len = listed.len & UINT32_MAX};
+    core_buf_put(text, title, publish_title(&card, title, sizeof title));
 }
 
 static uint64_t age_s(int64_t then_us, int64_t now_us) {
@@ -97,7 +122,7 @@ static void say_log_lines(core_buf_t *text, core_str_t rows, size_t start) {
     while (from < rows.len) {
         size_t end = line_end(rows, from);
         run_tools_put(text, "\n");
-        run_tools_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = end - from});
+        hide_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = end - from});
         from = end + 1u;
     }
 }

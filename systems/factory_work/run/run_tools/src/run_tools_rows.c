@@ -127,6 +127,10 @@ static void say_result(core_buf_t *text, const run_ledger_row *row) {
     if (has_patch(row)) {
         say_counts(text, row);
         run_tools_put_number(text, ", ", row->patch_bytes, " bytes");
+        if (run_ledger_has_patch(row)) {
+            run_tools_put(text, ", hash ");
+            run_tools_put_hash(text, row->patch);
+        }
         say_verdict(text, row);
     } else {
         run_tools_put(text, "none");
@@ -165,7 +169,7 @@ static uint32_t say_file_rows(core_buf_t *text, core_str_t rows) {
         const char *end = memchr(rows.ptr + from, '\n', rows.len - from);
         size_t length = end == NULL ? rows.len - from : (size_t)(end - rows.ptr) - from;
         run_tools_put(text, "\n");
-        run_tools_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = length});
+        hide_put_line(text, (core_str_t){.ptr = rows.ptr + from, .len = length});
         from += length + 1u;
         count++;
     }
