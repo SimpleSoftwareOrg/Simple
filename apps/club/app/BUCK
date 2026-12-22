@@ -579,21 +579,47 @@ c_library(
     exported_deps = [":sim_kit"],
 )
 
+c_embed(name = "club_life_before_log", src = "tests/before/events.raw.z", symbol = "club_life_before_log", max_bytes = 1048576)
+
+c_embed(name = "club_life_before_notes", src = "tests/before/notes.txt", symbol = "club_life_before_notes", max_bytes = 4096)
+
 c_library(
-    name = "life_kit",
+    name = "life_before",
     srcs = [
-        "tests/club_life_book.c",
+        "tests/club_life_before.c",
+        "tests/club_life_google.c",
         "tests/club_life_kit.c",
-        "tests/club_life_play.c",
         "tests/club_life_posts.c",
     ],
     headers = [
-        "tests/club_life_book.h",
+        "tests/club_life_before.h",
+        "tests/club_life_google.h",
         "tests/club_life_kit.h",
-        "tests/club_life_play.h",
     ],
     deps = [
         ":order_kit",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_values:posting_values",
+    ],
+    exported_deps = [":sim_kit"],
+)
+
+c_library(
+    name = "life_kit",
+    srcs = [
+        "tests/club_life_before_file.c",
+        "tests/club_life_book.c",
+        "tests/club_life_play.c",
+    ],
+    headers = [
+        "tests/club_life_book.h",
+        "tests/club_life_play.h",
+    ],
+    deps = [
+        ":club_life_before_log",
+        ":club_life_before_notes",
+        ":order_kit",
+        "//lib/fmt/inflate:inflate",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
@@ -601,7 +627,10 @@ c_library(
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/foreign:foreign",
     ],
-    exported_deps = [":sim_kit"],
+    exported_deps = [
+        ":life_before",
+        ":sim_kit",
+    ],
 )
 
 c_test(
@@ -661,6 +690,43 @@ c_test(
 c_test(
     name = "club_life_stop_test",
     srcs = ["tests/club_life_stop_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_week_test",
+    srcs = ["tests/club_life_week_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_setting_test",
+    srcs = ["tests/club_life_setting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_record_test",
+    srcs = ["tests/club_life_record_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_before",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_update_test",
+    srcs = ["tests/club_life_update_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":life_kit",
         ":sim_kit",

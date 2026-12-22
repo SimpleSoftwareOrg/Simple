@@ -5,6 +5,7 @@ enum { CLUB_LIFE_STEPS = 16 };
 
 typedef enum club_life_step {
     THE_END = 0,
+    AN_UPDATE,
     QUIET_HOUR,
     QUIET_DAY,
     QUIET_25_DAYS,
@@ -13,6 +14,7 @@ typedef enum club_life_step {
     WITHDRAW_THE_POST,
     NEW_EVENT,
     NEW_EVENT_STAMPED_300_DAYS_AHEAD,
+    NEW_EVENT_WITH_A_PICTURE,
     POST_THE_EVENT,
     CANCEL_THE_EVENT,
     KEY_GONE,
@@ -22,6 +24,10 @@ typedef enum club_life_step {
     SIDE_SAYS_503,
     SIDE_LOSES_ANSWERS,
     SIDE_WELL,
+    NEW_DESTINATION,
+    ROUTE_OFF,
+    NEW_PICTURE_BASE,
+    NEW_ZONE,
     SWITCH_OFF,
     SWITCH_ON,
     RESTART,

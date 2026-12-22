@@ -21,6 +21,8 @@ typedef struct life_planned {
     int64_t due_utc;
     int64_t taken_back_ms;
     bool excused;
+    bool refusable;
+    int64_t held_ms;
 } life_planned;
 
 static const char life_do_switch_on[] = "switch the channel on again";
@@ -66,6 +68,12 @@ bool club_life_book_take_back(const char *key) {
     return true;
 }
 
+void club_life_book_may_refuse(void) {
+    for (uint32_t index = 0; index < life_plan_count; index++) {
+        life_plans[index].refusable = true;
+    }
+}
+
 bool club_life_stopped(void) {
     return club_life_told("\"action\":\"alerts\"", life_do_switch_on);
 }
@@ -86,6 +94,32 @@ static const club_life_asked *life_left(const life_planned *plan, uint32_t *time
     return first;
 }
 
+bool club_life_book_unsent(uint32_t number, const char **key, const char **post) {
+    uint32_t times = 0;
+    *key = NULL;
+    if (number >= life_plan_count) return false;
+    if (life_plans[number].taken_back_ms != 0 || life_left(&life_plans[number], &times) != NULL) return true;
+    *key = life_plans[number].key;
+    *post = life_plans[number].post;
+    return true;
+}
+
+bool club_life_book_left_with(uint32_t number, const char *words) {
+    uint32_t times = 0;
+    const club_life_asked *asked = life_left(&life_plans[number], &times);
+    if (asked != NULL && strstr(asked->body, words) != NULL) return true;
+    return club_life_blame(life_plans[number].key, "left, but not with the new setting");
+}
+
+bool club_life_book_plan_again(uint32_t number, int64_t due_utc) {
+    if (number >= life_plan_count) return false;
+    life_plans[number].due_utc = due_utc;
+    life_plans[number].excused = false;
+    life_plans[number].refusable = false;
+    life_plans[number].held_ms = 0;
+    return true;
+}
+
 static bool life_alerted(const char *post) {
     static const char before_post[] = " post=";
     char subject[LIFE_SUBJECT_BYTES] = "";
@@ -99,6 +133,21 @@ static bool life_alerted(const char *post) {
     return (subject[0] != '\0' && strstr(club_life_reply(), subject) != NULL) || club_life_stopped();
 }
 
+void club_life_book_hold(void) {
+    uint32_t times = 0;
+    for (uint32_t index = 0; index < life_plan_count; index++) {
+        if (life_plans[index].taken_back_ms == 0 && life_left(&life_plans[index], &times) == NULL) {
+            life_plans[index].held_ms = club_life_true_ms();
+        }
+    }
+}
+
+static bool life_says_why(const life_planned *plan) {
+    if (!club_life_show(plan->post)) return club_life_blame(plan->key, "has no answer from show");
+    if (strstr(club_life_reply(), "not sent: ") == NULL) return club_life_blame(plan->key, "waits, and show does not say why");
+    return club_life_told("\"action\":\"waiting\"", plan->post) || club_life_blame(plan->key, "is not sent and not in waiting");
+}
+
 static bool life_judge_time(const life_planned *plan, const club_life_asked *asked) {
     static char late[64];
     int64_t late_ms = asked->true_ms - plan->due_utc * 1000;
@@ -108,14 +157,22 @@ static bool life_judge_time(const life_planned *plan, const club_life_asked *ask
     return club_life_blame(plan->key, late);
 }
 
+static bool life_judge_taken_back(const life_planned *plan, const club_life_asked *asked) {
+    return asked == NULL || asked->true_ms <= plan->taken_back_ms || club_life_blame(plan->key, "left, though taken back");
+}
+
+static bool life_judge_held(const life_planned *plan, const club_life_asked *asked) {
+    return asked == NULL ? life_says_why(plan) : club_life_blame(plan->key, "left without a new approval");
+}
+
 static bool life_judge(const life_planned *plan) {
     uint32_t times = 0;
     const club_life_asked *asked = life_left(plan, &times);
     if (times > 1u) return club_life_blame(plan->key, "left twice");
-    if (plan->taken_back_ms != 0) {
-        return asked == NULL || asked->true_ms <= plan->taken_back_ms || club_life_blame(plan->key, "left, though taken back");
-    }
+    if (plan->taken_back_ms != 0) return life_judge_taken_back(plan, asked);
+    if (plan->held_ms != 0) return life_judge_held(plan, asked);
     if (asked != NULL && asked->answer == CLUB_LIFE_SIDE_WELL) return life_judge_time(plan, asked);
+    if (plan->refusable) return life_says_why(plan);
     if (!plan->excused) return club_life_blame(plan->key, "did not leave");
     return life_alerted(plan->post) || club_life_blame(plan->key, "is lost, nobody is told");
 }

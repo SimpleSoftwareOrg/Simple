@@ -77,6 +77,10 @@ replay. The row must give `""`; otherwise its message says what broke and at whi
 last restart. To add a row, copy one, change its steps and add its name to the suite. A feature with a new kind of
 trouble first adds one step to the table in `club_life_play.c`. Keep each test program under 10 seconds.
 
+`club_life_update_test` starts the new version on a log that the version before it wrote; `apps/club/app/tests/before/README.md` says how
+to renew that log. `club_life_setting_test` changes a setting after the approval. `club_life_week_test` compares a week of Google posts,
+with one night moved, one cancelled and one renamed after the approval, with written-out text, time, picture and link.
+
 ## Not yet built
 
 - The `posting.answered` MCP reply envelope; posting uses internal `editorial.posting_answered`.

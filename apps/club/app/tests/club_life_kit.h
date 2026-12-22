@@ -2,6 +2,7 @@
 #define APPS_CLUB_APP_TESTS_CLUB_LIFE_KIT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "apps/club/app/tests/club_sim.h"
@@ -19,7 +20,10 @@ enum {
 enum {
     CLUB_LIFE_HAS_NOTHING = 0,
     CLUB_LIFE_HAS_KEY = 1,
-    CLUB_LIFE_HAS_CALENDAR = 2
+    CLUB_LIFE_HAS_CALENDAR = 2,
+    CLUB_LIFE_HAS_PICTURES = 4,
+    CLUB_LIFE_HAS_NEW_PICTURES = 8,
+    CLUB_LIFE_HAS_GOOGLE = 16
 };
 
 typedef enum club_life_side {
@@ -50,9 +54,16 @@ typedef struct club_life_far {
     club_life_asked asked[CLUB_LIFE_ASKED];
 } club_life_far;
 
+typedef struct club_life_log {
+    const unsigned char *bytes;
+    size_t count;
+    int64_t wall_s;
+} club_life_log;
+
 extern club_life_far club_life_telegram;
 
 bool club_life_start(uint32_t has);
+bool club_life_start_on(const club_life_log *log, uint32_t has);
 bool club_life_restart(uint32_t has);
 bool club_life_pass(uint64_t seconds);
 int64_t club_life_wall(void);
@@ -65,6 +76,7 @@ bool club_life_told(const char *arguments, const char *words);
 bool club_life_setup(uint32_t number);
 bool club_life_switch(bool enabled);
 bool club_life_compose(const char *key, uint32_t start_s, char post[CLUB_LIFE_POST_CHARS]);
+bool club_life_event_post(uint32_t number, uint8_t channel, const char *lang, char post[CLUB_LIFE_POST_CHARS]);
 bool club_life_approve(const char *post);
 bool club_life_schedule(const char *post, uint32_t after_s);
 bool club_life_schedule_at(const char *post, int64_t due_utc);
