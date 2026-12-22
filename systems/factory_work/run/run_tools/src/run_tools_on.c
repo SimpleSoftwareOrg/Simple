@@ -1,0 +1,114 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/view/rows/rows.h"
+#include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
+
+enum { TOOLS_SHAPE_TEXT = 1, TOOLS_KEY_TEXT = 1 };
+
+typedef struct tools_turn {
+    const ev_view *view;
+    const ev_head *head;
+    const call_request *call;
+    ev_out *out;
+    run_asked order;
+    core_arena_t arena;
+    core_buf_t text;
+    args_reader reader;
+} tools_turn;
+
+static void fill_text(rows *builder, const void *subject) {
+    const core_str_t *said = subject;
+    rows_begin(builder, TOOLS_SHAPE_TEXT);
+    rows_text(builder, TOOLS_KEY_TEXT, *said);
+}
+
+void run_tools_reply(ev_out *out, uint64_t conn, core_str_t said, uint8_t is_error) {
+    rows_reply reply = {.fill = fill_text, .subject = &said, .is_error = is_error};
+    call_reply fixed = {0};
+    uint32_t bytes = rows_prepare(&reply, conn, &fixed);
+    unsigned char *tail = run_tools_emit_call_reply(out, &fixed, bytes);
+    if (tail == NULL) return;
+    if (bytes > 0u) rows_fill(&reply, tail, bytes);
+    ev_commit(out);
+}
+
+static void refuse(const tools_turn *turn, const char *words) {
+    run_tools_reply(turn->out, turn->call->ticket.conn, core_str_from_cstr(words), 1);
+}
+
+static bool open_arguments(tools_turn *turn, run_tools_scratch *scratch) {
+    core_str_t object = core_str_from_cstr("{}");
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail = ev_view_tail(turn->view, &tail_bytes);
+    (void)core_arena_init(&turn->arena, scratch->arena, sizeof scratch->arena);
+    (void)core_buf_init(&turn->text, scratch->text, sizeof scratch->text);
+    if (tail_bytes != turn->call->args_bytes) return false;
+    if (tail_bytes > 0u) object = (core_str_t){.ptr = (const char *)tail, .len = tail_bytes};
+    return args_open(&turn->reader, &turn->arena, object, &turn->text);
+}
+
+static void send_order(tools_turn *turn) {
+    if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) == NULL) {
+        refuse(turn, "busy, ask again");
+        return;
+    }
+    (void)run_tools_emit_asked(turn->out, &turn->order);
+}
+
+static void refresh_issues(tools_turn *turn) {
+    const run_issues_book *book = run_tools_read_issues(turn->view);
+    if (book == NULL || book->asking != 0u || !run_tools_issues_stale(book, turn->head->time_us)) return;
+    turn->order.verb = RUN_VERB_ISSUES;
+    (void)run_tools_emit_asked(turn->out, &turn->order);
+}
+
+static uint8_t say_run(tools_turn *turn) {
+    const run_ledger_book *book = run_tools_read_ledger(turn->view);
+    uint64_t run_id = turn->order.run_id;
+    run_tools_row_view shown = {.row = run_id == 0u ? run_ledger_newest(book) : run_ledger_find(book, run_id),
+                                .patch = run_tools_read_patch(turn->view), .now_us = turn->head->time_us};
+    run_tools_say_run(&turn->text, &shown);
+    return shown.row == NULL ? 1 : 0;
+}
+
+static void answer_reading(tools_turn *turn) {
+    uint16_t tool = turn->call->ticket.tool;
+    int64_t now_us = turn->head->time_us;
+    uint8_t is_error = 0;
+    if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
+    if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
+    if (tool == RUN_TOOLS_LOG) run_tools_say_log(&turn->text, run_tools_read_screen(turn->view));
+    if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
+    run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
+    if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
+}
+
+void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
+    uint32_t scratch_bytes = 0;
+    run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
+    tools_turn turn = {.view = view, .head = head, .call = event, .out = out, .order = {.call_seq = head->seq}};
+    uint16_t tool = event->ticket.tool;
+    if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
+    else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
+    else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");
+    else if (!run_tools_read_order(&turn.reader, tool, &turn.order)) refuse(&turn, core_buf_cstr(&turn.text));
+    else if (run_tools_is_order(tool)) send_order(&turn);
+    else answer_reading(&turn);
+}
+
+void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out) {
+    const run_tools_wait *wait = run_tools_wait_of(run_tools_read_waits(view), event->call_seq);
+    uint32_t scratch_bytes = 0;
+    run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
+    core_buf_t text;
+    (void)head;
+    if (event->source != RUN_SOURCE_TOOL || event->call_seq == 0u || wait == NULL) return;
+    if (scratch == NULL || scratch_bytes < sizeof *scratch) return;
+    (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
+    run_tools_say_answer(&text, event, run_ledger_find(run_tools_read_ledger(view), event->run_id));
+    run_tools_reply(out, wait->conn, core_buf_str(&text), event->answer == RUN_ANSWER_TAKEN ? 0 : 1);
+}
