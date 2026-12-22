@@ -21,6 +21,32 @@ static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out
     if (slot != NULL) run_result_send_failed(out, slot->run_id, RUN_RESULT_WHY_UNCHECKED);
 }
 
+static bool first_try(const run_result_slot *slot, uint8_t stage) {
+    return slot != NULL && (slot->again & stage) == 0u;
+}
+
+static void try_again(const run_result_slot *slot, ev_out *out) {
+    if (slot->state == RUN_RESULT_SLOT_WAITING && first_try(slot, RUN_RESULT_AGAIN_HARVEST)) {
+        run_result_send_harvest(out, slot->run_id, slot->task_id, STEPS_HARVEST_AGAIN);
+    } else if (slot->state == RUN_RESULT_SLOT_SCANNING && first_try(slot, RUN_RESULT_AGAIN_SCAN)) {
+        run_result_send_scan(out, slot, slot->task_id, STEPS_SCAN_AGAIN);
+    }
+}
+
+static const run_result_slot *untried(const ev_view *view, uint64_t step_id) {
+    const run_result_slot *slot = slot_in(view, step_id, RUN_RESULT_SLOT_WAITING);
+    if (first_try(slot, RUN_RESULT_AGAIN_HARVEST)) return slot;
+    slot = slot_in(view, step_id, RUN_RESULT_SLOT_SCANNING);
+    return first_try(slot, RUN_RESULT_AGAIN_SCAN) ? slot : NULL;
+}
+
+void run_result_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
+    const run_result_table *table = run_result_read_table(view);
+    (void)head;
+    (void)event;
+    for (uint32_t index = 0; index < RUN_RESULT_SLOTS; index++) try_again(&table->slots[index], out);
+}
+
 static run_result_room *room_of(ev_out *out) {
     uint32_t bytes = 0;
     run_result_room *room = ev_scratch(out, &bytes);
@@ -39,7 +65,7 @@ void run_result_on_ended(const ev_view *view, const ev_head *head, const run_age
         run_result_send_failed(out, event->run_id, RUN_RESULT_WHY_FULL);
         return;
     }
-    run_result_send_harvest(out, event->run_id, event->task_id);
+    run_result_send_harvest(out, event->run_id, event->task_id, STEPS_HARVEST);
 }
 
 static bool too_large(const run_result_slot *slot) {
@@ -64,7 +90,7 @@ static void take_harvest(const run_result_slot *slot, const proc_exited *event, 
     } else if (slot->chunks[RUN_RESULT_OUT] == 0u && !run_result_report_kept(slot)) {
         run_result_send_unread(out, slot, RUN_PATCH_EMPTY);
     } else {
-        run_result_send_scan(out, slot, task_id);
+        run_result_send_scan(out, slot, task_id, STEPS_SCAN);
     }
 }
 
@@ -123,7 +149,12 @@ void run_result_on_timed_out(const ev_view *view, const ev_head *head, const pro
 }
 
 void run_result_on_unknown(const ev_view *view, const ev_head *head, const proc_unknown *event, ev_out *out) {
+    const run_result_slot *slot = untried(view, event->run_id);
     (void)head;
+    if (slot != NULL) {
+        try_again(slot, out);
+        return;
+    }
     fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
 }
 
@@ -139,5 +170,6 @@ void run_result_on_refused(const ev_view *view, const ev_head *head, const run_r
 
 void run_result_on_lost(const ev_view *view, const ev_head *head, const run_lost *event, ev_out *out) {
     (void)head;
+    if (event->reason == RUN_LOST_RESTARTED && untried(view, event->run_id) != NULL) return;
     fail_step(view, event->run_id, RUN_RESULT_WHY_ENDED, out);
 }

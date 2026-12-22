@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -36,11 +37,23 @@ void run_result_table_on_stored(run_result_table *table, const ev_head *head, co
     if (event->index == 0u) memcpy(slot->hash[stream], event->hash, RUN_RESULT_HASH);
 }
 
+static bool scan_step(uint64_t step) {
+    return steps_is(step, STEPS_SCAN, STEPS_SCAN) || steps_is(step, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN);
+}
+
+static void harvest_anew(run_result_slot *slot) {
+    run_result_slot next = {.run_id = slot->run_id, .task_id = slot->task_id, .state = RUN_RESULT_SLOT_WAITING,
+                            .again = slot->again | RUN_RESULT_AGAIN_HARVEST};
+    *slot = next;
+}
+
 void run_result_table_on_wanted(run_result_table *table, const ev_head *head, const run_wanted *event) {
     uint32_t index = run_result_index(table, steps_run(event->run_id));
     (void)head;
-    if (!steps_is(event->run_id, STEPS_SCAN, STEPS_SCAN) || index >= RUN_RESULT_SLOTS) return;
-    table->slots[index].state = RUN_RESULT_SLOT_SCANNING;
+    if (index >= RUN_RESULT_SLOTS) return;
+    if (steps_is(event->run_id, STEPS_HARVEST_AGAIN, STEPS_HARVEST_AGAIN)) harvest_anew(&table->slots[index]);
+    if (steps_is(event->run_id, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN)) table->slots[index].again |= RUN_RESULT_AGAIN_SCAN;
+    if (scan_step(event->run_id)) table->slots[index].state = RUN_RESULT_SLOT_SCANNING;
 }
 
 void run_result_table_on_check(run_result_table *table, const ev_head *head, const run_patch_check *event) {

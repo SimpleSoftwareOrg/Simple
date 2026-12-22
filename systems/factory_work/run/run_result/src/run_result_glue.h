@@ -16,6 +16,7 @@ unsigned char *run_result_emit_ready(ev_out *out, const run_patch_ready *event, 
 bool run_result_emit_failed(ev_out *out, const run_patch_failed *event);
 bool run_result_emit_check(ev_out *out, const run_patch_check *event);
 
+void run_result_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void run_result_on_ended(const ev_view *view, const ev_head *head, const run_agent_ended *event, ev_out *out);
 void run_result_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);
 void run_result_on_check(const ev_view *view, const ev_head *head, const run_patch_check *event, ev_out *out);

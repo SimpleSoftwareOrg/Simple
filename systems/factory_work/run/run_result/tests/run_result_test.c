@@ -18,6 +18,9 @@ static const char added[] = "diff --git a/a.txt b/a.txt\n"
 static const char report_text[] = "{\"checks\":[]}";
 static char rows[PATCH_ROWS_BYTES];
 static char big[RUN_RESULT_PATCH_MAX + 1];
+static run_patch_ready held;
+static char first_words[RUN_RESULT_TAIL_MAX];
+static char now_words[RUN_RESULT_TAIL_MAX];
 
 static void start(ctest_t *test) {
     CHECK(test, result_bench_open());
@@ -115,9 +118,8 @@ static void t_split_output_a_lost_blob_and_a_bad_exit_fail(ctest_t *test) {
 }
 
 static void t_every_other_end_fails_the_harvest(ctest_t *test) {
-    static const uint16_t kinds[] = {RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_UNKNOWN, RUN_PROC_START_REFUSED,
-                                     RUN_REFUSED, RUN_LOST};
-    static const uint8_t why[] = {6, 6, 6, 4, 4, 6};
+    static const uint16_t kinds[] = {RUN_PROC_KILLED, RUN_PROC_TIMED_OUT, RUN_PROC_START_REFUSED, RUN_REFUSED};
+    static const uint8_t why[] = {6, 6, 4, 4};
     run_patch_failed failed;
     for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
         start(test);
@@ -158,6 +160,108 @@ static void t_a_found_key_or_an_unchecked_patch_is_never_ready(ctest_t *test) {
     }
 }
 
+static void end_says(ctest_t *test, uint16_t kind) {
+    CHECK_EQ_U64(test, result_bench_end(kind, 7), EVTEST_OK);
+}
+
+static void wanted_is(ctest_t *test, uint8_t field, const char *words, size_t len) {
+    run_wanted want = {0};
+    CHECK(test, result_bench_wanted(&want, now_words, sizeof now_words));
+    CHECK_EQ_U64(test, want.run_id, steps_id(7, field));
+    CHECK_EQ_MEM(test, now_words, (size_t)want.program_bytes + want.cwd_bytes + want.args_bytes, words, len);
+}
+
+static void failed_is(ctest_t *test, uint8_t why) {
+    run_patch_failed failed = {0};
+    CHECK(test, result_bench_failed(&failed));
+    CHECK_EQ_U64(test, failed.reason, why);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].state, RUN_RESULT_SLOT_FREE);
+}
+
+static const char again_words[] = "docker-harvesthooks5908722711110090759\0007\0007\0007";
+
+static void harvest_runs_again(ctest_t *test) {
+    wanted_is(test, STEPS_HARVEST_AGAIN, again_words, sizeof again_words);
+    CHECK_EQ_U64(test, result_bench_table()->slots[0].chunks[RUN_RESULT_OUT], 0u);
+    harvest_ends(test);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_READY), 0u);
+    result_bench_steps(STEPS_HARVEST_AGAIN, STEPS_SCAN);
+    harvest_ends(test);
+    CHECK(test, result_bench_ready(&held, NULL, 0u));
+    CHECK_EQ_U64(test, held.verdict, RUN_PATCH_EMPTY);
+}
+
+static void stale_chunk(ctest_t *test) {
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDOUT, 0, added, 10u}), EVTEST_OK);
+}
+
+static void t_a_restart_runs_the_harvest_once_more_under_its_own_name(ctest_t *test) {
+    start(test);
+    stale_chunk(test);
+    end_says(test, RUN_LOST);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    harvest_runs_again(test);
+}
+
+static void t_an_unknown_harvest_runs_once_more(ctest_t *test) {
+    start(test);
+    stale_chunk(test);
+    end_says(test, RUN_PROC_UNKNOWN);
+    harvest_runs_again(test);
+}
+
+static void t_a_second_lost_harvest_fails(ctest_t *test) {
+    start(test);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    result_bench_steps(STEPS_HARVEST_AGAIN, STEPS_SCAN);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    end_says(test, RUN_LOST);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
+static void t_a_harvest_past_its_deadline_fails(ctest_t *test) {
+    start(test);
+    CHECK_EQ_U64(test, result_bench_deadline(7), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_ENDED);
+}
+
+static void scan_started(ctest_t *test, run_wanted *first) {
+    start(test);
+    CHECK_EQ_U64(test, result_bench_output(7, (result_bench_piece){PROC_STREAM_STDOUT, 0, added, sizeof added - 1u}), EVTEST_OK);
+    harvest_ends(test);
+    CHECK(test, result_bench_wanted(first, first_words, sizeof first_words));
+}
+
+static void t_a_restart_runs_the_scan_once_more(ctest_t *test) {
+    run_wanted first = {0};
+    scan_started(test, &first);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    wanted_is(test, STEPS_SCAN_AGAIN, first_words, (size_t)first.program_bytes + first.cwd_bytes + first.args_bytes);
+    CHECK_EQ_U64(test, result_bench_lost_scan(7), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+    scan_says(test, 0);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_CHECK), 0u);
+    result_bench_steps(STEPS_HARVEST, STEPS_SCAN_AGAIN);
+    scan_says(test, 0);
+    CHECK(test, result_bench_ready(&held, rows, sizeof rows));
+    CHECK_EQ_U64(test, held.verdict, RUN_PATCH_GOOD);
+}
+
+static void t_a_second_lost_scan_fails(ctest_t *test) {
+    run_wanted first = {0};
+    scan_started(test, &first);
+    CHECK_EQ_U64(test, result_bench_restart(), EVTEST_OK);
+    result_bench_steps(STEPS_HARVEST, STEPS_SCAN_AGAIN);
+    CHECK_EQ_U64(test, result_bench_lost_scan(7), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+    failed_is(test, RUN_RESULT_WHY_UNCHECKED);
+}
+
 CTEST_SUITE("run_result",
             {"a_patch_waits_for_the_scan_of_the_key", t_a_patch_waits_for_the_scan_of_the_key},
             {"a_found_key_or_an_unchecked_patch_is_never_ready", t_a_found_key_or_an_unchecked_patch_is_never_ready},
@@ -166,4 +270,10 @@ CTEST_SUITE("run_result",
             {"a_good_patch_is_ready_with_its_report", t_a_good_patch_is_ready_with_its_report},
             {"no_output_and_too_much_output_are_ready_unread", t_no_output_and_too_much_output_are_ready_unread},
             {"split_output_a_lost_blob_and_a_bad_exit_fail", t_split_output_a_lost_blob_and_a_bad_exit_fail},
-            {"every_other_end_fails_the_harvest", t_every_other_end_fails_the_harvest})
+            {"every_other_end_fails_the_harvest", t_every_other_end_fails_the_harvest},
+            {"a_restart_runs_the_harvest_once_more_under_its_own_name", t_a_restart_runs_the_harvest_once_more_under_its_own_name},
+            {"an_unknown_harvest_runs_once_more", t_an_unknown_harvest_runs_once_more},
+            {"a_second_lost_harvest_fails", t_a_second_lost_harvest_fails},
+            {"a_harvest_past_its_deadline_fails", t_a_harvest_past_its_deadline_fails},
+            {"a_restart_runs_the_scan_once_more", t_a_restart_runs_the_scan_once_more},
+            {"a_second_lost_scan_fails", t_a_second_lost_scan_fails})

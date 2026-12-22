@@ -10,7 +10,7 @@ enum {
     RUN_RESULT_SLOTS = 4,
     RUN_RESULT_IDS = 4,
     RUN_RESULT_HASH = 32,
-    RUN_RESULT_PAD = 7,
+    RUN_RESULT_PAD = 6,
     RUN_RESULT_STREAMS = 2,
     RUN_RESULT_STREAM_MASK = 3,
     RUN_RESULT_WALL_MS = 120000,
@@ -38,12 +38,15 @@ enum {
 
 enum { RUN_RESULT_OUT = 0, RUN_RESULT_ERR = 1 };
 
+enum { RUN_RESULT_AGAIN_HARVEST = 1, RUN_RESULT_AGAIN_SCAN = 2 };
+
 typedef struct run_result_slot {
     uint64_t run_id;
     uint64_t task_id;
     uint32_t bytes[RUN_RESULT_STREAMS];
     uint32_t chunks[RUN_RESULT_STREAMS];
     uint8_t state;
+    uint8_t again;
     uint8_t pad[RUN_RESULT_PAD];
     uint8_t hash[RUN_RESULT_STREAMS][RUN_RESULT_HASH];
 } run_result_slot;

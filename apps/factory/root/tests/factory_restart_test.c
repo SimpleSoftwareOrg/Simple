@@ -24,6 +24,7 @@ enum {
     PREPARING_TURNS = 400,
     STOP_STRIDE = 4,
     TOOLS = 15,
+    COLLECT_TURNS = 100000,
     CALL_BYTES = 512,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
@@ -267,6 +268,51 @@ static void t_a_stop_works_all_through_the_preparing_d(ctest_t *test) {
     stop_at_every_stride(test, 3u);
 }
 
+static uint32_t harvests(void) {
+    return simproc_starts_with(&procs_world, "/usr/bin/docker", "--name=factory-harvest-");
+}
+
+static uint32_t scans(void) {
+    return simproc_starts_with(&procs_world, "/usr/bin/factory-scan", NULL);
+}
+
+static bool crash_at(uint32_t (*starts)(void), uint32_t wanted) {
+    for (uint32_t turn = 0; turn < COLLECT_TURNS && starts() < wanted; turn++) {
+        if (hostsim_turn(&sim_host) != HOSTSIM_RUNNING) return false;
+    }
+    return starts() == wanted && crash_after(0);
+}
+
+static void collect_survives(ctest_t *test, uint32_t (*starts)(void)) {
+    CHECK(test, start_factory() && taken(ASK_START));
+    CHECK(test, crash_at(starts, 1u));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_READY);
+    CHECK_EQ_U64(test, starts(), 2u);
+    CHECK(test, next_order_works() && replays());
+}
+
+static void collect_gives_up(ctest_t *test, uint32_t (*starts)(void)) {
+    CHECK(test, start_factory() && taken(ASK_START));
+    CHECK(test, crash_at(starts, 1u));
+    CHECK(test, crash_at(starts, 2u));
+    CHECK(test, waited());
+    CHECK_EQ_U64(test, phase_now(), RUN_PHASE_FAILED);
+    CHECK_EQ_U64(test, starts(), 2u);
+    CHECK_EQ_U64(test, simproc_orphans_alive(&procs_world), 0u);
+    CHECK(test, replays());
+}
+
+static void t_a_restart_during_the_collection_tries_once_more(ctest_t *test) {
+    collect_survives(test, harvests);
+    collect_survives(test, scans);
+}
+
+static void t_two_restarts_during_the_collection_end_the_run(ctest_t *test) {
+    collect_gives_up(test, harvests);
+    collect_gives_up(test, scans);
+}
+
 static void check_seen(ctest_t *test, uint32_t restarts) {
     CHECK_EQ_U64(test, seen.restarts, restarts);
     CHECK_EQ_U64(test, seen.hung, 0u);
@@ -311,4 +357,6 @@ CTEST_SUITE("factory_restart",
             {"a_stop_works_all_through_the_preparing_d", t_a_stop_works_all_through_the_preparing_d},
             {"a_restart_during_a_run_leaves_nothing_behind", t_a_restart_during_a_run_leaves_nothing_behind},
             {"a_restart_during_a_publish_sends_nothing_again", t_a_restart_during_a_publish_sends_nothing_again},
-            {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind})
+            {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind},
+            {"a_restart_during_the_collection_tries_once_more", t_a_restart_during_the_collection_tries_once_more},
+            {"two_restarts_during_the_collection_end_the_run", t_two_restarts_during_the_collection_end_the_run})

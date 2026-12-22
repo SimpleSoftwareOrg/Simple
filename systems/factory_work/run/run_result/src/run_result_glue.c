@@ -5,6 +5,12 @@
 
 #include "systems/factory_work/run/run_result/src/run_result_glue.h"
 
+static void run_result_thunk_boot(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    run_result_on_boot(view, head, &event, out);
+}
+
 static void run_result_thunk_ended(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     run_agent_ended event;
     memcpy(&event, payload, sizeof event);
@@ -95,6 +101,11 @@ static void run_result_table_thunk_failed(void *state, const ev_head *head, cons
     run_result_table_on_failed(state, head, &event);
 }
 
+static const ev_emit run_result_boot_emits[] = {
+    {.kind = RUN_WANTED, .most = RUN_RESULT_SLOTS, .entry = &run_wanted_entry},
+    {.kind = RUN_PATCH_FAILED, .most = RUN_RESULT_SLOTS, .entry = &run_patch_failed_entry},
+};
+
 static const ev_emit run_result_ended_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
@@ -121,6 +132,7 @@ static const ev_emit run_result_timed_out_emits[] = {
 };
 
 static const ev_emit run_result_unknown_emits[] = {
+    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
 };
 
@@ -137,6 +149,9 @@ static const ev_emit run_result_lost_emits[] = {
 };
 
 static const ev_handler run_result_handlers[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = run_result_thunk_boot, .emits = run_result_boot_emits,
+     .emit_count = sizeof run_result_boot_emits / sizeof run_result_boot_emits[0]},
     {.kind = RUN_AGENT_ENDED, .least = sizeof(run_agent_ended), .entry = &run_agent_ended_entry,
      .handle = run_result_thunk_ended, .emits = run_result_ended_emits,
      .emit_count = sizeof run_result_ended_emits / sizeof run_result_ended_emits[0]},

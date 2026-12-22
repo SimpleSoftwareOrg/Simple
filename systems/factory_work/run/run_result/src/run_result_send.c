@@ -57,14 +57,19 @@ static void send_step(ev_out *out, const run_result_step *step, run_result_tail 
     ev_commit(out);
 }
 
-void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id) {
-    run_result_step step = {.program = harvest_program, .run_id = run_id, .task_id = task_id,
-                            .wall_ms = RUN_RESULT_WALL_MS, .args = RUN_RESULT_IDS, .field = STEPS_HARVEST};
-    run_result_tail tail;
+static void tail_number(run_result_tail *tail, uint64_t number) {
     char digits[RUN_NAMES_DIGITS_MAX + 1] = {0};
-    size_t len = run_names_decimal(run_id, digits);
+    size_t len = run_names_decimal(number, digits);
+    tail_put(tail, digits, len + 1u);
+}
+
+void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uint8_t field) {
+    run_result_step step = {.program = harvest_program, .run_id = run_id, .task_id = task_id,
+                            .wall_ms = RUN_RESULT_WALL_MS, .args = RUN_RESULT_IDS, .field = field};
+    run_result_tail tail;
     tail_start(&tail, step.program);
-    for (uint32_t index = 0; index < RUN_RESULT_IDS; index++) tail_put(&tail, digits, len + 1u);
+    tail_number(&tail, field == STEPS_HARVEST ? run_id : steps_id(run_id, field));
+    for (uint32_t index = 1; index < RUN_RESULT_IDS; index++) tail_number(&tail, run_id);
     send_step(out, &step, &tail);
 }
 
@@ -81,9 +86,9 @@ bool run_result_report_kept(const run_result_slot *slot) {
     return slot->chunks[RUN_RESULT_ERR] == 1u && slot->bytes[RUN_RESULT_ERR] <= RUN_RESULT_REPORT_MAX;
 }
 
-void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id) {
+void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id, uint8_t field) {
     run_result_step step = {.program = scan_program, .run_id = slot->run_id, .task_id = task_id,
-                            .wall_ms = RUN_RESULT_SCAN_WALL_MS, .args = RUN_RESULT_SCAN_ARGS, .field = STEPS_SCAN};
+                            .wall_ms = RUN_RESULT_SCAN_WALL_MS, .args = RUN_RESULT_SCAN_ARGS, .field = field};
     const uint8_t *patch = slot->hash[slot->chunks[RUN_RESULT_OUT] > 0u ? RUN_RESULT_OUT : RUN_RESULT_ERR];
     run_result_tail tail;
     tail_start(&tail, step.program);

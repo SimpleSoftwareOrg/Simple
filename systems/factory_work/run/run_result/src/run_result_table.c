@@ -13,13 +13,19 @@ uint32_t run_result_index(const run_result_table *table, uint64_t run_id) {
     return RUN_RESULT_SLOTS;
 }
 
+static uint8_t step_field(uint8_t state, uint8_t again) {
+    if (state == RUN_RESULT_SLOT_SCANNING) {
+        return (again & RUN_RESULT_AGAIN_SCAN) != 0u ? STEPS_SCAN_AGAIN : STEPS_SCAN;
+    }
+    return (again & RUN_RESULT_AGAIN_HARVEST) != 0u ? STEPS_HARVEST_AGAIN : STEPS_HARVEST;
+}
+
 uint32_t run_result_step_index(const run_result_table *table, uint64_t step_id, uint8_t state) {
-    uint8_t field = state == RUN_RESULT_SLOT_SCANNING ? STEPS_SCAN : STEPS_HARVEST;
-    uint32_t index;
-    if (!steps_is(step_id, field, field)) return RUN_RESULT_SLOTS;
-    index = run_result_index(table, steps_run(step_id));
+    uint32_t index = run_result_index(table, steps_run(step_id));
+    uint8_t field;
     if (index >= RUN_RESULT_SLOTS || table->slots[index].state != state) return RUN_RESULT_SLOTS;
-    return index;
+    field = step_field(state, table->slots[index].again);
+    return steps_is(step_id, field, field) ? index : RUN_RESULT_SLOTS;
 }
 
 uint32_t run_result_free_slot(const run_result_table *table) {

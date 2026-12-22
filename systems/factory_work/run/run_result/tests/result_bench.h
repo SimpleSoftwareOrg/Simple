@@ -20,11 +20,15 @@ typedef struct result_bench_piece {
 } result_bench_piece;
 
 bool result_bench_open(void);
+void result_bench_steps(uint8_t harvest, uint8_t scan);
 evtest_rc result_bench_ended(uint64_t run_id);
 evtest_rc result_bench_output(uint64_t run_id, result_bench_piece piece);
 evtest_rc result_bench_exit(uint64_t run_id, int32_t code, bool cut);
 evtest_rc result_bench_scanned(uint64_t run_id, int32_t code);
 evtest_rc result_bench_end(uint16_t kind, uint64_t run_id);
+evtest_rc result_bench_lost_scan(uint64_t run_id);
+evtest_rc result_bench_deadline(uint64_t run_id);
+evtest_rc result_bench_restart(void);
 void result_bench_forget(void);
 const run_result_table *result_bench_table(void);
 uint32_t result_bench_kinds(uint16_t kind);
