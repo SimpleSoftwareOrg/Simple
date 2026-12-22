@@ -126,3 +126,168 @@ void manual_fx_make_event(post_event *event, post_ticket_row tickets[2], post_im
     event->dress_code = core_str_from_cstr("Smart casual");
     fx_fill_media(event, tickets, images);
 }
+
+uint8_t manual_fx_byte(size_t value) {
+    return fx_u8(value);
+}
+
+uint16_t manual_fx_short(size_t value) {
+    return fx_u16(value);
+}
+
+uint32_t manual_fx_word(size_t value) {
+    uint32_t out = 0;
+    if (value <= UINT32_MAX) memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static const uint64_t manual_fx_state_lead = 0x4040505060607070ULL;
+static const uint64_t manual_fx_state_tail = 0x80809090a0a0b0b0ULL;
+static const uint64_t manual_fx_outcome_lead = 0x1111222233334444ULL;
+static const uint64_t manual_fx_outcome_tail = 0x5555666677778888ULL;
+
+void manual_fx_state_begin(manual_fx_state_box *box) {
+    box->lead = manual_fx_state_lead;
+    box->tail = manual_fx_state_tail;
+    manual_init(&box->value);
+}
+
+void manual_fx_state_mark(manual_fx_state_box *box) {
+    memcpy(&box->snapshot, &box->value, sizeof box->value);
+}
+
+bool manual_fx_state_guard_same(manual_fx_state_box *box) {
+    if (box->lead != manual_fx_state_lead || box->tail != manual_fx_state_tail) return false;
+    return memcmp(&box->value, &box->snapshot, sizeof box->value) == 0;
+}
+
+bool manual_fx_state_guard_unapplied(manual_fx_state_box *box, uint32_t expected) {
+    uint32_t saved;
+    bool same;
+    if (box->lead != manual_fx_state_lead || box->tail != manual_fx_state_tail) return false;
+    if (box->value.unapplied != expected) return false;
+    saved = box->value.unapplied;
+    box->value.unapplied = box->snapshot.unapplied;
+    same = memcmp(&box->value, &box->snapshot, sizeof box->value) == 0;
+    box->value.unapplied = saved;
+    return same;
+}
+
+void manual_fx_outcome_begin(manual_fx_outcome_box *box) {
+    memset(&box->value, 0xA5, sizeof box->value);
+    box->lead = manual_fx_outcome_lead;
+    box->tail = manual_fx_outcome_tail;
+}
+
+bool manual_fx_outcome_guard(const manual_fx_outcome_box *box) {
+    return box->lead == manual_fx_outcome_lead && box->tail == manual_fx_outcome_tail;
+}
+
+static bool manual_fx_rejected_reserved_zero(const assist_rejected *rejected) {
+    for (size_t index = 0; index < sizeof rejected->reserved; index++) {
+        if (rejected->reserved[index] != 0) return false;
+    }
+    return true;
+}
+
+static bool manual_fx_rejected_payload(const manual_outcome *outcome, uint8_t reason,
+                                       const uint8_t subject[ASSIST_ID_BYTES]) {
+    static const uint8_t zero_subject[ASSIST_ID_BYTES] = {0};
+    const uint8_t *wanted = subject != NULL ? subject : zero_subject;
+    assist_rejected rejected;
+    memcpy(&rejected, outcome->emits[0].payload, sizeof rejected);
+    if (rejected.reason != reason) return false;
+    if (memcmp(rejected.subject, wanted, ASSIST_ID_BYTES) != 0) return false;
+    return manual_fx_rejected_reserved_zero(&rejected);
+}
+
+static bool manual_fx_rejected_tail_clear(const manual_outcome *outcome) {
+    return outcome->emits[1].len == 0 && outcome->emits[2].len == 0 &&
+           outcome->emits[1].kind == 0 && outcome->emits[2].kind == 0;
+}
+
+bool manual_fx_rejected(const manual_outcome *outcome, uint8_t reason, const uint8_t subject[ASSIST_ID_BYTES]) {
+    if (outcome->status != MANUAL_OUTCOME_REJECTED || outcome->reason != reason) return false;
+    if (outcome->emit_count != 1) return false;
+    if (outcome->emits[0].kind != ASSIST_REJECTED || outcome->emits[0].len != sizeof(assist_rejected)) {
+        return false;
+    }
+    if (!manual_fx_rejected_tail_clear(outcome)) return false;
+    return manual_fx_rejected_payload(outcome, reason, subject);
+}
+
+static manual_fx_pack_box manual_fx_pack_storage;
+
+manual_fx_pack_box *manual_fx_pack_slot(void) {
+    return &manual_fx_pack_storage;
+}
+
+static void manual_fx_pack_fill_guards(manual_fx_pack_box *box) {
+    memset(box->text, 0x5A, sizeof box->text);
+    memset(box->url, 0x5A, sizeof box->url);
+    memset(box->pack_images, 0x5A, sizeof box->pack_images);
+    memset(box->picked, 0x5A, sizeof box->picked);
+    memset(box->checklist, 0x5A, sizeof box->checklist);
+    memset(&box->view, 0xA5, sizeof box->view);
+    box->view_lead = 0x0F0F1F1F2F2F3F3FULL;
+    box->view_tail = 0x4F4F5F5F6F6F7F7FULL;
+}
+
+static void manual_fx_pack_default_buf(manual_fx_pack_box *box) {
+    box->buf = (manual_pack_buf){
+        .text_buf = box->text,
+        .text_cap = 16384,
+        .url_buf = box->url,
+        .url_cap = 2048,
+        .images = box->pack_images,
+        .images_cap = 8,
+        .picked = box->picked,
+        .picked_cap = 16,
+        .checklist = box->checklist,
+        .checklist_cap = 8,
+    };
+}
+
+static void manual_fx_pack_defaults(manual_fx_pack_box *box) {
+    manual_fx_pack_fill_guards(box);
+    manual_fx_pack_default_buf(box);
+}
+
+void manual_fx_pack_begin(manual_fx_pack_box *box, uint8_t seed, uint16_t title_max, uint32_t text_max) {
+    manual_fx_spec spec = {.seed = seed, .channel = 6, .due_utc = 1700000000};
+    manual_fx_pack_defaults(box);
+    manual_fx_state_begin(&box->state);
+    (void)manual_fx_open_and_fold(&box->state.value, &spec, box->pub_id);
+    manual_fx_state_mark(&box->state);
+    manual_fx_make_event(&box->event, box->tickets, box->images);
+    manual_fx_make_desc(&box->desc, 6, title_max, text_max);
+    memset(&box->req, 0, sizeof box->req);
+    memcpy(box->req.pub_id, box->pub_id, ASSIST_ID_BYTES);
+    box->req.event = &box->event;
+    box->req.desc = &box->desc;
+    box->req.language = POST_LANG_EN;
+    box->req.show_prices = 1;
+}
+
+bool manual_fx_pack_guard_same(manual_fx_pack_box *box) {
+    if (!manual_fx_state_guard_same(&box->state)) return false;
+    if (box->view_lead != 0x0F0F1F1F2F2F3F3FULL || box->view_tail != 0x4F4F5F5F6F6F7F7FULL) return false;
+    if (memchr(box->text + box->buf.text_cap, 0x5A, sizeof box->text - box->buf.text_cap) !=
+        box->text + box->buf.text_cap) return false;
+    if (memchr(box->url + box->buf.url_cap, 0x5A, sizeof box->url - box->buf.url_cap) !=
+        box->url + box->buf.url_cap) return false;
+    if (memchr(&box->pack_images[box->buf.images_cap], 0x5A,
+               sizeof box->pack_images - box->buf.images_cap * sizeof box->pack_images[0]) !=
+        &box->pack_images[box->buf.images_cap]) return false;
+    if (memchr(&box->picked[box->buf.picked_cap], 0x5A,
+               sizeof box->picked - box->buf.picked_cap * sizeof box->picked[0]) !=
+        &box->picked[box->buf.picked_cap]) return false;
+    if (memchr(box->checklist + box->buf.checklist_cap, 0x5A,
+               sizeof box->checklist - box->buf.checklist_cap) !=
+        box->checklist + box->buf.checklist_cap) return false;
+    return true;
+}
+
+bool manual_fx_pack_failed(const manual_fx_pack_box *box, uint8_t reason, uint8_t status) {
+    return box->view.refused_reason == reason && box->view.post_status == status;
+}
