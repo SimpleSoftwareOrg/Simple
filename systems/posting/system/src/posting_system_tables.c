@@ -136,6 +136,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"pref_hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23},\"pref_minute\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":59},"
                "\"quiet_weekdays\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":127},\"forbid_prices\":{\"type\":\"boolean\"},"
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},\"story\":{\"type\":\"boolean\"},"
+               "\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64,"
+               "\"description\":\"Only kind route_story, which needs it with channel and story.\"},"
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"

@@ -23,6 +23,7 @@
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_args_kit.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -284,6 +285,7 @@ static void posting_tool_ask(ctest_t *test, const posting_tool_ask_spec *spec) {
                                          (uint32_t)sizeof req + args_len, 2),
                  EVSTEP_DONE);
     CHECK_EQ_U64(test, posting_tool_count_kind(EDITORIAL_CALL_REPLY), 1);
+    CHECK(test, tool_env.reply_err != 0u || posting_args_kit_served(EDITORIAL_SCOPE, spec->tool, spec->args));
 }
 
 static void posting_tool_upload_blob(const char *text, char out_hex[65]) {

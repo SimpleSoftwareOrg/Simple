@@ -7,6 +7,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/system/tests/posting_args_kit.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
 enum { COMPOSE_SYS_PERSON = 20, COMPOSE_SYS_TOOL = 22 };
@@ -54,7 +55,9 @@ static bool compose_sys_tool(ctest_t *test, uint16_t tool, const char *args) {
     CHECK_EQ_I64(test, posting_bench_routed(&compose_sys_bench, POSTING_FOREIGN_CALL_REQUEST_7, compose_sys_call,
                                             (uint32_t)(sizeof request + args_len)), EVSTEP_DONE);
     CHECK_EQ_U64(test, posting_bench_count_kind(&compose_sys_bench, EDITORIAL_CALL_REPLY), 1);
-    return !compose_sys_error();
+    if (compose_sys_error()) return false;
+    CHECK(test, posting_args_kit_served(EDITORIAL_SCOPE, tool, args));
+    return true;
 }
 
 static bool compose_sys_field(const char *name, char *out, size_t width) {

@@ -188,6 +188,10 @@ its rounds.
   row and verdict did too. The other verdicts differ only in their row counter, and four records of Outside in a seq
   reference, moved by one. `small-prev.raw` is now the file before it (931,072 bytes, 4,902 records), which this build
   folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the argument `route_id` in the served schema of `posting_rule_set` it was written again: 934,944 bytes; the 4,921
+  records (4,920 folded) and the prefix of 543 stay. Ten payloads changed: the tool's `declare.row`, Front's copy of it,
+  and the verdict with a copy for each system. `small-prev.raw` is now the file before it (934,672 bytes, 4,921 records),
+  which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

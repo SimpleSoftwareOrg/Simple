@@ -77,6 +77,9 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   text-is-data.
 - `tests/posting_tool_rows_test.c` — the declared tool rows are valid, in order and fit one application, and no
   `declare.rows` of posting holds a family or an action: those texts stand once, in Front's table.
+- `tests/posting_args_served_test.c` — every setup action of the owner accepts exactly the arguments its served schema
+  names, `rule_set` for each kind. `tests/posting_args_kit.c` checks the same names for each accepted call of the
+  tool, desk and compose system tests. An argument that no such call gives is not seen.
 - `tests/posting_desk_system_test.c` — end-to-end desk actions: empty claim, claim by reference, renew, report
   live, repeated report idempotency, report stopped moving to `waits_person`, lease expiry moving to `unknown`
   and refusing old lease, cross-action caller isolation, and non-desk caller refusals.
