@@ -26,4 +26,20 @@ range field email_bytes 0 254
 range field reason 1 3
 6 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 7 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 8 7c9b50c35e8ba784df483538ab49dd8f5cf65e923c3b9df7f6a494d30cc187a1
+8 task.asked 2ded7531a3fc960a7b53baf76be26129da8e17e105a5818ffeb599a86022ef5f
+range field issue_ref_bytes 0 64
+range field repo_bytes 1 128
+range field branch_bytes 1 128
+range field title_bytes 1 200
+range field priority 0 3
+range field source 1 4
+9 task.created acd19da1e55516c0ef14893de79e8949bfed53d59db947f33f5e34637eff3b0a
+range field issue_ref_bytes 0 64
+range field repo_bytes 1 128
+range field branch_bytes 1 128
+range field title_bytes 1 200
+range field priority 0 3
+range field source 1 4
+10 task.refused f9de06bd7ea86dbd446eba27adc452cf83024af877d3c44c97654fa5a6af939a
+range field reason 1 6
+head 11 c4403b8aca1d51f7415fe1bea4d904219759bf97aa51acf84b3a0dfec0e0f41f
