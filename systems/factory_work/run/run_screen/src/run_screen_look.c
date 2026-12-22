@@ -252,7 +252,7 @@ static const run_screen_prop patch_publish_props[] = {
     {"child", "\"patch_publish_label\""},
     {"action", "{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
     {"variant", "\"primary\""},
-    {"@checks", "[{\"condition\":{\"@path\":\"/patch/publish\"},\"message\":\"Open all parts first; only a ready run with a good patch can be published\"}]"},
+    {"@checks", "[{\"condition\":{\"@path\":\"/patch/publish\"},\"message\":\"Needs all parts opened, a ready run, a good patch and no final refusal\"}]"},
 };
 static const run_screen_prop patch_publish_label_props[] = {
     {"text", "\"Publish\""},
