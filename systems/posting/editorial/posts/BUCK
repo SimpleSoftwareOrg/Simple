@@ -53,6 +53,12 @@ c_test(
 )
 
 c_test(
+    name = "posts_year_test",
+    srcs = ["tests/posts_year_test.c"],
+    deps = [":helpers", "//systems/posting/foreign:foreign"],
+)
+
+c_test(
     name = "posts_select_test",
     srcs = ["tests/posts_select_test.c"],
     deps = [":helpers"],
