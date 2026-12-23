@@ -56,7 +56,8 @@ typedef struct posting_alert_link {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t kind;
     uint8_t used;
-    uint8_t reserved[6];
+    uint8_t sent_from[POSTING_PLANS_MARK_BYTES];
+    uint8_t reserved[3];
 } posting_alert_link;
 
 typedef struct posting_alerts_need_cursor {

@@ -293,7 +293,7 @@ static void ask_bench_hold_pub(const posting_ask_bench_pub_spec *spec, const pub
     ask_bench_content_state.next_order += 1u;
     *held = (posting_content_pub){.due_utc = spec->due_utc, .revision = spec->revision, .channel = spec->channel,
                                   .state = spec->state, .wait_reason = spec->reason, .mode = spec->mode, .used = 1u,
-                                  .order = ask_bench_content_state.next_order};
+                                  .order = ask_bench_content_state.next_order, .remote_id_bytes = record->remote_id_bytes};
     memcpy(held->pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(held->post_id, record->post_id, EDITORIAL_ID_BYTES);
 }

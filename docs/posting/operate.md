@@ -473,7 +473,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 |---|---|---|
 | `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
-| `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule` |
+| `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule`. Once the event has begun there is nothing more to do, and the answer says so |
 
 - **A live post without a known number, whose new text waits,** is settled the same way. `not_online` counts on your word: Simple has not
   looked, and the answer says so. The new text then goes out as a new post. If the old one is still there, two posts are online, and
@@ -486,14 +486,21 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 - While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
   `withdraw` works, and says that the message may still be online; when it is found, delete it by hand, then call `withdraw` once more.
 - If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
+- **While Simple still looks,** `resolve` refuses, and no alert asks for it: the row of the post says `Simple is still looking whether the post
+  is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
+  call of its own: it names the `pub_id` of the other one, which is settled first.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
-  is. `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over.
+  is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
+  `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
+  and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
 - **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
   message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
   nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
   approved is withdrawn too: write it again with `edit`. When a new text was already approved while the deletion ran, the alert
-  has `action=show` instead: delete the old message by hand and do not call `withdraw`, because that takes down the new text. The
-  alert closes with the post.
+  has `action=resolve` with the `pub_id` of the old message instead: delete that message by hand, then call `resolve` with outcome
+  `not_online`. Do not call `withdraw`, because that takes down the new text.
+- **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.
+  `not_online` closes it on your word when a new text is approved or online; otherwise `withdraw` closes it.
 
 ### When the channel refuses to change or delete a message
 
@@ -504,10 +511,14 @@ the line `refused:` of `show` name the step.
   asks the channel once more, which helps when the missing right was given meanwhile. If the channel refuses again, the alert
   comes back; the next `withdraw` closes it on your word. Facebook answers the same whether it refuses or the message is already gone:
   then the alert comes back once although nothing is online any more; look there and call `withdraw`.
+  When a new text is approved or online by then, the alert names `resolve` with the `pub_id` of the old message and outcome `not_online`,
+  because `withdraw` would take down the new text.
 - **A deletion that still runs** is never closed: `withdraw` then says to wait.
 - **A deletion that waits on a channel that can no longer delete** (it became manual, or lost the right): `withdraw` says that Simple has
   deleted nothing and names the link or the number of the message, `alerts` says the same, and `show` goes on saying that the message is
   still on the channel. Delete it there by hand and call `withdraw` again.
+- **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
+  `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
   to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first.
   Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.

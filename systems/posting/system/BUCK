@@ -838,6 +838,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_not_there_system_test",
+    srcs = [
+        "tests/posting_not_there_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
+        "//systems/posting/editorial/resolve_words:resolve_words",
+    ],
+)
+
+c_test(
     name = "posting_refused_system_test",
     srcs = [
         "tests/posting_refused_system_test.c",

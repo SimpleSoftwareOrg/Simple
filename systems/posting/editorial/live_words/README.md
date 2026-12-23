@@ -4,7 +4,7 @@ The step that helps when the event of a live post changed. No state, no events, 
 
 | Event | Channel | Action | Step |
 |---|---|---|---|
-| changed | can edit | `show` | by the state of the post: approve the new version, choose between the kept text of a person and the new one (`is_kept`), write a new text, or nothing |
+| changed | can edit | `show` | by the state of the post: approve the new version, choose between the kept text of a person and the new one (`is_kept`), write a new text, or nothing; "replaces the old text by itself" only while a change is on its way, never after one that did not arrive (`is_ended`) |
 | changed | cannot edit | `show` | says so; take the post down, then edit, approve and schedule it as a new one |
 | unchanged, the channel refused the new text | any | `withdraw` | take the post down, then edit, approve and schedule it as a new one |
 | removed, cancelled, hidden | any | `withdraw` | only if the post should not stay online |

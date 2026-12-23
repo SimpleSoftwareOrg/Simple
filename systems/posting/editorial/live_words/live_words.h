@@ -16,6 +16,8 @@ typedef struct live_words_case {
     uint8_t is_typed;
     uint8_t is_moved;
     uint8_t is_begun;
+    uint8_t is_ended;
+    uint8_t reserved[7];
 } live_words_case;
 
 bool live_words_covers(uint8_t alert_kind, uint8_t reason);

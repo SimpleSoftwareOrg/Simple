@@ -41,6 +41,7 @@ c_library(
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     visibility = ["PUBLIC"],
 )

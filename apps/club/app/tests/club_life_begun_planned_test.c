@@ -38,5 +38,6 @@ static void club_life_begun_planned_telegram_a_written_post_goes_with_at_now(cte
 }
 
 CTEST_SUITE("club_life_begun_planned",
-            {"telegram_a_first_post_with_due_utc_is_refused_after_the_start", club_life_begun_planned_telegram_a_first_post_with_due_utc_is_refused_after_the_start},
+            {"telegram_a_first_post_with_due_utc_is_refused_after_the_start",
+             club_life_begun_planned_telegram_a_first_post_with_due_utc_is_refused_after_the_start},
             {"telegram_a_written_post_goes_with_at_now", club_life_begun_planned_telegram_a_written_post_goes_with_at_now})

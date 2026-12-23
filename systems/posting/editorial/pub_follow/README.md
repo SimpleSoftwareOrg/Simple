@@ -42,6 +42,10 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   that cannot change anything gets a new post.
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
   nothing. `posting_ask` carries it out.
+- `pub_follow_left_*` (`src/pub_follow_left.c`) answer the questions of `posting_ask` about one message that is still on its channel: does it
+  stand beside its newer text, does it wait for a person's hand, was the change to it refused, is its number unknown, and would a
+  `withdraw` take down an approved or newer text instead.
+  `src/pub_follow_left_words.c` puts the answers together from the sentences of `../resolve_words`.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
   would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,

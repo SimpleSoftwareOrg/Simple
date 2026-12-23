@@ -93,6 +93,11 @@ void posting_plans_note_online(posting_plans *plans, const uint8_t post_id[EDITO
     if (plan != NULL) memcpy(plan->online_from, plan->written_from, sizeof plan->online_from);
 }
 
+void posting_plans_note_sent(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t sent_from[POSTING_PLANS_MARK_BYTES]) {
+    posting_plan *plan = plan_of(plans, post_id);
+    if (plan != NULL) memcpy(plan->online_from, sent_from, sizeof plan->online_from);
+}
+
 bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t source_hash[EDITORIAL_HASH_BYTES]) {
     const posting_plan *plan = posting_plans_of(plans, post_id);
     return plan != NULL && memcmp(plan->online_from, source_hash, sizeof plan->online_from) == 0;

@@ -2,6 +2,9 @@
 
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/sent_words/sent_words.h"
 
 static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                       uint8_t channel) {
@@ -79,6 +82,25 @@ static const publications_record *sent_revision(const posting_view_facts *facts,
     return publications_by_id(facts->pubs, pub_id);
 }
 
+static void put_what_differs(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_book_pub *online = posting_book_online(facts->content->pubs, post_id);
+    sent_words_event event = sent_words_read(facts->content, online->pub_id);
+    event.sent = schedule_choice_moment(facts->rules, event.sent.utc);
+    if (event.sent.utc <= 0) posting_view_buf_cstr(buf, "; whether it names the right start and title is not known");
+    else if (sent_words_differ(&event)) sent_words_put_old(buf, &event);
+    else posting_view_buf_cstr(buf, "; its start and title are right, its text is the old one");
+}
+
+bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
+    const publications_record *change = sent_revision(facts, entry);
+    if (change == NULL || change->due_utc != 0 || change->state != EDITORIAL_PUB_FAILED_STATE) return false;
+    if (change->actor != EDITORIAL_PUB_ACTOR_PERSON || !posting_facts_is_online(facts, entry->post_id)) return false;
+    posting_view_buf_cstr(buf, lead);
+    posting_view_buf_cstr(buf, "the old version, the change did not arrive");
+    put_what_differs(buf, facts, entry->post_id);
+    return true;
+}
+
 const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item) {
     const pub_follow_mark *mark = mark_of(facts, item->pub_id, item->channel);
     if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
@@ -91,6 +113,7 @@ void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts
         posting_view_buf_cstr(buf, "missed");
         return;
     }
+    if (posting_view_put_old_version(buf, facts, entry, "live with ")) return;
     if (rec != NULL) {
         if (put_gone(buf, facts, rec) || posting_view_append_stopped(buf, facts, rec->pub_id)) return;
         posting_view_buf_cstr(buf, posting_view_pub_state_name(rec->state));

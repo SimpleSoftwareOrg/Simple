@@ -6,7 +6,10 @@
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
-enum { RESOLVE_WORDS_TEXT_MAX = 80 };
+enum {
+    RESOLVE_WORDS_TEXT_MAX = 80,
+    RESOLVE_WORDS_LOOKS_S = 1800,
+};
 
 typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_CLEAR = 0,
@@ -57,7 +60,8 @@ typedef struct resolve_words_case {
     uint8_t next;
     uint8_t is_typed;
     uint8_t may_edit;
-    uint8_t reserved[5];
+    uint8_t is_begun;
+    uint8_t reserved[4];
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {
@@ -70,7 +74,20 @@ typedef struct resolve_words_deletion {
     uint8_t is_typed;
     uint8_t is_never;
     uint8_t is_closed;
+    uint8_t is_unknown;
 } resolve_words_deletion;
+
+typedef enum resolve_words_stay {
+    RESOLVE_WORDS_STAY_LEFT = 0,
+    RESOLVE_WORDS_STAY_LOST = 1,
+    RESOLVE_WORDS_STAY_REFUSED = 2
+} resolve_words_stay;
+
+typedef struct resolve_words_old {
+    const uint8_t *beside_pub_id;
+    core_str_t typed_number;
+    resolve_words_stay why;
+} resolve_words_old;
 
 void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
@@ -89,6 +106,8 @@ void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_gone(posting_view_buf *buf, const resolve_words_case *item);
 void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], core_str_t typed_number);
 void resolve_words_old_gone(posting_view_buf *buf);
+void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old);
+void resolve_words_deleted(posting_view_buf *buf);
 void resolve_words_close_first(posting_view_buf *buf);
 void resolve_words_give_up(posting_view_buf *buf);
 void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);
