@@ -10,6 +10,7 @@ static const char FILE_NAME[] = "events.raw";
 static simfs_t *simfs_of(hostsim *sim, uint8_t place) {
     if (place == HOSTSIM_PLACE_DATA) return &sim->data_fs;
     if (place == HOSTSIM_PLACE_BLOBS) return &sim->blob_fs;
+    if (place == HOSTSIM_PLACE_KEYS) return &sim->key_fs;
     return place == HOSTSIM_PLACE_SECRETS ? &sim->secret_fs : NULL;
 }
 
@@ -36,7 +37,7 @@ bool hostsim_place_dead(hostsim *sim, uint8_t place) {
 }
 
 void hostsim_revive(hostsim *sim) {
-    for (uint8_t place = HOSTSIM_PLACE_DATA; place <= HOSTSIM_PLACE_SECRETS; place++) {
+    for (uint8_t place = HOSTSIM_PLACE_DATA; place <= HOSTSIM_PLACE_KEYS; place++) {
         if (hostsim_place_dead(sim, place)) (void)simfs_revive(place_of(sim, place));
     }
 }

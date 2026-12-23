@@ -22,6 +22,7 @@ c_library(
         "src/gbp_request_build.c",
         "src/gbp_request_check.c",
         "src/gbp_request_json.c",
+        "src/gbp_request_link.c",
         "src/gbp_request_wire.c",
     ],
     headers = [
@@ -100,10 +101,10 @@ c_library(
     srcs = ["tests/gbp_request_bench.c"],
     headers = ["tests/gbp_request_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",
@@ -127,6 +128,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",
@@ -149,6 +151,12 @@ c_test(
 c_test(
     name = "gbp_request_build_test",
     srcs = ["tests/gbp_request_build_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_request_button_test",
+    srcs = ["tests/gbp_request_button_test.c"],
     deps = [":req_bench"],
 )
 

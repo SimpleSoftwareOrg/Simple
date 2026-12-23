@@ -201,24 +201,24 @@ static void t_chan_sync_refresh_second_unauthorized_needs_person(ctest_t *test) 
 }
 
 static void t_chan_sync_refresh_person_switch_rearms(ctest_t *test) {
-    chan_sync_refresh_case spec = {.channel = 3u, .outcome_class = EDITORIAL_CLASS_LISTING,
+    chan_sync_refresh_case spec = {.channel = 2u, .outcome_class = EDITORIAL_CLASS_LISTING,
                                    .first_pub = 42u, .second_pub = 43u};
     outcall_want send_want;
     outcall_want next_want = chan_sync_refresh_capture_next(test, &spec, &send_want);
     outcall_want third_want;
-    CHECK(test, chan_sync_refresh_answer_unauthorized(&next_want, 3u));
-    chan_sync_refresh_expect_alert(test, 3u);
-    chan_sync_refresh_expect_halted(test, 3u, 1u, 0u);
-    CHECK(test, bench_set_switch(3u, 1u));
+    CHECK(test, chan_sync_refresh_answer_unauthorized(&next_want, 2u));
+    chan_sync_refresh_expect_alert(test, 2u);
+    chan_sync_refresh_expect_halted(test, 2u, 1u, 0u);
+    CHECK(test, bench_set_switch(2u, 1u));
     bench_set_time_s(BENCH_BASE_TIME_S + 700);
-    CHECK(test, bench_queue_pub(44u, 3u, EDITORIAL_MODE_API));
+    CHECK(test, bench_queue_pub(44u, 2u, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &third_want, sizeof third_want));
     CHECK_EQ_U64(test, third_want.operation, CHANNELS_OP_SEND);
-    CHECK(test, chan_sync_refresh_answer_unauthorized(&third_want, 3u));
+    CHECK(test, chan_sync_refresh_answer_unauthorized(&third_want, 2u));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
     CHECK(test, bench_tick(0));
-    (void)chan_sync_refresh_find_refresh(test, 3u, 3u);
+    (void)chan_sync_refresh_find_refresh(test, 2u, 2u);
 }
 
 static void chan_sync_refresh_capture_for_record_only(ctest_t *test, outcall_want *next_want) {
@@ -298,9 +298,9 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
 static outcall_want chan_sync_refresh_open_listing_send(ctest_t *test, uint32_t pub_num) {
     outcall_want send_want;
     CHECK(test, chan_sync_bench_open());
-    CHECK(test, bench_add_channel(3u, 3u, EDITORIAL_CLASS_LISTING, 0));
-    CHECK(test, bench_set_switch(3u, 1));
-    CHECK(test, bench_queue_pub(pub_num, 3u, EDITORIAL_MODE_API));
+    CHECK(test, bench_add_channel(2u, 2u, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(2u, 1));
+    CHECK(test, bench_queue_pub(pub_num, 2u, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &send_want, sizeof send_want));
     return send_want;
@@ -321,9 +321,9 @@ static outcall_want chan_sync_refresh_reach_check(ctest_t *test, uint32_t pub_nu
 static void t_chan_sync_refresh_check_unauthorized_requests_refresh(ctest_t *test) {
     outcall_want check_want = chan_sync_refresh_reach_check(test, 80u);
     outcall_want refresh_want;
-    CHECK(test, chan_sync_refresh_answer_unauthorized(&check_want, 3u));
+    CHECK(test, chan_sync_refresh_answer_unauthorized(&check_want, 2u));
     CHECK(test, bench_tick(0));
-    refresh_want = chan_sync_refresh_find_refresh(test, 3u, 3u);
+    refresh_want = chan_sync_refresh_find_refresh(test, 2u, 2u);
     (void)refresh_want;
 }
 
@@ -331,18 +331,18 @@ static void t_chan_sync_refresh_check_resumes_and_rechecks(ctest_t *test) {
     outcall_want check_want = chan_sync_refresh_reach_check(test, 81u);
     outcall_want refresh_want;
     outcall_want again_want;
-    chan_sync_refresh_reply reply = {.status = 200u, .service = 3u, .outcome = OUTCALL_OUTCOME_OK, .captured = 1u};
+    chan_sync_refresh_reply reply = {.status = 200u, .service = 2u, .outcome = OUTCALL_OUTCOME_OK, .captured = 1u};
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
     channels_check_result result;
     outcall_done done;
-    CHECK(test, chan_sync_refresh_answer_unauthorized(&check_want, 3u));
+    CHECK(test, chan_sync_refresh_answer_unauthorized(&check_want, 2u));
     CHECK(test, bench_tick(0));
-    refresh_want = chan_sync_refresh_find_refresh(test, 3u, 3u);
+    refresh_want = chan_sync_refresh_find_refresh(test, 2u, 2u);
     CHECK(test, chan_sync_refresh_answer_refresh(&refresh_want, &reply));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &again_want, sizeof again_want));
     CHECK_EQ_U64(test, again_want.operation, CHANNELS_OP_CHECK);
-    done = bench_make_done(again_want.call, 3u, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done = bench_make_done(again_want.call, 2u, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
     done.http_status = 200;
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));

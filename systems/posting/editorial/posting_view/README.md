@@ -12,12 +12,13 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
   `editorial.posting_view_messages`, `editorial.setup_owners` |
-| folds | `mail.waiting_for_posting` (posting foreign entry) into `editorial.posting_view_messages` |
-| state | `posting_view_state` (16 B): last `mail.waiting_for_posting`; zero before the first summary |
+| folds | nothing; `editorial.posting_view_messages` belongs to `../posting_facts` |
+| state | none |
 
 ## Names on rows
 
-The reply buffer and the picture lines are in `../posting_lines`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
+The words and rows that need only the read tables are in `../posting_facts`; this module keeps the answers, their order and paging.
+The reply buffer and the picture lines are in `../posting_lines`, the words that need no state in `../answer_words`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
 `title` is last because it may hold spaces. Fields that were there before keep their place.
 
 - The channel name is the one in `editorial.drafting`. An unknown channel name leaves `channel=` out.
@@ -31,8 +32,9 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
 
 ## Small answers and blob references
 
-- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `text_blob: <64-hex sha256>
-  bytes=<len>`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
+- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `button` (the address
+  behind the button, or `none` with the cause), why the post cannot go out if so, `text_blob: <64-hex sha256>
+  bytes=<len>`, `place`, `starts` and `ends`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
   that looks like a field is part of the text. Line feeds stay; any other byte below 0x20 and 0x7F becomes a space;
   all other bytes are as stored. An empty text prints `text: none`. When `text_bytes > 0` it also emits
@@ -42,12 +44,28 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
+  A post that a person edited and that went stale because the event, the form or the time zone changed also prints `kept:` with
+  what changed and the two ways on, and `new_text`, the text Simple would write today. Each of its lines starts with `| `, so it
+  cannot pass for a line of the answer. A text that does not fit beside the edited one is named as too long.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
-  each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
+  each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
   metadata-only note (counts and field name).
+  A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
+  action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
+  changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
+  A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
+  A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
+  `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
+  not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
+  In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
+  a stopped channel names the post that stopped it with `post_id=<hex>`.
+  The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
+  publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
+  `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark. The
+  publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
@@ -61,19 +79,32 @@ The reply buffer and the picture lines are in `../posting_lines`. Every `waiting
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
   weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
+  A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
+  venue's time zone is not set, or the name and date do not fit the text limit.
 - `alerts`: open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
-  present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
+  present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. When the
+  event of a live post changed, the row names the start that is online and the new one, says that the old text is still online, and
+  ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
+  `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
+  `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
+  `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
+- `waiting` and `waiting_all` begin with `drafts_soon count=<n> action=none` while the next ticks still write drafts for a setting
+  (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
-  action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person, and
-  channels halted. Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
+  action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
+  channels halted, posts that missed their time (`posts_missed`, action `schedule`), planned posts that lost their approval
+  (`plans_lost`, action `show`), and planned posts that were refused (`posts_failed`, action `show`).
+  Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`
   lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
-  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are.
+  sentence, then `needs_person_more=<n>` when more are open. `drafts_later` follows the groups when published events
+  wait for the planning window; it needs nobody. It never emits a blob whatever the counts are.
 - `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
@@ -103,10 +134,14 @@ next page can skip as many rows as moved, and show a moved row a second time. As
 alone.
 - `show` reply buffer: `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
 - Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
-- Reason codes: `0..51` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..51` own
+- Reason codes: `0..53` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..53` own
   plain sentences documented in `posting_ask/README.md`). Single `approve` and `approve_period` refusals for code `50`
-  include the untypeable character count and first field name, never post text. Code `6` on `approve` of a stale post
-  is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
+  include the untypeable character count and first field name, never post text. A refusal with any other code and a tail
+  prints the tail: `posting_ask` writes the whole sentence there (`schedule` times, missing pictures); without a tail the
+  table's sentence is used. An accepted `schedule` prints the tail's words above its `Scheduled post`
+  line. With the weekly batch on, `approve` and each approved line of `approve_period` end with what happens next (held with
+  counts and latest time, planned time, or no free time), and `schedule` says that a post stays held or leaves the batch
+  (`src/posting_view_week.c`). Code `6` on `approve` of a stale post is answered with `Refused: this draft is stale; use edit to make a new revision, then approve that one.`
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.

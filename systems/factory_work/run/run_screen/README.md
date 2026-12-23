@@ -52,7 +52,7 @@ issue list and the run's card, one part to two. The colour of the state and whic
 | The run: its state as a coloured heading, its time, issue and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Discard, Retry | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: the last 5 before the one in the card, newest first, a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
@@ -63,7 +63,8 @@ Actions: `start {"issue", "minutes", "steps"}` (a Start in the list takes the tw
 shows, as text; a button sends it back, so a press never hits a run that started after the drawing. All texts are in `src/run_screen_words.c` and
 `../run_words`, with a sentence for every reason and verdict.
 A run that ended without a usable patch is never "Ready": its heading says how it ended (`run_ledger_ending`), and `/why` what
-Retry and Discard do. An issue's title comes from outside: it is data, never a
+Retry and Discard do. A run with a good patch whose agent crashed, ran out of time or was stopped (`run_ledger_unfinished`) is "Ready, but
+the agent crashed": it has no check mark, and Publish works but is not the blue button, because the work may be half done. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the form, the lists and the run's card:
@@ -80,12 +81,12 @@ A run whose publish was refused for good keeps its patch page. The line below th
 and the reason, and the facts no longer ask for all parts to be opened.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
-the page says "Part 1 of 3, 1 opened"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
+the page says "Part 1 of 3, 1 shown"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
 not check it on a press), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
 button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
-and 8,192 bytes of one log, and 44 rows of 72 bytes, each kept twice, still fit the frame's 8 KiB (`run_room_test`). **Known fault of the view, not of the page:** a
-`LogView` of a JUI that keeps each row twice leaves out rows of a window over about 1,380 pixels high, and in a window under about 735
-pixels wide it cuts the ends of rows, both without a sign. Use a window between these sizes until JUI is fixed.
+and 8,192 bytes of one log, and 44 rows of 72 bytes fit the frame's 8 KiB even if each is kept twice (`run_room_test`). A window
+narrower than a row ends the row with "…". The count of opened parts belongs to the page, not to a window: a window opened later starts
+with what was already opened.
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
 agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,

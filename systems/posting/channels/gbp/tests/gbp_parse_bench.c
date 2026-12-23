@@ -1,11 +1,11 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
     GBP_PBENCH_STEP_BYTES = 131072,
@@ -183,23 +183,6 @@ static void gbp_pbench_seed_event(const char *title) {
     if (title_len > 0) memcpy(event_row->name, title, title_len);
 }
 
-static void gbp_pbench_fill_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 void gbp_pbench_seed_content(const char *title, uint8_t approved) {
     posting_content_post *post = &bench_pc_state.posts[0];
     posting_content_pub *pub = &bench_pc_state.pubs[0];
@@ -209,11 +192,11 @@ void gbp_pbench_seed_content(const char *title, uint8_t approved) {
                                    .has_approval = approved};
     post->post_id[0] = 0x51u;
     post->event_id[0] = 0x52u;
-    gbp_pbench_fill_hash(post);
     *pub = (posting_content_pub){.used = 1u, .revision = 1u, .channel = GBP_CHANNEL_SLOT};
     pub->pub_id[0] = 0x47u;
     pub->post_id[0] = 0x51u;
     gbp_pbench_seed_event(title);
+    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
 evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t body) {

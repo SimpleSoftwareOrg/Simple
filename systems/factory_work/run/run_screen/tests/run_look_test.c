@@ -86,8 +86,8 @@ static const char REFUSED_DATA[] =
 static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576,"
-    " 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request stay"
-    "s.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the "
+    " 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and "
+    "its branch stay.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the "
     "licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with "
     "a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/p"
     "ull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earl"
@@ -262,6 +262,22 @@ static void t_the_colour_says_how_the_run_stands(ctest_t *test) {
     CHECK(test, toned("success\"", "primary\""));
 }
 
+static bool publish_is(const char *want) {
+    static const char before_it[] = "\"message\":\"Only a ready run with a good patch can be published\"}],\"variant\":\"";
+    const char *place = emits(&look_kit_sight) ? strstr(core_buf_cstr(&out), before_it) : NULL;
+    return place != NULL && strncmp(place + sizeof before_it - 1u, want, strlen(want)) == 0;
+}
+
+static void t_a_crashed_agent_gets_no_check_mark(ctest_t *test) {
+    run_ledger_row *row = open_result(RUN_PHASE_READY);
+    CHECK(test, toned("success\"", "default\"") && publish_is("primary\""));
+    row->outcome = RUN_AGENT_CRASHED;
+    CHECK(test, toned("warning\"", "default\"") && publish_is("default\""));
+    CHECK(test, has("\"path\":\"/can/publish\",\"value\":true"));
+    row->outcome = RUN_AGENT_TIMEOUT;
+    CHECK(test, toned("warning\"", "default\"") && publish_is("default\""));
+}
+
 static size_t count_of(const char *word) {
     size_t count = 0;
     for (const char *place = strstr(core_buf_cstr(&out), word); place != NULL; place = strstr(place + 1, word)) count++;
@@ -308,6 +324,35 @@ static void t_five_earlier_runs_newest_first(ctest_t *test) {
     CHECK(test, emits(&look_kit_sight));
     CHECK_EQ_U64(test, count_of("{\"t\":\"#"), RUN_SCREEN_EARLIER_MAX);
     CHECK(test, has("\"earlier\":[{\"t\":\"#63, Published\"") && has("{\"t\":\"#59, Published\""));
+}
+
+static void open_runs(uint8_t phase, uint32_t used) {
+    static run_ledger_row one;
+    one = *open_run(phase);
+    look_kit_ledger.used = used;
+    for (uint32_t index = 0; index < used; index++) {
+        look_kit_ledger.rows[index] = one;
+        look_kit_ledger.rows[index].issue = index + 1u;
+    }
+}
+
+static void t_runs_to_publish_come_first(ctest_t *test) {
+    open_runs(RUN_PHASE_DISCARDED, 10u);
+    look_kit_ledger.rows[0].phase = RUN_PHASE_READY;
+    look_kit_ledger.rows[2].phase = RUN_PHASE_READY;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("\"earlier\":[{\"t\":\"#3, Ready") && has("\"retry\":[{\"run\":\"1000\"}]},{\"t\":\"#1, Ready"));
+    CHECK(test, has("{\"t\":\"#9, Discarded") && has("{\"t\":\"#7, Discarded") && !has("{\"t\":\"#6, "));
+    CHECK(test, !has("can be published. Publish or discard"));
+}
+
+static void t_runs_to_publish_that_find_no_place_are_counted(ctest_t *test) {
+    open_runs(RUN_PHASE_READY, RUN_LEDGER_ROWS);
+    CHECK(test, emits(&look_kit_sight));
+    CHECK_EQ_U64(test, count_of("{\"t\":\"#"), RUN_SCREEN_EARLIER_MAX);
+    CHECK(test, has("{\"t\":\"58 more can be published. Publish or discard one of these to see the next.\"}]"));
+    look_kit_ledger.used = RUN_SCREEN_EARLIER_MAX + 1u;
+    CHECK(test, emits(&look_kit_sight) && !has("more can be published"));
 }
 
 static bool same_props(const a2ui_view_comp_t *left, const a2ui_view_comp_t *right) {
@@ -433,6 +478,9 @@ CTEST_SUITE("run_look",
             {"earlier_runs_have_only_the_buttons_that_make_sense", t_earlier_runs_have_only_the_buttons_that_make_sense},
             {"no_retry_is_offered_while_a_run_is_live", t_no_retry_is_offered_while_a_run_is_live},
             {"five_earlier_runs_newest_first", t_five_earlier_runs_newest_first},
+            {"runs_to_publish_come_first", t_runs_to_publish_come_first},
+            {"runs_to_publish_that_find_no_place_are_counted", t_runs_to_publish_that_find_no_place_are_counted},
+            {"a_crashed_agent_gets_no_check_mark", t_a_crashed_agent_gets_no_check_mark},
             {"five_components_follow_the_run", t_five_components_follow_the_run},
             {"a_stop_changes_three_paths", t_a_stop_changes_three_paths},
             {"rows_of_another_run_are_not_shown", t_rows_of_another_run_are_not_shown},

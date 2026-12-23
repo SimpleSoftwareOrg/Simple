@@ -63,6 +63,21 @@ c_test(
 )
 
 c_test(
+    name = "publications_offer_test",
+    srcs = ["tests/publications_offer_test.c"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest",
+            "//systems/posting/channels/catalog:catalog"],
+)
+
+c_test(
+    name = "publications_burst_test",
+    srcs = ["tests/publications_burst_test.c"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest",
+            "//systems/posting/assist/catalog:catalog",
+            "//systems/posting/channels/catalog:catalog"],
+)
+
+c_test(
     name = "publications_select_test",
     srcs = ["tests/publications_select_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

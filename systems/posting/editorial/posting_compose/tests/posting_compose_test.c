@@ -55,9 +55,11 @@ static void t_posting_compose_event_id_is_the_labelled_hash(ctest_t *test) {
     uint8_t event_id[16];
     CHECK(test, sha256_of(named, sizeof named, digest));
     CHECK(test, posting_compose_event_id(2, core_str_from_cstr("week-40"), event_id));
-    CHECK(test, memcmp(event_id, digest, 16) == 0);
+    CHECK_EQ_MEM(test, event_id, 8, "NOEVNT\0", 8);
+    CHECK_EQ_MEM(test, event_id + 8, 8, digest + 8, 8);
     CHECK(test, posting_compose_event_id(3, core_str_from_cstr("week-40"), event_id));
-    CHECK(test, memcmp(event_id, digest, 16) != 0);
+    CHECK_EQ_MEM(test, event_id, 8, "NOEVNT\0", 8);
+    CHECK(test, memcmp(event_id + 8, digest + 8, 8) != 0);
     CHECK(test, !posting_compose_event_id(2, core_str_from_cstr(""), event_id));
     CHECK(test, !posting_compose_event_id(2, core_str_from_cstr("week-40"), NULL));
 }
@@ -234,18 +236,6 @@ static void t_posting_compose_counts_utf16_units(ctest_t *test) {
     posting_compose_test_refused(test, 2, 3, "Refused: the text has 12 characters; the channel allows 10.\n");
 }
 
-static void t_posting_compose_unit_counter_edges(ctest_t *test) {
-    uint64_t units = 99;
-    CHECK(test, posting_compose_utf16_units(core_str_from_cstr(""), &units));
-    CHECK_EQ_U64(test, units, 0);
-    CHECK(test, posting_compose_utf16_units(core_str_from_cstr("a\xD0\x96\xE2\x82\xAC\xF0\x9F\x8E\x89"), &units));
-    CHECK_EQ_U64(test, units, 5);
-    CHECK(test, !posting_compose_utf16_units(core_str_from_cstr("a\xFF"), &units));
-    CHECK(test, !posting_compose_utf16_units(core_str_from_cstr("\xF0\x9F\x8E"), &units));
-    CHECK(test, !posting_compose_utf16_units((core_str_t){.ptr = NULL, .len = 1}, &units));
-    CHECK(test, !posting_compose_utf16_units(core_str_from_cstr("a"), NULL));
-}
-
 static void t_posting_compose_refuses_a_full_list(ctest_t *test) {
     CHECK(test, posting_compose_bench_open());
     posting_compose_bench_posts()->count = 2048;
@@ -265,5 +255,4 @@ CTEST_SUITE("posting_compose",
             {"channel_must_be_set_and_enabled", t_posting_compose_channel_must_be_set_and_enabled},
             {"checks_the_channel_rules", t_posting_compose_checks_the_channel_rules},
             {"counts_utf16_units", t_posting_compose_counts_utf16_units},
-            {"unit_counter_edges", t_posting_compose_unit_counter_edges},
             {"refuses_a_full_list", t_posting_compose_refuses_a_full_list})

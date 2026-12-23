@@ -27,6 +27,8 @@ static void t_history_then_upcoming_events_all_get_drafts(ctest_t *test) {
     }
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
     CHECK_EQ_I64(test, drafting_bench_set_route(&route), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0);
+    CHECK_EQ_I64(test, drafting_bench_tick(DRAFTING_BENCH_START_UTC), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 10);
     for (uint32_t nth = 0; nth < 10; nth++) {
         CHECK(test, drafting_bench_read_draft(EDITORIAL_DRAFT_WANTED, nth, &draft));

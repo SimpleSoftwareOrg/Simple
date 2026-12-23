@@ -116,6 +116,11 @@ static void desk_ask_fill_reported(const desk_ask_run *run, const desk_job_summa
     report->evidence_count = parsed->evidence_count;
 }
 
+static uint8_t desk_ask_report_reason(const desk_ask_run *run, const desk_job_summary *job) {
+    desk_ask_job_json spec = {0};
+    return desk_ask_content_refusal(run, job, &spec) == NULL ? DESK_ASK_REASON_OK : DESK_ASK_REASON_BAD_CONTENT;
+}
+
 static void desk_ask_emit_reported(const desk_ask_run *run, const desk_job_summary *job,
                                    const desk_ask_report_parsed *parsed) {
     assist_job_reported report;
@@ -129,7 +134,7 @@ static void desk_ask_emit_reported(const desk_ask_run *run, const desk_job_summa
     }
     if (parsed->url_bytes > 0) memcpy(tail + ev_bytes, run->scratch->url, parsed->url_bytes);
     ev_commit(run->out);
-    desk_ask_reply_ok(run, job->job_id, DESK_ASK_REASON_OK);
+    desk_ask_reply_ok(run, job->job_id, desk_ask_report_reason(run, job));
 }
 
 static bool desk_ask_handle_history_report(const desk_ask_run *run, const desk_ask_report_parsed *parsed) {

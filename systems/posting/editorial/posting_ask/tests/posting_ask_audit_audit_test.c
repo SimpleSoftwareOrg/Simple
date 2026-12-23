@@ -85,9 +85,8 @@ static void t_posting_ask_audit_accepted_notes_schedule_audit(ctest_t *test) {
     call.tool = POSTING_TOOL_WITHDRAW;
     posting_ask_audit_ok(test, &call);
     CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_WITHDRAW_WANTED), 1u);
-    posting_ask_bench_posts()->entries[0].state = EDITORIAL_POST_APPROVED_STATE;
+    CHECK(test, posting_ask_bench_mark_approved(0u));
     posting_ask_bench_posts()->entries[0].approver = 5u;
-    memcpy(posting_ask_bench_posts()->entries[0].approved_hash, post_hash, EDITORIAL_HASH_BYTES);
     posting_ask_audit_snapshot();
     call.tool = POSTING_TOOL_SCHEDULE;
     call.args = "{\"post_id\":\"10000000000000000000000000000001\",\"due_utc\":1800000500}";

@@ -164,6 +164,7 @@ static const ev_emit publications_tick_emits[] = {
     {.kind = EDITORIAL_PUB_FAILED, .most = 1, .entry = &editorial_pub_failed_entry},
     {.kind = EDITORIAL_PUB_UNKNOWN, .most = 1, .entry = &editorial_pub_unknown_entry},
     {.kind = EDITORIAL_PUB_WAITS_PERSON, .most = 1, .entry = &editorial_pub_waits_person_entry},
+    {.kind = EDITORIAL_PUB_DUE, .most = PUBLICATIONS_OFFERS_MAX, .entry = &editorial_pub_due_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry}};
 static const ev_handler publications_handlers[] = {
     {.kind = EDITORIAL_PUB_DUE_CHECKED, .least = sizeof(editorial_pub_due_wanted), .entry = &editorial_pub_due_checked_entry,
@@ -181,7 +182,7 @@ static const ev_handler publications_handlers[] = {
     {.kind = EDITORIAL_PUB_WAIT_REPORT, .least = sizeof(editorial_pub_wait_report), .entry = &editorial_pub_wait_report_entry,
      .handle = publications_thunk_pub_wait_report, .emits = publications_wait_emits, .emit_count = 2},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = publications_thunk_clock_tick, .emits = publications_tick_emits, .emit_count = 6},
+     .handle = publications_thunk_clock_tick, .emits = publications_tick_emits, .emit_count = 7},
     {.kind = PUBLICATIONS_SLOT_CHAN_STARTED, .least = sizeof(channels_started), .entry = &channels_started_entry,
      .handle = publications_thunk_chan_started, .emits = publications_wake_emits, .emit_count = 1},
     {.kind = PUBLICATIONS_SLOT_CHAN_ENDED, .least = sizeof(channels_ended), .entry = &channels_ended_entry,

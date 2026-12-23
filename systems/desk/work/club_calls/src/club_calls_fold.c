@@ -171,6 +171,9 @@ static uint32_t *club_calls_claim_counter(club_calls_counters *counters, uint8_t
     if (outcome == WORK_CLUB_CLAIM_LEASE_LOST) return &counters->leases_lost;
     return outcome == WORK_CLUB_CLAIM_RENEWED ? &counters->renews_ok : NULL;
 }
+static bool club_calls_waits_for_next_renew(uint8_t outcome) {
+    return outcome == WORK_CLUB_CLAIM_RENEWED || outcome == WORK_CLUB_CLAIM_STOPPED;
+}
 void club_calls_state_on_claim_done(club_calls_state *state, const ev_head *head, const work_club_claim_done *event) {
     uint32_t *counter = club_calls_claim_counter(&state->counters, event->outcome);
     (void)head;
@@ -182,7 +185,7 @@ void club_calls_state_on_claim_done(club_calls_state *state, const ev_head *head
     } else if (event->outcome == WORK_CLUB_CLAIM_REFUSED || (event->outcome == WORK_CLUB_CLAIM_FAILED && state->phase == CLUB_PHASE_CLAIMING))
         state->phase = CLUB_PHASE_IDLE;
     else if (event->outcome == WORK_CLUB_CLAIM_LEASE_LOST) state->lease_lost = 1u;
-    else if (event->outcome == WORK_CLUB_CLAIM_RENEWED) {
+    else if (club_calls_waits_for_next_renew(event->outcome)) {
         state->renew_wait_s = state->config.lease_renew_s;
         state->renew_fresh = 1u;
     }
@@ -280,6 +283,7 @@ void club_calls_state_on_frame(club_calls_state *state, const ev_head *head, con
 }
 void club_calls_state_on_stop_wanted(club_calls_state *state, const ev_head *head, const work_run_stop_wanted *event) {
     (void)head;
+    if (event->reason == WORK_STOP_REQ_NOT_SENDABLE) return;
     if (state->has_active_job != 0u && memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) state->lease_lost = 1u;
 }
 void club_calls_tick_timer(uint32_t *wait_s, uint8_t *fresh, uint64_t advance) {

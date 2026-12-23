@@ -32,29 +32,45 @@ static void save_route_ids(gbp_request_work *work, const posting_content_view *i
     }
 }
 
-static void fill_gbp_media_and_time(const posting_content_view *item, gbp_post_input *input) {
+static void fill_gbp_media(const posting_content_view *item, uint16_t operation, gbp_post_input *input) {
+    if (operation == CHANNELS_OP_EDIT) return;
+    input->media_count = item->image_count;
     if (item->image_count > 0 && item->images[0].has_url != 0) {
-        input->media_count = 1u; input->media_url = (core_str_t){item->images[0].url, item->images[0].url_len};
+        input->media_url = (core_str_t){item->images[0].url, item->images[0].url_len};
     }
+}
+
+static void fill_gbp_time(const posting_content_view *item, gbp_post_input *input) {
     input->start_utc = item->event_start_utc; input->end_utc = item->event_end_utc;
     input->start_offset_s = item->start_offset_s; input->end_offset_s = item->end_offset_s;
     input->has_local_time = 1u;
 }
 
+static bool gbp_may_go(const posting_content_view *item, uint16_t operation) {
+    if (item == NULL) return false;
+    return operation == CHANNELS_OP_EDIT ? item->approved_edit != 0 : item->approved != 0;
+}
+
 static bool fill_gbp_post(const outcall_go *event, const posting_content_view *item, gbp_post_input *input) {
     channels_call_arg arg; memcpy(&arg, event->arg, sizeof arg);
-    memset(input, 0, sizeof *input); if (item == NULL || item->approved == 0 || item->revision != arg.revision) return false;
+    memset(input, 0, sizeof *input); if (!gbp_may_go(item, event->operation) || item->revision != arg.revision) return false;
     if (memcmp(item->pub_id, arg.pub_id, CHANNELS_ID_BYTES) != 0) return false; if (item->has_event_time == 0 || item->has_offsets == 0) return false;
     input->lang = (core_str_t){item->lang, EDITORIAL_LANG_BYTES}; input->summary = item->text;
     input->title = item->event_title; input->post_id_ref = post_ref_of(event, item);
-    if (gbp_valid_post_name(input->post_id_ref)) input->remote_name = input->post_id_ref; fill_gbp_media_and_time(item, input);
+    if (gbp_valid_post_name(input->post_id_ref)) input->remote_name = input->post_id_ref;
+    fill_gbp_media(item, event->operation, input);
+    fill_gbp_time(item, input);
     return true;
 }
 
 static gbp_req_reason build_post_body(gbp_request_work *work, const outcall_go *event,
                                       const posting_content_view *item, core_str_t *post_ref) {
     gbp_post_input input; gbp_req_reason reason;
-    if (!fill_gbp_post(event, item, &input)) return GBP_REQ_NO_LOCAL_TIME; reason = gbp_request_check_post(&input, event->operation == CHANNELS_OP_EDIT);
+    if (!fill_gbp_post(event, item, &input)) return GBP_REQ_NO_LOCAL_TIME;
+    reason = gbp_req_add_button(&work->button, item, &input);
+    if (reason != GBP_REQ_OK) return reason;
+    work->has_cta = input.cta_url.len > 0 ? 1u : 0u;
+    reason = gbp_request_check_post(&input, event->operation == CHANNELS_OP_EDIT);
     if (reason != GBP_REQ_OK) return reason; reason = gbp_req_check_times(&input, &work->start_local, &work->end_local);
     if (reason != GBP_REQ_OK) return reason; if (!core_buf_init(&work->text, work->text_room, sizeof work->text_room)) return GBP_REQ_TOO_LARGE;
     *post_ref = input.post_id_ref;
@@ -74,8 +90,9 @@ static gbp_req_reason build_op_body(gbp_request_work *work, const outcall_go *ev
 }
 
 static gbp_req_reason build_templates(gbp_request_work *work, const outcall_go *event,
-                                      const posting_content_view *item) {
+                                      const posting_content_view *item, int64_t now_us) {
     core_str_t remote_name = {NULL, 0}; gbp_req_reason reason = gbp_req_check_go(event);
+    if (reason == GBP_REQ_OK) reason = gbp_req_check_ended(event, item, now_us);
     if (reason != GBP_REQ_OK) return reason; memset(work, 0, sizeof *work);
     work->operation = event->operation; save_route_ids(work, item);
     reason = build_op_body(work, event, item, &remote_name); if (reason != GBP_REQ_OK) return reason;
@@ -105,7 +122,7 @@ void gbp_on_outcall_go(const ev_view *evview, const ev_head *head, const outcall
     work = work_of(evout, &view_room);
     if (work == NULL) { refuse_go(evout, head, CHANNELS_REFUSE_OVER_LIMIT); return; }
     memcpy(&arg, event->arg, sizeof arg); if (posting_content_lookup(gbp_read_content(evview), arg.pub_id, view_room)) item = view_room;
-    reason = build_templates(work, event, item);
+    reason = build_templates(work, event, item, head->time_us);
     if (reason != GBP_REQ_OK) { refuse_go(evout, head, gbp_refuse_code(reason)); return; }
     emit_go_request(evout, work, event, head->seq);
 }

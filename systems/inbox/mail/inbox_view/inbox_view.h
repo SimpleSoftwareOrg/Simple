@@ -58,9 +58,9 @@ typedef struct inbox_view_person {
     uint8_t name_bytes;
     uint8_t email_bytes;
     uint8_t held;
-    int64_t name_us;
-    int64_t email_us;
-    int64_t active_us;
+    uint64_t name_seq;
+    uint64_t email_seq;
+    uint64_t active_seq;
     char name[INBOX_VIEW_TEXT_MAX];
     char email[INBOX_VIEW_TEXT_MAX];
 } inbox_view_person;
@@ -72,7 +72,7 @@ typedef struct inbox_view_roles_book {
     uint32_t owner_count;
     uint32_t unapplied;
     uint32_t owners_held;
-    int64_t owners_us;
+    uint64_t owners_seq;
 } inbox_view_roles_book;
 
 typedef struct inbox_view_caller {

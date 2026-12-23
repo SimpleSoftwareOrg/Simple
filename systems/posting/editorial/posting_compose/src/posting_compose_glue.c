@@ -10,6 +10,7 @@ static void posting_compose_thunk_call_asked(const ev_view *view, const ev_head 
 }
 
 static const ev_emit posting_compose_call_asked_emits[] = {
+    {.kind = EDITORIAL_POST_IMAGES_SET, .most = 1, .entry = &editorial_post_images_set_entry},
     {.kind = EDITORIAL_DRAFT_WANTED, .most = 1, .entry = &editorial_draft_wanted_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
@@ -26,6 +27,8 @@ static const ev_read posting_compose_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
+    {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
 };
 
 const ev_module posting_compose_module = {
@@ -54,11 +57,26 @@ const posting_content_state *posting_compose_read_content(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(posting_content_state));
 }
 
+const publications_book *posting_compose_read_publications(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(publications_book));
+}
+
+unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POST_IMAGES_SET, EDITORIAL_POST_IMAGES_SET_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
 unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DRAFT_WANTED, EDITORIAL_DRAFT_WANTED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+const drafting_state *posting_compose_read_drafting(const ev_view *view) {
+    return ev_view_state(view, 5, sizeof(drafting_state));
 }
 
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {

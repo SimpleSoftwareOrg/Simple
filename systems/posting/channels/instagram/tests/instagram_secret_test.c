@@ -24,7 +24,7 @@ static void t_no_credential_or_user_id_in_any_request(ctest_t *test) {
     CHECK(test, ig_bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
     CHECK_EQ_I64(test, bench_build(NULL, &state, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
-    CHECK_EQ_I64(test, bench_build(NULL, &step2, &req), INSTAGRAM_REFUSE_NONE);
+    CHECK_EQ_I64(test, bench_build(&view, &step2, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
     CHECK(test, ig_bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
     CHECK_EQ_I64(test, bench_build(NULL, &list, &req), INSTAGRAM_REFUSE_NONE);

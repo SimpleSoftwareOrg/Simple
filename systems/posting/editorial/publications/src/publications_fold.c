@@ -60,7 +60,7 @@ static void requeue_due_record(publications_book *book, uint32_t slot, const edi
     record->due_utc = event->due_utc; record->changed_us = time_us;
     record->attempt = event->attempt; record->mode = event->mode;
     record->state = EDITORIAL_PUB_DUE_STATE; record->outcome = 0; record->retryable = 0;
-    record->http_status = 0; record->reason = 0; record->text_bytes = 0;
+    record->http_status = 0; record->reason = 0; record->text_bytes = 0; record->offer = PUBLICATIONS_OFFER_NONE;
     memset(book->texts[slot], 0, EDITORIAL_ERROR_MAX);
 }
 
@@ -74,6 +74,7 @@ static void apply_due_slot(publications_book *book, uint32_t slot, const editori
         if (event->mode == EDITORIAL_MODE_DESK) publications_queue_desk_check(book, event->pub_id, event->channel);
         return;
     }
+    if (book->records[slot].channel == event->channel && publications_offer_made(book, slot)) return;
     if (book->records[slot].channel != event->channel ||
         (book->records[slot].state != EDITORIAL_PUB_FAILED_STATE &&
          book->records[slot].state != EDITORIAL_PUB_WAITS_PERSON_STATE)) {

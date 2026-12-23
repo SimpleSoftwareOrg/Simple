@@ -140,7 +140,7 @@ range field days_before 1 365
 44 editorial.pub_attention_needed 3f7ae28dcda0d73a41ace4289c9caec763cb7f49a6fdfd0b220f4508d8abc2ec
 range field revision 1 4294967295
 range field channel 1 16
-range field reason 1 4
+range field reason 1 5
 45 editorial.route_ids_set 32b551dd0fea3f2352f419eb27cef87967a0b181d986e2908d550c07a09a50d6
 range field route_id 0 64
 range field channel 1 16

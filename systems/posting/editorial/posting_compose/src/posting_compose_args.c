@@ -1,14 +1,28 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+#include "systems/posting/editorial/posting_fields/posting_fields.h"
 
 static const int64_t COMPOSE_FIRST_START_UTC = 1;
 static const int64_t COMPOSE_LAST_START_UTC = 7258031999;
 
-static const char *const COMPOSE_NAMES[] = {"key", "channel", "lang", "brand", "start_utc", "text"};
+static const char *const COMPOSE_NAMES[] = {"key", "channel", "lang", "brand", "start_utc", "text", "image_url"};
 static const args_keys COMPOSE_KEYS = {
-    .names = COMPOSE_NAMES, .count = 6, .echo = ARGS_ECHO_NONE,
-    .before = "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc and text.\n"};
+    .names = COMPOSE_NAMES, .count = 7, .echo = ARGS_ECHO_NONE,
+    .before = "Refused: unknown argument; the arguments are key, channel, lang, brand, start_utc, text and image_url.\n"};
+
+static const char *const COMPOSE_REPLACE_NAMES[] = {"post_id", "image_url"};
+static const args_keys COMPOSE_REPLACE_KEYS = {
+    .names = COMPOSE_REPLACE_NAMES, .count = 2, .echo = ARGS_ECHO_NONE,
+    .before = "Refused: to replace a picture give only post_id and image_url.\n"};
+
+static const char POST_RULE[] = "Refused: post_id must be the 32 hex digits of a post; use waiting to find it.\n";
+static const char IMAGE_MISSING[] = "Refused: give image_url, the new picture's public address, together with post_id.\n";
+static const char IMAGE_RULE[] = "Refused: image_url must be one address as text; a post takes one picture here.\n";
+
+static const args_field POST_FIELD = {.name = "post_id", .missing = POST_RULE, .wrong = POST_RULE};
+static const args_field IMAGE_FIELD = {.name = "image_url", .missing = NULL, .wrong = IMAGE_RULE};
+static const args_field NEW_IMAGE_FIELD = {.name = "image_url", .missing = IMAGE_MISSING, .wrong = IMAGE_RULE};
 
 static const char KEY_RULE[] = "Refused: key must be 1..64 characters of a-z, 0-9 and -.\n";
 static const char LANG_RULE[] = "Refused: lang must be two lowercase letters.\n";
@@ -89,7 +103,20 @@ static bool text_fits(const posting_compose_run *run, core_str_t text) {
     return false;
 }
 
-static void read_fields(args_reader *reader, posting_compose_input *input) {
+static void read_post_id(args_reader *reader, posting_compose_input *input) {
+    core_str_t shown = {NULL, 0};
+    if (args_string(reader, &POST_FIELD, &shown) != ARGS_GIVEN) return;
+    if (!posting_fields_parse_hex(shown, input->post_id, EDITORIAL_ID_BYTES)) args_fail(reader, POST_RULE);
+}
+
+static void read_replacement(args_reader *reader, posting_compose_input *input) {
+    input->replacing = true;
+    (void)args_known(reader, &COMPOSE_REPLACE_KEYS);
+    read_post_id(reader, input);
+    input->pictured = args_string(reader, &NEW_IMAGE_FIELD, &input->image) == ARGS_GIVEN;
+}
+
+static void read_new_post(args_reader *reader, posting_compose_input *input) {
     (void)args_known(reader, &COMPOSE_KEYS);
     read_key(reader, input);
     read_small(reader, &CHANNEL_FIELD, &input->channel);
@@ -97,6 +124,15 @@ static void read_fields(args_reader *reader, posting_compose_input *input) {
     read_small(reader, &BRAND_FIELD, &input->brand);
     read_start(reader, input);
     read_text(reader, input);
+    input->pictured = args_string(reader, &IMAGE_FIELD, &input->image) == ARGS_GIVEN;
+}
+
+static void read_fields(args_reader *reader, posting_compose_input *input) {
+    if (args_value(reader, "post_id") != NULL) {
+        read_replacement(reader, input);
+        return;
+    }
+    read_new_post(reader, input);
 }
 
 bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input) {

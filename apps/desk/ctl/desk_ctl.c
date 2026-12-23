@@ -35,6 +35,12 @@ static void desk_ctl_note_clear_refused(desk_ctl_state *ctl, const work_site_cle
     ctl->status_dirty = 1u;
 }
 
+static void desk_ctl_note_club_stop(desk_ctl_state *ctl, int64_t sec, uint8_t why) {
+    ctl->obs.last_club_stop_utc = sec;
+    ctl->obs.last_club_stop = why != WORK_CLUB_WHY_NONE ? why : WORK_CLUB_WHY_OTHER;
+    ctl->status_dirty = 1u;
+}
+
 static void desk_ctl_note_claim(desk_ctl_state *ctl, const evhost_delivery *delivery) {
     int64_t sec = delivery->head.time_us > 0 ? delivery->head.time_us / INT64_C(1000000) : 0;
     if (delivery->head.kind == WORK_CLUB_JOB_CLAIMED) {
@@ -47,6 +53,7 @@ static void desk_ctl_note_claim(desk_ctl_state *ctl, const evhost_delivery *deli
         delivery->head.len == sizeof(work_club_claim_done) && delivery->payload != NULL) {
         work_club_claim_done done;
         memcpy(&done, delivery->payload, sizeof done);
+        if (done.outcome == WORK_CLUB_CLAIM_STOPPED) desk_ctl_note_club_stop(ctl, sec, done.detail);
         if (done.outcome >= WORK_CLUB_CLAIM_EMPTY && done.outcome <= WORK_CLUB_CLAIM_FAILED) {
             ctl->obs.last_claim_utc = sec;
             ctl->obs.last_claim_outcome = desk_ctl_u8_from_u32((uint32_t)done.outcome + 1u);

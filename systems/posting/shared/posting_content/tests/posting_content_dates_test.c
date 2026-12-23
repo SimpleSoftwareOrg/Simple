@@ -33,6 +33,7 @@ static bool pc_dates_put(const dates_kit_fact *fact) {
     calendar_event_set event = {.start_utc = fact->end_utc - 60, .end_utc = fact->end_utc, .brand = 1, .status = 1};
     calendar_put_name name = {.text_bytes = 4};
     ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .len = sizeof event, .seq = 1};
+    head.cause = fact->source_seq;
     head.time_us = fact->told_utc * 1000000;
     pc_dates_id(event.event_id, fact->number);
     if (fact->is_set) return pc_dates_fold(&head, &event);

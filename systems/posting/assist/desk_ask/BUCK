@@ -14,6 +14,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/assist/posting_content_desk:posting_content_desk",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],
     exported_deps = [
@@ -31,10 +32,10 @@ c_library(
     srcs = ["tests/desk_ask_bench.c"],
     headers = ["tests/desk_ask_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":desk_ask",
@@ -110,6 +111,12 @@ c_test(
     name = "desk_ask_audit_renew_state_test",
     srcs = ["tests/desk_ask_audit_renew_state_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "desk_ask_send_check_test",
+    srcs = ["tests/desk_ask_send_check_test.c"],
+    deps = [":bench", "//systems/posting/shared/posting_content:kit"],
 )
 
 c_test(

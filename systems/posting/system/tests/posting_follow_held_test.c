@@ -12,6 +12,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench posting_follow_held_bench;
 static unsigned char posting_follow_held_buf[4096];
@@ -69,7 +70,7 @@ static evstep_rc posting_follow_held_approve(const uint8_t post_id[EDITORIAL_ID_
     req.revision = revision;
     req.person = 9u;
     req.actor = 2u;
-    if (!posts_post_content_hash(posting_bench_posts(&posting_follow_held_bench), post_id, req.content_hash)) {
+    if (!posting_bench_approval_hash(&posting_follow_held_bench, post_id, req.content_hash)) {
         return EVSTEP_ARG;
     }
     return posting_bench_approve_ex(&posting_follow_held_bench, &req);
@@ -139,9 +140,22 @@ static void posting_follow_held_publish_initial(ctest_t *test, uint8_t post_id[E
     CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 1u);
 }
 
+static evstep_rc posting_follow_held_written_by_hand(uint32_t num) {
+    static const char text[] = "Blocking weekly draft";
+    editorial_draft_wanted draft = {.event_start_utc = POSTING_BENCH_START_UTC + 7200, .revision = 1u, .editor = 9u,
+                                    .text_bytes = sizeof text - 1u, .channel = 1u, .brand = 1u, .lang = {'e', 'n'},
+                                    .origin = EDITORIAL_ORIGIN_PERSON, .actor = EDITORIAL_ORIGIN_PERSON};
+    posting_bench_id(draft.post_id, 0x10u, num);
+    posting_bench_id(draft.event_id, 0x20u, num);
+    posting_approval_mark_no_event(draft.event_id);
+    memcpy(posting_follow_held_buf, &draft, sizeof draft);
+    memcpy(posting_follow_held_buf + sizeof draft, text, sizeof text - 1u);
+    return posting_bench_step(&posting_follow_held_bench, EDITORIAL_DRAFT_WANTED, posting_follow_held_buf,
+                              (uint32_t)(sizeof draft + sizeof text - 1u));
+}
+
 static void posting_follow_held_edit_prepare(ctest_t *test, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_bench_call blocking = {.num = 2u, .rev = 1u, .text = "Blocking weekly draft", .actor = 1u};
-    CHECK_EQ_I64(test, posting_bench_draft(&posting_follow_held_bench, &blocking), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_written_by_hand(2u), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_follow_held_set_rule(), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_follow_held_content(1u, "Second body"), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);

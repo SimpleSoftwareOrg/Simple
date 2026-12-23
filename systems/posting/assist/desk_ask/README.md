@@ -49,8 +49,28 @@ and no unknown or duplicate keys.
   Any missing job, other worker's job, wrong `lease_seq`, image job, untypeable or oversized object, or hash mismatch
   returns `"not_found"` (`is_error = 1`), byte-identical to a missing blob. An expired lease emits `assist.lease_expired`
   and returns `"lease_lost"`.
+  A job whose post may no longer go out (see below) also returns `"not_found"`.
 - Refusals (`is_error = 1`): `not_allowed`, `not_found`, `lease_lost`, `job_unknown`, `invalid_argument`, `bad_content`,
   `unavailable`.
+
+## The check before every answer (`desk_ask_send_refusal`)
+
+`src/desk_ask_check.c` asks the same questions as an API send: is the post approved, not withdrawn, not changed since the
+approval, is its event unchanged, not cancelled, not over, public, and is the channel on and in desk mode.
+
+| Call | When the post may not go out |
+|---|---|
+| `desk_claim` | refuses with `bad_content`; a job that may go out is offered first, so a dead one does not hold the queue |
+| `desk_renew` | does not extend the lease and refuses with `bad_content: ` and one reason of the list below |
+| `desk_blob` | refuses with `not_found` |
+| `desk_report` | keeps the report and answers `ok`; the audit row carries reason `7` (`bad_content`) |
+
+Reasons: `the post is not known here`, `the event was cancelled`, `the event moved`, `the event is over`,
+`the event is not public`, `the event is gone`, `the post was withdrawn`, `nobody has approved this post`,
+`the post changed after the approval`, `the channel is switched off`, `the post is already closed`.
+`systems/desk/shared/club_calls_parse` reads these texts; a text it does not know still stops the desk.
+A lost lease is answered first (`lease_lost`), whatever the post's state. After `live` for such a post
+`editorial.pub_follow` tells a person.
 
 ## Desk field object (`desk_ask_build_content_json`)
 
@@ -84,7 +104,7 @@ If any emitted character is outside the 97 (including invalid UTF-8 bytes), `des
 `"bad_content: text not typeable (<N> character[s])"`, counting untypeable items across all emitted fields even past
 byte `8192`. If all characters are typeable and the encoded object exceeds `8192` bytes, `desk_claim` refuses with
 `"bad_content: field object exceeds 8192 bytes"`. No `assist.job_claimed` is emitted, and post text is never placed in
-a refusal string or audit record. `desk_ask_first_unclaimed` also skips any job whose publication is already in
+a refusal string or audit record. `desk_ask_next_unclaimed` also skips any job whose publication is already in
 `waits_person`, while keeping `desk_ask_content_refusal` as the last defence.
 
 ## Mismatches with `systems/desk/work/content_bind/README.md`
@@ -102,7 +122,7 @@ a refusal string or audit record. `desk_ask_first_unclaimed` also skips any job 
 4. **Publication visibility on refusal (resolved):** Approval refuses untypeable or oversized desk posts in
    `editorial.posting_ask`, and `editorial.publications` moves a due desk publication that cannot be typed, exceeds
    8,192 bytes, or carries images to `editorial.pub_waits_person` (`reason = EDITORIAL_WAIT_DESK_CONTENT = 5`).
-   `desk_ask_content_refusal` stays as the last defence for any job still in `due`, and `desk_ask_first_unclaimed`
+   `desk_ask_content_refusal` stays as the last defence for any job still in `due`, and `desk_ask_next_unclaimed`
    skips jobs already in `waits_person`.
 
 ## Field notes and mismatches with `desk_jobs` and `club_calls`
@@ -139,6 +159,7 @@ and no content.
 `desk_ask_audit_report_fields_test`, `desk_ask_audit_report_state_test`,
 `desk_ask_audit_renew_args_test` and `desk_ask_audit_renew_state_test` pin report and renew refusals.
 `desk_ask_audit_blob_args_test` and `desk_ask_audit_claim_state_test` pin blob argument and claim content refusals.
+`desk_ask_send_check_test` changes the post, the event or the channel after the claim and asks each action.
 `desk_ask_audit_envelope_test` pins ticket, address, reader, scratch and clock refusals.
 `desk_ask_audit_settings_test`, `desk_ask_audit_lease_test`, `desk_ask_audit_reported_test`,
 `desk_ask_audit_audited_test` and `desk_ask_audit_shape_test` pin stored-event fold refusals and accepted inputs.

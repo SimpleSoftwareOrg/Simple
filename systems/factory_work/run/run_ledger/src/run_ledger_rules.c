@@ -111,15 +111,26 @@ bool run_ledger_ran_out(const run_ledger_row *row) {
     return row != NULL && row->halt == RUN_HALT_STEPS && row->cause == RUN_AGENT_CAUSE_STOPPED;
 }
 
-uint8_t run_ledger_ending(const run_ledger_row *row) {
-    if (row == NULL || row->phase != RUN_PHASE_READY || row->verdict == RUN_PATCH_GOOD) return RUN_ENDING_NONE;
+static uint8_t ending_of_agent(const run_ledger_row *row) {
     if (row->cause == RUN_AGENT_CAUSE_LOST) return RUN_ENDING_LOST;
     if (row->cause == RUN_AGENT_CAUSE_STOPPED) return RUN_ENDING_STOPPED;
     if (row->outcome == RUN_AGENT_CRASHED) return RUN_ENDING_CRASHED;
     if (row->outcome == RUN_AGENT_TIMEOUT) return RUN_ENDING_TIMEOUT;
     if (row->outcome == RUN_AGENT_QUOTA) return RUN_ENDING_QUOTA;
     if (row->outcome == RUN_AGENT_FAILED) return RUN_ENDING_FAILED;
-    return ending_of_success(row->verdict);
+    return RUN_ENDING_NONE;
+}
+
+uint8_t run_ledger_ending(const run_ledger_row *row) {
+    uint8_t kind;
+    if (row == NULL || row->phase != RUN_PHASE_READY || row->verdict == RUN_PATCH_GOOD) return RUN_ENDING_NONE;
+    kind = ending_of_agent(row);
+    return kind != RUN_ENDING_NONE ? kind : ending_of_success(row->verdict);
+}
+
+uint8_t run_ledger_unfinished(const run_ledger_row *row) {
+    if (row == NULL || row->phase != RUN_PHASE_READY || row->verdict != RUN_PATCH_GOOD) return RUN_ENDING_NONE;
+    return ending_of_agent(row);
 }
 
 uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us) {

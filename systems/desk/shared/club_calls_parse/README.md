@@ -9,6 +9,8 @@ It turns an answer body into a job or refill argument, and keeps the pure intege
 - Inner answers: claim status `none` or `job`; report and renew status `ok` or a refusal, with the exact field
   and range rules of the module README.
 - Any malformed JSON, unknown or duplicate key, bad hex, bad range, or mixed inline and referenced text is rejected.
+- `club_calls_classify_error` turns a refusal text into a verdict; `bad_content` means that the post may not go out.
+  `club_calls_refusal_why` gives its reason as a closed code (`CLUB_WHY_*`, `0..12`); an unknown text is `CLUB_WHY_OTHER`.
 - No allocation, no writable static data, no I/O, no state.
 
 Tests: `tests/club_calls_parse_outer_test.c`, `tests/club_calls_parse_inner_test.c`, and fuzz targets

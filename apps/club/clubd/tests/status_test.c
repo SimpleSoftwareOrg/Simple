@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/prctl.h>
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_states.h"
@@ -148,17 +149,22 @@ static void t_a_sink_that_refuses_a_line_is_a_failure(ctest_t *test) {
     sink_open = true;
 }
 
+static int dumpable;
+
 static int32_t dispatch(const char *first, const char *second, const char *third, const char *fourth) {
     static char words[5][64];
     static char *given[5];
     const char *wanted[5] = {"clubd", first, second, third, fourth};
     int32_t count = 0;
+    int32_t code;
     while (count < 5 && wanted[count] != NULL) {
         snprintf(words[count], sizeof words[count], "%s", wanted[count]);
         given[count] = words[count];
         count++;
     }
-    return clubd_dispatch(count, given);
+    code = clubd_dispatch(count, given);
+    dumpable = prctl(PR_GET_DUMPABLE);
+    return prctl(PR_SET_DUMPABLE, 1UL, 0UL, 0UL, 0UL) == 0 ? code : -1;
 }
 
 static void t_odd_status_command_lines_are_usage(ctest_t *test) {
@@ -169,6 +175,15 @@ static void t_odd_status_command_lines_are_usage(ctest_t *test) {
     CHECK_EQ_I64(test, dispatch("status", "--dir", "/srv/clubd", "extra"), 2);
     CHECK_EQ_I64(test, dispatch("statu", "--dir", "/srv/clubd", NULL), 2);
     CHECK_EQ_STR(test, clubd_status_usage, "usage: clubd status --dir D");
+}
+
+static void t_the_servers_memory_is_closed_before_anything_is_read(ctest_t *test) {
+    CHECK_EQ_I64(test, prctl(PR_GET_DUMPABLE), 1);
+    CHECK_EQ_I64(test, dispatch("status", NULL, NULL, NULL), 2);
+    CHECK_EQ_I64(test, dumpable, 1);
+    CHECK_EQ_I64(test, dispatch("serve", "--port", NULL, NULL), 2);
+    CHECK_EQ_I64(test, dumpable, 0);
+    CHECK_EQ_I64(test, prctl(PR_GET_DUMPABLE), 1);
 }
 
 static void t_odd_states_command_lines_are_usage(ctest_t *test) {
@@ -200,6 +215,7 @@ static void t_the_read_only_table_refuses_every_change(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_status", {"prints_each_systems_last_pull_as_the_server_folded_it", t_prints_each_systems_last_pull_as_the_server_folded_it},
+            {"the_servers_memory_is_closed_before_anything_is_read", t_the_servers_memory_is_closed_before_anything_is_read},
             {"never_writes_the_data_directory", t_never_writes_the_data_directory},
             {"reports_a_torn_tail_and_keeps_it", t_reports_a_torn_tail_and_keeps_it},
             {"a_missing_event_file_is_a_failure", t_a_missing_event_file_is_a_failure},

@@ -100,12 +100,12 @@ static bool club_inbox_test_build_seven_posting(club_inbox_test_seven *seven) {
     memcpy(seven->posting_instances, posting_system.subsystems[0].instances,
            POSTING_EDITORIAL_INSTANCES * sizeof seven->posting_instances[0]);
     seven->nofold_selector = (ev_selector){.name = "editorial.posting_view_messages", .offset = 0,
-                                           .bytes = sizeof(posting_view_state)};
-    seven->nofold_view = posting_view_module;
+                                           .bytes = sizeof(posting_facts_state)};
+    seven->nofold_view = posting_facts_module;
     seven->nofold_view.selectors = &seven->nofold_selector;
     seven->nofold_view.selector_count = 1;
     for (view_index = 0u; view_index < POSTING_EDITORIAL_INSTANCES; view_index++) {
-        if (seven->posting_instances[view_index].module != &posting_view_module) continue;
+        if (seven->posting_instances[view_index].module != &posting_facts_module) continue;
         seven->posting_instances[view_index].module = &seven->nofold_view;
         view_found = true;
     }

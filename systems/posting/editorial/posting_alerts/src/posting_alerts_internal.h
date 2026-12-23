@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 
 enum {
@@ -24,44 +25,6 @@ enum {
     POSTING_ALERTS_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
     POSTING_ALERTS_SLOTS = 13
 };
-
-typedef struct posting_alert_raise_req {
-    const uint8_t *subject;
-    const uint8_t *post_id;
-    int64_t time_us;
-    int32_t week_day;
-    uint16_t left_out;
-    uint16_t total;
-    uint8_t kind;
-    uint8_t channel;
-    uint8_t reason;
-    uint8_t reserved;
-    uint16_t site_id;
-} posting_alert_raise_req;
-
-void posting_alerts_note_unapplied(posting_alerts_state *state);
-bool posting_alerts_zero(const void *bytes, size_t count);
-void posting_alerts_channel_id(uint8_t channel, uint8_t out[EDITORIAL_ID_BYTES]);
-void posting_alerts_desk_subject(uint16_t site_id, uint8_t reason, uint8_t out[EDITORIAL_ID_BYTES]);
-uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
-void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
-                                      uint32_t person);
-void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise_req *req);
-void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
-                                  const uint8_t subject[EDITORIAL_ID_BYTES]);
-void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel);
-void posting_alerts_link_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                             const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_alerts_link_job(posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                             const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const posting_alert_link *posting_alerts_link_find(const posting_alerts_state *state, uint8_t link_kind,
-                                                   const uint8_t key[EDITORIAL_ID_BYTES]);
-bool posting_alerts_linked_pub_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_alerts_linked_post_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
-                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
                                                    const editorial_post_drafted *event);
@@ -91,6 +54,15 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
                                           const editorial_pub_follow_closed *event);
 void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, const ev_head *head,
                                                const editorial_week_batch_released *event);
+void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev_head *head,
+                                           const editorial_post_scheduled *event);
+void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_head *head,
+                                        const editorial_post_missed *event);
+void posting_alerts_raise_failed(posting_alerts_state *state, const ev_head *head, const editorial_pub_failed *event);
+void posting_alerts_raise_lost(posting_alerts_state *state, const ev_head *head, const editorial_post_stale *event);
+void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_missed_limit_set *event);
+void posting_alerts_list_on_rt_started(posting_alerts_state *state, const ev_head *head, const ev_started *event);
 void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
                                                   const editorial_channel_set *event);
 void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,

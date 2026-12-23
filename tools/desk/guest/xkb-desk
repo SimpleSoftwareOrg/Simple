@@ -1,0 +1,42 @@
+default partial alphanumeric_keys modifier_keys
+xkb_symbols "basic" {
+  include "us(basic)"
+  include "level3(ralt_switch)"
+  name[Group1]="Desk";
+  key <AC01> { type[Group1]="FOUR_LEVEL", [ a, A, U0430, U0410 ] };
+  key <AB05> { type[Group1]="FOUR_LEVEL", [ b, B, U0431, U0411 ] };
+  key <AB03> { type[Group1]="FOUR_LEVEL", [ c, C, U0446, U0426 ] };
+  key <AC03> { type[Group1]="FOUR_LEVEL", [ d, D, U0434, U0414 ] };
+  key <AD03> { type[Group1]="FOUR_LEVEL", [ e, E, U0435, U0415 ] };
+  key <AC04> { type[Group1]="FOUR_LEVEL", [ f, F, U0444, U0424 ] };
+  key <AC05> { type[Group1]="FOUR_LEVEL", [ g, G, U0433, U0413 ] };
+  key <AC06> { type[Group1]="FOUR_LEVEL", [ h, H, U0445, U0425 ] };
+  key <AD08> { type[Group1]="FOUR_LEVEL", [ i, I, U0438, U0418 ] };
+  key <AC07> { type[Group1]="FOUR_LEVEL", [ j, J, U0439, U0419 ] };
+  key <AC08> { type[Group1]="FOUR_LEVEL", [ k, K, U043A, U041A ] };
+  key <AC09> { type[Group1]="FOUR_LEVEL", [ l, L, U043B, U041B ] };
+  key <AB07> { type[Group1]="FOUR_LEVEL", [ m, M, U043C, U041C ] };
+  key <AB06> { type[Group1]="FOUR_LEVEL", [ n, N, U043D, U041D ] };
+  key <AD09> { type[Group1]="FOUR_LEVEL", [ o, O, U043E, U041E ] };
+  key <AD10> { type[Group1]="FOUR_LEVEL", [ p, P, U043F, U041F ] };
+  key <AD01> { type[Group1]="FOUR_LEVEL", [ q, Q, U044F, U042F ] };
+  key <AD04> { type[Group1]="FOUR_LEVEL", [ r, R, U0440, U0420 ] };
+  key <AC02> { type[Group1]="FOUR_LEVEL", [ s, S, U0441, U0421 ] };
+  key <AD05> { type[Group1]="FOUR_LEVEL", [ t, T, U0442, U0422 ] };
+  key <AD07> { type[Group1]="FOUR_LEVEL", [ u, U, U0443, U0423 ] };
+  key <AB04> { type[Group1]="FOUR_LEVEL", [ v, V, U0436, U0416 ] };
+  key <AD02> { type[Group1]="FOUR_LEVEL", [ w, W, U0432, U0412 ] };
+  key <AB02> { type[Group1]="FOUR_LEVEL", [ x, X, U044C, U042C ] };
+  key <AD06> { type[Group1]="FOUR_LEVEL", [ y, Y, U044A, U042A ] };
+  key <AB01> { type[Group1]="FOUR_LEVEL", [ z, Z, U0437, U0417 ] };
+  key <TLDE> { type[Group1]="FOUR_LEVEL", [ grave, asciitilde, U0447, U0427 ] };
+  key <AD11> { type[Group1]="FOUR_LEVEL", [ bracketleft, braceleft, U0448, U0428 ] };
+  key <AD12> { type[Group1]="FOUR_LEVEL", [ bracketright, braceright, U0449, U0429 ] };
+  key <BKSL> { type[Group1]="FOUR_LEVEL", [ backslash, bar, U044E, U042E ] };
+  key <AE11> { type[Group1]="FOUR_LEVEL", [ minus, underscore, U2013, U2014 ] };
+  key <AB08> { type[Group1]="FOUR_LEVEL", [ comma, less, U201E, U00AB ] };
+  key <AB09> { type[Group1]="FOUR_LEVEL", [ period, greater, U201C, U00BB ] };
+  key <AB10> { type[Group1]="FOUR_LEVEL", [ slash, question, U2026, U2116 ] };
+  key <AC11> { type[Group1]="FOUR_LEVEL", [ apostrophe, quotedbl, U2019, U201D ] };
+  key <AE04> { type[Group1]="FOUR_LEVEL", [ 4, dollar, U20AC, U00A3 ] };
+};

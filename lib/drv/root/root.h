@@ -8,6 +8,7 @@
 #include "lib/drv/https/https.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/rootsetup/rootdriver.h"
+#include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -46,6 +47,7 @@ typedef struct root_config {
     mserve_text media_script;
     mserve_fate media_fate;
     exports_source exports;
+    const root_key_page *key_page;
     bool local_access;
 } root_config;
 

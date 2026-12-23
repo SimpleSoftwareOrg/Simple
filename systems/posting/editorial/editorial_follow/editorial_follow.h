@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_EDITORIAL_FOLLOW_EDITORIAL_FOLLOW_H
 #define SYSTEMS_POSTING_EDITORIAL_EDITORIAL_FOLLOW_EDITORIAL_FOLLOW_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -8,7 +9,8 @@
 
 enum {
     EDITORIAL_FOLLOW_SCOPE = 1,
-    EDITORIAL_FOLLOW_ID_BYTES = 16
+    EDITORIAL_FOLLOW_ID_BYTES = 16,
+    EDITORIAL_FOLLOW_CHANNELS_MAX = 16
 };
 
 enum {
@@ -77,5 +79,8 @@ typedef struct editorial_pub_follow_closed {
 _Static_assert(sizeof(editorial_pub_follow_op) == EDITORIAL_PUB_FOLLOW_OP_BYTES, "editorial.pub_follow_op is 64 bytes");
 _Static_assert(sizeof(editorial_pub_follow_alert) == EDITORIAL_PUB_FOLLOW_ALERT_BYTES, "alert is 56 bytes");
 _Static_assert(sizeof(editorial_pub_follow_closed) == EDITORIAL_PUB_FOLLOW_CLOSED_BYTES, "closed is 40 bytes");
+
+bool editorial_pub_follow_op_valid(const editorial_pub_follow_op *event, uint32_t record_bytes, const void *tail,
+                                   uint32_t tail_bytes);
 
 #endif

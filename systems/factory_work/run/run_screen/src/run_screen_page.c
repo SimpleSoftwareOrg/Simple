@@ -107,6 +107,10 @@ static void run_children(run_screen_children *list, const run_screen_spoken *spo
     add(list, "run_body", true);
 }
 
+static const char *tone_of_ready(const run_ledger_row *row) {
+    return row->stage == RUN_STAGE_PUBLISH || run_ledger_unfinished(row) != RUN_ENDING_NONE ? "warning" : "success";
+}
+
 static const char *tone_of(const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
     if (row == NULL) return "default";
@@ -116,11 +120,17 @@ static const char *tone_of(const run_ledger_row *row) {
     if (row->phase != RUN_PHASE_READY) return "default";
     if (ending != RUN_ENDING_NONE) return "error";
     if (row->refused != 0u) return "error";
-    return row->stage == RUN_STAGE_PUBLISH ? "warning" : "success";
+    return tone_of_ready(row);
 }
 
 static a2ui_view_rc_t put_variant(const uiscreens_draw *draw, const char *name) {
     return a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("variant"), core_str_from_cstr(name));
+}
+
+static const char *publish_variant(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    const run_ledger_row *row = patch == NULL ? run_screen_row(sight) : run_ledger_find(sight->ledger, patch->run_id);
+    return run_ledger_unfinished(row) == RUN_ENDING_NONE ? "primary" : "default";
 }
 
 static void body_children(run_screen_children *list, const run_ledger_row *row) {
@@ -143,6 +153,7 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     const run_ledger_row *row = run_screen_row(sight);
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
+    if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
     if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight) != NULL);
     return put_children(draw, sight, live);

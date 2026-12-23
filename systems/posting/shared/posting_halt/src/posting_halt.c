@@ -1,0 +1,41 @@
+#include "systems/posting/shared/posting_halt/posting_halt.h"
+
+enum {
+    HALT_ROW_NO_RIGHT = 4,
+    HALT_ROW_UNCLEAR = 5,
+    HALT_ROWS = 6,
+    HALT_HTTP_BAD_REQUEST = 400,
+    HALT_HTTP_FORBIDDEN = 403
+};
+
+typedef struct halt_row {
+    const char *word;
+    const char *step;
+} halt_row;
+
+static const halt_row halt_rows[HALT_ROWS] = {
+    {"none", ""},
+    {"the key is wrong or has expired", "put the right key in place"},
+    {"not configured", "put the key in place"},
+    {"repeated failure", "look at the last failure"},
+    {"no right to post there",
+     "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)"},
+    {"the key, the channel's number or the right to post was refused",
+     "check the key, the channel's number and that the bot is an administrator of the channel"},
+};
+
+static const halt_row *halt_row_of(uint8_t reason, uint16_t http_status) {
+    if (reason > POSTING_HALT_REPEATED_FAILURE) return &halt_rows[POSTING_HALT_NONE];
+    if (reason != POSTING_HALT_KEY_REFUSED) return &halt_rows[reason];
+    if (http_status == HALT_HTTP_FORBIDDEN) return &halt_rows[HALT_ROW_NO_RIGHT];
+    if (http_status == HALT_HTTP_BAD_REQUEST) return &halt_rows[HALT_ROW_UNCLEAR];
+    return &halt_rows[POSTING_HALT_KEY_REFUSED];
+}
+
+const char *posting_halt_word(uint8_t reason, uint16_t http_status) {
+    return halt_row_of(reason, http_status)->word;
+}
+
+const char *posting_halt_step(uint8_t reason, uint16_t http_status) {
+    return halt_row_of(reason, http_status)->step;
+}

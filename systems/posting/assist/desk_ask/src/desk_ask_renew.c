@@ -77,6 +77,15 @@ static const desk_ask_lease *desk_ask_active_renew_lease(const desk_ask_run *run
     return lease;
 }
 
+static bool desk_ask_renew_sendable(const desk_ask_run *run, const desk_job_summary *job) {
+    desk_ask_job_json spec = {0};
+    desk_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_REFUSED, .reason = DESK_ASK_REASON_BAD_CONTENT};
+    const char *refusal = desk_ask_send_refusal(run, job);
+    if (refusal == NULL) refusal = desk_ask_content_refusal(run, job, &spec);
+    if (refusal != NULL) desk_ask_refuse(run, job->job_id, refusal, &audit);
+    return refusal == NULL;
+}
+
 static void desk_ask_check_renew(const desk_ask_run *run, const uint8_t job_id[ASSIST_ID_BYTES],
                                  uint64_t lease_seq) {
     desk_job_summary job;
@@ -92,7 +101,7 @@ static void desk_ask_check_renew(const desk_ask_run *run, const uint8_t job_id[A
         return;
     }
     lease = desk_ask_active_renew_lease(run, &job, lease_seq);
-    if (lease != NULL) desk_ask_emit_renew(run, &job, lease);
+    if (lease != NULL && desk_ask_renew_sendable(run, &job)) desk_ask_emit_renew(run, &job, lease);
 }
 
 void desk_ask_do_renew(const desk_ask_run *run) {

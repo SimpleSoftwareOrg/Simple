@@ -38,6 +38,31 @@ static void posting_alerts_list_thunk_post_withdrawn(void *state, const ev_head 
     posting_alerts_list_on_post_withdrawn(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_post_scheduled(void *state, const ev_head *head,
+                                                     const unsigned char *payload) {
+    editorial_post_scheduled event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_scheduled(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_post_missed(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_missed event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_missed(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_missed_limit(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_missed_limit_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_missed_limit(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_rt_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_rt_started(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_pub_due(void *state, const ev_head *head,
                                                         const unsigned char *payload) {
     editorial_pub_due event;
@@ -216,6 +241,14 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_post_rejected_entry, .fold = posting_alerts_list_thunk_post_rejected},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
      .entry = &editorial_post_withdrawn_entry, .fold = posting_alerts_list_thunk_post_withdrawn},
+    {.kind = EDITORIAL_POST_SCHEDULED, .least = sizeof(editorial_post_scheduled),
+     .entry = &editorial_post_scheduled_entry, .fold = posting_alerts_list_thunk_post_scheduled},
+    {.kind = EDITORIAL_POST_MISSED, .least = sizeof(editorial_post_missed),
+     .entry = &editorial_post_missed_entry, .fold = posting_alerts_list_thunk_post_missed},
+    {.kind = EDITORIAL_MISSED_LIMIT_SET, .least = sizeof(editorial_missed_limit_set),
+     .entry = &editorial_missed_limit_set_entry, .fold = posting_alerts_list_thunk_missed_limit},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .fold = posting_alerts_list_thunk_rt_started},
     {.kind = EDITORIAL_PUB_DUE, .least = sizeof(editorial_pub_due),
      .entry = &editorial_pub_due_entry, .fold = posting_alerts_list_thunk_pub_due},
     {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live),

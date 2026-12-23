@@ -7,6 +7,7 @@ static const char gbp_method_patch[] = "PATCH"; static const char gbp_method_del
 static const char gbp_host_api[] = "mybusiness.googleapis.com"; static const char gbp_host_oauth[] = "oauth2.googleapis.com";
 static const char gbp_type_json[] = "application/json"; static const char gbp_type_form[] = "application/x-www-form-urlencoded";
 static const char gbp_edit_mask[] = "?updateMask=summary,event.title,event.schedule"; static const char gbp_check_query[] = "?pageSize=20";
+static const char gbp_edit_mask_cta[] = ",callToAction";
 
 static core_str_t str_of(const char *value) {
     return core_str_from_cstr(value);
@@ -63,6 +64,12 @@ static void put_named_path(cred_writer *writer, const gbp_request_work *work, co
     cred_put_literal(writer, post_ref);
 }
 
+static void put_edit_mask(cred_writer *writer, const gbp_request_work *work) {
+    if (work->operation != CHANNELS_OP_EDIT) return;
+    cred_put_literal(writer, str_of(gbp_edit_mask));
+    if (work->has_cta != 0) cred_put_literal(writer, str_of(gbp_edit_mask_cta));
+}
+
 bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_str_t post_ref) {
     cred_writer *writer = start_writer(work, &work->path, work->path_room, sizeof work->path_room); if (writer == NULL) return false;
     if (work->operation == CHANNELS_OP_TOKEN_REFRESH) {
@@ -72,7 +79,8 @@ bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_
     } else if (work->operation == CHANNELS_OP_CHECK) {
         put_location_path(writer, work); cred_put_literal(writer, str_of(gbp_check_query));
     } else {
-        put_named_path(writer, work, remote_name, post_ref); if (work->operation == CHANNELS_OP_EDIT) cred_put_literal(writer, str_of(gbp_edit_mask));
+        put_named_path(writer, work, remote_name, post_ref);
+        put_edit_mask(writer, work);
     }
     return done_writer(writer);
 }

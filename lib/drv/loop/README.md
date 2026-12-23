@@ -49,6 +49,11 @@ pushed earlier in the turn is stepped in that turn, not after a sleep; an idle l
 every driver's `idle_ms` and `DRVLOOP_WAIT_MAX_MS` (1,000). The clock driver's `idle_ms` is the time to its next due
 second.
 
+While `low_space` is set the loop never waits 0 for an input: a held or queued input cannot go in before space returns,
+so queued input is not counted and a driver that answers `idle_ms` 0 counts as `DRVLOOP_WAIT_MAX_MS`. A shorter
+`idle_ms` above 0 still bounds the wait, an entry of the wait set still ends it, and `work_left` still makes it 0. The
+free space is read again at every turn, so the loop goes on at most 1 second after space returned.
+
 ### The first driver (slot 0)
 
 The driver in slot 0 is the loop's first driver (the clock driver of `plan/wave5/perf-ticks.md` section 6, P723).
@@ -242,7 +247,7 @@ has more than four.
 `drvloop_deliver_test` (bindings, duplicates, refusals), `drvloop_again_test` (the flag after a crash with
 `SIMFS_FAULT_DIE` and a reopen, at every crash point of a turn), `drvloop_turn_test` (order, wait, away, accept,
 starts, the run until idle, stops, a byte-identical file from the same inputs), `drvloop_space_test` (low space in
-one turn, held inputs in order),
+one turn, held inputs in order, no wait of 0 while an input is held or queued),
 `drvloop_first_test` (slot 0 turns first, its held input offered before any `take`, another driver's not),
 `drvloop_bound_test` (64 steps a turn, both spinning systems progress, 32-step fairness),
 `drvloop_wait_test` (two reporting fake drivers and a scripted wait port: the least timeout and elapsed time

@@ -118,6 +118,7 @@ const ev_module week_batch_module = {
     .selectors = week_batch_selectors,
     .selector_count = sizeof week_batch_selectors / sizeof week_batch_selectors[0],
     .state_bytes = sizeof(week_batch_state),
+    .scratch_bytes = sizeof(rules_state),
 };
 
 const posts_state *week_batch_read_posts(const ev_view *view) {

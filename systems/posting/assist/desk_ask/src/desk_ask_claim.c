@@ -14,11 +14,6 @@ static void desk_ask_site_of_channel(const desk_ask_state *state, uint8_t channe
     *flags = 0;
 }
 
-static bool desk_ask_content_approved(const posting_content_view *content, const desk_job_summary *job) {
-    if (content->approved == 0 || content->revision != job->revision) return false;
-    return memcmp(content->post_id, job->post_id, ASSIST_ID_BYTES) == 0;
-}
-
 static const char *desk_ask_encode_content(const desk_ask_run *run, const desk_job_summary *job,
                                              desk_ask_job_json *spec) {
     desk_ask_content_result built = desk_ask_build_content_json(run->facts.content, job->pub_id,
@@ -37,13 +32,8 @@ static const char *desk_ask_encode_content(const desk_ask_run *run, const desk_j
 
 const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
                                      desk_ask_job_json *spec) {
-    posting_content_view *content = &run->scratch->content;
-    uint8_t check_hash[EDITORIAL_HASH_BYTES];
-    if (!posting_content_lookup(run->facts.content, job->pub_id, content)) return "bad_content";
-    if (!desk_ask_content_approved(content, job)) return "bad_content";
-    if (!posting_content_post_hash(run->facts.content, job->post_id, job->revision, check_hash)) return "bad_content";
-    if (memcmp(check_hash, job->approval_hash, ASSIST_HASH_BYTES) != 0) return "bad_content";
-    if (content->image_count != 0) {
+    if (desk_ask_send_refusal(run, job) != NULL) return "bad_content";
+    if (run->scratch->content.image_count != 0) {
         return "bad_content: image hash and byte size are not recorded in calendar.event_images_set";
     }
     return desk_ask_encode_content(run, job, spec);
@@ -142,17 +132,25 @@ static bool desk_ask_pub_waiting(const desk_ask_run *run, const uint8_t pub_id[A
     return run->scratch->content.pub_state == EDITORIAL_PUB_WAITS_PERSON_STATE;
 }
 
-static bool desk_ask_first_unclaimed(const desk_ask_run *run, desk_job_summary *out_job) {
+static bool desk_ask_claimable(const desk_ask_run *run, const desk_job_summary *job) {
+    if (job->state != DESK_JOB_UNCLAIMED) return false;
+    if (desk_ask_find_lease_by_job(run->facts.state, job->job_id) != DESK_ASK_NO_SLOT) return false;
+    return !desk_ask_pub_waiting(run, job->pub_id);
+}
+
+static bool desk_ask_next_unclaimed(const desk_ask_run *run, desk_job_summary *out_job) {
     desk_summary_page page = {.items = run->scratch->summaries, .cap = DESK_JOBS_OPEN_CAP};
+    bool found = false;
     (void)desk_jobs_open_list(run->facts.jobs, &page);
     for (size_t idx = 0; idx < page.total && idx < page.cap; idx++) {
-        if (page.items[idx].state != DESK_JOB_UNCLAIMED) continue;
-        if (desk_ask_find_lease_by_job(run->facts.state, page.items[idx].job_id) != DESK_ASK_NO_SLOT) continue;
-        if (desk_ask_pub_waiting(run, page.items[idx].pub_id)) continue;
-        *out_job = page.items[idx];
-        return true;
+        bool sendable;
+        if (!desk_ask_claimable(run, &page.items[idx])) continue;
+        sendable = desk_ask_send_refusal(run, &page.items[idx]) == NULL;
+        if (sendable || !found) *out_job = page.items[idx];
+        found = true;
+        if (sendable) return true;
     }
-    return false;
+    return found;
 }
 
 void desk_ask_do_claim(const desk_ask_run *run) {
@@ -165,7 +163,7 @@ void desk_ask_do_claim(const desk_ask_run *run) {
     }
     held_slot = desk_ask_find_lease_by_worker(run->facts.state, run->call->ticket.person);
     if (held_slot != DESK_ASK_NO_SLOT) { desk_ask_reoffer_held(run, &run->facts.state->leases[held_slot]); return; }
-    if (!desk_ask_first_unclaimed(run, &next_job)) {
+    if (!desk_ask_next_unclaimed(run, &next_job)) {
         audit = (desk_ask_audit_spec){.outcome = ASSIST_AUDIT_ALLOWED, .reason = DESK_ASK_REASON_OK};
         desk_ask_reply_none(run, &audit);
         return;

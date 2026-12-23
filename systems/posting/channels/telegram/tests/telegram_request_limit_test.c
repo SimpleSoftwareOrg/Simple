@@ -177,9 +177,26 @@ static void t_unapproved_text_refused_for_send_and_edit_but_not_delete(ctest_t *
     outcall_go del_go = tg_bench_make_go(CHANNELS_OP_DELETE, "42");
     tg_bench_default_content(&test_content, test_text);
     test_content.approved = 0u;
+    test_content.approved_edit = 0u;
     CHECK_EQ_U64(test, try_build(&test_content, &send_go), 2);
     CHECK_EQ_U64(test, try_build(&test_content, &edit_go), 2);
     CHECK_EQ_U64(test, try_build(&test_content, &del_go), 0);
+}
+
+static void t_two_pictures_are_refused_for_a_send_only(ctest_t *test) {
+    outcall_go send_go = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    outcall_go edit_go = tg_bench_make_go(CHANNELS_OP_EDIT, "42");
+    tg_bench_default_content(&test_content, test_text);
+    tg_bench_set_photo(&test_content, tg_fx_photo_url);
+    CHECK_EQ_U64(test, try_build(&test_content, &send_go), 0);
+    test_content.image_count = 2u;
+    CHECK_EQ_U64(test, try_build(&test_content, &send_go), 3);
+    CHECK_EQ_U64(test, try_build(&test_content, &edit_go), 0);
+    memset(test_text, 'a', 1025);
+    test_content.text = (core_str_t){test_text, 1025};
+    CHECK_EQ_U64(test, try_build(&test_content, &edit_go), 0);
+    test_content.live_picture = 1u;
+    CHECK_EQ_U64(test, try_build(&test_content, &edit_go), 3);
 }
 
 CTEST_SUITE("telegram_request_limit",
@@ -196,5 +213,6 @@ CTEST_SUITE("telegram_request_limit",
             {"wrong_service_and_wrong_step_refused", t_wrong_service_and_wrong_step_refused},
             {"bad_chat_id_and_mismatched_ref_refused", t_bad_chat_id_and_mismatched_ref_refused},
             {"escaped_body_over_16384_bytes_refused", t_escaped_body_over_16384_bytes_refused},
+            {"two_pictures_are_refused_for_a_send_only", t_two_pictures_are_refused_for_a_send_only},
             {"unapproved_text_refused_for_send_and_edit_but_not_delete",
              t_unapproved_text_refused_for_send_and_edit_but_not_delete})

@@ -45,6 +45,7 @@ void dates_kit_start(dates_kit_order order, uint32_t seed) {
 dates_kit_fact dates_kit_at(uint32_t index) {
     uint32_t number = dates_kit_facts[index] / 2 + 1;
     dates_kit_fact fact = {.told_utc = dates_kit_told(number), .end_utc = dates_kit_end(number), .number = number};
+    fact.source_seq = (uint64_t)dates_kit_facts[index] + 1u;
     fact.is_set = dates_kit_facts[index] % 2 == 0;
     return fact;
 }

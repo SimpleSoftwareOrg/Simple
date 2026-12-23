@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "alert_book",
+    srcs = glob(["src/*.c"]),
+    headers = ["alert_book.h", "alert_book_write.h"],
+    exported_deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_plans:posting_plans",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -3,11 +3,11 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
     TG_BENCH_STEP_BYTES = 131072,
@@ -73,23 +73,6 @@ static bool open_tg_plan(void) {
     return evplan_build(&tg_plan, &args, &report) == EVPLAN_OK;
 }
 
-static void fill_approved_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 static void seed_photo_event(posting_content_state *content_state, const posting_content_view *view) {
     static const char base[] = "https://media.example.test/";
     static const char variant[] = "poster";
@@ -119,7 +102,7 @@ static void seed_pub_slot(posting_content_state *content_state, const posting_co
     pub->revision = content->revision;
     pub->channel = content->channel;
     if (content->channel >= 1 && content->channel <= POSTING_CONTENT_CHANNELS_CAP) {
-        content_state->channel_route_ids[content->channel - 1u] = content->route_ids;
+        content_state->places.channel_route_ids[content->channel - 1u] = content->route_ids;
     }
 }
 
@@ -137,8 +120,8 @@ void tg_bench_set_content(const posting_content_view *content) {
     post->text_bytes = text_len;
     if (text_len > 0) memcpy(post->text, content->text.ptr, text_len);
     if (content->image_count > 0 && content->images[0].has_url != 0) seed_photo_event(&tg_pc_state, content);
-    fill_approved_hash(post);
     seed_pub_slot(&tg_pc_state, content);
+    (void)posting_content_kit_approve_held(&tg_pc_state, post->post_id);
 }
 
 bool tg_bench_open(void) {
@@ -236,6 +219,7 @@ void tg_bench_default_content(posting_content_view *out, char *text_buf) {
     out->revision = 1u;
     out->channel = CHANNELS_SLOT_BOT;
     out->approved = 1u;
+    out->approved_edit = 1u;
     memcpy(out->lang, "en", 2);
     tg_bench_set_chat(out, tg_fx_chat_id);
     memcpy(text_buf, text, sizeof text - 1u);

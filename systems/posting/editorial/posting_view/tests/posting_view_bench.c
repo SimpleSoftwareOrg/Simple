@@ -15,7 +15,7 @@ static pub_follow_state view_bench_follow_state;
 static posting_content_state view_bench_content_state;
 static rules_state view_bench_rules_state;
 static week_batch_state view_bench_week_batch_state;
-static posting_view_state view_bench_view_state;
+static posting_facts_state view_bench_view_state;
 static posting_setup_state view_bench_owners_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
 static _Alignas(16) unsigned char view_bench_journal[POSTING_VIEW_BENCH_JOURNAL];
@@ -64,7 +64,8 @@ static const ev_module view_stub_owners = {
     .state_bytes = sizeof(posting_setup_state)};
 
 static const ev_instance view_bench_instances[] = {
-    {.module = &posting_view_module, .state = &view_bench_view_state, .state_bytes = sizeof view_bench_view_state},
+    {.module = &posting_view_module},
+    {.module = &posting_facts_module, .state = &view_bench_view_state, .state_bytes = sizeof view_bench_view_state},
     {.module = &view_stub_posts, .state = &view_bench_posts_state, .state_bytes = sizeof view_bench_posts_state},
     {.module = &view_stub_pubs, .state = &view_bench_pubs_state, .state_bytes = sizeof view_bench_pubs_state},
     {.module = &view_stub_draft, .state = &view_bench_drafting_state, .state_bytes = sizeof view_bench_drafting_state},
@@ -192,7 +193,7 @@ bool posting_view_bench_fold_summary(posting_view_bench *bench, const mail_waiti
     return evtest_kit_fold(&bench->kit, &event) == EVTEST_OK;
 }
 
-const posting_view_state *posting_view_bench_state(void) { return &view_bench_view_state; }
+const posting_facts_state *posting_view_bench_state(void) { return &view_bench_view_state; }
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
     memset(out, 0, EDITORIAL_ID_BYTES);

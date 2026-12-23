@@ -20,10 +20,12 @@ typedef struct root_production {
     posix_fs_t media;
     posix_fs_t exports;
     posix_fs_sys_t credentials_sys;
+    root_keydir keys;
     posix_clock_t clock;
     plis_t listener;
     plis_t media_listener;
     plis_t hooks_listener;
+    plis_t keys_listener;
     root_flock lock;
     root_httpsx transport;
 } root_production;
@@ -38,13 +40,6 @@ static void on_signal(int signal_number) {
     (void)signal(signal_number, on_signal);
 }
 
-static int64_t refuse_mkdir(void *context, const char *path, unsigned mode) {
-    (void)context;
-    (void)path;
-    (void)mode;
-    return -1;
-}
-
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
     *sys = &posix_fs_sys_libc;
     if (place == ROOT_PLACE_DATA) return &self->data;
@@ -52,7 +47,7 @@ static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs
     if (place == ROOT_PLACE_MEDIA) return &self->media;
     if (place == ROOT_PLACE_EXPORTS) return &self->exports;
     self->credentials_sys = posix_fs_sys_libc;
-    self->credentials_sys.mkdir = refuse_mkdir;
+    self->credentials_sys.mkdir = root_mkdir_refused;
     *sys = &self->credentials_sys;
     return &self->credentials;
 }
@@ -60,11 +55,21 @@ static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs
 static bool open_place(void *context, uint8_t place, const char *path, ports_kfs_t *files) {
     root_production *self = context;
     const posix_fs_sys_t *sys = NULL;
-    posix_fs_t *opened = place_of(self, place, &sys);
+    posix_fs_t *opened;
+    if (place == ROOT_PLACE_KEYS) {
+        *files = posix_fs_port(&self->keys.files);
+        return root_keydir_open(&self->keys, &posix_fs_sys_libc, path);
+    }
+    opened = place_of(self, place, &sys);
     posix_fs_close(opened);
     if (posix_fs_open(opened, sys, NULL, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
     *files = posix_fs_port(opened);
     return true;
+}
+
+static void close_place(void *context, uint8_t place) {
+    root_production *self = context;
+    if (place == ROOT_PLACE_KEYS) posix_fs_close(&self->keys.files);
 }
 
 static void write_all(int descriptor, core_str_t text) {
@@ -87,22 +92,28 @@ static bool stopping(void *context) {
     return stop_asked != 0;
 }
 
+static bool production_listeners(root_production *self) {
+    root_world *world = &self->world;
+    world->listener = &self->listener;
+    world->media_listener = &self->media_listener;
+    world->hooks_listener = &self->hooks_listener;
+    world->keys_listener = &self->keys_listener;
+    return plis_init_real(&self->listener) && plis_init_real(&self->media_listener) &&
+           plis_init_real(&self->hooks_listener) && plis_init_real(&self->keys_listener);
+}
+
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
-    if (!posix_clock_init_real(&self->clock)) return false;
-    if (!plis_init_real(&self->listener) || !plis_init_real(&self->media_listener) ||
-        !plis_init_real(&self->hooks_listener)) return false;
+    if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
     world->context = self;
     world->open = open_place;
+    world->close = close_place;
     world->say = say_line;
     world->stopping = stopping;
     world->mono = posix_clock_port(&self->clock);
     world->wall = posix_wall_port(&self->clock);
     world->random = prand_port();
     world->lock = root_flock_port(&self->lock);
-    world->listener = &self->listener;
-    world->media_listener = &self->media_listener;
-    world->hooks_listener = &self->hooks_listener;
     if (!root_httpsx_init(&self->transport, &pnet_sys_libc, world->mono, world->wall)) return false;
     world->transport = root_httpsx_transport(&self->transport);
     return true;

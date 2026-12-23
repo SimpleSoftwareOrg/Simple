@@ -1,11 +1,11 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
     GBP_BENCH_STEP_BYTES = 131072,
@@ -51,6 +51,7 @@ static evplan_instance bench_plan_insts[GBP_BENCH_INSTANCES];
 static bool opened;
 static bool small_scratch;
 static uint64_t next_seq = 1u;
+static int64_t bench_now_us = 1000000;
 static uint64_t last_go_seq;
 static const uint8_t bench_pub_id[CHANNELS_ID_BYTES] = {0x47u, 0x42u, 0x50u, 0x01u};
 
@@ -229,25 +230,8 @@ bool gbp_bench_str_is(core_str_t text, const char *want) {
     return core_str_eq(text, core_str_from_cstr(want));
 }
 
-static void fill_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 static void seed_route_ids(bool with_ids) {
-    posting_content_route_ids *ids = &bench_pc_state.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
     size_t acct_len = strlen(gbp_fx_account);
     size_t loc_len = strlen(gbp_fx_location);
     if (!with_ids) return;
@@ -305,10 +289,10 @@ void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
     post->has_approval = approved ? 1u : 0u;
     post->text_bytes = bench_u16(sum_len);
     if (sum_len > 0) memcpy(post->text, input->summary.ptr, sum_len);
-    fill_hash(post);
     seed_pub();
     seed_event(input);
     seed_route_ids(with_ids);
+    if (input->has_local_time != 0) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
 void gbp_bench_fill_pub(outcall_go *outgoing) {
@@ -318,6 +302,46 @@ void gbp_bench_fill_pub(outcall_go *outgoing) {
     arg.revision = 1u;
     arg.channel = GBP_CHANNEL_SLOT;
     memcpy(outgoing->arg, &arg, sizeof arg);
+}
+
+void gbp_bench_pictures(uint8_t count, const char *url) {
+    static const char base[] = "https://media.example.test/";
+    posting_content_post *post = &bench_pc_state.posts[0];
+    posting_content_event *item = &bench_pc_state.events[0];
+    size_t url_len = strlen(url);
+    if (url_len > CALENDAR_IMAGE_URL_MAX) return;
+    post->image_count = count;
+    memcpy(post->images, "poster", 6);
+    memcpy(post->images + EDITORIAL_IMAGE_NAME_BYTES, "poster", 6);
+    item->has_images = 1u;
+    item->images_count = 1u;
+    item->images[0] = (calendar_image_row){.var_len = 6u, .url_len = bench_u16(url_len), .variant = "poster"};
+    memcpy(item->images[0].url, url, url_len);
+    bench_pc_state.has_image_base = 1u;
+    bench_pc_state.image_base_bytes = sizeof base - 1u;
+    memcpy(bench_pc_state.image_base, base, sizeof base - 1u);
+    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+}
+
+void gbp_bench_link(const char *base, const char *slug) {
+    posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    posting_content_event *item = &bench_pc_state.events[0];
+    size_t base_len = strlen(base);
+    size_t slug_len = strlen(slug);
+    if (base_len > POSTING_CONTENT_ROUTE_ID_BYTES || slug_len > POSTING_CONTENT_SLUG_BYTES || ids->count >= 4u) return;
+    item->slug_len = bench_u8(slug_len);
+    memcpy(item->slug, slug, slug_len);
+    if (base_len == 0) return;
+    ids->present = 1u;
+    ids->items[ids->count].kind = EDITORIAL_ROUTE_ID_OTHER;
+    ids->items[ids->count].len = bench_u8(base_len);
+    memcpy(ids->items[ids->count].value, base, base_len);
+    ids->count = bench_u8((size_t)ids->count + 1u);
+    (void)posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+}
+
+void gbp_bench_set_now_us(int64_t now_us) {
+    bench_now_us = now_us;
 }
 
 bool gbp_bench_open(void) {
@@ -331,6 +355,7 @@ bool gbp_bench_open(void) {
     slot_open = false;
     next_seq = 1u;
     last_go_seq = 0;
+    bench_now_us = 1000000;
     small_scratch = false;
     if (!opened) opened = evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
     return opened;
@@ -344,7 +369,7 @@ evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
     ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
                              {&bench_state, bench_u32(sizeof bench_state), 0}};
     ev_view evview = {.reads = reads, .read_count = 2};
-    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = 1000000};
+    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = bench_now_us};
     ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
     out_count = 0;
     slot_open = false;

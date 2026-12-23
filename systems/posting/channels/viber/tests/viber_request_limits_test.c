@@ -50,6 +50,9 @@ static void t_default_and_descriptor_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, limits.media_url_max_bytes, 2000);
     CHECK_EQ_U64(test, limits.image_max, 1);
     CHECK_EQ_U64(test, limits.image_max_bytes, 1048576);
+    desc.image_max = 4u;
+    viber_request_limits_of(&desc, &limits);
+    CHECK_EQ_U64(test, limits.image_max, 1);
 }
 
 static void setup_case(bool with_desc, const char *text) {

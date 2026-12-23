@@ -99,6 +99,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "desk_setup_order_test",
+    srcs = ["tests/desk_setup_order_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "desk_setup_fuzz",
     srcs = ["tests/desk_setup_fuzz.c"],
