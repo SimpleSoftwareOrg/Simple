@@ -23,12 +23,10 @@ typedef struct form_field {
     const char *typed;
 } form_field;
 
-enum { FORM_FIELDS = 4 };
+enum { FORM_FIELDS = 4, EVENT_HEAD_BYTES = 10, EVENT_END_BYTES = 2 };
 
 static const char PRESS_HEAD[] = "{\"version\":\"1.0\",\"action\":{\"surfaceId\":\"run\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
                                  "\"sourceComponentId\":\"";
-static const char EVENT_HEAD[] = "{\"event\":{";
-static const char EVENT_END[] = "}}";
 static const char PRESS_END[] = "}}\n";
 static const char PATH_HEAD[] = "{\"@path\":\"";
 static const char PATH_END[] = "\"}";
@@ -89,14 +87,14 @@ static void put_resolved(core_buf_t *into, core_str_t action, const form_field *
 
 static core_str_t press_of(const char *button, const form_field *fields) {
     core_str_t action = action_of(button);
-    size_t frame = sizeof EVENT_HEAD - 1u + sizeof EVENT_END - 1u;
+    size_t frame = EVENT_HEAD_BYTES + EVENT_END_BYTES;
     core_buf_t press;
     (void)core_buf_init(&press, press_room, sizeof press_room);
     if (action.len <= frame) return core_buf_str(&press);
     core_buf_put_str(&press, core_str_from_cstr(PRESS_HEAD));
     core_buf_put_str(&press, core_str_from_cstr(button));
     core_buf_put_str(&press, core_str_from_cstr("\","));
-    put_resolved(&press, (core_str_t){.ptr = action.ptr + sizeof EVENT_HEAD - 1u, .len = action.len - frame}, fields);
+    put_resolved(&press, (core_str_t){.ptr = action.ptr + EVENT_HEAD_BYTES, .len = action.len - frame}, fields);
     core_buf_put_str(&press, core_str_from_cstr(PRESS_END));
     return core_buf_str(&press);
 }
