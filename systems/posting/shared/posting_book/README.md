@@ -38,6 +38,7 @@ events: `posting_content` keeps the two tables and calls these functions.
 `posting_book_verdict.h` holds `posting_content_approval`, what `posting_content` answers about the approval of a post, and the parts of
 that answer that only need the row: `posting_book_note_post` copies what the row knows, `posting_book_edit_why` says why an edit may not
 go out (another hash, or another title, start or end of the event than at the approval: `approved_around`),
-`posting_book_shown_hash` is what `show` prints and `approve` takes (the text's half and `around`, so title and end count on every channel),
+`posting_book_shown_hash` is what `show` prints and `approve` takes (the text's half and `around`, so title and end count on every channel;
+for a post that changes the live message the second half is inverted, so a hash shown for a change never approves a new post),
 `posting_book_start_of` is the event's start, else the one the text was written for, `posting_book_pictures_kind` says whose
 pictures a post has, and `posting_book_waits_to_go` is true for an approved send that is not online yet.
