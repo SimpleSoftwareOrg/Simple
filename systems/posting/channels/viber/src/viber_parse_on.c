@@ -207,10 +207,11 @@ static void emit_viber_refusal(ev_out *evout, const viber_go_slot *slot, const o
                                viber_parse_work *work) {
     channels_refusal_text ref = {.go_seq = result->go_seq, .call = slot->call,
                                  .http_status = result->http_status, .channel = slot->channel};
+    const viber_status_row *row = viber_status_row_of(work->parsed.status_code);
     uint8_t safe_len;
     unsigned char *tail;
-    if (result->outcome != OUTCALL_OUTCOME_REFUSED || work->parsed.message_bytes == 0) return;
-    safe_len = channels_sanitize_refusal(work->parsed.status_message, work->parsed.message_bytes, work->safe_refusal);
+    if (result->outcome != OUTCALL_OUTCOME_REFUSED || row == NULL) return;
+    safe_len = channels_sanitize_refusal(row->sentence, strlen(row->sentence), work->safe_refusal);
     if (safe_len == 0) return;
     memcpy(ref.pub_id, slot->pub_id, CHANNELS_ID_BYTES);
     ref.text_bytes = safe_len;
