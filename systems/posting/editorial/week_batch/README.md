@@ -23,7 +23,10 @@ data, no I/O, and no clock read.
 - When no blocking post remains, all approved posts of that channel and week are released together: each gets an
   `editorial.post_scheduled` whose due second comes from `rules_schedule_post` (quiet days, cadence order, lead
   time, slots), or else is the next free time: the first day from today to the event's day that is not quiet, has room
-  under the daily limit, and whose preferred hour is not over. The channel's planned posts count for the limit. At most 16
+  under the daily limit, and whose preferred hour is not over. The limit is counted by
+  `schedule_choice_book_counted`, as `schedule` counts it: the channel's sent and planned posts; a post whose sending
+  failed or that missed its time does not count. `week_batch` therefore also reads `editorial.publications` and
+  `editorial.schedule`. At most 16
   posts are scheduled per handler call; a `clock.wake` of one second continues the rest, and the release event comes last.
 - Liveness: the deadline is `earliest_event_start_utc - lead_s` of that channel's cadence (lead 0 when no cadence
   is set). When the deadline is reached and blocking posts remain, posts approved before it are released with due time

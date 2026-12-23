@@ -11,25 +11,12 @@ static bool book_time(week_batch_plan *plan, const posts_entry *entry, int64_t d
     return rules_apply_slot_set(plan->room, &slot) == RULES_OK;
 }
 
-static bool planned_in_span(const week_batch_plan *plan, const posts_entry *entry) {
-    int32_t day = 0;
-    if (entry->channel != plan->channel || entry->state != EDITORIAL_POST_SCHEDULED_STATE) {
-        return false;
-    }
-    day = rules_local_day(&plan->room->zone, entry->due_utc);
-    return day >= rules_local_day(&plan->room->zone, plan->now_utc) && day <= plan->last_day;
-}
-
-static bool book_planned(week_batch_plan *plan) {
-    const posts_state *posts = plan->scan->posts;
-    uint32_t count = posts->count > POSTS_CAP ? POSTS_CAP : posts->count;
-    for (uint32_t index = 0u; index < count; index++) {
-        const posts_entry *entry = &posts->entries[index];
-        if (planned_in_span(plan, entry) && !book_time(plan, entry, entry->due_utc)) {
-            return false;
-        }
-    }
-    return true;
+static bool book_counted(week_batch_plan *plan) {
+    schedule_choice_facts facts = {.rules = plan->scan->rules, .posts = plan->scan->posts, .pubs = plan->scan->pubs,
+                                   .schedule = plan->scan->schedule, .room = plan->room};
+    schedule_choice_span span = {.first_day = rules_local_day(&plan->room->zone, plan->now_utc),
+                                 .last_day = plan->last_day, .channel = plan->channel};
+    return schedule_choice_book_counted(&facts, &span, NULL);
 }
 
 void week_batch_plan_open(week_batch_plan *plan, const week_batch_group *group) {
@@ -40,7 +27,7 @@ void week_batch_plan_open(week_batch_plan *plan, const week_batch_group *group) 
         return;
     }
     *plan->room = *plan->scan->rules;
-    plan->is_open = book_planned(plan) ? 1u : 0u;
+    plan->is_open = book_counted(plan) ? 1u : 0u;
 }
 
 static bool day_is_free(const week_batch_plan *plan, int32_t day) {

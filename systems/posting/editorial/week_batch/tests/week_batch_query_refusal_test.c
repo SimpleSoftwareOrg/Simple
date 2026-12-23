@@ -7,6 +7,8 @@
 static posts_state week_batch_query_posts_state;
 static rules_state week_batch_query_rules_state;
 static week_batch_state week_batch_query_batch_state;
+static publications_book week_batch_query_pubs_state;
+static schedule_state week_batch_query_schedule_state;
 
 static const week_batch_counts week_batch_query_counts_zero = {.approved = 0u, .total = 0u, .blocking = 0u,
                                                                 .reserved = 0u};
@@ -55,7 +57,9 @@ static const posts_entry *week_batch_query_add_post(uint32_t number, uint8_t cha
 
 static week_batch_query week_batch_query_make(const uint8_t *post_id) {
     week_batch_query query = {.posts = &week_batch_query_posts_state, .rules = &week_batch_query_rules_state,
-                              .batch = &week_batch_query_batch_state, .post_id = post_id};
+                              .batch = &week_batch_query_batch_state,
+                              .pubs = &week_batch_query_pubs_state, .schedule = &week_batch_query_schedule_state,
+                              .post_id = post_id};
     return query;
 }
 

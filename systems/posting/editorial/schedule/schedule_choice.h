@@ -40,6 +40,8 @@ typedef struct schedule_choice_clock {
     uint8_t reserved[2];
 } schedule_choice_clock;
 
+bool schedule_choice_book_counted(const schedule_choice_facts *facts, const schedule_choice_span *span,
+                                  const posts_entry *own);
 bool schedule_choice_book_days(const schedule_choice_facts *facts, const posts_entry *entry,
                                 const schedule_choice_span *span);
 uint8_t schedule_choice_day_refusal(const rules_state *room, uint8_t channel, int32_t local_day);

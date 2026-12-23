@@ -94,6 +94,8 @@ static const ev_read week_batch_reads[] = {
     {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
     {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
+    {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
 };
 
 static const ev_fold week_batch_state_folds[] = {
@@ -136,6 +138,14 @@ const week_batch_state *week_batch_read_state(const ev_view *view) {
 
 const posting_content_state *week_batch_read_content(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(posting_content_state));
+}
+
+const publications_book *week_batch_read_pubs(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(publications_book));
+}
+
+const schedule_state *week_batch_read_schedule(const ev_view *view) {
+    return ev_view_state(view, 5, sizeof(schedule_state));
 }
 
 bool week_batch_emit_released(ev_out *out, const editorial_week_batch_released *event) {

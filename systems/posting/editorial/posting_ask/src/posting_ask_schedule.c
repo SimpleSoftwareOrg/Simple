@@ -33,7 +33,8 @@ static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entr
 
 static bool waits_for_week(const posting_ask_run *run, const posts_entry *entry, int64_t *out_latest_utc) {
     week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
-                              .content = run->facts.content, .post_id = entry->post_id};
+                              .content = run->facts.content, .pubs = run->facts.pubs, .schedule = run->facts.schedule,
+                              .post_id = entry->post_id};
     week_batch_approvals approvals = {.now_us = run->now_us};
     week_batch_outlook outlook;
     week_batch_outlook_of(&query, &approvals, &outlook);

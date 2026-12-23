@@ -62,7 +62,8 @@ static void add_whole_week(const posting_view_plan_facts *facts, const week_batc
 
 posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, const posts_entry *entry) {
     week_batch_query query = {.posts = facts->posts, .rules = facts->rules, .batch = facts->week_batch,
-                              .content = facts->content, .post_id = entry->post_id};
+                              .content = facts->content, .pubs = facts->pubs, .schedule = facts->schedule,
+                              .post_id = entry->post_id};
     week_batch_approvals approvals = {.post_ids = &entry->post_id, .room = facts->room, .now_us = facts->now_us, .count = 1u};
     posting_when_plan plan = {.kind = POSTING_WHEN_PLAN_NONE};
     week_batch_outlook outlook;

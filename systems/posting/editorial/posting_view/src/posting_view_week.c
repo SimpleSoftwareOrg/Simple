@@ -12,7 +12,8 @@ static void put_outlook(posting_view_buf *buf, const rules_state *rules, const w
 
 static week_batch_outlook outlook_of(const posting_view_ctx *ctx, const uint8_t *post_id, uint32_t approved) {
     week_batch_query query = {.posts = ctx->facts.posts, .rules = ctx->facts.rules, .batch = ctx->facts.week_batch,
-                              .content = ctx->facts.content, .post_id = post_id};
+                              .content = ctx->facts.content, .pubs = ctx->facts.pubs, .schedule = ctx->facts.schedule,
+                              .post_id = post_id};
     week_batch_approvals approvals = {.post_ids = ctx->scratch->approved_ids, .room = &ctx->scratch->plan_room,
                                       .now_us = ctx->now_us, .count = approved};
     week_batch_outlook outlook;

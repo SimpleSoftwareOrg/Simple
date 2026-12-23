@@ -10,6 +10,8 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
 
 enum {
     WEEK_BATCH_CAP = 2048,
@@ -49,6 +51,8 @@ typedef struct week_batch_query {
     const rules_state *rules;
     const week_batch_state *batch;
     const posting_content_state *content;
+    const publications_book *pubs;
+    const schedule_state *schedule;
     const uint8_t *post_id;
 } week_batch_query;
 

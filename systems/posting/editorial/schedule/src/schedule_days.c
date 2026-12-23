@@ -22,19 +22,32 @@ static bool post_is_missed(const schedule_choice_facts *facts, const posts_entry
     return plan != NULL && plan->revision == entry->revision && plan->missed != 0;
 }
 
-static bool post_counts(const schedule_choice_facts *facts, const posts_entry *entry, const posts_entry *own) {
-    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || same_id(entry->post_id, own->post_id)) {
+static bool post_has_failed(const schedule_choice_facts *facts, const posts_entry *entry) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) {
         return false;
     }
-    if (entry->channel != own->channel && !same_id(entry->event_id, own->event_id)) {
-        return false;
-    }
-    return !post_is_missed(facts, entry);
+    const publications_record *record = publications_by_id(facts->pubs, pub_id);
+    return record != NULL && record->state == EDITORIAL_PUB_FAILED_STATE;
 }
 
-static bool book_post(rules_state *room, const posts_entry *entry, const posts_entry *own) {
+static bool post_is_on_this_day_line(const posts_entry *entry, const schedule_choice_span *span, const posts_entry *own) {
+    if (own != NULL && same_id(entry->post_id, own->post_id)) {
+        return false;
+    }
+    return entry->channel == span->channel || (own != NULL && same_id(entry->event_id, own->event_id));
+}
+
+static bool post_counts(const schedule_choice_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) {
+        return false;
+    }
+    return !post_is_missed(facts, entry) && !post_has_failed(facts, entry);
+}
+
+static bool book_post(rules_state *room, const posts_entry *entry, uint8_t channel) {
     uint8_t slot_id[EDITORIAL_ID_BYTES];
-    if (entry->channel != own->channel) {
+    if (entry->channel != channel) {
         return book_slot(room, entry->event_id, entry->channel, entry->due_utc);
     }
     if (!publications_key(entry->post_id, entry->revision, entry->channel, slot_id)) {
@@ -44,25 +57,26 @@ static bool book_post(rules_state *room, const posts_entry *entry, const posts_e
     return book_slot(room, slot_id, entry->channel, entry->due_utc);
 }
 
-static bool book_posts(const schedule_choice_facts *facts, const posts_entry *own, const schedule_choice_span *span) {
+static bool book_posts(const schedule_choice_facts *facts, const schedule_choice_span *span, const posts_entry *own) {
     uint32_t count = facts->posts->count > POSTS_CAP ? POSTS_CAP : facts->posts->count;
     for (uint32_t index = 0; index < count; index++) {
         const posts_entry *entry = &facts->posts->entries[index];
-        if (!post_counts(facts, entry, own) || !day_in_span(facts->room, span, entry->due_utc)) {
+        if (!post_is_on_this_day_line(entry, span, own) || !post_counts(facts, entry) ||
+            !day_in_span(facts->room, span, entry->due_utc)) {
             continue;
         }
-        if (!book_post(facts->room, entry, own)) {
+        if (!book_post(facts->room, entry, span->channel)) {
             return false;
         }
     }
     return true;
 }
 
-static bool book_sent(const schedule_choice_facts *facts, const posts_entry *own, const schedule_choice_span *span) {
+static bool book_sent(const schedule_choice_facts *facts, const schedule_choice_span *span) {
     uint32_t count = publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
-        if (record == NULL || record->channel != own->channel || record->state == EDITORIAL_PUB_FAILED_STATE) {
+        if (record == NULL || record->channel != span->channel || record->state == EDITORIAL_PUB_FAILED_STATE) {
             continue;
         }
         if (day_in_span(facts->room, span, record->due_utc) &&
@@ -73,10 +87,15 @@ static bool book_sent(const schedule_choice_facts *facts, const posts_entry *own
     return true;
 }
 
+bool schedule_choice_book_counted(const schedule_choice_facts *facts, const schedule_choice_span *span,
+                                  const posts_entry *own) {
+    return book_sent(facts, span) && book_posts(facts, span, own);
+}
+
 bool schedule_choice_book_days(const schedule_choice_facts *facts, const posts_entry *entry, const schedule_choice_span *span) {
     *facts->room = *facts->rules;
     (void)rules_apply_slot_remove(facts->room, entry->event_id, entry->channel);
-    return book_sent(facts, entry, span) && book_posts(facts, entry, span);
+    return schedule_choice_book_counted(facts, span, entry);
 }
 
 uint8_t schedule_choice_day_refusal(const rules_state *room, uint8_t channel, int32_t local_day) {

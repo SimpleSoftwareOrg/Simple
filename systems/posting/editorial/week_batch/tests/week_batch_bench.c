@@ -12,8 +12,20 @@ static _Alignas(16) unsigned char week_batch_bench_payload[EDITORIAL_POST_DRAFTE
 static posts_state week_batch_bench_posts_state;
 static rules_state week_batch_bench_rules_state;
 static week_batch_state week_batch_bench_batch_state;
+static publications_book week_batch_bench_pubs_state;
+static schedule_state week_batch_bench_schedule_state;
 static posting_content_state week_batch_bench_content_state;
 static evtest_kit week_batch_bench_kit_state;
+
+static const ev_selector week_batch_bench_pubs_selectors[] = {
+    {.name = "editorial.publications", .bytes = sizeof(publications_book)}};
+static const ev_selector week_batch_bench_schedule_selectors[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
+static const ev_module week_batch_bench_pubs_module = {
+    .name = "editorial.publications", .selectors = week_batch_bench_pubs_selectors, .selector_count = 1,
+    .state_bytes = sizeof(publications_book)};
+static const ev_module week_batch_bench_schedule_module = {
+    .name = "editorial.schedule", .selectors = week_batch_bench_schedule_selectors, .selector_count = 1,
+    .state_bytes = sizeof(schedule_state)};
 
 static const ev_instance week_batch_bench_instances[] = {
     {.module = &week_batch_module, .state = &week_batch_bench_batch_state,
@@ -22,6 +34,10 @@ static const ev_instance week_batch_bench_instances[] = {
      .state_bytes = sizeof week_batch_bench_posts_state},
     {.module = &editorial_rules_module, .state = &week_batch_bench_rules_state,
      .state_bytes = sizeof week_batch_bench_rules_state},
+    {.module = &week_batch_bench_pubs_module, .state = &week_batch_bench_pubs_state,
+     .state_bytes = sizeof week_batch_bench_pubs_state},
+    {.module = &week_batch_bench_schedule_module, .state = &week_batch_bench_schedule_state,
+     .state_bytes = sizeof week_batch_bench_schedule_state},
 };
 
 static const ev_instance week_batch_bench_shared[] = {
@@ -94,15 +110,7 @@ static void week_batch_bench_fill_draft(editorial_post_drafted *event, uint32_t 
     event->lang[1] = 'n';
 }
 
-bool week_batch_bench_open(void) {
-    evtest_config config = {.system_name = "posting", .subsystem = &week_batch_bench_subsystem,
-                            .foreign = &posting_foreign, .shared = week_batch_bench_shared, .shared_count = 1u,
-                            .module = "editorial.week_batch", .area = week_batch_bench_area,
-                            .area_bytes = sizeof week_batch_bench_area, .scratch = week_batch_bench_scratch,
-                            .scratch_bytes = sizeof week_batch_bench_scratch, .system_number = 7u};
-    evtest_kit_config extra = {.journal = week_batch_bench_journal, .journal_bytes = sizeof week_batch_bench_journal,
-                               .step_bytes = WEEK_BATCH_BENCH_STEP_BYTES, .inputs = week_batch_bench_inputs,
-                               .input_count = sizeof week_batch_bench_inputs / sizeof week_batch_bench_inputs[0]};
+static void week_batch_bench_clear(void) {
     memset(&week_batch_bench_kit_state, 0, sizeof week_batch_bench_kit_state);
     memset(week_batch_bench_area, 0, sizeof week_batch_bench_area);
     memset(week_batch_bench_journal, 0, sizeof week_batch_bench_journal);
@@ -112,6 +120,20 @@ bool week_batch_bench_open(void) {
     memset(&week_batch_bench_content_state, 0, sizeof week_batch_bench_content_state);
     rules_state_init(&week_batch_bench_rules_state);
     week_batch_init(&week_batch_bench_batch_state);
+    memset(&week_batch_bench_pubs_state, 0, sizeof week_batch_bench_pubs_state);
+    schedule_init(&week_batch_bench_schedule_state);
+}
+
+bool week_batch_bench_open(void) {
+    evtest_config config = {.system_name = "posting", .subsystem = &week_batch_bench_subsystem,
+                            .foreign = &posting_foreign, .shared = week_batch_bench_shared, .shared_count = 1u,
+                            .module = "editorial.week_batch", .area = week_batch_bench_area,
+                            .area_bytes = sizeof week_batch_bench_area, .scratch = week_batch_bench_scratch,
+                            .scratch_bytes = sizeof week_batch_bench_scratch, .system_number = 7u};
+    evtest_kit_config extra = {.journal = week_batch_bench_journal, .journal_bytes = sizeof week_batch_bench_journal,
+                               .step_bytes = WEEK_BATCH_BENCH_STEP_BYTES, .inputs = week_batch_bench_inputs,
+                               .input_count = sizeof week_batch_bench_inputs / sizeof week_batch_bench_inputs[0]};
+    week_batch_bench_clear();
     return evtest_kit_open(&week_batch_bench_kit_state, &config, &extra, NULL) == EVTEST_OK;
 }
 

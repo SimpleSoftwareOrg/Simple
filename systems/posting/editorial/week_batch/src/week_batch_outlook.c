@@ -44,7 +44,8 @@ static void look_at_late(week_batch_plan *plan, const week_batch_group *group, c
 
 static bool query_complete(const week_batch_query *query, const week_batch_approvals *approvals) {
     return query != NULL && approvals != NULL && query->posts != NULL && query->rules != NULL && query->batch != NULL &&
-           query->post_id != NULL && (approvals->count == 0u || approvals->post_ids != NULL);
+           query->pubs != NULL && query->schedule != NULL && query->post_id != NULL &&
+           (approvals->count == 0u || approvals->post_ids != NULL);
 }
 
 static void look_at_group(week_batch_plan *plan, const week_batch_group *group, const posts_entry *own,
@@ -84,6 +85,8 @@ void week_batch_outlook_of(const week_batch_query *query, const week_batch_appro
     scan.posts = query->posts;
     scan.rules = query->rules;
     scan.content = query->content;
+    scan.pubs = query->pubs;
+    scan.schedule = query->schedule;
     override.approved_ids = approvals->post_ids;
     override.approved_count = approvals->count;
     override.approved_us = approvals->now_us;

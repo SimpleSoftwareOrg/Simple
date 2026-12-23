@@ -9,6 +9,8 @@ static posts_state outlook_posts;
 static rules_state outlook_rules;
 static rules_state outlook_room;
 static week_batch_state outlook_batch;
+static publications_book outlook_pubs;
+static schedule_state outlook_schedule;
 
 static int64_t outlook_at(int32_t day, int64_t hour) {
     return ((int64_t)OUTLOOK_MONDAY + day) * OUTLOOK_DAY + hour * OUTLOOK_HOUR;
@@ -20,6 +22,8 @@ static void outlook_open(ctest_t *test, uint8_t limit) {
     posts_init(&outlook_posts);
     rules_state_init(&outlook_rules);
     week_batch_init(&outlook_batch);
+    memset(&outlook_pubs, 0, sizeof outlook_pubs);
+    schedule_init(&outlook_schedule);
     CHECK_EQ_U64(test, rules_apply_zone(&outlook_rules, &zone), RULES_OK);
     CHECK_EQ_U64(test, rules_apply_cadence(&outlook_rules, &rhythm), RULES_OK);
     CHECK_EQ_U64(test, rules_apply_week_batch(&outlook_rules, 1u, 1u), RULES_OK);
@@ -42,7 +46,7 @@ static week_batch_outlook outlook_see(uint32_t num, const uint8_t (*approved)[ED
                                       int64_t now_utc) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     week_batch_query query = {.posts = &outlook_posts, .rules = &outlook_rules, .batch = &outlook_batch,
-                              .post_id = post_id};
+                              .pubs = &outlook_pubs, .schedule = &outlook_schedule, .post_id = post_id};
     week_batch_approvals approvals = {.post_ids = approved, .room = &outlook_room, .now_us = now_utc * 1000000,
                                       .count = count};
     week_batch_outlook out;
@@ -111,6 +115,71 @@ static void t_outlook_quiet_and_planned_days_are_not_free(ctest_t *test) {
     CHECK_EQ_U64(test, outlook_see(1u, NULL, 0u, outlook_at(2, 1)).kind, WEEK_BATCH_OUTLOOK_NO_TIME);
 }
 
+static void outlook_send(ctest_t *test, uint32_t num, uint8_t state, int64_t due_utc) {
+    publications_record *record = &outlook_pubs.records[outlook_pubs.count];
+    memset(record, 0, sizeof *record);
+    week_batch_bench_post_id(record->post_id, num);
+    record->revision = 1u;
+    record->channel = 1u;
+    record->state = state;
+    record->due_utc = due_utc;
+    CHECK(test, publications_key(record->post_id, record->revision, record->channel, record->pub_id));
+    outlook_pubs.count += 1u;
+}
+
+static void outlook_taken_day(ctest_t *test) {
+    outlook_open(test, 1u);
+    outlook_add(1u, EDITORIAL_POST_APPROVED_STATE, outlook_at(3, 18));
+    outlook_add(2u, EDITORIAL_POST_SCHEDULED_STATE, outlook_at(3, 18));
+    outlook_posts.entries[1].due_utc = outlook_at(3, 9);
+    outlook_release(test);
+}
+
+static int64_t outlook_due_of_first(void) {
+    return outlook_see(1u, NULL, 0u, outlook_at(2, 1)).due_utc;
+}
+
+static void t_outlook_failed_post_leaves_its_day_free(ctest_t *test) {
+    outlook_taken_day(test);
+    CHECK_EQ_I64(test, outlook_due_of_first(), outlook_at(2, 9));
+    outlook_send(test, 2u, EDITORIAL_PUB_FAILED_STATE, outlook_at(3, 9));
+    outlook_add(3u, EDITORIAL_POST_SCHEDULED_STATE, outlook_at(3, 18));
+    outlook_posts.entries[2].due_utc = outlook_at(2, 9);
+    CHECK_EQ_I64(test, outlook_due_of_first(), outlook_at(3, 9));
+}
+
+static void outlook_fold_planned(ctest_t *test, uint32_t num, int64_t due_utc) {
+    editorial_post_approved approved = {.revision = 1u, .person = 1u, .content_hash = {1u}};
+    editorial_post_scheduled planned = {.due_utc = due_utc, .revision = 1u, .channel = 1u};
+    ev_head head = {.kind = EDITORIAL_POST_APPROVED, .len = sizeof approved, .seq = 1u};
+    week_batch_bench_post_id(approved.post_id, num);
+    week_batch_bench_post_id(planned.post_id, num);
+    CHECK(test, schedule_fold(&outlook_schedule, &head, &approved));
+    head = (ev_head){.kind = EDITORIAL_POST_SCHEDULED, .len = sizeof planned, .seq = 2u};
+    CHECK(test, schedule_fold(&outlook_schedule, &head, &planned));
+}
+
+static void t_outlook_missed_post_leaves_its_day_free(ctest_t *test) {
+    schedule_missed_item item = {.due_utc = outlook_at(3, 9), .revision = 1u, .channel = 1u};
+    outlook_taken_day(test);
+    outlook_fold_planned(test, 2u, outlook_at(3, 9));
+    outlook_add(3u, EDITORIAL_POST_SCHEDULED_STATE, outlook_at(3, 18));
+    outlook_posts.entries[2].due_utc = outlook_at(2, 9);
+    week_batch_bench_post_id(item.post_id, 2u);
+    CHECK_EQ_U64(test, outlook_see(1u, NULL, 0u, outlook_at(2, 1)).kind, WEEK_BATCH_OUTLOOK_NO_TIME);
+    CHECK(test, schedule_mark_missed(&outlook_schedule, &item));
+    CHECK_EQ_I64(test, outlook_due_of_first(), outlook_at(3, 9));
+}
+
+static void t_outlook_sent_post_takes_its_day(ctest_t *test) {
+    outlook_open(test, 1u);
+    outlook_add(1u, EDITORIAL_POST_APPROVED_STATE, outlook_at(3, 18));
+    outlook_release(test);
+    CHECK_EQ_I64(test, outlook_due_of_first(), outlook_at(3, 9));
+    outlook_send(test, 9u, EDITORIAL_PUB_LIVE_STATE, outlook_at(3, 9));
+    CHECK_EQ_I64(test, outlook_due_of_first(), outlook_at(2, 9));
+}
+
 static void t_outlook_says_nothing_without_a_batch(ctest_t *test) {
     week_batch_outlook out;
     week_batch_approvals approvals = {.now_us = 0};
@@ -133,4 +202,7 @@ CTEST_SUITE("week_batch_outlook",
             {"last_approval_plans_every_post", t_outlook_last_approval_plans_every_post},
             {"late_approvals_share_the_free_days", t_outlook_late_approvals_share_the_free_days},
             {"quiet_and_planned_days_are_not_free", t_outlook_quiet_and_planned_days_are_not_free},
+            {"failed_post_leaves_its_day_free", t_outlook_failed_post_leaves_its_day_free},
+            {"missed_post_leaves_its_day_free", t_outlook_missed_post_leaves_its_day_free},
+            {"sent_post_takes_its_day", t_outlook_sent_post_takes_its_day},
             {"says_nothing_without_a_batch", t_outlook_says_nothing_without_a_batch})

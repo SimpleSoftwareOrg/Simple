@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 
 enum { WEEK_BATCH_SEEN_MAX = 16 };
@@ -39,6 +40,8 @@ typedef struct week_batch_scan_ctx {
     const posts_state *posts;
     const rules_state *rules;
     const posting_content_state *content;
+    const publications_book *pubs;
+    const schedule_state *schedule;
     const week_batch_override *override;
 } week_batch_scan_ctx;
 
@@ -123,6 +126,8 @@ const posts_state *week_batch_read_posts(const ev_view *view);
 const rules_state *week_batch_read_rules(const ev_view *view);
 const week_batch_state *week_batch_read_state(const ev_view *view);
 const posting_content_state *week_batch_read_content(const ev_view *view);
+const publications_book *week_batch_read_pubs(const ev_view *view);
+const schedule_state *week_batch_read_schedule(const ev_view *view);
 
 void week_batch_state_on_released(void *state, const ev_head *head, const editorial_week_batch_released *event);
 void week_batch_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);

@@ -85,6 +85,19 @@ static void t_sent_posts_count_once_and_failed_ones_do_not(ctest_t *test) {
     CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_DAY_FULL);
 }
 
+static void t_planned_post_whose_sending_failed_does_not_count(ctest_t *test) {
+    schedule_choice_bench_post failed = planned(3u, 11u);
+    posting_when_answer answer;
+    open_with_limit(test, 1u);
+    CHECK(test, schedule_choice_bench_add_post(&failed));
+    answer = schedule_choice_bench_choose(POSTING_WHEN_FORM_LOCAL, WHEN_FULL_TIME);
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_DAY_FULL);
+    failed.state = EDITORIAL_PUB_FAILED_STATE;
+    CHECK(test, schedule_choice_bench_add_sent(&failed));
+    answer = schedule_choice_bench_choose(POSTING_WHEN_FORM_LOCAL, WHEN_FULL_TIME);
+    CHECK_EQ_U64(test, answer.outcome, POSTING_WHEN_OK);
+}
+
 static bool fold_fact(uint16_t kind, const void *fact, uint32_t bytes) {
     ev_head head = {.kind = kind, .len = bytes, .seq = 1u};
     return schedule_fold(schedule_choice_bench_schedule(), &head, fact);
@@ -136,5 +149,6 @@ CTEST_SUITE("schedule_choice_full",
             {"now_on_a_full_day_is_refused", t_now_on_a_full_day_is_refused},
             {"own_time_other_channel_and_draft_do_not_count", t_own_time_other_channel_and_draft_do_not_count},
             {"sent_posts_count_once_and_failed_ones_do_not", t_sent_posts_count_once_and_failed_ones_do_not},
+            {"planned_post_whose_sending_failed_does_not_count", t_planned_post_whose_sending_failed_does_not_count},
             {"missed_post_does_not_count", t_missed_post_does_not_count},
             {"more_posts_than_slots_is_refused", t_more_posts_than_slots_is_refused})
