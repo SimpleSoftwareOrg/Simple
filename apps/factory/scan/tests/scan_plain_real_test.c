@@ -10,8 +10,6 @@
 #include "apps/factory/scan/scan_files.h"
 #include "ctest/ctest.h"
 
-#define MADE_UP "{\"made-up\":\"made-up-opaque-token-0123456789\"}"
-
 enum { ROOT_BYTES = 40, PATH_BYTES = 64, WORDS_MAX = 5, BIG_LINE = 64 };
 enum { KEY, WITH, WITHOUT, REPORT, WRAPPED, PATCH_LIKE, JSON_LIKE, EMPTY, BAD_KEY, BIG, FILES };
 
@@ -19,8 +17,9 @@ extern char *mkdtemp(char *template_name);
 
 static const char *const names[FILES] = {"key", "with", "without", "report", "wrapped", "patch-like", "json-like", "empty", "bad-key", "big"};
 static const char *const texts[FILES] = {
-    MADE_UP "\n", "say " MADE_UP " here\n", "nothing here\n", "{\"title\":\"README\"}",
-    "say {\"made-up\":\"made-up-op\n aque-token-0123456789\"} here\n", "diff --git a/one b/one\n+" MADE_UP "\n",
+    "{\"made-up\":\"made-up-opaque-token-0123456789\"}\n", "say {\"made-up\":\"made-up-opaque-token-0123456789\"} here\n",
+    "nothing here\n", "{\"title\":\"README\"}",
+    "say {\"made-up\":\"made-up-op\n aque-token-0123456789\"} here\n", "diff --git a/one b/one\n+{\"made-up\":\"made-up-opaque-token-0123456789\"}\n",
     "{\"title\":\"made-up-opaque-token-0123456789\"}", "", "a key of many words\n", ""};
 static char root[ROOT_BYTES];
 static char paths[FILES][PATH_BYTES];
