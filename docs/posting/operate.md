@@ -337,6 +337,15 @@ limits the text, without one its `text_max_chars`. One post takes one picture.
 `compose` and `edit` refuse a longer text and say how many characters are over; Telegram counts an emoji as 2, the other
 channels as 1.
 
+No post goes out without a text. A text that is missing, or holds only spaces, line breaks or characters nobody can see, is
+refused by `compose` and `edit`. A draft without a text, for example one written from an event that gives no words, waits with
+the step `edit` in `waiting`, `alerts` and `show`, and `approve` refuses it; one approved earlier is not sent. `edit` with the
+whole text mends it. Like any draft nobody approved, it closes when its event begins.
+
+One case goes out without a text, by the owner's choice: a channel that sends the event's title, date and button as its own
+fields (Google event posts) whose route's form has an empty `parts` list. `show` says so. `route_form` takes an empty list only
+for such a channel.
+
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -993,7 +1002,9 @@ HTTP answer and nothing is stored.
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |
 | `Nothing was changed: ...` | New picture for a post that is live, going out, closed, or already has it | Read the sentence |
-| `Refused: upload the text and pass its blob reference.` | `posting_edit` got neither `text` nor `text_blob` | Pass the text inline or as `text_blob` |
+| `Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.` | `posting_edit` got no text, or one that says nothing | Call `posting_edit` again with the whole text |
+| `Refused: the text is missing or empty. Call compose again with text set to the words of the post.` | `compose` got no text, or one that says nothing | Call `compose` again with the words |
+| `Not approved: the text of this post is empty. ...` | A draft without a text | Call `posting_edit` with the whole text, then `posting_approve` |
 | `an unknown publication moves only by read-back, escalation, or a person` | Tried to requeue `unknown` directly | Check far side; never blind-resend |
 | `bad_content: image hash and byte size are not recorded in calendar.event_images_set` | Desk job has images | Drop images or wait for hashes |
 | `lease_lost` (`desk_report` / `desk_renew`) | Lease expired or held by another worker | Do not resubmit; resolve `unknown` |

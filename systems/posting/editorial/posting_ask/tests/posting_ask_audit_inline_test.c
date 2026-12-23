@@ -79,9 +79,57 @@ static void inline_edit_refuse(ctest_t *test, const char *value, uint8_t outcome
     posting_ask_audit_refused(test, &call, outcome, reason);
 }
 
-static void t_inline_edit_accepts_zero_bytes(ctest_t *test) {
+static void t_inline_edit_refuses_a_text_that_says_nothing(ctest_t *test) {
+    static const char *const values[] = {"\"\"", "\"   \"", "\"\\n\\r\\n\\t\"", "\"\\u00a0\\u2003\\u3000\"",
+                                         "\"\\u200b\\u200e\\u2060\\ufeff\""};
     inline_edit_setup(test);
-    inline_edit_accept(test, "\"\"", "", 0u);
+    for (uint32_t idx = 0; idx < sizeof values / sizeof values[0]; idx++) {
+        inline_edit_refuse(test, values[idx], POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
+    }
+}
+
+static void t_inline_edit_refuses_a_blob_that_says_nothing(ctest_t *test) {
+    static const char *const texts[] = {"", " \n "};
+    uint8_t hash[EDITORIAL_HASH_BYTES];
+    char hex[65];
+    posting_ask_audit_call call = {.tool = POSTING_TOOL_EDIT, .caller = CALL_CALLER_PERSON, .person = 5u,
+                                   .args = inline_edit_args};
+    inline_edit_setup(test);
+    for (uint32_t idx = 0; idx < sizeof texts / sizeof texts[0]; idx++) {
+        uint32_t length = (uint32_t)strlen(texts[idx]);
+        CHECK(test, sha256_of(texts[idx], length, hash));
+        if (length > 0u) posting_ask_audit_put_blob(texts[idx], length, hash);
+        posting_ask_audit_hash_hex(hash, hex);
+        (void)snprintf(inline_edit_args, sizeof inline_edit_args,
+                       "{\"post_id\":\"%s\",\"text_blob\":{\"hash\":\"%s\",\"bytes\":%u}}", INLINE_EDIT_ID, hex, length);
+        posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
+    }
+}
+
+static void t_inline_edit_approve_refuses_a_draft_without_a_text(ctest_t *test) {
+    static const char *const texts[] = {"", " \n\xE2\x80\x8B"};
+    static char words[1024];
+    for (uint32_t idx = 0; idx < sizeof texts / sizeof texts[0]; idx++) {
+        posting_ask_bench_post_spec spec = {.num = 1u, .channel = 1u, .start_utc = POSTING_ASK_BENCH_START_UTC + 100,
+                                            .text = texts[idx]};
+        uint8_t hash[EDITORIAL_HASH_BYTES];
+        char hex[65];
+        posting_ask_audit_call call = {.tool = POSTING_TOOL_APPROVE, .caller = CALL_CALLER_PERSON, .person = 5u,
+                                       .args = inline_edit_args};
+        posting_ask_audit_open(test);
+        posting_ask_audit_grant_approver(test, 5u, 1u);
+        CHECK(test, posting_ask_bench_seed_post(&spec, hash));
+        posting_ask_audit_hash_hex(hash, hex);
+        (void)snprintf(inline_edit_args, sizeof inline_edit_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}",
+                       INLINE_EDIT_ID, hex);
+        posting_ask_audit_snapshot();
+        posting_ask_audit_run(test, &call);
+        CHECK_EQ_U64(test, posting_ask_audit_answer()->outcome, POSTING_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, posting_ask_audit_answer()->reason, POSTING_REASON_APPROVAL_REFUSED);
+        CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_APPROVE_WANTED), 0u);
+        CHECK(test, posting_ask_bench_words(posting_ask_audit_bench_ref(), words, sizeof words));
+        CHECK(test, strstr(words, "the text of this post is empty. Call edit with text set to the whole text") != NULL);
+    }
 }
 
 static void t_inline_edit_accepts_one_byte(ctest_t *test) {
@@ -166,7 +214,9 @@ static void t_inline_edit_audit_record_holds_no_text(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_ask_audit_inline",
-            {"inline_edit_accepts_zero_bytes", t_inline_edit_accepts_zero_bytes},
+            {"inline_edit_refuses_a_text_that_says_nothing", t_inline_edit_refuses_a_text_that_says_nothing},
+            {"inline_edit_refuses_a_blob_that_says_nothing", t_inline_edit_refuses_a_blob_that_says_nothing},
+            {"inline_edit_approve_refuses_a_draft_without_a_text", t_inline_edit_approve_refuses_a_draft_without_a_text},
             {"inline_edit_accepts_one_byte", t_inline_edit_accepts_one_byte},
             {"inline_edit_accepts_8192_bytes", t_inline_edit_accepts_8192_bytes},
             {"inline_edit_refuses_8193_bytes", t_inline_edit_refuses_8193_bytes},

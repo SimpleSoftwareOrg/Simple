@@ -3,7 +3,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 
 static const char *const ACTIONS[NEED_WORDS_MAX + 1] = {"none", "show", "approve", "edit",
-                                                          "show", "show", "edit", "show"};
+                                                          "show", "show", "edit", "show", "edit"};
 
 static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "",
@@ -13,12 +13,22 @@ static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "open the channel and look; only if the post is really gone: withdraw it, call edit, approve it and schedule it again",
     "open the channel and look whether it is still online; then withdraw it, call edit, approve it and schedule it again; or only withdraw it",
     "add a picture with edit, then approve it",
-    "call show, it names the step that repairs this; then approve it"
+    "call show, it names the step that repairs this; then approve it",
+    "write its text with edit, then approve it"
+};
+
+static const char *const REASONS[NEED_WORDS_MAX + 1] = {
+    [NEED_WORDS_APPROVAL] = "it waits for approval",
+    [NEED_WORDS_NEW_LOOK] = "it needs a new look: something changed after it was written",
+    [NEED_WORDS_GONE] = "a later look did not find it on the channel",
+    [NEED_WORDS_REJECTED] = "the channel has rejected it and does not say whether an older version is online",
+    [NEED_WORDS_TEXT] = "it has no text yet",
 };
 
 static uint8_t need_of_draft(const need_words_post *post) {
     if (post->pictures < post->pictures_least) return post->no_event != 0 ? NEED_WORDS_PICTURE_BY_EDIT : NEED_WORDS_PICTURE;
-    return post->picture_refused != NULL ? NEED_WORDS_PICTURE_REFUSED : NEED_WORDS_APPROVAL;
+    if (post->picture_refused != NULL) return NEED_WORDS_PICTURE_REFUSED;
+    return post->no_text != 0 ? NEED_WORDS_TEXT : NEED_WORDS_APPROVAL;
 }
 
 static bool may_be_online(uint8_t state) {
@@ -55,14 +65,15 @@ void need_words_put_why(posting_view_buf *buf, const need_words_post *post) {
     if (need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT) put_pictures(buf, post);
     if (need == NEED_WORDS_PICTURE_REFUSED) posting_view_buf_cstr(buf, post->picture_refused);
     if (need == NEED_WORDS_PICTURE_REFUSED && post->picture_format != NULL) posting_view_buf_cstr(buf, post->picture_format);
-    if (need == NEED_WORDS_APPROVAL) posting_view_buf_cstr(buf, "it waits for approval");
-    if (need == NEED_WORDS_NEW_LOOK) posting_view_buf_cstr(buf, "it needs a new look: something changed after it was written");
-    if (need == NEED_WORDS_GONE) posting_view_buf_cstr(buf, "a later look did not find it on the channel");
-    if (need == NEED_WORDS_REJECTED) posting_view_buf_cstr(buf, "the channel has rejected it and does not say whether an older version is online");
+    if (need <= NEED_WORDS_MAX && REASONS[need] != NULL) posting_view_buf_cstr(buf, REASONS[need]);
 }
 
 bool need_words_lacks_picture(uint8_t need) {
     return need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT || need == NEED_WORDS_PICTURE_REFUSED;
+}
+
+bool need_words_lacks_part(uint8_t need) {
+    return need == NEED_WORDS_TEXT || need_words_lacks_picture(need);
 }
 
 const char *need_words_pack(bool event_ahead) {

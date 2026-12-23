@@ -66,6 +66,12 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
+A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
+`POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`
+where the post would otherwise go, also for an approval given before this rule.
+The one exception is `posting_content_goes_bare`: a post of an event on a channel that sends the event as its own fields, whose
+route's form has an empty `parts` list, was made without a text on purpose.
+
 `posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
 Without this a number that a person gives for an old message would be read as a message of the new chat.

@@ -46,7 +46,7 @@ static void t_posting_ask_audit_edit_neither_text_nor_blob_refused(ctest_t *test
         "{\"post_id\":\"10000000000000000000000000000001\",\"images\":[\"a\"]}"
     };
     posting_ask_audit_edit_setup(test);
-    posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_INLINE_TEXT);
+    posting_ask_audit_edit_expect_table(test, cases, sizeof cases / sizeof cases[0], POSTING_REASON_NO_TEXT);
 }
 
 static void t_posting_ask_audit_edit_text_without_post_or_not_string_refused(ctest_t *test) {
@@ -304,9 +304,7 @@ static void t_posting_ask_audit_edit_blob_bounds_accepted(ctest_t *test) {
     posting_ask_audit_snapshot();
     (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"text_blob\":{\"hash\":\"%s\",\"bytes\":0}}",
                    POSTING_ASK_AUDIT_EDIT_ID, hash_hex);
-    posting_ask_audit_ok(test, &call);
-    CHECK_EQ_U64(test, posting_ask_audit_answer()->count, 0u);
-    CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_EDIT_WANTED), 1u);
+    posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
     posting_ask_audit_put_blob(body, EDITORIAL_TEXT_MAX, hash);
     posting_ask_audit_hash_hex(hash, hash_hex);
     (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"text_blob\":{\"hash\":\"%s\",\"bytes\":8192}}",

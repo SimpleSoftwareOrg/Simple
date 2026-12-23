@@ -156,6 +156,8 @@ static void need_webp_for_viber(ctest_t *test) {
     post->event_start_utc = event->start_utc;
     memcpy(post->lang, "en", 2u);
     memcpy(post->images, "poster", 6u);
+    post->text_bytes = 4u;
+    memcpy(post->text, "Post", 4u);
     event->brand = event->has_core = 1u;
     event->status = POSTING_CONTENT_STATUS_PUBLISHED;
     event->has_images = event->images_count = 1u;
