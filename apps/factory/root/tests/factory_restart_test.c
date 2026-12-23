@@ -240,46 +240,81 @@ static void check_seen(ctest_t *test, uint32_t restarts) {
     CHECK_EQ_U64(test, seen.changed, 0u);
 }
 
-typedef struct restart_pair {
-    uint32_t first;
-    uint32_t second;
-} restart_pair;
-
-static void check_pair(ctest_t *test, const char *order, restart_pair turns) {
+static void check_restart(ctest_t *test, const char *order, uint32_t turns) {
     memset(&seen, 0, sizeof seen);
-    CHECK(test, restart_at(order, turns.first));
-    CHECK(test, restart_at(order, turns.second));
-    check_seen(test, 2);
+    CHECK(test, restart_at(order, turns));
+    check_seen(test, 1);
 }
 
-static void t_a_restart_before_the_agent_leaves_nothing_behind(ctest_t *test) {
-    check_pair(test, ASK_START, (restart_pair){4, 24});
+static void t_a_restart_before_the_agent_leaves_nothing_behind_early(ctest_t *test) {
+    check_restart(test, ASK_START, 4);
 }
 
-static void t_a_restart_during_the_agent_leaves_nothing_behind(ctest_t *test) {
-    check_pair(test, ASK_START, (restart_pair){60, 108});
+static void t_a_restart_before_the_agent_leaves_nothing_behind_late(ctest_t *test) {
+    check_restart(test, ASK_START, 24);
 }
 
-static void t_a_restart_before_the_push_sends_nothing_again(ctest_t *test) {
-    check_pair(test, ASK_PUBLISH, (restart_pair){2, 14});
+static void t_a_restart_during_the_agent_leaves_nothing_behind_early(ctest_t *test) {
+    check_restart(test, ASK_START, 60);
 }
 
-static void t_a_restart_during_the_push_sends_nothing_again(ctest_t *test) {
-    check_pair(test, ASK_PUBLISH, (restart_pair){21, 24});
+static void t_a_restart_during_the_agent_leaves_nothing_behind_late(ctest_t *test) {
+    check_restart(test, ASK_START, 108);
 }
 
-static void t_a_restart_after_the_push_sends_nothing_again(ctest_t *test) {
-    check_pair(test, ASK_PUBLISH, (restart_pair){28, 31});
+static void t_a_restart_before_the_push_sends_nothing_again_early(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 2);
 }
 
-static void t_a_restart_during_a_discard_leaves_nothing_behind(ctest_t *test) {
-    check_pair(test, ASK_DISCARD, (restart_pair){1, 5});
+static void t_a_restart_before_the_push_sends_nothing_again_late(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 14);
+}
+
+static void t_a_restart_during_the_push_sends_nothing_again_early(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 21);
+}
+
+static void t_a_restart_during_the_push_sends_nothing_again_late(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 24);
+}
+
+static void t_a_restart_after_the_push_sends_nothing_again_early(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 28);
+}
+
+static void t_a_restart_after_the_push_sends_nothing_again_late(ctest_t *test) {
+    check_restart(test, ASK_PUBLISH, 31);
+}
+
+static void t_a_restart_during_a_discard_leaves_nothing_behind_early(ctest_t *test) {
+    check_restart(test, ASK_DISCARD, 1);
+}
+
+static void t_a_restart_during_a_discard_leaves_nothing_behind_late(ctest_t *test) {
+    check_restart(test, ASK_DISCARD, 5);
 }
 
 CTEST_SUITE("factory_restart",
-            {"a_restart_before_the_agent_leaves_nothing_behind", t_a_restart_before_the_agent_leaves_nothing_behind},
-            {"a_restart_during_the_agent_leaves_nothing_behind", t_a_restart_during_the_agent_leaves_nothing_behind},
-            {"a_restart_before_the_push_sends_nothing_again", t_a_restart_before_the_push_sends_nothing_again},
-            {"a_restart_during_the_push_sends_nothing_again", t_a_restart_during_the_push_sends_nothing_again},
-            {"a_restart_after_the_push_sends_nothing_again", t_a_restart_after_the_push_sends_nothing_again},
-            {"a_restart_during_a_discard_leaves_nothing_behind", t_a_restart_during_a_discard_leaves_nothing_behind})
+            {"a_restart_before_the_agent_leaves_nothing_behind_early",
+             t_a_restart_before_the_agent_leaves_nothing_behind_early},
+            {"a_restart_before_the_agent_leaves_nothing_behind_late",
+             t_a_restart_before_the_agent_leaves_nothing_behind_late},
+            {"a_restart_during_the_agent_leaves_nothing_behind_early",
+             t_a_restart_during_the_agent_leaves_nothing_behind_early},
+            {"a_restart_during_the_agent_leaves_nothing_behind_late",
+             t_a_restart_during_the_agent_leaves_nothing_behind_late},
+            {"a_restart_before_the_push_sends_nothing_again_early",
+             t_a_restart_before_the_push_sends_nothing_again_early},
+            {"a_restart_before_the_push_sends_nothing_again_late",
+             t_a_restart_before_the_push_sends_nothing_again_late},
+            {"a_restart_during_the_push_sends_nothing_again_early",
+             t_a_restart_during_the_push_sends_nothing_again_early},
+            {"a_restart_during_the_push_sends_nothing_again_late",
+             t_a_restart_during_the_push_sends_nothing_again_late},
+            {"a_restart_after_the_push_sends_nothing_again_early",
+             t_a_restart_after_the_push_sends_nothing_again_early},
+            {"a_restart_after_the_push_sends_nothing_again_late", t_a_restart_after_the_push_sends_nothing_again_late},
+            {"a_restart_during_a_discard_leaves_nothing_behind_early",
+             t_a_restart_during_a_discard_leaves_nothing_behind_early},
+            {"a_restart_during_a_discard_leaves_nothing_behind_late",
+             t_a_restart_during_a_discard_leaves_nothing_behind_late})
