@@ -4,7 +4,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail=0
-mkdir -p "$work/gate/tools"
+mkdir -p "$work/gate/tools" "$work/buck-out/v2/art/toolchains/made/__llvm__/tree/bin"
+: > "$work/buck-out/v2/art/toolchains/made/__llvm__/tree/bin/llvm-symbolizer"
 cat > "$work/gate/tools/buck2" << 'STUB'
 #!/usr/bin/env bash
 if [ "$1" = build ]; then cat listing; fi
@@ -14,6 +15,22 @@ target_() { # target_ NAME VERDICT
   mkdir -p "$work/$1"
   [ -z "$2" ] || echo "$2" > "$work/$1/verdict"
   echo "simple//made/up:$1 $work/$1/report.txt" >> "$work/listing"
+}
+seeded_() { # seeded_ NAME BAD: a passing target whose made up program fails with seed BAD only
+  target_ "$1" pass
+  echo "quiet report of a pass" > "$work/$1/report.txt"
+  cat > "$work/$1/run.sh" << 'SCRIPT'
+bin="$1"; report="$2"; crash="$3"; verdict="$4"; sym="$5"
+[ -f "$sym" ] || exit 1
+rc=0
+"$bin" -seed=1 -runs=20000 > "$report" || rc=$?
+v="fail rc=$rc"; if [ "$rc" = 0 ]; then v=pass; else echo input > "$crash"; fi
+echo "$v" > "$verdict"
+echo "fuzz: -seed=1 -runs=20000 verdict: $v" >> "$report"
+SCRIPT
+  printf '#!/bin/sh\necho "program called with $*"\n[ "$1" != "-seed=%s" ] || exit 77\n' "$2" > "$work/$1/bin"
+  chmod 755 "$work/$1/bin"
+  echo "simple//made/up:$1__bin $work/$1/bin" >> "$work/listing"
 }
 want_() { # want_ NAME PATTERN
   if grep -q -a -- "$2" "$work/log"; then echo "fuzz-test: $1: ok"; else echo "fuzz-test: $1: no line '$2'"; fail=1; fi
@@ -35,9 +52,9 @@ want_ "last line of a long report" '^  | made up last line$'
 want_ "control characters are removed" '^  | nul escape\[31m return bell end$'
 want_ "a workflow command is not at the start of a line" '^  | ::error::made up$'
 want_ "an old style workflow command is broken" '^  | ## \[error\]made up$'
-want_ "a missing report is named" '^fuzz: simple//made/up:missing: no verdict$'
+want_ "a missing report is named" '^fuzz: simple//made/up:missing: seed 1, load addresses [a-z]*: no verdict$'
 want_ "a missing report is said" '^  no report'
-want_ "the command to reproduce" '^reproduce, .*FUZZ_RUNS=20000 \.github/ci/fuzz\.sh .* simple//made/up:broken$'
+want_ "the command to reproduce" '^reproduce, .*FUZZ_RUNS=20000 \.github/ci/fuzz\.sh .* simple//made/up:broken=1$'
 for unwanted in 'made up frame 60$' 'quiet report' 'reproduce,.*made/up:good'; do
   if grep -q -a -- "$unwanted" "$work/log"; then echo "fuzz-test: a line '$unwanted' was printed"; fail=1; fi
 done
@@ -47,4 +64,70 @@ longest="$(grep -a '^  | x' "$work/log" | awk '{ print length($0) }')"
 target_ good pass
 (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$work/clean" simple//made/up:good) > "$work/log" || { echo "fuzz-test: a clean run failed"; fail=1; }
 if grep -q '^reproduce' "$work/log"; then echo "fuzz-test: a clean run printed a failure"; fail=1; fi
+seeded_ three 3
+seeded_ none 9
+target_ old pass
+echo "quiet report of a pass" > "$work/old/report.txt"
+echo '"$bin" -other=1' > "$work/old/run.sh"
+echo "simple//made/up:old__bin $work/old/run.sh" >> "$work/listing"
+code=0
+run_() { (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1; }
+run_ "$work/seeds" simple//made/up:good simple//made/up:three=1,2,3,4,5 simple//made/up:none=1,2,3,4,5 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a seed that fails gave exit $code, want 1"; fail=1; }
+want_ "every seed runs" '^fuzz: 3 targets, 11 runs, 11 verdicts, 1 failed (-runs=20000, load addresses '
+want_ "a run names target, seed and addresses" '^simple//made/up:none seed 5 addresses [a-z]*: pass$'
+want_ "a target without a list has seed 1" '^simple//made/up:good seed 1 addresses [a-z]*: pass$'
+want_ "the failed seed is named" '^fuzz: simple//made/up:three: seed 3, load addresses [a-z]*: fail rc=77$'
+want_ "the program got the seed" '^  | program called with -seed=3 -runs=20000$'
+want_ "the report names the seed" '^  | fuzz: -seed=3 -runs=20000 verdict: fail rc=77$'
+want_ "the command names the seed" '^reproduce, .* simple//made/up:three=3$'
+[ -s "$work/seeds.d/simple__made_up_three-seed-3/crash" ] || { echo "fuzz-test: the input that seed 3 found was not kept"; fail=1; }
+[ "$(grep -c '^reproduce' "$work/log")" = 1 ] || { echo "fuzz-test: more than one failure was printed"; fail=1; }
+code=0
+run_ "$work/old" simple//made/up:old=1,2 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a script without its seed gave exit $code, want 1"; fail=1; }
+want_ "a script whose seed is not found is no pass" '^fuzz: simple//made/up:old: seed 2, load addresses [a-z]*: fail no script$'
+for bad in =x =1,,2 = '=1;2'; do
+  code=0
+  run_ "$work/bad" "simple//made/up:good$bad" || code=$?
+  [ "$code" = 2 ] || { echo "fuzz-test: seeds '$bad' gave exit $code, want 2"; fail=1; }
+done
+if setarch -R true 2> /dev/null; then
+  (cd "$work" && FUZZ_RUNS=20000 setarch -R "$here/fuzz.sh" "$work/fixed" simple//made/up:good) > "$work/log" || fail=1
+  want_ "fixed addresses are named" 'load addresses fixed)$'
+  if [ "$(cat /proc/sys/kernel/randomize_va_space)" != 0 ]; then
+    run_ "$work/random" simple//made/up:good || fail=1
+    want_ "random addresses are named" 'load addresses random)$'
+  fi
+fi
+
+printf 'a\t10\nb\t20\nc\t130\nd\t400\n' > "$work/times"
+for name in a b c d e f g h i j k l m n o p q r s t; do echo "$name"; done > "$work/all"
+seeds_() { # seeds_ WANT TARGET...: the seeds of a selection, one word
+  local want="$1" have
+  shift
+  printf '%s\n' "$@" > "$work/chosen"
+  have="$("$here/fuzz-seeds.sh" "$work/all" "$work/chosen" 5 "$work/times" 2> /dev/null | awk -F'\t' '{ printf "%s%s", $1, $2 }')"
+  if [ "$have" = "$want" ]; then echo "fuzz-test: seeds of $*: ok"; else echo "fuzz-test: seeds of $*: '$have', want '$want'"; fail=1; fi
+}
+seeds_ a5b5 a b
+seeds_ a5c1 a c
+seeds_ d1 d
+have="$("$here/fuzz-seeds.sh" "$work/all" "$work/all" 5 "$work/times" 2> /dev/null | cut -f2 | sort -u)"
+[ "$have" = 1 ] || { echo "fuzz-test: a run of all targets has '$have' seeds, want 1"; fail=1; }
+echo a > "$work/just-a"
+have="$(FUZZ_EXTRA=12 "$here/fuzz-seeds.sh" "$work/all" "$work/just-a" 5 "$work/times" 2> /dev/null)"
+[ "$have" = "$(printf 'a\t5')" ] || { echo "fuzz-test: 10 seconds more within 12 gave '$have'"; fail=1; }
+have="$(FUZZ_EXTRA=9 "$here/fuzz-seeds.sh" "$work/all" "$work/just-a" 5 "$work/times" 2> /dev/null)"
+[ "$have" = "$(printf 'a\t1')" ] || { echo "fuzz-test: 10 seconds more within 9 gave '$have'"; fail=1; }
+printf 'a\t1\nb\t1\nc\t1\n' > "$work/one"
+printf 'a\t5\nb\t5\nc\t1\n' > "$work/five"
+one="$("$here/fuzz-cut.sh" "$work/all" "$work/one" 20 "$work/times" | cut -f1 | tail -n 1)"
+five="$("$here/fuzz-cut.sh" "$work/all" "$work/five" 20 "$work/times" | cut -f1 | tail -n 1)"
+[ "$five" -gt "$one" ] || { echo "fuzz-test: more seeds took $five jobs, one seed $one"; fail=1; }
+
+if RUNNER_ENVIRONMENT=self-hosted "$here/addresses.sh" > "$work/log" 2>&1; then echo "fuzz-test: addresses.sh ran on a self-hosted runner"; fail=1; fi
+want_ "addresses.sh refuses a machine that is not thrown away" 'guard: not a standard free hosted runner'
+if grep -q 'load addresses fixed' "$work/log"; then echo "fuzz-test: addresses.sh changed a machine it refused"; fail=1; fi
+[ "$(grep -n 'guard\.sh"$' "$here/addresses.sh" | cut -d: -f1)" -lt "$(grep -n '^sudo' "$here/addresses.sh" | cut -d: -f1)" ] || { echo "fuzz-test: addresses.sh does not ask guard.sh first"; fail=1; }
 exit "$fail"

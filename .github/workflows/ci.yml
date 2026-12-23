@@ -282,7 +282,7 @@ jobs:
       - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
         if: env.TESTED != 'true'
         run: .github/ci/needs-check.sh
-      - name: A failed fuzz target's report and the command that reproduces it reach the job log (.github/ci/fuzz-test.sh)
+      - name: A failed fuzz target's report and the command that reproduces it reach the job log; seeds, shares and fixed addresses (.github/ci/fuzz-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/fuzz-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
@@ -380,7 +380,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Every c_fuzz target, or those plan selected, in jobs of about equal work (.github/ci/fuzz-cut.sh)
+      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
@@ -395,13 +395,15 @@ jobs:
           chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
           shards="$FUZZ_SHARDS" queue=false
           case "$EVENT" in merge_group | push) shards=7 queue=true ;; esac
-          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
+          .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
+          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The pull request slots as in plan: a full run takes its lane's 5, a selection starts at any of the 10.
           first=$((GITHUB_RUN_ID % 2 * 5))
           [ "$chosen" = "$total" ] || first=$((GITHUB_RUN_ID % 10))
-          matrix="$(jq -R -s -c --argjson first "$first" --argjson queue "$queue" '
-            [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: .[1]}] | group_by(.shard)
+          matrix="$(jq -R -s -c --argjson first "$first" --argjson queue "$queue" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" '
+            ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ([range(1; (.[1] | tonumber) + 1) | tostring] | join(","))}] | from_entries) as $lists
+            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]])}] | group_by(.shard)
             | {include: [to_entries[] | (if $queue then .key else ($first + .key) % 10 end) as $slot
                 | {shard: (.key + 1), lane: (if $queue then 0 else $slot / 5 | floor end), slot: (if $queue then $slot else $slot % 5 end),
                   targets: (.value | map(.target) | join(" "))}]}' \
@@ -435,6 +437,11 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
+      - name: Load addresses fixed, so that a seed gives one verdict (only on a hosted runner, thrown away after the job; .github/ci/addresses.sh)
+        if: runner.environment == 'github-hosted'
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/addresses.sh
       - name: Fuzz smoke, shard ${{ matrix.shard }}
         env:
           TARGETS: ${{ matrix.targets }}
@@ -442,7 +449,7 @@ jobs:
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/fuzz"
           code=0
-          # shellcheck disable=SC2086 # TARGETS is a list of targets
+          # shellcheck disable=SC2086 # TARGETS is a list of targets, each with its seeds
           .github/ci/in-image.sh .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz/out" $TARGETS 2> "$RUNNER_TEMP/fuzz/build.err" || code=$?
           grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
