@@ -7,14 +7,14 @@
 #include "apps/factory/container/container.h"
 #include "apps/factory/container/container_policy.h"
 
-enum { WORDS = 19, IMAGE_AT = 17, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096, MORE = 5, LOGIN = 4 };
+enum { WORDS = 21, IMAGE_AT = 19, MEMORY_AT = 14, SWAP_AT = 15, CORE_AT = 16, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096, MORE = 5, LOGIN = 4 };
 
 static const char *const good[WORDS] = {
     "/usr/bin/docker", "run", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
     "--security-opt=no-new-privileges", "--read-only", "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824", "--network=bridge",
     "--env=HOME=/tmp/home", "--volume=/srv/factory/runs/42:/work/repo", "--volume=/srv/factory/cache/42:/cache",
     "--volume=/srv/factory/toolchains/29b32a9501b3cfc9:/work/repo/gate/toolchains/prefetched:ro", "--memory=4294967296",
-    "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
+    "--memory-swap=4294967296", "--ulimit=core=0", "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
     "agent-harness"};
 
 static const char login_mount[] = "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro";
@@ -93,7 +93,7 @@ static void t_every_never_row_is_refused(ctest_t *test) {
         never++;
         CHECK_EQ_U64(test, with_extra(container_rules[index].text), CONTAINER_POLICY_FORBIDDEN);
     }
-    CHECK_EQ_U64(test, never, 22u);
+    CHECK_EQ_U64(test, never, 23u);
 }
 
 static void t_the_dangerous_flags_are_refused(ctest_t *test) {
@@ -112,7 +112,7 @@ static void t_the_dangerous_flags_are_refused(ctest_t *test) {
 }
 
 static void t_each_required_flag_is_needed_once(ctest_t *test) {
-    static const uint32_t required[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16};
+    static const uint32_t required[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18};
     for (size_t index = 0; index < sizeof required / sizeof required[0]; index++) {
         CHECK_EQ_U64(test, without(required[index]), CONTAINER_POLICY_MISSING);
         CHECK_EQ_U64(test, with_extra(good[required[index]]), CONTAINER_POLICY_TWICE);
@@ -212,6 +212,41 @@ static void t_no_other_disk_is_let_in(ctest_t *test) {
     }
 }
 
+static container_verdict limits(const char *memory, const char *swap) {
+    memcpy(words, good, sizeof good);
+    words[MEMORY_AT] = memory;
+    words[SWAP_AT] = swap;
+    return check_words(WORDS);
+}
+
+static void t_no_container_may_swap(ctest_t *test) {
+    static const char *const others[] = {"--memory-swap=4294967297", "--memory-swap=429496729", "--memory-swap=8589934592",
+                                         "--memory-swap=0", "--memory-swap=-1", "--memory-swap=", "--memory-swap=4g"};
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        CHECK_EQ_U64(test, replaced(SWAP_AT, others[index]), CONTAINER_POLICY_SWAP);
+    }
+    CHECK_EQ_U64(test, limits("--memory=0", "--memory-swap=0"), CONTAINER_POLICY_SWAP);
+    CHECK_EQ_U64(test, limits("--memory=-1", "--memory-swap=-1"), CONTAINER_POLICY_SWAP);
+    CHECK_EQ_U64(test, limits("--memory=4g", "--memory-swap=4g"), CONTAINER_POLICY_SWAP);
+    CHECK_EQ_U64(test, limits("--memory=", "--memory-swap="), CONTAINER_POLICY_SWAP);
+    CHECK_EQ_U64(test, limits("--memory-swap=4294967296", "--memory=4294967296"), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, without(SWAP_AT), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, with_extra("--memory-swap=4294967296"), CONTAINER_POLICY_TWICE);
+    CHECK_EQ_U64(test, with_extra("--memory-swap"), CONTAINER_POLICY_UNKNOWN);
+    CHECK_EQ_U64(test, with_extra("--memory-swappiness=0"), CONTAINER_POLICY_UNKNOWN);
+}
+
+static void t_no_container_may_write_a_core_file(ctest_t *test) {
+    static const char *const others[] = {"--ulimit=core=0:0", "--ulimit=core=-1", "--ulimit=core=1", "--ulimit=core=00",
+                                         "--ulimit=core=0 ", "--ulimit=core=", "--ulimit=nofile=1024", "--ulimit"};
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        CHECK_EQ_U64(test, replaced(CORE_AT, others[index]), CONTAINER_POLICY_FORBIDDEN);
+        CHECK_EQ_U64(test, with_extra(others[index]), CONTAINER_POLICY_FORBIDDEN);
+    }
+    CHECK_EQ_U64(test, without(CORE_AT), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, with_extra("--ulimit=core=0"), CONTAINER_POLICY_TWICE);
+}
+
 static void t_the_private_places_are_named(ctest_t *test) {
     CHECK(test, container_place_private("/run/factory/agy-login") && container_place_private("/run/factory/model.key"));
     CHECK(test, container_place_private("/run/factory/out") && container_place_private("/etc/hosts"));
@@ -236,14 +271,14 @@ static void t_the_table_holds_the_policy(ctest_t *test) {
     uint32_t needs[CONTAINER_WITH_LOGIN + 1] = {0};
     uint32_t read_only = 0;
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) needs[container_rules[index].need]++;
-    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 11u);
+    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 13u);
     CHECK_EQ_U64(test, needs[CONTAINER_ONLINE], 1u);
     CHECK_EQ_U64(test, needs[CONTAINER_OFFLINE], 1u);
     CHECK_EQ_U64(test, needs[CONTAINER_WITH_LOGIN], 1u);
     CHECK_EQ_STR(test, container_guards[CONTAINER_NETWORK_GUARD], "--network=bridge");
     CHECK_EQ_U64(test, needs[CONTAINER_HARVEST], 1u);
     CHECK_EQ_U64(test, needs[CONTAINER_ALLOWED], 2u);
-    CHECK_EQ_U64(test, needs[CONTAINER_NEVER], 22u);
+    CHECK_EQ_U64(test, needs[CONTAINER_NEVER], 23u);
     for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) {
         CHECK_EQ_STR(test, container_rules[index + 2u].text, container_guards[index]);
     }
@@ -270,6 +305,8 @@ CTEST_SUITE("container_policy",
             {"a_login_is_mounted_read_only_and_only_offline", t_a_login_is_mounted_read_only_and_only_offline},
             {"a_login_brings_its_own_disk", t_a_login_brings_its_own_disk},
             {"no_other_disk_is_let_in", t_no_other_disk_is_let_in},
+            {"no_container_may_swap", t_no_container_may_swap},
+            {"no_container_may_write_a_core_file", t_no_container_may_write_a_core_file},
             {"the_private_places_are_named", t_the_private_places_are_named},
             {"the_list_shape_is_checked", t_the_list_shape_is_checked},
             {"the_table_holds_the_policy", t_the_table_holds_the_policy})

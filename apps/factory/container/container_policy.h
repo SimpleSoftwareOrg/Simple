@@ -8,7 +8,7 @@
 enum {
     CONTAINER_GUARDS = 7,
     CONTAINER_NETWORK_GUARD = 5,
-    CONTAINER_RULES = 39,
+    CONTAINER_RULES = 42,
     CONTAINER_PLACES = 8,
     CONTAINER_DENIED = 12
 };
@@ -36,7 +36,8 @@ typedef enum {
     CONTAINER_POLICY_TWICE,
     CONTAINER_POLICY_MISSING,
     CONTAINER_POLICY_MOUNT,
-    CONTAINER_POLICY_NO_IMAGE
+    CONTAINER_POLICY_NO_IMAGE,
+    CONTAINER_POLICY_SWAP
 } container_verdict;
 
 typedef struct container_rule {
@@ -57,6 +58,7 @@ extern const container_rule container_rules[CONTAINER_RULES];
 extern const container_place container_places[CONTAINER_PLACES];
 extern const char container_offline[];
 extern const char container_login_disk[];
+extern const char container_no_core[];
 bool container_place_private(const char *target);
 bool container_place_login(const char *target);
 extern const char *const container_denied[CONTAINER_DENIED];

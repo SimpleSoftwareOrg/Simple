@@ -45,7 +45,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     CHECK(test, factory_programs_build(&programs, &spec));
     CHECK_EQ_STR(test, run->name, "docker");
     CHECK_EQ_STR(test, run->path, "/usr/bin/docker");
-    CHECK_EQ_U64(test, run->template_count, 18u);
+    CHECK_EQ_U64(test, run->template_count, 20u);
     CHECK(test, run->templates == programs.templates[FACTORY_PROGRAM_RUN]);
     CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][0].prefix, "run");
     CHECK_EQ_U64(test, programs.templates[FACTORY_PROGRAM_RUN][0].slot, PROCD_SLOT_NONE);
@@ -53,7 +53,7 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
     CHECK(test, name->suffix == NULL);
     CHECK_EQ_U64(test, name->slot, PROCD_SLOT_UINT);
     CHECK_EQ_U64(test, name->source, PROCD_FROM_RUN_ID);
-    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][17].prefix, "true");
+    CHECK_EQ_STR(test, programs.templates[FACTORY_PROGRAM_RUN][19].prefix, "true");
     CHECK(test, !run->untrusted);
     CHECK_EQ_U64(test, run->env_count, 0u);
     CHECK_EQ_U64(test, run->nproc_limit, 0u);

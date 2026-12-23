@@ -24,6 +24,8 @@ typedef struct policy_seen {
     uint8_t places[CONTAINER_PLACES];
     uint64_t run_id;
     bool harvest;
+    policy_text memory;
+    policy_text swap;
 } policy_seen;
 
 static const char guard_user[] = "--user=1000:1000";
@@ -33,10 +35,13 @@ static const char guard_read_only[] = "--read-only";
 static const char guard_tmpfs[] = "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824";
 static const char guard_network[] = "--network=bridge";
 const char container_offline[] = "--network=none";
+const char container_no_core[] = "--ulimit=core=0";
 const char container_login_disk[] = "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777";
 static const char guard_home[] = "--env=HOME=/tmp/home";
 static const char flag_volume[] = "--volume=";
 static const char word_run[] = "run";
+static const char flag_memory[] = "--memory=";
+static const char flag_swap[] = "--memory-swap=";
 static const char mark_read_only[] = ":ro";
 static const char mark_digest[] = "@sha256:";
 static const char mark_socket[] = ".sock";
@@ -57,7 +62,9 @@ const container_rule container_rules[CONTAINER_RULES] = {
     {guard_network, CONTAINER_EXACT, CONTAINER_ONLINE},
     {guard_home, CONTAINER_EXACT, CONTAINER_REQUIRED},
     {"--name=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
-    {"--memory=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {flag_memory, CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {flag_swap, CONTAINER_PREFIX, CONTAINER_REQUIRED},
+    {container_no_core, CONTAINER_EXACT, CONTAINER_REQUIRED},
     {"--cpus=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
     {"--pids-limit=", CONTAINER_PREFIX, CONTAINER_REQUIRED},
     {container_offline, CONTAINER_EXACT, CONTAINER_OFFLINE},
@@ -82,6 +89,7 @@ const container_rule container_rules[CONTAINER_RULES] = {
     {"--user=", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"--env=", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"--tmpfs=", CONTAINER_PREFIX, CONTAINER_NEVER},
+    {"--ulimit", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"--runtime=", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"-v", CONTAINER_PREFIX, CONTAINER_NEVER},
     {"-u", CONTAINER_PREFIX, CONTAINER_NEVER},
@@ -221,6 +229,26 @@ static container_verdict mount_of(policy_seen *seen, policy_text word) {
     return CONTAINER_POLICY_OK;
 }
 
+static void note_limit(policy_seen *seen, const char *flag, policy_text word) {
+    size_t len = strlen(flag);
+    policy_text value = {word.bytes + len, word.len - len};
+    if (flag == flag_memory) seen->memory = value;
+    if (flag == flag_swap) seen->swap = value;
+}
+
+static bool whole_above_zero(policy_text value) {
+    if (value.len == 0u || value.bytes[0] == '0') return false;
+    for (size_t index = 0; index < value.len; index++) {
+        if (value.bytes[index] < '0' || value.bytes[index] > '9') return false;
+    }
+    return true;
+}
+
+static bool without_swap(const policy_seen *seen) {
+    if (!whole_above_zero(seen->memory) || seen->swap.len != seen->memory.len) return false;
+    return memcmp(seen->swap.bytes, seen->memory.bytes, seen->memory.len) == 0;
+}
+
 static container_verdict option_of(policy_seen *seen, policy_text word) {
     uint32_t rule = rule_of(word);
     if (rule == CONTAINER_RULES) return CONTAINER_POLICY_UNKNOWN;
@@ -229,6 +257,7 @@ static container_verdict option_of(policy_seen *seen, policy_text word) {
     if (container_rules[rule].text == flag_volume) return mount_of(seen, word);
     if (seen->rules[rule] > 0u) return CONTAINER_POLICY_TWICE;
     seen->rules[rule]++;
+    note_limit(seen, container_rules[rule].text, word);
     return CONTAINER_POLICY_OK;
 }
 
@@ -297,7 +326,9 @@ static container_verdict judged(policy_scan scan, policy_seen seen) {
     verdict = options(&scan, &seen, &word);
     if (verdict != CONTAINER_POLICY_OK) return verdict;
     if (!image_word(word)) return CONTAINER_POLICY_NO_IMAGE;
-    return missing(&seen);
+    verdict = missing(&seen);
+    if (verdict != CONTAINER_POLICY_OK) return verdict;
+    return without_swap(&seen) ? CONTAINER_POLICY_OK : CONTAINER_POLICY_SWAP;
 }
 
 static uint8_t use_of(const char *target) {
