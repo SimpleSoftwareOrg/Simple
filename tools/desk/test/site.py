@@ -118,7 +118,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             log.write(json.dumps(fields, ensure_ascii=False) + "\n")
 
     def path_only(self):
-        return re.sub(r"^http://[^/]+", "", self.path)
+        return re.sub(r"^https?://[^/]+", "", self.path)
 
     def answer(self, body, code=200, extra=()):
         data = body.encode()
@@ -139,7 +139,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.log_line(get=path, cookie="desk_test=signed-in" in self.headers.get("Cookie", ""))
         fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/links": LINKS, "/cover": COVER, "/own": OWN, "/token": TOKEN, "/recovery": RECOVERY, "/typing": TYPING,
                  "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
-                 "/leave": "<!doctype html><title>Leave</title><a href='http://refused.test.example/'>Away</a><img src='http://refused.test.example/x.png'>"}
+                 "/leave": "<!doctype html><title>Leave</title><a href='https://refused.test.example/'>Away</a><img src='https://refused.test.example/x.png'>"}
         if path == "/held":
             self.answer(HELD.replace("STAMP", str(time.time_ns())))
         elif path.startswith("/held.css"):
@@ -170,7 +170,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         number = str(len(EVENTS) + 1)
         EVENTS[number] = event
         self.log_line(submitted=event)
-        self.answer("", 303, [("Location", f"http://{HOST}/event/{number}")])
+        self.answer("", 303, [("Location", f"https://{HOST}/event/{number}")])
 
 
 class Site(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):

@@ -236,6 +236,16 @@ def start_page(reader, hand, job):
     return link
 
 
+def pass_warning(reader, hand, job):
+    """The stand-in's certificate is nobody's, so Chrome warns. Below test.example, and only there, the policy lets the warning be passed, and
+    Chrome remembers that for days. job: the address of the page /other, which stands behind the start page's link."""
+    hand.click(*centre(start_page(reader, hand, job)))
+    taken(reader, "the warning about the certificate", lambda _, rows: named(rows, "heading", "Your connection is not private"))
+    settled(reader)
+    hand.type("thisisunsafe")
+    taken(reader, "the way past the warning", lambda _, rows: named(rows, "heading", "Other"))
+
+
 def centre(row):
     left, top, width, height = row["box"]
     return left + width // 2, top + height // 2

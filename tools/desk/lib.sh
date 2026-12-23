@@ -22,11 +22,11 @@ desk_hours_set() { [[ ${DESK_NO_START_HOURS:-} =~ ^(none|([01][0-9]|2[0-3])(\ ([
 desk_hour_ok() { desk_hours_set && [[ " $DESK_NO_START_HOURS " != *" $1 "* ]]; }
 DESK_HOURS_MISSING='set DESK_NO_START_HOURS to the hours in which no desktop may start, for example "12 13", or to none'
 
-# QEMU splits the proxy's command at spaces and commas, so paths are kept plain.
+# QEMU splits the command for the way out at spaces and commas, so paths are kept plain.
 desk_plain_path() { [[ $1 =~ ^/[A-Za-z0-9/_.-]+$ ]]; }
 
 # desk_hosts_problem FILE: one lowercase name a line, 1 to 256 lines; "*.name" means every name below it and needs two labels after "*.".
-# These are the proxy's own rules: it refuses every connection when one line is wrong, so start.sh says which line it is.
+# Squid takes a damaged line for another name, so the filter is not started with one; the message says which line it is.
 desk_hosts_problem() {
   local LC_ALL=C count=0 line name label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
   while IFS= read -r line || [ -n "$line" ]; do
@@ -70,12 +70,10 @@ desk_fetch() {
   return 1
 }
 
-# desk_page_ok URL HOSTS_FILE: https, or plain http for a name ending in .test.example; no user part, no port, no quotes.
+# desk_page_ok URL HOSTS_FILE: https; no user part, no port, no quotes.
 desk_page_ok() {
-  [ ${#1} -le 2000 ] && [[ $1 =~ ^(https?)://([a-z0-9.-]+)(/[A-Za-z0-9/_.~%?=\&+-]*)$ ]] || return 1
-  local scheme=${BASH_REMATCH[1]} host=${BASH_REMATCH[2]}
-  [ "$scheme" = https ] || [[ $host == *.test.example ]] || return 1
-  desk_host_listed "$host" "$2"
+  [ ${#1} -le 2000 ] && [[ $1 =~ ^https://([a-z0-9.-]+)(/[A-Za-z0-9/_.~%?=\&+-]*)$ ]] || return 1
+  desk_host_listed "${BASH_REMATCH[1]}" "$2"
 }
 
 # desk_write_page URL CONFIG_FOLDER: the start page has one link. The guest sees the new file at its next Alt+Home.
@@ -88,16 +86,16 @@ desk_write_page() {
 }
 
 # desk_write_policy HOSTS_FILE TEMPLATE OUT: Chrome may open only the start page and the listed hosts.
-# In Chrome's list ".name" is exactly that host and "name" is the host and all below it. The proxy is the stricter net.
+# In Chrome's list ".name" is exactly that host and "name" is the host and all below it. The filter is the stricter net.
+# Nobody, program or person, may pass a warning about a certificate. The one exception are names below test.example, which belong to nobody.
 desk_write_policy() {
-  local list='"file:///config/start.html"' line scheme
+  local list='"file:///config/start.html"' line tests=
   while IFS= read -r line || [ -n "$line" ]; do
-    scheme=https://
-    [[ $line == *.test.example ]] && scheme=http://
+    [[ $line != *.test.example || $line == \** ]] || tests+=",\"https://$line\""
     case $line in \*.*) line=${line#\*.} ;; *) line=.$line ;; esac
-    list+=",\"$scheme$line\""
+    list+=",\"https://$line\""
   done < "$1"
-  sed "s|\"@ALLOWED@\"|$list|" "$2" > "$3"
+  sed -e "s|\"@ALLOWED@\"|$list|" -e "s|\"@TESTS@\"|${tests#,}|" "$2" > "$3"
   chmod 644 "$3"
 }
 
@@ -124,9 +122,6 @@ desk_folder_ours() { [ -O "$1" ] && [ -f "$1/$DESK_MARK" ]; }
 desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls -A "$1")" ]; }; }
 
 desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid"; }
-
-# desk_move_log FILE: the proxy stops writing at a fixed size. A log over 1 MB moves away, so each desktop starts with room.
-desk_move_log() { [ ! -f "$1" ] || [ "$(stat -c %s "$1")" -le 1048576 ] || mv -f "$1" "$1.1"; }
 
 # desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
 desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }

@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + "/../../test", HERE + "/../.."]
 import release  # noqa: E402
-from desk import Input, Reader, Stop, named, settled, start_page  # noqa: E402
+from desk import Input, Reader, Stop, named, pass_warning, settled, start_page  # noqa: E402
 
 VIEWER, PORT = HERE + "/../viewer.py", 18098
 HOST = f"127.0.0.1:{PORT}"
@@ -385,15 +385,19 @@ def handed_back(run):
 
 
 def job_page(folder, hand, reader, path):
-    subprocess.run([HERE + "/../../page.sh", "http://form.test.example" + path, folder + "/run"], check=True)
-    row = start_page(reader, hand, "http://form.test.example" + path)
+    subprocess.run([HERE + "/../../page.sh", "https://form.test.example" + path, folder + "/run"], check=True)
+    row = start_page(reader, hand, "https://form.test.example" + path)
     hand.click(row["box"][0] + 20, row["box"][1] + 8)
 
 
 def guest(folder):
     run = folder + "/run"
     hand, reader = Input(run), Reader(run)
-    settled(reader)
+    hand.move(640, 700)
+    subprocess.run([HERE + "/../../page.sh", "https://form.test.example/other", run], check=True)
+    pass_warning(reader, hand, "https://form.test.example/other")
+    subprocess.run([HERE + "/../../page.sh", "https://form.test.example/", run], check=True)
+    start_page(reader, hand, "https://form.test.example/")
     screen = Screen(link(folder))
     screen.greet()
     for buttons in (1, 0):
@@ -498,7 +502,7 @@ def guest(folder):
           and not os.path.exists(run + "/config/person"))
     other = subprocess.run([HERE + "/../viewer.sh", "open", "other.test.example", "sign-in", "--run", run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     check("a site that is not in the hosts file: no link", other.returncode == 1 and "hosts file" in other.stdout)
-    for name in ("viewer.log", "viewer-errors.log", "proxy.log", "console.log", "qemu.log"):
+    for name in ("viewer.log", "viewer-errors.log", "console.log", "qemu.log"):
         with open(f"{run}/{name}", "rb") as file:
             data = file.read()
         if any(secret.encode() in data for secret in (password, first, second, third, ASCII[33:60])):

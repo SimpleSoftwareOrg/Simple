@@ -12,9 +12,9 @@ import zlib
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 sys.dont_write_bytecode = True
-from desk import KNOWN, Input, NotTaken, Reader, Stop, centre, named, on_screen, reached, settled, start_page, taken  # noqa: E402
+from desk import KNOWN, Input, NotTaken, Reader, Stop, centre, named, on_screen, pass_warning, reached, settled, start_page, taken  # noqa: E402
 
-SITE = "http://form.test.example"
+SITE = "https://form.test.example"
 TITLE = "Дъжд над града: Чай & Мармалад"
 BODY = ("Здравей, Пролет! „Чай и мармалад“ – час от 22:00 ч.\nPaint code: жёлтое, no brush 🌳 € 25\n"
         "Второ изречение с дълъг текст, за да видим скоростта.\n\n" * 6).strip()
@@ -58,6 +58,12 @@ def open_page(path, what, test):
     taken(reader, f"the click on the link to {path}, {what}", test)
     settled(reader)
     return reader.wait(what, test)
+
+
+def unknown_certificate():
+    subprocess.run([here + "/../page.sh", SITE + "/other", run], check=True)
+    pass_warning(reader, hand, SITE + "/other")
+    passed("a certificate that nobody signed: Chrome warns")
 
 
 def painted():
@@ -407,13 +413,13 @@ def refused_host():
     time.sleep(2)
     if any("refused.test.example" in str(row) for row in site_log()):
         raise Stop("a refused host reached the site")
-    with open(run + "/proxy.log", encoding="utf-8") as log:
-        lines = log.read().split("\n")
-    if not any(" refused.test.example refused" in text for text in lines):
-        raise Stop("the proxy did not refuse the other host")
-    if any(text.endswith(" allowed") and " form.test.example " not in text for text in lines):
-        raise Stop("the proxy allowed another host")
-    passed("refused host: not reached", f"{sum(text.endswith(' refused') for text in lines)} connections refused in all")
+    said = subprocess.run([here + "/../filter/filter.sh", "log", "selftest"], stdout=subprocess.PIPE, text=True, check=True).stdout
+    lines = [text.split(" ") for text in said.split("\n") if text and text.split(" ")[1] != "-"]
+    if not any(text[1] == "refused.test.example" and text[-1] == "not-listed" for text in lines):
+        raise Stop("the filter did not refuse the other host")
+    if any(text[-1] == "-" and text[1] != "form.test.example" for text in lines):
+        raise Stop("the filter let another host through")
+    passed("refused host: not reached", f"{sum(text[-1] != '-' for text in lines)} connections refused in all")
 
 
 def sizes():
@@ -432,6 +438,7 @@ def sizes():
 def first():
     with open(folder + "/password") as file:
         password = file.read()
+    unknown_certificate()
     form()
     sha256 = picture()
     choose_picture()

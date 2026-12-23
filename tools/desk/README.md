@@ -12,18 +12,20 @@ export DESK_NO_START_HOURS="12 13"                    # hours in which no deskto
 ./build.sh                                            # image from exactly those packages, about 3 minutes, needs 65 GB free
 ./selftest.sh                                         # proof on a local test page with a throw-away profile
 ./profile.sh new KEY_FILE $DESK_HOME/profile.qcow2     # once: an empty encrypted profile
-./start.sh --key KEY_FILE --hosts HOSTS --page https://HOST/PATH --proxy /path/to/deskproxy
+filter/filter.sh build                                # the way out: Squid in a container, judged by its own test
+filter/filter.sh start SITE HOSTS_FILE                # one container for each site, with that site's hosts only
+./start.sh --key KEY_FILE --page https://HOST/PATH --filter $DESK_HOME/filter/SITE
 ./page.sh https://HOST/OTHER                          # another job page while the guest runs, on a host of the same file
 ./stop.sh
 ```
 
 - **When:** choose a time when the machine does not update or restart itself. List the hours in which it does in `DESK_NO_START_HOURS`.
-- **Weekly:** `pins.sh`, `build.sh`, `selftest.sh`. The profile stays, so nobody signs in again. `start.sh` warns when the image is older than 14 days.
+- **Weekly:** `filter/filter.sh pin`, `filter/filter.sh build`, then `pins.sh`, `build.sh`, `selftest.sh`. The profile stays, so nobody signs in again. `start.sh` warns when the image is older than 14 days.
 - **Hosts file:** one lowercase name a line, 1 to 256 lines. `*.name` is every name below `name`, not `name` itself.
 - **Key file:** 16 to 512 printable ASCII characters without spaces or a line end, mode 0600. `profile.sh new` makes one when the file is missing.
   QEMU gets its path, never its content. A lost key means a new profile and a new sign-in. There is no backup, on purpose.
 - `pins.sh` and `build.sh` compare every package with the signed lists and with `versions.txt`, also those already in `debs/`, before anything is unpacked.
-- `start.sh` refuses: a second guest, less than 60 GB free, a start in an hour of `DESK_NO_START_HOURS`, a wrong key, a bad hosts file, a page on another host,
+- `start.sh` refuses: a filter that does not answer, a second guest, less than 60 GB free, a start in an hour of `DESK_NO_START_HOURS`, a wrong key, a bad hosts file, a page on another host,
   a changed image, a run folder with other files, a machine without a systemd user session. When it is broken off, the guest ends too.
 - `stop.sh` presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends. After 20 s it is ended by force.
   It touches only a folder that `start.sh` made and the QEMU of that folder. When another guest holds the desk, it stops nothing and ends with an error.
@@ -40,9 +42,10 @@ export DESK_NO_START_HOURS="12 13"                    # hours in which no deskto
 | `guest/boot.sh`, `guest/init.sh`, `guest/session.sh`, `guest/power.py` | start disk, first program, Chrome's session, power button |
 | `guest/reader.py` | answers "what is on the page?" |
 | `guest/policy.json`, `guest/weston.ini`, `guest/xkb-desk` | Chrome's rules, the screen, the keyboard (Cyrillic on right Alt) |
+| `filter/` | the way out: Squid with one site's list of hosts; see `filter/README.md` |
 | `viewer/` | a person's view of the desktop in a browser; see `viewer/README.md` |
 | `release.py` | lets go of every key and mouse button in the guest |
-| `selftest.sh`, `test/` | the self-test, its web site, its proxy and its client. `test/altgr.json` is the keyboard table |
+| `selftest.sh`, `test/` | the self-test, its web site and its client. `test/altgr.json` is the keyboard table |
 
 Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel, start disk, SHA-256), `profile.qcow2`,
 `run/`, `guest.lock`, `build.lock`.
@@ -60,14 +63,15 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
 | `media/` | the guest sees it as `/media`, read only |
 | `config/` | start page and Chrome's policy, `/config` in the guest, read only |
 | `config/person` | the viewer makes this file **before** it shows the screen to a person and removes it after. While it exists the reader gives no answer |
-| `hosts` | copy of the hosts file, for the proxy |
-| `proxy.log`, `console.log`, `qemu.log` | logs. No key, no page contents. A `proxy.log` over 1 MB becomes `proxy.log.1` at the next start |
+| `hosts` | copy of the filter's hosts file, for `page.sh` and Chrome's policy |
+| `console.log`, `qemu.log` | logs. No key, no page contents. The connections are in the filter's log: `filter/filter.sh log SITE` |
 
 - **System disk:** read only. Chrome's cache and all temporary files are in the guest's memory. **Profile disk:** qcow2 with LUKS, kept.
 - **The guest's memory** holds sessions, typed passwords and the disk's key. It has no swap (`MemorySwapMax=0` in a scope of the user's systemd, no root)
-  and is left out of core dumps. The guest has at most 4 GB and 1024 processes and threads, the proxies included. The most we saw was 37.
-- **Network:** closed. The only way out is the proxy program, started once per connection as `PROGRAM --hosts FILE --log FILE`.
-  `--test-host NAME SOCKET` is passed on; the name must end in `.test.example`.
+  and is left out of core dumps. The guest has at most 4 GB and 1024 processes and threads, one `socat` for each connection included. The most we saw was 37.
+- **Network:** closed. The only way out is the filter's Unix socket; QEMU starts one `socat` to it for each connection.
+- **Certificates:** no certificate of ours is in the guest, and nobody may pass a warning about one. The exception are names below `test.example`, for
+  the self-test, whose stand-in has a certificate that nobody signed.
 - **Start page:** `file:///config/start.html`, a file in the guest, so it needs no host. Alt+Home opens it. It has one link, `Open the job page`.
 
 **The first click and the first key on a page can get lost.** Chrome throws away every click and every key until a new page has shown its first picture, and
@@ -140,8 +144,7 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
 
 ## Not covered
 
-- Any real site, any real sign-in, https through the proxy, a real phone, a run of many hours.
-- `deskproxy` itself: the self-test uses `test/proxy.py`, which takes the same arguments.
+- Any real site, any real sign-in, a real phone, a run of many hours. The self-test's site is a stand-in inside the filter's network.
 - The file window is not in the page list. Check its effect: the page shows the file's name.
 - A site that shows a secret as ordinary text on a page without a password field, for example recovery codes in a list. The reader lists that text.
 - A password field that exists for less than 0.25 s, and an alert of the browser over a sign-in page: its words are listed.
@@ -155,4 +158,4 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
   hostile page and the host.
 - **The key** is typed by a person and kept in memory only. Until then: a file under `/run/user`, deleted after the start.
 - `qmp.sock` and `stop.sock` both give full control of the guest: keys, screen, memory. Every program of this user can open them.
-- `deskproxy` refuses private addresses, and the viewer makes `config/person`.
+- The filter refuses private addresses, and the viewer makes `config/person`.
