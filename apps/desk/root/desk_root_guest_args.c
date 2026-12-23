@@ -204,65 +204,26 @@ static bool desk_guest_parse(desk_root_world *world, const desk_root_settings *s
     return true;
 }
 
-static bool desk_guest_require(desk_root_world *world, const char *key, uint8_t present) {
-    if (present != 0u) return true;
-    desk_guest_say_fields(world, key, "missing");
+static const char *desk_guest_default_text(core_str_t text, char out[GUEST_LAUNCH_PATH_BYTES_MAX + 1u]) {
+    if (text.len == 0u || text.len > GUEST_LAUNCH_PATH_BYTES_MAX) return NULL;
+    memcpy(out, text.ptr, text.len);
+    out[text.len] = '\0';
+    return out;
+}
+
+static bool desk_guest_resolve(desk_root_world *world, const desk_root_settings *settings,
+                               desk_root_guest_args_io *io_buf, guest_launch_settings *launch) {
+    const desk_ctl_parsed *parsed = &io_buf->parsed;
+    guest_cfg_problem problem;
+    guest_cfg_defaults defaults = {
+        .monitor_socket = desk_guest_default_text(settings->socket_path, io_buf->monitor_default),
+        .shared_folder = parsed->has_guest_media_dir != 0u
+                             ? parsed->guest_media_dir
+                             : desk_guest_default_text(settings->guest_media_dir, io_buf->shared_default),
+    };
+    if (guest_cfg_resolve(&parsed->guest, &defaults, launch, &problem)) return true;
+    desk_guest_say_fields(world, problem.key, problem.reason);
     return false;
-}
-
-static bool desk_guest_resolve_required(desk_root_world *world, const desk_ctl_parsed *parsed,
-                                        guest_launch_settings *launch) {
-    if (!desk_guest_require(world, "guest_image_path", parsed->guest.has_image_path)) return false;
-    if (!desk_guest_require(world, "guest_console_socket_path", parsed->guest.has_console_socket_path)) {
-        return false;
-    }
-    if (!desk_guest_require(world, "guest_tap_name", parsed->guest.has_tap_name)) return false;
-    if (!desk_guest_require(world, "guest_name", parsed->guest.has_guest_name)) return false;
-    if (!desk_guest_require(world, "guest_memory_mib", parsed->guest.has_memory_mib)) return false;
-    if (!desk_guest_require(world, "guest_cpu_count", parsed->guest.has_cpu_count)) return false;
-    launch->image_path = parsed->guest.image_path;
-    launch->console_socket_path = parsed->guest.console_socket_path;
-    launch->tap_name = parsed->guest.tap_name;
-    launch->guest_name = parsed->guest.guest_name;
-    launch->memory_mib = parsed->guest.memory_mib;
-    launch->cpu_count = parsed->guest.cpu_count;
-    return true;
-}
-
-static bool desk_guest_default_monitor(desk_root_world *world, const desk_root_settings *settings,
-                                       desk_root_guest_args_io *io_buf, guest_launch_settings *launch) {
-    if (io_buf->parsed.guest.has_monitor_socket_path != 0u) {
-        launch->monitor_socket_path = io_buf->parsed.guest.monitor_socket_path;
-        return true;
-    }
-    if (settings->socket_path.len == 0u || settings->socket_path.len > GUEST_LAUNCH_PATH_BYTES_MAX) {
-        desk_guest_say_fields(world, "guest_monitor_socket_path", "missing");
-        return false;
-    }
-    memcpy(io_buf->monitor_default, settings->socket_path.ptr, settings->socket_path.len);
-    io_buf->monitor_default[settings->socket_path.len] = '\0';
-    launch->monitor_socket_path = io_buf->monitor_default;
-    return true;
-}
-
-static bool desk_guest_default_shared(desk_root_world *world, const desk_root_settings *settings,
-                                      desk_root_guest_args_io *io_buf, guest_launch_settings *launch) {
-    if (io_buf->parsed.guest.has_shared_folder_path != 0u) {
-        launch->shared_folder_path = io_buf->parsed.guest.shared_folder_path;
-        return true;
-    }
-    if (io_buf->parsed.has_guest_media_dir != 0u) {
-        launch->shared_folder_path = io_buf->parsed.guest_media_dir;
-        return true;
-    }
-    if (settings->guest_media_dir.len == 0u || settings->guest_media_dir.len > GUEST_LAUNCH_PATH_BYTES_MAX) {
-        desk_guest_say_fields(world, "guest_shared_folder_path", "missing");
-        return false;
-    }
-    memcpy(io_buf->shared_default, settings->guest_media_dir.ptr, settings->guest_media_dir.len);
-    io_buf->shared_default[settings->guest_media_dir.len] = '\0';
-    launch->shared_folder_path = io_buf->shared_default;
-    return true;
 }
 
 static void desk_guest_print(desk_root_world *world, const desk_root_settings *settings,
@@ -282,9 +243,7 @@ static bool desk_guest_prepare_launch(desk_root_world *world, const desk_root_se
     if (!desk_guest_check_file(world, settings)) return false;
     if (!desk_guest_read_file(world, settings, io_buf)) return false;
     if (!desk_guest_parse(world, settings, io_buf)) return false;
-    if (!desk_guest_resolve_required(world, &io_buf->parsed, launch)) return false;
-    if (!desk_guest_default_monitor(world, settings, io_buf, launch)) return false;
-    return desk_guest_default_shared(world, settings, io_buf, launch);
+    return desk_guest_resolve(world, settings, io_buf, launch);
 }
 
 int32_t desk_root_cmd_guest_args(desk_root_world *world, const desk_root_settings *settings,
@@ -296,8 +255,9 @@ int32_t desk_root_cmd_guest_args(desk_root_world *world, const desk_root_setting
     if (!desk_guest_prepare_launch(world, settings, io_buf, &launch)) return DESK_ROOT_EXIT_FAILED;
     status = guest_gate_launch_arguments(&launch, io_buf->args_buffer, sizeof io_buf->args_buffer, &arg_count);
     if (status != GUEST_LAUNCH_OK) {
-        desk_guest_say_fields(world, desk_ctl_guest_status_key(&launch, status),
-                              desk_ctl_guest_reason(status));
+        guest_cfg_problem problem;
+        guest_cfg_explain(&launch, status, &problem);
+        desk_guest_say_fields(world, problem.key, problem.reason);
         return DESK_ROOT_EXIT_FAILED;
     }
     desk_guest_print(world, settings, io_buf->args_buffer, arg_count);

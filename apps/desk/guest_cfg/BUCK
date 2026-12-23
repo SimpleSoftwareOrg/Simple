@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "guest_cfg",
+    srcs = ["guest_cfg.c"],
+    headers = ["guest_cfg.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/desk/guest/guest_gate:guest_gate",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "guest_cfg_test",
+    srcs = ["tests/guest_cfg_test.c"],
+    deps = [":guest_cfg"],
+)
+
+c_fuzz(
+    name = "guest_cfg_fuzz",
+    srcs = ["tests/guest_cfg_fuzz.c"],
+    deps = [":guest_cfg"],
+)

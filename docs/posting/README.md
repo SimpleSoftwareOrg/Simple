@@ -143,7 +143,8 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/inbox/sources/sources_setup` | owner-only source/caller settings setup tools, validation, and audit |
 | `systems/inbox/system` | `inbox_system` composition root (system 8): `mail`, `sources`, `inbox_blob_fate`, tests |
 | `apps/desk/app` | desk application composition: driver loop, bridge table, coordinate/key maps, external input gate, replay |
-| `apps/desk/ctl_cfg` | pure desk parsers/validators, playbook/read-back converters, guest-launch settings, and path helpers |
+| `apps/desk/ctl_cfg` | pure desk parsers/validators, playbook/read-back converters, and path helpers |
+| `apps/desk/guest_cfg` | the guest's settings, from the settings file to the guest launch settings |
 | `apps/desk/ctl` | desk settings applier, spool control processor, status renderer/reader, and observer |
 | `apps/desk/root` | desk CLI parser/validator, POSIX world, `desk_worker` binary, QMP/HTTPS/clock wiring, and end-to-end tests |
 | `apps/club/app` | club application posting wiring: `posting_system`, posting routes/tool tables/alerts/setup, and posting tests |
