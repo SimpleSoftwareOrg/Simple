@@ -170,8 +170,8 @@ static bool hash_before(const drafting_emit_ctx *ctx, const drafting_post *post,
     return drafting_source_hash(held, aim, out);
 }
 
-static bool source_changed(const drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
-                           const drafting_post *post) {
+bool drafting_source_changed(const drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
+                             const drafting_post *post) {
     uint8_t before[EDITORIAL_HASH_BYTES];
     uint8_t after[EDITORIAL_HASH_BYTES];
     if (!drafting_source_hash(event, aim_of(ctx, route), after)) return false;
@@ -199,7 +199,7 @@ static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event
 static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
                                const drafting_route *route, const drafting_post *post) {
     const bool is_live = drafting_post_has_live(ctx->state, post->post_id, post->revision);
-    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !source_changed(ctx, event, route, post)) return;
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !drafting_source_changed(ctx, event, route, post)) return;
     if (is_live && ctx->only_pictures) return;
     if (posting_content_route_story_of(ctx->content, route->route_id, route->channel) != 0u) {
         sync_story_change(ctx, post);
@@ -277,8 +277,7 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
 
 static bool is_shown_or_hidden(const drafting_event *held, const calendar_event_set *event) {
     if (held->has_core == 0) return false;
-    if (held->core.status == DRAFTING_STATUS_HIDDEN) return event->status == DRAFTING_STATUS_PUBLISHED;
-    return held->core.status == DRAFTING_STATUS_PUBLISHED && event->status == DRAFTING_STATUS_HIDDEN;
+    return (held->core.status == DRAFTING_STATUS_HIDDEN) != (event->status == DRAFTING_STATUS_HIDDEN);
 }
 
 void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
@@ -293,6 +292,7 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
             return;
         }
         sync_event_routes(&ctx, &ctx.room->merged, true);
+        drafting_ask_texts(&ctx, &ctx.room->merged);
     } else if (event->status == DRAFTING_STATUS_CANCELLED) {
         withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
     } else if (event->status == DRAFTING_STATUS_HIDDEN) {
@@ -304,7 +304,9 @@ void drafting_on_cal_name(const ev_view *view, const ev_head *head, const calend
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME})) return;
     if (!drafting_apply_name(&ctx.room->merged, event, read_tail(view))) return;
-    sync_event_routes(&ctx, &ctx.room->merged, true); emit_check_step(&ctx, event->event_id);
+    sync_event_routes(&ctx, &ctx.room->merged, true);
+    drafting_ask_texts(&ctx, &ctx.room->merged);
+    emit_check_step(&ctx, event->event_id);
 }
 void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);

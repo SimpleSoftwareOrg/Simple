@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
@@ -94,6 +95,23 @@ static live_words_case live_case_of(const posting_view_facts *facts, const posti
     return item;
 }
 
+static bool text_is_kept(uint8_t post_state) {
+    return post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static bool text_may_still_fit(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    if (record->reason != POSTING_ALERT_REASON_EVENT || entry == NULL || facts->drafting == NULL) return false;
+    if (entry->state == EDITORIAL_POST_DRAFT || text_is_kept(entry->state)) return false;
+    return drafting_text_is_asked(facts->drafting, record->subject);
+}
+
+static void put_text_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record, const live_words_case *item) {
+    if (!text_may_still_fit(facts, record)) return;
+    if (!posting_content_button_moved(facts->content, record->post_id)) resolve_words_text_step(buf, record->subject);
+    else if (item->can_edit == 0 && item->is_begun != 0) posting_view_buf_cstr(buf, "; otherwise this row ends with the event");
+}
+
 static void put_live_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const live_words_case item = live_case_of(facts, record);
     posting_view_buf_cstr(buf, " action=");
@@ -102,6 +120,7 @@ static void put_live_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_cstr(buf, " do=");
     live_words_do(buf, &item);
     if (item.is_typed != 0 && item.can_edit != 0 && item.reason == POSTING_ALERT_REASON_EVENT) put_right_event(buf, facts, record);
+    put_text_step(buf, facts, record, &item);
 }
 
 static bool halted_deletion(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -220,10 +239,6 @@ static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *fa
 static const lost_words_step WITHDRAW_AGAIN = {
     .action = "withdraw", .todo = "look at the channel: if the old message is still there, delete it by hand, then call withdraw;"
                                     " after that, a new text can be written with edit"};
-
-static bool text_is_kept(uint8_t post_state) {
-    return post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
-}
 
 static const lost_words_step ASK_AGAIN = {
     .action = "withdraw", .todo = "delete it there by hand, then call withdraw; withdraw also asks the channel once more to delete it"};

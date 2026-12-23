@@ -28,6 +28,11 @@ bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *en
     return drafting_event_find(facts->drafting, entry->event_id) != NULL;
 }
 
+bool posting_facts_text_fits(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_STALE_STATE || facts->drafting == NULL) return false;
+    return drafting_text_is_settled(facts->drafting, entry->post_id, entry->revision);
+}
+
 static void format_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
     posting_view_buf_cstr(buf, " rev=");
     posting_view_buf_u64(buf, revision);

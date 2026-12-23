@@ -16,8 +16,10 @@ void posting_content_book_on_closed(void *raw, const ev_head *head, const editor
     uint32_t slot;
     (void)head;
     slot = pc_find_pub(state, event->pub_id);
-    if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_SUPERSEDED) {
         if (!is_change_of_a_message(state, slot)) return;
+    } else if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
+        return;
     } else {
         if (slot != PC_NO_SLOT) state->pubs[slot].is_closed = 1;
         posting_book_note_told_gone(state->posts, event->post_id);

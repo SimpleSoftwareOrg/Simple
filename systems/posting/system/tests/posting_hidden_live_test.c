@@ -1,6 +1,6 @@
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { HIDDEN_SERVICES = 3, HIDDEN_STATUS = 4, HIDDEN_CANCELLED = 3, HIDDEN_ROUNDS = 5,
+enum { HIDDEN_SERVICES = 3, HIDDEN_STATUS = 4, HIDDEN_CANCELLED = 3, HIDDEN_SHOWN = 1, HIDDEN_COMPLETED = 2, HIDDEN_ROUNDS = 5,
        HIDDEN_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 typedef struct hidden_online {
@@ -167,7 +167,29 @@ static void t_hidden_a_post_not_yet_sent_never_goes_out(ctest_t *test) {
     for (uint32_t row = 0; row < HIDDEN_SERVICES * 2u; row++) hidden_never_goes_out(test, &hidden_onlines[row / 2u], row);
 }
 
-CTEST_SUITE("posting_hidden_live", {"a_post_not_yet_sent_never_goes_out", t_hidden_a_post_not_yet_sent_never_goes_out},
+static bool hidden_is_told(ctest_t *test) {
+    hidden_rounds(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    return approval_kit_says("the event is hidden");
+}
+
+static void t_hidden_is_told_only_while_it_is_hidden(ctest_t *test) {
+    hidden_live(test, &hidden_onlines[0]);
+    hidden_hide(test);
+    CHECK(test, hidden_is_told(test));
+    approval_kit_event(test, APPROVAL_KIT_START, HIDDEN_SHOWN);
+    CHECK(test, !hidden_is_told(test));
+    approval_kit_event(test, APPROVAL_KIT_START, HIDDEN_COMPLETED);
+    CHECK(test, !hidden_is_told(test));
+    hidden_hide(test);
+    CHECK(test, hidden_is_told(test));
+    approval_kit_event(test, APPROVAL_KIT_START, HIDDEN_COMPLETED);
+    CHECK(test, !hidden_is_told(test));
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+}
+
+CTEST_SUITE("posting_hidden_live", {"is_told_only_while_it_is_hidden", t_hidden_is_told_only_while_it_is_hidden},
+            {"a_post_not_yet_sent_never_goes_out", t_hidden_a_post_not_yet_sent_never_goes_out},
             {"a_live_post_stays_online", t_hidden_a_live_post_stays_online},
             {"only_withdraw_takes_it_down", t_hidden_only_withdraw_takes_it_down},
             {"a_cancelled_event_takes_its_post_down", t_hidden_a_cancelled_event_takes_its_post_down},

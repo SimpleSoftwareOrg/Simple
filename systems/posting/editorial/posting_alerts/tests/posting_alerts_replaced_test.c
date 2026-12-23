@@ -51,7 +51,33 @@ static void t_replaced_alert_of_a_lost_answer_closes_when_its_message_is_gone(ct
     CHECK_EQ_U64(test, posting_alerts_active(&replaced_alert_state), 1);
 }
 
+static uint32_t replaced_attention_after(ctest_t *test, uint8_t attention, uint8_t reason) {
+    editorial_pub_due due = {.channel = REPLACED_ALERT_CHANNEL, .mode = 1u, .revision = 1u};
+    editorial_pub_attention asked = {.revision = 1u, .channel = REPLACED_ALERT_CHANNEL, .reason = attention};
+    editorial_pub_follow_closed closed = {.channel = REPLACED_ALERT_CHANNEL, .reason = reason};
+    posting_alerts_init(&replaced_alert_state);
+    due.pub_id[0] = 0x30u;
+    due.post_id[0] = 0x10u;
+    memcpy(asked.pub_id, due.pub_id, sizeof asked.pub_id);
+    memcpy(asked.post_id, due.post_id, sizeof asked.post_id);
+    memcpy(closed.pub_id, due.pub_id, sizeof closed.pub_id);
+    memcpy(closed.post_id, due.post_id, sizeof closed.post_id);
+    replaced_alert_fold(test, EDITORIAL_PUB_DUE, sizeof due, &due);
+    replaced_alert_fold(test, EDITORIAL_PUB_ATTENTION_NEEDED, sizeof asked, &asked);
+    CHECK_EQ_U64(test, posting_alerts_active(&replaced_alert_state), 1);
+    replaced_alert_fold(test, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof closed, &closed);
+    return posting_alerts_active(&replaced_alert_state);
+}
+
+static void t_replaced_text_that_fits_closes_only_its_question(ctest_t *test) {
+    CHECK_EQ_U64(test, replaced_attention_after(test, EDITORIAL_ATTENTION_EVENT_CHANGED, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS), 0);
+    CHECK_EQ_U64(test, replaced_attention_after(test, EDITORIAL_ATTENTION_EVENT_HIDDEN, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS), 1);
+    CHECK_EQ_U64(test, replaced_attention_after(test, EDITORIAL_ATTENTION_EVENT_CHANGED, EDITORIAL_FOLLOW_CLOSED_UNUSED), 1);
+    CHECK_EQ_U64(test, replaced_alert_open_after(test, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS), 1);
+}
+
 CTEST_SUITE("posting_alerts_replaced",
             {"closes_when_a_newer_version_took_its_place", t_replaced_alert_closes_when_a_newer_version_took_its_place},
             {"stays_when_nothing_took_its_place", t_replaced_alert_stays_when_nothing_took_its_place},
-            {"of_a_lost_answer_closes_when_its_message_is_gone", t_replaced_alert_of_a_lost_answer_closes_when_its_message_is_gone})
+            {"of_a_lost_answer_closes_when_its_message_is_gone", t_replaced_alert_of_a_lost_answer_closes_when_its_message_is_gone},
+            {"text_that_fits_closes_only_its_question", t_replaced_text_that_fits_closes_only_its_question})

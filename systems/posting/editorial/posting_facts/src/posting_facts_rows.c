@@ -72,17 +72,18 @@ static bool event_is_back(const posting_view_facts *facts, const posting_alert_r
     return drafting_source_hash(event, aim, now) && posting_plans_online_from(&facts->alerts->plans, record->post_id, now);
 }
 
-static bool event_is_shown(const posting_view_facts *facts, const posting_alert_record *record) {
+static bool event_is_not_hidden(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const drafting_event *event = entry == NULL || facts->drafting == NULL ? NULL : drafting_event_find(facts->drafting, entry->event_id);
-    if (event == NULL || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    return event->has_core != 0 && event->core.status == POSTING_CONTENT_STATUS_PUBLISHED;
+    if (event == NULL || event->has_core == 0 || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    return event->core.status == POSTING_CONTENT_STATUS_PUBLISHED || event->core.status == POSTING_CONTENT_STATUS_COMPLETED;
 }
 
 static bool event_has_no_news(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
-    if (record->reason == POSTING_ALERT_REASON_EVENT_HIDDEN) return event_is_shown(facts, record);
-    return record->reason == POSTING_ALERT_REASON_EVENT && event_is_back(facts, record);
+    if (record->reason == POSTING_ALERT_REASON_EVENT_HIDDEN) return event_is_not_hidden(facts, record);
+    if (record->reason != POSTING_ALERT_REASON_EVENT || !event_is_back(facts, record)) return false;
+    return !posting_content_button_moved(facts->content, record->post_id);
 }
 
 static bool told_as_left_online(const posting_view_facts *facts, const posting_alert_record *lost) {

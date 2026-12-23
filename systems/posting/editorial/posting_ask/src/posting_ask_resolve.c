@@ -326,6 +326,38 @@ static resolve_words_no why_not_unclear(const publications_record *record) {
     return is_open ? RESOLVE_WORDS_NO_OPEN : RESOLVE_WORDS_NO_CLEAR;
 }
 
+static bool newer_text_waits(const posting_ask_unclear *item) {
+    if (item->words.is_newer == 0 || item->entry == NULL) return false;
+    return item->entry->state == EDITORIAL_POST_DRAFT || item->entry->state == EDITORIAL_POST_APPROVED_STATE ||
+           item->entry->state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static resolve_words_fit fit_of(const posting_ask_run *run, const posting_ask_unclear *item) {
+    posting_content_approval *found = &run->scratch->approval;
+    if (newer_text_waits(item)) return RESOLVE_WORDS_FIT_NEWER;
+    if (posting_content_button_moved(run->facts.content, item->record->post_id)) {
+        return item->words.can_edit != 0 ? RESOLVE_WORDS_FIT_OLD_ADDRESS : RESOLVE_WORDS_FIT_OLD_BY_HAND;
+    }
+    if (item->request.outcome == POSTING_REQUEST_LOOK) return RESOLVE_WORDS_FIT_ASKED;
+    if (!posting_content_approval_of(run->facts.content, item->record->post_id, found)) return RESOLVE_WORDS_FIT_NOTED;
+    return found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC ? RESOLVE_WORDS_FIT_HIDDEN : RESOLVE_WORDS_FIT_NOTED;
+}
+
+static bool settle_text(const posting_ask_run *run, posting_ask_unclear *item) {
+    const bool is_answer = item->request.outcome == POSTING_REQUEST_ONLINE && item->request.message.len + item->request.url.len == 0u;
+    resolve_words_fit fit;
+    if (item->words.is_withdrawn != 0 || !drafting_text_is_asked(run->facts.drafting, item->record->pub_id)) return false;
+    if (!is_answer && item->request.outcome != POSTING_REQUEST_LOOK) return false;
+    fit = fit_of(run, item);
+    resolve_words_text(&item->buf, fit);
+    if (is_answer && fit >= RESOLVE_WORDS_FIT_OLD_ADDRESS) {
+        posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+    } else if (!is_answer || posting_ask_close(run, item->record, EDITORIAL_FOLLOW_CLOSED_TEXT_FITS)) {
+        answer_settled(run, item);
+    }
+    return true;
+}
+
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
     const pub_follow_left left = left_of(run, item);
@@ -336,7 +368,7 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
         settle_left_there(run, item);
     } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
-        refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
+        if (!settle_text(run, item)) refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);
     } else {

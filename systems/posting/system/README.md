@@ -69,6 +69,9 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_watch_system_test.c` — the later look at a live Google post: it fetches its token after a restart, a rejected
   draft leaves it watched, a withdrawal ends the watch also with a newer draft, and a refused or lost deletion keeps its own
   alert until a person settles it.
+- `tests/posting_own_text_system_test.c` — the event of a live post that a person wrote has changed: the question, the answer that
+  the text online still fits, and what the answer refuses.
+- `tests/posting_walk_event_system_test.c` — stories of the walk in which the event of a post changes.
 - `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
 - `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
   switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,

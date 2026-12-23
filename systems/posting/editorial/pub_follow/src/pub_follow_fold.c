@@ -114,12 +114,14 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
     item->changed_us = head->time_us;
 }
 
+static bool closed_reason_valid(uint8_t reason) {
+    return reason >= EDITORIAL_FOLLOW_CLOSED_SUPERSEDED && reason <= EDITORIAL_FOLLOW_CLOSED_MAX && reason != EDITORIAL_FOLLOW_CLOSED_UNUSED;
+}
+
 static bool closed_fields_valid(const ev_head *head, const editorial_pub_follow_closed *event) {
     if (head == NULL || event == NULL || head->len != sizeof *event) return false;
     if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
-    if (event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX) {
-        return false;
-    }
+    if (!closed_reason_valid(event->reason)) return false;
     if (!pub_follow_zero(event->reserved, sizeof event->reserved)) return false;
     return pub_follow_nonzero(event->pub_id, EDITORIAL_ID_BYTES) &&
            pub_follow_nonzero(event->post_id, EDITORIAL_ID_BYTES);
@@ -149,7 +151,7 @@ static void closed_update_action(pub_follow_state *book, const ev_head *head,
 void pub_follow_book_on_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event) {
     pub_follow_state *book = state;
     pub_follow_mark_value value;
-    if (book == NULL || !closed_fields_valid(head, event)) return;
+    if (book == NULL || !closed_fields_valid(head, event) || event->reason == EDITORIAL_FOLLOW_CLOSED_TEXT_FITS) return;
     value = (pub_follow_mark_value){.changed_us = head->time_us, .state = closed_mark_for(book, event)};
     pub_follow_set_mark(book, event->pub_id, event->channel, value);
     closed_update_action(book, head, event);

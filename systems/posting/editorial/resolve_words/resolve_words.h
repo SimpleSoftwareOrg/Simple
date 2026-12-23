@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_RESOLVE_WORDS_RESOLVE_WORDS_H
 #define SYSTEMS_POSTING_EDITORIAL_RESOLVE_WORDS_RESOLVE_WORDS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
@@ -87,6 +88,15 @@ typedef enum resolve_words_stay {
     RESOLVE_WORDS_STAY_REFUSED = 2
 } resolve_words_stay;
 
+typedef enum resolve_words_fit {
+    RESOLVE_WORDS_FIT_ASKED = 0,
+    RESOLVE_WORDS_FIT_NOTED = 1,
+    RESOLVE_WORDS_FIT_HIDDEN = 2,
+    RESOLVE_WORDS_FIT_OLD_ADDRESS = 3,
+    RESOLVE_WORDS_FIT_OLD_BY_HAND = 4,
+    RESOLVE_WORDS_FIT_NEWER = 5
+} resolve_words_fit;
+
 typedef struct resolve_words_old {
     const uint8_t *beside_pub_id;
     core_str_t typed_number;
@@ -112,6 +122,8 @@ void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITOR
 void resolve_words_old_gone(posting_view_buf *buf);
 void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old);
 void resolve_words_deleted(posting_view_buf *buf);
+void resolve_words_text(posting_view_buf *buf, resolve_words_fit fit);
+void resolve_words_text_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_close_first(posting_view_buf *buf);
 void resolve_words_give_up(posting_view_buf *buf);
 void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);

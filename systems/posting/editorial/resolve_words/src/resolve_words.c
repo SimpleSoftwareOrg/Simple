@@ -434,6 +434,23 @@ void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item)
     else put_unknown_number(buf, item);
 }
 
+void resolve_words_text(posting_view_buf *buf, resolve_words_fit fit) {
+    static const char *const WORDS[] = {
+        "The event of this post changed after the post was written. Look at the text online: if it still fits,"
+        " call resolve with outcome \"online\"; if not, call edit with the new text, then approve.",
+        "Noted: the text online still fits its event. The post stays as it is, and Simple asks again when the event changes again.",
+        "Noted: the text online still fits its event. The event is hidden and the post is still online: the alert about that stays.",
+        "Nothing changed: the button online still leads to the old address. Call edit with the text, then approve: that changes the address too.",
+        "Nothing changed: the button online still leads to the old address, and Simple cannot change this post here. Change it there by hand,"
+        " or call withdraw to end this post. Otherwise the alert ends with the event.",
+        "Nothing changed: a newer text of this post waits or is on its way. This question ends when it is online. Call show for its state."};
+    posting_view_buf_cstr(buf, WORDS[(uint32_t)fit < sizeof WORDS / sizeof WORDS[0] ? fit : RESOLVE_WORDS_FIT_ASKED]);
+}
+
+void resolve_words_text_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_id(buf, "; or, if the text online still fits, call resolve with outcome \"online\" and pub_id ", pub_id);
+}
+
 void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_cstr(buf, "This post goes out once more on ");
     posting_when_put_channel(buf, &item->place);

@@ -109,7 +109,9 @@ static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub
     const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
     const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
     const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
-    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
+    if (is_hidden) return EDITORIAL_ATTENTION_EVENT_HIDDEN;
+    if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN || drafting_text_is_behind(ctx, pub)) return EDITORIAL_ATTENTION_EVENT_CHANGED;
+    return drafting_button_is_behind(ctx, pub) ? EDITORIAL_ATTENTION_ADDRESS_CHANGED : EDITORIAL_ATTENTION_EVENT_CHANGED;
 }
 
 static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
@@ -118,7 +120,7 @@ static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *p
     if (pub->used == 0 || is_desk(ctx, pub->channel)) return false;
     post = drafting_post_find(ctx->state, pub->post_id);
     if (post == NULL || post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN) return true;
+    if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN || drafting_text_is_behind(ctx, pub) || drafting_button_is_behind(ctx, pub)) return true;
     return !is_told_hidden && overtaken_reason(ctx, pub) == EDITORIAL_ATTENTION_EVENT_HIDDEN;
 }
 

@@ -63,6 +63,7 @@ the start the online text was written for in `due_utc`, also when the event chan
 A look that finds a message sends `E.pub_live` once more. It answers whether the message is online and nothing else, so it closes a
 `pub_wait`, but not an alert about a message that has to be changed or removed, nor a lost deletion
 (`posting_alerts_stays_while_online`). When an edit replaced the message, `E.pub_follow_closed` closes the alert of the old one.
+`E.pub_follow_closed` 4 (the text still fits) closes only a `pub_attention` about a changed event.
 `E.pub_failed` closes it too: a live publication never fails, and a refused edit has a publication of its own, so this entry only ever
 means that nothing is online. When a person says that a message without a number was deleted by hand, `E.pub_follow_closed` closes
 `draft_wait` and opens `approval_lost`: the waiting text is not online anywhere until it is approved and scheduled. When a new text

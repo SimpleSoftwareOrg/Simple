@@ -83,6 +83,9 @@ one event, and its drafts are still written in its own step.
   `scheduled` posts stale (`stale_wanted`), and emit `editorial.pub_attention_needed` for live publications
   (`EVENT_CHANGED`) while counting them in `drafting_live_changed_count`.
   A withdrawn post is left out, also while its deletion has no answer: the person has already said what shall happen to it.
+  `src/drafting_texts.c` asks the same for a live text no rule wrote, or a person edited, when its event is moved, renamed or shown
+  again and start or title differ from what was sent. `editorial.pub_follow_closed` 4 (it still fits) ends that question only.
+  An address behind the button that changes after that is told on the next tick (`ADDRESS_CHANGED`).
 - On a story route (`posting_content_route_story_of` from `posting.content`), a changed post never gets
   `edit_wanted`: it emits `editorial.pub_attention_needed` with reason `EVENT_CHANGED` for the derived
   publication id, or notifies live publications of that post, and marks approved/scheduled non-live posts stale.

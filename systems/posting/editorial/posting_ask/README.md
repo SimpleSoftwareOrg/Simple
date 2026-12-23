@@ -145,6 +145,8 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
 
 ## A post whose answer was lost (`resolve`)
 
+For a live post whose event changed, `outcome` `online` without a number says that the text still fits (`pub_follow_closed` 4).
+It is refused while the button online leads to an old address, or while a newer text waits or is on its way.
 `src/posting_ask_resolve.c` settles a publication in `waits_person` with the reason of a lost answer. Without `outcome` it
 only says how to check. It emits a request that `publications` checks once more, so of two calls the first counts:
 
