@@ -94,7 +94,7 @@ void run_result_table_on_wanted(run_result_table *table, const ev_head *head, co
         return;
     }
     if (index >= RUN_RESULT_SLOTS) return;
-    table->slots[index].redo = 0;
+    if (table->slots[index].redo == steps_field(event->run_id)) table->slots[index].redo = 0;
     if (steps_is(event->run_id, STEPS_HARVEST, STEPS_HARVEST)) table->slots[index].state = RUN_RESULT_SLOT_WAITING;
     if (steps_is(event->run_id, STEPS_HARVEST_CLEAR, STEPS_HARVEST_CLEAR)) harvest_anew(&table->slots[index]);
     if (steps_is(event->run_id, STEPS_SCAN_AGAIN, STEPS_SCAN_AGAIN)) table->slots[index].again |= RUN_RESULT_AGAIN_SCAN;

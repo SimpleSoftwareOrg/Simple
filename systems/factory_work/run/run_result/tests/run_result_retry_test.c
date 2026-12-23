@@ -220,8 +220,7 @@ static void harvest_refused(ctest_t *test) {
     CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
 }
 
-static void sent_by_the_clock(ctest_t *test, uint8_t field) {
-    CHECK_EQ_U64(test, result_bench_wakes(), 1u);
+static void sent_when_due(ctest_t *test, uint8_t field) {
     CHECK_EQ_U64(test, result_bench_tick(1u), EVTEST_OK);
     CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
     CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
@@ -229,6 +228,11 @@ static void sent_by_the_clock(ctest_t *test, uint8_t field) {
     CHECK_EQ_U64(test, wanted_step(test), steps_id(7, field));
     CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
     CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+}
+
+static void sent_by_the_clock(ctest_t *test, uint8_t field) {
+    CHECK_EQ_U64(test, result_bench_wakes(), 1u);
+    sent_when_due(test, field);
 }
 
 static void t_a_harvest_without_a_place_waits_for_the_clock(ctest_t *test) {
@@ -243,7 +247,7 @@ static void t_a_harvest_without_a_place_is_sent_at_the_next_start(ctest_t *test)
     CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
 }
 
-static void t_a_scan_without_a_place_waits_for_the_clock(ctest_t *test) {
+static void scan_refused(ctest_t *test) {
     result_bench_piece piece = {.stream = PROC_STREAM_STDOUT, .bytes = "diff", .len = 4};
     cut_short(test, RUN_AGENT_CAUSE_WALL);
     CHECK_EQ_U64(test, result_bench_step_exit(steps_id(7, STEPS_AGENT_CLEAR), 0), EVTEST_OK);
@@ -253,10 +257,37 @@ static void t_a_scan_without_a_place_waits_for_the_clock(ctest_t *test) {
     CHECK_EQ_U64(test, wanted_step(test), steps_id(7, STEPS_SCAN));
     CHECK_EQ_U64(test, result_bench_refused_step(steps_id(7, STEPS_SCAN), RUN_REFUSED_AT_CAPACITY), EVTEST_OK);
     CHECK_EQ_U64(test, result_bench_kinds(RUN_PATCH_FAILED), 0u);
+}
+
+static void t_a_scan_without_a_place_waits_for_the_clock(ctest_t *test) {
+    scan_refused(test);
     sent_by_the_clock(test, STEPS_SCAN);
 }
 
+static void t_the_said_want_leaves_the_waiting_scan_alone(ctest_t *test) {
+    scan_refused(test);
+    CHECK_EQ_U64(test, result_bench_want_of(steps_id(7, STEPS_SAID)), EVTEST_OK);
+    sent_when_due(test, STEPS_SCAN);
+}
+
+static void t_the_said_want_leaves_the_waiting_harvest_alone(ctest_t *test) {
+    harvest_refused(test);
+    CHECK_EQ_U64(test, result_bench_want_of(steps_id(7, STEPS_SAID)), EVTEST_OK);
+    sent_when_due(test, STEPS_HARVEST);
+}
+
+static void t_a_step_that_went_out_is_not_sent_again(ctest_t *test) {
+    harvest_refused(test);
+    sent_by_the_clock(test, STEPS_HARVEST);
+    CHECK_EQ_U64(test, result_bench_want_of(steps_id(7, STEPS_SAID)), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_tick(RUN_RESULT_RETRY_S), EVTEST_OK);
+    CHECK_EQ_U64(test, result_bench_kinds(RUN_WANTED), 0u);
+}
+
 CTEST_SUITE("run_result_retry",
+            {"a_step_that_went_out_is_not_sent_again", t_a_step_that_went_out_is_not_sent_again},
+            {"the_said_want_leaves_the_waiting_scan_alone", t_the_said_want_leaves_the_waiting_scan_alone},
+            {"the_said_want_leaves_the_waiting_harvest_alone", t_the_said_want_leaves_the_waiting_harvest_alone},
             {"a_removal_that_cannot_start_gets_a_second_try",
              t_a_removal_that_cannot_start_gets_a_second_try_before_it_holds},
             {"a_container_that_stays_holds_the_run", t_a_container_that_stays_holds_the_run},
