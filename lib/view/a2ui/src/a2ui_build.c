@@ -24,6 +24,14 @@ static bool is_reserved_prop_key(core_str_t key) {
     return core_str_eq(key, core_str_from_cstr("id")) || core_str_eq(key, core_str_from_cstr("component"));
 }
 
+static bool is_secret_field(core_str_t key, core_str_t compact_json) {
+    if (!core_str_eq(key, core_str_from_cstr("variant"))) {
+        return false;
+    }
+    bool is_bound_later = compact_json.len > 0u && compact_json.ptr[0] == '{';
+    return is_bound_later || core_str_eq(compact_json, core_str_from_cstr("\"obscured\""));
+}
+
 static bool paths_overlap(core_str_t left_path, core_str_t right_path) {
     if (core_str_eq(left_path, right_path)) {
         return true;
@@ -199,6 +207,9 @@ static a2ui_view_rc_t append_prop_compact(a2ui_view_surface_t *surface, core_str
     a2ui_view_comp_t *comp = &surface->mem.comps[surface->active_comp];
     if (is_reserved_prop_key(key) || has_prop_key(surface, comp, key)) {
         return A2UI_VIEW_DUP_PROP;
+    }
+    if (is_secret_field(key, compact_json)) {
+        return A2UI_VIEW_SECRET_FIELD;
     }
     if (surface->prop_count >= surface->caps.prop_cap) {
         return A2UI_VIEW_CAP_PROPS;
