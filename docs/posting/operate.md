@@ -405,7 +405,8 @@ goes out only when a person then calls `schedule` with `at`.
 
 - They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
 - A correction of a post that is live is not part of this: a waiting or stale correction holds up no other post, and an approved
-  one changes the post at once. On a channel that cannot change a post, the new text is a new post and waits like any other.
+  one changes the post at once. On a channel that cannot change a post, the new text holds up nothing while the
+  old post is online; after `withdraw` it is a new post and waits like any other.
 - The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
   unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
   unplanned, and the alert `week_batch_incomplete` counts it.
@@ -605,7 +606,8 @@ An approved or planned post cannot be edited. Call `withdraw` first, then `edit`
 **When a draft would go out:** `show` has a line `proposed: Sunday, 24 January 2027 at 09:00, when it is approved and then scheduled`,
 and the draft's row in `waiting` and `alerts` has `proposed=<date and time>`. It is the time that `schedule` without a time gives. On a channel with the
 weekly batch it is the time that `approve` gives, or `with the week's batch, at the latest on ...`. The time is a proposal: another
-post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval.
+post can take the day first. Without a rhythm there is no proposal. A correction of a live post has none either: it goes out on the approval,
+or not at all while the old post is online on a channel that cannot change it.
 
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `no_time` (approved, without a

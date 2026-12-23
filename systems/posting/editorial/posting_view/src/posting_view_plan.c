@@ -66,7 +66,7 @@ posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, co
     week_batch_approvals approvals = {.post_ids = &entry->post_id, .room = facts->room, .now_us = facts->now_us, .count = 1u};
     posting_when_plan plan = {.kind = POSTING_WHEN_PLAN_NONE};
     week_batch_outlook outlook;
-    if (entry->state != EDITORIAL_POST_DRAFT || posting_content_changes_live(facts->content, entry->post_id)) return plan;
+    if (entry->state != EDITORIAL_POST_DRAFT || posting_content_is_beside_live(facts->content, entry->post_id)) return plan;
     week_batch_outlook_of(&query, &approvals, &outlook);
     if (outlook.kind == WEEK_BATCH_OUTLOOK_NONE) return rhythm_plan(facts, entry);
     plan = posting_view_plan_of(facts->rules, &outlook);

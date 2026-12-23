@@ -64,7 +64,7 @@ uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_
     if (state == EDITORIAL_POST_SCHEDULED_STATE || entry->revision <= 1u || !state_counts_active(state)) {
         return state;
     }
-    return posting_content_changes_live(scan->content, entry->post_id) ? EDITORIAL_POST_SCHEDULED_STATE : state;
+    return posting_content_is_beside_live(scan->content, entry->post_id) ? EDITORIAL_POST_SCHEDULED_STATE : state;
 }
 
 int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry,
