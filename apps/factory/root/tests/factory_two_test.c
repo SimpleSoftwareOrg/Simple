@@ -51,7 +51,8 @@ static const char ASK_FIRST[] = "\"start\",\"issue\":576";
 static const char ASK_SECOND[] = "\"start\",\"issue\":648";
 static const char ASK_THIRD[] = "\"start\",\"issue\":577";
 
-static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
+static const char ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"
+                            "\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char SIZE[] = "4096\t.\n";
@@ -85,8 +86,8 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
-     .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .chunks = &view_chunk, .chunk_count = 1,
+     .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
