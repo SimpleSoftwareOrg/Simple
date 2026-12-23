@@ -10,3 +10,6 @@ event: step_update thinking
 agent: Done. The key is [key].
 error: Individual quota reached.
 event: other
+event: unreadable
+event: unreadable
+event: unreadable

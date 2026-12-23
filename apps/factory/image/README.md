@@ -34,7 +34,8 @@ otherwise OpenCode's exit code.
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
-  updates, `init` and `user_input` are left out, and the key is replaced by `[key]`), and whatever OpenCode itself writes there.
+  updates, `init` and `user_input` are left out, and the key is replaced by `[key]`), and whatever OpenCode itself writes there. An event of
+  an unexpected shape gives the line `event: unreadable`; stdout has it unchanged like every other.
 
 The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.
 

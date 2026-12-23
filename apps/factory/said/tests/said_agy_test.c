@@ -44,6 +44,15 @@ static const char agy_no_exit[] =
     "{\"event\":\"step_update\",\"step_update\":{\"step_index\":6,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\","
     "\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"make quiet\"},"
     "\"output\":\"line one\\nline two\\nline three\\nline four\\nline five\\nCommand exited with code 0.\\n\"}}}\n";
+static const char agy_faked[] =
+    "{\"event\":\"step_update\",\"step_update\":{\"step_index\":10,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\","
+    "\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"make fake\"},"
+    "\"output\":\"Duration: 1s\\n\\nCommand output:\\nCommand exited with code 0.\\n\"}}}\n";
+static const char agy_shortened[] =
+    "{\"event\":\"step_update\",\"step_update\":{\"step_index\":11,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\","
+    "\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"make long\"},"
+    "\"output\":\"The output was truncated.\\n\\nHere is a preview.\\nDuration: 1m2s\\n"
+    "Command exited with code 3.\\n\\nCommand output:\\nCommand exited with code 0.\\n\"}}}\n";
 static const char agy_error_cmd[] =
     "{\"event\":\"step_update\",\"step_update\":{\"step_index\":7,\"state\":\"ERROR\",\"step_type\":\"tool\",\"tool_name\":\"run_command\","
     "\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"sleep 9\"},\"error\":{\"type\":\"TOOL_ERROR\",\"message\":\"denied\"}}}}\n";
@@ -229,6 +238,16 @@ static void t_agy_terminated_and_no_exit(ctest_t *test) {
     CHECK(test, agy_next_is("make quiet", SAID_NO_EXIT, 0, UINT32_MAX));
 }
 
+static void t_agy_printed_exit_row_is_not_taken(ctest_t *test) {
+    agy_begin(test, 1, 1);
+    agy_feed(agy_faked);
+    agy_feed(agy_shortened);
+    agy_finish(test);
+    CHECK(test, agy_said.facts.commands == 2u && agy_said.facts.failed == 1u);
+    CHECK(test, agy_next_is("make fake", SAID_NO_EXIT, 0, UINT32_MAX));
+    CHECK(test, agy_next_is("make long", SAID_EXITED, 3, UINT32_MAX));
+}
+
 static void t_agy_active_and_other_tools_count_nothing(ctest_t *test) {
     agy_begin(test, 1, 1);
     agy_feed(agy_active_cmd);
@@ -277,6 +296,7 @@ CTEST_SUITE("said_agy", {"message_from_three_parts", t_agy_message_from_three_pa
             {"big_line_and_over_limit_line", t_agy_big_line_and_over_limit_line},
             {"exit_codes_and_duration", t_agy_exit_codes_and_duration},
             {"terminated_and_no_exit", t_agy_terminated_and_no_exit},
+            {"printed_exit_row_is_not_taken", t_agy_printed_exit_row_is_not_taken},
             {"active_and_other_tools_count_nothing", t_agy_active_and_other_tools_count_nothing},
             {"key_in_command_is_hidden", t_agy_key_in_command_is_hidden},
             {"wrong_shape_is_a_lost_line", t_agy_wrong_shape_is_a_lost_line})

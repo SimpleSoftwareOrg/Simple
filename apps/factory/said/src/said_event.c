@@ -18,8 +18,8 @@ static bool is_word(const json_value_t *value, const char *word) {
     return json_get_str(value, &text) && core_str_eq(text, core_str_from_cstr(word));
 }
 
-static bool is_agy_state(const json_value_t *state, const char *first, const char *second) {
-    return is_word(state, first) || is_word(state, second);
+static bool is_either(const json_value_t *value, const char *first, const char *second) {
+    return is_word(value, first) || is_word(value, second);
 }
 
 static size_t clip(core_str_t text, size_t most) {
@@ -155,12 +155,13 @@ static bool match_exit_line(said_command *command, core_str_t row) {
 }
 
 static void take_agy_ending(said_command *command, const json_value_t *out_val) {
+    static const char printed[] = "Command output:";
     core_str_t rest = {NULL, 0};
     core_str_t row = {NULL, 0};
     if (!json_get_str(out_val, &rest)) return;
     for (size_t seen = 0; seen < SAID_EXIT_LINES && rest.len > 0u; seen++) {
         if (!core_str_split_once(rest, core_str_from_cstr("\n"), &row, &rest)) rest = (core_str_t){NULL, 0};
-        if (match_exit_line(command, row)) return;
+        if (core_str_eq(row, core_str_from_cstr(printed)) || match_exit_line(command, row)) return;
     }
 }
 
@@ -225,12 +226,12 @@ static void take_agy_step(said_work *work, const json_value_t *update) {
         said_lose_line(work);
         return;
     }
-    if (is_word(kind, "agent_response") && is_agy_state(state, "ACTIVE", "DONE")) {
+    if (is_word(kind, "agent_response") && is_either(state, "ACTIVE", "DONE")) {
         take_agy_delta(work, step, update);
         return;
     }
     if (!is_word(kind, "tool") || !is_word(member(update, "tool_name"), "run_command")) return;
-    if (is_agy_state(state, "DONE", "ERROR")) take_agy_command(work, update, state);
+    if (is_either(state, "DONE", "ERROR")) take_agy_command(work, update, state);
 }
 
 static void take_event(said_work *work, const json_value_t *root) {
@@ -247,7 +248,7 @@ static void take_event(said_work *work, const json_value_t *root) {
         return;
     }
     if (is_word(kind, "text")) take_message(work, part);
-    if (is_word(kind, "tool_use") && is_agy_state(tool, "shell", "bash")) take_command(work, member(part, "state"));
+    if (is_word(kind, "tool_use") && is_either(tool, "shell", "bash")) take_command(work, member(part, "state"));
 }
 
 void said_take_line(said_work *work, core_str_t line) {

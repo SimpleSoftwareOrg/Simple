@@ -14,3 +14,6 @@
 {"event":"result","result":{"status":"SUCCESS","response":"Done.\nThe key is fake-key-for-tests."}}
 {"event":"result","result":{"status":"ERROR","response":"","error":"Individual quota reached."}}
 {"event":"other"}
+{"event":"step_update","step_update":{"step_index":10,"state":"DONE","step_type":"tool","tool_name":"odd_tool","tool_info":"plain fake-key-for-tests"}}
+{"event":"step_update","step_update":"plain"}
+{"event":"result","result":"plain"}

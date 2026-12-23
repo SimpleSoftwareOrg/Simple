@@ -9,20 +9,20 @@ def subject: .part.state.input
 def failure: if .part.state.status == "error" then " -> " + (.part.state.error | .message? // . // "" | tostring) else "" end;
 def agy_subject: .step_update.tool_info.parameters
   | if type == "object" then (.CommandLine // .Path // .AbsolutePath // .Query // tojson) else . // "" end;
-def agy_failure: if .step_update.state? == "ERROR"
+def agy_failure: if .step_update.state == "ERROR"
   then " -> " + (.step_update.tool_info.error | .message? // . // "" | tostring) else "" end;
 def agy_line:
   if .event == "init" then empty
   elif .event == "result" then
-    if .result.status? == "SUCCESS" then "agent: \(.result.response // "")"
+    if .result.status == "SUCCESS" then "agent: \(.result.response // "")"
     else "error: \(.result.error // "unknown")" end
   elif .event == "step_update" then
-    if .step_update.state? == "ACTIVE" or .step_update.step_type? == "user_input" then empty
-    elif .step_update.step_type? == "tool" and (.step_update.state? == "DONE" or .step_update.state? == "ERROR") then
+    if .step_update.state == "ACTIVE" or .step_update.step_type == "user_input" then empty
+    elif .step_update.step_type == "tool" and (.step_update.state == "DONE" or .step_update.state == "ERROR") then
       "\(.step_update.tool_name // "tool") \(.step_update.state): \(agy_subject)\(agy_failure)"
-    elif .step_update.step_type? == "agent_response" and .step_update.state? == "DONE" then
+    elif .step_update.step_type == "agent_response" and .step_update.state == "DONE" then
       "step done: \(.step_update.usage.input_tokens // 0) tokens in, \(.step_update.usage.output_tokens // 0) out"
-    elif (.step_update.step_type? // "") != "" then "event: \(.event) \(.step_update.step_type)"
+    elif (.step_update.step_type // "") != "" then "event: \(.event) \(.step_update.step_type)"
     else "event: \(.event)" end
   else "event: \(.event)" end;
 def line:
@@ -35,5 +35,5 @@ def line:
   elif .type == "step_start" then empty
   else "event: \(.type // "?")" end;
 . as $raw
-| (fromjson? | objects | line | short + "\n" | stderr | empty), $raw
+| (fromjson? | objects | (try line catch "event: unreadable") | short + "\n" | stderr | empty), $raw
 '
