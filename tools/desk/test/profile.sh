@@ -38,6 +38,7 @@ each() {
   local step=$1 prepare=$2 judge=$3 at when calls
   for when in before after; do
     for ((at = 1; ; at++)); do
+      [ $at -le 50 ] || wrong "$step fails also when nobody ends it: $(cat "$work/said")"
       fresh
       $prepare
       if broken "$step" $at $when; then break; fi

@@ -68,6 +68,9 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
 | `qmp.sock` | keys, mouse, screenshots |
 | `stop.sock` | the same protocol, kept free for `stop.sh` and `release.py`, which need it for less than a second. A QMP socket serves one client at a time |
 | `vnc.sock` | the screen for the viewer |
+| `shots/` | where QEMU puts a `screendump`, the only folder of ours that it can fill; the desk's `--shots`. A start empties it and keeps the folder itself. Take the file over without following a link, as `screen()` in `test/desk.py` does |
+| `qemu/` | what QEMU sees as the run folder; the four sockets are in it, and their names above are links to them |
+| `scope` | the name of the guest's scope in the user's systemd; `stop.sh` ends everything in it |
 | `media/` | the guest sees it as `/media`, read only |
 | `config/` | start page and Chrome's policy, `/config` in the guest, read only |
 | `config/person` | the viewer makes this file **before** it shows the screen to a person and removes it after. While it exists the reader gives no answer |
@@ -162,8 +165,9 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
 
 ## Before the first real account
 
-- **QEMU stands behind `bwrap`**: it sees the system's programs (read only), the image, the key, the profile, its run folder and the filter's socket. No home, no socket
-  of a container service or of the user's session, no other process, no network. It is still the same user on the same kernel: a fault in the kernel gets past it, and whatever
+- **QEMU stands behind `bwrap`**: it sees the system's programs (read only), the image, the key, the profile and the filter's socket. No home, no socket
+  of a container service or of the user's session, no other process, no network. For it the run folder is `run/qemu`: it can write its sockets there, `console.log` and `shots/`,
+  and nothing else that the scripts read or write. It could put another socket in the place of its own, so what comes over them is never trusted. It is still the same user on the same kernel: a fault in the kernel gets past it, and whatever
   runs as this user outside the wall can reach the run folder. A user of its own without rights to containers or root, or a small separate computer (O3), is stronger.
   A host that forbids user namespaces to ordinary programs must allow them for `bwrap`; without `bwrap` the desk does not start.
 - **The key** is typed by a person and kept in memory only. Until then: a file under `/run/user`, deleted after the start.

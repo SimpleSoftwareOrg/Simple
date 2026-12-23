@@ -135,7 +135,23 @@ desk_running() { ! flock -n "$DESK_LOCK" true; }
 desk_folder_ours() { [ -O "$1" ] && [ -f "$1/$DESK_MARK" ]; }
 desk_folder_free() { [ ! -e "$1" ] || { [ -d "$1" ] && [ -O "$1" ] && [ -z "$(ls -A "$1")" ]; }; }
 
-desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid" "$1/inner.pid"; }
+desk_clear_sockets() { local name; for name in "${DESK_SOCKETS[@]}"; do rm -f "$1/$name"; done; rm -f "$1/qemu.pid" "$1/scope"; [ ! -f "$1/$DESK_MARK" ] || rm -rf "${1:?}/qemu"; }
+
+# desk_clear_run FOLDER: all that a run leaves in its own folder, but for the pictures in media. Only while the caller has the desk.
+# media and shots stay the same folders: the program that runs the desk can have them open from one guest to the next.
+desk_clear_run() {
+  local name folder=${1:?}
+  desk_clear_sockets "$folder"
+  rm -rf "${folder:?}/config"
+  rm -f "$folder/hosts" "$folder/console.log" "$folder/qemu.log"
+  for name in media shots; do [ -d "$folder/$name" ] && [ ! -L "$folder/$name" ] || { rm -f "$folder/$name"; mkdir "$folder/$name"; }; done
+  find "$folder/shots" -mindepth 1 -delete
+}
+
+# The guest and all that belongs to it is one scope of the user's systemd. desk_scope_of FOLDER; desk_scope_runs SCOPE; desk_scope_kill SCOPE SIGNAL: false when there is none.
+desk_scope_of() { [ -f "$1/scope" ] && grep -xE 'desk-[0-9]+-[0-9]+\.scope' "$1/scope"; }
+desk_scope_runs() { systemctl --user --quiet is-active "$1"; }
+desk_scope_kill() { systemctl --user --quiet kill --signal="$2" "$1" 2> /dev/null; }
 
 # desk_tidy FOLDER: only while no guest runs. Another start may have the desk already, and then the sockets are its own.
 desk_tidy() { (exec 9> "$DESK_LOCK"; flock -n 9 || exit 0; desk_clear_sockets "$1"); }

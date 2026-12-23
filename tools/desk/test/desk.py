@@ -3,9 +3,11 @@ import json
 import os
 import re
 import socket
+import stat
 import time
 
 PAUSE = 0.005
+SHOT_MAX = 16 << 20  # 1280 x 800 points without any packing are 4 MB
 LAYOUT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "altgr.json"), encoding="utf-8"))
 PLAIN = {" ": ["spc"], "\n": ["ret"], "-": ["minus"], ".": ["dot"], "/": ["slash"], ",": ["comma"], ":": ["shift", "semicolon"],
          "_": ["shift", "minus"], "!": ["shift", "1"], "&": ["shift", "7"], "=": ["equal"]}
@@ -85,14 +87,29 @@ class Input:
         sign-in page, or when the reader is silent for any other reason: then nobody knows what the screen shows."""
         self.may_look(reader)
         try:
-            inside = os.path.abspath(self.folder) + "/screen.png"  # QEMU writes it and sees only the run folder
-            self.command("screendump", filename=inside, format="png")
-            os.replace(inside, path)
+            self.screen(path)
             self.may_look(reader)
         except BaseException:
             if os.path.exists(path):
                 os.remove(path)
             raise
+
+    def screen(self, path):
+        """The picture itself, without asking whether it may be taken. QEMU can put anything into its folder, also a link: only a plain file is taken over."""
+        inside = os.path.abspath(self.folder) + "/shots/screen.png"
+        self.command("screendump", filename=inside, format="png")
+        try:
+            handle = os.open(inside, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with open(handle, "rb") as file:
+                if not stat.S_ISREG(os.fstat(handle).st_mode):
+                    raise Stop("no picture: QEMU's file is not a plain file")
+                data = file.read(SHOT_MAX + 1)
+        finally:
+            os.unlink(inside)
+        if len(data) > SHOT_MAX:
+            raise Stop("no picture: QEMU's file is too large")
+        with open(path, "wb") as file:
+            file.write(data)
 
     def may_look(self, reader):
         if os.path.exists(self.folder + "/config/person"):

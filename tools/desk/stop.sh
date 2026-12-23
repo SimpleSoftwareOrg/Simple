@@ -4,9 +4,8 @@ set -euo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 run=$DESK_HOME/run
 [ $# = 0 ] || { [ $# = 2 ] && [ "$1" = --run ] && run=$2; } || desk_fail "usage: stop.sh [--run FOLDER]"
-guest=
-[ ! -f "$run/qemu.pid" ] || guest=$(cat "$run/qemu.pid")
-ours() { desk_guest_ours "$guest" "$run"; }
+scope=$(desk_scope_of "$run" || true)
+ours() { [ -n "$scope" ] && desk_scope_runs "$scope"; }
 if ! desk_folder_ours "$run" || ! ours; then
   desk_running && desk_fail "a guest runs, but not one of $run; nothing was stopped"
   ! desk_folder_ours "$run" || desk_tidy "$run"
@@ -19,8 +18,8 @@ printf '{"execute":"qmp_capabilities"}\n{"execute":"system_powerdown"}\n' | time
 how="stopped"
 if ! ended 200; then
   how="the guest did not stop within 20 s and was ended"
-  ! ours || kill "$guest" || true
-  ended 30 || { ! ours || kill -9 "$guest"; }
+  desk_scope_kill "$scope" TERM || true
+  ended 30 || desk_scope_kill "$scope" KILL || true
   ended 50 || desk_fail "the guest could not be ended"
 fi
 desk_tidy "$run"

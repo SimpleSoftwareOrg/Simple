@@ -27,7 +27,7 @@ finish() {
   local profile=$1 state
   state=$(desk_profile_state "$1")
   case $state in
-    copying | good) rm -f "$profile.before" ;;                                 # the profile itself is the right one
+    copying | good) sync "$profile"; rm -f "$profile.before" ;;                # the profile itself is the right one, and it is on the disk before the copy goes
     back) [ ! -e "$profile.before" ] || mv -fT "$profile.before" "$profile" ;; # the used one is gone with this step; without a copy it was done already
   esac
   sync "$(dirname "$profile")"
