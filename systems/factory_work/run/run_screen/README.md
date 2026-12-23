@@ -56,7 +56,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
 | Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
@@ -158,8 +158,8 @@ whose patch was refused, says why in the words of `run.tools`. The list is besid
 **Room on the page.** JUI keeps the text of one frame in 8 KiB and builds every row of a list, in view or not. A text that is drawn
 and announced is kept once (JUI #907; before that twice), an accessible name on top of the text of its button. Measured in
 `jui-linux` before "Discard…" was in the rows (3 bytes more in each), the fullest page needs 3,876 bytes beside the log; `run_room_test` counts
-6,102 of 6,144 with the second run's row. 42 bytes are left: the next part on the overview needs room first (the disk line of the
-watcher wants up to 130 bytes). Text that finds no room is
+6,137 of 6,144 with the second run's row and a refused press. 7 bytes are left: the next part on the overview needs room first (the
+disk line of the watcher wants up to 130 bytes). Text that finds no room is
 left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside

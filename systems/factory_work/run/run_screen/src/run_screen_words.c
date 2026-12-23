@@ -260,19 +260,25 @@ static const char *reason_of(const run_view *screen, const run_ledger_book *ledg
     return "the page had just changed. Press again";
 }
 
-static void say_held_in_the_way(core_buf_t *into, const run_screen_sight *sight) {
+static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
+    const run_ledger_row *same = run_ledger_working_on(sight->ledger, sight->screen->refused_issue);
     const run_ledger_row *newest = run_screen_row(sight);
+    if (same == NULL && !run_screen_full(sight)) return NULL;
     for (uint32_t index = 0; index < sight->ledger->used; index++) {
         const run_ledger_row *row = &sight->ledger->rows[index];
-        if (row == newest || !is_held(row)) continue;
-        run_words_count(into, "; run ", row->run_id, ": ");
-        run_words_reason(into, row->stage, row->reason);
+        if (row != newest && is_held(row) && (same == NULL || same == row)) return row;
     }
+    return NULL;
 }
 
 static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight->screen;
     if (screen->answer != RUN_ANSWER_BUSY) return false;
+    const run_ledger_row *held = held_in_the_way(sight);
+    if (held != NULL) {
+        run_words_count(into, "run ", held->run_id, "'s container is stuck");
+        return true;
+    }
     if (run_ledger_working_on(sight->ledger, screen->refused_issue) != NULL) {
         run_words_count(into, "issue #", screen->refused_issue, " is being worked on already");
     } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) {
@@ -280,7 +286,6 @@ static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
     } else {
         run_words_put(into, reason_of(screen, sight->ledger));
     }
-    say_held_in_the_way(into, sight);
     return true;
 }
 

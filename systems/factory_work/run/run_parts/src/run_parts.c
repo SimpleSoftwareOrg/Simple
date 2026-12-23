@@ -160,7 +160,7 @@ static const run_screen_prop other_stops_props[] = {
 static const run_screen_prop other_stop_props[] = {
     {"child", "\"other_stop_label\""},
     {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
-    {"@checks", "[{\"condition\":{\"@path\":\"on\"},\"message\":\"This run cannot be stopped now\"}]"},
+    {"@checks", "[{\"condition\":{\"@path\":\"on\"},\"message\":\"Not now\"}]"},
 };
 static const run_screen_prop other_stop_label_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${id}\"}}"},
