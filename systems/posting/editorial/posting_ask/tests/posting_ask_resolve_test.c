@@ -94,7 +94,7 @@ static void t_ask_res_online_reports_the_number(ctest_t *test) {
     CHECK_EQ_U64(test, report.remote_id_bytes, 11);
     CHECK_EQ_U64(test, report.url_bytes, 23);
     CHECK(test, memcmp(whole.tail, "@example:42https://t.me/example/42", 34) == 0);
-    CHECK(test, strstr(ask_res_words, "It is noted as message 42. Simple did not look whether that number is right. Simple can change and") != NULL);
+    CHECK(test, strstr(ask_res_words, "message 42. Simple did not look whether that number is right. Simple does not change or") != NULL);
 }
 
 static void t_ask_res_online_without_a_number_says_so(ctest_t *test) {

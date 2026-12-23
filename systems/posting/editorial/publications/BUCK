@@ -64,6 +64,12 @@ c_test(
 )
 
 c_test(
+    name = "publications_typed_test",
+    srcs = ["tests/publications_typed_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "publications_offer_test",
     srcs = ["tests/publications_offer_test.c"],
     deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest",

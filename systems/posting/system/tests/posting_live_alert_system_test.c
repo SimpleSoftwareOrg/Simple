@@ -68,6 +68,82 @@ static void t_a_second_move_still_names_the_start_that_is_online(ctest_t *test) 
     CHECK(test, alert_says(test, "its start, from 2027-01-15 12:00 to 2027-01-15 14:00", " action=show "));
 }
 
+static void alert_look_finds_it(ctest_t *test, uint32_t revision) {
+    editorial_pub_live_report report = {.live_utc = ALERT_SOON, .channel = ALERT_BOT, .actor = EDITORIAL_PUB_ACTOR_SYSTEM,
+                                        .sender = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 1};
+    (void)publications_key(approval_kit_post()->post_id, revision, ALERT_BOT, report.pub_id);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_PUB_LIVE_REPORT, &report, (uint32_t)sizeof report), EVSTEP_DONE);
+    approval_kit_run_to_call(test);
+}
+
+static bool alert_names_the_change(ctest_t *test) {
+    return alert_says(test, " reason=the event of a live post changed", " kind=pub_attention ");
+}
+
+static bool alert_is_gone(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    return !approval_kit_says("kind=pub_attention");
+}
+
+static void alert_own_words_live(ctest_t *test) {
+    alert_go_live(test, ALERT_CAN_EDIT);
+    alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Own words\"") && approval_kit_approve(test));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, ALERT_LIVE);
+    CHECK(test, alert_is_gone(test));
+}
+
+static void t_a_look_keeps_the_alert_until_the_new_version_is_live(ctest_t *test) {
+    uint32_t revision;
+    alert_go_live(test, ALERT_CAN_EDIT);
+    alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
+    CHECK(test, alert_names_the_change(test));
+    alert_look_finds_it(test, 1);
+    CHECK(test, alert_names_the_change(test));
+    CHECK(test, approval_kit_approve(test));
+    revision = approval_kit_post()->revision;
+    approval_kit_run_to_call(test);
+    CHECK(test, alert_names_the_change(test));
+    approval_kit_answer(test, ALERT_LIVE);
+    alert_look_finds_it(test, revision);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+}
+
+static void t_the_alert_ends_while_the_event_is_back(ctest_t *test) {
+    alert_own_words_live(test);
+    alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
+    CHECK(test, alert_names_the_change(test) && approval_kit_says("from 2027-01-15 13:00 to 2027-01-15 14:00"));
+    alert_look_finds_it(test, 3);
+    CHECK(test, alert_names_the_change(test));
+    alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+    approval_kit_restart(test);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+    alert_move(test, APPROVAL_KIT_START);
+    CHECK(test, alert_names_the_change(test) && approval_kit_says("from 2027-01-15 13:00 to 2027-01-15 12:00"));
+}
+
+static void t_the_alert_ends_when_the_event_is_as_a_kept_text_knew_it(ctest_t *test) {
+    alert_own_words_live(test);
+    alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Own words at two\"") && approval_kit_approve(test));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, ALERT_LIVE);
+    alert_move(test, APPROVAL_KIT_START + 3 * ALERT_MOVE_S);
+    CHECK(test, alert_names_the_change(test));
+    alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
+    CHECK(test, alert_says(test, "alerts: 0 ", ""));
+}
+
+static void t_the_alert_stays_when_only_the_start_is_back(ctest_t *test) {
+    alert_own_words_live(test);
+    alert_move(test, APPROVAL_KIT_START + 2 * ALERT_MOVE_S);
+    approval_kit_name(test, "Winter Ball");
+    alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
+    CHECK(test, alert_names_the_change(test));
+}
+
 static void alert_drafted_live(ctest_t *test) {
     editorial_route_set rule = place_kit_rule(1, 0);
     approval_kit_open(test, ALERT_BOT, ALERT_CAN_EDIT);
@@ -246,7 +322,7 @@ static void t_one_withdraw_takes_the_new_message_down_too(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 3);
     approval_kit_answer(test, ALERT_SECOND);
     alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
-    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
     CHECK(test, alert_says(test, " kind=unknown_gave_up ", "do not call withdraw, it takes down the new text"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     CHECK(test, !approval_kit_says("deleted nothing"));
@@ -326,6 +402,10 @@ static void t_a_cancelled_event_is_taken_down_or_named(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_live_alert",
+            {"a_look_keeps_the_alert_until_the_new_version_is_live", t_a_look_keeps_the_alert_until_the_new_version_is_live},
+            {"the_alert_ends_while_the_event_is_back", t_the_alert_ends_while_the_event_is_back},
+            {"the_alert_ends_when_the_event_is_as_a_kept_text_knew_it", t_the_alert_ends_when_the_event_is_as_a_kept_text_knew_it},
+            {"the_alert_stays_when_only_the_start_is_back", t_the_alert_stays_when_only_the_start_is_back},
             {"a_new_version_is_approved_and_the_alert_ends", t_a_new_version_is_approved_and_the_alert_ends},
             {"a_second_move_still_names_the_start_that_is_online", t_a_second_move_still_names_the_start_that_is_online},
             {"a_change_without_a_new_start_names_none", t_a_change_without_a_new_start_names_none},

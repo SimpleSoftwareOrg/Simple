@@ -28,48 +28,72 @@ void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar
 
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event) {
     drafting_event *target;
+    uint64_t before;
     posting_event_fact fact = {.kind = POSTING_EVENT_CORE};
     if (state == NULL || event == NULL) return;
     fact.event_id = event->event_id;
     fact.end_utc = event->end_utc;
     target = drafting_take_fact(state, head, fact, drafting_valid_core(event));
-    if (target != NULL && !drafting_apply_core(target, event)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_CORE);
+    if (!drafting_apply_core(target, event)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_CORE, before);
 }
 void drafting_state_on_cal_name(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     drafting_event *target;
+    uint64_t before;
     if (state == NULL || event == NULL) return;
     target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME},
                                 drafting_valid_short_text(event, tail));
-    if (target != NULL && !drafting_apply_name(target, event, tail)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_NAME);
+    if (!drafting_apply_name(target, event, tail)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_NAME, before);
 }
 void drafting_state_on_cal_slug(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail) {
     drafting_event *target;
+    uint64_t before;
     if (state == NULL || event == NULL) return;
     target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_SLUG},
                                 drafting_valid_short_text(event, tail));
-    if (target != NULL && !drafting_apply_slug(target, event, tail)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_SLUG);
+    if (!drafting_apply_slug(target, event, tail)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_SLUG, before);
 }
 void drafting_state_on_cal_body(void *state, const ev_head *head, const calendar_event_content_set *event, ev_bytes tail) {
     drafting_event *target;
+    uint64_t before;
     drafting_content_parts parts;
     if (state == NULL || event == NULL) return;
     target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CONTENT},
                                 drafting_valid_content(event, tail, &parts));
-    if (target != NULL && !drafting_apply_content(target, event, tail)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_CONTENT);
+    if (!drafting_apply_content(target, event, tail)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_CONTENT, before);
 }
 void drafting_state_on_cal_tix(void *state, const ev_head *head, const calendar_event_tickets_set *event, ev_bytes tail) {
     drafting_event *target;
+    uint64_t before;
     if (state == NULL || event == NULL) return;
     target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_TICKETS},
                                 drafting_valid_tickets(event, tail));
-    if (target != NULL && !drafting_apply_tickets(target, event, tail)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_TICKETS);
+    if (!drafting_apply_tickets(target, event, tail)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_TICKETS, before);
 }
 void drafting_state_on_cal_img(void *state, const ev_head *head, const calendar_event_images_set *event, ev_bytes tail) {
     drafting_event *target;
+    uint64_t before;
     if (state == NULL || event == NULL) return;
     target = drafting_take_fact(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES},
                                 drafting_valid_images(event, tail));
-    if (target != NULL && !drafting_apply_images(target, event, tail)) drafting_bump_unapplied(state);
+    if (target == NULL) return;
+    before = draft_event_digest(target, POSTING_EVENT_IMAGES);
+    if (!drafting_apply_images(target, event, tail)) drafting_bump_unapplied(state);
+    drafting_note_change(state, target, POSTING_EVENT_IMAGES, before);
 }
 
 void drafting_state_on_route(void *state, const ev_head *head, const editorial_route_set *event) {
@@ -82,6 +106,7 @@ void drafting_state_on_route(void *state, const ev_head *head, const editorial_r
     data->routes[index] = (drafting_route){.lead_s = event->lead_s, .route_id = event->route_id, .channel = event->channel,
         .brand = event->brand, .kind_mask = event->kind_mask, .enabled = event->enabled, .flags = event->flags, .used = 1u};
     memcpy(data->routes[index].lang, event->lang, EDITORIAL_LANG_BYTES);
+    if (event->enabled == 0) drafting_mark_off(data);
 }
 void drafting_state_on_channel(void *state, const ev_head *head, const editorial_channel_set *event, ev_bytes tail) {
     drafting_state *data = state; drafting_channel *slot;
@@ -92,6 +117,7 @@ void drafting_state_on_channel(void *state, const ev_head *head, const editorial
     *slot = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled,
                                .lang_count = event->lang_count, .name_bytes = event->name_bytes, .used = 1u};
     memcpy(slot->name, tail.bytes, event->name_bytes);
+    if (event->enabled == 0) drafting_mark_off(data);
 }
 void drafting_state_on_window(void *state, const ev_head *head, const editorial_planning_window_set *event) {
     drafting_state *data = state;

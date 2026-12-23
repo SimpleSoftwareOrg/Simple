@@ -107,6 +107,18 @@ static void lost_send_is_lost(uint8_t state) {
     pub->used = 1;
 }
 
+static void t_lost_words_lead_a_draft_of_another_date_to_edit(ctest_t *test) {
+    lost_open(LOST_MOVED);
+    lost_event(1800007200);
+    lost_content.posts[0].state = EDITORIAL_POST_DRAFT;
+    lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "edit", "call edit, approve it"));
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED),
+                 "the event was moved from start_utc 1800093600 to start_utc 1800007200 after this post was written.");
+    lost_event(1800093600);
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "approve", "approve it and schedule it again"));
+}
+
 static void t_lost_words_settle_a_lost_answer_first(ctest_t *test) {
     static const uint8_t states[3] = {EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_DRAFT, EDITORIAL_POST_APPROVED_STATE};
     lost_open(LOST_MOVED);
@@ -122,7 +134,24 @@ static void t_lost_words_settle_a_lost_answer_first(ctest_t *test) {
     CHECK(test, lost_words_next(&lost_content, lost_post, EDITORIAL_POST_STALE_STATE).pub_id == NULL);
 }
 
+static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
+    lost_words_step step;
+    lost_open(LOST_MOVED);
+    lost_send_is_lost(EDITORIAL_PUB_LIVE_STATE);
+    lost_content.pubs[0].mode = EDITORIAL_MODE_API;
+    lost_content.posts[0].channel = 1;
+    lost_content.posts[0].state = EDITORIAL_POST_DRAFT;
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT}};
+    step = lost_words_settle(&lost_content, lost_post);
+    CHECK(test, step.pub_id != NULL && step.pub_id[0] == 9 && strcmp(step.action, "resolve") == 0);
+    CHECK(test, step.todo != NULL && strstr(step.todo, "Simple does not know its number: call resolve") != NULL);
+    lost_content.pubs[0].remote_id_bytes = 2;
+    CHECK(test, lost_words_settle(&lost_content, lost_post).pub_id == NULL);
+}
+
 CTEST_SUITE("lost_words",
+            {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
+            {"lead_a_draft_of_another_date_to_edit", t_lost_words_lead_a_draft_of_another_date_to_edit},
             {"settle_a_lost_answer_first", t_lost_words_settle_a_lost_answer_first},
             {"name_the_approved_and_the_new_time", t_lost_words_name_the_approved_and_the_new_time},
             {"say_why_without_what_to_do", t_lost_words_say_why_without_what_to_do},

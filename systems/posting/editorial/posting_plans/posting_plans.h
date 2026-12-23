@@ -6,12 +6,13 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
-enum { POSTING_PLANS_CAP = 2048, POSTING_PLANS_ROW_BYTES = 64 };
+enum { POSTING_PLANS_CAP = 2048, POSTING_PLANS_ROW_BYTES = 64, POSTING_PLANS_MARK_BYTES = 3 };
 
 typedef enum posting_plans_state {
     POSTING_PLANS_NONE = 0,
     POSTING_PLANS_PLANNED = 1,
-    POSTING_PLANS_LOST = 2
+    POSTING_PLANS_LOST = 2,
+    POSTING_PLANS_ONLINE = 3
 } posting_plans_state;
 
 typedef struct posting_plan {
@@ -22,7 +23,8 @@ typedef struct posting_plan {
     int64_t approved_start_utc;
     uint8_t channel;
     uint8_t state;
-    uint8_t reserved[6];
+    uint8_t written_from[POSTING_PLANS_MARK_BYTES];
+    uint8_t online_from[POSTING_PLANS_MARK_BYTES];
 } posting_plan;
 
 typedef struct posting_plans {
@@ -39,6 +41,9 @@ void posting_plans_scheduled(posting_plans *plans, const editorial_post_schedule
 void posting_plans_went_out(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES],
                             const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+const posting_plan *posting_plans_gone(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void posting_plans_note_online(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t source_hash[EDITORIAL_HASH_BYTES]);
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lose(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_plan *posting_plans_lost(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]);

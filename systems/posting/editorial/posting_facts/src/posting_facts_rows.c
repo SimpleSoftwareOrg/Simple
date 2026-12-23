@@ -1,5 +1,8 @@
+#include <string.h>
+
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -32,9 +35,31 @@ static bool ends_now(const posting_view_facts *facts, const posting_alert_record
     return posting_alerts_ends_with_event(record->kind) && phase == POSTING_PHASE_OVER;
 }
 
+static bool event_is_back(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    const drafting_event *event = entry == NULL || facts->drafting == NULL ? NULL : drafting_event_find(facts->drafting, entry->event_id);
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    draft_form_aim aim = {.content = facts->content};
+    if (event == NULL || event->has_core == 0 || event->core.start_utc != record->due_utc) return false;
+    aim.channel = entry->channel;
+    memcpy(aim.lang, entry->lang, sizeof aim.lang);
+    return drafting_source_hash(event, aim, now) && posting_plans_online_from(&facts->alerts->plans, record->post_id, now);
+}
+
+static bool told_as_left_online(const posting_view_facts *facts, const posting_alert_record *lost) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *other = &facts->alerts->records[slot];
+        if (other->active == 0 || memcmp(other->post_id, lost->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (posting_facts_left_online(facts, other)) return true;
+    }
+    return false;
+}
+
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record) {
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
+    if (record->kind == POSTING_ALERT_PUB_ATTENTION && record->reason == POSTING_ALERT_REASON_EVENT && event_is_back(facts, record)) return false;
+    if (record->kind == POSTING_ALERT_APPROVAL_LOST && told_as_left_online(facts, record)) return false;
     return !ends_now(facts, record);
 }
 

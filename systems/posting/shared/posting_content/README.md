@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 25 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
+| folds | 26 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, closed follow ups, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 The seven texts of an event are checked and cut out by `../posting_event_texts`, an edit or deletion fact is checked by
@@ -56,6 +56,12 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 The channel has the answer a moment before the publication tells it (`channels.ended`, live or unknown). In that moment
 `posting_content_lookup` already gives `approved` 0 for another revision. A send that only waits for its next try does not count.
 A desk run counts from the moment a worker holds it, because nobody can tell whether the worker has pressed send already.
+
+`without_number` is the publication that is online without a known number, on a channel that can edit
+(`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
+`POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
+`editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
+A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
 `posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
 for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.

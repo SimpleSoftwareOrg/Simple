@@ -21,6 +21,7 @@ void drafting_state_on_post_stale(void *state, const ev_head *head, const editor
     (void)head;
     if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_stale(event))) return;
     update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_STALE_STATE);
+    if (event->reason == EDITORIAL_STALE_EVENT_CHANGED) drafting_mark_overtaken(state, event);
 }
 void drafting_state_on_post_appr(void *state, const ev_head *head, const editorial_post_approved *event) {
     (void)head;

@@ -14,10 +14,17 @@ static void finish_edit_success(pub_follow_state *state, pub_follow_action *item
     pub_follow_set_mark(state, item->old_pub_id, item->channel, value);
 }
 
+static void reopen_found(pub_follow_state *state, const editorial_pub_live *event) {
+    uint32_t index = pub_follow_find_mark(state, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_MARK_CAP || !pub_follow_is_found(state, event)) return;
+    memset(&state->marks[index], 0, sizeof state->marks[index]);
+}
+
 void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event) {
     pub_follow_state *book = state;
     uint32_t index;
     if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    reopen_found(book, event);
     index = pub_follow_find_action_key(book, event->pub_id, event->channel);
     if (index == PUB_FOLLOW_ACTION_CAP) return;
     if (book->actions[index].operation != CHANNELS_OP_EDIT) return;

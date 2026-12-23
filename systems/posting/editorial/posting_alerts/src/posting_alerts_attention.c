@@ -31,6 +31,7 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
     }
     req.reason = attention_reason(event->reason);
     req.due_utc = start_online(state, event);
+    if (posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id) == NULL) posting_plans_note_online(&state->plans, event->post_id);
     posting_alerts_raise(state, &req);
 }
 
@@ -56,6 +57,12 @@ void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_h
     posting_alerts_raise(state, &req);
 }
 
+static void settle_lost_plan(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (posting_plans_lost(&state->plans, post_id) == NULL) return;
+    posting_plans_ended(&state->plans, post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, post_id);
+}
+
 void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
                                           const editorial_pub_follow_closed *event) {
     if (head->len != EDITORIAL_PUB_FOLLOW_CLOSED_BYTES || posting_alerts_zero(event->pub_id, EDITORIAL_ID_BYTES) ||
@@ -67,4 +74,6 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
     }
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) posting_alerts_raise_gone(state, head, event->pub_id);
+    else settle_lost_plan(state, event->post_id);
 }

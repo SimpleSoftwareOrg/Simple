@@ -6,9 +6,19 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum { DRAFTING_EVENT_BYTES = 23880 };
+
+enum {
+    DRAFT_EVENT_CHANGED_CORE = 1,
+    DRAFT_EVENT_CHANGED_NAME = 2,
+    DRAFT_EVENT_CHANGED_PAGE = 4,
+    DRAFT_EVENT_CHANGED_TEXTS = 8,
+    DRAFT_EVENT_CHANGED_PRICES = 16,
+    DRAFT_EVENT_CHANGED_PICTURES = 32
+};
 
 typedef struct drafting_event {
     calendar_event_set core;
@@ -78,5 +88,8 @@ bool drafting_apply_slug(drafting_event *target, const calendar_put_name *event,
 bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail);
 bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
 bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
+
+uint64_t draft_event_digest(const drafting_event *event, posting_event_fact_kind kind);
+uint8_t draft_event_changed_bit(posting_event_fact_kind kind);
 
 #endif

@@ -127,6 +127,25 @@ const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posti
     return NULL;
 }
 
+const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const posting_book_pub *newest = NULL;
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *pub = &pubs[slot];
+        if (pub->used == 0 || pub->state != POSTING_BOOK_PUB_LIVE || pub->is_closed != 0) continue;
+        if (!same_id(pub->post_id, post_id) || (newest != NULL && newest->revision >= pub->revision)) continue;
+        newest = pub;
+    }
+    return newest;
+}
+
+const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post) {
+    const posting_book_pub *online;
+    if (post->state != POSTING_BOOK_POST_DRAFT && post->state != POSTING_BOOK_POST_STALE) return NULL;
+    online = posting_book_online(pubs, post->post_id);
+    if (online == NULL || online->mode != POSTING_BOOK_MODE_API || online->remote_id_bytes != 0) return NULL;
+    return online->pub_id;
+}
+
 bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub) {
     return same_id(post->post_id, pub->post_id) && post->channel == pub->channel && post->place_order < pub->order;
 }

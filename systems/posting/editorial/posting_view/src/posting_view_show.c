@@ -87,7 +87,8 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                 .event_start_utc = entry->event_start_utc, .revision = entry->revision,
-                                .channel = entry->channel, .state = entry->state, .reason = entry->reason};
+                                .channel = entry->channel, .state = entry->state, .reason = entry->reason,
+                                .is_typed = posting_facts_is_typed(&ctx->facts, entry->post_id) ? 1u : 0u};
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry);
@@ -117,7 +118,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     append_show_pictures(ctx, entry, reply);
     answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
     append_show_pubs(ctx, reply, entry);
-    posting_view_append_kept(reply, ctx, entry, text_len);
+    posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
     answer_words_text(reply, text, text_len);
     posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
 }

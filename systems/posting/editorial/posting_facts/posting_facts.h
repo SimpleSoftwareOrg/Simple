@@ -37,7 +37,8 @@ enum {
     POSTING_VIEW_GROUP_FAILED = 11,
     POSTING_VIEW_GROUP_NO_TIME = 12,
     POSTING_VIEW_GROUP_BEGUN = 13,
-    POSTING_VIEW_GROUPS = 14
+    POSTING_VIEW_GROUP_KEPT = 14,
+    POSTING_VIEW_GROUPS = 15
 };
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
@@ -111,6 +112,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
+bool posting_facts_is_typed(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
@@ -123,5 +125,6 @@ const uint8_t *posting_view_event_of(const posting_view_facts *facts, const post
 bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
+bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

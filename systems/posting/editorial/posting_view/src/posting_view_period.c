@@ -75,11 +75,18 @@ static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) 
     answer_words_scheduled(buf, ctx->answer);
 }
 
+static void put_what_goes_out(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    posting_content_approval found;
+    const bool is_change = posting_content_approval_of(ctx->facts.content, ctx->answer->post_id, &found) && found.edits_live != 0;
+    if (is_change && posting_facts_is_typed(&ctx->facts, ctx->answer->post_id)) approval_words_by_hand(buf);
+    else approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
+}
+
 static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) {
     answer_words_decided(buf, ctx->answer);
     memcpy(ctx->scratch->approved_ids[0], ctx->answer->post_id, EDITORIAL_ID_BYTES);
     if (ctx->answer->action == POSTING_TOOL_APPROVE) {
-        approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
+        put_what_goes_out(buf, ctx);
         posting_view_say_approved(buf, ctx, 0u, 1u);
     }
     posting_view_buf_raw(buf, "\n", 1u);

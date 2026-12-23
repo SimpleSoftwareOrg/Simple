@@ -3,14 +3,11 @@
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
-#include "systems/posting/editorial/sent_place/sent_place.h"
-
-enum { SETTLE_LEAVE = 0, SETTLE_CLOSE = 1, SETTLE_WAITS = 2, SETTLE_ASK = 3, SETTLE_MOVED = 4, SETTLE_LEFT = 5, SETTLE_STEPS = 6 };
 
 typedef struct settle_tally {
     resolve_words_deletion told;
     uint32_t steps;
-    uint8_t done[SETTLE_STEPS];
+    uint8_t done[PUB_FOLLOW_STEPS];
 } settle_tally;
 
 static bool is_live_of_post(const publications_record *record, const posts_entry *entry) {
@@ -49,45 +46,16 @@ static bool close_on_word(const posting_ask_run *run, const publications_record 
     return posting_ask_emit_follow_closed(run->out, &closed);
 }
 
-static bool is_closed(const posts_entry *entry) {
-    return entry->state == EDITORIAL_POST_WITHDRAWN_STATE || entry->state == EDITORIAL_POST_REJECTED_STATE;
-}
-
-static bool wants_asking(const posting_ask_run *run, const posts_entry *entry, const publications_record *record) {
-    if (is_closed(entry)) return pub_follow_may_ask_again(run->facts.follow, record->pub_id, record->channel);
-    return pub_follow_deletion_refused(run->facts.follow, record->pub_id, record->channel);
-}
-
-static uint32_t step_of_waiting(const posting_ask_run *run, const publications_record *record) {
-    const pub_follow_action *action = pub_follow_action_for(run->facts.follow, record->pub_id, record->channel);
-    bool can_run = action->status == PUB_FOLLOW_STATUS_IN_FLIGHT ||
-                   sent_place_channel_can(run->facts.content, record->channel, EDITORIAL_CHAN_CAN_DELETE);
-    return can_run ? SETTLE_WAITS : SETTLE_LEFT;
-}
-
-static bool closes_on_word(const posting_ask_run *run, const posts_entry *entry, const publications_record *record) {
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
-    if (is_closed(entry)) {
-        return pub_follow_waits_for_a_person(run->facts.follow, record->pub_id, record->channel);
-    }
-    if (entry->state != EDITORIAL_POST_DRAFT && entry->state != EDITORIAL_POST_STALE_STATE) return false;
-    return pub_follow_deletion_lost(run->facts.follow, record->pub_id, record->channel) &&
-           pub_follow_open_loss(run->facts.follow, run->facts.pubs, entry->post_id) != NULL;
-}
-
-static uint32_t step_of(const posting_ask_run *run, const posts_entry *entry, const publications_record *record) {
-    if (pub_follow_deletion_waits(run->facts.follow, record->pub_id, record->channel)) return step_of_waiting(run, record);
-    if (wants_asking(run, entry, record) && sent_place_channel_can(run->facts.content, record->channel, EDITORIAL_CHAN_CAN_DELETE)) {
-        return sent_place_holds(&(sent_place_source){.content = run->facts.content}, record) ? SETTLE_ASK : SETTLE_MOVED;
-    }
-    return closes_on_word(run, entry, record) ? SETTLE_CLOSE : SETTLE_LEAVE;
+static pub_follow_hold hold_of(const posting_ask_run *run, const publications_record *record) {
+    return pub_follow_deletion_hold(run->facts.follow, run->facts.pubs, run->facts.content, record);
 }
 
 static bool take_step(const posting_ask_run *run, const publications_record *record, uint32_t step) {
-    if (step == SETTLE_ASK) return ask_to_delete_again(run, record);
-    if (step == SETTLE_MOVED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
-    if (step == SETTLE_LEFT) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
-    return step == SETTLE_WAITS || close_on_word(run, record);
+    if (step == PUB_FOLLOW_STEP_ASK) return ask_to_delete_again(run, record);
+    if (step == PUB_FOLLOW_STEP_MOVED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED);
+    if (step == PUB_FOLLOW_STEP_TYPED) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_PERSON);
+    if (step == PUB_FOLLOW_STEP_LEFT) return leave_to_a_person(run, record, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE);
+    return step == PUB_FOLLOW_STEP_WAITS || close_on_word(run, record);
 }
 
 static void name_the_message(const posting_ask_run *run, const publications_record *record, resolve_words_deletion *told) {
@@ -96,13 +64,14 @@ static void name_the_message(const posting_ask_run *run, const publications_reco
 }
 
 static void walk(const posting_ask_run *run, const posts_entry *entry, uint32_t first, settle_tally *tally) {
+    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
     uint32_t count = publications_count(run->facts.pubs);
     uint32_t taken = 0;
     for (uint32_t index = 0; index < count && taken < POSTING_ASK_SETTLED_MAX; index++) {
         const publications_record *record = publications_at(run->facts.pubs, index);
-        uint32_t step = is_live_of_post(record, entry) ? step_of(run, entry, record) : SETTLE_LEAVE;
+        uint32_t step = is_live_of_post(record, entry) ? pub_follow_step_of(&facts, entry, record) : PUB_FOLLOW_STEP_LEAVE;
         if (step < first || !take_step(run, record, step)) continue;
-        if (step >= SETTLE_MOVED) name_the_message(run, record, &tally->told);
+        if (step == PUB_FOLLOW_STEP_MOVED || step == PUB_FOLLOW_STEP_LEFT) name_the_message(run, record, &tally->told);
         tally->done[step] = 1u;
         taken += 1u;
     }
@@ -111,13 +80,39 @@ static void walk(const posting_ask_run *run, const posts_entry *entry, uint32_t 
 
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
     settle_tally tally = {0};
-    walk(run, entry, SETTLE_WAITS, &tally);
-    if (tally.steps == 0) walk(run, entry, SETTLE_CLOSE, &tally);
-    tally.told.is_running = tally.done[SETTLE_WAITS];
-    tally.told.is_asked = tally.done[SETTLE_ASK];
-    tally.told.is_moved = tally.done[SETTLE_MOVED];
-    tally.told.is_left = tally.done[SETTLE_LEFT];
-    tally.told.is_closed = tally.done[SETTLE_CLOSE];
+    walk(run, entry, PUB_FOLLOW_STEP_WAITS, &tally);
+    if (tally.steps == 0) walk(run, entry, PUB_FOLLOW_STEP_CLOSE, &tally);
+    tally.told.is_running = tally.done[PUB_FOLLOW_STEP_WAITS];
+    tally.told.is_asked = tally.done[PUB_FOLLOW_STEP_ASK];
+    tally.told.is_moved = tally.done[PUB_FOLLOW_STEP_MOVED];
+    tally.told.is_left = tally.done[PUB_FOLLOW_STEP_LEFT];
+    tally.told.is_typed = tally.done[PUB_FOLLOW_STEP_TYPED];
+    tally.told.is_closed = tally.done[PUB_FOLLOW_STEP_CLOSE];
     resolve_words_put_deletion(words, &tally.told);
     return tally.steps;
+}
+
+static bool goes_down_now(const posting_ask_run *run, const publications_record *record) {
+    const pub_follow_action *action = pub_follow_action_for(run->facts.follow, record->pub_id, record->channel);
+    if (pub_follow_mark_for(run->facts.follow, record->pub_id, record->channel) != NULL) return false;
+    return action == NULL || action->operation != CHANNELS_OP_DELETE;
+}
+
+static void tell_what_holds(const posting_ask_run *run, const publications_record *record, resolve_words_deletion *told) {
+    const pub_follow_hold hold = hold_of(run, record);
+    if (hold == PUB_FOLLOW_HOLD_TYPED) told->is_typed = 1u;
+    if (hold == PUB_FOLLOW_HOLD_CHANNEL) told->is_never = 1u;
+    if (hold != PUB_FOLLOW_HOLD_PLACE) return;
+    told->is_moved = 1u;
+    name_the_message(run, record, told);
+}
+
+void posting_ask_tell_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
+    resolve_words_deletion told = {0};
+    uint32_t count = publications_count(run->facts.pubs);
+    for (uint32_t index = 0; index < count; index++) {
+        const publications_record *record = publications_at(run->facts.pubs, index);
+        if (is_live_of_post(record, entry) && goes_down_now(run, record)) tell_what_holds(run, record, &told);
+    }
+    resolve_words_put_deletion(words, &told);
 }

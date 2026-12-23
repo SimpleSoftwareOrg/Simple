@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text_time",
+    srcs = ["src/text_time.c"],
+    headers = ["text_time.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/post:post",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "text_time_test",
+    srcs = ["tests/text_time_test.c"],
+    deps = [":text_time"],
+)
+
+c_fuzz(
+    name = "text_time_fuzz",
+    srcs = ["tests/text_time_fuzz.c"],
+    deps = [":text_time"],
+)

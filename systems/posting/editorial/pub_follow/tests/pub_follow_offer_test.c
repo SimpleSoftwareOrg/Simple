@@ -114,8 +114,28 @@ static void t_follow_offer_another_end_without_a_post_brings_nothing(ctest_t *te
     CHECK_EQ_U64(test, pub_follow_bench_outputs(), 0u);
 }
 
+static void t_follow_offer_of_a_typed_number_goes_to_a_person(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    static const uint8_t reasons[] = {EDITORIAL_FOLLOW_ALERT_PERSON, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
+    editorial_pub_follow_op offered;
+    editorial_pub_follow_alert alert = {0};
+    editorial_pub_failed_report report = {0};
+    for (uint32_t edits = 0; edits < 2u; edits++) {
+        follow_offer_open(test);
+        pub_follow_bench_pubs()->records[0].due_utc = 1800000000;
+        pub_follow_bench_pubs()->records[0].is_number_typed = 1u;
+        if (edits != 0u) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 15u);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, reasons[edits]);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), edits);
+    }
+}
+
 CTEST_SUITE("pub_follow_offer",
             {"room_brings_the_first_16_waiting", t_follow_offer_room_brings_the_first_16_waiting},
+            {"of_a_typed_number_goes_to_a_person", t_follow_offer_of_a_typed_number_goes_to_a_person},
             {"at_another_place_goes_to_a_person", t_follow_offer_at_another_place_goes_to_a_person},
             {"gives_up_one_change_a_step_and_tells_of_all", t_follow_offer_gives_up_one_change_a_step_and_tells_of_all},
             {"another_end_without_a_post_brings_nothing", t_follow_offer_another_end_without_a_post_brings_nothing})
