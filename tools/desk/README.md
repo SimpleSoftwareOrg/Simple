@@ -53,6 +53,7 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
 | `viewer/` | a person's view of the desktop in a browser; see `viewer/README.md` |
 | `release.py` | lets go of every key and mouse button in the guest |
 | `selftest.sh`, `test/` | the self-test, its web site and its client. `test/altgr.json` is the keyboard table |
+| `test/stopped.py` | when a test stops: a picture of the screen and what the reader says, kept with the logs in `$DESK_HOME/selftest-failure` or `viewertest-failure`. Only for the guest of a test |
 
 Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel, start disk, SHA-256), `profile.qcow2`,
 `run/`, `guest.lock`, `build.lock`.

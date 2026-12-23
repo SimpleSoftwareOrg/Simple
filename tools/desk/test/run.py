@@ -485,10 +485,4 @@ try:
     first() if mode == "first" else again()
 except (Stop, OSError) as why:
     print(f"  FAILED  {why}", flush=True)
-    keep = os.environ.get("DESK_FAILURE")
-    if keep:
-        try:
-            hand.picture(keep + "/screen.png", reader)
-        except (Stop, OSError) as none:
-            print(f"  {none}", flush=True)
     sys.exit(1)
