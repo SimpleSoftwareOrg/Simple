@@ -18,13 +18,13 @@ At most 16 such names are allowed in all. Each name is 1 to 64 bytes without `/`
 Wrong words print one usage line on stderr and exit 2.
 
 Output uses `lib/fmt/diskline`, one whole `write` per line, at most 60,000 bytes total.
-Before a line that would pass 59,713 bytes (60,000 minus the longest `FREE` and `END` lines), it writes `END` with `done` 0 and exits 0.
+Before a line that would pass 59,711 bytes (60,000 minus the longest `FREE` and `END` lines), it writes `END` with `done` 0 and exits 0.
 Lines in order:
 
 - `FREE` for each root at start, then after a 1 GiB move or state change (looked at every 60 s), carrying the root's `path` in both state 0 and state 2.
 - `FOUND` for each direct folder of depth-1 roots, at most 256 lines and 24,000 bytes over all roots together.
 - `SIZE` (`rebuild` as in `size`, `took_ms` with rests) or `GONE` for each item of `LIST` in order.
-- `END` last with `folders` (count of `SIZE`, `FOUND`, `GONE`) and `done` (1 if all answered and every folder found has its line).
+- `END` last with `root` (the number of the last root given), `folders` (count of `SIZE`, `FOUND`, `GONE`) and `done` (1 if all answered and every folder found has its line).
 
 When there are more folders than `FOUND` lines, the rest is left out without a line and `done` is 0. Roots are read in the order given, so the last roots lose; put the important ones first.
 `done` 0 while every item of `LIST` has its answer means: not all folders are listed.

@@ -284,7 +284,8 @@ static bool dkline_read_gone(core_str_t rest, diskline *line) {
 
 static bool dkline_read_end(core_str_t rest, diskline *line) {
     line->kind = DISKLINE_END;
-    return dkline_take_u32(&rest, &line->folders)
+    return dkline_take_u8_max(&rest, DISKLINE_ROOT_MAX, &line->root)
+        && dkline_take_u32(&rest, &line->folders)
         && dkline_take_u8_max(&rest, 1u, &line->done)
         && dkline_at_end(rest);
 }

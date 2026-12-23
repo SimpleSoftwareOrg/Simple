@@ -26,17 +26,17 @@ static const char example_found[] =
 static const char example_gone[] =
     "dk1 G 1 00c0ffee00c0ffee .\n";
 static const char example_end[] =
-    "dk1 E 17 1 .\n";
+    "dk1 E 2 17 1 .\n";
 
 static const char *const refused_lines[] = {
     "dk2 E 1 1 .\n",
     "dk1 X 1 1 .\n",
     "dk1  E 1 1 .\n",
     "dk1\tE 1 1 .\n",
-    "dk1 E 01 1 .\n",
-    "dk1 E +1 1 .\n",
+    "dk1 E 0 01 1 .\n",
+    "dk1 E 0 +1 1 .\n",
     "dk1 F 0 0 0 18446744073709551616 0 /srv/r0 .\n",
-    "dk1 E 4294967296 1 .\n",
+    "dk1 E 0 4294967296 1 .\n",
     "dk1 S 0 0 0000000000000001 10 0 1 1 4294967296 0 0 alpha .\n",
     "dk1 S 0 0 0000000000000001 10 11 1 1 1 0 0 alpha .\n",
     "dk1 F 0 0 11 10 0 /srv/r0 .\n",
@@ -70,11 +70,12 @@ static const char *const refused_lines[] = {
     "dk1 N 0 0000000000000001 0 0 .. .\n",
     "dk1 N 0 0 0000000000000001 0 0 alpha .\n",
     "dk1 N 0 0000000000000001 0 0 .\n",
-    "dk1 E 17 .\n",
-    "dk1 E 17 1 2 .\n",
-    "dk1 E 17 1\n",
-    "dk1 E 17 1 .",
-    "dk1 E 17 1 .\n ",
+    "dk1 E 8 17 1 .\n",
+    "dk1 E 2 17 .\n",
+    "dk1 E 2 17 1 2 .\n",
+    "dk1 E 2 17 1\n",
+    "dk1 E 2 17 1 .",
+    "dk1 E 2 17 1 .\n ",
 };
 
 static bool diskline_test_same(const diskline *left, const diskline *right) {
@@ -172,6 +173,7 @@ static void diskline_test_more_examples(ctest_t *test) {
 
     memset(&item, 0, sizeof item);
     item.kind = DISKLINE_END;
+    item.root = 2;
     item.folders = 17;
     item.done = 1;
     CHECK(test, diskline_test_roundtrip(test, &item));
@@ -229,9 +231,11 @@ static void diskline_test_bounds_free_and_end(ctest_t *test) {
     memset(&item, 0, sizeof item);
     item.kind = DISKLINE_END;
     CHECK(test, diskline_test_roundtrip(test, &item));
+    item.root = DISKLINE_ROOT_MAX;
     item.folders = UINT32_MAX;
     item.done = 1;
     CHECK(test, diskline_test_roundtrip(test, &item));
+    CHECK_EQ_U64(test, core_buf_len(&test_buf), DISKLINE_LONGEST_END);
 }
 
 static void diskline_test_bounds_size_and_gone(ctest_t *test) {
@@ -358,6 +362,14 @@ static void diskline_test_writer_refuses(ctest_t *test, const diskline *bad) {
     CHECK(test, !core_buf_overflow(&test_buf));
 }
 
+static void diskline_test_writer_refuses_a_ninth_place(ctest_t *test) {
+    diskline item;
+    memset(&item, 0, sizeof item);
+    item.kind = DISKLINE_END;
+    item.root = DISKLINE_ROOT_MAX + 1;
+    diskline_test_writer_refuses(test, &item);
+}
+
 static void diskline_test_writer_invalid_values(ctest_t *test) {
     diskline item;
     CHECK(test, core_buf_init(&test_buf, test_room, sizeof test_room));
@@ -367,6 +379,7 @@ static void diskline_test_writer_invalid_values(ctest_t *test) {
     CHECK(test, diskline_write(&test_buf, &item));
     item.done = 2;
     diskline_test_writer_refuses(test, &item);
+    item.done = 0;
     item.kind = DISKLINE_NONE;
     diskline_test_writer_refuses(test, &item);
     item.kind = DISKLINE_FREE;
@@ -417,6 +430,7 @@ static void diskline_test_writer_room_short(ctest_t *test) {
     size_t needed = strlen(example_end);
     memset(&item, 0, sizeof item);
     item.kind = DISKLINE_END;
+    item.root = 2;
     item.folders = 17;
     item.done = 1;
     CHECK(test, core_buf_init(&test_buf, test_second_room, needed));
@@ -474,6 +488,7 @@ CTEST_SUITE(
     {"single_cuts", diskline_test_single_cuts},
     {"pair_cuts", diskline_test_pair_cuts},
     {"long_line_skipped", diskline_test_long_line_skipped},
+    {"writer_refuses_a_ninth_place", diskline_test_writer_refuses_a_ninth_place},
     {"writer_invalid_values", diskline_test_writer_invalid_values},
     {"writer_invalid_size", diskline_test_writer_invalid_size},
     {"writer_room_short", diskline_test_writer_room_short},

@@ -367,6 +367,7 @@ static void t_state_cap_eight_roots_64(ctest_t *test) {
     }
     CHECK(test, free_seen >= DISK_WATCH_ROOT_MAX);
     CHECK_EQ_I64(test, last_kind, DISKLINE_END);
+    CHECK_EQ_U64(test, state_cap_line.root, DISK_WATCH_ROOT_MAX - 1u);
     CHECK_EQ_U64(test, state_cap_line.done, 0u);
 }
 

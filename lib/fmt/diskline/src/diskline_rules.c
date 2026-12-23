@@ -131,7 +131,7 @@ static bool dkline_non_free_valid(const diskline *line) {
     case DISKLINE_GONE:
         return line->root <= DISKLINE_ROOT_MAX && line->number != 0u;
     case DISKLINE_END:
-        return line->done <= 1u;
+        return line->root <= DISKLINE_ROOT_MAX && line->done <= 1u;
     default:
         return false;
     }

@@ -387,6 +387,7 @@ static int32_t dw_plan_finish(disk_watch_state_t *state) {
     }
     memset(&line, 0, sizeof line);
     line.kind = DISKLINE_END;
+    line.root = (state->args->root_count - 1u) & UINT8_MAX;
     line.folders = state->folders_sent;
     line.done = state->all_answered && !state->byte_capped && !state->found_stopped ? 1u : 0u;
     (void)dw_plan_emit(state, &line);

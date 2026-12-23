@@ -111,6 +111,7 @@ static void dkline_put_gone_or_end(core_buf_t *into, const diskline *line) {
         return;
     }
     core_buf_put_str(into, core_str_from_cstr("dk1 E "));
+    dkline_put_u64_space(into, line->root);
     dkline_put_u64_space(into, line->folders);
     core_buf_put_u64(into, line->done);
     core_buf_put_str(into, core_str_from_cstr(" .\n"));

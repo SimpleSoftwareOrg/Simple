@@ -10,7 +10,7 @@ One line format between `factory-disk` and the factory. Pure: no I/O, no allocat
 | `DISKLINE_SIZE` | `S` | `root` (0..7), `state` (0..3), `number` (u64, non-zero), `bytes` (u64), `rebuild` (u64 <= `bytes`), `entries` (u64), `newest_us` (i64 >= 0), `took_ms` (u32), `hidden` (0 or 1), `cut` (0 or 1), `name` |
 | `DISKLINE_FOUND` | `N` | `root` (0..7), `number` (u64, non-zero), `hidden` (0 or 1), `cut` (0 or 1), `name` |
 | `DISKLINE_GONE` | `G` | `root` (0..7), `number` (u64, non-zero) |
-| `DISKLINE_END` | `E` | `folders` (u32: the S, N and G lines before it), `done` (0 or 1) |
+| `DISKLINE_END` | `E` | `root` (0..7: the last root the program was given), `folders` (u32: the S, N and G lines before it), `done` (0 or 1) |
 
 ## Line rules
 
