@@ -362,7 +362,7 @@ static void t_an_earlier_run_says_why(ctest_t *test) {
     earlier_row.verdict = RUN_PATCH_BINARY;
     earlier_row.added = 9;
     run_screen_say_earlier(&text, &look_kit_sight, &earlier_row);
-    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file, 3 files, +9 -0");
+    CHECK_EQ_STR(test, core_buf_cstr(&text), "#566, The patch was refused: a binary file or unprintable bytes, 3 files, +9 -0");
     set_earlier(566, RUN_PHASE_FAILED, 0);
     earlier_row.stage = RUN_STAGE_CLONE;
     earlier_row.reason = RUN_WHY_EXIT;
