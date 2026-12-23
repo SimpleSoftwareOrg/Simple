@@ -385,6 +385,7 @@ jobs:
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
           EVENT: ${{ github.event_name }}
+          NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly }}
         run: |
           "$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$RUNNER_TEMP/fuzz.txt"
           "$BUCK2" kill > /dev/null 2>&1 || true
@@ -398,11 +399,14 @@ jobs:
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
+          # The nightly takes the date as its seed (20261224): seed 1 ran on the same tree in the merge group.
+          night=""
+          [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The pull request slots as in plan: a full run takes its lane's 5, a selection starts at any of the 10.
           first=$((GITHUB_RUN_ID % 2 * 5))
           [ "$chosen" = "$total" ] || first=$((GITHUB_RUN_ID % 10))
-          matrix="$(jq -R -s -c --argjson first "$first" --argjson queue "$queue" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" '
-            ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ([range(1; (.[1] | tonumber) + 1) | tostring] | join(","))}] | from_entries) as $lists
+          matrix="$(jq -R -s -c --argjson first "$first" --argjson queue "$queue" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" '
+            ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
             | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]])}] | group_by(.shard)
             | {include: [to_entries[] | (if $queue then .key else ($first + .key) % 10 end) as $slot
                 | {shard: (.key + 1), lane: (if $queue then 0 else $slot / 5 | floor end), slot: (if $queue then $slot else $slot % 5 end),
@@ -445,6 +449,7 @@ jobs:
       - name: Fuzz smoke, shard ${{ matrix.shard }}
         env:
           TARGETS: ${{ matrix.targets }}
+          FUZZ_NAMES_ONLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
         run: |
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/fuzz"
@@ -454,14 +459,16 @@ jobs:
           grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
-          echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
-          jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
-            | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" || true
-          echo "::endgroup::"
+          if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing
+            echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
+            jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
+              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" || true
+            echo "::endgroup::"
+          fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() && github.event_name != 'schedule' && !inputs.nightly
         continue-on-error: true
         timeout-minutes: 5
         with:

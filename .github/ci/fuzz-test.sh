@@ -8,7 +8,12 @@ mkdir -p "$work/gate/tools" "$work/buck-out/v2/art/toolchains/made/__llvm__/tree
 : > "$work/buck-out/v2/art/toolchains/made/__llvm__/tree/bin/llvm-symbolizer"
 cat > "$work/gate/tools/buck2" << 'STUB'
 #!/usr/bin/env bash
-if [ "$1" = build ]; then cat listing; fi
+if [ "$1" = build ]; then
+  runs="$(grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2)"
+  echo "$runs" > asked
+  for script in $(find . -name run.sh); do sed "s/ -runs=[0-9]* / -runs=$runs /; s/Done [0-9]* runs/Done $runs runs/" "$script" > script.new && cat script.new > "$script"; done
+  cat listing
+fi
 STUB
 chmod 755 "$work/gate/tools/buck2"
 target_() { # target_ NAME VERDICT
@@ -24,11 +29,12 @@ bin="$1"; report="$2"; crash="$3"; verdict="$4"; sym="$5"
 [ -f "$sym" ] || exit 1
 rc=0
 "$bin" -seed=1 -runs=20000 > "$report" || rc=$?
-v="fail rc=$rc"; if [ "$rc" = 0 ]; then v=pass; else echo input > "$crash"; fi
+v="fail rc=$rc"
+if [ "$rc" -eq 0 ] && grep -q "^Done 20000 runs in " "$report"; then v=pass; else echo input > "$crash"; fi
 echo "$v" > "$verdict"
 echo "fuzz: -seed=1 -runs=20000 verdict: $v" >> "$report"
 SCRIPT
-  printf '#!/bin/sh\necho "program called with $*"\n[ "$1" != "-seed=%s" ] || exit 77\n' "$2" > "$work/$1/bin"
+  printf '#!/bin/sh\necho "program called with $*"\n[ "$1" != "-seed=%s" ] || exit 77\necho "Done ${2#-runs=} runs in 1 second(s)"\n' "$2" > "$work/$1/bin"
   chmod 755 "$work/$1/bin"
   echo "simple//made/up:$1__bin $work/$1/bin" >> "$work/listing"
 }
@@ -74,6 +80,7 @@ code=0
 run_() { (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1; }
 run_ "$work/seeds" simple//made/up:good simple//made/up:three=1,2,3,4,5 simple//made/up:none=1,2,3,4,5 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a seed that fails gave exit $code, want 1"; fail=1; }
+[ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: seed 1 made $(cat "$work/asked") tries, want 20000"; fail=1; }
 want_ "every seed runs" '^fuzz: 3 targets, 11 runs, 11 verdicts, 1 failed (-runs=20000, load addresses '
 want_ "a run names target, seed and addresses" '^simple//made/up:none seed 5 addresses [a-z]*: pass$'
 want_ "a target without a list has seed 1" '^simple//made/up:good seed 1 addresses [a-z]*: pass$'
@@ -87,11 +94,31 @@ code=0
 run_ "$work/old" simple//made/up:old=1,2 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a script without its seed gave exit $code, want 1"; fail=1; }
 want_ "a script whose seed is not found is no pass" '^fuzz: simple//made/up:old: seed 2, load addresses [a-z]*: fail no script$'
+code=0
+run_ "$work/night" simple//made/up:three=20261224 simple//made/up:none=20261224 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: the night's seed gave exit $code, want 0"; fail=1; }
+want_ "the night's seed runs alone" '^fuzz: 2 targets, 2 runs, 2 verdicts, 0 failed (-runs=20000, '
+[ "$(cat "$work/asked")" = 1 ] || { echo "fuzz-test: without a seed 1 the action made $(cat "$work/asked") tries, want 1"; fail=1; }
+code=0
+run_ "$work/night" simple//made/up:three=3 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a night's seed that fails gave exit $code, want 1"; fail=1; }
+want_ "the night's run has all its tries" '^  | program called with -seed=3 -runs=20000$'
+code=0
+FUZZ_NAMES_ONLY=1 run_ "$work/names" simple//made/up:three=3 simple//made/up:none=3 simple//made/up:old=3 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a red target gave exit $code with names only, want 1"; fail=1; }
+want_ "names only: a red target is named" '^fuzz: simple//made/up:three failed$'
+want_ "names only: a target without a script is named" '^fuzz: simple//made/up:old failed$'
+if grep -q 'program called\|^reproduce\|rc=\|seed 3\|up:none.*failed' "$work/log"; then echo "fuzz-test: names only printed more than names"; fail=1; fi
 for bad in =x =1,,2 = '=1;2'; do
   code=0
   run_ "$work/bad" "simple//made/up:good$bad" || code=$?
   [ "$code" = 2 ] || { echo "fuzz-test: seeds '$bad' gave exit $code, want 2"; fail=1; }
 done
+printf '#!/bin/sh\necho "$*"\n' > "$work/docker"
+chmod 755 "$work/docker"
+(cd "$work" && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up FUZZ_NAMES_ONLY=1 FUZZ_RUNS=77 "$here/in-image.sh" true) > "$work/log" || fail=1
+want_ "names only reaches the container" ' -e FUZZ_NAMES_ONLY=1 '
+want_ "the number of runs reaches the container" ' -e FUZZ_RUNS=77 '
 if setarch -R true 2> /dev/null; then
   (cd "$work" && FUZZ_RUNS=20000 setarch -R "$here/fuzz.sh" "$work/fixed" simple//made/up:good) > "$work/log" || fail=1
   want_ "fixed addresses are named" 'load addresses fixed)$'
