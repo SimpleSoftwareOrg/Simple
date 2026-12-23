@@ -27,7 +27,6 @@ static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
 };
 
 static const char run_screen_stopped_word[] = "Stopping";
-
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
 
 static const char run_screen_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
