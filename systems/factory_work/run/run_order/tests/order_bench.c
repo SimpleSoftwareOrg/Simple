@@ -170,5 +170,11 @@ const run_ledger_book *order_bench_ledger(void) {
 }
 
 uint32_t order_bench_outputs(void) {
-    return evtest_output_count(&bench_kit.bench);
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (evtest_output(&bench_kit.bench, index, &head, &payload) && head.kind != RUN_CLOCK_WAKE) count++;
+    }
+    return count;
 }
