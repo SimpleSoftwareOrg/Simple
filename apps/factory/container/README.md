@@ -62,7 +62,7 @@ No value can start with `-`, so none can become a docker option. Nothing passes 
 the client with `execve` and this argument vector, so `;`, `|`, `$( )` and quotes in a word reach the container's
 command unchanged. Flags for the command belong in the image's entry program.
 
-The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece; with agy's login 25 pieces), under the driver's 32 templates and 4,096 bytes per row.
+The largest run spec gives 26 pieces and 3,784 bytes of text (the harvest one more piece; with agy's login 26 pieces), under the driver's 32 templates and 4,096 bytes per row.
 
 ## The policy
 
@@ -75,6 +75,7 @@ rendered argument vector against it, and `container_run_list` refuses every list
 | required, exactly once | `--init`, `--name=…`, `--memory=…`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
 | the network, exactly one | `--network=bridge`; `--network=none` for every harvest and when agy's login is mounted, and only then |
 | the harvest only | `--rm`, exactly once; refused for a run |
+| with agy's login only | `--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777`, exactly once; refused for every other container |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
 | never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--runtime=`, `-v`, `-u`, `-e` |
 
@@ -113,4 +114,8 @@ listed requests only, through `apps/factory/out`. The harvest of either engine h
 The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
 
 **The root file system** is read-only. `/tmp` is a 1 GiB tmpfs, counted in the container's memory, and `HOME` is
-`/tmp/home`. The image finds OpenCode's config through `OPENCODE_CONFIG`.
+`/tmp/home`. The image finds OpenCode's config through `OPENCODE_CONFIG`. Nothing in `/tmp` can be started. A run with agy's login
+gets a second 2 GiB tmpfs, `/run/factory/tmp`, for the programs that a build makes and starts (#839); it counts in the container's
+memory as well. The login's copy is under `HOME`, not there. Measured with JUI's main of 23 December 2026, twice in one container:
+`gate_job.sh` held at most 907 MiB of it, `build.sh linux` none, nothing stayed after either, and the container's memory peak was
+3.6 GiB of 8 GiB.

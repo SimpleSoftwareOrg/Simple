@@ -116,7 +116,9 @@ for name in way way_dead way_shut way_late; do
   cp "$work/made.key" "$work/$name/made.key"
   (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
 done
-offline=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
+disk="--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777"
+mounted=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
+offline=("${mounted[@]}" "$disk")
 with_login=("${offline[@]}" --volume="$work/way:/run/factory/out:ro")
 
 check "agy without a model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy)"
@@ -127,6 +129,15 @@ check "the model key is no login" 66 "$(status inside --volume="$work/key:/run/f
 mkdir -p "$work/empty/login/antigravity-cli"
 : > "$work/empty/login/antigravity-cli/antigravity-oauth-token-unified"
 check "an empty login is refused" 66 "$(status inside --volume="$work/empty/login:/run/factory/agy-login:ro" "$tag" factory-agent agy gemini-test)"
+refused() { # NAME DOCKER-OPTION...: ends with 66, and no copy of the login is in the home folder
+  local name="$1"
+  shift
+  check "$name" "66 none" "$(inside "${mounted[@]}" --volume="$work/way:/run/factory/out:ro" "$@" "$tag" bash -c \
+    'code=0; factory-agent agy gemini-test > /dev/null 2>&1 || code=$?; [ -e "$HOME/.gemini" ] || echo "$code none"')"
+}
+refused "without its own disk agy does not start"
+refused "a disk that starts nothing is refused" --tmpfs=/run/factory/tmp:rw,nosuid,nodev,size=2147483648,mode=1777
+refused "a home folder that starts programs is refused" "$disk" --env=HOME=/run/factory/tmp/home
 check "no way out: no start" 69 "$(status inside "${offline[@]}" "$tag" factory-agent agy gemini-test)"
 check "a way out that dies: no start" 69 \
   "$(status inside "${offline[@]}" --volume="$work/way_dead:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
@@ -138,6 +149,10 @@ check "a way out that answers after 4 seconds is waited for" 7 \
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools"
+folder=/work/repo/gate/toolchains/prefetched
+check "JUI's tools are named where they are mounted" 7 "$(status inside "${with_login[@]}" \
+  --volume="$work/toolchains:$folder:ro" --env=STUB_TOOLS="$folder/jui-tools" "$tag" factory-agent agy gemini-test)"
 check "69 from agy itself is not the 69 of a missing way out" 1 \
   "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"
 check "and the log keeps the true one" 1 "$(grep -c '^factory-agent: agy ended with 69;' "$work/err")"

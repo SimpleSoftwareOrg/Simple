@@ -37,6 +37,26 @@ static const char expected_largest_id[] =
     "--cpus=0.001\0" "--pids-limit=1\0"
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
 
+static const container_mount login_mounts[] = {
+    {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
+    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true},
+};
+
+static const char expected_login[] =
+    "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
+    "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
+    "--network=none\0" "--env=HOME=/tmp/home\0" "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro\0"
+    "--volume=/srv/factory/out/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro\0"
+    "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777\0" "--memory=6291456\0" "--cpus=0.001\0"
+    "--pids-limit=1\0" "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
+
+static const char expected_harvest[] =
+    "/usr/bin/docker\0" "run\0" "--rm\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
+    "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
+    "--network=none\0" "--env=HOME=/tmp/home\0" "--memory=6291456\0" "--cpus=0.001\0" "--pids-limit=1\0"
+    "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
+
 static const char expected_kill[] = "/usr/bin/docker\0" "kill\0" "--signal=KILL\0" "factory-42\0";
 
 static container_list list;
@@ -99,6 +119,18 @@ static void t_the_run_id_fills_the_name(ctest_t *test) {
     CHECK_EQ_U64(test, list.count, 16u);
     CHECK(test, renders((container_fill){.run_id = 7u}, expected_small, sizeof expected_small - 1u));
     CHECK(test, renders((container_fill){.run_id = UINT64_MAX}, expected_largest_id, sizeof expected_largest_id - 1u));
+}
+
+static void t_the_login_and_harvest_lists_are_built_whole(ctest_t *test) {
+    container_spec spec = small_spec();
+    container_fill fill = {.run_id = 7u};
+    spec.offline = true;
+    CHECK(test, container_harvest_list(&spec, &list));
+    CHECK(test, renders(fill, expected_harvest, sizeof expected_harvest - 1u));
+    spec.mounts = login_mounts;
+    spec.mount_count = 3u;
+    CHECK(test, container_run_list(&spec, &list));
+    CHECK(test, renders(fill, expected_login, sizeof expected_login - 1u));
 }
 
 static void t_the_pieces_mark_their_slots(ctest_t *test) {
@@ -176,13 +208,14 @@ static void t_the_largest_spec_with_a_login_fits(ctest_t *test) {
                            .cpu_millis = CONTAINER_CPU_MILLIS_MAX, .pids = CONTAINER_PIDS_MAX, .offline = true};
     fill_largest();
     CHECK(test, container_run_list(&spec, &list));
-    CHECK_EQ_U64(test, list.count, 25u);
+    CHECK_EQ_U64(test, list.count, 26u);
     CHECK(test, list.used <= CONTAINER_TEXT_BYTES);
 }
 
 CTEST_SUITE("container_build",
             {"the_run_list_is_built_whole", t_the_run_list_is_built_whole},
             {"the_run_id_fills_the_name", t_the_run_id_fills_the_name},
+            {"the_login_and_harvest_lists_are_built_whole", t_the_login_and_harvest_lists_are_built_whole},
             {"the_pieces_mark_their_slots", t_the_pieces_mark_their_slots},
             {"the_kill_list_names_the_container", t_the_kill_list_names_the_container},
             {"a_bad_spec_or_a_small_buffer_builds_nothing", t_a_bad_spec_or_a_small_buffer_builds_nothing},
