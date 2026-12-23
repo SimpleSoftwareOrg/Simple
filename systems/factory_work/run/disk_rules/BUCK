@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "disk_rules",
+    srcs = [
+        "src/disk_rules.c",
+    ],
+    headers = [
+        "disk_rules.h",
+    ],
+    deps = [
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_rules_test",
+    srcs = ["tests/disk_rules_test.c"],
+    deps = [
+        ":disk_rules",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "disk_rules_names_test",
+    srcs = ["tests/disk_rules_names_test.c"],
+    deps = [":disk_rules"],
+)
+
+c_fuzz(
+    name = "disk_rules_fuzz",
+    srcs = ["tests/disk_rules_fuzz.c"],
+    deps = [":disk_rules"],
+)
