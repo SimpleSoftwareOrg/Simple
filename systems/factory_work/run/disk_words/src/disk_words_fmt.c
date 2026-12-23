@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/disk_words/disk_words_lines.h"
 #include "systems/factory_work/run/disk_words/src/disk_words_internal.h"
@@ -5,8 +7,8 @@
 
 static const char *const dwords_label_texts[] = {
     [DISK_LABEL_UNKNOWN] = "unknown",
-    [DISK_LABEL_GARBAGE] = "garbage",
-    [DISK_LABEL_REBUILD] = "rebuild",
+    [DISK_LABEL_GARBAGE] = "can go",
+    [DISK_LABEL_REBUILD] = "can be rebuilt",
     [DISK_LABEL_KEEP] = "keep",
 };
 
@@ -70,6 +72,19 @@ bool dwords_has_any_active(const disk_book *book) {
     return false;
 }
 
+void dwords_capital_at(core_buf_t *buf, size_t place) {
+    static const char small[] = "abcdefghijklmnopqrstuvwxyz";
+    static const char large[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const char *found;
+    if (place >= core_buf_len(buf) || buf->data[place] == '\0') return;
+    found = strchr(small, buf->data[place]);
+    if (found != NULL) buf->data[place] = large[found - small];
+}
+
+void disk_words_capital(core_buf_t *buf) {
+    if (buf != NULL) dwords_capital_at(buf, 0);
+}
+
 void dwords_put_cstr(core_buf_t *buf, const char *words) {
     core_buf_put_str(buf, core_str_from_cstr(words));
 }
@@ -93,8 +108,10 @@ void disk_words_put_size(core_buf_t *buf, uint64_t bytes) {
         return;
     }
     core_buf_put_u64(buf, whole);
-    core_buf_put_char(buf, '.');
-    core_buf_put_u64(buf, tenth);
+    if (whole < DWORDS_WHOLE_GIB) {
+        core_buf_put_char(buf, '.');
+        core_buf_put_u64(buf, tenth);
+    }
     dwords_put_cstr(buf, " GiB");
 }
 
@@ -163,6 +180,7 @@ void dwords_line_begin(dwords_out *out) {
 
 void dwords_line_flush(dwords_out *out) {
     core_str_t line = core_buf_str(&out->buf);
+    dwords_capital_at(&out->buf, core_buf_len(out->text) > 0u ? 1u : 0u);
     if (line.len == 0u || core_buf_overflow(&out->buf)) return;
     if (core_buf_len(out->text) > out->limit) return;
     if (line.len > out->limit - core_buf_len(out->text)) return;

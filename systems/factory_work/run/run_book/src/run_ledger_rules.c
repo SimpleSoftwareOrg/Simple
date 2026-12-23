@@ -7,6 +7,8 @@
 
 static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
 
+enum { RUN_LEDGER_SIGNAL_EXIT = 128, RUN_LEDGER_SIGNALS = 64 };
+
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
     if (book == NULL) return RUN_LEDGER_ROWS;
@@ -115,8 +117,31 @@ static bool retryable(uint8_t phase) {
     return phase == RUN_PHASE_DISCARDED;
 }
 
-static bool publishable(const run_ledger_row *row) {
+static bool patch_ready(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
+static bool exit_of_signal(const run_ledger_row *row) {
+    if (row->cause != RUN_AGENT_CAUSE_EXIT) return false;
+    return row->exit_code > RUN_LEDGER_SIGNAL_EXIT && row->exit_code <= RUN_LEDGER_SIGNAL_EXIT + RUN_LEDGER_SIGNALS;
+}
+
+bool run_ledger_cut_off(const run_ledger_row *row) {
+    if (row == NULL) return false;
+    if (row->cause == RUN_AGENT_CAUSE_LOST || row->cause == RUN_AGENT_CAUSE_KILLED) return true;
+    return row->cause == RUN_AGENT_CAUSE_SIGNAL || exit_of_signal(row);
+}
+
+bool run_ledger_worth_a_look(const run_ledger_row *row) {
+    return row != NULL && patch_ready(row);
+}
+
+bool run_ledger_half_done(const run_ledger_row *row) {
+    return run_ledger_worth_a_look(row) && run_ledger_cut_off(row);
+}
+
+static bool publishable(const run_ledger_row *row) {
+    return patch_ready(row) && !run_ledger_cut_off(row);
 }
 
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb) {
@@ -166,7 +191,7 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
 }
 
 bool run_ledger_may_follow(const run_ledger_row *row) {
-    return run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_has_patch(row);
+    return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
 }
 
 const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {

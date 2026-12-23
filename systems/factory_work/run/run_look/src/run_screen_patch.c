@@ -50,6 +50,11 @@ bool run_screen_patch_named(const run_screen_sight *sight) {
     return patch != NULL && !is_said(patch) && run_ledger_can(run_ledger_find(sight->ledger, patch->run_id), RUN_VERB_PUBLISH);
 }
 
+bool run_screen_patch_kept(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    return patch != NULL && !is_said(patch) && run_ledger_worth_a_look(run_ledger_find(sight->ledger, patch->run_id));
+}
+
 bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;

@@ -22,7 +22,8 @@ static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
 };
 
 static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
-    "", "factory was restarted", "agent was stopped", "agent crashed", "agent ran out of time", "model's limit is reached", "agent failed", "", "",
+    "", "the agent was cut off", "the agent was stopped", "the agent crashed", "the agent ran out of time",
+    "the model's limit is reached", "the agent failed", "", "",
 };
 
 static const char run_screen_stopped_word[] = "Stopping";
@@ -115,16 +116,18 @@ static const char *phase_words(const run_screen_sight *sight, const run_ledger_r
     return run_screen_stopping(sight) ? run_screen_stopped_word : run_screen_phases[row->phase];
 }
 
-static void put_unfinished(core_buf_t *into, const run_ledger_row *row, const char *joint) {
+static void put_phase(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t kind = run_ledger_unfinished(row);
-    if (kind == RUN_ENDING_NONE) return;
-    run_words_put(into, joint);
+    if (kind == RUN_ENDING_NONE) {
+        run_words_put(into, phase_words(sight, row));
+        return;
+    }
+    run_words_put(into, "Not finished: ");
     run_words_put(into, run_screen_unfinished[kind]);
 }
 
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {
-    run_words_put(into, phase_words(NULL, row));
-    put_unfinished(into, row, ", ");
+    put_phase(into, NULL, row);
 }
 
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
@@ -156,8 +159,7 @@ void run_screen_say_run(core_buf_t *into, const run_screen_sight *sight) {
 void run_screen_say_phase(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = run_screen_row(sight);
     if (row == NULL) return;
-    run_words_put(into, phase_words(sight, row));
-    put_unfinished(into, row, ", but the ");
+    put_phase(into, sight, row);
 }
 
 void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
@@ -242,6 +244,11 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
         say_failed(into, RUN_STAGE_PUBLISH, row->refused);
         return;
     }
+    if (run_ledger_half_done(row)) {
+        run_words_put(into, "Publish is off: the agent was cut off, so its work may be half done.");
+        run_words_put(into, run_screen_again);
+        return;
+    }
     if (run_screen_unpublished(row)) run_screen_say_unpublished(into, row);
 }
 
@@ -271,9 +278,16 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
 }
 
 static const char *reason_of(const run_view *screen, const run_ledger_book *ledger) {
+    bool pressed = screen->answer == RUN_ANSWER_WRONG_STATE && screen->verb == RUN_VERB_PUBLISH;
+    if (pressed && run_ledger_half_done(run_ledger_find(ledger, screen->refused_run))) {
+        return "the agent was cut off, so its work may be half done. Retry or discard it";
+    }
     if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
     const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
-    if (screen->verb == RUN_VERB_DISCARD && row != NULL && run_ledger_can(row, RUN_VERB_PUBLISH)) {
+    if (screen->verb == RUN_VERB_DISCARD && run_ledger_half_done(row)) {
+        return "its patch was only just opened, or is not open. Look at it and press again";
+    }
+    if (screen->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) {
         return "its patch can still be published and was only just opened, or is not open. Look at it and press again";
     }
     return "the page had just changed. Press again";

@@ -321,7 +321,29 @@ static void t_follower_and_continued_by(ctest_t *test) {
     CHECK(test, run_ledger_follower(&rules_book, 12u) == NULL);
 }
 
+static void look_is_the_old_publish_rule(ctest_t *test, const run_ledger_row *row) {
+    bool want = row->phase == RUN_PHASE_READY && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+    CHECK(test, run_ledger_worth_a_look(row) == want);
+    CHECK(test, run_ledger_can(row, RUN_VERB_PUBLISH) == (want && !run_ledger_cut_off(row)));
+}
+
+static void t_worth_a_look_is_every_good_patch_that_is_ready(ctest_t *test) {
+    for (uint8_t phase = RUN_PHASE_FREE; phase <= RUN_PHASE_DISCARDED; phase++) {
+        for (uint8_t verdict = RUN_PATCH_GOOD; verdict <= RUN_PATCH_BAD_MODE; verdict++) {
+            for (uint8_t cause = RUN_AGENT_CAUSE_NONE; cause <= RUN_AGENT_CAUSE_SILENT; cause++) {
+                static run_ledger_row row;
+                row = (run_ledger_row){.phase = phase, .verdict = verdict, .cause = cause};
+                look_is_the_old_publish_rule(test, &row);
+                row.refused = RUN_WHY_SECRET;
+                look_is_the_old_publish_rule(test, &row);
+            }
+        }
+    }
+    CHECK(test, !run_ledger_worth_a_look(NULL));
+}
+
 CTEST_SUITE("run_ledger_rules",
+            {"worth_a_look_is_every_good_patch_that_is_ready", t_worth_a_look_is_every_good_patch_that_is_ready},
             {"each_button_is_a_place", t_each_button_is_a_place},
             {"the_patch_and_words_buttons_are_places", t_the_patch_and_words_buttons_are_places},
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},

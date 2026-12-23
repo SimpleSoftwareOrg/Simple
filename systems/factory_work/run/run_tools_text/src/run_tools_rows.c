@@ -36,6 +36,12 @@ static void say_state(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put(text, ")");
 }
 
+static void say_unfinished(core_buf_t *text, const run_ledger_row *row) {
+    if (run_ledger_unfinished(row) == RUN_ENDING_NONE) return;
+    run_tools_put(text, "\n");
+    run_tools_put(text, run_tools_unfinished_word(row));
+}
+
 static void say_counts(core_buf_t *text, const run_ledger_row *row) {
     run_tools_put_number(text, "", row->files, row->files == 1u ? " file" : " files");
     run_tools_put_number(text, " +", row->added, "");
@@ -68,8 +74,9 @@ static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_u
     run_tools_put_number(text, ": issue ", row->issue, ", ");
     say_state(text, row);
     if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
+        bool unfinished = run_ledger_unfinished(row) != RUN_ENDING_NONE;
         run_tools_put(text, ", ");
-        run_tools_put(text, run_tools_outcome_word(row));
+        run_tools_put(text, unfinished ? run_tools_unfinished_word(row) : run_tools_outcome_word(row));
     }
     if (has_patch(row)) {
         run_tools_put(text, ", ");
@@ -286,6 +293,7 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     run_tools_put_number(text, "run: ", row->run_id, "\n");
     run_tools_put_number(text, "issue: ", row->issue, "\nstate: ");
     say_state(text, row);
+    say_unfinished(text, row);
     say_chain(text, asked);
     say_life(text, row, asked->now_us);
     say_cost(text, row);

@@ -185,6 +185,15 @@ c_test(
 )
 
 c_test(
+    name = "run_unfinished_test",
+    srcs = ["tests/run_unfinished_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
     name = "run_two_test",
     srcs = ["tests/run_two_test.c"],
     deps = [
