@@ -325,7 +325,14 @@ static void t_real_walk_asks_after_every_entry(ctest_t *test) {
     real_single_finish();
 }
 
+static void t_real_only_urgent_brakes_by_the_minute(ctest_t *test) {
+    CHECK(test, disk_watch_sys_brake(0u) == disk_walk_sys_real.pressure);
+    CHECK(test, disk_watch_sys_brake(0u) != disk_watch_sys_pressure);
+    CHECK(test, disk_watch_sys_brake(DISK_WATCH_PRESSURE_HIGH) == disk_watch_sys_pressure);
+}
+
 CTEST_SUITE("disk_watch_real",
             {"privacy_and_gone", t_real_privacy_and_gone},
             {"root_that_cannot_be_searched", t_real_root_that_cannot_be_searched},
-            {"walk_asks_after_every_entry", t_real_walk_asks_after_every_entry})
+            {"walk_asks_after_every_entry", t_real_walk_asks_after_every_entry},
+            {"only_urgent_brakes_by_the_minute", t_real_only_urgent_brakes_by_the_minute})

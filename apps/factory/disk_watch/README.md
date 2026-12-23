@@ -5,8 +5,9 @@ The command `watch` of the program `factory-disk` (`apps/factory/disk`).
 `factory-disk watch SECONDS LIST ROOT...` watches free space and measures folders.
 `SECONDS` is 0 to 3600. It is the least life. `SECONDS` 0 ends as soon as the list is done.
 The program always ends after 3,600 s, or when its list is done and `SECONDS` has passed.
-`LIST` is `none`, or 1 to 32 items joined by `.`, each `ROOT-NUMBER-LIMIT`.
+`LIST` is `none`, or 1 to 32 items joined by `.`, each `ROOT-NUMBER-LIMIT` or `ROOT-NUMBER-LIMIT-now`.
 `ROOT` is 0 to 7, `NUMBER` is 16 lower-case hex digits (never zero), `LIMIT` is 1 to 3600 s.
+Items ending in `-now` run first, in list order. Then the other items run, in list order.
 Each root (1 to 8) is `PATH:FLOOR:DEPTH`, optional `:mount`, then optional `:-NAME` and `:!NAME` items.
 `PATH` is absolute, up to 64 bytes, no empty, `.` or `..` part, no `/` at the end, and no `:`.
 `FLOOR` is 0 to 100,000 GiB. `DEPTH` is 0 (free space only) or 1 (direct folders too).
@@ -39,3 +40,16 @@ Hidden folders keep their number and are written with `hidden` 1 and no name.
 Names over 48 bytes are cut to 48 bytes with `cut` 1. No path or name is written to stderr.
 Output is polled every 60 s; hangup, error, or a failed or short write exits 1.
 `SIGPIPE` is ignored.
+
+## Pressure
+
+`watch` reads the whole percent `avg60=` on the `some` line of `/proc/pressure/io`.
+A missing file, another form, or a value over 100 counts as 0.
+Before each item without `-now`, pressure 10 or more holds the item back.
+The program does not look that folder up and does not measure it.
+It waits in steps up to the next 60 s free-space look and asks again after each.
+Waiting ends at `SECONDS`, not at 3,600 s.
+If pressure is still 10 or more at `SECONDS`, the remaining items without `-now` get no line, `done` is 0, and exit is 0.
+With `SECONDS` 0 there is no waiting: those items are left out at once.
+Items with `-now` run at any pressure.
+While pressure is 10 or more, their rests are four times the work.

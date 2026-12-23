@@ -70,7 +70,8 @@ static int32_t disk_main_watch(int32_t argc, char **argv) {
     disk_main_lower_priority();
     disk_watch_ignore_sigpipe();
     main_watch_sys.room = &main_room;
-    return disk_watch_run(&main_watch_args, &disk_watch_ops_real, &main_watch_sys, &main_watch_state);
+    disk_watch_cfg_t cfg = {&main_watch_args, &disk_watch_ops_real, &main_watch_sys, disk_watch_sys_pressure};
+    return disk_watch_run_held(&cfg, &main_watch_state);
 }
 
 int main(int argc, char **argv) {
