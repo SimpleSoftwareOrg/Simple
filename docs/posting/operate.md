@@ -404,6 +404,10 @@ and `posting_status` shows the channel's last refusal as `fail_class`, `fail_rea
 `withdraw`, `edit`, `approve` and `schedule`, or only `withdraw`. A new time alone is refused, because the same text would be
 refused again.
 
+Simple looks at live posts again and again. When no look at a channel gets an answer for about a day, `alerts` has one `look_failed`
+row for that channel: look yourself whether its posts are online, and check its key. The row goes when a look finds a post again, or
+when a person switches the channel on.
+
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
 cancelled or removed while the post is being sent.

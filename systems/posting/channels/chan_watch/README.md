@@ -17,7 +17,9 @@ It never posts, edits, or deletes anything: every `outcall.want` it emits carrie
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
 It never depends on `chan_sync`; it folds `channels.started` and `channels.ended` to avoid starting a check
-while the channel reactor has a call in flight.
+while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call, service of the
+channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
+and every call gets an `outcall.done`, also one that is never answered (`LOST`).
 It uses `channels.watch_started` (with `operation` locked to 4) and call numbers from `1073741825` upward
 so watch checks never collide with `chan_sync`'s `channels.started` or call numbering.
 
@@ -58,6 +60,11 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
     `stopped = 0`), and stops checking. Never reposts automatically.
 - **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state, clears `absent_count`; retries with 60 s doubling
   backoff capped at 900 s.
+- **No answer 96 times in a row (`CHAN_WATCH_BLIND_LOOKS`, about a day):** one `channels.alert` (`CHANNELS_ALERT_LOOK_FAILED`,
+  no `pub_id`, `stopped = 0`) for the channel, not one per post; the looks go on. Only failed calls count: any answer of the far
+  side, also `UNSURE`, starts the count again, and a rate limit or a busy queue neither counts nor clears it.
+- **No token (`UNAUTHORIZED`, `NOT_CONFIGURED`) on a service that fetches its token:** the watch only tries again after 60 s;
+  `channels.sync` sees the same answer and fetches the token in between.
 - **Rate limited (`OUTCALL_OUTCOME_LIMITED`, `attempts > 0`):** holds the channel for `max(retry_after_s, 360)` clamped
   to 3,600 s without changing state or `absent_count`.
 - **Queue busy (`OUTCALL_OUTCOME_LIMITED`, `attempts = 0`):** waits 5 s on the item without changing state or `absent_count`.
@@ -110,6 +117,6 @@ entries waiting with reason `255` move into the watch table.
 | `src/chan_watch_need.c` | `clockwake_probe` and scratch helpers |
 | `src/chan_watch_select.c` | public selectors |
 | `tests/chan_watch_bench.h`, `tests/chan_watch_bench.c` | `evtest_kit` bench |
-| `tests/chan_watch_*_test.c` | schedule, outcome, safety, and capacity tests |
+| `tests/chan_watch_*_test.c` | schedule, outcome, safety, blind, and capacity tests |
 | `tests/chan_watch_audit_*_test.c` | refusal audit tests: policy, outcome, answer, channel, live, events, feedback, table, select |
 | `tests/chan_watch_fuzz.c` | fuzz target folding extreme stored records first |

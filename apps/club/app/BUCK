@@ -589,6 +589,9 @@ c_library(
         "tests/club_life_before.c",
         "tests/club_life_day.c",
         "tests/club_life_google.c",
+        "tests/club_life_twins.c",
+        "tests/club_life_advice.c",
+        "tests/club_life_facebook.c",
         "tests/club_life_kit.c",
         "tests/club_life_posts.c",
         "tests/club_life_shadow.c",
@@ -597,11 +600,15 @@ c_library(
         "tests/club_life_before.h",
         "tests/club_life_day.h",
         "tests/club_life_google.h",
+        "tests/club_life_twins.h",
+        "tests/club_life_advice.h",
+        "tests/club_life_facebook.h",
         "tests/club_life_kit.h",
         "tests/club_life_shadow.h",
     ],
     deps = [
         ":order_kit",
+        "//lib/base/core:core",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_values:posting_values",
     ],
@@ -1274,6 +1281,16 @@ c_test(
 )
 
 c_test(
+    name = "club_life_google_blind_test",
+    srcs = ["tests/club_life_google_blind_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_google_token_test",
     srcs = ["tests/club_life_google_token_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -1317,6 +1334,15 @@ c_test(
     deps = [
         ":life_kit",
         ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_look_again_test",
+    srcs = ["tests/club_life_look_again_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
         ":sim_kit",
     ],
 )

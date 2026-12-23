@@ -122,6 +122,10 @@ static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *ou
         return;
     }
     if (!chan_sync_chan_usable(chan) || chan->wait_s > 0) return;
+    if (chan_sync_look_asks(chan) && chan_sync_token_wait(chan, posting_media_time_utc(after->head.time_us)) == 0) {
+        start_refresh_item(after, channel, out);
+        return;
+    }
     pick_ready_call(after, chan, channel, out);
 }
 

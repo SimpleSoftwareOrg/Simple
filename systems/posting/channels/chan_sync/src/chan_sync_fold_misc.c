@@ -149,7 +149,10 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
-    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) book->channels[index].token_use_s = 0;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        book->channels[index].token_use_s = 0;
+        if (chan_sync_look_asks(&book->channels[index])) book->channels[index].refresh_pending = 0;
+    }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;

@@ -213,7 +213,8 @@ this unauthorized answer; `gbp` sets it on HTTP 401 or `UNAUTHENTICATED`, never 
 0 `NONE`, 1 `RESTART`, 2 `LOST`, 3 `TIMEOUT`, 4 `BAD_ANSWER`, 5 `LEASE_EXPIRED`.
 
 `channels.alert.reason`:
-1 `AUTH_EXPIRED`, 2 `NOT_CONFIGURED`, 3 `REPEATED_FAILURE`, 4 `UNKNOWN_GAVE_UP`, 5 `POST_GONE`, 6 `REJECTED_AFTER`.
+1 `AUTH_EXPIRED`, 2 `NOT_CONFIGURED`, 3 `REPEATED_FAILURE`, 4 `UNKNOWN_GAVE_UP`, 5 `POST_GONE`, 6 `REJECTED_AFTER`,
+7 `LOOK_FAILED` (no `pub_id`: the live posts of the channel could not be looked at, `failure_count` looks in a row).
 
 ## Limits and failure cases
 

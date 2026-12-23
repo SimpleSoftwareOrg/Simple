@@ -80,10 +80,19 @@ void chan_watch_book_on_rejected_after(chan_watch_book *book, const ev_head *hea
     copy_checked_tail(item, event->remote_id_bytes, tail);
 }
 
+static void tell_blind(chan_watch_book *book, uint8_t channel) {
+    for (uint32_t index = 0; index < CHAN_WATCH_CAP; index++) {
+        chan_watch_item *item = &book->items[index];
+        if (item->channel != channel || !chan_watch_item_active(item)) continue;
+        if (item->blind_looks < CHAN_WATCH_BLIND_LOOKS) item->blind_looks = CHAN_WATCH_BLIND_LOOKS;
+    }
+}
+
 void chan_watch_book_on_alert(chan_watch_book *book, const ev_head *head, const channels_alert *event) {
     uint32_t index;
     (void)head;
     if (!chan_watch_valid_channel(event->channel)) return;
+    if (event->reason == CHANNELS_ALERT_LOOK_FAILED) tell_blind(book, event->channel);
     if (event->reason != CHANNELS_ALERT_POST_GONE && event->reason != CHANNELS_ALERT_REJECTED_AFTER) return;
     index = chan_watch_find_item(book, event->pub_id);
     if (index == CHAN_WATCH_CAP) return;
@@ -110,11 +119,26 @@ void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *hea
     }
 }
 
+bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event) {
+    if (event->call == 0) return false;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        chan_watch_channel *chan = &book->channels[index];
+        if (chan->reactor_flying == 0 || chan->reactor_call != event->call || chan->service != event->service) continue;
+        chan->reactor_flying = 0;
+        chan->reactor_call = 0;
+        return true;
+    }
+    return false;
+}
+
 void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head, const outcall_done *event) {
     uint32_t index = chan_watch_find_flying_for_done(book, event);
     chan_watch_policy policy = chan_watch_policy_of(book);
     chan_watch_parsed_done parsed;
-    if (index == CHAN_WATCH_CAP) return;
+    if (index == CHAN_WATCH_CAP) {
+        (void)chan_watch_free_reactor(book, event);
+        return;
+    }
     chan_watch_classify_done(&policy, &book->items[index], event, &parsed);
     chan_watch_apply_done_to_book(book, head, event, &parsed);
 }
