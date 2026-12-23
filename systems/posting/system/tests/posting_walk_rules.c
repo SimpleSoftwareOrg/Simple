@@ -268,9 +268,28 @@ static bool walk_is_fair_to_withdraw(const char *row) {
     return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
 }
 
+static bool walk_asks_to_remove_a_wanted_post(const char *row) {
+    static const char *const REMOVES[] = {"remove it by hand", "delete it there by hand", "delete it by hand", "delete the message there by hand"};
+    if (walk_online() == 0 || !walk_is_wanted() || walk_is_to_go()) return false;
+    if (walk_says(row, "correct the text there by hand") || walk_says(row, "change the message there by hand")) return false;
+    for (size_t index = 0; index < sizeof REMOVES / sizeof REMOVES[0]; index++) {
+        if (walk_says(row, REMOVES[index])) return true;
+    }
+    return false;
+}
+
+static const char *walk_what_to_do(const char *row) {
+    const char *found = strstr(row, " do=");
+    return found == NULL ? row : found + 1;
+}
+
 static void walk_judge_advice(const walk_step *step) {
     if (walk_now()->deletions == 0 && walk_says(step->row, "answer to a deletion")) {
         walk_keep(WALK_RULE_LOST_POST, "a row speaks of a deletion that was never asked: ", step->row);
+    }
+    if (walk_asks_to_remove_a_wanted_post(step->row)) {
+        walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be removed by hand: ", walk_what_to_do(step->row));
+        return;
     }
     if (step->is_alert == 0 || step->is_first == 0 || strcmp(step->name, "withdraw") != 0) return;
     if (walk_is_fair_to_withdraw(step->row)) return;
