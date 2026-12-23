@@ -50,6 +50,7 @@ void pub_follow_note_withdrawal(pub_follow_action *item, uint8_t reason) {
     if (item->operation == EDITORIAL_FOLLOW_OP_DELETE) return;
     item->withdrawn_for = reason;
     item->wanted_again = 0;
+    item->changed_since = 0;
 }
 
 void pub_follow_take_back(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, int64_t time_us) {
