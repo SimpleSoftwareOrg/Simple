@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "ports",
-    headers = ["ports.h"],
+    headers = ["foreign.h", "ports.h"],
     deps = [], exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )

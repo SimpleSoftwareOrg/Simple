@@ -102,6 +102,7 @@ static uint32_t desk_app_u32_of(uint64_t value) {
 static bool desk_app_base_ports_ok(const desk_app_config *cfg) {
     if (!desk_app_kfs_ok(cfg->data_files) || !desk_app_kfs_ok(cfg->blob_files)) return false;
     if (!desk_app_kfs_ok(cfg->shots_files) || cfg->creds_dir.ops == NULL) return false;
+    if (cfg->shots_reader.ops == NULL || cfg->shots_reader.ops->read_once == NULL) return false;
     if (cfg->creds_dir.ops->read_all == NULL || cfg->lock.ops == NULL) return false;
     return cfg->lock.ops->acquire != NULL && cfg->lock.ops->release != NULL;
 }

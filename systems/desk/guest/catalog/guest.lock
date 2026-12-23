@@ -72,7 +72,7 @@ range field pressed 0 1
 47 guestmon.shot_done 786bdd81ca801c7cd80e4c748cc7d0e576c58f074aef756e456543c0d2b8a34d
 range field byte_len 1 1048576
 48 guestmon.failed af5cda287999ea42006c634110ccc08b41e6f232de1cfe26e60fa61c36b406ee
-range field reason 1 10
+range field reason 1 11
 49 guestmon.up 42e0a7fcb1ac70d7c915cbcc8c74fa1b079eef96227f77eb8efbeba0b84bf954
 50 guestmon.down 71c51f8061c865393aea856343b4f70dc71e8e45021355a7f74bd306b232003b
 range field reason 1 8

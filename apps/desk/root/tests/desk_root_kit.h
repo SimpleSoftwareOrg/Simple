@@ -7,6 +7,7 @@
 #include "apps/desk/root/desk_root.h"
 #include "lib/sim/qmpsim/qmpsim.h"
 #include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simforeign/simforeign.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
@@ -82,6 +83,7 @@ typedef struct desk_root_kit {
     simfs_t data_fs;
     simfs_t blob_fs;
     simfs_t shots_fs;
+    simforeign shots_folder;
     simfs_t creds_fs;
     simfs_t settings_fs;
     simfs_t status_fs;

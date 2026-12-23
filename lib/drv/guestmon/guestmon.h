@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/base/ports/foreign.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/loop/drvport.h"
@@ -87,11 +88,14 @@ typedef struct guestmon_config {
     ports_clock_t mono;
     qmp_port port;
     ports_kfs_t shots;
+    ports_foreign shots_reader;
     blobs *blob_store;
     guestmon_kinds kinds;
     core_str_t socket_path;
     core_str_t shots_dir;
     uint32_t timeout_ms;
+    uint32_t shot_width;
+    uint32_t shot_height;
     uint32_t reserved;
 } guestmon_config;
 
