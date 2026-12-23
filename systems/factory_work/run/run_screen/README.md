@@ -90,8 +90,8 @@ button that publishes: "Publish…" on the card and in the list of earlier runs 
 and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of the frame's 8 KiB (`log_text_most` in JUI's
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
-line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`. That test counts
-every word twice, as a margin: the window counts the words once (measured in `jui-linux`: 794 bytes for the fullest page). In a window
+line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`, which counts
+1,070. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
@@ -113,7 +113,9 @@ does nothing. So the grey Stop is a button of its own (`run_stopped`), or the fo
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the rows, at the right edge, where no button of the other pages is. `run.order`
 checks it on a press; the tool `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays
-where it is, without the button. The list still moves by itself: a run that starts or ends, a publish that ends and a merge that frees a run
+where it is, without the button. While its files are being removed that row has no button at all and is as low as its text, so the rows below
+stand 10 pixels higher for that time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the
+button of the next row, which can only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge that frees a run
 change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again (Retry) or remove
 the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A discard keeps the stored
 patch: "Patch" still shows it.
@@ -127,7 +129,8 @@ whose patch was refused, says why in the words of `run.tools`. The list is besid
 
 **Room on the page.** JUI keeps the text of one frame in 8 KiB and builds every row of a list, in view or not. A text that is drawn
 and announced is kept once (JUI #907; before that twice), an accessible name on top of the text of its button. Measured in
-`jui-linux`, the fullest page needs at most 3,110 bytes beside the log; `run_room_test` counts 4,612. Text that finds no room is
+`jui-linux` before "Discard…" was in the rows (3 bytes more in each), the fullest page needs 3,876 bytes beside the log; `run_room_test` counts
+5,888 of 6,144. Text that finds no room is
 left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
 - at most 20 issues are listed, beside earlier runs 12, each with at most 80 bytes of its title (a cut title ends in "...", never inside
