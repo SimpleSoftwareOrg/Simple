@@ -303,7 +303,14 @@ void gbp_bench_place_id(uint8_t kind, const char *value) {
 }
 
 void gbp_bench_move_place(void) {
-    bench_pc_state.posts[0].place_order = 2000u;
+    for (uint32_t slot = 0; slot < 2u; slot++) bench_pc_state.pubs[slot].sent.place.items[0].value[0] = 'z';
+}
+
+static void seed_sent_place(bool is_approved_held) {
+    const posting_content_post *post = &bench_pc_state.posts[0];
+    if (is_approved_held) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    else (void)posting_content_kit_rule(&bench_pc_state, GBP_CHANNEL_SLOT, post->lang);
+    posting_content_kit_sent_here(&bench_pc_state);
 }
 
 void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
@@ -324,7 +331,7 @@ void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
     seed_message();
     seed_event(input);
     seed_route_ids(with_ids);
-    if (input->has_local_time != 0) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    seed_sent_place(input->has_local_time != 0);
 }
 
 void gbp_bench_known(const char *remote_id) {

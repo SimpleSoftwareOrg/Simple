@@ -23,7 +23,7 @@ events: `posting_content` keeps the two tables and calls these functions.
   online, so a send that is not confirmed changes nothing. `posting_book_fill_sent` fills only what is not known yet.
 - `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
-- `posting_book_place_held`: no approval for another place came after this publication was planned.
+- `posting_book_sent_place`: the place a publication was sent to, or `NULL` when it is not known.
 - `posting_book_event_is_pinned`: a post in the table still names this event.
 - `posting_book_start_post`, `posting_book_start_pub`: a new revision of a post, a planned publication. `start_pub` returns true when the row
   already holds what was sent before (the same publication again), so it is not filled a second time.

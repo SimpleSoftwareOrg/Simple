@@ -20,6 +20,14 @@ const posting_content_route_ids *pc_route_ids_for(const posting_content_state *s
     return posting_route_ids_for(&state->places, &subject);
 }
 
+bool pc_stands_here(const posting_content_state *state, const posting_content_post *post, const posting_content_pub *pub) {
+    posting_route_subject subject = posting_event_book_subject(state->events, post);
+    posting_route_applied now;
+    if (memcmp(post->post_id, pub->post_id, EDITORIAL_ID_BYTES) != 0) return false;
+    if (!posting_route_apply(&state->places, &subject, &now) || (subject.needs_route != 0 && now.has_route == 0)) return false;
+    return posting_route_same_place(posting_book_sent_place(pub), posting_route_ids_for(&state->places, &subject));
+}
+
 posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t channel) {
     posting_route_counts counts = state->changes;
     counts.prefix = posting_route_prefix_changes(&state->places, channel);
@@ -56,7 +64,7 @@ static void pc_note_moves(const posting_content_state *state, const posting_cont
     memset(&found, 0, sizeof found);
     pc_judge_route(state, post, &found);
     dest->place_moved = found.place_moved;
-    dest->message_moved = found.place_moved != 0 || message == NULL || !posting_book_place_held(post, message) ? 1u : 0u;
+    dest->message_moved = message == NULL || !pc_stands_here(state, post, message) ? 1u : 0u;
 }
 
 void pc_fill_place(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest) {

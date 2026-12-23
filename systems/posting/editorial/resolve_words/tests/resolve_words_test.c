@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 static char resolve_words_room[2048];
 static const uint8_t RESOLVE_WORDS_PUB[EDITORIAL_ID_BYTES] = {0x30, [15] = 1};
@@ -40,6 +41,24 @@ static void t_resolve_words_ask_names_place_text_time_and_answers(ctest_t *test)
     item.may_edit = 1;
     CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item),
                        "still counts as online, with its old text. After that, edit and approve send the new text once more.") != NULL);
+}
+
+static void t_resolve_words_look_names_the_old_destination(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    item.is_moved = SENT_PLACE_MOVED;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item),
+                       "due_utc 1800000000. Look at the destination this channel had when the message went out on due_utc 1800000000,"
+                       " not at the one it has now. Then call resolve") != NULL);
+    item.place_changed.utc = 1800000060;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item),
+                       " not at the one it has now. The destination was changed on due_utc 1800000060. Then call resolve") != NULL);
+    item.is_edit = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_look, &item),
+                       " Look at the destination this channel had when the message went out, not at the one it has now.") != NULL);
+    item.is_moved = SENT_PLACE_UNKNOWN;
+    CHECK(test, strstr(resolve_words_of(resolve_words_look, &item), " Simple no longer knows where this message was sent: if") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item),
+                       " Simple no longer knows where this message was sent, so it cannot change or delete the message.") != NULL);
 }
 
 static void t_resolve_words_long_text_is_cut_between_letters(ctest_t *test) {
@@ -386,6 +405,7 @@ CTEST_SUITE("resolve_words",
             {"a_refused_change_is_corrected_by_hand", t_resolve_words_a_refused_change_is_corrected_by_hand},
             {"a_repeated_deletion_says_what_to_do_when_it_fails", t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails},
             {"ask_names_place_text_time_and_answers", t_resolve_words_ask_names_place_text_time_and_answers},
+            {"look_names_the_old_destination", t_resolve_words_look_names_the_old_destination},
             {"long_text_is_cut_between_letters", t_resolve_words_long_text_is_cut_between_letters},
             {"online_says_what_works_then", t_resolve_words_online_says_what_works_then},
             {"online_of_a_withdrawn_post", t_resolve_words_online_of_a_withdrawn_post},

@@ -98,7 +98,6 @@ static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_un
         why = RESOLVE_WORDS_NO_ONLY_NUMBER;
     }
     item->words.number = message_number_shown(message_number_text(&item->number));
-    item->words.is_moved = sent_place_holds(&(sent_place_source){.content = run->facts.content}, item->record) ? 0u : 1u;
     return why;
 }
 
@@ -281,6 +280,8 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
     item->words.next = next_step(item->entry);
     item->words.is_begun = has_begun(run, item->entry->post_id);
+    item->words.is_moved = sent_place_stands(&(sent_place_source){.content = run->facts.content}, record);
+    item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->approval));
     item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
     item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
     item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;

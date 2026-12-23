@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
+#include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
@@ -180,6 +181,21 @@ static void put_text(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_cstr(buf, shown < item->text.len ? "...\"" : "\"");
 }
 
+static void put_old_place(posting_view_buf *buf, const resolve_words_case *item) {
+    if (item->is_moved == SENT_PLACE_HOLDS) return;
+    if (item->is_moved == SENT_PLACE_UNKNOWN) {
+        posting_view_buf_cstr(buf, " Simple no longer knows where this message was sent: if this channel had another destination then, look"
+                                   " there, not at the one it has now.");
+        return;
+    }
+    posting_view_buf_cstr(buf, " Look at the destination this channel had when the message went out");
+    if (item->is_edit == 0) {
+        posting_view_buf_cstr(buf, " on ");
+        posting_when_put_time(buf, &item->due);
+    }
+    posting_view_buf_cstr(buf, ", not at the one it has now.");
+}
+
 void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_cstr(buf, "How to check: open ");
     posting_when_put_channel(buf, &item->place);
@@ -192,6 +208,7 @@ void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item) {
     }
     sent_words_put_old(buf, item->event);
     posting_view_buf_cstr(buf, ".");
+    put_old_place(buf, item);
 }
 
 static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
@@ -235,6 +252,11 @@ void resolve_words_ask(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_cstr(buf, item->is_edit != 0 ? "It is not known whether the changed text is online. "
                                                   : "It is not known whether this post is online. ");
     resolve_words_look(buf, item);
+    if (item->place_changed.utc > 0) {
+        posting_view_buf_cstr(buf, " The destination was changed on ");
+        posting_when_put_time(buf, &item->place_changed);
+        posting_view_buf_cstr(buf, ".");
+    }
     put_answers(buf, item);
 }
 
@@ -319,21 +341,25 @@ void resolve_words_deleted(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "Noted, on your word: the old message is no longer online. Simple has not looked. Nothing is sent.");
 }
 
+static void put_other_place(posting_view_buf *buf, const resolve_words_case *item) {
+    posting_view_buf_cstr(buf, item->is_moved == SENT_PLACE_UNKNOWN ? " Simple no longer knows where this message was sent, so it cannot change or"
+                                                                      " delete the message."
+                                                                    : " This channel has another destination since then, so Simple cannot change"
+                                                                      " or delete the message.");
+}
+
 static void put_unknown_number(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->can_edit == 0 && item->can_delete == 0) posting_view_buf_cstr(buf, " Simple cannot change or delete posts on this channel.");
-    else if (item->is_moved != 0) posting_view_buf_cstr(buf, " This channel has another destination since then, so Simple cannot change or"
-                                                             " delete the message.");
+    else if (item->is_moved != 0) put_other_place(buf, item);
     else posting_view_buf_cstr(buf, " Its number is not known, so Simple cannot change or delete it.");
     posting_view_buf_cstr(buf, item->is_withdrawn != 0 ? " This post was withdrawn: delete the message by hand, then call withdraw"
                                                          " once more."
                                                        : " To change or delete it, do that by hand on the channel.");
 }
 
-static const char OTHER_PLACE[] = " This channel has another destination since then, so Simple cannot change or delete the message.";
-
 static void put_can(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->is_moved != 0) {
-        posting_view_buf_cstr(buf, OTHER_PLACE);
+        put_other_place(buf, item);
         return;
     }
     if (has_typed_number(item) && (item->can_edit != 0 || item->can_delete != 0)) {
@@ -359,7 +385,7 @@ static void put_withdrawn(posting_view_buf *buf, const resolve_words_case *item)
         posting_view_buf_cstr(buf, " This post was withdrawn, and Simple cannot delete on this channel: delete the message by hand,"
                                    " then call withdraw once more.");
     } else if (item->is_moved != 0) {
-        posting_view_buf_cstr(buf, OTHER_PLACE);
+        put_other_place(buf, item);
         posting_view_buf_cstr(buf, " This post was withdrawn: delete the message by hand, then call withdraw once more.");
     } else {
         posting_view_buf_cstr(buf, " This post was withdrawn: Simple deletes message ");

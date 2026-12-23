@@ -90,10 +90,15 @@ const uint8_t *posting_content_without_number(const posting_content_state *state
     return slot == PC_NO_SLOT ? NULL : pc_without_number(state, &state->posts[slot]);
 }
 
+const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    uint32_t pub = state == NULL || pub_id == NULL ? PC_NO_SLOT : posting_book_find_pub(state->pubs, pub_id);
+    return pub == PC_NO_SLOT ? NULL : posting_book_sent_place(&state->pubs[pub]);
+}
+
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     uint32_t pub = posting_book_find_pub(state->pubs, pub_id);
     uint32_t post = pub == PC_NO_SLOT ? PC_NO_SLOT : posting_book_find_post(state->posts, state->pubs[pub].post_id);
-    return post != PC_NO_SLOT && posting_book_place_held(&state->posts[post], &state->pubs[pub]);
+    return post != PC_NO_SLOT && pc_stands_here(state, &state->posts[post], &state->pubs[pub]);
 }
 
 static bool pc_begun(const posting_content_state *state, const posting_content_approval *found) {
@@ -236,7 +241,6 @@ void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t
     memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->button_known = 1;
-    if (found.place_moved != 0) post->place_order = pc_take_order(state);
     post->setup = (posting_route_setup){.route = found.route, .counts = pc_counts_of(state, post->channel)};
 }
 

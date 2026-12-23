@@ -81,6 +81,8 @@ static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online; if its text is wrong, ") != NULL);
     item.is_moved = 1;
     CHECK(test, strstr(live_left_says(item), "this channel has another destination since then, so Simple cannot change the old post; if its") != NULL);
+    item.is_moved = 2;
+    CHECK(test, strstr(live_left_says(item), "Simple no longer knows where this message was sent, so Simple cannot change the old post; if") != NULL);
     CHECK(test, strstr(live_room, "this channel cannot change a post") == NULL);
     CHECK_EQ_STR(test, live_words_left(true), "two posts are online: this old one and the new one");
     CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");

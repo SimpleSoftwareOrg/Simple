@@ -72,9 +72,9 @@ where the post would otherwise go, also for an approval given before this rule.
 The one exception is `posting_content_goes_bare`: a post of an event on a channel that sends the event as its own fields, whose
 route's form has an empty `parts` list, was made without a text on purpose.
 
-`posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
-for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
-Without this a number that a person gives for an old message would be read as a message of the new chat.
+`posting_content_sent_place(state, pub_id)` gives the place a publication was sent to, or `NULL` when it is not known.
+`posting_content_place_held(state, pub_id)` answers whether the route of its post still names that place. It compares the ids, so a
+place that was changed and changed back holds again, whatever was approved in between. Not known counts as not held. Without this a number that a person gives for an old message would be read as a message of the new chat.
 
 `sent_again` is set when a publication whose answer was lost is made due again, and when a
 person says that a post counted as online is gone. A new revision keeps it. From then on `send_why` is
