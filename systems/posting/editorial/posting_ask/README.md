@@ -6,8 +6,8 @@ then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered`
 metadata-only `editorial.posting_audited` entry per call.
 
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
-picture names in `../posting_fields`, the arguments of `edit`, `approve`, `approve_period`, `reject` and `withdraw` in
-`../posting_request`, and reading and wording a time in `../posting_when`.
+picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
+reading and wording a time in `../posting_when`, and the lines of `approve_period` in `../answer_words`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
 and `clear`).
@@ -164,7 +164,7 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
 - `approve`, `approve_period` and every form of `schedule` refuse a post with fewer pictures than its channel
   descriptor's `image_min` with reason `53`. The tail says both numbers in words; a refused `approve_period` line carries
   them as `<pictures> <least>`. A channel without a descriptor has no minimum.
-- `schedule` takes `post_id` and at most one of `at` and `due_utc`; the due time comes from `src/posting_ask_when.c`:
+- `schedule` takes `post_id` and at most one of `at` and `due_utc`; the due time comes from `schedule/schedule_choice.h`:
   - `post_id` alone: the time of the channel's rhythm (`rules_schedule_post`), with the call's own time as "now"; a post
     that waits for the weekly batch (`week_batch_outlook_of`) stays held: no `schedule_wanted`, and the answer has outcome
     ok, `period_from_utc` 0 and the batch's latest time in `period_to_utc`;
@@ -179,19 +179,6 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
   `due_utc` is refused with reason `35`. An accepted answer carries the planned time in words in the tail.
 - State size: `posting_ask_state` is 3,616 bytes.
 
-## When a post goes out
-
-`src/posting_ask_when.c` accepts a time from now up to and including the event's start, on a day that is not quiet and has
-room. Refusals (`POSTING_WHEN_*` of `posting_when`): unreadable `at`; no known time, zone or rhythm; an hour that does not
-exist or comes twice on a clock-change day (both choices named as `due_utc`, earlier first); a time that is over or after the
-start; a quiet day; a full day; no time left in the rhythm; more than 256 posts (`RULES_SCHEDULED_MAX`) between today and the
-event's day. A refusal also gives the nearest time that works, at the rhythm's hour or, without a rhythm, the asked hour.
-
-`rules_state` knows only slots set by hand. `src/posting_ask_days.c` copies it into the scratch and adds, for the days from
-today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for
-the channel order. The post itself, failed publications and posts that missed their time do not count. A scheduled post and
-its publication have the same key and count once.
-
 ## Tests
 
 - `tests/posting_ask_access_test.c`, `tests/posting_ask_actions_test.c`: public access and tool flow tests.
@@ -204,8 +191,6 @@ its publication have the same key and count once.
   refusals.
 - `tests/posting_ask_schedule_test.c`, `tests/posting_ask_pictures_test.c`: the forms of `schedule`, late approval and the
   least number of pictures.
-- `tests/posting_ask_when_local_test.c`, `..._rhythm_test.c`, `..._full_test.c`, `..._words_test.c`, `..._fuzz.c`: the chosen
-  time, both clock changes, the daily limit, every sentence, and that an accepted time is never past or after the start.
 - `tests/posting_ask_audit_clear_args_test.c`: clear argument and alias refusals.
 - `tests/posting_ask_audit_state_test.c`: stored state, rule, cut, period and finding tests.
 - `tests/posting_ask_audit_fold_test.c`: stored access and audit fold refusals.

@@ -46,3 +46,22 @@ bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_
     dest->count = input->count;
     return true;
 }
+
+static bool names_a_slot(uint16_t route_id, uint8_t channel) {
+    return route_id <= POSTING_ROUTE_ROUTES && channel >= 1 && channel <= POSTING_ROUTE_CHANNELS;
+}
+
+bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids) {
+    if (!names_a_slot(ids->route_id, ids->channel)) return false;
+    if (ids->route_id == 0) table->channel_route_ids[ids->channel - 1u] = *ids;
+    else table->route_slot_ids[ids->route_id - 1u] = *ids;
+    return true;
+}
+
+bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story) {
+    uint8_t value = story != 0 ? 2u : 1u;
+    if (!names_a_slot(route_id, channel) || story > 1) return false;
+    if (route_id == 0) table->channel_story[channel - 1u] = value;
+    else table->route_story[route_id - 1u] = value;
+    return true;
+}

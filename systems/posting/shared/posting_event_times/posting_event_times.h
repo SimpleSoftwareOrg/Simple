@@ -65,6 +65,26 @@ typedef struct posting_event_times {
     uint8_t reserved[6];
 } posting_event_times;
 
+typedef struct posting_event_seat {
+    const uint8_t *event_id;
+    int64_t end_utc;
+    uint64_t order;
+    uint8_t has_core;
+    uint8_t is_pinned;
+    uint8_t reserved[6];
+} posting_event_seat;
+
+typedef posting_event_seat (*posting_event_seat_fn)(const void *state, uint32_t index);
+
+typedef struct posting_event_seats {
+    const void *state;
+    posting_event_seat_fn seat_at;
+    uint32_t count;
+    uint8_t reserved[4];
+} posting_event_seats;
+
+uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats, const posting_event_fact *fact);
+
 void posting_event_times_see(posting_event_times *times, int64_t time_us);
 void posting_event_times_tick(posting_event_times *times, int64_t time_us);
 bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us);

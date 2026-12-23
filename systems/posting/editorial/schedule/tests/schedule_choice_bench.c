@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_ask/tests/posting_ask_when_bench.h"
+#include "systems/posting/editorial/schedule/tests/schedule_choice_bench.h"
 
 #include <string.h>
 
@@ -9,9 +9,9 @@ static publications_book when_bench_pubs;
 static schedule_state when_bench_schedule;
 static posts_entry when_bench_entry;
 static int64_t when_bench_now_us;
-static char when_bench_words[POSTING_ASK_WHEN_BENCH_WORDS];
+static char when_bench_words[SCHEDULE_CHOICE_BENCH_WORDS];
 
-int64_t posting_ask_when_bench_utc(int32_t year, uint8_t month, uint8_t day, uint16_t clock) {
+int64_t schedule_choice_bench_utc(int32_t year, uint8_t month, uint8_t day, uint16_t clock) {
     int32_t local_day = 0;
     if (!rules_day_from_ymd(year, month, day, &local_day)) {
         return 0;
@@ -19,7 +19,7 @@ int64_t posting_ask_when_bench_utc(int32_t year, uint8_t month, uint8_t day, uin
     return (int64_t)local_day * 86400 + (int64_t)(clock / 100u) * 3600 + (int64_t)(clock % 100u) * 60;
 }
 
-void posting_ask_when_bench_open(void) {
+void schedule_choice_bench_open(void) {
     static const rules_zone_set ZONE = {.std_offset_s = 7200, .dst_offset_s = 10800,
                                         .dst_start = {.month = 3, .hour_utc = 1},
                                         .dst_end = {.month = 10, .hour_utc = 1}};
@@ -32,28 +32,28 @@ void posting_ask_when_bench_open(void) {
     when_bench_entry.post_id[0] = 1u;
     when_bench_entry.event_id[0] = 1u;
     when_bench_entry.revision = 1u;
-    when_bench_entry.channel = POSTING_ASK_WHEN_BENCH_CHANNEL;
+    when_bench_entry.channel = SCHEDULE_CHOICE_BENCH_CHANNEL;
     when_bench_entry.state = EDITORIAL_POST_APPROVED_STATE;
-    when_bench_entry.event_start_utc = posting_ask_when_bench_utc(2026, 6, 12, 1900u);
-    posting_ask_when_bench_set_now(posting_ask_when_bench_utc(2026, 6, 10, 900u));
+    when_bench_entry.event_start_utc = schedule_choice_bench_utc(2026, 6, 12, 1900u);
+    schedule_choice_bench_set_now(schedule_choice_bench_utc(2026, 6, 10, 900u));
 }
 
-rules_state *posting_ask_when_bench_rules(void) { return &when_bench_rules; }
-schedule_state *posting_ask_when_bench_schedule(void) { return &when_bench_schedule; }
-publications_book *posting_ask_when_bench_pubs(void) { return &when_bench_pubs; }
-posts_entry *posting_ask_when_bench_entry(void) { return &when_bench_entry; }
+rules_state *schedule_choice_bench_rules(void) { return &when_bench_rules; }
+schedule_state *schedule_choice_bench_schedule(void) { return &when_bench_schedule; }
+publications_book *schedule_choice_bench_pubs(void) { return &when_bench_pubs; }
+posts_entry *schedule_choice_bench_entry(void) { return &when_bench_entry; }
 
-bool posting_ask_when_bench_rhythm(const rules_cadence_set *rhythm) {
+bool schedule_choice_bench_rhythm(const rules_cadence_set *rhythm) {
     return rules_apply_cadence(&when_bench_rules, rhythm) == RULES_OK;
 }
 
-bool posting_ask_when_bench_quiet_date(int32_t year, uint8_t month, uint8_t day) {
+bool schedule_choice_bench_quiet_date(int32_t year, uint8_t month, uint8_t day) {
     rules_quiet_date_set quiet = {0};
     return rules_day_from_ymd(year, month, day, &quiet.local_day) &&
            rules_apply_quiet_date_add(&when_bench_rules, &quiet) == RULES_OK;
 }
 
-bool posting_ask_when_bench_add_post(const posting_ask_when_bench_post *post) {
+bool schedule_choice_bench_add_post(const schedule_choice_bench_post *post) {
     posts_entry *entry = &when_bench_posts.entries[when_bench_posts.count];
     if (when_bench_posts.count >= POSTS_CAP) {
         return false;
@@ -70,7 +70,7 @@ bool posting_ask_when_bench_add_post(const posting_ask_when_bench_post *post) {
     return true;
 }
 
-bool posting_ask_when_bench_add_sent(const posting_ask_when_bench_post *post) {
+bool schedule_choice_bench_add_sent(const schedule_choice_bench_post *post) {
     publications_record *record = &when_bench_pubs.records[when_bench_pubs.count];
     if (when_bench_pubs.count >= PUBLICATIONS_CAP) {
         return false;
@@ -89,23 +89,23 @@ bool posting_ask_when_bench_add_sent(const posting_ask_when_bench_post *post) {
     return true;
 }
 
-void posting_ask_when_bench_set_now(int64_t now_utc) { when_bench_now_us = now_utc * 1000000; }
-void posting_ask_when_bench_forget_now(void) { when_bench_now_us = INT64_MIN; }
+void schedule_choice_bench_set_now(int64_t now_utc) { when_bench_now_us = now_utc * 1000000; }
+void schedule_choice_bench_forget_now(void) { when_bench_now_us = INT64_MIN; }
 
-posting_when_answer posting_ask_when_bench_choose_text(uint8_t form, core_str_t local) {
-    posting_ask_when_facts facts = {.rules = &when_bench_rules, .posts = &when_bench_posts, .pubs = &when_bench_pubs,
+posting_when_answer schedule_choice_bench_choose_text(uint8_t form, core_str_t local) {
+    schedule_choice_facts facts = {.rules = &when_bench_rules, .posts = &when_bench_posts, .pubs = &when_bench_pubs,
                                 .schedule = &when_bench_schedule, .room = &when_bench_room};
-    posting_ask_when_wish ask = {.entry = &when_bench_entry, .now_us = when_bench_now_us, .local = local, .form = form};
+    schedule_choice_wish ask = {.entry = &when_bench_entry, .now_us = when_bench_now_us, .local = local, .form = form};
     posting_when_answer answer;
-    posting_ask_when_choose(&facts, &ask, &answer);
+    schedule_choice_make(&facts, &ask, &answer);
     return answer;
 }
 
-posting_when_answer posting_ask_when_bench_choose(uint8_t form, const char *local) {
-    return posting_ask_when_bench_choose_text(form, core_str_from_cstr(local));
+posting_when_answer schedule_choice_bench_choose(uint8_t form, const char *local) {
+    return schedule_choice_bench_choose_text(form, core_str_from_cstr(local));
 }
 
-const char *posting_ask_when_bench_say(const posting_when_answer *answer, uint8_t mode) {
+const char *schedule_choice_bench_say(const posting_when_answer *answer, uint8_t mode) {
     posting_view_buf buf = {.data = when_bench_words, .cap = sizeof when_bench_words - 1u};
     posting_when_place place = {.title = core_str_from_cstr("Jazz Night"),
                                 .channel_name = core_str_from_cstr("Notice board"),

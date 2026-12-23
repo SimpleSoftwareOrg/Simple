@@ -17,9 +17,7 @@
 
 enum {
     POSTING_ASK_ARENA_BYTES = 98304,
-    POSTING_ASK_TEXT_BYTES = 4096,
-    POSTING_ASK_WAIT_LIMIT_MAX = 16,
-    POSTING_ASK_WAIT_OFFSET_MAX = 6144
+    POSTING_ASK_TEXT_BYTES = 4096
 };
 
 typedef struct posting_ask_state {

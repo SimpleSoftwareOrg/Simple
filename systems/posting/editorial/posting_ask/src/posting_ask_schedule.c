@@ -1,24 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_ask/src/posting_ask_when.h"
-
-static const char *const SCHED_NAMES[] = {"post_id", "due_utc", "at"};
-
-static const args_keys SCHED_KEYS = {.names = SCHED_NAMES, .count = 3, .echo = ARGS_ECHO_NONE};
-
-static const args_field POST_ID_FIELD = {.name = "post_id", .missing = "bad", .wrong = "bad"};
-static const args_field AT_FIELD = {.name = "at", .missing = NULL, .wrong = "bad"};
-static const args_field DUE_FIELD = {.name = "due_utc", .missing = NULL, .wrong = "bad",
-                                     .low = INT64_MIN, .high = INT64_MAX};
-
-typedef struct posting_ask_time_wish {
-    int64_t due_utc;
-    core_str_t local;
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    uint8_t form;
-    uint8_t reserved[7];
-} posting_ask_time_wish;
+#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
@@ -69,7 +52,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     posting_view_buf words = words_of(run);
     posting_when_answer *answer = &run->scratch->when_answer;
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
-    *answer = (posting_when_answer){.due = posting_ask_when_moment(run->facts.rules, due_utc),
+    *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc),
                                     .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
     if (run->now_us >= 0 && still_open(run, entry, due_utc)) {
         if (posting_when_too_late(&words, answer, schedule_missed_limit(run->facts.schedule))) {
@@ -81,14 +64,14 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     emit_schedule_ok(run, entry, due_utc, &words);
 }
 
-static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
+static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     posting_view_buf words = words_of(run);
-    posting_ask_when_facts facts = {.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
+    schedule_choice_facts facts = {.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
                                     .schedule = run->facts.schedule, .room = &run->scratch->when_room};
-    posting_ask_when_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
+    schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
     posting_when_answer *answer = &run->scratch->when_answer;
-    posting_ask_when_choose(&facts, &ask, answer);
+    schedule_choice_make(&facts, &ask, answer);
     posting_when_say(&words, &place, answer);
     if (answer->outcome != POSTING_WHEN_OK) {
         posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
@@ -111,7 +94,7 @@ static uint8_t closed_way(const schedule_entry *plan) {
     return plan != NULL && plan->fired != 0 ? POSTING_WHEN_CLOSED_SENT : POSTING_WHEN_CLOSED_UNKNOWN;
 }
 
-static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
+static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     if (still_open(run, entry, wish->due_utc)) return false;
     return wish->form != POSTING_WHEN_FORM_UTC ||
            closed_way(schedule_find(run->facts.schedule, entry->post_id)) == POSTING_WHEN_CLOSED_SENT;
@@ -119,7 +102,7 @@ static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry,
 
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {
     const schedule_entry *plan = schedule_find(run->facts.schedule, entry->post_id);
-    posting_when_moment due = posting_ask_when_moment(run->facts.rules, plan == NULL ? 0 : plan->due_utc);
+    posting_when_moment due = schedule_choice_moment(run->facts.rules, plan == NULL ? 0 : plan->due_utc);
     posting_view_buf words = words_of(run);
     posting_when_say_closed(&words, closed_way(plan), &due);
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
@@ -135,7 +118,7 @@ static bool post_may_be_scheduled(const posting_ask_run *run, const posts_entry 
     return posts_schedule(run->facts.posts, &req, &fact, &run->scratch->rejected);
 }
 
-static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
+static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
     approval_words_post post = posting_ask_words_post(run, entry);
@@ -154,7 +137,7 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
     }
 }
 
-static void finish_schedule(const posting_ask_run *run, const posting_ask_time_wish *wish) {
+static void finish_schedule(const posting_ask_run *run, const posting_request_time *wish) {
     const posts_entry *entry = posts_find(run->facts.posts, wish->post_id);
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
@@ -173,36 +156,14 @@ static void refuse_words(const posting_ask_run *run, uint8_t reason, const char 
     posting_ask_refuse_saying(run, NULL, reason, &words);
 }
 
-static bool parse_wish(const posting_ask_run *run, posting_ask_time_wish *wish) {
-    args_rc due = args_i64(run->reader, &DUE_FIELD, &wish->due_utc);
-    args_rc local = args_string(run->reader, &AT_FIELD, &wish->local);
-    if (due == ARGS_FAILED || local == ARGS_FAILED) {
-        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
-        return false;
-    }
-    if (due == ARGS_GIVEN && local == ARGS_GIVEN) {
-        refuse_words(run, POSTING_REASON_BAD_ARGS, "Refused: give at or due_utc, not both.");
-        return false;
-    }
-    if (due == ARGS_GIVEN) {
-        wish->form = POSTING_WHEN_FORM_UTC;
-    } else if (local == ARGS_ABSENT) {
-        wish->form = POSTING_WHEN_FORM_RHYTHM;
-    } else {
-        wish->form = core_str_eq(wish->local, core_str_from_cstr("now")) ? POSTING_WHEN_FORM_NOW : POSTING_WHEN_FORM_LOCAL;
-    }
-    return true;
-}
-
 void posting_ask_do_schedule(const posting_ask_run *run) {
-    posting_ask_time_wish wish = {.form = POSTING_WHEN_FORM_RHYTHM};
-    core_str_t post_raw = {NULL, 0};
-    if (!args_known(run->reader, &SCHED_KEYS) || args_string(run->reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
-        !posting_fields_parse_hex(post_raw, wish.post_id, EDITORIAL_ID_BYTES)) {
-        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
-        return;
-    }
-    if (parse_wish(run, &wish)) {
+    posting_request_time wish;
+    posting_request_time_read read = posting_request_read_time(run->reader, &wish);
+    if (read == POSTING_REQUEST_TIME_OK) {
         finish_schedule(run, &wish);
+    } else if (read == POSTING_REQUEST_TIME_BOTH) {
+        refuse_words(run, POSTING_REASON_BAD_ARGS, "Refused: give at or due_utc, not both.");
+    } else {
+        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
     }
 }

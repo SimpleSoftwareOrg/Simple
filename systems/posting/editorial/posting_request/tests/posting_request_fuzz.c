@@ -42,6 +42,25 @@ static void request_fuzz_note(args_reader *reader) {
     request_fuzz_require(event.reason >= 1 && event.reason <= 4 && event.note_bytes <= EDITORIAL_NOTE_MAX);
 }
 
+static void request_fuzz_read(args_reader *reader) {
+    uint8_t found[EDITORIAL_ID_BYTES];
+    posting_request_page page = {0};
+    posting_request_clear clear = {0};
+    posting_request_time wish;
+    (void)posting_request_read_nothing(reader);
+    (void)posting_request_read_post(reader, found);
+    (void)posting_request_read_event(reader, found);
+    if (posting_request_read_page(reader, &page)) {
+        request_fuzz_require(page.offset <= 6144 && page.limit >= 1 && page.limit <= 16);
+    }
+    if (posting_request_read_time(reader, &wish) == POSTING_REQUEST_TIME_OK) {
+        request_fuzz_require(wish.form <= 3u);
+    }
+    if (posting_request_read_clear(reader, &clear)) {
+        request_fuzz_require(clear.site_id >= 1 && clear.reason >= 1 && clear.reason <= 11);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static char input[16384];
     size_t length = size < sizeof input ? size : sizeof input;
@@ -55,6 +74,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         (void)posting_request_text_not_utf8((core_str_t){input, length}, &arena);
         return 0;
     }
+    request_fuzz_read(&reader);
     request_fuzz_edit(&reader);
     request_fuzz_approve(&reader);
     request_fuzz_note(&reader);

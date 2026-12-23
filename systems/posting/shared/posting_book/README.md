@@ -1,0 +1,14 @@
+# posting_book
+
+The rows of `posting_content` for one post and one publication, and which row a new one gets. Plain values, no state and no
+events: `posting_content` keeps the two tables and calls these functions.
+
+- `posting_book_post`, `posting_book_pub`: one row. The state numbers are those of the editorial catalog;
+  `posting_content` checks at build time that every number and size here is the catalog's.
+- `posting_book_find_post`, `posting_book_find_pub`: the row of an id, else a number past the table.
+- `posting_book_place_post`: the row of a known post, else a free row, else the oldest stale, rejected or withdrawn post,
+  else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
+- `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
+  final one; past the table when none is final.
+- `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
+  approved button, the settings at the approval and why an earlier approval was lost. A row of another post keeps nothing.

@@ -10,6 +10,9 @@ content handoff by `pub_id` without per-codec stub selectors.
 | folds | 25 editorial entries (posts, missed posts, pictures of composed posts, pubs, follow ops, channels, routes, route ids, route story, route form, picture prefix, image base, rule zone, editors) and 7 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
+The seven texts of an event are checked and cut out by `../posting_event_texts`, an edit or deletion fact is checked by
+`editorial_pub_follow_op_valid` in `../../editorial/editorial_follow`.
+
 ## What `posting_content_lookup` returns
 
 - `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`
@@ -115,6 +118,8 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 | Pictures of composed posts | 128 | see `shared/posting_pictures`; never the row of a stored post that is not live, withdrawn or rejected; else ignored, `unapplied` increments |
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
+
+The rows of posts and publications, and which one a new post gets, are in `shared/posting_book`.
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the

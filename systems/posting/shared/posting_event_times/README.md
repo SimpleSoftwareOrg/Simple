@@ -41,6 +41,13 @@ A "gone" event comes back only by a core fact or a removal that is not older tha
 its lowest number is dropped and becomes the floor: an event unknown to both tables is refused below the floor. So a
 dropped event cannot come back through an older fact.
 
+## Which event of a module gives up its place
+
+A module that holds fewer events than this table asks `posting_event_seats_free`. It describes its places with
+`posting_event_seats` (one function gives the id, the end, the arrival and "pinned", which is an event a post still needs). The answer
+is a place, or `count` when the arriving fact has to stay out: an event that has ended goes first, an upcoming one never makes room
+for an ended one, and only a fact that is not late may push out the event that arrived first and is not pinned.
+
 ## One wrong time
 
 The host stamps records with the wall clock as it is, so the log does not promise that a time is right. A time more than
