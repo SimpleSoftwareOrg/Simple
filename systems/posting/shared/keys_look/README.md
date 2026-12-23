@@ -10,19 +10,25 @@ It returns false for more than 32 keys, an unknown account or form, or text that
 
 `ask`: e-mail, run, person of the reader, `again`, the club's zone (if set), and the keys. A key: number, change,
 service, title, hint, account, form, source (person or server), set, removed, person, seconds, fingerprint, previous,
-`used_by`.
+`used_by` with `used_stopped`.
 
 ## Output
 
 Three lines: `createSurface` (surface `keys`, basic catalog), `updateDataModel` (the whole model), `updateComponents`.
-With `again` the first line is left out. 32 keys with 80 byte service, title and hint stay under 32,768 bytes.
+With `again` the first line is left out. An empty list is left out of the data. 32 keys with 80 byte service, title and hint stay under 32,768 bytes.
 
 - Order: test keys, live keys, other keys; then by number.
 - Title: service and title, then `, test` or `, live`. The spoken names of buttons hold it: `Remove: <title>`.
-- Under the title: `Set by you on 23 Dec, 11:00. Mark 7c1e90ab`, or `by another owner`, or `Set on the server`;
-  a key that is not set shows its hint. Without a zone the time is UTC and says so.
-- `Used by: <text>` only when `used_by` is given. `posting_key_screen` gives none yet: channels do not say which key
-  they use, and the page never guesses.
+- Under the title: `Set by you on 23 Dec, 11:00. Check code 7c1e90ab (not the key)`, or `by another owner`, or
+  `Set on the server`; a key that is not set shows its hint. Without a zone the time is UTC and says so.
+- `Not set` and `Removed` stand under the title with a warning sign. A key that is set has no sign: its line starts
+  with `Set`. A stopped channel has an error sign and `Channel stopped` over its `Used by` line.
+- The one strong button is `Set key`, on a key that is not set. A key that works has `Replace key` and
+  `Remove` in a row and `Use previous` under it (three do not fit one row on a phone).
+  `Use previous` and `Remove` only open a second question; the page acts on its answer (`change`).
+- The heading is the title of an empty `Descriptions` (table package): JUI has no heading variant of `Text`.
+- `Used by: <text>` only when `used_by` is given. `posting_key_screen` gives
+  none yet: channels do not say which key they use, and the page never guesses.
 - Text from outside (e-mail, `used_by`) goes in as data, never into a `formatString` template. Control bytes and broken
   UTF-8 become `?`.
 
