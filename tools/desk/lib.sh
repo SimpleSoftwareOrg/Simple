@@ -70,6 +70,20 @@ desk_fetch() {
   return 1
 }
 
+# Beside a profile stands its state during a run: copying, kept, used, good or back. It is written before the step that it names.
+desk_profile_state() {
+  [ -e "$1.state" ] || { echo none; return; }
+  local state
+  state=$(cat "$1.state")
+  case $state in copying | kept | used | good | back) echo "$state" ;; *) desk_fail "$1.state says nothing that is known; nothing was changed" ;; esac
+}
+desk_profile_say() {
+  echo "$2" > "$1.state.new"
+  sync "$1.state.new"
+  mv -f "$1.state.new" "$1.state"
+  sync "$(dirname "$1")"
+}
+
 # desk_page_ok URL HOSTS_FILE: https; no user part, no port, no quotes.
 desk_page_ok() {
   [ ${#1} -le 2000 ] && [[ $1 =~ ^https://([a-z0-9.-]+)(/[A-Za-z0-9/_.~%?=\&+-]*)$ ]] || return 1
