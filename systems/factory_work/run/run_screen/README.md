@@ -72,8 +72,8 @@ template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
 the run's card: the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
-rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
-publish sends, never of a work directory. Above the rows:
+rows of `../patch_page` in the same `LogView`, here without a line limit, from the top, and with added and removed lines in colour (`diff`; a window that
+does not know it shows one colour). The bytes are those of the stored blob that a publish sends, never of a work directory. Above the rows:
 
 - the title the pull request will get, by the same function and from the same issue list as a publish;
 - how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
@@ -91,7 +91,7 @@ and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of t
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
 line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`, which counts
-1,070. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
+1,130. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
