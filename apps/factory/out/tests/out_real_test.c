@@ -148,6 +148,15 @@ static void real_caller_until_killed(void) {
     _exit(0);
 }
 
+static void check_ended_by_kill(ctest_t *test, int count) {
+    for (int num = 0; num < count; num++) {
+        int status = 0;
+        CHECK(test, waitpid(-1, &status, 0) > 0);
+        CHECK(test, WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
+    }
+    CHECK_EQ_I64(test, waitpid(-1, NULL, 0), -1);
+}
+
 static void check_all_die(ctest_t *test, void (*start)(void), int below) {
     CHECK(test, real_prepare(real_proxy_stays));
     CHECK_EQ_I64(test, prctl(PR_SET_CHILD_SUBREAPER, 1), 0);
@@ -158,12 +167,7 @@ static void check_all_die(ctest_t *test, void (*start)(void), int below) {
     int sock = real_connect_wait();
     CHECK(test, sock >= 0 && real_wait_file(real_log) && real_wait_file(real_ready));
     CHECK_EQ_I64(test, pproc_sys_libc.kill(NULL, child, SIGKILL), 0);
-    for (int num = 0; num <= below; num++) {
-        int status = 0;
-        CHECK(test, waitpid(-1, &status, 0) > 0);
-        CHECK(test, WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
-    }
-    CHECK_EQ_I64(test, waitpid(-1, NULL, 0), -1);
+    check_ended_by_kill(test, below + 1);
     if (sock >= 0) {
         (void)close(sock);
     }
