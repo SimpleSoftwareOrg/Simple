@@ -7,6 +7,7 @@ static const char button_base[] = "https://www.example.test/events/";
 static const char button_send_path[] = "/v4/accounts/100001/locations/200002/localPosts";
 static const char button_edit_path[] =
     "/v4/accounts/100001/locations/200002/localPosts/post-abc_1?updateMask=summary,event.title,event.schedule";
+static const char button_written_path[] = "/v4/accounts/100001/locations/200002/localPosts/post-abc_1?updateMask=summary";
 static const char button_edit_cta_path[] =
     "/v4/accounts/100001/locations/200002/localPosts/post-abc_1?updateMask=summary,event.title,event.schedule,callToAction";
 static const char button_json[] =
@@ -83,6 +84,31 @@ static void t_edit_without_button_keeps_the_old_mask(ctest_t *test) {
     CHECK(test, gbp_bench_str_is(button_sent.path, button_edit_path));
 }
 
+static void written_seed(void) {
+    button_seed("Words by hand", button_base, "");
+    gbp_bench_written();
+}
+
+static void t_a_written_post_is_sent_as_standard_with_its_words_only(ctest_t *test) {
+    written_seed();
+    button_step(CHANNELS_OP_SEND);
+    CHECK(test, button_read());
+    CHECK(test, gbp_bench_str_is(button_sent.path, button_send_path));
+    CHECK(test, button_body_holds("\"summary\":\"Words by hand\""));
+    CHECK(test, button_body_holds("\"topicType\":\"STANDARD\""));
+    CHECK(test, !button_body_holds("\"event\""));
+    CHECK(test, !button_body_holds("callToAction"));
+}
+
+static void t_a_written_post_is_corrected_by_its_words_only(ctest_t *test) {
+    written_seed();
+    button_step(CHANNELS_OP_EDIT);
+    CHECK(test, button_read());
+    CHECK(test, gbp_bench_str_is(button_sent.path, button_written_path));
+    CHECK(test, button_body_holds("\"topicType\":\"STANDARD\""));
+    CHECK(test, !button_body_holds("\"event\""));
+}
+
 static void t_send_and_edit_refuse_an_address_that_cannot_be_built(ctest_t *test) {
     static const char *const cases[][2] = {
         {button_base, ""}, {button_base, "../x"}, {button_base, "a?b"}, {button_base, "Gala"},
@@ -107,6 +133,8 @@ static void t_send_and_edit_refuse_an_ended_event_and_delete_does_not(ctest_t *t
 }
 
 CTEST_SUITE("gbp_request_button",
+            {"a_written_post_is_sent_as_standard_with_its_words_only", t_a_written_post_is_sent_as_standard_with_its_words_only},
+            {"a_written_post_is_corrected_by_its_words_only", t_a_written_post_is_corrected_by_its_words_only},
             {"send_with_address_and_no_text_has_button_and_no_summary",
              t_send_with_address_and_no_text_has_button_and_no_summary},
             {"send_with_text_and_no_address_has_no_button", t_send_with_text_and_no_address_has_no_button},

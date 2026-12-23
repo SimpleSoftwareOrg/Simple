@@ -43,6 +43,7 @@ static void fill_post_info(const posting_content_state *state, const posting_con
     pc_check_approval(state, post, &found);
     memcpy(dest->post_id, post->post_id, EDITORIAL_ID_BYTES);
     dest->revision = post->revision;
+    dest->is_written = posting_approval_has_no_event(post->event_id) ? 1u : 0u;
     memcpy(dest->lang, post->lang, EDITORIAL_LANG_BYTES);
     if (post->text_bytes <= EDITORIAL_TEXT_MAX) {
         dest->text = (core_str_t){post->text, post->text_bytes};

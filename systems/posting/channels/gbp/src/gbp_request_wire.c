@@ -6,7 +6,8 @@ static const char gbp_method_get[] = "GET"; static const char gbp_method_post[] 
 static const char gbp_method_patch[] = "PATCH"; static const char gbp_method_delete[] = "DELETE";
 static const char gbp_host_api[] = "mybusiness.googleapis.com"; static const char gbp_host_oauth[] = "oauth2.googleapis.com";
 static const char gbp_type_json[] = "application/json"; static const char gbp_type_form[] = "application/x-www-form-urlencoded";
-static const char gbp_edit_mask[] = "?updateMask=summary,event.title,event.schedule"; static const char gbp_check_query[] = "?pageSize=100";
+static const char gbp_edit_mask[] = "?updateMask=summary"; static const char gbp_edit_mask_event[] = ",event.title,event.schedule";
+static const char gbp_check_query[] = "?pageSize=100";
 static const char gbp_edit_mask_cta[] = ",callToAction";
 
 static core_str_t str_of(const char *value) {
@@ -67,6 +68,7 @@ static void put_named_path(cred_writer *writer, const gbp_request_work *work, co
 static void put_edit_mask(cred_writer *writer, const gbp_request_work *work) {
     if (work->operation != CHANNELS_OP_EDIT) return;
     cred_put_literal(writer, str_of(gbp_edit_mask));
+    if (work->is_written == 0) cred_put_literal(writer, str_of(gbp_edit_mask_event));
     if (work->has_cta != 0) cred_put_literal(writer, str_of(gbp_edit_mask_cta));
 }
 

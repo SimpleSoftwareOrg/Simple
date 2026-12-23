@@ -94,6 +94,7 @@ c_library(
         "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [

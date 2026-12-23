@@ -40,6 +40,12 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 
 - `summary`: at most 1,500 Unicode code points (strict UTF-8), sourced from approved `posting.content` text.
   An empty text sends no `summary` key, in `SEND` and `EDIT`. `EDIT` keeps `summary` in the mask, so the old text goes.
+- A written post (`posting_content_view.is_written`: a person composed it, it has no calendar event) goes out as `topicType`
+  `STANDARD` with `summary` and `media` only: no `event`, no `callToAction`; `EDIT` then has the mask `summary`. Every other
+  post is an `EVENT`. The kind follows the post's id, which never changes, so a correction keeps the kind that was sent. A
+  look after a lost answer of such a post names no match (it has no title or start to compare), so a person settles it.
+  Google archives a `STANDARD` post after six months (support.google.com/business/answer/7342169, read 2026-12-23); the watch
+  of a post ends after 90 days at the latest, so this never counts as gone.
 - `event.title`: 1..58 Unicode code points (strict UTF-8), sourced from `posting.content` event title.
 - `media`: at most 1 picture, `https://` URL; omitted when the post has none. A second picture is refused as over the limit, a
   picture without a usable address as missing content. `EDIT` never sends or checks a picture; the mask has no `media`.

@@ -1528,6 +1528,22 @@ c_test(
 )
 
 c_test(
+    name = "club_life_written_test",
+    srcs = ["tests/club_life_written_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+        "//lib/base/core:core",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_life_reported_test",
     srcs = ["tests/club_life_reported_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

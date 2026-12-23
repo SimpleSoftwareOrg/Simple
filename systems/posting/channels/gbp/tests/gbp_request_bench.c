@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evplan/evplan.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -377,6 +378,12 @@ void gbp_bench_bare(void) {
     channel->desc.service = POSTING_CONTENT_SERVICE_WITH_EVENT;
     bench_pc_state.places.forms[0] = (posting_route_form){.route_id = 1u, .channel = GBP_CHANNEL_SLOT, .enabled = 1u};
     (void)posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+}
+
+void gbp_bench_written(void) {
+    posting_content_post *post = &bench_pc_state.posts[0];
+    posting_approval_mark_no_event(post->event_id);
+    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
 void gbp_bench_link(const char *base, const char *slug) {

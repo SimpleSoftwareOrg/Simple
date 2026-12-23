@@ -67,12 +67,14 @@ static bool gbp_may_go(const posting_content_view *item, uint16_t operation) {
 static bool fill_gbp_post(const outcall_go *event, const posting_content_view *item, gbp_post_input *input) {
     channels_call_arg arg; memcpy(&arg, event->arg, sizeof arg);
     memset(input, 0, sizeof *input); if (!gbp_may_go(item, event->operation) || item->revision != arg.revision) return false;
-    if (memcmp(item->pub_id, arg.pub_id, CHANNELS_ID_BYTES) != 0) return false; if (item->has_event_time == 0 || item->has_offsets == 0) return false;
+    if (memcmp(item->pub_id, arg.pub_id, CHANNELS_ID_BYTES) != 0) return false;
+    if (item->is_written == 0 && (item->has_event_time == 0 || item->has_offsets == 0)) return false;
     input->lang = (core_str_t){item->lang, EDITORIAL_LANG_BYTES}; input->summary = item->text;
     input->title = item->event_title; input->post_id_ref = post_ref_of(event, item);
     if (gbp_valid_post_name(input->post_id_ref)) input->remote_name = input->post_id_ref;
+    input->is_written = item->is_written;
     fill_gbp_media(item, event->operation, input);
-    fill_gbp_time(item, input);
+    if (item->is_written == 0) fill_gbp_time(item, input);
     return true;
 }
 
@@ -83,8 +85,10 @@ static gbp_req_reason build_post_body(gbp_request_work *work, const outcall_go *
     reason = gbp_req_add_button(&work->button, item, &input);
     if (reason != GBP_REQ_OK) return reason;
     work->has_cta = input.cta_url.len > 0 ? 1u : 0u;
+    work->is_written = input.is_written;
     reason = gbp_request_check_post(&input, event->operation == CHANNELS_OP_EDIT);
-    if (reason != GBP_REQ_OK) return reason; reason = gbp_req_check_times(&input, &work->start_local, &work->end_local);
+    if (reason != GBP_REQ_OK) return reason;
+    if (input.is_written == 0) reason = gbp_req_check_times(&input, &work->start_local, &work->end_local);
     if (reason != GBP_REQ_OK) return reason; if (!core_buf_init(&work->text, work->text_room, sizeof work->text_room)) return GBP_REQ_TOO_LARGE;
     *post_ref = input.post_id_ref;
     return gbp_req_write_post_json(&input, &work->start_local, &work->end_local, &work->text);

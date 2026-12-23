@@ -128,7 +128,8 @@ typedef struct posting_content_view {
     uint8_t place_moved;
     uint8_t message_moved;
     uint8_t account;
-    uint8_t reserved[5];
+    uint8_t is_written;
+    uint8_t reserved[4];
 } posting_content_view;
 
 typedef struct posting_content_busy {

@@ -167,14 +167,22 @@ static int life_google_event_length(const char *event) {
     return 0;
 }
 
+static size_t life_google_standard(char *answer, size_t room, uint32_t number, const char *created) {
+    const club_life_google_post *made = &club_life_google.made[number];
+    int written = snprintf(answer, room, "{\"name\":\"%s/localPosts/live%u\",\"state\":\"%s\","
+                           "\"topicType\":\"STANDARD\",\"createTime\":\"%s\"}", made->place, (unsigned)number + 1u, made->state,
+                           created);
+    return written > 0 && (size_t)written < room ? (size_t)written : 0;
+}
+
 static size_t life_google_one(char *answer, size_t room, uint32_t number) {
     const club_life_google_post *made = &club_life_google.made[number];
     const char *event = strstr(made->body, "\"event\":{");
     char created[LIFE_GOOGLE_TIME];
     int written;
-    if (event == NULL) return 0;
-    event += strlen("\"event\":");
     club_life_google_time(made->wall_s - (int64_t)club_life_google.behind_s, created, sizeof created);
+    if (event == NULL) return life_google_standard(answer, room, number, created);
+    event += strlen("\"event\":");
     written = snprintf(answer, room, "{\"name\":\"%s/localPosts/live%u\",\"state\":\"%s\","
                        "\"topicType\":\"EVENT\",\"createTime\":\"%s\",\"event\":%.*s}", made->place, (unsigned)number + 1u, made->state,
                        created, life_google_event_length(event), event);

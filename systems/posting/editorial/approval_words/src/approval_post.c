@@ -186,15 +186,20 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
+static void put_button(posting_view_buf *buf, const posting_content_approval *found) {
+    posting_view_buf_cstr(buf, "\nbutton: ");
+    if (found->written_for_events == 0) approval_words_button(buf, &found->current);
+    else posting_view_buf_cstr(buf, "none (a written post has none; Google archives such a post after six months)");
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
     posting_view_buf_cstr(buf, "content_hash: ");
     if (!look_up(post, &found) || !approval_words_put_hash(buf, &found)) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        posting_view_buf_cstr(buf, "\nbutton: ");
-        approval_words_button(buf, &found.current);
-        posting_view_buf_raw(buf, "\n", 1u);
+        put_button(buf, &found);
         if (!is_rejected_change(post, &found)) put_place(buf, post, &found);
         approval_words_times(buf, post->content, post->event_id);
     }

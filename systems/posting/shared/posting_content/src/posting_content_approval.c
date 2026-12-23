@@ -205,15 +205,23 @@ static uint8_t pc_phase(const posting_content_state *state, const posting_conten
     return posting_phase_of(pc_start_that_counts(post, found), end_utc, posting_event_times_now(&state->times));
 }
 
+static void pc_note_button(const posting_content_state *state, const posting_content_post *post,
+                           const posting_content_event *event, posting_content_approval *dest) {
+    const bool is_written = posting_approval_has_no_event(post->event_id);
+    core_str_t base = posting_route_id_of(pc_route_ids_for(state, post), EDITORIAL_ROUTE_ID_OTHER);
+    core_str_t slug = event == NULL ? (core_str_t){NULL, 0} : (core_str_t){event->slug, event->slug_len};
+    if (is_written) base = (core_str_t){NULL, 0};
+    dest->written_for_events = is_written && pc_sends_event(state, post->channel) ? 1u : 0u;
+    posting_content_button_of(base, slug, &dest->current);
+}
+
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest) {
     uint32_t slot = pc_find_event(state, post->event_id);
     const posting_content_event *event = slot == PC_NO_SLOT ? NULL : &state->events[slot];
-    const posting_content_route_ids *ids = pc_route_ids_for(state, post);
-    core_str_t slug = event == NULL ? (core_str_t){NULL, 0} : (core_str_t){event->slug, event->slug_len};
     pc_note_post(state, post, dest);
     if (event != NULL && event->has_core != 0) dest->event_start_utc = event->start_utc;
-    posting_content_button_of(posting_route_id_of(ids, EDITORIAL_ROUTE_ID_OTHER), slug, &dest->current);
+    pc_note_button(state, post, event, dest);
     dest->has_hash = pc_current_hash(state, post, event, dest) ? 1u : 0u;
     dest->event_why = pc_event_why(state, post, event);
     pc_judge_route(state, post, dest);

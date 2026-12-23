@@ -46,7 +46,8 @@ typedef struct gbp_post_input {
     int32_t end_offset_s;
     uint8_t media_count;
     uint8_t has_local_time;
-    uint8_t reserved[6];
+    uint8_t is_written;
+    uint8_t reserved[5];
 } gbp_post_input;
 
 typedef struct gbp_request_scratch {
