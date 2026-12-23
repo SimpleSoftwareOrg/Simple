@@ -186,6 +186,7 @@ typedef struct desk_app_config {
     core_str_t event_file_name;
     ports_kfs_t blob_files;
     ports_kfs_t shots_files;
+    ports_foreign shots_reader;
     ports_kfs_t media_files;
     ports_kfs_t creds_dir;
     core_str_t creds_file;

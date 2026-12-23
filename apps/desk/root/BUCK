@@ -54,6 +54,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/sim/qmpsim:qmpsim",
         "//lib/sim/simclock:simclock",
+        "//lib/sim/simforeign:simforeign",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         "//systems/desk/guest/console_lock:console_lock",

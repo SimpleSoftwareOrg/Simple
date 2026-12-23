@@ -9,6 +9,7 @@
 #include "apps/desk/root/desk_root_transport.h"
 #include "lib/io/httpsx/httpsx.h"
 #include "lib/io/posix_clock/posix_clock.h"
+#include "lib/io/posix_fs/foreign.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_rand/posix_rand.h"
 #include "systems/desk/guest/screen/screen.h"
@@ -35,6 +36,7 @@ typedef struct desk_root_prod {
     posix_fs_t data_fs;
     posix_fs_t blobs_fs;
     posix_fs_t shots_fs;
+    posix_fs_foreign shots_reader;
     posix_fs_t media_fs;
     posix_fs_t creds_fs;
     posix_fs_t settings_fs;
@@ -250,6 +252,7 @@ static bool desk_root_open_all_places(desk_root_world *world, const desk_root_se
 
 static void desk_root_fill_ports(const desk_root_world *world, desk_app_config *cfg) {
     cfg->lock = world->lock; cfg->lock_key = world->lock_key; cfg->mono = world->mono;
+    cfg->shots_reader = world->shots_reader;
     cfg->wall = world->wall; cfg->random = world->random; cfg->qmp = world->qmp;
     cfg->console_stat = world->console_stat; cfg->transport = world->transport; cfg->sink = world->sink;
 }
@@ -393,6 +396,8 @@ static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     desk_root_bind_prod_min(prod);
     prod->world.lock = (ports_lock_t){.ops = &desk_root_lock_ops, .ctx = &prod->lock};
     prod->world.lock_key = core_str_from_cstr(lock_buf);
+    prod->shots_reader = (posix_fs_foreign){.folder = &prod->shots_fs, .sys = &posix_fs_foreign_libc};
+    prod->world.shots_reader = posix_fs_foreign_port(&prod->shots_reader);
     prod->world.qmp = qmp_io_port(&prod->qmp_client);
     prod->world.console_stat = consolelock_posix_stat_port();
     prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_https_exchange};

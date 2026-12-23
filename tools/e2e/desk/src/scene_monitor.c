@@ -34,17 +34,22 @@ uint8_t desk_scene_screen_from_name(core_str_t name) {
     return DESK_SCENE_SCREEN_NONE;
 }
 
+static bool desk_scene_draw_screen(desk_scene *scene, uint32_t screen_id) {
+    unsigned char *image = scene->screen_images[screen_id];
+    for (uint32_t index = 0u; index < DESK_SCENE_IMAGE_BYTES; index++) {
+        image[index] = desk_scene_u8_of(screen_id * 29u + index * 11u + 7u);
+    }
+    if (simforeign_picture_head(image, DESK_SCENE_IMAGE_BYTES, scene->settings.display_width,
+                                scene->settings.display_height) == 0u) return false;
+    scene->screen_data[screen_id] = image;
+    scene->screen_data_len[screen_id] = DESK_SCENE_IMAGE_BYTES;
+    return sha256_of(image, DESK_SCENE_IMAGE_BYTES, scene->screen_hashes[screen_id]);
+}
+
 bool desk_scene_init_screens(desk_scene *scene, uint32_t case_id) {
     if (desk_scene_local_case(case_id)) return desk_scene_init_local_screens(scene, case_id);
     for (uint32_t screen_id = 1u; screen_id < DESK_SCENE_SCREEN_COUNT; screen_id++) {
-        for (uint32_t index = 0u; index < DESK_SCENE_IMAGE_BYTES; index++) {
-            uint32_t value = screen_id * 29u + index * 11u + 7u;
-            scene->screen_images[screen_id][index] = desk_scene_char_of(desk_scene_u8_of(value));
-        }
-        scene->screen_data[screen_id] = scene->screen_images[screen_id];
-        scene->screen_data_len[screen_id] = DESK_SCENE_IMAGE_BYTES;
-        if (!sha256_of(scene->screen_images[screen_id], DESK_SCENE_IMAGE_BYTES,
-                       scene->screen_hashes[screen_id])) return false;
+        if (!desk_scene_draw_screen(scene, screen_id)) return false;
     }
     return true;
 }

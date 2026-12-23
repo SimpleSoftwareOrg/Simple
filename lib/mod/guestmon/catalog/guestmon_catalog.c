@@ -54,7 +54,7 @@ static const ev_field guestmon_failed_fields[] = {
     {.name = "request_num", .scalar = EV_U64, .offset = offsetof(guestmon_failed, request_num), .count = 1},
     {.name = "cmd_id", .scalar = EV_U64, .offset = offsetof(guestmon_failed, cmd_id), .count = 1},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(guestmon_failed, reason), .count = 1,
-     .bounded = true, .low = GUESTMON_FAIL_DOWN, .high = GUESTMON_FAIL_BLOB},
+     .bounded = true, .low = GUESTMON_FAIL_DOWN, .high = GUESTMON_FAIL_NOT_PICTURE},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(guestmon_failed, reserved), .count = 7},
 };

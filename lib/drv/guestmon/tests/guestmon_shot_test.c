@@ -120,6 +120,59 @@ static void t_guestmon_leftover_shot_removed_at_start_only(ctest_t *test) {
     CHECK(test, guestmon_kit_shot_exists("keep-me.txt"));
 }
 
+static void shot_refused(ctest_t *test, uint64_t req_num, uint8_t want_reason) {
+    shot_round_trip(test, req_num);
+    const kit_seen_event *seen = shot_find_event(KIT_IN_FAILED);
+    guestmon_failed fail;
+    CHECK(test, seen != NULL);
+    CHECK(test, shot_find_event(KIT_IN_SHOT_DONE) == NULL);
+    if (seen != NULL) {
+        memcpy(&fail, seen->payload, sizeof fail);
+        CHECK_EQ_U64(test, fail.request_num, req_num);
+        CHECK_EQ_U64(test, fail.reason, want_reason);
+    }
+    CHECK(test, !guestmon_kit_shot_exists("shot-0000000000000001.png"));
+}
+
+static void t_guestmon_text_with_the_name_of_a_picture_is_no_picture(ctest_t *test) {
+    shot_bring_up(test);
+    guestmon_kit.shot_mode = KIT_SHOT_WRITE_TEXT;
+    shot_refused(test, 48u, 11u);
+}
+
+static void t_guestmon_picture_of_another_size_is_no_picture(ctest_t *test) {
+    shot_bring_up(test);
+    guestmon_kit.shot_mode = KIT_SHOT_WRITE_OK;
+    guestmon_kit.shot_size = 128u;
+    guestmon_kit.shot_width = 1281u;
+    shot_refused(test, 49u, 11u);
+}
+
+static void t_guestmon_file_that_is_not_plain_is_removed_and_no_picture(ctest_t *test) {
+    shot_bring_up(test);
+    guestmon_kit.shot_mode = KIT_SHOT_WRITE_OK;
+    guestmon_kit.shot_size = 128u;
+    guestmon_kit.shot_folder.planted = PORTS_FOREIGN_E_NOT_PLAIN;
+    shot_refused(test, 50u, 11u);
+}
+
+static void t_guestmon_refused_picture_never_brings_back_the_one_before(ctest_t *test) {
+    qmpsim_step reply = {QMPSIM_STEP_LINE, core_str_from_cstr("{\"return\":{},\"id\":3}")};
+    shot_bring_up(test);
+    guestmon_kit.shot_mode = KIT_SHOT_WRITE_OK;
+    guestmon_kit.shot_size = 128u;
+    shot_round_trip(test, 51u);
+    CHECK(test, shot_find_event(KIT_IN_SHOT_DONE) != NULL);
+    guestmon_kit_clear_panel();
+    guestmon_kit.shot_folder.planted = PORTS_FOREIGN_E_NOT_PLAIN;
+    CHECK(test, guestmon_kit_push_shot(52u));
+    CHECK(test, guestmon_kit_run());
+    guestmon_kit_set_steps(&reply, 1u);
+    guestmon_kit_turn();
+    CHECK(test, shot_find_event(KIT_IN_SHOT_DONE) == NULL);
+    CHECK(test, shot_find_event(KIT_IN_FAILED) != NULL);
+}
+
 CTEST_SUITE("guestmon_shot",
             {"guestmon_screenshot_stored_in_blobs_and_removed",
              t_guestmon_screenshot_stored_in_blobs_and_removed},
@@ -128,4 +181,8 @@ CTEST_SUITE("guestmon_shot",
             {"guestmon_screenshot_missing_file_fails", t_guestmon_screenshot_missing_file_fails},
             {"guestmon_screenshot_empty_file_fails_and_removes",
              t_guestmon_screenshot_empty_file_fails_and_removes},
+            {"guestmon_text_with_the_name_of_a_picture_is_no_picture", t_guestmon_text_with_the_name_of_a_picture_is_no_picture},
+            {"guestmon_picture_of_another_size_is_no_picture", t_guestmon_picture_of_another_size_is_no_picture},
+            {"guestmon_file_that_is_not_plain_is_removed_and_no_picture", t_guestmon_file_that_is_not_plain_is_removed_and_no_picture},
+            {"guestmon_refused_picture_never_brings_back_the_one_before", t_guestmon_refused_picture_never_brings_back_the_one_before},
             {"guestmon_leftover_shot_removed_at_start_only", t_guestmon_leftover_shot_removed_at_start_only})

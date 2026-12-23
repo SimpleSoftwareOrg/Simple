@@ -124,6 +124,7 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
         .context = kit,
         .open_place = desk_kit_open_place,
         .close_places = desk_kit_close_places,
+        .shots_reader = simforeign_port(&kit->shots_folder),
         .say = desk_kit_say,
         .stopping = desk_kit_stopping,
         .lock = {.ops = &desk_kit_lock_ops, .ctx = kit},
@@ -143,6 +144,7 @@ static void desk_kit_reset_fs(desk_root_kit *kit) {
     (void)simfs_init(&kit->data_fs, kit->data_mem, sizeof kit->data_mem, 16u, DESK_KIT_DATA_BYTES);
     (void)simfs_init(&kit->blob_fs, kit->blob_mem, sizeof kit->blob_mem, 64u, DESK_KIT_BLOB_BYTES);
     (void)simfs_init(&kit->shots_fs, kit->shots_mem, sizeof kit->shots_mem, 16u, DESK_KIT_SHOTS_BYTES);
+    kit->shots_folder = (simforeign){.files = simfs_port(&kit->shots_fs)};
     (void)simfs_init(&kit->creds_fs, kit->creds_mem, sizeof kit->creds_mem, 4u, DESK_KIT_CREDS_BYTES);
     (void)simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES);
     (void)simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES);

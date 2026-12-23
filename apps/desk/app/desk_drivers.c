@@ -64,6 +64,8 @@ static bool desk_app_init_guestmon(desk_app *app) {
         .port = app->config.qmp, .shots = app->config.shots_files,
         .blob_store = &app->blobs_drv, .kinds = desk_app_guestmon_kinds,
         .socket_path = app->config.socket_path, .shots_dir = app->config.shots_dir,
+        .shots_reader = app->config.shots_reader,
+        .shot_width = app->config.display_width, .shot_height = app->config.display_height,
         .timeout_ms = app->config.qmp_timeout_ms,
     };
     return guestmon_init(&app->guestmon_drv, &cfg);

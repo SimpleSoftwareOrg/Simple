@@ -52,6 +52,9 @@ static bool guestmon_ports_valid(const guestmon_config *config) {
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) {
         return false;
     }
+    if (config->shots_reader.ops == NULL || config->shots_reader.ops->read_once == NULL) {
+        return false;
+    }
     return guestmon_port_valid(config->port) && guestmon_kfs_valid(config->shots);
 }
 
@@ -62,7 +65,7 @@ static bool guestmon_config_valid(const guestmon_config *config) {
     if (!guestmon_ports_valid(config) || !guestmon_kinds_valid(&config->kinds)) {
         return false;
     }
-    if (!guestmon_timeout_ok(config->timeout_ms)) {
+    if (!guestmon_timeout_ok(config->timeout_ms) || config->shot_width == 0u || config->shot_height == 0u) {
         return false;
     }
     return guestmon_valid_socket_path(config->socket_path) && guestmon_valid_shots_dir(config->shots_dir);
