@@ -154,7 +154,8 @@ could be published: `run.order` asks for that run's open patch page, and for the
 another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
 same run stays on the card, the focus stays through its changes of state.
 
-**Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
+**Row ids.** Every item of a list has an `id`: the issue's number, the run's id, in "Earlier runs" and in its lists of one button, or the place of
+a file in the list. A last line that only counts the rest has the id "more". No two items of a list have the same one. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
