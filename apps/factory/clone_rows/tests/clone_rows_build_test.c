@@ -12,8 +12,10 @@ static const clone_rows_spec spec = {.git = "/usr/bin/git", .usage = "/usr/bin/d
                                      .blobs = "/srv/factory/blobs"};
 static const char copy_text[] = "/usr/bin/git\0clone\0--quiet\0--no-checkout\0--no-hardlinks\0--template=\0"
                                 "--config=core.hooksPath=/srv/factory/work/hooks\0--\0/srv/factory/work/mirror\0.";
-static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0/*\0!AGENTS.md\0!CLAUDE.md\0"
-                                  "!opencode.json\0!opencode.jsonc\0!.opencode\0!.claude\0!.agents";
+static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0/*\0"
+                                  "!AGENTS.md\0!AGENTS.override.md\0!CLAUDE.md\0!CLAUDE.local.md\0!GEMINI.md\0"
+                                  "!.cursorrules\0!.mcp.json\0!opencode.json\0!opencode.jsonc\0!.claude\0!.agent\0"
+                                  "!.agents\0!.opencode\0!.gemini\0!.cursor\0!.codex";
 static const char switch_text[] = "/usr/bin/git\0switch\0--quiet\0--detach\0?";
 static const char unremote_text[] = "/usr/bin/git\0remote\0remove\0origin";
 static const char base_text[] = "/usr/bin/git\0rev-parse\0--verify\0HEAD";
@@ -56,7 +58,7 @@ static void t_the_copy_list_is_whole(ctest_t *test) {
 }
 
 static void t_each_step_has_its_words(ctest_t *test) {
-    CHECK(test, built_as(CLONE_ROWS_SPARSE, sparse_text, sizeof sparse_text, 12u));
+    CHECK(test, built_as(CLONE_ROWS_SPARSE, sparse_text, sizeof sparse_text, 21u));
     CHECK(test, built_as(CLONE_ROWS_SWITCH, switch_text, sizeof switch_text, 5u));
     CHECK_EQ_U64(test, list.pieces[4].slot, CLONE_ROWS_REVISION);
     CHECK(test, list.pieces[4].text == NULL);

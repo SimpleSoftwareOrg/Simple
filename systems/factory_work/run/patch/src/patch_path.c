@@ -5,13 +5,13 @@
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
-static const char *const any_words[] = {".git",    ".claude", ".agent", ".agents", ".opencode",
-                                        ".gemini", ".cursor", ".codex", ".buckconfig.d"};
+const char *const patch_agent_names[PATCH_AGENT_NAMES] = {
+    "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", ".cursorrules", ".mcp.json", "opencode.json",
+    "opencode.jsonc", ".claude", ".agent", ".agents", ".opencode", ".gemini", ".cursor", ".codex"};
+
+static const char *const any_words[] = {".git", ".buckconfig.d"};
 static const char *const first_words[] = {".github", "gate"};
-static const char *const last_words[] = {"agents.md",      "agents.override.md", "claude.md",  "claude.local.md",
-                                         "gemini.md",      ".cursorrules",       ".mcp.json",  "opencode.json",
-                                         "opencode.jsonc", ".gitattributes",     ".lfsconfig", ".buckconfig",
-                                         ".buckconfig.local"};
+static const char *const last_words[] = {".gitattributes", ".lfsconfig", ".buckconfig", ".buckconfig.local"};
 
 static bool path_alpha(unsigned char byte) {
     bool lower = byte >= 'a' && byte <= 'z';
@@ -87,7 +87,7 @@ static bool segment_is(const unsigned char *text, size_t len, const char *word, 
         return false;
     }
     for (size_t offset = 0; offset < len; offset++) {
-        if (ascii_lower(text[offset]) != (unsigned char)word[offset]) {
+        if (ascii_lower(text[offset]) != ascii_lower((unsigned char)word[offset])) {
             return false;
         }
     }
@@ -106,6 +106,9 @@ static bool word_in(const unsigned char *text, size_t len, const char *const *wo
 static bool segment_denied(const unsigned char *text, size_t len, size_t start, size_t end) {
     const unsigned char *segment = text + start;
     size_t size = end - start;
+    if (word_in(segment, size, patch_agent_names, PATCH_AGENT_NAMES)) {
+        return true;
+    }
     if (word_in(segment, size, any_words, sizeof any_words / sizeof any_words[0])) {
         return true;
     }
