@@ -17,10 +17,15 @@ static void twin_close(void *ctx, int64_t descriptor) {
     (void)descriptor;
 }
 
-bool procs_twin_use(simproc *world, simclock_t *clock) {
+bool procs_twin_use_program(simproc *world, simclock_t *clock, const factory_program_sys *sys, void *ctx) {
     factory_procs_ports ports = {.sys = simproc_table(), .sys_ctx = world, .scan = simproc_scan,
-                                 .dirs = {.open_dir = twin_open, .close_dir = twin_close, .ctx = NULL}};
+                                 .dirs = {.open_dir = twin_open, .close_dir = twin_close, .ctx = NULL},
+                                 .program_sys = sys, .program_ctx = ctx};
     if (!simproc_init(world, simclock_port(clock), PROCS_TWIN_SEED)) return false;
     factory_procs_use(&ports);
     return true;
+}
+
+bool procs_twin_use(simproc *world, simclock_t *clock) {
+    return procs_twin_use_program(world, clock, NULL, NULL);
 }
