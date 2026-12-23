@@ -256,6 +256,24 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
 }
 
+static const char FULLEST_PAGE[] = "\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\","
+                                   "\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]";
+
+static void t_a_warning_and_a_refusal_leave_the_buttons(ctest_t *test) {
+    run_screen_patch *patch;
+    (void)open_ready();
+    patch = look_kit_patch(0, 1);
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    CHECK(test, emits());
+    CHECK(test, has(FULLEST_PAGE) && has(BOTH_ENDS));
+    look_kit_view.verb = RUN_VERB_DISCARD;
+    CHECK(test, shows(FULLEST_PAGE) && has(BOTH_ENDS));
+    CHECK(test, has("Discard was refused"));
+}
+
 static run_ledger_row *open_words(uint32_t part, uint32_t parts) {
     run_ledger_row *row = open_ready();
     row->said = (run_ledger_said){.bytes = 1, .commands = 62, .failed = 9, .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
@@ -330,6 +348,7 @@ CTEST_SUITE("run_patch_look",
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"publish_stands_below_the_patch_and_not_in_the_row_of_buttons", t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
+            {"a_warning_and_a_refusal_leave_the_buttons", t_a_warning_and_a_refusal_leave_the_buttons},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
             {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},
             {"claims_go_public_only_with_a_publish", t_claims_go_public_only_with_a_publish},
