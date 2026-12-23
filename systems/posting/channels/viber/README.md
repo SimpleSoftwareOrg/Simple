@@ -26,7 +26,8 @@ template for the request host.
 - `CHANNELS_OP_SEND` (`1`) with no media builds `{"from":"<member>","type":"text","text":"<escaped>"}`.
 - `CHANNELS_OP_SEND` (`1`) with one JPEG media item builds `{"from":"<member>","type":"picture","text":"<caption>","media":"<url>"}`.
 - A picture address must end in `.jpg` or `.jpeg` in any letter case before any query string; any other address
-  is refused with `CONTENT_MISSING` (`2`) before any call (`VIBER_IMAGE_NOT_JPEG`).
+  is refused with `CONTENT_MISSING` (`2`) before any call (`VIBER_IMAGE_NOT_JPEG`). The rule is `shared/posting_picture_form`,
+  and `approve` asks the same one.
 - Text is JSON-escaped through `lib/fmt/jw` (`json_w_string`), keeping valid Cyrillic UTF-8 verbatim and escaping quotes, backslashes, and bytes below `0x20`.
 - `CHANNELS_OP_EDIT` (`2`), `DELETE` (`3`), `CHECK` (`4`), `TOKEN_REFRESH` (`5`), and `PUBLISH_STEP` (`6`) are refused before any call.
 - Refusals emit `outcall.result` with `outcome = OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, and `CHANNELS_DONE_FLAG_NOT_SENT` (`2`).

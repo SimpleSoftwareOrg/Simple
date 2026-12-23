@@ -178,7 +178,8 @@ static void t_sched_sys_missed_post_goes_out_after_a_new_approval(ctest_t *test)
     sched_sys_plan_by_rhythm(test);
     CHECK_EQ_U64(test, sched_sys_due_after(test, SCHED_SYS_RHYTHM_S + 21601u), 0);
     CHECK(test, sched_sys_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, strstr(sched_sys_reply, "state: missed, planned for 2027-01-16 18:00, not sent: it was more than 6 h late\n") != NULL);
+    CHECK(test, strstr(sched_sys_reply, "state: missed, planned for 2027-01-16 18:00, not sent: the channel was switched off; it was"
+                                         " more than 6 h late\n") != NULL);
     CHECK_EQ_U64(test, sched_sys_due_after(test, 60u), 0);
     CHECK(test, sched_sys_tool(test, POSTING_TOOL_WITHDRAW, ""));
     CHECK(test, sched_sys_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Same words again\""));

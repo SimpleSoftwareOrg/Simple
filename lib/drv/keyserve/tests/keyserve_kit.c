@@ -37,6 +37,7 @@ static const char BOOK_NAME[] = "keys.book";
 static const unsigned char PAGE[] = "<!doctype html><title>Keys</title>";
 static const unsigned char SCRIPT[] = "'use strict';";
 static const unsigned char STYLE[] = "body{margin:0}";
+static const unsigned char SHELL[] = "export const shell = 1;";
 
 static const keybook_rule RULES[KEYSERVE_KIT_RULES] = {
     {KEYSERVE_KIT_TEST_KEY, 1, KEYBOOK_FORM_LONG_KEY, KEYBOOK_ACCOUNT_TEST, "ALPHA_TOKEN_TEST",
@@ -162,6 +163,8 @@ keyserve_config keyserve_kit_config(void) {
     config.page = (keyserve_text){.bytes = PAGE, .len = sizeof PAGE - 1u};
     config.script = (keyserve_text){.bytes = SCRIPT, .len = sizeof SCRIPT - 1u};
     config.style = (keyserve_text){.bytes = STYLE, .len = sizeof STYLE - 1u};
+    config.screen = (keyserve_screen){.context = NULL, .write = keyserve_kit_screen_write};
+    config.shell = (keyserve_text){.bytes = SHELL, .len = sizeof SHELL - 1u};
     return config;
 }
 
@@ -218,6 +221,7 @@ bool keyserve_kit_boot(void) {
     keyserve_kit_event_bent = false;
     keyserve_kit_host_stops = false;
     keyserve_kit_lines_reset();
+    keyserve_kit_screen_reset();
     return keyserve_kit_reboot();
 }
 

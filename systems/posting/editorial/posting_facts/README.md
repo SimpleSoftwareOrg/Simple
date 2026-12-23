@@ -19,6 +19,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_names.c` | channel name, event date and title at the end of a row, and the rank of a row by its event |
 | `posting_facts_state.c` | the state of a post and of a publication in words |
 | `posting_facts_missed.c` | posts that missed their time |
+| `posting_facts_rows.c` | rows whose event is over and need nobody, and the one line for posts that were not sent |
 | `posting_facts_stopped.c` | publications that wait because their channel is stopped or switched off, and refusals in words |
 | `posting_facts_lost.c` | reason and next step of an alert, and the plan a post lost |
 | `posting_facts_held.c` | posts held by the weekly batch |

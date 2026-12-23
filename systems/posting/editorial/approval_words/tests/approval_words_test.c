@@ -6,7 +6,7 @@
 static char words_room[APPROVAL_WORDS_MAX];
 static posting_content_state words_content;
 static posting_content_approval words_found;
-static char words_before[APPROVAL_WORDS_NOT_HELD + 1][APPROVAL_WORDS_MAX];
+static char words_before[APPROVAL_WORDS_PICTURE_FORM + 1][APPROVAL_WORDS_MAX];
 
 static posting_content_button words_button(const char *address) {
     posting_content_button button = {.status = POSTING_CONTENT_BUTTON_ADDRESS};
@@ -65,8 +65,8 @@ static void t_every_cause_has_its_own_words(ctest_t *test) {
     posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
     CHECK_EQ_U64(test, words_of_case(0, &found).len, 0);
-    CHECK_EQ_U64(test, words_of_case(20, &found).len, 0);
-    for (uint8_t why = 1; why <= APPROVAL_WORDS_NOT_HELD; why++) {
+    CHECK_EQ_U64(test, words_of_case(21, &found).len, 0);
+    for (uint8_t why = 1; why <= APPROVAL_WORDS_PICTURE_FORM; why++) {
         core_str_t words = words_of_case(why, &found);
         CHECK(test, words.len > 40 && words.len < APPROVAL_WORDS_MAX);
         memcpy(words_before[why], words.ptr, words.len);
@@ -92,6 +92,75 @@ static void t_pictures_that_cannot_go_out_are_named(ctest_t *test) {
                                       " without it. Change the pictures with edit, then approve, then schedule."));
     CHECK(test, words_are(13, &found, "Not planned: the post has 3 pictures, but its channel sends at most 1 in one post."
                                       " Change the pictures with edit, then approve, then schedule."));
+}
+
+static core_str_t words_of_form(uint8_t form, uint8_t composed) {
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room};
+    approval_words_case item = {.lead = "Not approved: ", .content = &words_content, .found = &words_found,
+                                .why = APPROVAL_WORDS_PICTURE_FORM, .form = form, .composed = composed};
+    approval_words_say(&buf, &item);
+    return (core_str_t){words_room, buf.used};
+}
+
+static void t_a_picture_of_the_wrong_form_names_the_way(ctest_t *test) {
+    CHECK(test, core_str_eq(words_of_form(1, 0), core_str_from_cstr(
+        "Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, and a picture of this post ends otherwise."
+        " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Then approve, then schedule."
+        " A picture prefix does not change the ending.")));
+    CHECK(test, core_str_eq(words_of_form(1, 1), core_str_from_cstr(
+        "Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, and a picture of this post ends otherwise."
+        " Give another picture with compose, using only post_id and image_url, then do what its answer says.")));
+    CHECK(test, core_str_eq(words_of_form(2, 1), core_str_from_cstr(
+        "Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out."
+        " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve, then schedule.")));
+}
+
+static void words_fill_post(uint8_t service, uint16_t formats, const char *address) {
+    static const char base[] = "https://media.example.test/";
+    posting_content_post *post = &words_content.posts[3];
+    posting_content_event *event = &words_content.events[2];
+    size_t len = strlen(address);
+    memset(&words_content, 0, sizeof words_content);
+    post->used = 1;
+    post->post_id[0] = 9;
+    post->event_id[0] = 7;
+    post->channel = 4;
+    post->image_count = 1;
+    memcpy(post->images, "poster", 6);
+    event->used = 1;
+    event->event_id[0] = 7;
+    event->has_images = 1;
+    event->images_count = 1;
+    event->images[0].var_len = 6;
+    memcpy(event->images[0].variant, "poster", 6);
+    memcpy(&event->images[0].url_len, &len, sizeof event->images[0].url_len);
+    memcpy(event->images[0].url, address, len);
+    words_content.channels[3].has_desc = 1;
+    words_content.channels[3].desc.service = service;
+    words_content.channels[3].desc.media_formats = formats;
+    words_content.has_image_base = 1;
+    words_content.image_base_bytes = sizeof base - 1u;
+    memcpy(words_content.image_base, base, sizeof base - 1u);
+}
+
+static void t_the_form_is_asked_for_the_address_that_goes_out(ctest_t *test) {
+    const uint8_t *post_id = words_content.posts[3].post_id;
+    words_fill_post(2, 1, "https://media.example.test/a.webp");
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 1);
+    CHECK(test, approval_words_picture_refused(&words_content, post_id) != NULL);
+    CHECK(test, posting_route_take_prefix(&words_content.places, 4, core_str_from_cstr("as=jpeg/")));
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 1);
+    words_fill_post(2, 1, "https://media.example.test/a.jpg");
+    CHECK(test, approval_words_picture_refused(&words_content, post_id) == NULL);
+    words_content.channels[3].desc.media_formats = 2;
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 2);
+    words_content.channels[3].has_desc = 0;
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
+    words_fill_post(1, 1, "https://media.example.test/a.webp");
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
+    words_fill_post(2, 1, "https://other.example.test/a.webp");
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, words_content.posts[4].post_id), 0);
 }
 
 static void t_pictures_come_after_every_other_cause(ctest_t *test) {
@@ -126,5 +195,7 @@ CTEST_SUITE("approval_words",
             {"every_cause_has_its_own_words", t_every_cause_has_its_own_words},
             {"the_shown_cause_follows_the_state_of_the_post", t_the_shown_cause_follows_the_state_of_the_post},
             {"pictures_that_cannot_go_out_are_named", t_pictures_that_cannot_go_out_are_named},
+            {"a_picture_of_the_wrong_form_names_the_way", t_a_picture_of_the_wrong_form_names_the_way},
+            {"the_form_is_asked_for_the_address_that_goes_out", t_the_form_is_asked_for_the_address_that_goes_out},
             {"pictures_come_after_every_other_cause", t_pictures_come_after_every_other_cause},
             {"the_button_line_says_why_there_is_none", t_the_button_line_says_why_there_is_none})

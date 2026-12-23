@@ -27,7 +27,8 @@ typedef enum keyserve_kind {
     KEYSERVE_KIND_JSON = 0,
     KEYSERVE_KIND_PAGE = 1,
     KEYSERVE_KIND_SCRIPT = 2,
-    KEYSERVE_KIND_STYLE = 3
+    KEYSERVE_KIND_STYLE = 3,
+    KEYSERVE_KIND_LINES = 4
 } keyserve_kind;
 
 void keyserve_wipe(void *memory, size_t bytes);
@@ -70,6 +71,7 @@ void keyserve_open_step(keyserve *driver);
 
 bool keyserve_list_write(const keyserve *driver, const keyserve_slot *slot, core_buf_t *text);
 bool keyserve_row_write(const keyserve *driver, const keyserve_slot *slot, core_buf_t *text);
+bool keyserve_view_write(keyserve *driver, const keyserve_slot *slot, core_buf_t *text);
 
 void keyserve_refuse(keyserve *driver, uint32_t index, uint16_t status);
 void keyserve_answer(keyserve *driver, uint32_t index);

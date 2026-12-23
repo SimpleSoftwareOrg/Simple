@@ -76,7 +76,7 @@ the hash, so the approval no longer holds.
 picture and a finished `.jpg` or `.jpeg` go out as stored (rules: `shared/posting_route`). `lookup`, the count and `show` ask one
 function. The prefix is not part of the hash: the approved picture is the stored address. A picture that has no address left with
 the prefix is not `ready`, so `approve` refuses it and no channel calls. The prefix does not help Viber, which takes only addresses that
-end in `.jpg` or `.jpeg`.
+end in `.jpg` or `.jpeg`; `editorial/approval_words` refuses such a post before the approval.
 
 An edit of a live post sends its text alone, so its pictures hold up nothing (`pictures_why` 0). `live_picture` is what was sent with
 the post, whatever the newest draft names.

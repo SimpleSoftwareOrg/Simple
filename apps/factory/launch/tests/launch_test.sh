@@ -67,9 +67,10 @@ await test -s "$work/jui.pid"
 check "the directory mode" 700 "$(stat -c %a "$work/dir")"
 check "the credentials mode" 600 "$(stat -c %a "$work/dir/credentials")"
 check "the socket mode" 600 "$(stat -c %a "$work/dir/ui.sock")"
-check "the window connects to the socket" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
+check "an older window connects to the socket and gets no title" "--connect unix:$work/dir/ui.sock" "$(cat "$work/jui.words")"
 check "the URL is text" "FACTORY_JUI_URL=https://example.invalid/jui a b \"quoted\" \$(touch $work/injected)" \
   "$(grep '^FACTORY_JUI_URL=' "$work/dir/credentials")"
+check "no label is made up" 0 "$(grep -c '^FACTORY_ISSUE_LABEL=' "$work/dir/credentials" || true)"
 [ ! -e "$work/injected" ] || fail "a setting was run as a command"
 second=0
 "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings" --no-window > "$work/second" 2>&1 || second=$?
@@ -105,8 +106,12 @@ check "SIGTERM ends the launcher with the factory's code" 0 "$code"
 gone factory || fail "the factory is still running"
 gone jui || fail "the window is still running"
 
+rm "$work/bin/jui"
+{ cat "$here/stand_in"; echo ': "[--title TEXT]"'; } > "$work/bin/jui"
+chmod +x "$work/bin/jui"
 run
 await test -s "$work/jui.pid"
+check "a window that takes a title is called Factory" "--connect unix:$work/dir/ui.sock --title Factory" "$(cat "$work/jui.words")"
 kill -TERM "$(cat "$work/factory.pid")"
 ended
 check "a factory that ends first is an error" 1 "$code"
@@ -238,6 +243,7 @@ FACTORY_SCAN_FILE=$work/bin/stand_in
 FACTORY_TOOLCHAINS=$work/toolchains
 FACTORY_GH_CONFIG_DIR=$work/gh
 FACTORY_JUI_URL=$source
+FACTORY_ISSUE_LABEL=night_shift
 FACTORY_GATE_URL=$work/gate
 SETTINGS
 mkdir -p "$work/dir/work"
@@ -246,6 +252,7 @@ git -C "$mirror" cat-file -e "$pull" || fail "the old mirror does not hold the p
 
 run --no-window --refresh 1
 await test -s "$work/factory.pid"
+check "the label is handed on" FACTORY_ISSUE_LABEL=night_shift "$(grep '^FACTORY_ISSUE_LABEL=' "$work/dir/credentials")"
 check "the mirror holds main alone" refs/heads/main "$(git -C "$mirror" for-each-ref --format='%(refname)')"
 check "the gate mirror holds main alone" refs/heads/main "$(git -C "$work/dir/work/gate-mirror" for-each-ref --format='%(refname)')"
 absent "$mirror" "${unmerged[@]}"

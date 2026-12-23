@@ -105,6 +105,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   site with an open person stop raises a manual follow alert alongside the desk stop without a call.
 - `tests/posting_batch_hold_test.c` — approve and schedule calls with the weekly batch on: a held post stays held, a time
   from a person leaves the batch, late approvals never go out at once, and a changed rule moves no planned time.
+- `tests/posting_line_system_test.c` — a full `outcall.queue` of 16 calls for the five services goes in order over a
+  restart, none lost or sent twice.
 - `tests/posting_week_batch_test.c` — weekly batch rules through the system: held posts wait for blocking drafts,
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing

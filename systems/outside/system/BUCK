@@ -129,3 +129,11 @@ c_test(name = "outside_front_test", srcs = ["tests/outside_front_test.c"], deps 
     "//lib/mod/signin/catalog:catalog",
     "//systems/front/mcp/catalog:catalog",
 ])
+
+c_test(name = "outside_line_test", srcs = ["tests/outside_line_test.c"], deps = _DEPS + [
+    "//lib/sim/queuesim:queuesim",
+    "//lib/mod/outcall:outcall",
+    "//systems/outside/d1/catalog:catalog",
+    "//systems/outside/icash/catalog:catalog",
+    "//systems/outside/viva/catalog:catalog",
+])

@@ -8,16 +8,19 @@
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_plans/posting_plans.h"
+#include "systems/posting/shared/posting_stops/posting_stops.h"
 
 enum {
     POSTING_ALERTS_CAP = 512,
     POSTING_ALERTS_LINKS = 1024,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 233544
+    POSTING_ALERTS_STATE_BYTES = 235336
 };
 
-enum { POSTING_ALERT_MISSED_SERVER_DOWN = 1, POSTING_ALERT_MISSED_LATE = 2 };
+enum { POSTING_ALERT_FINISHED_S = 604800 };
+
+enum { POSTING_ALERT_NOT_SENT_S = 604800 };
 
 enum {
     POSTING_ALERT_LINK_PUB = 1,
@@ -77,6 +80,7 @@ typedef struct posting_alerts_state {
     uint8_t reserved;
     uint16_t site_ids[EDITORIAL_CHANNELS_MAX];
     posting_plans plans;
+    posting_stops stops;
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 88 bytes");
@@ -90,7 +94,7 @@ _Static_assert(offsetof(posting_alert_record, week_day) == 64, "alert week_day i
 _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out is at 68");
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 233544 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 235336 bytes");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 
@@ -98,6 +102,9 @@ void posting_alerts_init(posting_alerts_state *state);
 uint32_t posting_alerts_active(const posting_alerts_state *state);
 uint32_t posting_alerts_dropped(const posting_alerts_state *state);
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
+bool posting_alerts_not_sent(const posting_alert_record *record);
+bool posting_alerts_in_line(const posting_alert_record *record, uint8_t channel, int64_t now_utc);
+bool posting_alerts_leads_line(const posting_alerts_state *state, const posting_alert_record *record, int64_t now_utc);
 uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
 size_t posting_alerts_needs(const posting_alerts_state *state);
 const posting_alert_record *posting_alerts_next_need(const posting_alerts_state *state,

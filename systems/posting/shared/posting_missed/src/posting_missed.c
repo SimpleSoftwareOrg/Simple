@@ -24,3 +24,8 @@ bool posting_missed_is_late(int64_t due_utc, int64_t now_utc, uint32_t stored_s)
     if (now_utc <= due_utc) return false;
     return missed_age_s(now_utc, due_utc) > posting_missed_limit(stored_s);
 }
+
+int64_t posting_missed_last(int64_t due_utc, uint32_t stored_s) {
+    int64_t limit_s = posting_missed_limit(stored_s);
+    return due_utc > INT64_MAX - limit_s ? INT64_MAX : due_utc + limit_s;
+}

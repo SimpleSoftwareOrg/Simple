@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
 static const char *way_to_correct(const approval_words_case *item) {
     if (item->found->can_edit == 0) {
@@ -73,4 +74,30 @@ bool approval_words_picture_too_long(const posting_content_state *content, const
         if (!posting_content_picture_out(content, &picture, &address)) return true;
     }
     return false;
+}
+
+_Static_assert((int)POSTING_PICTURE_FORM_FORMATS == ((int)EDITORIAL_MEDIA_JPEG | (int)EDITORIAL_MEDIA_ANY), "one number for each format");
+
+uint8_t approval_words_picture_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_post *post = row_of(content, post_id);
+    posting_content_channel channel;
+    posting_picture_form_rule rule;
+    core_str_t urls[EDITORIAL_IMAGES_MAX];
+    if (post == NULL || post->image_count > EDITORIAL_IMAGES_MAX) return POSTING_PICTURE_FORM_OK;
+    if (!posting_content_channel_of(content, post->channel, &channel) || channel.has_desc == 0) return POSTING_PICTURE_FORM_OK;
+    rule = (posting_picture_form_rule){.formats = channel.desc.media_formats, .service = channel.desc.service};
+    posting_pictures_addresses(posting_content_pictures_of(content, post->event_id), post->images, post->image_count, urls);
+    for (uint32_t index = 0; index < post->image_count; index++) {
+        posting_content_picture picture = {.event_id = post->event_id, .channel = post->channel, .stored = urls[index]};
+        posting_route_address address;
+        uint8_t why;
+        if (!posting_content_picture_out(content, &picture, &address)) continue;
+        why = posting_picture_form_check(&rule, (core_str_t){address.text, address.len});
+        if (why != POSTING_PICTURE_FORM_OK) return why;
+    }
+    return POSTING_PICTURE_FORM_OK;
+}
+
+const char *approval_words_picture_refused(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return posting_picture_form_words(approval_words_picture_form(content, post_id));
 }

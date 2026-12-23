@@ -58,6 +58,7 @@ void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_hea
         return;
     }
     posting_alerts_note_switch(state, event->channel, event->enabled == 1u);
+    posting_stops_switch(&state->stops, event->channel, event->enabled, head->time_us);
     if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
 }
 
@@ -75,6 +76,7 @@ void posting_alerts_list_on_chan_alert(posting_alerts_state *state, const ev_hea
         return;
     }
     if (event->reason <= CHANNELS_ALERT_REPEATED_FAILURE) {
+        posting_stops_halt(&state->stops, event->channel, head->time_us);
         raise_channel_halted(state, head, event);
         return;
     }
@@ -138,8 +140,13 @@ void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_hea
         return;
     }
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
-    if (event->result == CHANNELS_RESULT_REFRESHED) posting_alerts_close_channel(state, event->channel);
-    else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) raise_refresh_failed(state, head, event);
+    if (event->result == CHANNELS_RESULT_REFRESHED) {
+        posting_alerts_close_channel(state, event->channel);
+        posting_stops_resume(&state->stops, event->channel, head->time_us);
+    } else if (event->result == CHANNELS_RESULT_AUTH_REFUSED) {
+        posting_stops_halt(&state->stops, event->channel, head->time_us);
+        raise_refresh_failed(state, head, event);
+    }
 }
 
 static bool chan_confirmed_valid(const ev_head *head, const channels_confirmed *event) {

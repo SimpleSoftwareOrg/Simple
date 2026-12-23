@@ -12,15 +12,18 @@ typedef struct posting_view_alert_cursor {
     uint8_t reserved[5];
 } posting_view_alert_cursor;
 
-static void order_alerts(const posting_view_facts *facts, int64_t now_utc) {
+static size_t order_alerts(const posting_view_facts *facts, int64_t now_utc) {
+    size_t shown = 0;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = NULL;
-        if (record->active != 0 && posting_alerts_has_post(record)) {
-            entry = posts_find(facts->posts, record->post_id);
-        }
+        facts->order->alert_rank[slot] = POSTING_VIEW_RANK_HIDDEN;
+        if (!posting_rows_alert_shown(facts, record)) continue;
+        shown += 1u;
+        if (posting_alerts_has_post(record)) entry = posts_find(facts->posts, record->post_id);
         facts->order->alert_rank[slot] = posting_names_rank(facts, entry, now_utc);
     }
+    return shown;
 }
 
 static int compare_alert(int64_t rank, const posting_alert_record *record,
@@ -39,7 +42,7 @@ static const posting_alert_record *next_alert(const posting_view_facts *facts,
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         int64_t rank = facts->order->alert_rank[slot];
-        if (record->active == 0) continue;
+        if (rank == POSTING_VIEW_RANK_HIDDEN) continue;
         if (cursor->active != 0 && compare_alert(rank, record, cursor) <= 0) continue;
         if (best != NULL && compare_alert(rank, record, next) >= 0) continue;
         best = record;
@@ -115,6 +118,7 @@ static void format_alert_address(posting_view_buf *buf, const posting_view_ctx *
 
 static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                              const posting_alert_record *record) {
+    if (posting_rows_put_not_sent(buf, &ctx->facts, record)) return;
     format_alert_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);
     posting_view_put_alert_planned(buf, ctx, record);
@@ -163,8 +167,7 @@ static void append_alerts_header(posting_view_buf *buf, const posting_view_ctx *
 }
 
 void posting_view_render_alerts(const posting_view_ctx *ctx) {
-    posting_view_pages pages = {.head = append_alerts_header, .rows = collect_alert_rows,
-                                .total = posting_alerts_active(ctx->facts.alerts)};
-    order_alerts(&ctx->facts, posting_view_utc(ctx->now_us));
+    posting_view_pages pages = {.head = append_alerts_header, .rows = collect_alert_rows};
+    pages.total = order_alerts(&ctx->facts, posting_view_utc(ctx->now_us));
     posting_view_render_pages(ctx, &pages);
 }

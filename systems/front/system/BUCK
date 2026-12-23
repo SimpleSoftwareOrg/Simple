@@ -184,3 +184,8 @@ c_test(name = "front_inbox_rows_test", srcs = ["tests/front_inbox_rows_test.c"],
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 
 c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)
+
+c_test(name = "front_line_test", srcs = ["tests/front_line_test.c"], deps = _DEPS + [
+    "//lib/sim/queuesim:queuesim",
+    "//lib/mod/outcall:outcall",
+])

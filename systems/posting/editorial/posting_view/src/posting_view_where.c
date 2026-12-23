@@ -181,6 +181,7 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
     } else if (!format_where_held(ctx, buf, entry)) {
         posting_view_buf_cstr(buf, " pub=none state=none");
     }
+    posting_view_put_no_step(buf, " do=", posting_view_no_step(&ctx->facts, entry), "");
     posting_names_append_tail(buf, &ctx->facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
     if (buf->overflow) buf->used = mark;

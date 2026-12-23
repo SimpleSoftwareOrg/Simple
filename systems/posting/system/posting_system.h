@@ -1,13 +1,16 @@
 #ifndef SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
 #define SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/keybook/keybook.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
+#include "systems/posting/shared/keys_look/keys_look.h"
 
 enum {
     POSTING_SYSTEM_NUMBER = 7,
@@ -35,5 +38,6 @@ uint32_t posting_key_owner(const void *context, core_str_t email);
 uint32_t posting_key_change(const void *context, uint32_t number);
 core_str_t posting_key_page(const void *context);
 const keybook_rule *posting_key_rules(size_t *count);
+bool posting_key_screen(const void *context, const keys_look_ask *ask, core_buf_t *text);
 
 #endif

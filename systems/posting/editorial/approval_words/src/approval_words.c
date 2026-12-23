@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "a zone entry is copied as it is");
@@ -12,6 +13,11 @@ static const char AGAIN[] = " To post it after all, call edit, then approve, the
 static const char NOTHING[] = " Nothing goes out for it. If a post is still live, call withdraw to take it down.";
 
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
+
+static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Then approve, then"
+                                   " schedule. A picture prefix does not change the ending.";
+
+static const char JPEG_SETTING[] = " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve, then schedule.";
 
 static const char COMPOSED_PICTURE[] = " Give another picture with compose, using only post_id and image_url, then do what"
                                        " its answer says.";
@@ -28,7 +34,7 @@ static const char KEPT[] = " This channel cannot take a post down, so the approv
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
                                " without it.";
 
-static const char *const PLAIN_WORDS[APPROVAL_WORDS_NOT_HELD + 1] = {
+static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
     [POSTING_APPROVAL_NOT_APPROVED] = "nobody has approved this post.",
     [POSTING_APPROVAL_OLD_FORM] = "this post was approved before an approval covered the event's time and the button's"
                                   " address.",
@@ -134,25 +140,35 @@ static void say_too_many(posting_view_buf *buf, const approval_words_case *item)
 }
 
 static const char *what_to_do(uint8_t why) {
-    static const char *const ways[APPROVAL_WORDS_NOT_HELD + 1] = {
+    static const char *const ways[APPROVAL_WORDS_PICTURE_FORM + 1] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
-        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW
+        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [APPROVAL_WORDS_PICTURE_FORM] = JPEG_PICTURE
     };
-    return why > APPROVAL_WORDS_NOT_HELD || ways[why] == NULL ? AGAIN : ways[why];
+    return why > APPROVAL_WORDS_PICTURE_FORM || ways[why] == NULL ? AGAIN : ways[why];
 }
 
 static const char *advice_of(const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
+    bool picture = item->why == POSTING_APPROVAL_PICTURE_UNUSABLE || item->why == APPROVAL_WORDS_PICTURE_FORM;
+    if (item->why == APPROVAL_WORDS_PICTURE_FORM && item->form == POSTING_PICTURE_FORM_SETTING) return JPEG_SETTING;
+    if (picture && item->composed != 0) return COMPOSED_PICTURE;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found != NULL && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     return what_to_do(item->why);
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
+}
+
+static void say_form(posting_view_buf *buf, const approval_words_case *item) {
+    const char *words = posting_picture_form_words(item->form);
+    if (item->why != APPROVAL_WORDS_PICTURE_FORM) return;
+    if (words == NULL) words = posting_picture_form_words(POSTING_PICTURE_FORM_ENDING);
+    posting_view_buf_cstr(buf, words);
+    posting_view_buf_cstr(buf, ".");
 }
 
 static void say_with_facts(posting_view_buf *buf, const approval_words_case *item) {
@@ -162,18 +178,18 @@ static void say_with_facts(posting_view_buf *buf, const approval_words_case *ite
     case POSTING_APPROVAL_PICTURES_OVER: say_too_many(buf, item); return;
     case POSTING_APPROVAL_SETUP_CHANGED: approval_words_setup(buf, item); return;
     case POSTING_APPROVAL_OTHER_BRANDS: approval_words_other_brands(buf, item->found); return;
-    default: return;
+    default: say_form(buf, item); return;
     }
 }
 
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_NOT_HELD) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
     if (item->found != NULL) say_with_facts(buf, item);
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
 
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_NOT_HELD) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (item->online != 0) approval_words_online(buf, item);

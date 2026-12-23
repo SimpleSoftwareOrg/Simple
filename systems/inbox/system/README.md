@@ -122,6 +122,8 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   `inbox_blob_fate`.
 - `tests/inbox_bounds_test.c`: `evplan_need` counts (197 kinds, 258 refs, 24 instances), step bounds against
   `step_bytes`, and `inbox_bytes` against `evplan_largest_input`.
+- `tests/inbox_line_test.c`: a full `outcall.queue` with all six services ready: five calls go in the first tick,
+  the rest in order after a restart, none lost or sent twice.
 - `tests/inbox_flow_test.c`: Telegram poll, review edit threading, person state marks, retention sweep with
   `simclock`, webhook DM/comment delivery and dedup, wrong-account and malformed drops, webhook reply window check,
   and full raw-log scan.

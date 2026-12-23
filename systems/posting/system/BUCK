@@ -53,6 +53,7 @@ c_library(
         "//lib/fmt/keybook:keybook",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
+        "//systems/posting/shared/keys_look:keys_look",
     ],
     visibility = ["PUBLIC"],
 )
@@ -679,4 +680,13 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/venue/people/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "posting_line_system_test",
+    srcs = ["tests/posting_line_system_test.c"],
+    deps = [
+        "//lib/sim/queuesim:queuesim",
+        "//lib/mod/outcall:outcall",
+    ] + _TEST_DEPS,
 )

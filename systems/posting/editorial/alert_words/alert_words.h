@@ -58,6 +58,7 @@ typedef struct posting_alert_action {
 
 const char *posting_alerts_kind_name(uint8_t kind);
 uint8_t posting_alerts_severity(uint8_t kind);
+bool posting_alerts_ends_with_event(uint8_t kind);
 bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
 uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);

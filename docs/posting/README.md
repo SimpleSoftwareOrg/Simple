@@ -83,11 +83,14 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
+| `systems/posting/shared/posting_picture_form` | which picture address a service takes (Viber: only `.jpg` and `.jpeg`); one rule for the approval and the call |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
+| `systems/posting/shared/posting_phase` | whether an event is ahead, has begun or is over |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
 | `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
 | `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
+| `systems/posting/shared/posting_stops` | from when to when each channel was switched off or stopped |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/system` | `posting_system` composition root (system 7): `editorial`, `channels`, `assist`, shared content, tests |
 | `systems/desk/guest/catalog` | 55-entry `desk.guest` catalog (kinds 4096..4150), lock file, and tests |

@@ -114,6 +114,11 @@ uint8_t posting_alerts_severity(uint8_t kind) {
     return KINDS[kind].severity;
 }
 
+bool posting_alerts_ends_with_event(uint8_t kind) {
+    return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_POST_MISSED ||
+           kind == POSTING_ALERT_APPROVAL_LOST || kind == POSTING_ALERT_POST_FAILED;
+}
+
 bool posting_alerts_closes_with(uint8_t kind, uint8_t ended) {
     if (kind == 0 || kind > POSTING_ALERT_MAX) return false;
     return (KINDS[kind].closes & ended) != 0;

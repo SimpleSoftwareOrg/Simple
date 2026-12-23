@@ -272,3 +272,15 @@ c_test(
         "//lib/sim/simclock:simclock",
     ],
 )
+
+c_test(
+    name = "inbox_line_test",
+    srcs = ["tests/inbox_line_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/sim/queuesim:queuesim",
+        "//lib/mod/outcall:outcall",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)

@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
+#include "systems/posting/editorial/missed_words/missed_words.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 void posting_alerts_init(posting_alerts_state *state) {
     if (state != NULL) memset(state, 0, sizeof *state);
@@ -22,6 +24,11 @@ bool posting_alerts_zero(const void *bytes, size_t count) {
 void posting_alerts_channel_id(uint8_t channel, uint8_t out[EDITORIAL_ID_BYTES]) {
     memset(out, 0, EDITORIAL_ID_BYTES);
     out[0] = channel;
+}
+
+static uint8_t severity_of(const posting_alert_raise_req *req) {
+    bool wanted = req->kind == POSTING_ALERT_POST_MISSED && req->reason == MISSED_WORDS_CHANNEL_OFF;
+    return wanted ? POSTING_ALERT_SEVERITY_INFO : posting_alerts_severity(req->kind);
 }
 
 static uint32_t find_record(const posting_alerts_state *state, uint8_t kind,
@@ -68,9 +75,27 @@ static uint32_t choose_drop(const posting_alerts_state *state) {
     return chosen;
 }
 
+static bool is_finished(const posting_alerts_state *state, const posting_alert_record *record, int64_t time_us) {
+    const posting_plan *plan = posting_plans_of(&state->plans, record->post_id);
+    if (plan == NULL || plan->start_utc <= 0) return false;
+    return posting_view_utc(time_us) - POSTING_ALERT_FINISHED_S > plan->start_utc;
+}
+
+static uint32_t find_finished(const posting_alerts_state *state, int64_t time_us) {
+    uint32_t chosen = POSTING_ALERTS_CAP;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || !posting_alerts_ends_with_event(record->kind)) continue;
+        if (chosen == POSTING_ALERTS_CAP || record->first_us < state->records[chosen].first_us) chosen = slot;
+    }
+    if (chosen == POSTING_ALERTS_CAP || !is_finished(state, &state->records[chosen], time_us)) return POSTING_ALERTS_CAP;
+    return chosen;
+}
+
 static void take_cause(posting_alert_record *record, const posting_alert_raise_req *req) {
     record->last_us = req->time_us;
     record->reason = req->reason;
+    record->severity = severity_of(req);
     record->channel = req->channel;
     record->site_id = req->site_id;
     record->week_day = req->week_day;
@@ -91,7 +116,6 @@ static void fill_new(posting_alert_record *record, const posting_alert_raise_req
     record->first_us = req->time_us;
     memcpy(record->subject, req->subject, EDITORIAL_ID_BYTES);
     record->kind = req->kind;
-    record->severity = posting_alerts_severity(req->kind);
     record->active = 1u;
 }
 
@@ -113,6 +137,7 @@ void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise
         return;
     }
     slot = find_free(state);
+    if (slot >= POSTING_ALERTS_CAP) slot = find_finished(state, req->time_us);
     if (slot >= POSTING_ALERTS_CAP) {
         slot = choose_drop(state);
         if (slot >= POSTING_ALERTS_CAP) return;
