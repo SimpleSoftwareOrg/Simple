@@ -187,18 +187,22 @@ static void t_a_run_started_after_the_drawing_is_never_hit(ctest_t *test) {
     CHECK_EQ_U64(test, discard.run_id, ROW);
 }
 
+static bool publish_after(uint32_t row, uint32_t read, uint8_t want) {
+    return order_bench_opened(row, 2u, read) && pressed(RUN_VERB_PUBLISH, ROW, want);
+}
+
 static void t_the_page_publishes_only_what_was_opened(ctest_t *test) {
     static const uint8_t two[] = {RUN_PHASE_READY, RUN_PHASE_READY};
     uint32_t len = 0;
     CHECK(test, order_bench_open());
     CHECK(test, order_bench_rows(two, 2u));
     CHECK(test, pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
-    CHECK(test, order_bench_opened(0, 2u, 0) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
-    CHECK(test, order_bench_opened(0, 2u, 1u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
-    CHECK(test, order_bench_opened(1u, 2u, 2u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_UNREAD));
+    CHECK(test, publish_after(0, 0, RUN_ANSWER_UNREAD));
+    CHECK(test, publish_after(0, 1u, RUN_ANSWER_UNREAD));
+    CHECK(test, publish_after(1u, 2u, RUN_ANSWER_UNREAD));
     CHECK_EQ_U64(test, order_bench_outputs(), 1u);
     CHECK_EQ_U64(test, order_bench_ledger()->rows[0].phase, RUN_PHASE_READY);
-    CHECK(test, order_bench_opened(0, 2u, 2u) && pressed(RUN_VERB_PUBLISH, ROW, RUN_ANSWER_TAKEN));
+    CHECK(test, publish_after(0, 2u, RUN_ANSWER_TAKEN));
     CHECK(test, order_bench_sent(RUN_PUBLISH_WANTED, &len) != NULL);
 }
 

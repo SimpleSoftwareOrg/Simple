@@ -89,11 +89,12 @@ button that publishes: "Publish…" on the card and in the list of earlier runs 
 and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of the frame's 8 KiB (`log_text_most` in JUI's
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
-line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`. In a window
+line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`. That test counts
+every word twice, as a margin: the window counts the words once (measured in `jui-linux`: 794 bytes for the fullest page). In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
-opened, Publish is off, and the page says "0 shown: reopen the patch."
+opened, Publish is off, and the page says "0 shown: open the patch again."
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the
 agent claims and whether a pull request says so or will, its last message, and the commands it ran. The page calls all of it the agent's words,

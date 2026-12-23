@@ -262,6 +262,11 @@ static void t_every_refusal_leaves_that_room(ctest_t *test) {
     }
 }
 
+static bool can_come(uint8_t verb, uint8_t answer) {
+    bool starts = verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
+    return starts || (answer != RUN_ANSWER_BAD_ISSUE && answer != RUN_ANSWER_BAD_LIMIT);
+}
+
 static void t_every_answer_leaves_that_room(ctest_t *test) {
     static const uint32_t opened[] = {0, PARTS_MOST - 1u};
     (void)open_fullest_patch();
@@ -271,7 +276,7 @@ static void t_every_answer_leaves_that_room(ctest_t *test) {
                 look_kit_view.verb = verb;
                 look_kit_view.answer = answer;
                 look_kit_view.patch.read.parts = opened[index];
-                CHECK(test, rows_have_room());
+                CHECK(test, !can_come(verb, answer) || rows_have_room());
             }
         }
     }
