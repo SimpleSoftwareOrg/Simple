@@ -201,9 +201,11 @@ mkdir "$let_go"
 touch "$let_go/$DESK_MARK" "$let_go/profile" "$let_go/read.sock"
 scope=desk-$$-$RANDOM.scope
 echo "$scope $let_go" > "$DESK_GUEST"
-(exec 9> "$DESK_LOCK"; flock 9; exec systemd-run --user --scope --unit "$scope" --quiet --collect bash -c 'trap "" TERM; flock -u 9; echo $$ > "$1"; exec sleep 300' _ "$let_go/pid") > /dev/null 2>&1 8>&- &
-for _ in {1..100}; do [ -s "$let_go/pid" ] && break; sleep 0.1; done
-[ -s "$let_go/pid" ] && flock -n "$DESK_LOCK" true || wrong "the stand-in did not give the lock back; this test proves nothing"
+(exec 9> "$DESK_LOCK"; flock 9; exec systemd-run --user --scope --unit "$scope" --quiet --collect bash -c 'trap "" TERM; flock -u 9; echo ready > "$1"; exec sleep 300' _ "$let_go/ready") > /dev/null 2>&1 8>&- &
+for _ in {1..100}; do [ -s "$let_go/ready" ] && break; sleep 0.1; done
+[ -s "$let_go/ready" ] && flock -n "$DESK_LOCK" true || wrong "the stand-in did not give the lock back; this test proves nothing"
+state() { systemctl --user show -p ActiveState --value "$scope"; }
+[ "$(state)" = active ] || wrong "the stand-in does not run; this test proves nothing"
 message=$(start "$work/key" "$let_go" 2>&1) && wrong "a second guest started beside it"
 [[ $message == *"gave the desk's lock back and still runs"* ]] || wrong "unclear message: $message"
 message=$("$here/profile.sh" keep "$let_go/profile" 2>&1) && wrong "its profile was copied"
@@ -212,7 +214,7 @@ desk_tidy "$let_go"
 [ -e "$let_go/read.sock" ] || wrong "its sockets were deleted"
 passed "no start, no copy of the profile, no tidying beside it"
 message=$("$here/stop.sh" --run "$let_go" 2>&1) || wrong "stop.sh did not end it: $message"
-kill -0 "$(cat "$let_go/pid")" 2> /dev/null && wrong "stop.sh says \"$message\" and it runs on"
+[ "$(state)" = inactive ] || wrong "stop.sh says \"$message\" and it runs on"
 passed "stop.sh ends it" "$message"
 
 echo "== a start that is broken off"
