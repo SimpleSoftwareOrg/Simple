@@ -140,7 +140,7 @@ static void dwords_put_total_read(core_buf_t *buf, const dwords_place_sum *sum) 
 static void dwords_put_total_rest(core_buf_t *buf, const disk_book_root *info, const dwords_place_sum *sum) {
     uint64_t used = info->size > info->free ? info->size - info->free : 0u;
     if (used <= sum->bytes) return;
-    dwords_put_cstr(buf, sum->partial ? ", at most " : ", ");
+    dwords_put_cstr(buf, sum->partial || sum->unread > 0u ? ", at most " : ", ");
     disk_words_put_size(buf, used - sum->bytes);
     dwords_put_cstr(buf, " of what is used on this disk is not in this list");
 }

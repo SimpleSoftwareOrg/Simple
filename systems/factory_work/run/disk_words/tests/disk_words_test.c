@@ -102,7 +102,7 @@ static const char whole_want[] =
     "The factory's work folder: 2 folders listed, at least 10.0 GiB, "
     "at most 65.9 GiB of what is used on this disk is not in this list\n"
     "The runs: 2 folders listed, 12.0 GiB, 1 not measured yet, "
-    "148.0 GiB of what is used on this disk is not in this list\n"
+    "at most 148.0 GiB of what is used on this disk is not in this list\n"
     "The caches of the runs: 2 folders listed, 3.0 GiB, "
     "37.0 GiB of what is used on this disk is not in this list\n"
     "Place 3 (pool): 1 folder listed, 5.0 GiB, "

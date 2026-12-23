@@ -100,6 +100,19 @@ static void t_at_least_and_at_most(ctest_t *test) {
     CHECK(test, text_has("At least 2.0 GiB, the factory's work folder: deep"));
 }
 
+static void t_a_place_with_nothing_measured(ctest_t *test) {
+    run_disk_size found = {.number = 10, .root = 0, .state = RUN_DISK_STATE_FOUND};
+    disk_words_view view = {.book = &book, .now_us = EPOCH_US, .last_read_us = EPOCH_US, .watch = 1};
+    disk_book_init(&book);
+    add_place(0, "/work/factory", 10u * ONE_GIB, 20u * ONE_GIB);
+    add_folder(&book, &found, "one", EPOCH_US);
+    found.number = 11;
+    add_folder(&book, &found, "two", EPOCH_US);
+    reset_out();
+    disk_words_say(&out_buf, &view);
+    CHECK(test, text_has(": 2 folders listed, 2 not measured yet, at most 10.0 GiB of what is used on this disk is not in this list\n"));
+}
+
 static void t_sizes_in_words(ctest_t *test) {
     static const uint64_t values[] = {0, ONE_MIB, 102u * ONE_MIB, ONE_GIB / 10u + 1u,
                                       UINT64_C(1023) * ONE_GIB + (9u * ONE_GIB + 9u) / 10u, UINT64_MAX};
@@ -261,6 +274,7 @@ CTEST_SUITE("disk_words_more",
             {"a_path_is_never_said", t_a_path_is_never_said},
             {"the_rest_is_never_below_zero", t_the_rest_is_never_below_zero},
             {"at_least_and_at_most", t_at_least_and_at_most},
+            {"a_place_with_nothing_measured", t_a_place_with_nothing_measured},
             {"sizes_in_words", t_sizes_in_words},
             {"ages_in_words", t_ages_in_words},
             {"the_order_is_always_the_same", t_the_order_is_always_the_same},

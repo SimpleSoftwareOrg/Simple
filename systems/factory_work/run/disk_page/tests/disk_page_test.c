@@ -135,7 +135,7 @@ static const char dpt_whole_want[] =
     "{\"id\":\"p0\",\"t\":\"The factory's work folder: 124.0 GiB free of 200.0 GiB (2 min ago), limit 50.0 GiB\","
     "\"u\":\"2 folders listed, at least 10.0 GiB, at most 65.9 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p1\",\"t\":\"The runs: 40.0 GiB free of 200.0 GiB (60 s ago), limit 50.0 GiB, below the limit\","
-    "\"u\":\"2 folders listed, 12.0 GiB, 1 not measured yet, 148.0 GiB of what is used on this disk is not in this list\"},"
+    "\"u\":\"2 folders listed, 12.0 GiB, 1 not measured yet, at most 148.0 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p2\",\"t\":\"The caches of the runs: 60.0 GiB free of 100.0 GiB (2 min ago), no limit\","
     "\"u\":\"2 folders listed, 3.0 GiB, 37.0 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p3\",\"t\":\"Place 3 (pool): 400.0 GiB free of 500.0 GiB (3 h ago), limit 300.0 GiB\","
