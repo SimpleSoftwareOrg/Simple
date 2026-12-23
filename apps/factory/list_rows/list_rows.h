@@ -26,6 +26,7 @@ typedef struct list_rows {
 extern const char list_rows_name[];
 extern const char list_rows_label[];
 
+bool list_rows_label_ok(const char *label);
 bool list_rows_build(const list_rows_spec *spec, list_rows *rows);
 
 #endif
