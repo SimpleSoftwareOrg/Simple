@@ -1,0 +1,129 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/system/tests/posting_walk_rules.h"
+
+static const char WALK_ACTS[] = "clfxyvbaerwpmRHPkzCDTOSY";
+static const char WALK_ACTS_BUT_A_LOSS[] = "clfvbaerwpmRHPkzCDTOSY";
+
+static bool walk_is_clean(ctest_t *test, const char *story) {
+    const walk_verdict *seen = walk_judge(test, story);
+    for (uint32_t index = 0; index < seen->count; index++) {
+        (void)fprintf(stderr, "history %s breaks rule %u: %s\n", story, (unsigned)seen->found[index].rule, seen->found[index].words);
+    }
+    CHECK_EQ_U64(test, seen->count, 0);
+    return seen->is_played != 0;
+}
+
+static void walk_acts_from(ctest_t *test, const char *start, const char *acts) {
+    char story[WALK_STORY];
+    uint32_t played = 0;
+    CHECK(test, walk_is_clean(test, start));
+    for (const char *act = acts; *act != '\0'; act++) {
+        (void)snprintf(story, sizeof story, "%s%c", start, *act);
+        if (walk_is_clean(test, story)) played += 1u;
+    }
+    CHECK(test, played >= 5u);
+}
+
+static void walk_every_act_from(ctest_t *test, const char *start) {
+    walk_acts_from(test, start, WALK_ACTS);
+}
+
+static void t_walk_from_a_planned_post(ctest_t *test) {
+    walk_every_act_from(test, "");
+}
+
+static void t_walk_from_a_live_post(ctest_t *test) {
+    walk_every_act_from(test, "l");
+}
+
+static void t_walk_from_an_approved_correction(ctest_t *test) {
+    walk_acts_from(test, "lea", WALK_ACTS_BUT_A_LOSS);
+}
+
+static void t_walk_from_a_corrected_post(ctest_t *test) {
+    walk_every_act_from(test, "leal");
+}
+
+static void t_walk_from_a_refused_correction(ctest_t *test) {
+    walk_every_act_from(test, "leaf");
+}
+
+static void t_walk_from_a_refused_deletion(ctest_t *test) {
+    walk_every_act_from(test, "lwf");
+}
+
+static void t_walk_from_a_lost_deletion(ctest_t *test) {
+    walk_every_act_from(test, "lwx");
+}
+
+static void t_walk_from_a_lost_send(ctest_t *test) {
+    walk_every_act_from(test, "x");
+}
+
+static void t_walk_from_a_lost_send_that_arrived(ctest_t *test) {
+    walk_every_act_from(test, "y");
+}
+
+static void t_walk_from_a_planned_post_without_an_event(ctest_t *test) {
+    walk_every_act_from(test, "n");
+}
+
+static void t_walk_from_a_live_post_without_an_event(ctest_t *test) {
+    walk_every_act_from(test, "nl");
+}
+
+static void t_walk_from_a_corrected_post_without_an_event(ctest_t *test) {
+    walk_every_act_from(test, "nleal");
+}
+
+static void t_walk_from_a_post_written_by_hand(ctest_t *test) {
+    walk_every_act_from(test, "h");
+}
+
+static void t_walk_two_corrections_ask_for_one_deletion(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "leacea"));
+    CHECK(test, walk_is_clean(test, "hleacea"));
+}
+
+static void t_walk_an_open_answer_is_never_nothing_to_do(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "yTR"));
+    CHECK(test, walk_is_clean(test, "xmT"));
+}
+
+static void t_walk_a_hidden_event_deletes_nothing(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "cH"));
+    CHECK(test, walk_is_clean(test, "lH"));
+}
+
+static void t_walk_an_old_hash_approves_nothing_else(ctest_t *test) {
+    CHECK(test, !walk_is_clean(test, "levCb"));
+    CHECK(test, !walk_is_clean(test, "hlevRb"));
+}
+
+static void t_walk_a_rejected_correction_can_be_withdrawn(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "ler"));
+    CHECK(test, walk_is_clean(test, "lRr"));
+}
+
+CTEST_SUITE("posting_walk_system",
+            {"planned_post", t_walk_from_a_planned_post},
+            {"live_post", t_walk_from_a_live_post},
+            {"approved_correction", t_walk_from_an_approved_correction},
+            {"corrected_post", t_walk_from_a_corrected_post},
+            {"refused_correction", t_walk_from_a_refused_correction},
+            {"refused_deletion", t_walk_from_a_refused_deletion},
+            {"lost_deletion", t_walk_from_a_lost_deletion},
+            {"lost_send", t_walk_from_a_lost_send},
+            {"lost_send_that_arrived", t_walk_from_a_lost_send_that_arrived},
+            {"planned_post_without_an_event", t_walk_from_a_planned_post_without_an_event},
+            {"live_post_without_an_event", t_walk_from_a_live_post_without_an_event},
+            {"corrected_post_without_an_event", t_walk_from_a_corrected_post_without_an_event},
+            {"post_written_by_hand", t_walk_from_a_post_written_by_hand},
+            {"two_corrections_ask_for_one_deletion", t_walk_two_corrections_ask_for_one_deletion},
+            {"an_open_answer_is_never_nothing_to_do", t_walk_an_open_answer_is_never_nothing_to_do},
+            {"a_hidden_event_deletes_nothing", t_walk_a_hidden_event_deletes_nothing},
+            {"an_old_hash_approves_nothing_else", t_walk_an_old_hash_approves_nothing_else},
+            {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn})
