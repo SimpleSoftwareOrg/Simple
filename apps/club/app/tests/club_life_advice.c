@@ -23,6 +23,8 @@ typedef struct advice_step {
     char message[ADVICE_ID];
     uint32_t number;
     bool by_hand;
+    bool looks_first;
+    bool is_typed;
     bool plan_again;
     bool nothing;
     bool no_number;
@@ -113,8 +115,17 @@ static bool advice_post_call(const char *action, const advice_step *step, const 
 }
 
 
+static bool advice_remove_by_hand(const advice_step *step) {
+    if (step->is_typed && !step->looks_first) {
+        (void)fprintf(stderr, "a typed number, and no word to look at the message first\n");
+        return false;
+    }
+    if (step->number != 0u) club_life_twins_by_hand(step->number);
+    return true;
+}
+
 static bool advice_withdraw(const advice_step *step) {
-    if (step->by_hand && step->number != 0u) club_life_twins_by_hand(step->number);
+    if (step->by_hand && !advice_remove_by_hand(step)) return false;
     return advice_post_call("withdraw", step, "");
 }
 
@@ -288,6 +299,8 @@ static void advice_read(const char *row, advice_step *step) {
     advice_take(row, " message=", step->message);
     step->old_by_hand = strstr(row, "do=delete the old message there by hand") != NULL;
     step->by_hand = strstr(row, "by hand") != NULL;
+    step->looks_first = strstr(row, "look first whether message ") != NULL;
+    step->is_typed = strstr(row, "was typed by hand") != NULL;
     step->writes = strstr(row, "show, call edit with the new text, then approve") != NULL;
     step->plan_again = strstr(row, "schedule it again") != NULL;
     step->nothing = strstr(row, "do=nothing") != NULL;
