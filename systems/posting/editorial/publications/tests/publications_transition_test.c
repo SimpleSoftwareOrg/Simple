@@ -210,7 +210,27 @@ static void test_from_due_desk_content_wait_reason_only(ctest_t *test) {
     CHECK_EQ_I64(test, publications_check_transition(&step), PUB_REASON_WORKER_FORBIDDEN);
 }
 
+static publications_reason live_after_a_failure(ctest_t *test, uint32_t num, uint8_t mode, int64_t due_utc) {
+    editorial_pub_due due = bench_make_due(num, 1, 1, mode);
+    editorial_pub_live live = {.channel = 1, .actor = EDITORIAL_PUB_ACTOR_PERSON, .live_utc = 1800000000};
+    publications_live_input input = {.event = &live};
+    publications_move person = {.time_us = 1000, .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    due.due_utc = due_utc;
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_FAILED_STATE, 0));
+    memcpy(live.pub_id, due.pub_id, sizeof live.pub_id);
+    return publications_apply_live(bench_book(), &person, &input, &emitted_buf);
+}
+
+static void test_a_person_makes_only_a_failed_change_live(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, live_after_a_failure(test, 21, EDITORIAL_MODE_API, 0), PUB_REASON_OK);
+    CHECK_EQ_I64(test, live_after_a_failure(test, 22, EDITORIAL_MODE_API, 1800000000), PUB_REASON_BAD_TRANSITION);
+    CHECK_EQ_I64(test, live_after_a_failure(test, 23, EDITORIAL_MODE_DESK, 0), PUB_REASON_BAD_TRANSITION);
+    CHECK_EQ_I64(test, live_after_a_failure(test, 24, EDITORIAL_MODE_MANUAL, 0), PUB_REASON_BAD_TRANSITION);
+}
+
 CTEST_SUITE("publications_transition",
+            {"a_person_makes_only_a_failed_change_live", test_a_person_makes_only_a_failed_change_live},
             {"every_reason_maps_to_one_plain_sentence", test_every_reason_maps_to_one_plain_sentence},
             {"from_due_allowed_and_refused_transitions", test_from_due_allowed_and_refused_transitions},
             {"from_due_desk_content_wait_reason_only", test_from_due_desk_content_wait_reason_only},

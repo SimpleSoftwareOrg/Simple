@@ -1,6 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include "systems/posting/editorial/publications/src/publications_glue.h"
+#include "systems/posting/editorial/pub_fields/pub_fields.h"
 
 _Static_assert(POSTING_PUB_RULES_DUE_STATE == EDITORIAL_PUB_DUE_STATE &&
                POSTING_PUB_RULES_IN_FLIGHT_STATE == EDITORIAL_PUB_IN_FLIGHT_STATE &&
@@ -25,10 +25,8 @@ _Static_assert(POSTING_PUB_RULES_WAIT_DESK_CONTENT == EDITORIAL_WAIT_DESK_CONTEN
                "shared publication wait and rejected codes match the catalog");
 _Static_assert(POSTING_PUB_DERIVE_ID_BYTES == EDITORIAL_ID_BYTES && POSTING_PUB_DERIVE_CHANNELS_MAX == EDITORIAL_CHANNELS_MAX &&
                POSTING_PUB_DERIVE_REMOTE_ID_MAX == EDITORIAL_REMOTE_ID_MAX && POSTING_PUB_DERIVE_URL_MAX == EDITORIAL_URL_MAX &&
-               POSTING_PUB_DERIVE_CAP == PUBLICATIONS_CAP && POSTING_PUB_DERIVE_INDEX_SLOTS == PUBLICATIONS_INDEX_SLOTS &&
-               POSTING_PUB_DERIVE_LIVE_TAIL_MAX == EDITORIAL_LIVE_TAIL_MAX && POSTING_PUB_DERIVE_PUB_LIVE_BYTES == EDITORIAL_PUB_LIVE_BYTES &&
-               POSTING_PUB_DERIVE_NO_CLASS == PUBLICATIONS_NO_CLASS && POSTING_PUB_DERIVE_NO_SLOT == PUBLICATIONS_NO_SLOT,
-               "shared publication derive ids, bounds and capacities match the catalog and module");
+               POSTING_PUB_DERIVE_LIVE_TAIL_MAX == EDITORIAL_LIVE_TAIL_MAX && POSTING_PUB_DERIVE_PUB_LIVE_BYTES == EDITORIAL_PUB_LIVE_BYTES,
+               "shared publication derive ids and bounds match the catalog");
 _Static_assert(POSTING_PUB_DERIVE_DUE_STATE == EDITORIAL_PUB_DUE_STATE && POSTING_PUB_DERIVE_IN_FLIGHT_STATE == EDITORIAL_PUB_IN_FLIGHT_STATE &&
                POSTING_PUB_DERIVE_LIVE_STATE == EDITORIAL_PUB_LIVE_STATE && POSTING_PUB_DERIVE_FAILED_STATE == EDITORIAL_PUB_FAILED_STATE &&
                POSTING_PUB_DERIVE_UNKNOWN_STATE == EDITORIAL_PUB_UNKNOWN_STATE &&

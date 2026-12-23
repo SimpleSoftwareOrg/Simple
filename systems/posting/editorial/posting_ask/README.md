@@ -21,7 +21,7 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20,
 | 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
 | 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
 | 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
-| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
+| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted`, `pub_follow_op`, `pub_follow_alert` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
 | 7 | `posting_schedule` | `schedule` | editor (2) | `schedule_wanted`, `posting_answered`, `posting_audited` |
 | 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
@@ -155,6 +155,11 @@ only says how to check. It emits a request that `publications` checks once more,
   that does not hold, too few pictures, a time past the missed limit, after the event's start, and without a known time.
 - `not_online`: `pub_failed_report` by the person. It raises no alert.
 
+A change that the channel refused (`pub_follow_change_refused`) is `failed`, not unclear. While its revision is the approved one,
+`online` says that the person corrected the message by hand: `pub_live_report` by the person makes the approved revision the one
+online, the alert closes, a later change of the event is followed as usual, and nothing is sent. `send_again` and `not_online` are
+refused, and without `outcome` both ways are named: correct it by hand, or `withdraw`.
+
 A publication in `unknown` on an API channel is still being looked at and is refused until a person is needed.
 
 `src/posting_ask_unclear.c` holds `edit` back while an answer is lost: to a send, to a change while the post waits for a person, and to
@@ -175,6 +180,13 @@ a post and of its publication: each has an action that is accepted, and each act
   any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
   scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
+  A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`). For a withdrawn
+  or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
+  When the route names another place since then, nothing is asked: `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
+  A deletion that still runs is neither asked nor closed; the tail says to wait. A call that asks, tells or waits closes nothing else, so a
+  lost deletion of the same post keeps its alert. A queued deletion of a channel that can no longer delete is not closed either:
+  `pub_follow_alert` reason `CANNOT_DELETE`, the tail says that Simple has deleted nothing and names the link or the number of the message,
+  and the post counts as online until the next `withdraw`.
   When a publication is only closed, the tail says that Simple has deleted nothing with this call. A withdrawn post with live
   publications emits one `pub_follow_closed` (reason `2`) per live publication, up to 16, emits no `withdraw_wanted`,
   and answers OK; a withdrawn post without a live publication is refused with reason `6`.

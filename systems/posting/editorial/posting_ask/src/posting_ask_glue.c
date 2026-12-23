@@ -41,7 +41,9 @@ static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_APPROVE_WANTED, .most = POSTING_APPROVE_PERIOD_MAX, .entry = &editorial_approve_wanted_entry},
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = 1, .entry = &editorial_withdraw_wanted_entry},
-    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 16, .entry = &editorial_pub_follow_closed_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = POSTING_ASK_SETTLED_MAX, .entry = &editorial_pub_follow_closed_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = POSTING_ASK_SETTLED_MAX, .entry = &editorial_pub_follow_op_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = POSTING_ASK_SETTLED_MAX, .entry = &editorial_pub_follow_alert_entry},
     {.kind = EDITORIAL_PUB_DUE_WANTED, .most = 1, .entry = &editorial_pub_due_wanted_entry},
     {.kind = EDITORIAL_PUB_LIVE_REPORT, .most = 1, .entry = &editorial_pub_live_report_entry},
     {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
@@ -179,12 +181,27 @@ unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_not
     return payload + sizeof *event;
 }
 
+bool posting_ask_emit_follow_alert(ev_out *out, const editorial_pub_follow_alert *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_ALERT, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
 bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *posting_ask_emit_follow_op(ev_out *out, const editorial_pub_follow_op *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_OP, EDITORIAL_PUB_FOLLOW_OP_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event) {

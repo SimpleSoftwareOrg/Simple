@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "disk_pace",
+    srcs = ["src/disk_pace.c"],
+    headers = ["disk_pace.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "disk_open",
+    srcs = ["src/disk_open.c"],
+    headers = ["disk_open.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "disk_walk",
+    srcs = ["src/disk_walk.c"],
+    headers = ["disk_walk.h"],
+    deps = [":disk_open"],
+    exported_deps = [":disk_pace"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "disk_cli",
+    srcs = ["src/disk_cli.c"],
+    headers = ["disk_cli.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-disk",
+    srcs = ["src/main.c"],
+    deps = [
+        ":disk_cli",
+        ":disk_pace",
+        ":disk_walk",
+    ],
+)
+
+c_test(
+    name = "disk_pace_test",
+    srcs = ["tests/disk_pace_test.c"],
+    deps = [":disk_pace"],
+)
+
+c_test(
+    name = "disk_cli_test",
+    srcs = ["tests/disk_cli_test.c"],
+    deps = [":disk_cli"],
+)
+
+c_test(
+    name = "disk_walk_real_test",
+    srcs = ["tests/disk_walk_real_test.c"],
+    deps = [
+        ":disk_pace",
+        ":disk_walk",
+    ],
+)
+
+c_test(
+    name = "disk_walk_brake_test",
+    srcs = ["tests/disk_walk_brake_test.c"],
+    deps = [":disk_walk"],
+)
+
+c_test(
+    name = "disk_open_test",
+    srcs = ["tests/disk_open_test.c"],
+    deps = [
+        ":disk_open",
+        ":disk_walk",
+    ],
+)

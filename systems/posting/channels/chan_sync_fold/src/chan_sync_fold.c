@@ -29,13 +29,19 @@ static bool ended_proves_nothing(const channels_ended *event) {
     return event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
 }
 
+static bool ended_concerns_one_post(const channels_ended *event) {
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED &&
+           (event->operation == CHANNELS_OP_EDIT || event->operation == CHANNELS_OP_DELETE);
+}
+
 static void record_failure(chan_sync_channel *chan, int64_t time_utc, const channels_ended *event) {
     chan->last_fail_utc = time_utc;
     chan->last_fail_set = 1;
     chan->last_fail_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
     chan->last_fail_result = event->result;
     chan->last_fail_outcome = event->outcall_outcome;
-    if (!ended_proves_nothing(event) && chan->fail_streak < UINT32_MAX) chan->fail_streak++;
+    if (ended_proves_nothing(event) || ended_concerns_one_post(event)) return;
+    if (chan->fail_streak < UINT32_MAX) chan->fail_streak++;
 }
 
 static void save_container(chan_sync_item *item, ev_bytes tail) {

@@ -92,7 +92,8 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | HTTP 400, `ok:false`, `SEND`, no such chat or no right there | `UNAUTHORIZED` (6) | `EXCHANGED` | Stops the channel; the post waits |
 | HTTP 400/406/415/422, `ok:false` | `REFUSED` (1) | `EXCHANGED` | First 128 B sanitized description in `telegram_parsed` |
 | HTTP 413 | `TOO_LARGE` (5) | `EXCHANGED` | Content refused |
-| HTTP 401 / 403 / 404, `ok:false` | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
+| HTTP 403, `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this message is refused; the channel goes on |
+| HTTP 401 / 403 / 404, all others | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after` from body or header, clamped to 3,600 s |
 | HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Treated as unknown, never repeated |
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |

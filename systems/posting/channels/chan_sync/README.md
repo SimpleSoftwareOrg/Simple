@@ -65,6 +65,22 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     `channels.alert` (`stopped = 1`). The item stays queued and leaves after a person switches the channel on; an
     unknown item that was being checked is checked again. A codec that can refresh also sets `done_arg.flags`
     `CHANNELS_DONE_FLAG_REFRESH` (8) on its unauthorized answer (`gbp` on HTTP 401, not 403).
+  - **A refused edit or deletion is about one message.** The codec answers `REFUSED`, not `UNAUTHORIZED`, the item is freed, the
+    channel goes on, and `chan_sync_fold` does not count it in the failure streak. `pub_follow` raises the alert that names the
+    message. Only a send, a check or a token call shows that the right to post is gone; a bad key halts whatever the call was.
+
+    | Answer to | Telegram | Google | Facebook |
+    |---|---|---|---|
+    | deletion: gone already | 400 `message to delete not found`: deleted | 404: deleted | code 100: refused |
+    | deletion: refused | 400, 403: refused | 400, 403: refused | codes 10, 100, 200..299, 368: refused |
+    | edit: refused | 400, 403: refused | 400, 403, 404, 200 `REJECTED`: refused | codes 10, 100, 200..299, 368: refused |
+    | edit: nothing to change | 400 `message is not modified`: done | - | - |
+    | key is bad | 401, 404: halt | 401: new token, then halt | code 190: halt |
+    | too many calls | 429: wait | 429: wait | 429, codes 4, 17, 32, 613: wait |
+    | 5xx, cut, no sense | unknown | unknown | unknown, also codes 1, 2 and any other |
+
+    Instagram and Viber have neither: their codecs refuse both before any call, their channels lack `CAN_EDIT` and `CAN_DELETE`, and
+    `pub_follow` asks a person at once.
   - **First token (service 3):** `chan_sync_takes_token` names the services whose access token is fetched, not kept in
     the key book. Such a channel asks for its token before a send, an edit, a delete or a check, not after a failed one. The
     post stays due and unstarted while the token is on its way, so the missed limit, the gap, a withdrawal and the approval
