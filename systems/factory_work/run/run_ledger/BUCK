@@ -6,7 +6,6 @@ c_library(
         "src/run_ledger_fold.c",
         "src/run_ledger_glue.c",
         "src/run_ledger_moved.c",
-        "src/run_ledger_rules.c",
     ],
     headers = [
         "run_ledger.h",
@@ -17,13 +16,13 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
-        "//systems/factory_work/run/listing:listing",
         "//systems/factory_work/run/steps:steps",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_book:run_book",
         "//systems/factory_work/run/run_names:run_names",
     ],
     visibility = ["PUBLIC"],
@@ -45,12 +44,6 @@ c_test(
     name = "run_ledger_refusal_test",
     srcs = ["tests/run_ledger_refusal_test.c"],
     deps = [":bench"],
-)
-
-c_test(
-    name = "run_ledger_rules_test",
-    srcs = ["tests/run_ledger_rules_test.c"],
-    deps = [":run_ledger"],
 )
 
 c_test(

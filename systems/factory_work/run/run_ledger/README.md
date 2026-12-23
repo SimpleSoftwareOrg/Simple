@@ -103,12 +103,11 @@ All readers accept NULL and an empty book.
 
 | File | Content |
 |---|---|
-| `run_ledger.h` | the row and book types, the phases and stages, the descriptor and the readers |
-| `src/run_ledger_glue.h` | the fold entry points and row lookup |
+| `run_ledger.h` | the state, which is the book, and the descriptor |
+| `../run_book` | the row and book types, the phases, the row lookup and the readers, with their test |
+| `src/run_ledger_glue.h` | the fold entry points |
 | `src/run_ledger_glue.c` | the glue of `runtime.md` 5.2: thunks, fold table, selector and module object |
 | `src/run_ledger_fold.c` | the folds, row append and eviction |
-| `src/run_ledger_rules.c` | the row lookup and the readers |
 | `tests/ledger_bench.*` | the kit bench over the subsystem `run`, this module alone |
 | `tests/run_ledger_test.c` | sizes, a whole life, failures, phases, eviction, saturation and refold |
-| `tests/run_ledger_rules_test.c` | the verb table and the readers |
 | `tests/run_ledger_fuzz.c` | arbitrary sequences of ledger events against the book invariants |
