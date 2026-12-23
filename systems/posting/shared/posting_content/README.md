@@ -65,6 +65,8 @@ A desk run counts from the moment a worker holds it, because nobody can tell whe
 (`posting_content_without_number`). An approval would then replace nothing, or make a second message, so the cause is
 `POSTING_APPROVAL_NO_NUMBER` until `resolve` gets the number or hears that the message is gone. In the second case
 `editorial.pub_follow_closed` marks the publication as closed, the post counts as not online, and the next approval is for a new post.
+A change that is closed as `SUPERSEDED` while nothing newer is online went into a message that is being deleted: the post counts as
+not online as well.
 A confirmed `editorial.pub_live` by the system opens it again: the old message is online, so nothing new may go out beside it.
 
 A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is

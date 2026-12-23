@@ -113,6 +113,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is
   asked again by itself. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
+  While the deletion of that old message waits or is out (`pub_follow_deletion_waits`), the change itself is closed instead: the
+  message is on its way down, the old publication keeps its deletion, and no second one is asked.
 - `editorial.pub_live` on a desk channel for a post that went stale or got a newer revision, or whose event
   was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
   submitted it before it heard of the change, so something is online. A follow record that already exists is not repeated.

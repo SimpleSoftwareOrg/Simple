@@ -482,7 +482,8 @@ Else `alerts` has a `pub_attention` row with the message's address, and a person
 cancelled or removed while the post is being sent.
 
 **A post that Simple has corrected** is deleted like any other when it is withdrawn or its event is cancelled. While a correction
-is being sent, the deletion waits for its end and then follows by itself.
+is being sent, the deletion waits for its end and then follows by itself. That stays so when somebody writes a new text in between:
+`show` says that the message is being taken down, it is deleted once, and the new text goes out as a new post after its approval.
 
 ### When the channel's answer was lost
 

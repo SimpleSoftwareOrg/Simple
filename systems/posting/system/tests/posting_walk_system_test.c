@@ -119,6 +119,12 @@ static void t_walk_a_lost_correction_ends_with_its_message(ctest_t *test) {
     CHECK(test, walk_is_clean(test, "hleacexa"));
 }
 
+static void t_walk_a_withdrawal_stays_wanted(ctest_t *test) {
+    CHECK(test, walk_is_clean(test, "leacwel"));
+    CHECK(test, walk_is_clean(test, "hleacwle"));
+    CHECK(test, walk_is_clean(test, "leackel"));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -140,4 +146,5 @@ CTEST_SUITE("posting_walk_system",
             {"a_send_under_way_is_no_deletion", t_walk_a_send_under_way_is_no_deletion},
             {"an_old_hash_approves_nothing_else", t_walk_an_old_hash_approves_nothing_else},
             {"a_rejected_correction_can_be_withdrawn", t_walk_a_rejected_correction_can_be_withdrawn},
-            {"a_lost_correction_ends_with_its_message", t_walk_a_lost_correction_ends_with_its_message})
+            {"a_lost_correction_ends_with_its_message", t_walk_a_lost_correction_ends_with_its_message},
+            {"a_withdrawal_stays_wanted", t_walk_a_withdrawal_stays_wanted})
