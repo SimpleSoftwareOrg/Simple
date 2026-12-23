@@ -35,6 +35,12 @@ retry is busy when a working run has the same issue, or when `run_ledger_limit` 
 function gives both the defaults: one hour, 150 steps. In `run.asked` a wall limit of 0 means that none was given. A stop
 while the brief is being written is *wrong state*: it takes seconds, ask again.
 
+## The place
+
+A run that is taken gets the lowest place, 1 or 2, that no working run holds; so a place is free again only when the
+run that had it has collected its patch, which is after its container is removed. For place 2 `run.place.set` follows
+`run.limits.set` in the same step; place 1 has no event. `run.ledger` keeps it in the row (0 reads as 1).
+
 ## The step limit
 
 `run.agent.read` is handled: it carries the count of the steps the agent has begun, once per chunk of its output. When a

@@ -30,7 +30,8 @@ typedef struct run_order_choice {
     uint32_t wall_limit_ms;
     uint16_t steps;
     uint8_t answer;
-    uint8_t reserved[5];
+    uint8_t place;
+    uint8_t reserved[4];
 } run_order_choice;
 
 _Static_assert((int)RUN_ORDER_ISSUE_MAX == (int)LISTING_NUMBER_MAX, "an issue number has eight digits");

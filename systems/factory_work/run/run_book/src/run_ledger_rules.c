@@ -37,6 +37,15 @@ static uint32_t rows_used(const run_ledger_book *book) {
     return book->used < RUN_LEDGER_ROWS ? book->used : RUN_LEDGER_ROWS;
 }
 
+bool run_ledger_holds_place(const run_ledger_book *book, uint8_t place) {
+    for (uint32_t index = 0; index < rows_used(book); index++) {
+        const run_ledger_row *row = &book->rows[index];
+        uint8_t held = row->place == RUN_PLACE_SECOND ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+        if (run_ledger_works(row) && held == place) return true;
+    }
+    return false;
+}
+
 const run_ledger_row *run_ledger_live(const run_ledger_book *book) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
         if (run_ledger_works(&book->rows[index])) return &book->rows[index];

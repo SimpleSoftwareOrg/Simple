@@ -33,7 +33,7 @@ static uint32_t pack_clone_check(const run_clone_check *record) {
 
 static void t_the_follow_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 76u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 77u);
     CHECK_EQ_U64(test, RUN_AGAIN_ASKED, 12361u);
     CHECK_EQ_U64(test, RUN_FOLLOWS, 12362u);
     CHECK_EQ_U64(test, RUN_CLONE_CHECK, 12363u);
