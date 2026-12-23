@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "disk_watch_cli",
+    srcs = ["src/disk_watch_cli.c"],
+    headers = ["disk_watch_cli.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "disk_watch_plan",
+    srcs = ["src/disk_watch_plan.c"],
+    headers = ["disk_watch_plan.h"],
+    exported_deps = [
+        ":disk_watch_cli",
+        "//apps/factory/disk:disk_walk",
+        "//lib/fmt/diskline:diskline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "disk_watch_sys",
+    srcs = ["src/disk_watch_sys.c"],
+    headers = ["disk_watch_sys.h"],
+    exported_deps = [
+        ":disk_watch_plan",
+        "//apps/factory/disk:disk_walk",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "disk_watch_cli_test",
+    srcs = ["tests/disk_watch_cli_test.c"],
+    deps = [":disk_watch_cli"],
+)
+
+c_test(
+    name = "disk_watch_plan_test",
+    srcs = ["tests/disk_watch_plan_test.c"],
+    deps = [":disk_watch_plan"],
+)
+
+c_test(
+    name = "disk_watch_state_test",
+    srcs = ["tests/disk_watch_state_test.c"],
+    deps = [":disk_watch_plan"],
+)
+
+c_test(
+    name = "disk_watch_real_test",
+    srcs = ["tests/disk_watch_real_test.c"],
+    deps = [":disk_watch_sys"],
+)
