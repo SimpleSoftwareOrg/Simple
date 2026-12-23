@@ -125,6 +125,8 @@ The list holds the 10 newest posts. How a row is judged:
   (`"channels.sends"`, read slot 2). When the start is not known, the verdict is `UNSURE`.
 - When ours is not among 10 rows, the verdict is `UNSURE`: the list may go on.
 
+A miss in the list is not certain: the service answered about the list and not about this one message, so Simple records the post as not found and never as taken down by the service.
+
 ## Package layout
 
 `tools/evborders.py` classifies packages strictly by 4-segment paths (`systems/<system>/<subsystem>/<module>`) and

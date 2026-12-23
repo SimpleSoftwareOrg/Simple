@@ -32,10 +32,18 @@ static uint8_t judge_event(const gbp_post_fields *post, const gbp_check_expect *
     return start_differs(&post->start, &expect->start_local) ? 0 : LIST_FOUND;
 }
 
+static uint8_t judge_own(const gbp_post_fields *post, core_str_t own_id) {
+    channels_done_arg done;
+    memset(&done, 0, sizeof done);
+    if (!gbp_pack_remote_id((core_str_t){post->name, post->name_bytes}, &done)) return LIST_UNSURE;
+    return core_str_eq(own_id, (core_str_t){done.remote_id, done.remote_id_bytes}) ? LIST_FOUND : 0;
+}
+
 static uint8_t judge_post(const gbp_post_fields *post, const gbp_parse_input *input) {
     const gbp_check_expect *expect = &input->expect;
     if (post->bad_shape != 0) return LIST_BAD;
     if (input->has_expect == 0) return LIST_UNSURE;
+    if (expect->own_id.len > 0) return judge_own(post, expect->own_id);
     if (belongs_to_other(post, expect)) return 0;
     if (post->create_valid == 0) return LIST_UNSURE;
     if (post->create_utc < expect->call_start_utc) return 0;
@@ -77,10 +85,17 @@ uint8_t gbp_state_verdict(const gbp_post_fields *post, const gbp_parse_input *in
     return CHANNELS_CHECK_UNSURE;
 }
 
-static uint8_t finish_check(uint8_t flags, const gbp_parse_input *input, const gbp_post_fields *matched) {
+static uint8_t found_verdict(uint8_t flags, const gbp_parse_input *input, const gbp_post_fields *matched) {
     core_str_t name = {matched->name, matched->name_bytes};
     bool whole = matched->seen_state != 0 && gbp_valid_post_name(name) && (flags & LIST_TWICE) == 0;
-    if ((flags & LIST_FOUND) != 0) return whole ? gbp_state_verdict(matched, input) : CHANNELS_CHECK_UNSURE;
+    if (input->expect.own_id.len > 0) {
+        return matched->post_state == GBP_POST_REJECTED ? CHANNELS_CHECK_REJECTED_AFTER : CHANNELS_CHECK_PRESENT;
+    }
+    return whole ? gbp_state_verdict(matched, input) : CHANNELS_CHECK_UNSURE;
+}
+
+static uint8_t finish_check(uint8_t flags, const gbp_parse_input *input, const gbp_post_fields *matched) {
+    if ((flags & LIST_FOUND) != 0) return found_verdict(flags, input, matched);
     if ((flags & LIST_BAD) != 0) return CHANNELS_CHECK_NONE;
     if (input->has_expect == 0 || input->expect.is_changed != 0 || (flags & LIST_UNSURE) != 0) return CHANNELS_CHECK_UNSURE;
     return CHANNELS_CHECK_ABSENT;

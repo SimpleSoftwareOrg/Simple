@@ -22,7 +22,8 @@ typedef struct pub_marks_record {
     int64_t gone_utc;
     uint8_t channel;
     uint8_t used;
-    uint8_t reserved[6];
+    uint8_t is_certain;
+    uint8_t reserved[5];
 } pub_marks_record;
 
 typedef struct pub_marks_state {
@@ -48,6 +49,7 @@ uint32_t pub_marks_ignored(const pub_marks_state *state);
 const pub_marks_record *pub_marks_at(const pub_marks_state *state, size_t index);
 const pub_marks_record *pub_marks_find(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                        uint8_t channel);
+bool pub_marks_service_has_no(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 bool pub_marks_gone_utc(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
                         int64_t *out_utc);
 

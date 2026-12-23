@@ -228,3 +228,9 @@ c_test(
     srcs = ["tests/gbp_parse_place_test.c"],
     deps = [":parse_bench"],
 )
+
+c_test(
+    name = "gbp_parse_own_test",
+    srcs = ["tests/gbp_parse_own_test.c"],
+    deps = [":parse_bench"],
+)

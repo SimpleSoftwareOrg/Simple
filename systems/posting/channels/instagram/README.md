@@ -86,6 +86,9 @@ holds the same formats, compared at build time. An address changed by the channe
   (first 64 bytes when target length is 64, exact match when shorter). A row stored for another publication is
   skipped. Clean miss in fewer than 10 rows -> `CHECK_ABSENT`; 10 rows without ours, missing target,
   missing caption/id, or malformed timestamp -> `CHECK_UNSURE`; invalid envelope -> `BAD_ANSWER`.
+
+A miss in the list is not certain: the service answered about the list and not about this one message, so Simple records the post as not found and never as taken down by the service.
+
 - Graph API errors: `190` -> `UNAUTHORIZED`; `4`, `17`, `32`, `613`, HTTP `429`, `9`/`2207042` -> `LIMITED`;
   `10`, `200..299` -> `UNAUTHORIZED`; `9007`/`2207027` on step 2 -> `LIMITED` (wait); `1`, `2`, HTTP `5xx` -> `UNKNOWN`;
   `100`, `36003` -> `REFUSED`; unknown code or malformed error object -> `BAD_ANSWER`.

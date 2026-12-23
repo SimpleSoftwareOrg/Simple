@@ -88,6 +88,7 @@ static const ev_kind_ref bench_inputs[] = {
     {EDITORIAL_WEEK_BATCH_RELEASED, &editorial_week_batch_released_entry},
     {EDITORIAL_CLOCK_TICK, &clock_tick_entry},
     {CHANNELS_ENDED, &channels_ended_entry},
+    {CHANNELS_GONE, &channels_gone_entry},
 };
 
 static const ev_system bench_system = {

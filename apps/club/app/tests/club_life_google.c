@@ -259,6 +259,7 @@ static bool life_google_named(const https_exchange *call, uint32_t *number) {
     memcpy(digits, call->wire->path.ptr + from, call->wire->path.len - from < 3u ? call->wire->path.len - from : 3u);
     if (sscanf(digits, "%3u", &found) != 1 || found == 0u || found > life_google_count()) return false;
     *number = found - 1u;
+    if (club_life_google.hides_by_name && life_google_method(call, "GET")) return false;
     return life_google_at(call, *number);
 }
 
@@ -304,6 +305,8 @@ https_outcome club_life_google_answer(const https_exchange *call, https_reply *r
     if (core_str_find(call->wire->path, core_str_from_cstr("/localPosts/")) != CORE_NPOS) return life_google_about(call, reply);
     if (life_google_method(call, "POST")) return life_google_send(call, reply);
     club_life_google.others++;
+    club_life_google.lists++;
+    if (club_life_google.list_status != 0u) return life_google_say(call, reply, club_life_google.list_status, "{}");
     life_google_list(call, answer, sizeof answer);
     return life_google_give(call, reply, answer);
 }

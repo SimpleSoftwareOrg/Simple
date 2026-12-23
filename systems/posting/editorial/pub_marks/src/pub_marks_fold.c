@@ -87,6 +87,7 @@ static void pub_marks_add_record(pub_marks_state *state, const channels_gone *ev
     }
     record = &state->records[next];
     *record = (pub_marks_record){.gone_utc = event->gone_utc, .channel = event->channel, .used = 1u};
+    record->is_certain = event->absent_count >= CHANNELS_GONE_CERTAIN_CHECKS ? 1u : 0u;
     memcpy(record->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     if (!pub_marks_index_insert(state, event->pub_id, event->channel, next)) {
         memset(record, 0, sizeof *record);

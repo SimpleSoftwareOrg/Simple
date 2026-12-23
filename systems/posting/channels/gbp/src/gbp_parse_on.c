@@ -49,12 +49,22 @@ static bool event_is_known(const posting_content_view *item) {
     return item->has_event_time != 0 && item->has_offsets != 0;
 }
 
+static void expect_own_post(const posting_content_view *item, gbp_parse_input *input) {
+    input->expect.own_id = item->remote_id;
+    input->is_live = item->pub_state == EDITORIAL_PUB_LIVE_STATE ? 1u : 0u;
+    input->has_expect = 1u;
+}
+
 static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *book,
                                   posting_content_view *item, gbp_parse_input *input) {
     int64_t from_utc = chan_sends_from(gbp_read_sends(evview), book->pub_id);
-    if (book->operation != CHANNELS_OP_CHECK || book->by_name != 0 || from_utc == 0) return;
+    if (book->operation != CHANNELS_OP_CHECK || book->by_name != 0) return;
     if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, item)) return;
-    if (!event_is_known(item)) return;
+    if (item->has_remote_id != 0) {
+        expect_own_post(item, input);
+        return;
+    }
+    if (from_utc == 0 || !event_is_known(item)) return;
     if (!gbp_utc_to_civil(item->sent_start_utc, item->sent_offset_s, &input->expect.start_local)) return;
     input->is_live = item->pub_state == EDITORIAL_PUB_LIVE_STATE ? 1u : 0u;
     input->expect.title = item->event_title;

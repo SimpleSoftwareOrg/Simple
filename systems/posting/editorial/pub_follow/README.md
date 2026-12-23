@@ -94,6 +94,12 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   action) opens it again: the mark goes. When no newer send may be online (`pub_follow_newer_is_out`), an approved or planned new text gets
   `editorial.post_stale`, so nothing goes out beside it. In both cases `editorial.pub_follow_alert` tells a person, reason `CHANGED`
   (`PERSON` for a withdrawn post). `pub_follow_left_online` names such a publication to `posting_facts` and `posting_ask`.
+- `channels.gone` with `absent_count` of 3 or more (`CHANNELS_GONE_CERTAIN_CHECKS`) emits `editorial.pub_follow_closed`
+  reason `WITHDRAWN` when the publication is live, has no mark, its number was not typed by hand and its channel still
+  has the destination of the send. The reason means "no longer on the channel"; no person is named, and the views say
+  that the service no longer has the post. A `gone` with a smaller count closes nothing.
+  Only a number that the service answered to Simple's own send is closed, also after corrections of that message; a number
+  that a person typed or that a look found closes nothing.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is

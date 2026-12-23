@@ -2004,3 +2004,13 @@ c_test(
         ":sim_kit",
     ],
 )
+
+c_test(
+    name = "club_life_google_certain_test",
+    srcs = ["tests/club_life_google_certain_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
