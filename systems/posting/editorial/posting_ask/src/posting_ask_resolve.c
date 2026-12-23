@@ -193,7 +193,7 @@ static bool time_is_over(const posting_ask_run *run, posting_ask_unclear *item, 
     posting_when_answer *answer = &run->scratch->when_answer;
     *answer = (posting_when_answer){.due = item->words.due, .now_utc = item->words.now_utc,
                                     .start = schedule_choice_moment(run->facts.rules, approval_words_start(post))};
-    if (posting_phase_start_of(post->event_id, answer->start.utc) != 0 && answer->now_utc > answer->start.utc) {
+    if (!posting_phase_never_starts(post->event_id) && answer->now_utc > answer->start.utc) {
         answer->outcome = POSTING_WHEN_AFTER_START;
         posting_when_say(&item->buf, &item->words.place, answer);
         resolve_words_close_first(&item->buf);

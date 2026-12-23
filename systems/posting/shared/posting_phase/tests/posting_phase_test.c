@@ -33,7 +33,16 @@ static void t_phase_of_a_post_without_an_event_stays_ahead(ctest_t *test) {
     CHECK_EQ_U64(test, posting_phase_of(posting_phase_start_of(event_id, 1000), 0, INT64_MAX), POSTING_PHASE_AHEAD);
 }
 
+static void t_phase_of_an_event_that_starts_at_zero_is_not_one_without_a_start(ctest_t *test) {
+    uint8_t event_id[POSTING_APPROVAL_ID_BYTES] = {1};
+    CHECK_EQ_I64(test, posting_phase_start_of(event_id, 0), 0);
+    CHECK(test, !posting_phase_never_starts(event_id));
+    posting_approval_mark_no_event(event_id);
+    CHECK(test, posting_phase_never_starts(event_id));
+}
+
 CTEST_SUITE("posting_phase",
+            {"of_an_event_that_starts_at_zero_is_not_one_without_a_start", t_phase_of_an_event_that_starts_at_zero_is_not_one_without_a_start},
             {"of_a_post_without_an_event_stays_ahead", t_phase_of_a_post_without_an_event_stays_ahead},
             {"follows_a_known_end", t_phase_follows_a_known_end},
             {"without_an_end_lasts_a_day", t_phase_without_an_end_lasts_a_day},

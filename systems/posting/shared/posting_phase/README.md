@@ -7,4 +7,6 @@ that is unknown (0) or not after the start counts as 24 hours after the start. A
 always ahead, so nothing of it is ever hidden.
 
 `posting_phase_start_of(event_id, start)` gives the start that ends a post: 0 when the post has no event, because its time is only the time it
-was written for. Everything that asks whether a post is over or its event has begun takes the start from here.
+was written for. Everything that asks whether a post is over or its event has begun takes the start from here. `posting_phase_never_starts(event_id)`
+is the same question without a time: a caller that lets a post out because nothing ends it asks this one, never "is the start 0", which an
+event with an unknown start would answer too.

@@ -2,8 +2,9 @@
 #include <string.h>
 
 #include "systems/posting/editorial/schedule/tests/schedule_choice_bench.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { WHEN_FUZZ_HEAD = 16, WHEN_FUZZ_TEXT = 32 };
+enum { WHEN_FUZZ_HEAD = 16, WHEN_FUZZ_TEXT = 32, WHEN_FUZZ_EVENT = 128 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -26,18 +27,27 @@ static void when_fuzz_world(const uint8_t *data) {
     rhythm.quiet_weekdays = data[14] & RULES_WEEKDAYS_MASK;
     schedule_choice_bench_set_now(now_s);
     schedule_choice_bench_entry()->event_start_utc = start_s;
+    memset(schedule_choice_bench_entry()->event_id, 1, sizeof schedule_choice_bench_entry()->event_id);
+    if ((data[14] & WHEN_FUZZ_EVENT) != 0) posting_approval_mark_no_event(schedule_choice_bench_entry()->event_id);
     when_fuzz_require(schedule_choice_bench_rhythm(&rhythm));
 }
 
+static int64_t when_fuzz_end(const posting_when_answer *answer) {
+    const posts_entry *entry = schedule_choice_bench_entry();
+    const bool has_event = !posting_approval_has_no_event(entry->event_id);
+    return has_event || answer->form == POSTING_WHEN_FORM_RHYTHM ? entry->event_start_utc : INT64_MAX;
+}
+
 static void when_fuzz_check(const posting_when_answer *answer) {
-    int64_t start_utc = schedule_choice_bench_entry()->event_start_utc;
+    int64_t start_utc = when_fuzz_end(answer);
     when_fuzz_require(answer->outcome <= POSTING_WHEN_TOO_MANY);
     when_fuzz_require(schedule_choice_bench_say(answer, EDITORIAL_MODE_API)[0] != '\0');
     if (answer->outcome == POSTING_WHEN_OK) {
         when_fuzz_require(answer->due.utc >= answer->now_utc && answer->due.utc <= start_utc);
     }
     if (answer->has_next != 0) {
-        when_fuzz_require(answer->next.utc >= answer->now_utc && answer->next.utc <= start_utc);
+        int64_t next_end = posting_approval_has_no_event(schedule_choice_bench_entry()->event_id) ? INT64_MAX : start_utc;
+        when_fuzz_require(answer->next.utc >= answer->now_utc && answer->next.utc <= next_end);
     }
 }
 
