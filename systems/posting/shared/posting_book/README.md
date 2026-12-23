@@ -17,6 +17,10 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).
+- `posting_book_sent`, in the row of a publication: what was sent. `known` says which values are there: the start and the hashes of title and
+  text (`opening_hash`: the first `opening_bytes` bytes, at most 64), all as of `pub_due`, and the place. A correction has the place of the message it
+  changes. What the log cannot give is not known, never today's value. `posting_book_sent_online`: the values of the publication that is
+  online, so a send that is not confirmed changes nothing. `posting_book_fill_sent` fills only what is not known yet.
 - `posting_book_without_number`: the newest such publication of a draft or stale post on an API channel that has no number, or `NULL`.
 - `posting_book_message_of`: the row that holds the number of the message: its own, or for an edit the newest of the same post and channel.
 - `posting_book_place_held`: no approval for another place came after this publication was planned.

@@ -85,6 +85,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_sent_test",
+    srcs = ["tests/posting_content_sent_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
     name = "posting_content_form_test",
     srcs = ["tests/posting_content_form_test.c"],
     deps = _TEST_DEPS + [
