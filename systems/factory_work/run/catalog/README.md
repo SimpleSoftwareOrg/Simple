@@ -79,8 +79,8 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | `run.disk` | `run.disk` keeps it |
 | 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
 | 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
-| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | planned follow-up work |
-| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | planned follow-up work | planned follow-up work |
+| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | `run.order` handles it |
+| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone` and `run.brief` keep it |
 | 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 | 76 | `run.place.set` | 16 bytes | none | `run.order` | `run.ledger` keeps it |
 
@@ -160,7 +160,8 @@ clone. `run.brief.based {run_id, base}` records the mirror's `HEAD`, the commit 
 out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the hashes of `gh`'s JSON and of
 `AGENTS.md`. `run.brief.ready {run_id, task_id, bytes, issue, hash, base}` says `brief.md` is in place;
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
-6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
+6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull, 15 secret,
+16 unchecked. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
 `run/catalog_records/run_brief_records.h`.
 
@@ -200,7 +201,8 @@ the publisher read in a step's output: the commit of the branch, the number of t
 step when the commit's own diff equals the scanned patch (step 11).
 
 `run.show.asked {run_id, part, what}` is a press on the run screen: `what` 2 asks for a part of the run's patch, counted from 0; 1 goes
-back to the log. `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
+back to the log, 3 asks for the agent's words, 4 opens the disk page (`run_id` and `part` are 0: that page belongs to no run, and
+nothing is read for it). `run.show.read {run_id, conn, part, bytes, hash, source, what}` is the second step, again because a handler may open
 only a blob whose hash its own record names: `hash` and `bytes` are those of the run's ledger row, which are also the ones a publish
 sends. `source` says who reads and answers: 1 `run.screen`, 2 `run.tools` for the call on `conn`. `run.show.part {run_id, hash, bytes,
 part, parts, rows, marked, text_bytes, lines, status, what}` carries the rows for the screen (`../patch_page`); `marked` and `lines` say

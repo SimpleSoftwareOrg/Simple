@@ -61,6 +61,47 @@ static void t_the_log_comes_back(ctest_t *test) {
     CHECK_EQ_U64(test, shown()->open, 0u);
 }
 
+static void t_the_disk_page_opens_without_a_run(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_DISK), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->what == RUN_SHOW_DISK && shown()->shown_us == screen_bench_time());
+    CHECK(test, screen_bench_kinds(RUN_SHOW_READ) == 0u && screen_bench_kinds(RUN_SAID_READ) == 0u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_the_open_disk_page_wakes_once_a_minute(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_DISK), EVTEST_OK);
+    CHECK(test, screen_bench_wakes_after(1));
+    CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
+    CHECK(test, screen_bench_wakes_after(RUN_SCREEN_DISK_S));
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
+    CHECK(test, shown()->open == 0u && shown()->shown_us == screen_bench_time());
+    CHECK_EQ_I64(test, screen_bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_wakes(), 0u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_the_disk_page_stays_open(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_DISK), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_run(NEXT), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->what == RUN_SHOW_DISK);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->what == RUN_SHOW_DISK);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_the_disk_page_takes_no_part_of_a_patch(ctest_t *test) {
+    ready_run(test, PATCH);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_DISK), EVTEST_OK);
+    CHECK(test, shown()->text_bytes == 0u && shown()->rows == 0u && shown()->read.parts == 1u);
+    CHECK(test, !run_screen_opened(screen_bench_view(), run_ledger_find(screen_bench_ledger(), RUN)));
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->what == RUN_SHOW_PATCH && shown()->read.parts == 1u && shown()->rows == 8u);
+}
+
 static void check_lost(ctest_t *test, const char *text) {
     ready_run(test, PATCH);
     CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_PATCH), EVTEST_OK);
@@ -248,6 +289,10 @@ static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
 CTEST_SUITE("run_show",
             {"a_press_opens_the_stored_patch", t_a_press_opens_the_stored_patch},
             {"the_log_comes_back", t_the_log_comes_back},
+            {"the_disk_page_opens_without_a_run", t_the_disk_page_opens_without_a_run},
+            {"the_open_disk_page_wakes_once_a_minute", t_the_open_disk_page_wakes_once_a_minute},
+            {"the_disk_page_stays_open", t_the_disk_page_stays_open},
+            {"the_disk_page_takes_no_part_of_a_patch", t_the_disk_page_takes_no_part_of_a_patch},
             {"a_patch_that_does_not_match_shows_no_text", t_a_patch_that_does_not_match_shows_no_text},
             {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
             {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},

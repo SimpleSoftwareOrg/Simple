@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenasks",
+    srcs = [
+        "src/screenasks_book.c",
+        "src/screenasks_open.c",
+        "src/screenasks_press.c",
+    ],
+    headers = [
+        "screenasks.h",
+        "src/screenasks_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenasks_kit.c"],
+    headers = ["tests/screenasks_kit.h"],
+    exported_deps = [":screenasks"],
+)
+
+c_test(name = "screenasks_yes_test", srcs = ["tests/screenasks_yes_test.c"], deps = [":kit"])
+
+c_test(name = "screenasks_people_test", srcs = ["tests/screenasks_people_test.c"], deps = [":kit"])
+
+c_test(name = "screenasks_parts_test", srcs = ["tests/screenasks_parts_test.c"], deps = [":kit"])
+
+c_test(name = "screenasks_sound_test", srcs = ["tests/screenasks_sound_test.c"], deps = [":kit"])
+
+c_fuzz(name = "screenasks_fuzz", srcs = ["tests/screenasks_fuzz.c"], deps = [":kit"])

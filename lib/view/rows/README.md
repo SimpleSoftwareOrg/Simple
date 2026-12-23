@@ -6,8 +6,8 @@ of the text, carried as the tail of one `call.reply` event (`lib/mod/call/catalo
 65,488 tail bytes). Front's `mcpserve.reply` **renders** the rows into the text the client receives. The rendered
 text is byte for byte the text today's tool module writes into its `core_buf_t`.
 
-The module is pure: no writable static data, no I/O, no allocation, no other module but `lib/base/core` and the
-`call` catalog's types. Every length is checked in 64 bits before a byte is read or written.
+The module is pure: no writable static data, no I/O, no allocation, no other module but `lib/base/core`, the
+JSON writer `lib/fmt/jw` and the `call` catalog's types. Every length is checked in 64 bits before a byte is read or written.
 
 ## The wire form of rows (a stored format)
 
@@ -25,7 +25,7 @@ A tail is a sequence of items. Every number is little-endian and unaligned. A no
 | masked text | `ROWS_TAG_MASKED` 8 | 5 + len | tag, `key` u8, `rule` u8, `len` u16, the bytes as given | the bytes as given, except those the rule masks (below); a rule other than 1 or 2 is `ROWS_MALFORMED` |
 
 `shape` names the kind of a row and `key` the meaning of a cell, both chosen by the view; the text renderer ignores
-them (D29: a JSON renderer can be added later without changing a stored event). A literal is layout (spaces,
+them, and the JSON of a screen is built from them (D29, "Rows as data" below) without changing a stored event. A literal is layout (spaces,
 labels, line ends) and has no key. A cell written before any `rows_begin` opens a row of shape 0 first, so every
 cell the builder writes is inside a row. A text or literal holds at most 65,535 bytes.
 
@@ -77,7 +77,7 @@ and compared with the masked cell (rule 1 for `postool` and `caltool`, rule 2 fo
 ## The builder
 
 `rows` is the builder. Its fields: `bytes` (where cells are written), `capacity` (the bytes it may use), `used`
-(bytes written or counted so far), `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
+(bytes written or counted so far), `data` (data cells are written, "Rows as data"), `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
 `rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky), `flat` (the reply is written flat,
 below), `reserved` (0). Every cell is all or nothing: a cell that does not fit in `capacity` is not written,
 `overflow` is set, and every later cell writes nothing. A text or literal above 65,535 bytes, a text with a NULL
@@ -206,6 +206,84 @@ The whole tail is checked before anything is written, so `ROWS_MALFORMED` wins o
 moves at least 3 bytes, so the walk always ends. With a buffer of `ROWS_TEXT_MAX` bytes, as today's `text_[APP_TEXT_CAP]`,
 the longest text is 32,767 bytes and a longer one is `ROWS_TOO_LONG`, exactly as a tool's text overflows today.
 
+## Rows as data, for a screen
+
+A screen (an A2UI document with paths) needs the values behind the text. The view keeps its one `fill`; a table beside it
+gives the cells their names.
+
+```c
+static const rows_field week_columns[] = {
+    {.name = "event", .shape = WEEK_NIGHT, .key = WEEK_EVENT, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "title", .shape = WEEK_NIGHT, .key = WEEK_TITLE, .kind = ROWS_COLUMN_WORDS},
+    {.name = "text", .shape = WEEK_POST, .key = WEEK_TEXT, .kind = ROWS_COLUMN_WORDS},
+};
+static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .parent = WEEK_NIGHT}};
+```
+
+| Kind | The cell in JSON |
+|---|---|
+| `ROWS_COLUMN_WORDS` | always a string, as the reply shows it (`-12.50`, control bytes masked), after the caller's cleaner |
+| `ROWS_COLUMN_IDENTITY` | a number up to 9,007,199,254,740,991 on both sides of zero; above that its digits as a string, because a browser would round it; a text goes through mask and cleaner, and when they change anything it is the mark `broken` |
+| `ROWS_COLUMN_PICTURE` | as an identity |
+| `ROWS_COLUMN_SWITCH` | `true` or `false` for a number cell; a text fails the write |
+
+- **Data cells.** `rows_text_data` and `rows_unsigned_data` write what a screen needs and the text does not show: an id, a hash, the
+  address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` sets it. So a text reply and its stored
+  event are byte for byte what they were. `rows_render` refuses a tail that holds one (tags 9 and 10, laid out as text and unsigned).
+- **`rows_collect`** runs the fill once into the caller's bytes. It never takes the flat form, which has no cells: what does not fit in
+  the capacity, or in 65,488 bytes, is refused whole. A read with many rows stops by itself, as for its 24,000-byte budget.
+- **The table** is sound (`rows_table_sound`) when every name is 1 to 32 small letters, digits and `_`, starts with a letter and stands once
+  in its row, every shape has one place, and rows lie at most three deep (`ROWS_LEVELS_MAX`). The view writes an outer row before its inner ones.
+- **`rows_data_open`** checks table and tail once: cut items, unknown tags, an inner row without its outer row. Rows and cells the table does not
+  name are left out of the JSON.
+- **Nothing is left out in silence.** A table says in `left` what it leaves out on purpose: rows (`whole`: headings, a "2 more" line), cells (`key`),
+  and fixed words of one kind of row (`words`, letter by letter). `rows_data_unnamed` finds the first thing that is neither named nor left: a row,
+  a cell, the second cell with one name in a row, a literal with words in it, a rest of rows the table does not know. Every read that is a source
+  has a test that calls it on a full reply.
+- **A literal never reaches a screen.** `rows_literal(builder, " CANCELLED")` is seen in the text reply only. A state must be a cell. `words` is for
+  labels that say nothing the cells do not say, such as " at ". Spaces, line ends and `,;:.()[]-/|"` alone are layout and need no entry; every
+  other sign counts as a word.
+- **A shortened list says so.** A view that stops early, for its budget or a limit, calls `rows_rest(builder, shape, count)` after the last row it
+  wrote: so many rows of that shape are missing. It writes nothing unless `data` is set, so the text reply does not change. `rows_data_rest` adds
+  them up for one shape: in one outer row, or with the place `{0, data.bytes}` in all of them. The page must say the number. Every read that can
+  stop has a test for it. Reserved for it is the shape `ROWS_SHAPE_REST`; a cell written after it belongs to no row and is found as unnamed.
+- **One row at a time.** Start with `rows_place place = {0}`; `rows_data_next` gives the next outer row, `rows_data_text` one of its cells by
+  name (to filter and count), `rows_data_write` the row as a JSON object. Every list of the table is there, also when it is empty; a column
+  without a cell is not. Of two cells with one name the first counts.
+- **`rows_words`** is needed for every write: `place` and `capacity`, bytes in which masked text is prepared; `shown`, the cleaner every text goes
+  through (hidden marks, line breaks), with the kind of its column, so that it breaks lines in words and never in an identity; `broken`, the mark
+  that stands for a cell nobody can read. Without one of them nothing is written.
+- **Rows a person can press in have an `id`.** The renderer keeps a held press and the focus on a row by the field `id` of its JSON. Without it they
+  belong to the place, and a row that arrives in front moves them to the neighbour. So a table gives such rows, and every row around them, a
+  column with the name `id`; it must be an identity. `rows_table_ids(table, shape)` says whether they have it. The view writes in it what the
+  thing itself is called, such as the post with its channel, and never the number of the row.
+- **A row whose button changes something has the shown state in its `id` too:** `12.telegram.` and 32 digits of the content's hash, `telegram.on`,
+  `al-7.missed.open`. The renderer reads the values of a press when the finger lifts. If the row keeps its id while its content changes under the
+  finger, the press sends the new hash, which fits, for a content the person never saw. With another id it sends nothing. Only the innermost row,
+  the one that holds the button, does this. The rows around it keep the id of the thing, so that focus and place stay. No function here can see
+  whether a view does it: every such read has a test that changes the state between two reads and compares the ids.
+- **`rows_data_idless`** finds the first row of a table with `id` whose id is missing, not 1 to 64 plain bytes (0x21 to 0x7E, which no mask changes;
+  the caller's cleaner must leave them alone too), or used before in the same list. Every read with an `id` has a test that calls it on a full
+  reply, and the page calls it before it draws: a reply in which it finds something is not drawn. It compares each row with those before it in
+  its list, so call it on the shortened rows of a page, not on thousands.
+- **One broken byte costs one cell.** The cleaner gets valid UTF-8 only. A cell that is not, or a cleaner that gives back something that is not,
+  becomes the mark, and the row stays. So does an identity or a picture's address that the mask or the cleaner changes at all: otherwise "ab" and
+  "a<hidden mark>b" were both "ab", and a press on the second row reached the first. An identity or a picture's address that became the mark is found nowhere, so nothing can be done with it.
+- `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
+- `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
+
+**Closed reads.** `rows_sources_check` says whether the sources of an application may be used, and otherwise which entry is wrong. The start and a
+test call it.
+
+| Answer | `place` | When |
+|---|---|---|
+| `ROWS_SOURCES_CLOSED_LIST` | entry of the closed list | an entry without a tool or a reason; a tool that is not one plain name; an exception that is not a read of that tool; no list, but a count |
+| `ROWS_SOURCES_SOURCE` | source | a read of a closed tool; a name that is not a read's; a table that is not sound; a read named twice; no sources, but a count |
+| `ROWS_SOURCES_SOUND` | 0 | otherwise |
+
+An entry of the list (`rows_closed`) holds the tool, one read of it that stays open, and the reason. **It fails closed:** with a list that is not
+sound `rows_closed_why` gives a reason for every read.
+
 ## Reproducing today's layouts
 
 Everything about a reply's look that is not a number is a literal the view writes: labels, separators, `\n`,
@@ -239,5 +317,12 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_resv_test.c` | section 5.4: the `book` failure texts with the view's `\n`, and the whole booking reply of today's `resvtool` test, with control bytes in its values |
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
+| `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
+| `rows_columns_test.c` | which tables are sound: names, keys, kinds, one place for each shape, three levels, no circle |
+| `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
+| `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
+| `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |
+| `rows_ids_test.c` | whose rows have an id, in the row and around it; an id is an identity; the same id twice in a list, also as number and text; missing, empty, too long, not plain |
+| `rows_data_fuzz.c` | arbitrary tails and built rows: opened or refused; the first thing without a name and the first row without an id as a second model finds them; what is written is JSON for another reader (`jdom`), with one element for each outer row |
 | `rows_render_fuzz.c` | `rows_render` over arbitrary tails, and over arbitrary bytes wrapped as a spaced text, as a masked text with every rule byte and as a flat literal: a defined result, nothing written unless rendered, the same result twice, a small buffer agrees, wrapped bytes render as the model says |
 | `rows_model_fuzz.c` | rows built from generated cells (all kinds, pads, right-aligned numbers, marks and restores, masked texts, runs of small cells that force the flat form) through `rows_prepare` and `rows_fill` with guard bytes, rendered and compared with a model formatted by `snprintf` |

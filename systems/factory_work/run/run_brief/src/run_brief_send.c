@@ -39,7 +39,7 @@ static void tail_cwd(run_brief_tail *tail, uint8_t step, uint64_t run_id) {
 }
 
 static void tail_build(run_brief_tail *tail, uint8_t step, uint64_t run_id) {
-    const char *name = brief_programs[brief_program_of(step)];
+    const char *name = brief_program_name(step);
     memset(tail, 0, sizeof *tail);
     tail_put(tail, name, strlen(name));
     tail->program = tail->used;
@@ -80,13 +80,13 @@ void run_brief_send_step(ev_out *out, const run_brief_slot *slot, uint8_t step) 
     send_tail(out, slot, step, &tail);
 }
 
-void run_brief_send_put(ev_out *out, const run_brief_slot *slot, const uint8_t *hash) {
+void run_brief_send_blob(ev_out *out, const run_brief_slot *slot, uint8_t step, const uint8_t *hash) {
     run_brief_tail tail;
     char hex[BRIEF_HASH_HEX];
-    tail_build(&tail, BRIEF_STEP_PUT, slot->run_id);
+    tail_build(&tail, step, slot->run_id);
     brief_hex(hash, hex);
     tail_arg(&tail, hex, sizeof hex);
-    send_tail(out, slot, BRIEF_STEP_PUT, &tail);
+    send_tail(out, slot, step, &tail);
 }
 
 void run_brief_send_failed(ev_out *out, const run_brief_slot *slot, uint8_t step, uint8_t why) {

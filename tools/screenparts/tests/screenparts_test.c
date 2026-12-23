@@ -1,0 +1,86 @@
+#include "ctest/ctest.h"
+#include "tools/screenparts/basic_small.h"
+#include "tools/screenparts/screenparts.h"
+#include "tools/screenparts/table_small.h"
+
+enum { SCREENPARTS_ARENA_BYTES = 262144, SCREENPARTS_TEXT_BYTES = 8192 };
+
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screenparts_arena[SCREENPARTS_ARENA_BYTES];
+static char screenparts_source[SCREENPARTS_TEXT_BYTES];
+static char screenparts_fault[SCREENPARTS_TEXT_BYTES];
+
+static const char *screenparts_from(const char *basic, const char *selection) {
+    core_arena_t arena;
+    core_buf_t source;
+    core_buf_t fault;
+    if (!core_arena_init(&arena, screenparts_arena, sizeof screenparts_arena)) return "no room";
+    if (!core_buf_init(&source, screenparts_source, sizeof screenparts_source)) return "no room";
+    if (!core_buf_init(&fault, screenparts_fault, sizeof screenparts_fault)) return "no room";
+    screenparts_input input = {
+        .basic = core_str_from_cstr(basic),
+        .extra = core_str_from_cstr((const char *)table_small),
+        .selection = core_str_from_cstr(selection),
+        .arena = &arena,
+    };
+    return screenparts_write(&input, &source, &fault) ? core_buf_cstr(&source) : core_buf_cstr(&fault);
+}
+
+static const char *screenparts_of(const char *selection) {
+    return screenparts_from((const char *)basic_small, selection);
+}
+
+static void t_the_table_holds_what_was_chosen_with_the_schema_s_types(ctest_t *test) {
+    const char *source = screenparts_of(
+        "{\"parts\":{\"Label\":{\"words\":true,\"look\":[\"large\",\"small\"],\"weight\":9},\"Press\":{\"child\":true,\"action\":true},"
+        "\"FactList\":{\"children\":true,\"columns\":4}},\"needed\":{\"Label\":[\"look\"]},\"icons\":[\"moon\"]}");
+    CHECK_EQ_STR(test, source,
+                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
+                 "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
+                 "static const char *const label_look[] = {\"large\", \"small\"};\n"
+                 "static const screendoc_setting label_settings[] = {\n"
+                 "    {.name = \"words\", .kind = SCREENDOC_WORDS, .needed = true},\n"
+                 "    {.name = \"look\", .kind = SCREENDOC_CHOICE, .choices = label_look, .choice_count = 2, .needed = true},\n"
+                 "    {.name = \"weight\", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},\n};\n\n"
+                 "static const screendoc_setting press_settings[] = {\n"
+                 "    {.name = \"child\", .kind = SCREENDOC_CHILD, .needed = true},\n"
+                 "    {.name = \"action\", .kind = SCREENDOC_PRESS, .needed = true},\n};\n\n"
+                 "static const screendoc_setting fact_list_settings[] = {\n"
+                 "    {.name = \"children\", .kind = SCREENDOC_CHILDREN, .needed = true},\n"
+                 "    {.name = \"columns\", .kind = SCREENDOC_NUMBER, .least = 2, .most = 4},\n};\n\n"
+                 "const screendoc_kind screendoc_kinds[] = {\n"
+                 "    {.name = \"Label\", .settings = label_settings, .setting_count = 3},\n"
+                 "    {.name = \"Press\", .settings = press_settings, .setting_count = 2},\n"
+                 "    {.name = \"FactList\", .catalog = \"example.table\", .settings = fact_list_settings, .setting_count = 2},\n"
+                 "};\nconst uint32_t screendoc_kind_count = 3;\n");
+}
+
+static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
+    static const char *const cases[][2] = {
+        {"{\"parts\":{\"Lable\":{}},\"icons\":[\"moon\"]}", "Lable: no schema has this part\n"},
+        {"{\"parts\":{\"Photo\":{\"url\":true}},\"icons\":[\"moon\"]}", "Photo: both schemas have this part\n"},
+        {"{\"parts\":{\"Label\":7},\"icons\":[\"moon\"]}", "Label: the selection is no object\n"},
+        {"{\"parts\":{\"Label\":{\"word\":true}},\"icons\":[\"moon\"]}", "Label.word: the schema has no such setting\n"},
+        {"{\"parts\":{\"Label\":{\"words\":false}},\"icons\":[\"moon\"]}", "Label.words: is chosen with true\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"look\":[\"tiny\"]}},\"icons\":[\"moon\"]}", "Label.look: the schema does not have all of these choices\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"look\":true}},\"icons\":[\"moon\"]}", "Label.look: needs the list of allowed choices\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"weight\":true}},\"icons\":[\"moon\"]}", "Label.weight: needs the highest number, 1 to 255\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"colour\":true}},\"icons\":[\"moon\"]}",
+         "Label.colour: the schema gives this setting a type the check does not know\n"},
+        {"{\"parts\":{\"Label\":{\"weight\":9}},\"icons\":[\"moon\"]}", "Label.words: is needed, but the selection leaves it out\n"},
+        {"{\"parts\":{\"Press\":{\"child\":true}},\"icons\":[\"moon\"]}", "Press.action: is needed, but the selection leaves it out\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true}},\"needed\":{\"Label\":[\"look\"]},\"icons\":[\"moon\"]}",
+         "Label.look: is needed, but the selection leaves it out\n"},
+        {"{\"parts\":{\"Other\":{\"words\":true}},\"icons\":[\"moon\"]}",
+         "Other.common_types.json#/$defs/Unheard: stands on a schema the tool does not know\n"},
+        {"{\"parts\":{},\"icons\":[\"sun\"]}", "icons.sun: the schema has no such icon\n"},
+        {"{\"parts\":{}}", "icons: the selection has none\n"},
+        {"[]", "selection: is no JSON object, or is too long\n"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
+    CHECK_EQ_STR(test, screenparts_from("{", "{}"), "basic schema: is no JSON object, or is too long\n");
+}
+
+CTEST_SUITE("screenparts",
+            {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
+            {"a_choice_the_schemas_do_not_carry_stops_the_tool", t_a_choice_the_schemas_do_not_carry_stops_the_tool})

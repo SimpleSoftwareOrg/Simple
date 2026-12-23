@@ -173,17 +173,11 @@ static uint8_t say_log(tools_turn *turn) {
 
 static void say_disk(tools_turn *turn) {
     const run_disk_state *disk = run_tools_read_disk(turn->view);
-    disk_words_view view;
+    disk_words_view view = run_disk_view(disk, turn->head->time_us);
     if (disk == NULL) {
         run_tools_put(&turn->text, "the disk is not watched by this factory");
         return;
     }
-    view.book = &disk->book;
-    view.now_us = turn->head->time_us;
-    view.last_read_us = disk->look.last_read_us;
-    view.watch = disk->look.watch;
-    view.failures = disk->look.failures;
-    view.looking = disk->look.step_run != 0u ? 1u : 0u;
     disk_words_say(&turn->text, &view);
 }
 

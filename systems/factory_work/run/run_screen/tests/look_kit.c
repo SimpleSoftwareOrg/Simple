@@ -23,13 +23,17 @@ static core_buf_t out;
 run_view look_kit_view;
 run_ledger_book look_kit_ledger;
 run_issues_book look_kit_issues;
-const run_screen_sight look_kit_sight = {.screen = &look_kit_view, .ledger = &look_kit_ledger, .issues = &look_kit_issues};
+disk_book look_kit_book;
+disk_words_view look_kit_disk;
+const run_screen_sight look_kit_sight = {.screen = &look_kit_view, .ledger = &look_kit_ledger, .issues = &look_kit_issues, .disk = &look_kit_disk};
 
 run_ledger_row *look_kit_open(uint8_t phase) {
     run_ledger_row *row = &look_kit_ledger.rows[0];
     memset(&look_kit_view, 0, sizeof look_kit_view);
     memset(&look_kit_ledger, 0, sizeof look_kit_ledger);
     memset(&look_kit_issues, 0, sizeof look_kit_issues);
+    memset(&look_kit_disk, 0, sizeof look_kit_disk);
+    disk_book_init(&look_kit_book);
     if (phase == RUN_PHASE_FREE) return row;
     look_kit_ledger.used = 1;
     *row = (run_ledger_row){.run_id = LOOK_KIT_RUN, .issue = LOOK_KIT_ISSUE, .phase = phase, .asked_us = LOOK_KIT_SECOND};
@@ -58,6 +62,26 @@ run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts) {
     memcpy(patch->hash, row->patch, sizeof patch->hash);
     memcpy(patch->read.hash, row->patch, sizeof patch->read.hash);
     return patch;
+}
+
+void look_kit_place(uint8_t root, uint64_t free_bytes, uint8_t level) {
+    disk_book_root *place = &look_kit_book.roots[root];
+    look_kit_disk = (disk_words_view){.book = &look_kit_book, .now_us = LOOK_KIT_SECOND, .last_read_us = LOOK_KIT_SECOND, .watch = RUN_DISK_WATCH_ON};
+    *place = (disk_book_root){.free = free_bytes, .size = UINT64_MAX, .seen_us = LOOK_KIT_SECOND, .path_bytes = 2, .state = RUN_DISK_STATE_WHOLE,
+                              .level = level, .path = "/a"};
+    place->path[1] = "abcdefgh"[root % DISK_BOOK_ROOTS];
+}
+
+void look_kit_folder(uint32_t place, uint8_t label, int64_t read_us) {
+    disk_book_row *row = &look_kit_book.rows[place];
+    *row = (disk_book_row){.number = place + 1u, .bytes = LOOK_KIT_GIB, .read_us = read_us, .name_bytes = 3, .label = label, .used = 1,
+                           .state = read_us == 0 ? RUN_DISK_STATE_FOUND : RUN_DISK_STATE_WHOLE, .name = "box"};
+    if (look_kit_book.used <= place) look_kit_book.used = place + 1u;
+}
+
+void look_kit_open_disks(void) {
+    look_kit_view.patch.what = RUN_SHOW_DISK;
+    look_kit_view.patch.open = 1;
 }
 
 static bool draws(uint32_t page) {

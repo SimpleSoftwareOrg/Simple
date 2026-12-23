@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "screenparts_lib",
+    srcs = [
+        "src/screenparts_print.c",
+        "src/screenparts_schema.c",
+        "src/screenparts_write.c",
+    ],
+    headers = [
+        "screenparts.h",
+        "src/screenparts_internal.h",
+    ],
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "screenparts",
+    srcs = ["src/screenparts_main.c"],
+    deps = [":screenparts_lib"],
+)
+
+c_embed(name = "basic_small", src = "tests/fixtures/basic_small.json", symbol = "basic_small", nul = True)
+
+c_embed(name = "table_small", src = "tests/fixtures/table_small.json", symbol = "table_small", nul = True)
+
+c_test(name = "screenparts_test", srcs = ["tests/screenparts_test.c"], deps = [":screenparts_lib", ":basic_small", ":table_small"])

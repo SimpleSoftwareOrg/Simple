@@ -33,8 +33,8 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **A stated length over 16 MiB:** 413.
 - **Another protocol asked for (`Upgrade`):** 400. A server that changes it unasked (101): 502. After a change HAProxy would read nothing more.
 - **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. It counts all runs together, which is enough while one run works at
-  a time. Refused requests count too: after a run that floods, the next one starts, because our own question is still answered, and can get 429 for up
-  to an hour. The count is in memory, so a restart of the way out begins the hour anew. Before `FACTORY_RUNS_AT_ONCE=2` is used with this engine it
+  a time. Refused requests count too: after a run that floods, the next start is told so for up to an hour: our own question gets 429 instead of 403, and
+  `factory-agent` ends with 75 before it copies the login. The count is in memory, so a restart of the way out begins the hour anew. Before `FACTORY_RUNS_AT_ONCE=2` is used with this engine it
   must count per run, and each run needs a socket of its own: one client can hold all 200 connections for a minute at a time.
 - **A connection that says nothing:** closed after 20 seconds. **A body that stops coming:** answered with 400 after 30
   seconds, when the connection to the server ends too; the client's own connection is closed after 60. Measured, through both HAProxies.
@@ -43,7 +43,8 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
-agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. More of them than starts are not ours: an
+agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. It answers 403, or 429 when this hour's requests
+are used up; it is not counted itself, and 200 of them an hour are logged. More of them than starts are not ours: an
 agent can ask it too.
 
 `DIR/private/requests.log` is the list of requests, and the only record of what left a container. It goes on over restarts, a hard kill included.
@@ -51,7 +52,7 @@ HAProxy writes it through `cat`: given the file itself, HAProxy switches off tha
 beginning. HAProxy runs with one thread: with several, a line is dropped without a word when two of them write at once (measured: about 25 of 20,000).
 
 A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing else trims it. Between two starts it grows
-by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4.5 MB, and by far less in use. The
+by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones, 200 of our own questions and 36,000 broken connections in an hour, about 4.5 MB, and by far less in use. The
 limits are there because an agent that asked without pause wrote 3.4 MB in a second, which fills a disk:
 
 - **What the log promises:** a line for every request that passed, as long as its writer keeps up. HAProxy never waits for its log: when the writer

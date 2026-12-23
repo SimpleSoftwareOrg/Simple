@@ -30,11 +30,16 @@ uint64_t run_screen_ask_from(const run_view *screen, uint64_t total) {
     return from;
 }
 
+clockwake_need run_screen_disk_need(const run_view *screen) {
+    bool open = screen != NULL && screen->patch.open != 0u && screen->patch.what == RUN_SHOW_DISK;
+    return (clockwake_need){.seconds = open ? RUN_SCREEN_DISK_S : 0u, .data_time = false};
+}
+
 clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger) {
     clockwake_need need = {.seconds = run_screen_beats(ledger) ? RUN_SCREEN_BEAT_S : 0u, .data_time = false};
     uint64_t total = run_screen_total(screen, outputs);
     if (total > 0u && total > run_screen_ask_from(screen, total)) need.seconds = RUN_SCREEN_ASK_S;
-    return need;
+    return clockwake_least(need, run_screen_disk_need(screen));
 }
 
 void run_screen_begin(run_view *screen, uint64_t run_id) {
@@ -42,7 +47,7 @@ void run_screen_begin(run_view *screen, uint64_t run_id) {
     memset(screen, 0, offsetof(run_view, rows));
     screen->wake_s = wake_s;
     screen->run_id = run_id;
-    screen->patch.open = 0;
+    if (screen->patch.what != RUN_SHOW_DISK) screen->patch.open = 0;
 }
 
 void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len) {

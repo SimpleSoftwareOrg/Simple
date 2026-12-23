@@ -6,6 +6,7 @@ Pure: no I/O, no allocation. The sentences come from `../run_say`, the fixed par
 - `src/run_screen_page.c`: the children of the page, the card and the lists.
 - `src/run_screen_data.c`: the data of the run page; `run_screen_other.c` the second run at work, `run_screen_earlier.c` the earlier runs.
 - `src/run_screen_patch.c`: the page of a patch and of the agent's words.
+- `src/run_screen_disk.c`: when the disk page is open, its data and the free space in the heading, from `../disk_page`.
 
 `../run_screen` is the door: `run_screen_render` draws the page with this package, and its README describes the page. The tests of the
 page are there too (`../run_screen/tests`), because they look at the whole surface.
