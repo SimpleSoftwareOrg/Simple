@@ -404,6 +404,8 @@ goes out only when a person then calls `schedule` with `at`.
 **Weekly batch:** with `rule_set`, kind `week_batch_add`, the approved posts of one channel and week wait for each other:
 
 - They are planned together, by the channel's rhythm, when the last draft of that week is approved or withdrawn.
+- A correction of a post that is live is not part of this: a waiting or stale correction holds up no other post, and an approved
+  one changes the post at once. On a channel that cannot change a post, the new text is a new post and waits like any other.
 - The latest time is the start of the week's first event minus the channel's lead. A post approved before it goes out then,
   unless its event has started, the day is quiet or full, or the channel has no rhythm. Such a post stays approved and
   unplanned, and the alert `week_batch_incomplete` counts it.

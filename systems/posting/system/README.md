@@ -106,7 +106,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   replay preserving unknown without resend.
 - `tests/posting_follow_carousel_test.c` — editing a live carousel publication on a two-step channel keeps the
   carousel intact, reports the refused edit as a follow failure alert, and sends no new story calls.
-- `tests/posting_follow_held_test.c` — an edit held by the weekly batch waits for release, and an edit on a desk
+- `tests/posting_follow_held_test.c` — an edit and the weekly batch do not wait for each other, and an edit on a desk
   site with an open person stop raises a manual follow alert alongside the desk stop without a call.
 - `tests/posting_batch_hold_test.c` — approve and schedule calls with the weekly batch on: a held post stays held, a time
   from a person leaves the batch, late approvals never go out at once, and a changed rule moves no planned time.

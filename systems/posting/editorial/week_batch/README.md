@@ -16,6 +16,9 @@ data, no I/O, and no clock read.
   post in week `W` still in `draft` or `stale`. Withdrawn and rejected posts do not block. `scheduled` counts as
   approved for the "N of M approved" view count, but a scheduled post is never held: its time came from a person or from
   the batch.
+- A correction of a live post (`posting_content_changes_live`: an older revision is online and the channel can edit) counts like a
+  scheduled post in every state: it blocks nothing, is not held, releases no batch and gets no due second. `pub_follow` sends the edit
+  on the approval. The answer to `approve` uses the same question. Without the edit right the new text is a post of its own and blocks.
 - When no blocking post remains, all approved posts of that channel and week are released together: each gets an
   `editorial.post_scheduled` whose due second comes from `rules_schedule_post` (quiet days, cadence order, lead
   time, slots), or else is the next free time: the first day from today to the event's day that is not quiet, has room

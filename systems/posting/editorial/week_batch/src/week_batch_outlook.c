@@ -83,6 +83,7 @@ void week_batch_outlook_of(const week_batch_query *query, const week_batch_appro
     if (!query_complete(query, approvals) || !week_batch_time_utc(approvals->now_us, &plan.now_utc)) return;
     scan.posts = query->posts;
     scan.rules = query->rules;
+    scan.content = query->content;
     override.approved_ids = approvals->post_ids;
     override.approved_count = approvals->count;
     override.approved_us = approvals->now_us;

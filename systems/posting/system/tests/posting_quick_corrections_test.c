@@ -442,16 +442,16 @@ static void quick_blocked_week(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), EVSTEP_DONE);
 }
 
-static void t_quick_a_correction_held_for_the_week_says_so(ctest_t *test) {
+static void t_quick_a_correction_does_not_wait_for_the_week(ctest_t *test) {
     quick = &quick_services[0];
     quick_goes_live(test);
     quick_blocked_week(test);
     quick_correct(test, "Second");
-    CHECK(test, approval_kit_says("held for the week's batch: "));
-    CHECK(test, approval_kit_says("goes out at the latest on"));
+    CHECK(test, approval_kit_says("it changes the post that is live"));
+    CHECK(test, !approval_kit_says("held for the week's batch"));
     quick_wait(test);
-    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_EDIT), 0u);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("state=held action=approve reason=held for the week's batch"));
+    CHECK_EQ_U64(test, quick_started(CHANNELS_OP_EDIT), 1u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("state=held"));
 }
 
 static void t_quick_two_corrections_leave_one_live(ctest_t *test) { quick_each(test, quick_way_two); }
@@ -492,5 +492,5 @@ CTEST_SUITE("posting_quick_corrections",
             {"an_approval_while_it_goes_down", t_quick_an_approval_while_it_goes_down},
             {"the_deletion_is_refused", t_quick_the_deletion_is_refused},
             {"both_answers_are_lost", t_quick_both_answers_are_lost},
-            {"a_correction_held_for_the_week_says_so", t_quick_a_correction_held_for_the_week_says_so},
+            {"a_correction_does_not_wait_for_the_week", t_quick_a_correction_does_not_wait_for_the_week},
             {"another_number_is_typed", t_quick_another_number_is_typed})
