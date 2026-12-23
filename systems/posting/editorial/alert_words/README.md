@@ -6,6 +6,7 @@ alerts and includes this header, so a reader of alerts needs no second include.
 | Function | Answer |
 |---|---|
 | `posting_alerts_severity` | for information, or for a person |
+| `posting_alerts_ends_with_event` | whether the kind means nothing once the event is over |
 | `posting_alerts_closes_with` | whether the end of the post, of the publication or of the channel's stop closes it |
 | `posting_alerts_kind_name` | the name in the row, for example `post_failed`; `unknown` for a number that is no kind |
 | `posting_alerts_reason_text` | why, in plain words, by kind and reason |

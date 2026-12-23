@@ -30,9 +30,9 @@ Subsystems and shared instances in `posting_system`:
   `call.unwrap_7`, `desk_setup`, `manual_ask`; helper `posting_content_desk`.
 - `foreign` — 13-entry `posting.foreign` catalog: 7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, and
   4 Venue `people` facts.
-- shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `posting_media`,
-  `posting_missed`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`,
-  `posting_utf8`, `posting_zone`.
+- shared packages — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_keys`, `keys_look`, `posting_media`,
+  `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`,
+  `posting_pub_rules`, `posting_roles`, `posting_route`, `posting_stops`, `posting_utf8`, `posting_zone`.
 
 ## Built so far
 
@@ -47,12 +47,13 @@ Subsystems and shared instances in `posting_system`:
   `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_facts`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `draft_event`, `drafting_book`, `failed_words`, `live_words`,
-  `lost_words`, `posting_groups`, `posting_plans`, `posting_request`.
+  `lost_words`, `missed_words`, `posting_groups`, `posting_plans`, `posting_request`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
-- shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `posting_missed`, `posting_renew`,
-  `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`, `posting_roles`, `posting_route`, and `posting_utf8`.
+- shared modules — `posting_approval`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`, `posting_missed`,
+  `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,
+  `posting_roles`, `posting_route`, `posting_stops`, and `posting_utf8`.
 - `editorial/posting_setup`, `channels/chan_setup`, and `assist/desk_setup` — owner-only setup actions for settings
   entries, with active-owner checks via `people.owners_seeded`, fold-bound validation, and audit logs.
 - `editorial/pub_follow` — live-post follow state and reactions: approval of a later revision with a live old

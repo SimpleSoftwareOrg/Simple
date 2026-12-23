@@ -80,13 +80,14 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     else posting_view_append_missed(buf, facts, missed);
     posting_view_buf_raw(buf, "\n", 1u);
     posting_view_put_lost_plan(buf, facts, entry);
+    posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                 .event_start_utc = entry->event_start_utc, .revision = entry->revision,
                                 .channel = entry->channel, .state = entry->state, .reason = entry->reason};
-    approval_words_show(reply, &post);
+    if (posting_view_no_step(&ctx->facts, entry) == NULL) approval_words_show(reply, &post);
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {

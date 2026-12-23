@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static char room[APPROVAL_WORDS_MAX];
     posting_view_buf buf = {.data = room, .cap = sizeof room};
     approval_words_case item = {.lead = "not sent: ", .content = &content, .found = &found};
-    if (size < sizeof found + 6u) return 0;
+    if (size < sizeof found + 8u) return 0;
     memcpy(&found, data, sizeof found);
     if (found.approved.len > POSTING_BUTTON_ADDRESS_MAX) found.approved.len = POSTING_BUTTON_ADDRESS_MAX;
     if (found.current.len > POSTING_BUTTON_ADDRESS_MAX) found.current.len = POSTING_BUTTON_ADDRESS_MAX;
@@ -20,6 +20,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&content.zone.std_offset_s, data + sizeof found + 1u, 4);
     content.zone.std_offset_s %= 50400;
     item.why = data[sizeof found + 5u];
+    item.form = data[sizeof found + 6u];
+    item.composed = data[sizeof found + 7u] & 1u;
     approval_words_say(&buf, &item);
     if (buf.overflow || buf.used > sizeof room) __builtin_trap();
     return 0;

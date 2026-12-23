@@ -121,12 +121,7 @@ static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_f
 }
 
 static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
-    uint32_t missed = 0u;
-    for (uint32_t slot = 0u; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
-        const posting_content_post *post = &facts->content->posts[slot];
-        if (post->used == 0u || post->missed == 0u || post->channel != channel) continue;
-        if (post->state == EDITORIAL_POST_SCHEDULED_STATE) missed += 1u;
-    }
+    uint32_t missed = chan_setup_missed_count(facts, channel);
     if (missed > 0u) chan_setup_buf_kv(buf, " missed=", missed);
 }
 

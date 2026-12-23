@@ -13,6 +13,7 @@ c_library(
     deps = [
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [

@@ -11,6 +11,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -136,4 +137,13 @@ c_fuzz(
     name = "chan_setup_fuzz",
     srcs = ["tests/chan_setup_fuzz.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "chan_setup_missed_test",
+    srcs = ["tests/chan_setup_missed_test.c"],
+    deps = [
+        ":bench",
+        "//lib/view/args:args",
+    ],
 )

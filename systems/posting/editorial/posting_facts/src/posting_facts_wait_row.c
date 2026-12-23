@@ -26,7 +26,7 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, "");
     posting_view_append_missed(buf, facts, missed);
-    posting_alerts_put_action(buf, missed);
+    posting_view_put_alert_action(buf, facts, missed);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

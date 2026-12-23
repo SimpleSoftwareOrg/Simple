@@ -15,7 +15,10 @@ typedef struct keyserve_place {
 static const keyserve_place KEYSERVE_PLACES[] = {{"/keys", KEYSERVE_ROUTE_PAGE},
                                                  {"/keys/app.js", KEYSERVE_ROUTE_SCRIPT},
                                                  {"/keys/app.css", KEYSERVE_ROUTE_STYLE},
-                                                 {"/keys/list", KEYSERVE_ROUTE_LIST}};
+                                                 {"/keys/list", KEYSERVE_ROUTE_LIST},
+                                                 {"/keys/screen", KEYSERVE_ROUTE_SCREEN},
+                                                 {"/keys/screen/again", KEYSERVE_ROUTE_SCREEN_AGAIN},
+                                                 {"/keys/shell.js", KEYSERVE_ROUTE_SHELL}};
 
 static const keyserve_place KEYSERVE_ENDINGS[] = {{"", KEYSERVE_ROUTE_SET},
                                                   {"/back", KEYSERVE_ROUTE_BACK},

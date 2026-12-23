@@ -121,6 +121,10 @@ static void t_unhalt_setup_status_counts_missed_posts(ctest_t *test) {
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
                  EVTEST_OK);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, " missed=2") != NULL);
+    content->posts[0].event_start_utc = 1000;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " missed=1") != NULL);
 }
 
 static void unhalt_setup_fill_long(uint8_t channel) {

@@ -6,6 +6,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/url/url.h"
 #include "systems/posting/channels/viber/src/viber_request_part.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
 void viber_request_default_limits(viber_limits *out_limits) {
     memset(out_limits, 0, sizeof *out_limits);
@@ -80,38 +81,10 @@ bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes) {
     return http_url_split(url, &parsed) == HTTP_OK;
 }
 
-static unsigned char viber_ascii_fold(unsigned char byte) {
-    unsigned char result = byte;
-    if (byte >= 'A' && byte <= 'Z') {
-        unsigned int folded = (unsigned int)byte + 0x20u;
-        memcpy(&result, &folded, 1u);
-    }
-    return result;
-}
-
-static bool viber_suffix_is(const char *text, size_t len, const char *suffix, size_t suffix_len) {
-    if (len < suffix_len) return false;
-    for (size_t idx = 0; idx < suffix_len; idx++) {
-        unsigned char left = viber_ascii_fold((unsigned char)text[len - suffix_len + idx]);
-        if (left != (unsigned char)suffix[idx]) return false;
-    }
-    return true;
-}
+_Static_assert((int)POSTING_PICTURE_FORM_SERVICE == (int)CHANNELS_SERVICE_BROADCAST, "the rule is about Viber");
 
 bool viber_request_valid_picture_url(core_str_t url, uint32_t max_bytes) {
-    http_url_t parsed;
-    size_t prefix_len;
-    if (!viber_request_valid_media_url(url, max_bytes)) return false;
-    if (http_url_split(url, &parsed) != HTTP_OK) return false;
-    prefix_len = parsed.target.len;
-    for (size_t idx = 0; idx < parsed.target.len; idx++) {
-        if (parsed.target.ptr[idx] == '?') {
-            prefix_len = idx;
-            break;
-        }
-    }
-    if (viber_suffix_is(parsed.target.ptr, prefix_len, ".jpeg", 5u)) return true;
-    return viber_suffix_is(parsed.target.ptr, prefix_len, ".jpg", 4u);
+    return viber_request_valid_media_url(url, max_bytes) && posting_picture_form_is_jpeg(url);
 }
 
 uint32_t viber_request_image_refusal(viber_image_reason reason) {

@@ -7,19 +7,21 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
-enum { MISSED_SYS_READER = 10, MISSED_SYS_LIMIT_S = 21600, MISSED_SYS_NUM = 7 };
+enum { MISSED_SYS_READER = 10, MISSED_SYS_LIMIT_S = 21600, MISSED_SYS_NUM = 7, MISSED_SYS_EVENT_S = 172800 };
 
 static const char missed_sys_ok[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 static posting_bench missed_sys_bench;
 static unsigned char missed_sys_buf[1024];
 static uint64_t missed_sys_answered;
+static uint32_t missed_sys_event_s;
 
 static void missed_sys_open(ctest_t *test, uint8_t enabled) {
     ev_started started = {.starts = 1u};
     editorial_posting_editor_set reader = {.person = MISSED_SYS_READER, .role = 1u};
     e2e_chan_spec chan = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = 3u};
     missed_sys_answered = 0u;
+    missed_sys_event_s = MISSED_SYS_EVENT_S;
     CHECK(test, e2e_open(&missed_sys_bench));
     CHECK_EQ_I64(test, posting_bench_step(&missed_sys_bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_channel(&missed_sys_bench, &chan), EVSTEP_DONE);
@@ -36,7 +38,8 @@ static void missed_sys_plan(ctest_t *test, uint32_t after_s) {
 }
 
 static void missed_sys_post(ctest_t *test, uint32_t after_s) {
-    e2e_post_spec post = {.num = MISSED_SYS_NUM, .channel = 1u, .mode = 1u, .text = "An invented evening.", .event_num = 1u};
+    e2e_post_spec post = {.num = MISSED_SYS_NUM, .channel = 1u, .mode = 1u, .text = "An invented evening.", .event_num = 1u,
+                          .event_after_s = missed_sys_event_s};
     posting_bench_call call = {.num = MISSED_SYS_NUM, .rev = 1u, .person = 9u, .actor = 2u,
                                .text = "An invented evening."};
     CHECK_EQ_I64(test, e2e_send_draft(&missed_sys_bench, &post), EVSTEP_DONE);
@@ -101,18 +104,32 @@ static uint32_t missed_sys_counted(void) {
     return found;
 }
 
-static void missed_sys_check_told(ctest_t *test, const char *why) {
-    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alert kind=post_missed subject=10000000000000000000000000000007"));
-    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, why));
-    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS,
-                                " action=schedule post_id=10000000000000000000000000000007 do=schedule it again with at=now"
-                                " or a new time, or withdraw it"));
+static const char missed_sys_advice[] =
+    " action=schedule post_id=10000000000000000000000000000007 do=schedule it again with at=now or a new time, or withdraw it";
+
+static void missed_sys_check_rows(ctest_t *test, const char *why) {
     CHECK(test, missed_sys_said(test, POSTING_TOOL_SHOW, "state: missed, planned for "));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_SHOW, why));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 1\n"));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "post 10000000000000000000000000000007 rev=1 ch=1 state=missed"));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING_ALL, "posts_missed count=1 "));
     CHECK_EQ_U64(test, missed_sys_counted(), 1u);
+}
+
+static void missed_sys_check_told(ctest_t *test, const char *why) {
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alert kind=post_missed subject=10000000000000000000000000000007"));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, why));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, missed_sys_advice));
+    missed_sys_check_rows(test, why);
+}
+
+static void missed_sys_check_not_sent(ctest_t *test) {
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS,
+                                "alerts: 1 dropped=0\nalert kind=posts_not_sent channel=1 severity=info count=1 reason=1 approved"
+                                " post was not sent, because the channel was switched off at the planned time action=waiting"));
+    CHECK(test, !missed_sys_said(test, POSTING_TOOL_ALERTS, "kind=post_missed"));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, missed_sys_advice));
+    missed_sys_check_rows(test, "the channel was switched off; it was more than 6 h late");
 }
 
 static void missed_sys_check_settled(ctest_t *test) {
@@ -155,9 +172,9 @@ static void t_missed_sys_refused_at_sending_is_told_and_goes_once(ctest_t *test)
     missed_sys_run(test, 3u);
     CHECK_EQ_U64(test, missed_sys_requests(), 0u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&missed_sys_bench, EDITORIAL_POST_MISSED), 1u);
-    missed_sys_check_told(test, "it was more than 6 h late");
+    missed_sys_check_not_sent(test);
     CHECK(test, posting_bench_restart(&missed_sys_bench));
-    missed_sys_check_told(test, "it was more than 6 h late");
+    missed_sys_check_not_sent(test);
     missed_sys_goes_once(test);
 }
 
@@ -180,10 +197,44 @@ static void t_missed_sys_a_withdrawn_post_is_not_listed_any_more(ctest_t *test) 
     CHECK_EQ_I64(test, e2e_tick_kind(&missed_sys_bench, EDITORIAL_CLOCK_TICK, MISSED_SYS_LIMIT_S), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_switch(&missed_sys_bench, 1u, 1u), EVSTEP_DONE);
     missed_sys_run(test, 3u);
-    missed_sys_check_told(test, "it was more than 6 h late");
+    missed_sys_check_not_sent(test);
     CHECK_EQ_I64(test, posting_bench_withdraw(&missed_sys_bench, &call), EVSTEP_DONE);
     missed_sys_check_settled(test);
     missed_sys_run(test, 60u);
+    CHECK_EQ_U64(test, missed_sys_requests(), 0u);
+}
+
+static void t_missed_sys_a_restart_before_the_switch_on_is_not_blamed(ctest_t *test) {
+    missed_sys_open(test, 0u);
+    missed_sys_post(test, 100u);
+    missed_sys_run(test, 102u);
+    simclock_advance(&missed_sys_bench.clock, (uint64_t)(MISSED_SYS_LIMIT_S + 200u) * 1000u);
+    missed_sys_bench.tick_at_s += MISSED_SYS_LIMIT_S + 200u;
+    CHECK(test, posting_bench_restart(&missed_sys_bench));
+    missed_sys_run(test, 2u);
+    CHECK_EQ_I64(test, e2e_set_switch(&missed_sys_bench, 1u, 1u), EVSTEP_DONE);
+    missed_sys_run(test, 3u);
+    CHECK_EQ_U64(test, missed_sys_requests(), 0u);
+    missed_sys_check_not_sent(test);
+    missed_sys_goes_once(test);
+}
+
+static void t_missed_sys_an_event_that_is_over_closes_its_rows(ctest_t *test) {
+    missed_sys_open(test, 0u);
+    missed_sys_event_s = 7200u;
+    missed_sys_post(test, 100u);
+    missed_sys_run(test, 102u);
+    CHECK_EQ_I64(test, e2e_tick_kind(&missed_sys_bench, EDITORIAL_CLOCK_TICK, 7200u + 86400u), EVSTEP_DONE);
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
+    CHECK_EQ_I64(test, e2e_set_switch(&missed_sys_bench, 1u, 1u), EVSTEP_DONE);
+    missed_sys_run(test, 3u);
+    CHECK_EQ_U64(test, missed_sys_requests(), 0u);
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING_ALL, "posts_missed count=0 "));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "action=none do=nothing, the events have begun or are over\n"));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_SHOW, "do: the event is over, nothing to do\n"));
+    CHECK_EQ_I64(test, e2e_tick_kind(&missed_sys_bench, EDITORIAL_CLOCK_TICK, 604800u), EVSTEP_DONE);
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
     CHECK_EQ_U64(test, missed_sys_requests(), 0u);
 }
 
@@ -209,4 +260,6 @@ CTEST_SUITE("posting_missed_system",
             {"refused_at_sending_is_told_and_goes_once", t_missed_sys_refused_at_sending_is_told_and_goes_once},
             {"an_outage_is_named", t_missed_sys_an_outage_is_named},
             {"a_withdrawn_post_is_not_listed_any_more", t_missed_sys_a_withdrawn_post_is_not_listed_any_more},
+            {"a_restart_before_the_switch_on_is_not_blamed", t_missed_sys_a_restart_before_the_switch_on_is_not_blamed},
+            {"an_event_that_is_over_closes_its_rows", t_missed_sys_an_event_that_is_over_closes_its_rows},
             {"a_switched_off_channel_waits_without_an_alert", t_missed_sys_a_switched_off_channel_waits_without_an_alert})

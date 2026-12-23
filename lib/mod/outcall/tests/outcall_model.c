@@ -348,6 +348,21 @@ static void send(model_run *run, uint32_t index, int64_t now, uint64_t cause) {
     book->wants[book->ids[index]].gos++;
 }
 
+static void send_oldest(model_run *run, uint32_t missed, const ev_head *head) {
+    const outcall_calls *calls = &run->model->book.calls;
+    bool ready[OUTCALL_QUEUE_SLOTS] = {false};
+    uint32_t left = 5;
+    for (uint16_t service = 1; service <= OUTCALL_QUEUE_SERVICES; service++) {
+        uint32_t index = 0;
+        if (pick(calls, service, missed, &index)) ready[index] = true;
+    }
+    for (uint32_t place = 0; place < OUTCALL_QUEUE_SLOTS && left > 0u; place++) {
+        if (!ready[place]) continue;
+        send(run, place, head->time_us, head->seq);
+        left--;
+    }
+}
+
 static void on_tick(model_run *run, const ev_head *head, const unsigned char *payload) {
     const outcall_calls *calls = &run->model->book.calls;
     clock_tick tick;
@@ -359,10 +374,7 @@ static void on_tick(model_run *run, const ev_head *head, const unsigned char *pa
         emit_done(run, &done, head->seq);
     }
     if (head->time_us == INT64_MIN) return;
-    for (uint16_t service = 1; service <= OUTCALL_QUEUE_SERVICES; service++) {
-        uint32_t index = 0;
-        if (pick(calls, service, tick.missed, &index)) send(run, index, head->time_us, head->seq);
-    }
+    send_oldest(run, tick.missed, head);
 }
 
 static void on_started(model_run *run, uint64_t cause) {

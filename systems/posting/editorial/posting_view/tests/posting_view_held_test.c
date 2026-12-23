@@ -36,9 +36,14 @@ static void t_where_shows_held_publication_with_counts(ctest_t *test) {
     CHECK(test, strstr(held_bench.rendered, "state=held reason=held for the week's batch: 1 of 2 approved") != NULL);
 }
 
+static void held_move_event(int64_t start_utc) {
+    for (uint32_t slot = 0u; slot < 2u; slot++) posting_view_bench_posts()->entries[slot].event_start_utc = start_utc;
+}
+
 static void t_waiting_shows_held_publication_with_counts(ctest_t *test) {
     editorial_posting_answered answer;
     held_open(test, &answer, POSTING_TOOL_WAITING);
+    held_move_event(1800100000);
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
     CHECK(test, strstr(held_bench.rendered, "state=held action=approve reason=held for the week's batch: 1 of 2 approved")
                   != NULL);
@@ -53,7 +58,7 @@ static void held_expect(ctest_t *test, const editorial_posting_answered *answer,
 static void held_ask_about(editorial_posting_answered *answer, uint32_t num) {
     posting_view_bench_id(answer->post_id, 0x10u, num);
     answer->revision = 1u;
-    for (uint32_t slot = 0u; slot < 2u; slot++) posting_view_bench_posts()->entries[slot].event_start_utc = 1800100000;
+    held_move_event(1800100000);
 }
 
 static void t_schedule_says_what_the_batch_does(ctest_t *test) {

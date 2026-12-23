@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_picture_form",
+    srcs = ["src/posting_picture_form.c"],
+    headers = ["posting_picture_form.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_picture_form_test",
+    srcs = ["tests/posting_picture_form_test.c"],
+    deps = [":posting_picture_form"],
+)
+
+c_fuzz(
+    name = "posting_picture_form_fuzz",
+    srcs = ["tests/posting_picture_form_fuzz.c"],
+    deps = [":posting_picture_form"],
+)

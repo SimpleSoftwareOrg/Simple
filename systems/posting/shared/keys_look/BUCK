@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keys_look",
+    srcs = glob(["src/*.c"]),
+    headers = ["keys_look.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/keybook:keybook",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/keys_look_kit.c"],
+    headers = ["tests/keys_look_kit.h", "tests/keys_look_pins.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":keys_look"],
+)
+
+c_test(name = "keys_look_test", srcs = ["tests/keys_look_test.c"], deps = [":kit"])
+
+c_fuzz(name = "keys_look_fuzz", srcs = ["tests/keys_look_fuzz.c"], deps = [":kit"])
