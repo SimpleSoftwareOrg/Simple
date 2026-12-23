@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/fmt/post/post.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_content_desk_data {

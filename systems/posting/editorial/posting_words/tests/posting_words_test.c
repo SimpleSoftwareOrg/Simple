@@ -102,7 +102,7 @@ static const char *const ACTIONS[WORDS_STATES][WORDS_WAITS] = {
     {"none", "none", "none", "none", "none", "none", "none"},
     {"none", "none", "none", "none", "none", "none", "none"},
     {"none", "none", "none", "none", "none", "none", "none"},
-    {"retry", "retry", "retry", "retry", "retry", "retry", "retry"},
+    {"show", "show", "show", "show", "show", "show", "show"},
     {"check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve", "check_or_resolve"},
     {"review", "record_link", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content", "review"},
     {"none", "none", "none", "none", "none", "none", "none"},

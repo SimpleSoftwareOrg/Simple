@@ -41,7 +41,7 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
   An empty text sends no `summary` key, in `SEND` and `EDIT`. `EDIT` keeps `summary` in the mask, so the old text goes.
 - `event.title`: 1..58 Unicode code points (strict UTF-8), sourced from `posting.content` event title.
 - `media`: at most 1 picture, `https://` URL; omitted when the post has none. A second picture is refused as over the limit, a
-  picture without a usable address as missing content, for `SEND` and `EDIT`.
+  picture without a usable address as missing content. `EDIT` never sends or checks a picture; the mask has no `media`.
 - `callToAction`: `LEARN_MORE` to the address `posting_content_button_of` gives from the route id of kind 8 (`other`)
   and the event's slug. No kind 8 id: no button. An id with no slug, a bad slug or a bad address: `CONTENT_MISSING`.
   `EDIT` names `callToAction` in the mask only when a button is sent.

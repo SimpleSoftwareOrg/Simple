@@ -1,0 +1,51 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/alert_words/alert_words.h"
+#include "systems/posting/editorial/posting_groups/posting_groups.h"
+
+static void t_alert_words_every_kind_has_its_words(ctest_t *test) {
+    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) {
+        posting_alert_action action = posting_alerts_action(kind, 1u, true);
+        CHECK(test, strcmp(posting_alerts_kind_name(kind), "unknown") != 0);
+        CHECK(test, posting_alerts_reason_text(kind, 1u)[0] != '\0');
+        CHECK(test, action.name != NULL && action.name[0] != '\0');
+    }
+}
+
+static void t_alert_words_a_number_that_is_no_kind_is_unknown(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_kind_name(0u), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_kind_name(POSTING_ALERT_MAX + 1u), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(UINT8_MAX, 1u), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_DESK_STOPPED, UINT8_MAX), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_action(UINT8_MAX, 0u, true).name, "review");
+    CHECK_EQ_STR(test, posting_alerts_stop_action_text(UINT8_MAX), "none");
+}
+
+static void t_alert_words_without_a_post_the_step_names_the_publication(ctest_t *test) {
+    posting_alert_action with_post = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, 1u, true);
+    posting_alert_action without = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, 1u, false);
+    CHECK_EQ_STR(test, with_post.name, "withdraw");
+    CHECK_EQ_U64(test, with_post.arg, POSTING_ALERT_ARG_POST);
+    CHECK_EQ_STR(test, without.name, "review");
+    CHECK_EQ_U64(test, without.arg, POSTING_ALERT_ARG_PUB);
+}
+
+static void t_alert_words_a_changed_address_asks_for_an_edit(ctest_t *test) {
+    posting_alert_action action = posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ADDRESS, true);
+    CHECK_EQ_STR(test, action.name, "edit");
+    CHECK_EQ_U64(test, action.arg, POSTING_ALERT_ARG_POST);
+}
+
+static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *test) {
+    CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_REFRESH_FAILED), POSTING_ALERT_CHANNEL_HALTED);
+    CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_POST_MISSED), POSTING_ALERT_POST_MISSED);
+}
+
+CTEST_SUITE("alert_words",
+            {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
+            {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
+            {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},
+            {"a_changed_address_asks_for_an_edit", t_alert_words_a_changed_address_asks_for_an_edit},
+            {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel})

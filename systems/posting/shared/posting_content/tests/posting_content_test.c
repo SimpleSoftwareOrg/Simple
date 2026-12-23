@@ -28,6 +28,11 @@ static void make_id(uint8_t out[16], uint8_t tag, uint8_t num) {
     out[15] = num;
 }
 
+static void push_rule(void) {
+    editorial_route_set rule = {.route_id = 9, .channel = 1, .kind_mask = 15, .enabled = 1, .lang = {'e', 'n'}};
+    fold_ev(EDITORIAL_ROUTE_SET, &rule, sizeof rule);
+}
+
 static int64_t event_start_of(const uint8_t event_id[16]) {
     (void)posting_content_kit_event(&state, event_id, 1800127800);
     for (uint32_t slot = 0; slot < POSTING_CONTENT_EVENTS_CAP; slot++) {
@@ -38,7 +43,7 @@ static int64_t event_start_of(const uint8_t event_id[16]) {
 }
 
 static void approval_hash_of(const uint8_t post_id[16], uint8_t out[32]) {
-    posting_content_approval found;
+    static posting_content_approval found;
     memset(out, 0, 32);
     if (posting_content_approval_of(&state, post_id, &found)) memcpy(out, found.hash, 32);
 }
@@ -213,9 +218,10 @@ static void t_lookup_requires_image_base(ctest_t *test) {
                             .start_utc = 1811282400, .end_utc = 1811296800};
     memset(&state, 0, sizeof state);
     make_id(pub_id, 0x30, 1);
+    push_rule();
     push_event_and_image(&spec);
-    push_draft_approve_due("Live tonight", "portrait", 1, false);
     push_route_ids(0, 1, 1, "@club_channel");
+    push_draft_approve_due("Live tonight", "portrait", 1, false);
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 1);
     CHECK_EQ_U64(test, view.story, 0);
@@ -325,6 +331,7 @@ static void t_approval_drops_when_image_url_changes(ctest_t *test) {
                                 .start_utc = 1811282400, .end_utc = 1811296800};
     memset(&state, 0, sizeof state);
     make_id(pub_id, 0x30, 1);
+    push_rule();
     push_event_and_image(&old_spec);
     push_pictured_approve_due("Photo post", "portrait", NULL);
     CHECK(test, posting_content_lookup(&state, pub_id, &view));

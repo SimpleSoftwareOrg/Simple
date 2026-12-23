@@ -15,7 +15,12 @@ typedef enum check_change {
     CHECK_REMOVED = 3,
     CHECK_WITHDRAWN = 4,
     CHECK_REPLACED = 5,
-    CHECK_CHANGES = 6
+    CHECK_PLACE_MOVED = 6,
+    CHECK_FORM_CHANGED = 7,
+    CHECK_BASE_KEEPS_PICTURE = 8,
+    CHECK_BASE_LOSES_PICTURE = 9,
+    CHECK_PREFIX_CHANGED = 10,
+    CHECK_CHANGES = 11
 } check_change;
 
 typedef enum check_way {
@@ -91,7 +96,7 @@ static uint32_t check_stop_after(ctest_t *test, const check_place *place, uint8_
 }
 
 static bool check_stops(const check_place *place, check_change change) {
-    if (place->is_composed != 0) return change == CHECK_WITHDRAWN || change == CHECK_REPLACED;
+    if (place->is_composed != 0) return change >= CHECK_WITHDRAWN && change != CHECK_PREFIX_CHANGED;
     return change != CHECK_NOTHING;
 }
 
@@ -106,12 +111,32 @@ static void check_replace_picture(ctest_t *test, const check_place *place) {
     }
 }
 
+static void check_change_setup(ctest_t *test, const check_place *place, check_change change) {
+    posting_bench *bench = approval_kit_bench();
+    if (change == CHECK_PLACE_MOVED) approval_kit_move_place(test);
+    if (change == CHECK_FORM_CHANGED && place->is_story != 0) {
+        CHECK_EQ_I64(test, e2e_set_route_story(bench, 1, place->channel, 0), EVSTEP_DONE);
+    } else if (change == CHECK_FORM_CHANGED) {
+        CHECK_EQ_I64(test, e2e_set_route_story(bench, 0, place->channel, 1), EVSTEP_DONE);
+    }
+    if (change == CHECK_BASE_KEEPS_PICTURE) {
+        CHECK_EQ_I64(test, e2e_set_image_base(bench, "https://media.example.test"), EVSTEP_DONE);
+    }
+    if (change == CHECK_BASE_LOSES_PICTURE) {
+        CHECK_EQ_I64(test, e2e_set_image_base(bench, "https://other.example.test/"), EVSTEP_DONE);
+    }
+    if (change == CHECK_PREFIX_CHANGED) {
+        CHECK_EQ_I64(test, e2e_set_image_prefix(bench, place->channel, "as=jpeg/"), EVSTEP_DONE);
+    }
+}
+
 static void check_make_change(ctest_t *test, const check_place *place, check_change change) {
     if (change == CHECK_CANCELLED) approval_kit_event(test, APPROVAL_KIT_START, 3);
     if (change == CHECK_MOVED) approval_kit_event(test, APPROVAL_KIT_START + 3600, 1);
     if (change == CHECK_REMOVED) approval_kit_remove_event(test);
     if (change == CHECK_WITHDRAWN) CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     if (change == CHECK_REPLACED) check_replace_picture(test, place);
+    check_change_setup(test, place, change);
 }
 
 static void check_change_on_the_way(ctest_t *test, const check_place *place, check_change change, check_way way) {

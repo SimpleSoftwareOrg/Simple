@@ -17,6 +17,9 @@ Pure helper for `editorial.drafting`: finds the approved and planned posts whose
 | picture, title or end; event hidden | 1 event changed | none here |
 | removed / cancelled | 2 / 3 | none here: `drafting` writes 2, 3 or 4 in the step of the event |
 | approval in an older form | 4 rule changed | none |
+| place, story or feed post, picture base or zone changed | 4 rule changed | none: only posts that are not out yet |
+| no route sends this event to the channel any more | 5 channel disabled | none: only posts that are not out yet |
+| the event is not among those posting holds | 1 event changed | none |
 
 The caller does the bounded work: `drafting` writes at most `DRAFTING_CHECK_BATCH_MAX` (4) of them in one tick and wakes for the
 rest. A post that went stale has no approval any more, so it is written once.

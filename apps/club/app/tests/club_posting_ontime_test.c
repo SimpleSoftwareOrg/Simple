@@ -156,7 +156,7 @@ static void club_ontime_t_an_idle_club_stays_idle(ctest_t *test) {
     club_ontime_check_sent(test, 1u);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_ontime_count, &waiting), RAWFILE_OK);
-    CHECK(test, waiting.ticks <= idle.ticks + 109u);
+    CHECK(test, waiting.ticks <= idle.ticks + 108u);
     CHECK_EQ_U64(test, waiting.missed, 0u);
 }
 

@@ -14,7 +14,7 @@
 #include "tools/postshadow/tests/postshadow_test_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
-enum { KIT_FILES = 4, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
+enum { KIT_FILES = 4, KIT_POST_ROUTES = 40, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
 
 static const ev_system *const kit_only_systems[1] = {&posting_system};
 static const ev_application kit_only_app = {.name = "posting", .systems = kit_only_systems, .system_count = 1};
@@ -300,6 +300,18 @@ static const posting_content_state *kit_content(void) {
     return evplan_state(&kit_plan, 0, evplan_selector_named(&kit_plan, 0, "posting.content"), &bytes);
 }
 
+static bool kit_send_route_set(uint16_t route_id, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
+    editorial_route_set route;
+    memset(&route, 0, sizeof route);
+    route.route_id = route_id;
+    route.channel = channel;
+    route.brand = 1u;
+    route.kind_mask = 1u;
+    route.enabled = 1u;
+    memcpy(route.lang, lang, EDITORIAL_LANG_BYTES);
+    return kit_step(EDITORIAL_ROUTE_SET, &route, sizeof route);
+}
+
 static bool send_approve(const postshadow_kit_draft *spec, uint32_t rev) {
     editorial_approve_wanted req;
     calendar_event_set event;
@@ -313,6 +325,7 @@ static bool send_approve(const postshadow_kit_draft *spec, uint32_t rev) {
     event = posting_content_kit_event_fact(event_id, spec->event_start_utc);
     if (posting_content_kit_misses_event(kit_content(), req.post_id) &&
         !kit_route_step(CALENDAR_EVENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event)) return false;
+    if (!kit_send_route_set((uint16_t)(KIT_POST_ROUTES + spec->channel), spec->channel, spec->lang)) return false;
     if (!posting_content_kit_hash(kit_content(), req.post_id, req.content_hash)) return false;
     return kit_step(EDITORIAL_APPROVE_WANTED, &req, sizeof req);
 }
@@ -329,18 +342,6 @@ bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
     return send_closing(spec, rev);
 }
 
-static bool kit_send_route_set(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
-    editorial_route_set route;
-    memset(&route, 0, sizeof route);
-    route.route_id = 1u;
-    route.channel = channel;
-    route.brand = 1u;
-    route.kind_mask = 1u;
-    route.enabled = 1u;
-    memcpy(route.lang, lang, EDITORIAL_LANG_BYTES);
-    return kit_step(EDITORIAL_ROUTE_SET, &route, sizeof route);
-}
-
 static bool kit_enable_channel_and_route(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
     editorial_channel_set chan;
     const char *chan_name = postshadow_channel_name(channel);
@@ -354,7 +355,7 @@ static bool kit_enable_channel_and_route(uint8_t channel, const char lang[EDITOR
     memcpy(kit_payload, &chan, sizeof chan);
     memcpy(kit_payload + sizeof chan, chan_name, name_len);
     if (!kit_step(EDITORIAL_CHANNEL_SET, kit_payload, (uint32_t)(sizeof chan + name_len))) return false;
-    return kit_send_route_set(channel, lang);
+    return kit_send_route_set(1u, channel, lang);
 }
 
 static bool kit_route_calendar_content(uint8_t event_tag, const char *desc_en) {

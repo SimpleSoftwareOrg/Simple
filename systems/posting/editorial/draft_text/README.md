@@ -7,7 +7,7 @@ clamped to the caller's field limits before use. Ticket and image rows are read 
 and `image_of` callbacks, alongside the row byte sizes in the view.
 
 `draft_event_checks.h` holds the bounds checks of the editorial events that `drafting` folds (drafted, stale, scheduled,
-rejected, withdrawn, due, live). They read one event and its tail and change nothing.
+rejected, withdrawn, due, live, route, channel). They read one event and its tail and change nothing.
 
 ## Text assembly
 

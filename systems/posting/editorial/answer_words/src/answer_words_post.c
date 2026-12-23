@@ -73,3 +73,49 @@ void answer_words_no_draft(posting_view_buf *buf, uint8_t channel, const char la
     posting_view_buf_raw(buf, "\n", 1u);
     if (buf->overflow) buf->used = mark;
 }
+
+void answer_words_kept(posting_view_buf *buf, uint8_t stale_reason) {
+    posting_view_buf_cstr(buf, "kept: a person edited this text. Since then ");
+    posting_view_buf_cstr(buf, stale_reason == EDITORIAL_STALE_RULE_CHANGED
+                                   ? "the form of the channel or the time zone"
+                                   : "the event, a picture or a setting");
+    posting_view_buf_cstr(buf, " changed. The text was not replaced, and it needs a new approval.\n"
+                               "To take the new text, call edit with new_text. To keep the edited one, call edit with the text"
+                               " at the end. Then approve.\n");
+}
+
+static void put_marked_lines(posting_view_buf *buf, core_str_t text) {
+    posting_view_buf_cstr(buf, "new_text (without the \"| \" before each line):\n| ");
+    for (size_t idx = 0; idx < text.len; idx++) {
+        char shown = show_text_byte(text.ptr[idx]);
+        posting_view_buf_raw(buf, &shown, 1u);
+        if (shown == '\n') posting_view_buf_cstr(buf, "| ");
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+void answer_words_new_text(posting_view_buf *buf, core_str_t text, size_t keep_free) {
+    size_t mark = buf->used;
+    size_t cap = buf->cap;
+    if (buf->overflow) return;
+    buf->cap = cap > keep_free ? cap - keep_free : 0u;
+    if (buf->cap > mark) put_marked_lines(buf, text);
+    buf->cap = cap;
+    if (!buf->overflow && buf->used > mark) return;
+    buf->used = mark;
+    buf->overflow = false;
+    posting_view_buf_cstr(buf, "new_text: too long to show beside this one.\n");
+}
+
+void answer_words_no_new_text(posting_view_buf *buf, draft_form_status status) {
+    posting_view_buf_cstr(buf, "new_text: none, ");
+    posting_view_buf_cstr(buf, undrafted_reason(status));
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+void answer_words_drafts_later(posting_view_buf *buf, uint32_t count) {
+    if (count == 0u) return;
+    posting_view_buf_cstr(buf, "drafts_later count=");
+    posting_view_buf_u64(buf, count);
+    posting_view_buf_cstr(buf, " action=none (events after the planning window; their drafts come by themselves)\n");
+}

@@ -31,6 +31,12 @@ typedef enum posting_pictures_why {
     POSTING_PICTURES_FULL = 7
 } posting_pictures_why;
 
+typedef enum posting_pictures_base_rc {
+    POSTING_PICTURES_BASE_REFUSED = 0,
+    POSTING_PICTURES_BASE_SAME = 1,
+    POSTING_PICTURES_BASE_CHANGED = 2
+} posting_pictures_base_rc;
+
 typedef struct posting_pictures_image {
     uint16_t order;
     uint8_t var_len;
@@ -88,6 +94,8 @@ _Static_assert(sizeof(posting_pictures_book) == POSTING_PICTURES_BOOK_BYTES, "po
 
 bool posting_pictures_address_valid(core_str_t address, size_t max_bytes);
 bool posting_pictures_under_base(core_str_t base, core_str_t address);
+posting_pictures_base_rc posting_pictures_take_base(char dest[POSTING_PICTURES_ADDRESS_MAX], uint16_t *dest_bytes,
+                                                    const void *bytes, uint16_t len);
 
 posting_pictures_change posting_pictures_change_of(const void *event_24_bytes, const void *images, uint32_t bytes);
 bool posting_pictures_event_list_valid(const posting_pictures_change *change);

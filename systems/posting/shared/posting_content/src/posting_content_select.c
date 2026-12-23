@@ -4,27 +4,6 @@
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
-static void fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest) {
-    uint8_t count = post->image_count <= POSTING_CONTENT_IMAGES_MAX ? post->image_count : 0;
-    core_str_t urls[EDITORIAL_IMAGES_MAX];
-    posting_content_picture picture = {.event_id = post->event_id, .channel = dest->channel};
-    posting_route_address address;
-    dest->image_count = count;
-    posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, count, urls);
-    for (uint8_t idx = 0; idx < count; idx++) {
-        const char *slot = post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
-        size_t name_bytes = posting_pictures_name_bytes(slot);
-        posting_content_image *img = &dest->images[idx];
-        memcpy(&img->variant_len, &name_bytes, 1);
-        memcpy(img->variant, slot, name_bytes);
-        picture.stored = urls[idx];
-        if (!posting_content_picture_out(state, &picture, &address)) continue;
-        img->has_url = 1;
-        img->url_len = address.len;
-        memcpy(img->url, address.text, sizeof img->url);
-    }
-}
-
 static void fill_event_offsets(const posting_content_state *state, const posting_content_event *event,
                                posting_content_view *dest) {
     posting_zone_setting setting = pc_zone_setting(&state->zone);
@@ -72,6 +51,7 @@ static void fill_pub_header(const posting_content_state *state, const posting_co
     dest->mode = pub->mode;
     dest->pub_state = pub->state;
     dest->revision = pub->revision;
+    dest->live_picture = pub->has_picture;
     if (pub->remote_id_bytes > 0 && pub->remote_id_bytes <= EDITORIAL_REMOTE_ID_MAX) {
         dest->has_remote_id = 1;
         dest->remote_id = (core_str_t){pub->remote_id, pub->remote_id_bytes};
@@ -96,7 +76,7 @@ static const posting_content_post *fill_post_section(const posting_content_state
     if (event_slot != PC_NO_SLOT) item = &state->events[event_slot];
     fill_post_info(state, post, dest);
     dest->has_image_base = state->has_image_base;
-    fill_images(state, post, dest);
+    pc_fill_images(state, post, dest);
     fill_event_info(state, item, dest);
     return post;
 }
@@ -135,13 +115,6 @@ bool posting_content_channel_of(const posting_content_state *state, uint8_t chan
     if (state == NULL || dest == NULL || channel < 1 || channel > POSTING_CONTENT_CHANNELS_CAP) return false;
     *dest = state->channels[channel - 1u];
     return dest->has_desc != 0 || dest->has_set != 0;
-}
-
-bool posting_content_route_ids_of(const posting_content_state *state, uint8_t channel,
-                                  posting_content_route_ids *dest) {
-    if (state == NULL || dest == NULL || channel < 1 || channel > POSTING_CONTENT_CHANNELS_CAP) return false;
-    *dest = state->places.channel_route_ids[channel - 1u];
-    return dest->present != 0;
 }
 
 static void count_tables(const posting_content_state *state, posting_content_counts *counts) {

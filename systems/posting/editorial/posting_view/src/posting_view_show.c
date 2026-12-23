@@ -92,6 +92,7 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     posting_lines_pictures pictures = {.event_id = entry->event_id, .names = {entry->images, image_name_bytes(entry)},
                                        .channel = entry->channel};
+    approval_words_picture_stays(reply, ctx->facts.content, entry->post_id);
     answer_words_images(reply, entry->images, entry->image_count);
     posting_lines_append_images(reply, ctx->facts.content, &pictures);
 }
@@ -111,6 +112,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     append_show_pictures(ctx, entry, reply);
     answer_words_cuts(reply, effective_cut_mask(&ctx->facts, entry));
     append_show_pubs(ctx, reply, entry);
+    posting_view_append_kept(reply, ctx, entry, text_len);
     answer_words_text(reply, text, text_len);
     posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
 }

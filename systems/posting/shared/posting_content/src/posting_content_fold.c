@@ -109,14 +109,18 @@ static void start_revision(posting_content_post *post, const editorial_post_draf
     posting_content_button approved = post->approved_button;
     uint8_t known = post->button_known;
     uint8_t earlier_why = post->earlier_why;
-    uint8_t older_live = post->is_live != 0 || post->older_live != 0 ? 1u : 0u;
+    posting_route_setup setup = post->setup;
+    uint8_t older_live = post->older_live != 0 ? post->older_live : post->is_live;
+    uint8_t live_picture = post->live_picture;
     bool same = post->used != 0 && memcmp(post->post_id, event->post_id, EDITORIAL_ID_BYTES) == 0;
     memset(post, 0, sizeof *post);
     if (!same) return;
     post->older_live = older_live;
     post->earlier_why = earlier_why;
+    post->live_picture = live_picture;
     post->approved_button = approved;
     post->button_known = known;
+    post->setup = setup;
 }
 
 static void fill_post_fields(posting_content_post *post, const editorial_post_drafted *event,
@@ -198,6 +202,13 @@ void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
 }
 
+static void end_live(const posting_content_state *state, posting_content_post *post) {
+    bool stays = pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) &&
+                 !pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_DELETE);
+    post->older_live = stays && (post->is_live != 0 || post->older_live != 0) ? POSTING_CONTENT_LIVE_KEPT : 0;
+    post->is_live = 0;
+}
+
 void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial_post_withdrawn *event,
                                  ev_bytes tail) {
     posting_content_state *state = raw;
@@ -211,8 +222,13 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     slot = pc_find_post(state, event->post_id);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
     if (state->posts[slot].revision != event->revision) return;
-    state->posts[slot].is_live = 0;
-    state->posts[slot].older_live = 0;
+    end_live(state, &state->posts[slot]);
+}
+
+static uint8_t sends_picture(const posting_content_state *state, const editorial_pub_due *event) {
+    uint32_t slot = pc_find_post(state, event->post_id);
+    if (slot == PC_NO_SLOT || state->posts[slot].revision != event->revision) return 0;
+    return state->posts[slot].image_count > 0 ? 1 : 0;
 }
 
 static void fill_pub_due(posting_content_pub *pub, const editorial_pub_due *event, uint64_t order) {
@@ -241,6 +257,7 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     slot = pc_alloc_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     fill_pub_due(&state->pubs[slot], event, pc_take_order(state));
+    state->pubs[slot].has_picture = sends_picture(state, event);
 }
 
 void posting_content_book_on_pflt(void *raw, const ev_head *head, const editorial_pub_in_flight *event) {
@@ -261,8 +278,9 @@ static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
 static void mark_post_live(posting_content_state *state, const posting_content_pub *pub) {
     uint32_t slot = pc_find_post(state, pub->post_id);
     if (slot == PC_NO_SLOT) return;
-    if (pub->revision < state->posts[slot].revision) state->posts[slot].older_live = 1;
-    else state->posts[slot].is_live = 1;
+    state->posts[slot].live_picture = pub->has_picture;
+    if (pub->revision >= state->posts[slot].revision) state->posts[slot].is_live = 1;
+    else if (state->posts[slot].older_live == 0) state->posts[slot].older_live = 1;
 }
 
 void posting_content_book_on_plive(void *raw, const ev_head *head, const editorial_pub_live *event,
@@ -364,36 +382,20 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     }
 }
 
-static void clear_image_base(posting_content_state *state) {
-    memset(state->image_base, 0, sizeof state->image_base);
-    state->image_base_bytes = 0;
-    state->has_image_base = 0;
-}
-
-static bool store_image_base(posting_content_state *state, const unsigned char *bytes, uint16_t len) {
-    char candidate[POSTING_CONTENT_IMAGE_BASE_MAX];
-    if (bytes == NULL) return false;
-    memset(candidate, 0, sizeof candidate);
-    memcpy(candidate, bytes, len);
-    if (!posting_pictures_address_valid((core_str_t){.ptr = candidate, .len = len}, POSTING_CONTENT_IMAGE_BASE_MAX)) return false;
-    clear_image_base(state);
-    memcpy(state->image_base, candidate, len);
-    state->image_base_bytes = len;
-    state->has_image_base = 1;
-    return true;
-}
-
 void posting_content_book_on_ibase(void *raw, const ev_head *head, const editorial_image_base_set *event,
                                    ev_bytes tail) {
     posting_content_state *state = raw;
+    posting_pictures_base_rc taken;
     (void)head;
     if (event->base_bytes > POSTING_CONTENT_IMAGE_BASE_MAX || event->base_bytes != tail.len ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
         pc_bump_unapplied(state);
         return;
     }
-    if (event->base_bytes == 0) { clear_image_base(state); return; }
-    if (!store_image_base(state, tail.bytes, event->base_bytes)) pc_bump_unapplied(state);
+    taken = posting_pictures_take_base(state->image_base, &state->image_base_bytes, tail.bytes, event->base_bytes);
+    state->has_image_base = state->image_base_bytes != 0 ? 1u : 0u;
+    if (taken == POSTING_PICTURES_BASE_REFUSED) pc_bump_unapplied(state);
+    if (taken == POSTING_PICTURES_BASE_CHANGED) state->changes.base += 1u;
 }
 
 void posting_content_book_on_zone(void *raw, const ev_head *head, const editorial_rule_zone_set *event) {
@@ -401,6 +403,8 @@ void posting_content_book_on_zone(void *raw, const ev_head *head, const editoria
     posting_zone_setting setting = pc_zone_setting(event);
     (void)head;
     if (!posting_zone_valid(&setting)) { pc_bump_unapplied(state); return; }
+    if (state->has_zone != 0 && memcmp(&state->zone, event, sizeof *event) == 0) return;
     state->zone = *event;
     state->has_zone = 1;
+    state->changes.zone += 1u;
 }

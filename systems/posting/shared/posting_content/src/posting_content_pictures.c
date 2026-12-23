@@ -80,3 +80,24 @@ posting_pictures_why posting_content_pictures_check(const posting_content_state 
     if (why != POSTING_PICTURES_OK && why != POSTING_PICTURES_FULL) return why;
     return posting_pictures_change_under_base(&change, posting_content_image_base(state)) ? why : POSTING_PICTURES_OUTSIDE_BASE;
 }
+
+void pc_fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest) {
+    uint8_t count = post->image_count <= POSTING_CONTENT_IMAGES_MAX ? post->image_count : 0;
+    core_str_t urls[EDITORIAL_IMAGES_MAX];
+    posting_content_picture picture = {.event_id = post->event_id, .channel = dest->channel};
+    posting_route_address address;
+    dest->image_count = count;
+    posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, count, urls);
+    for (uint8_t idx = 0; idx < count; idx++) {
+        const char *slot = post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
+        size_t name_bytes = posting_pictures_name_bytes(slot);
+        posting_content_image *img = &dest->images[idx];
+        memcpy(&img->variant_len, &name_bytes, 1);
+        memcpy(img->variant, slot, name_bytes);
+        picture.stored = urls[idx];
+        if (!posting_content_picture_out(state, &picture, &address)) continue;
+        img->has_url = 1;
+        img->url_len = address.len;
+        memcpy(img->url, address.text, sizeof img->url);
+    }
+}

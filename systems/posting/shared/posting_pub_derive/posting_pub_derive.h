@@ -95,7 +95,6 @@ typedef struct publications_pending {
     uint8_t actor;
     uint8_t used;
     uint16_t url_bytes;
-    char tail[POSTING_PUB_DERIVE_LIVE_TAIL_MAX];
 } publications_pending;
 
 typedef struct posting_pub_slice {
@@ -157,8 +156,7 @@ void posting_pub_insert_unknown_view(publications_unknown_view *out, size_t cap,
                                      const publications_unknown_view *item);
 
 uint16_t posting_pub_pending_remote_len(const publications_pending *item, uint16_t url_len);
-void posting_pub_fill_chan_live(publications_pending *slot, posting_pub_slice tail, posting_pub_slice url,
-                                uint32_t total);
+void posting_pub_fill_chan_live(publications_pending *slot, char *room, posting_pub_slice tail, posting_pub_slice url);
 void posting_pub_write_fixed(publications_emitted *emitted, uint16_t kind, const void *event, uint32_t len);
 void posting_pub_bump_counter(uint32_t *counter);
 uint8_t posting_pub_flight_actor_map(uint8_t flight_actor);

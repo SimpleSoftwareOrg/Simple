@@ -99,6 +99,7 @@ void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev
                                            const editorial_post_scheduled *event);
 void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_head *head,
                                         const editorial_post_missed *event);
+void posting_alerts_raise_failed(posting_alerts_state *state, const ev_head *head, const editorial_pub_failed *event);
 void posting_alerts_raise_lost(posting_alerts_state *state, const ev_head *head, const editorial_post_stale *event);
 void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_head *head,
                                          const editorial_missed_limit_set *event);

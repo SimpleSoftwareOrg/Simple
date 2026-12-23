@@ -1,24 +1,21 @@
 #include <stddef.h>
 
-#include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
-#include "systems/posting/shared/posting_renew/posting_renew.h"
+#include "systems/posting/editorial/alert_words/alert_words.h"
+#include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
-
-_Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
-_Static_assert(POSTING_HALT_NOT_CONFIGURED == CHANNELS_ALERT_NOT_CONFIGURED, "a missing key is the second stop reason");
-_Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE, "repeated failure is the third stop reason");
+#include "systems/posting/shared/posting_renew/posting_renew.h"
 
 static const char *const KIND_NAMES[POSTING_ALERT_MAX + 1] = {
     "none", "draft_wait", "pub_wait", "unknown_gave_up", "channel_halted", "refresh_failed",
     "post_gone", "rejected_after", "manual_pack", "desk_job", "desk_stopped", "pub_attention",
-    "week_batch_incomplete", "post_missed", "approval_lost"
+    "week_batch_incomplete", "post_missed", "approval_lost", "post_failed"
 };
 
 static const char *const FIXED_REASONS[POSTING_ALERT_MAX + 1] = {
     "unknown", "awaiting approval", "unknown unresolved", "unknown outcome gave up", "channel halted",
     "refresh failed", "post gone", "rejected after live", "manual pack to post", "desk job queued",
     "desk run stopped", "publication needs attention", "week batch released incomplete", "it was too late to send it",
-    "a planned post lost its approval"
+    "a planned post lost its approval", "a planned post was not sent"
 };
 
 static const char *const STOP_ACTIONS[12] = {
@@ -52,14 +49,14 @@ static const char *const DESK_STOP_REASONS[12] = {
 
 static const char *const DEFAULT_ACTIONS[POSTING_ALERT_MAX + 1] = {
     "review", "approve", "resolve_unknown", "resolve_unknown", "switch_set", "refresh_auth",
-    "withdraw", "withdraw", "manual_posted", "desk_claim", "clear", "withdraw", "review", "schedule", "show"
+    "withdraw", "withdraw", "manual_posted", "desk_claim", "clear", "withdraw", "review", "schedule", "show", "edit"
 };
 
 static const uint8_t DEFAULT_ARGS[POSTING_ALERT_MAX + 1] = {
     POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_PUB,
     POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST,
     POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_SITE, POSTING_ALERT_ARG_POST,
-    POSTING_ALERT_ARG_NONE, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST
+    POSTING_ALERT_ARG_NONE, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST
 };
 
 static const char *const WAIT_ACTION_NAMES[6] = {
@@ -67,7 +64,7 @@ static const char *const WAIT_ACTION_NAMES[6] = {
 };
 
 const char *posting_alerts_stop_action_text(uint8_t reason) {
-    if (reason == 0 || reason > ASSIST_STOP_IO) return STOP_ACTIONS[0];
+    if (reason == 0 || reason > POSTING_ALERT_DESK_STOP_MAX) return STOP_ACTIONS[0];
     return STOP_ACTIONS[reason];
 }
 
@@ -82,9 +79,9 @@ uint8_t posting_alerts_stop_kind(uint8_t kind) {
 
 static const char *channel_reason_text(uint8_t reason) {
     if (reason <= POSTING_HALT_REPEATED_FAILURE) return posting_halt_word(reason, 0u);
-    if (reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
-    if (reason == CHANNELS_ALERT_POST_GONE) return "post gone";
-    if (reason == CHANNELS_ALERT_REJECTED_AFTER) return "rejected after live";
+    if (reason == POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
+    if (reason == POSTING_ALERT_CHANNEL_POST_GONE) return "post gone";
+    if (reason == POSTING_ALERT_CHANNEL_REJECTED_AFTER) return "rejected after live";
     return "unknown";
 }
 

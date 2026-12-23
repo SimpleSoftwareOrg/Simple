@@ -104,12 +104,17 @@ static bool check_approve_hash(const posts_state *state, size_t slot, const uint
     return posting_approval_covers_content(asked, expected);
 }
 
+static bool may_be_approved(const posts_entry *entry, const posts_approve_req *request) {
+    if (request->again == 0) return posts_can_approve(entry->state, request->actor) && request->fact.revision == entry->revision;
+    return entry->state == EDITORIAL_POST_STALE_STATE && request->fact.revision > 1u && request->fact.revision - 1u == entry->revision;
+}
+
 static bool check_approve_state(const posts_state *state, posts_slot slot, const posts_approve_req *request,
                                 uint8_t *reason) {
     const posts_entry *entry = &state->entries[slot.index];
     posts_cut_check cut = {.cut_mask = request->cut_mask, .used_fields = request->used_fields,
                            .has_used_fields = request->has_used_fields};
-    if (!posts_can_approve(entry->state, request->actor) || request->fact.revision != entry->revision) {
+    if (!may_be_approved(entry, request)) {
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;
         return false;
     }

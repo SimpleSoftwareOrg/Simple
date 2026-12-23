@@ -61,7 +61,7 @@ const char *posting_view_pub_state_name(uint8_t state) {
 }
 
 const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {
-    if (state == EDITORIAL_PUB_FAILED_STATE) return "retry";
+    if (state == EDITORIAL_PUB_FAILED_STATE) return "show";
     if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "check_or_resolve";
     if (state != EDITORIAL_PUB_WAITS_PERSON_STATE) return "none";
     if (reason == EDITORIAL_WAIT_MANUAL) return "record_link";

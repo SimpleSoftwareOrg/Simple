@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 
-enum { LOST_MOVED = 7, LOST_CONTENT = 10 };
+enum { LOST_MOVED = 7, LOST_CONTENT = 10, LOST_SETUP = 15 };
 
 static posting_content_state lost_content;
 static char lost_room[1024];
@@ -60,17 +60,33 @@ static void t_lost_words_fall_back_to_the_reason_of_the_post(ctest_t *test) {
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_RULE_CHANGED), "a rule of the plan changed after the approval.");
 }
 
+static bool lost_step(uint8_t state, const char *action, const char *todo) {
+    lost_words_step step = lost_words_next(&lost_content, lost_post, state);
+    return strcmp(step.action, action) == 0 && strstr(step.todo, todo) != NULL;
+}
+
 static void t_lost_words_name_the_next_step(ctest_t *test) {
-    CHECK_EQ_STR(test, lost_words_action(EDITORIAL_POST_STALE_STATE), "edit");
-    CHECK_EQ_STR(test, lost_words_action(EDITORIAL_POST_DRAFT), "approve");
-    CHECK_EQ_STR(test, lost_words_action(EDITORIAL_POST_APPROVED_STATE), "schedule");
-    CHECK(test, strstr(lost_words_do(EDITORIAL_POST_STALE_STATE), "call edit, approve it and schedule it again") != NULL);
-    CHECK(test, strstr(lost_words_do(EDITORIAL_POST_DRAFT), "approve it and schedule it again") != NULL);
-    CHECK(test, strstr(lost_words_do(EDITORIAL_POST_APPROVED_STATE), "schedule it again with at=now") != NULL);
+    lost_open(LOST_CONTENT);
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "edit", "call edit, approve it and schedule it again"));
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "approve", "approve it and schedule it again"));
+    CHECK(test, lost_step(EDITORIAL_POST_APPROVED_STATE, "schedule", "schedule it again with at=now"));
+}
+
+static void t_lost_words_ask_for_an_approval_when_a_setting_changed(ctest_t *test) {
+    posting_content_post *post = &lost_content.posts[0];
+    lost_open(LOST_SETUP);
+    post->state = EDITORIAL_POST_STALE_STATE;
+    post->lost_why = LOST_SETUP;
+    post->channel = 1;
+    memcpy(post->lang, "en", sizeof post->lang);
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "withdraw", "write it with compose"));
+    lost_content.places.routes[0] = (posting_route_row){.used = 1, .enabled = 1, .channel = 1, .kind_mask = 1, .lang = {'e', 'n'}};
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it and schedule it again"));
 }
 
 CTEST_SUITE("lost_words",
             {"name_the_approved_and_the_new_time", t_lost_words_name_the_approved_and_the_new_time},
             {"say_why_without_what_to_do", t_lost_words_say_why_without_what_to_do},
             {"fall_back_to_the_reason_of_the_post", t_lost_words_fall_back_to_the_reason_of_the_post},
-            {"name_the_next_step", t_lost_words_name_the_next_step})
+            {"name_the_next_step", t_lost_words_name_the_next_step},
+            {"ask_for_an_approval_when_a_setting_changed", t_lost_words_ask_for_an_approval_when_a_setting_changed})

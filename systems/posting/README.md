@@ -46,7 +46,7 @@ Subsystems and shared instances in `posting_system`:
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
   `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`,
-  `answer_words`, `lost_words`, `posting_groups`, `posting_plans`, `posting_request`.
+  `alert_words`, `answer_words`, `draft_event`, `failed_words`, `lost_words`, `posting_groups`, `posting_plans`, `posting_request`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
   `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.

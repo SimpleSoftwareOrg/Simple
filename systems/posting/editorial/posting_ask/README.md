@@ -131,6 +131,9 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
 
+`approve` of a post that lost its approval by a changed setting emits `edit_wanted` with the same text and pictures as the next
+revision, then `approve_wanted` for that revision. One call does this for one post, so `approve_period` refuses it with `54`.
+
 `approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
 approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
 
@@ -167,7 +170,8 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
   - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
-    ago than the missed limit is refused with reason `52`, because the post would never go out.
+    ago than the missed limit is refused with reason `52`, because the post would never go out, and with reason `6` when the
+    schedule already handed the post over.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
   are also refused with reason `6` when the schedule already handed the post over; a post that missed its
   time is planned again. `at` together with

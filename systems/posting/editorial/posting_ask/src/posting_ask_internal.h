@@ -83,6 +83,8 @@ const posting_content_state *posting_ask_read_content(const ev_view *view);
 const schedule_state *posting_ask_read_schedule(const ev_view *view);
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 
+void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
+void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);

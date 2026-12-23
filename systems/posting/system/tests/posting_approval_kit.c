@@ -13,6 +13,7 @@ enum { APPROVAL_KIT_ROOM = 2048, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY =
 
 typedef struct approval_kit_place {
     const char *value;
+    const char *other;
     uint8_t kind;
     uint8_t outcome_class;
     uint8_t reserved[6];
@@ -22,11 +23,11 @@ const char APPROVAL_KIT_BASE[] = "https://www.example.test/events/";
 const char APPROVAL_KIT_OTHER_BASE[] = "https://www.example.test/shows/";
 
 static const approval_kit_place approval_kit_places[APPROVAL_KIT_CHANNELS] = {
-    {.value = "-1009998887776", .kind = EDITORIAL_ROUTE_ID_CHAT, .outcome_class = 2},
-    {.value = "member-000001", .kind = EDITORIAL_ROUTE_ID_MEMBER, .outcome_class = 2},
-    {.value = "100001", .kind = EDITORIAL_ROUTE_ID_ACCOUNT, .outcome_class = 1},
-    {.value = "100000000001", .kind = EDITORIAL_ROUTE_ID_PAGE, .outcome_class = 1},
-    {.value = "17841400000000001", .kind = 7, .outcome_class = 1}
+    {.value = "-1009998887776", .other = "-1005556667778", .kind = EDITORIAL_ROUTE_ID_CHAT, .outcome_class = 2},
+    {.value = "member-000001", .other = "member-000002", .kind = EDITORIAL_ROUTE_ID_MEMBER, .outcome_class = 2},
+    {.value = "100001", .other = "100002", .kind = EDITORIAL_ROUTE_ID_ACCOUNT, .outcome_class = 1},
+    {.value = "100000000001", .other = "100000000002", .kind = EDITORIAL_ROUTE_ID_PAGE, .outcome_class = 1},
+    {.value = "17841400000000001", .other = "17841400000000002", .kind = 7, .outcome_class = 1}
 };
 
 static const char *const approval_kit_names[APPROVAL_KIT_PICTURES] = {"poster", "wide", "square"};
@@ -52,17 +53,16 @@ static uint8_t approval_kit_u8(size_t value) {
     return out;
 }
 
-void approval_kit_address(ctest_t *test, const char *base) {
-    const approval_kit_place *place = &approval_kit_places[approval_kit_channel - 1u];
+static void approval_kit_ids(ctest_t *test, const char *value, const char *base) {
     editorial_route_ids_set ids = {.channel = approval_kit_channel, .id_count = 3, .len_1 = 6};
     size_t used = sizeof ids;
-    ids.kinds[0] = place->kind;
+    ids.kinds[0] = approval_kit_places[approval_kit_channel - 1u].kind;
     ids.kinds[1] = EDITORIAL_ROUTE_ID_LOCATION;
     ids.kinds[2] = EDITORIAL_ROUTE_ID_OTHER;
-    ids.len_0 = approval_kit_u8(strlen(place->value));
+    ids.len_0 = approval_kit_u8(strlen(value));
     ids.len_2 = approval_kit_u8(strlen(base));
     memcpy(approval_kit_room, &ids, sizeof ids);
-    memcpy(approval_kit_room + used, place->value, ids.len_0);
+    memcpy(approval_kit_room + used, value, ids.len_0);
     used += ids.len_0;
     memcpy(approval_kit_room + used, "200002", 6);
     used += 6;
@@ -70,6 +70,14 @@ void approval_kit_address(ctest_t *test, const char *base) {
     used += ids.len_2;
     CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_ROUTE_IDS_SET, approval_kit_room, (uint32_t)used),
                  EVSTEP_DONE);
+}
+
+void approval_kit_address(ctest_t *test, const char *base) {
+    approval_kit_ids(test, approval_kit_places[approval_kit_channel - 1u].value, base);
+}
+
+void approval_kit_move_place(ctest_t *test) {
+    approval_kit_ids(test, approval_kit_places[approval_kit_channel - 1u].other, APPROVAL_KIT_BASE);
 }
 
 static void approval_kit_event_text(ctest_t *test, uint32_t event_num, uint16_t kind, const char *text) {

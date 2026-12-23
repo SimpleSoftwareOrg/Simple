@@ -30,7 +30,8 @@ static const late_row late_rows[] = {
     {1u, EDITORIAL_POST_SCHEDULED_STATE, 0u, EDITORIAL_ORIGIN_SYSTEM, EDITORIAL_MODE_DESK, 0u},
     {1u, EDITORIAL_POST_APPROVED_STATE, 0u, EDITORIAL_ORIGIN_SYSTEM, EDITORIAL_MODE_DESK, 0u},
     {1u, EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_WITHDRAW_PERSON, EDITORIAL_ORIGIN_PERSON,
-     EDITORIAL_MODE_API, 0u},
+     EDITORIAL_MODE_API, EDITORIAL_FOLLOW_ALERT_PERSON},
+    {1u, EDITORIAL_POST_STALE_STATE, EDITORIAL_STALE_EVENT_CHANGED, EDITORIAL_ORIGIN_SYSTEM, EDITORIAL_MODE_API, 0u},
 };
 
 enum { LATE_ROW_SCHEDULED = 7 };
@@ -115,6 +116,13 @@ static void late_hold_event(uint8_t status, int64_t start_utc) {
     pub_follow_bench_id(content->events[0].event_id, 0x20u, 1u);
 }
 
+static bool late_remove_event(void) {
+    posting_content_state *content = pub_follow_bench_content();
+    posting_event_fact removal = {.event_id = content->posts[0].event_id, .source_seq = 9u, .kind = POSTING_EVENT_REMOVED};
+    content->events[0].used = 0u;
+    return posting_event_times_take(&content->times, &removal);
+}
+
 static void late_check_event(ctest_t *test, uint8_t reason) {
     editorial_pub_follow_alert alert = {0};
     CHECK_EQ_I64(test, late_goes_live(), EVTEST_OK);
@@ -131,8 +139,12 @@ static void t_late_event_changed_before_the_post_is_marked(ctest_t *test) {
     late_check_event(test, EDITORIAL_FOLLOW_ALERT_CANCELLED);
     late_seed(test, &late_rows[LATE_ROW_SCHEDULED]);
     late_hold_event(POSTING_CONTENT_STATUS_PUBLISHED, 1800007200);
-    pub_follow_bench_content()->events[0].used = 0u;
+    CHECK(test, late_remove_event());
     late_check_event(test, EDITORIAL_FOLLOW_ALERT_REMOVED);
+    late_seed(test, &late_rows[LATE_ROW_SCHEDULED]);
+    late_hold_event(POSTING_CONTENT_STATUS_PUBLISHED, 1800007200);
+    pub_follow_bench_content()->events[0].used = 0u;
+    late_check_event(test, 0u);
     late_seed(test, &late_rows[LATE_ROW_SCHEDULED]);
     late_hold_event(POSTING_CONTENT_STATUS_COMPLETED, 1800007200);
     late_check_event(test, 0u);

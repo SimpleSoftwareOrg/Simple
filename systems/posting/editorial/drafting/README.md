@@ -26,7 +26,8 @@ Foreign Venue calendar facts (`posting.foreign`):
 
 Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
-- `editorial.route_form_set`, `editorial.rule_zone_set` (heard, not kept: `posting.content` keeps them)
+- `editorial.route_form_set`, `editorial.rule_zone_set`, `editorial.route_ids_set`, `editorial.route_story_set`,
+  `editorial.image_base_set`, `editorial.image_form_set` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
@@ -39,8 +40,9 @@ Shared selector (`posting.content`):
 ## Outputs emitted
 
 - `editorial.draft_wanted` (revision 1, system actor, at most 16 per step or tick)
-- `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step)
-- `editorial.stale_wanted` (reasons `EVENT_CHANGED` 1, `CHANNEL_DISABLED` 5, and in a tick 1 to 4, at most 64 per step)
+- `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step or tick)
+- `editorial.stale_wanted` (reasons `EVENT_CHANGED` 1, `RULE_CHANGED` 4, `CHANNEL_DISABLED` 5, at most 64 per step; in a tick
+  1 to 4, at most 4)
 - `editorial.withdraw_wanted` (reason `EVENT_REMOVED` 2 or `EVENT_CANCELLED` 3, at most 64 per step)
 - `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, `ADDRESS_CHANGED` 5,
   at most 64 per step)
@@ -57,16 +59,23 @@ Shared selector (`posting.content`):
 - Images hold up to 4 ordered variant names (`a-z`, `0-9`, `-`, 32 B zero-padded slots), never URLs or bytes.
 - Published events inside `[event_start_utc - days_before * 86400, event_start_utc)` get one draft per enabled route
   on an enabled channel matching `brand` (or `extra_brands` when flagged), `kind_mask`, and `require_named`.
-- Changed published events refresh `draft`, `stale`, and `rejected` posts (`edit_wanted`), mark `approved` and
+- Changed published events refresh `draft`, `stale`, and `rejected` posts no person edited (`edit_wanted`), mark `approved` and
   `scheduled` posts stale (`stale_wanted`), and emit `editorial.pub_attention_needed` for live publications
   (`EVENT_CHANGED`) while counting them in `drafting_live_changed_count`.
 - On a story route (`posting_content_route_story_of` from `posting.content`), a changed post never gets
   `edit_wanted`: it emits `editorial.pub_attention_needed` with reason `EVENT_CHANGED` for the derived
   publication id, or notifies live publications of that post, and marks approved/scheduled non-live posts stale.
-- A form that is set, changed or removed, and a changed time zone, refresh the drafts of all upcoming events they touch in
-  the same step, the nearest 16 first. Approved and scheduled posts go stale and ask again. A live post stays as it is and raises no
-  alert. A draft that can no longer be built, a story draft and a draft past the 16 go stale (at most 64). A draft edited by a
-  person is replaced, as after a change in the calendar.
+- A form that is set, changed or removed, and a changed time zone, write the drafts of all upcoming events they touch again:
+  the nearest 16 in the same step, then 16 in every tick, one second apart. No list of the remaining work is kept: a tick compares
+  each draft's `source_hash` with the hash of today, so the work goes on after a restart, and a second change in the middle
+  starts over with the newest form. Drafts older than a form that is already in the log are renewed the same way after an update. Approved and scheduled posts go stale and ask again. A live post stays as it is and raises no
+  alert. A draft that can no longer be built and a story draft go stale (at most 64 in the step, 4 in a tick).
+- A text that a person edited is never replaced, not by a form, a time zone or a change in the calendar. A draft goes stale with
+  `EVENT_CHANGED` after a change in the calendar and with `RULE_CHANGED` after a form or time zone; `show` prints the new text beside
+  it. An edit keeps the hash of the text before it, so for these posts the hash before the change is compared with the hash
+  after it: a repeated fact asks nobody again.
+- A tick never touches a post that a person edited or approved (`touched`). A new revision by Simple clears the mark. When one change
+  meets more than 64 posts that must go stale, those past the 64 keep their state.
 - With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
   form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
@@ -75,6 +84,8 @@ Shared selector (`posting.content`):
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
   every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
   longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.
+- A setting that can take an approval away (destination ids, feed post or story, picture folder, picture prefix, time zone) asks for a
+  wake of 1 s while a post is approved, so that the post turns stale at once (`drafting_setup_test`).
 - Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
 
 ## Selectors
@@ -85,7 +96,7 @@ Shared selector (`posting.content`):
 | `drafting_routes` | Copies configured routes sorted by `route_id`. |
 | `drafting_channels` | Copies configured channels sorted by channel number. |
 | `drafting_event_channels` | Sorted unique channel numbers that have posts for an event. |
-| `drafting_waiting_count` | Published events with an undrafted route waiting to enter the window. |
+| `drafting_waiting_count` | Published events with an undrafted route waiting to enter the window (`drafts_later` in `waiting_all`). |
 | `drafting_live_changed_count` | Live posts whose published event changed since drafting. |
 | `drafting_attention_count` | Publications marked with any attention bit. |
 | `drafting_event_cut_mask` | Combined 9-bit cut mask for an event. |
@@ -155,7 +166,8 @@ and `posting_event_times` keeps the one with the highest number. A record's time
 - `drafting_audit_handlers_calendar_test` and `drafting_audit_handlers_config_test` pin handler refusals and silence.
 - `drafting_audit_change_test` and `drafting_audit_withdraw_test` pin change, removal, cancellation, hiding and
   idempotent repeats with and without live publications and disabled channels.
-- `drafting_form_test` pins a changed form and time zone for drafts, approved, live, story and past posts.
+- `drafting_form_test` pins a changed form and time zone for drafts, approved, edited, live, story and past posts, and for 17, 23
+  and 40 drafts, over restarts and with a second change in the middle.
 - `drafting_audit_caps_test` pins sizes, batch caps, window boundary and saturation.
 - `drafting_evict_test` pins which event a full table frees; `drafting_evict_history_test` pins 200 past events followed
   by 10 upcoming ones, and equal states after a second fold of the same records.

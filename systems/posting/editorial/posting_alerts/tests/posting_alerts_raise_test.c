@@ -54,7 +54,7 @@ static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(posting_alert_record, total), 70);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, due_utc), 72);
     CHECK_EQ_U64(test, POSTING_ALERTS_CAP, 512);
-    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 14);
+    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 15);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DESK_JOB), 1);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DRAFT_WAIT), 2);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_PUB_WAIT), 2);

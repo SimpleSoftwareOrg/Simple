@@ -99,6 +99,12 @@ bool posting_event_times_holds(const posting_event_times *times, const uint8_t *
     return index < POSTING_EVENT_TIMES_ROWS && posting_event_times_row_has(&times->rows[index], kind);
 }
 
+bool posting_event_times_removed(const posting_event_times *times, const uint8_t *event_id) {
+    uint32_t index = posting_event_times_find_row(times, event_id);
+    if (index >= POSTING_EVENT_TIMES_ROWS || times->rows[index].has_removed == 0) return false;
+    return !posting_event_times_row_has(&times->rows[index], POSTING_EVENT_CORE);
+}
+
 static bool posting_event_times_row_news(const posting_event_row *row, const posting_event_fact *fact) {
     posting_event_fact_kind kind = fact->kind == POSTING_EVENT_REMOVED ? POSTING_EVENT_CORE : fact->kind;
     if (row->has_removed != 0 && fact->source_seq < row->removed_seq) return false;

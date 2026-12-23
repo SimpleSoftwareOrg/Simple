@@ -2,7 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/draft_event/draft_event.h"
+#include "systems/posting/editorial/draft_text/draft_event_checks.h"
+#include "systems/posting/editorial/draft_text/draft_text.h"
 
 static void drafting_view_ticket(const void *context, uint8_t index, draft_text_ticket *target) {
     const drafting_event *event = NULL;

@@ -5,6 +5,14 @@
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
 
+_Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
+_Static_assert(POSTING_HALT_NOT_CONFIGURED == CHANNELS_ALERT_NOT_CONFIGURED, "a missing key is the second stop reason");
+_Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE, "repeated failure is the third stop reason");
+_Static_assert(POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP == CHANNELS_ALERT_UNKNOWN_GAVE_UP, "the words know the lost answer by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_POST_GONE == CHANNELS_ALERT_POST_GONE, "the words know the missing post by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_REJECTED_AFTER == CHANNELS_ALERT_REJECTED_AFTER, "the words know the late refusal by its number");
+_Static_assert(POSTING_ALERT_DESK_STOP_MAX == ASSIST_STOP_IO, "the words cover every reason of a stopped desk run");
+
 bool posting_alerts_has_post(const posting_alert_record *record) {
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         if (record->post_id[index] != 0) return true;

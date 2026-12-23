@@ -163,7 +163,7 @@ static bool edit_blob_matches(const unsigned char *blob, uint32_t blob_bytes,
     return true;
 }
 
-static void copy_edit_identity(editorial_post_drafted *dst, const posts_entry *entry) {
+void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry) {
     memcpy(dst->post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(dst->event_id, entry->event_id, EDITORIAL_ID_BYTES);
     dst->event_start_utc = entry->event_start_utc;
@@ -181,7 +181,7 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
     posts_draft_req *req = &run->scratch->draft_req;
     approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
-    copy_edit_identity(&req->fact, entry);
+    posting_ask_copy_identity(&req->fact, entry);
     req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
     req->fact.editor = event->call.ticket.person;
@@ -195,7 +195,7 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
                "editorial_draft_wanted starts with editorial_post_drafted");
 
-static void pack_edit_wanted(editorial_draft_wanted *wanted, const editorial_post_drafted *fact) {
+void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact) {
     memset(wanted, 0, sizeof *wanted);
     memcpy(wanted, fact, sizeof *fact);
     wanted->actor = POSTS_ACTOR_PERSON;
@@ -206,7 +206,7 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     editorial_draft_wanted wanted;
     unsigned char *tail;
     posting_ask_answer_spec spec;
-    pack_edit_wanted(&wanted, &run->scratch->draft_fact);
+    posting_ask_pack_edit(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
@@ -227,6 +227,13 @@ static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[ED
     return true;
 }
 
+static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    if (!approval_words_no_new_picture(&words, run->facts.content, post_id)) return false;
+    posting_ask_refuse_saying(run, post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
+    return true;
+}
+
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -234,6 +241,7 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
     build_edit_req(run, event, entry, text);
     if (caption_refused(run, event->post_id)) return;
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {

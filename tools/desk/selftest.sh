@@ -1,0 +1,243 @@
+#!/bin/bash
+# Proves the image and the scripts on a local test page with a throw-away profile. Opens no real site. Cleans up after itself, also after a failure.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/lib.sh"
+work=$DESK_HOME/selftest.tmp
+run=$work/run
+failure=$DESK_HOME/selftest-failure
+mkdir -p "$DESK_HOME"
+desk_hours_set || desk_fail "$DESK_HOURS_MISSING"
+desk_running && desk_fail "a guest is running; the self-test needs the desk for itself"
+exec 8> "$DESK_HOME/selftest.lock"
+flock -n 8 || desk_fail "another self-test is running"
+
+site= stranger= holder= starting=
+finish() {
+  local code=$?
+  trap - EXIT INT TERM
+  if [ $code != 0 ] && [ -d "$run" ]; then
+    mkdir -p -m 700 "$failure"
+    cp "$run"/*.log "$failure/" 2> /dev/null || true
+    echo "== FAILED. Logs are in $failure"
+  fi
+  for folder in "$run" "$work/other"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
+  [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
+  for helper in $site $stranger $holder $starting; do kill "$helper" 2> /dev/null || true; done
+  rm -rf "$work"
+  exit $code
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
+rm -rf "$work" "$failure"
+umask 077
+ulimit -Sc "$(ulimit -Hc)"  # start.sh must forbid core dumps itself
+mkdir -p "$work" "$failure"
+export DESK_FAILURE=$failure
+
+passed() { echo "  ok  $*"; }
+wrong() { echo "  FAILED  $*"; exit 1; }
+# In a subshell, so that a setting made for one check does not reach the guests that are started later.
+yes_for() { local name=$1; shift; ("$@") > /dev/null || wrong "$name"; passed "$name"; }
+no_for() { local name=$1; shift; ("$@") > /dev/null && wrong "$name"; passed "$name"; }
+
+callers_hours=$DESK_NO_START_HOURS
+echo "== rules of the scripts"
+hosts() { printf "$1" > "$work/try"; desk_hosts_ok "$work/try"; }
+page() { desk_page_ok "$1" "$work/try"; }
+yes_for "start allowed beside the listed hours" eval 'DESK_NO_START_HOURS="12 13"; desk_hour_ok 11 && desk_hour_ok 14'
+no_for "no start in the first listed hour" eval 'DESK_NO_START_HOURS="12 13"; desk_hour_ok 12'
+no_for "no start in the second listed hour" eval 'DESK_NO_START_HOURS="12 13"; desk_hour_ok 13'
+yes_for "none: a start at any time" eval 'DESK_NO_START_HOURS=none; desk_hour_ok 12'
+(for hours in "" "3 4" "12,13" "24" "none 12" "12  13"; do DESK_NO_START_HOURS=$hours; if desk_hours_set || desk_hour_ok 11; then exit 1; fi; done) ||
+  wrong "a missing or unclear list of hours is taken"
+passed "a missing or unclear list of hours is not taken"
+no_for "no start without free space" desk_space_ok "$DESK_HOME" 1000000
+no_for "hosts: a capital letter is refused" hosts 'Form.test.example\n'
+no_for "hosts: a wildcard needs two labels" hosts '*.example\n'
+no_for "hosts: an empty file is refused" hosts ''
+no_for "hosts: an empty line is refused" hosts 'form.test.example\n\n'
+yes_for "hosts: names and wildcards" hosts 'www.site.invalid\n*.pictures.invalid\nform.test.example\n'
+yes_for "page: https on a listed host" page 'https://www.site.invalid/new?a=1'
+yes_for "page: below a wildcard" page 'https://a.b.pictures.invalid/'
+no_for "page: the wildcard's own name" page 'https://pictures.invalid/'
+no_for "page: http on a real host" page 'http://www.site.invalid/'
+no_for "page: a user part" page 'https://www.site.invalid@other.invalid/'
+no_for "page: a quote" page 'https://www.site.invalid/"onclick='
+no_for "page: another host" page 'https://other.invalid/'
+
+message=$(env -u DESK_HOME "$here/stop.sh" 2>&1) && wrong "a script ran without DESK_HOME"
+[[ $message == "desk: set DESK_HOME "* && $message != *$'\n'* ]] || wrong "unclear message: $message"
+passed "without DESK_HOME nothing runs"
+if grep -rnE '/data/|/home/[a-z]+' "$here" --exclude-dir=guest --exclude=selftest.sh; then wrong "a path of one machine is in the files"; fi
+passed "no path of one machine in the files"
+[ "$(bash -c '. "$1/lib.sh"; ulimit -Sc' _ "$here")" = 0 ] || wrong "a program that gets the key can leave a core dump"
+passed "no core dump of the programs that get the key"
+"$here/test/rules.py"
+
+[ "$DESK_NO_START_HOURS" = "$callers_hours" ] || wrong "the checks changed the caller's hours"
+passed "the caller's hours still hold for the guests below"
+
+echo "== packages"
+genuine=$(awk '$2 == "seatd" {print $6}' "$here/versions.txt")
+mkdir -p "$work/home/debs"
+ln "$DESK_HOME"/debs/*.deb "$work/home/debs/"
+bad=$work/home/debs/$genuine.deb
+cp --remove-destination "$DESK_HOME/debs/$genuine.deb" "$bad"
+printf X | dd of="$bad" bs=1 seek=9000 conv=notrunc status=none
+[ "$(stat -c %s "$bad")" = "$(stat -c %s "$DESK_HOME/debs/$genuine.deb")" ] || wrong "the changed package has another size"
+cmp -s "$bad" "$DESK_HOME/debs/$genuine.deb" && wrong "the package was not changed"
+no_for "a changed package of the same size is not taken from its address" desk_fetch "file://$bad" "$genuine" "$work/fetched.deb"
+[ -z "$(ls "$work"/fetched.deb* 2> /dev/null)" ] || wrong "the changed package was kept"
+yes_for "the genuine package is taken" desk_fetch "file://$DESK_HOME/debs/$genuine.deb" "$genuine" "$work/fetched.deb"
+printf 'pool/main/s/seatd/seatd_1+2.deb %s\n' "$genuine" > "$work/signed"
+signed() { desk_sum_ok "$1" "$(desk_signed_sum "$work/signed" "$2")"; }
+yes_for "signed list: the genuine package" signed "$work/fetched.deb" https://deb.debian.org/debian/pool/main/s/seatd/seatd_1%2b2.deb
+no_for "signed list: a changed package is refused" signed "$bad" https://deb.debian.org/debian/pool/main/s/seatd/seatd_1%2b2.deb
+no_for "signed list: a package that is not in it is refused" signed "$work/fetched.deb" https://deb.debian.org/debian/pool/other.deb
+message=$(DESK_HOME=$work/home DESK_IMAGE=$work/home/image "$here/build.sh" 2>&1) && wrong "a build took a changed package"
+[[ $message == *"a package does not match versions.txt"* && $message != *"== install"* ]] || wrong "unclear message: $message"
+passed "a changed package of the same size in the cache stops the build before anything is unpacked"
+rm -rf "$work/home"
+
+echo "== what is not ours"
+other=$work/other
+mkdir "$other"
+bash -c 'sleep 300; true' -pidfile "$other/qemu.pid" > /dev/null 2>&1 8>&- &
+stranger=$!
+echo $stranger > "$other/qemu.pid"
+touch "$other/theirs.sock"
+"$here/stop.sh" --run "$other" > /dev/null || true
+kill -0 $stranger 2> /dev/null && [ -e "$other/theirs.sock" ] && [ -e "$other/qemu.pid" ] || wrong "stop.sh touched a folder that start.sh did not make"
+passed "stop.sh leaves another folder alone"
+touch "$other/$DESK_MARK"
+(exec 9> "$DESK_LOCK"; flock 9; exec sleep 300) > /dev/null 2>&1 8>&- &
+holder=$!
+for _ in {1..50}; do desk_running && break; sleep 0.1; done
+message=$("$here/stop.sh" --run "$other" 2>&1) && wrong "stop.sh reports success while a guest holds the desk"
+[[ $message == *"nothing was stopped"* ]] || wrong "unclear message: $message"
+passed "stop.sh reports an error when the desk is held and nothing was stopped"
+kill -0 $stranger 2> /dev/null && [ -e "$other/theirs.sock" ] || wrong "stop.sh ended a program that is not the guest, or deleted a file that is not ours"
+passed "stop.sh ends no other program and deletes no other file"
+pkill -P $stranger 2> /dev/null || true
+kill $holder $stranger 2> /dev/null || true
+holder= stranger=
+rm "$other/theirs.sock"
+touch "$other/read.sock"
+(exec 9> "$DESK_LOCK"; flock 9; exec sleep 300) > /dev/null 2>&1 8>&- &
+holder=$!
+for _ in {1..50}; do desk_running && break; sleep 0.1; done
+desk_tidy "$other"
+[ -e "$other/read.sock" ] || wrong "the sockets of another start were deleted"
+kill $holder
+holder=
+for _ in {1..50}; do desk_running || break; sleep 0.1; done
+desk_tidy "$other"
+[ ! -e "$other/read.sock" ] || wrong "the sockets of an ended guest stay"
+passed "sockets are deleted only while no guest has the desk"
+for _ in {1..50}; do desk_running || break; sleep 0.1; done
+
+echo "== a wrong key"
+printf 'form.test.example\n' > "$work/hosts"
+"$here/profile.sh" new "$work/key" "$work/profile.qcow2" > /dev/null
+head -c 32 /dev/urandom | base64 -w0 > "$work/wrong-key"
+printf 'Test-%s' "$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')" > "$work/password"
+"$here/test/site.py" "$work/site.sock" "$work/site.log" > "$work/site-errors.log" 2>&1 8>&- &
+site=$!
+options=(--hosts "$work/hosts" --page http://form.test.example/ --proxy "$here/test/proxy.py" --profile "$work/profile.qcow2"
+  --test-host form.test.example "$work/site.sock")
+start() { "$here/start.sh" --key "${1:-$work/key}" --run "${2:-$run}" "${options[@]}" 8>&-; }
+message=$(unset DESK_NO_START_HOURS; start 2>&1) && wrong "a guest started without DESK_NO_START_HOURS"
+[ "$message" = "desk: $DESK_HOURS_MISSING" ] || wrong "unclear message: $message"
+passed "without DESK_NO_START_HOURS no guest starts"
+message=$(start "$work/wrong-key" 2>&1) && wrong "a wrong key started the guest"
+[[ $message == *"the key does not open the profile disk; nothing was started"* ]] || wrong "unclear message: $message"
+desk_running && wrong "a guest runs after a wrong key"
+passed "$message"
+cp "$work/key" "$work/open-key"
+chmod 644 "$work/open-key"
+no_for "a key file that others can read is refused" eval 'start "$work/open-key" 2> /dev/null'
+grep -qaF "$(cat "$work/password")" "$work/profile.qcow2" && wrong "the profile disk is not encrypted"
+[ "$(qemu-img info "$work/profile.qcow2" | grep -c 'format: luks')" = 1 ] || wrong "the profile disk is not LUKS"
+passed "the profile disk is LUKS"
+
+touch "$other/theirs.sock"
+rm "$other/$DESK_MARK"
+message=$(start "$work/key" "$other" 2>&1) && wrong "start.sh took a folder with other files"
+[[ $message == *"holds other files"* ]] || wrong "unclear message: $message"
+passed "start.sh refuses a folder with other files"
+
+echo "== a start that is broken off"
+"$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > /dev/null 2>&1 &
+starting=$!
+for _ in {1..100}; do [ -s "$run/qemu.pid" ] && break; sleep 0.05; done
+[ -s "$run/qemu.pid" ] || wrong "the start did not get as far as the guest"
+kill $starting
+wait $starting && wrong "a start that was broken off reports success"
+starting=
+desk_running && wrong "the guest runs on after its start was broken off"
+[ -z "$(ls "$run"/*.sock "$run/qemu.pid" 2> /dev/null)" ] || wrong "sockets are left"
+passed "the guest ends with it, nothing is left"
+
+echo "== first start"
+seconds() { local now; now=$(date +%s%N); echo "$(((now - $1) / 100000000))" | sed 's/.$/.&/; s/^\./0./'; }
+began=$(date +%s%N)
+start | sed 's/^/  /'
+first_start=$(seconds "$began")
+guest=$(cat "$run/qemu.pid")
+[ "$(stat -c %a "$run")" = 700 ] || wrong "the folder is open to others"
+[ "$(stat -c %a "$run"/*.sock | sort -u)" = 600 ] || wrong "a socket is open to others"
+passed "folder 0700, sockets 0600"
+message=$(start 2>&1) && wrong "a second guest started"
+[[ $message == *"a guest is running already"* ]] || wrong "unclear message: $message"
+passed "a second start is refused"
+if grep -qaF -f "$work/key" /proc/[0-9]*/cmdline 2> /dev/null; then wrong "a process shows the key"; fi
+passed "no process shows the key"
+group=/sys/fs/cgroup$(cut -d: -f3- "/proc/$guest/cgroup")
+[ "$(cat "$group/memory.swap.max")" = 0 ] || wrong "the guest's memory can go to the swap file"
+[ "$(awk '/^Max core file size/ {print $5 $6}' "/proc/$guest/limits")" = 00 ] || wrong "a core dump is possible"
+tr '\0' '\n' < "/proc/$guest/cmdline" | grep -q 'dump-guest-core=off' || wrong "a dump would hold the guest's memory"
+passed "the guest's memory: no swap, no core dump"
+[ "$(awk '/^Max file size/ {print $4}' "/proc/$guest/limits")" = 4294967296 ] || wrong "console.log can fill the disk"
+passed "no file of the guest grows over 4 GB"
+"$here/test/run.py" first "$work"
+
+# Everything QEMU has open for writing on a disk: only the encrypted profile and the logs.
+for handle in /proc/"$guest"/fd/*; do
+  file=$(readlink "$handle") || continue
+  case $file in /memfd:* | /dev/* | "$work/profile.qcow2" | "$run/console.log" | "$run/qemu.log" | "$run/qemu.pid" | "$DESK_LOCK") continue ;; /*) ;; *) continue ;; esac
+  (($(awk '$1 == "flags:" {print $2}' "/proc/$guest/fdinfo/${handle##*/}") & 3)) && wrong "the guest can write to $file"
+done
+[ "$(awk '$1 == "VmSwap:" {print $2}' "/proc/$guest/status")" = 0 ] || wrong "the guest's memory is in the swap file"
+passed "outside the encrypted profile the guest writes only its logs"
+memory=$(awk '$1 == "VmHWM:" {printf "%.1f", $2 / 1e6}' "/proc/$guest/status")
+
+echo "== stop, and a second start with the same profile"
+began=$(date +%s%N)
+"$here/stop.sh" --run "$run" | sed 's/^/  /'
+stop_time=$(seconds "$began")
+desk_running && wrong "the guest still runs"
+grep -aq '^desk: profile closed' "$run/console.log" || wrong "Chrome or the profile was not closed in order"
+passed "Chrome and the profile were closed in order"
+mkdir "$work/logs"
+cp "$run"/*.log "$work/logs/"
+began=$(date +%s%N)
+start | sed 's/^/  /'
+second_start=$(seconds "$began")
+"$here/test/run.py" again "$work"
+kill -9 "$(cat "$run/qemu.pid")"
+sleep 1
+"$here/stop.sh" --run "$run" | sed 's/^/  /'
+start | sed 's/^/  /'
+"$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
+"$here/stop.sh" --run "$run" > /dev/null
+
+echo "== logs"
+for secret in key password; do
+  if grep -rqaF -f "$work/$secret" "$work/logs" "$run" "$work"/site*.log; then wrong "a log holds the $secret"; fi
+done
+passed "no log holds the key or the text of the password field"
+disk=$(du -sm "$work" | cut -f1)
+rm -rf "$failure"
+echo "== PASSED  start $first_start s, second start $second_start s, stop $stop_time s, peak memory $memory GB," \
+  "disk: image $(du -sm "$DESK_IMAGE" | cut -f1) MB, profile and logs $disk MB; free now $(desk_free_gb "$DESK_HOME") GB"

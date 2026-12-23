@@ -2,7 +2,13 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "approval_words",
-    srcs = ["src/approval_post.c", "src/approval_words.c"],
+    srcs = [
+        "src/approval_online.c",
+        "src/approval_post.c",
+        "src/approval_setup.c",
+        "src/approval_where.c",
+        "src/approval_words.c",
+    ],
     headers = ["approval_words.h"],
     deps = [
         "//systems/posting/editorial/posting_when:posting_when",
@@ -14,6 +20,12 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "approval_setup_test",
+    srcs = ["tests/approval_setup_test.c"],
+    deps = [":approval_words", "//systems/posting/shared/posting_approval:posting_approval"],
 )
 
 c_test(

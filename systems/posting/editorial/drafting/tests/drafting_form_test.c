@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
 
-enum { FORM_EVENT = 5, FORM_ROUTE = 1, FORM_CHANNEL = 1, FORM_TITLE = 1, FORM_DATE_AND_TITLE = 3 };
+enum { FORM_EVENT = 5, FORM_ROUTE = 1, FORM_CHANNEL = 1, FORM_TITLE = 1, FORM_DATE = 2, FORM_DATE_AND_TITLE = 3 };
 
 static uint8_t form_event_id[16];
 static uint8_t form_post_id[16];
@@ -81,6 +81,19 @@ static void form_approve(ctest_t *test) {
     editorial_post_approved approved = {.revision = 1u, .person = 7u};
     memcpy(approved.post_id, form_post_id, sizeof approved.post_id);
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_APPROVED, &approved, sizeof approved, true), EVTEST_OK);
+}
+
+static void form_edit_by_person(ctest_t *test, uint32_t revision) {
+    const drafting_post *post = drafting_post_find(drafting_bench_state(), form_post_id);
+    editorial_post_drafted edited = {.revision = revision, .editor = 7u, .channel = FORM_CHANNEL, .brand = 1u,
+                                     .lang = {'e', 'n'}, .origin = EDITORIAL_ORIGIN_PERSON,
+                                     .event_start_utc = DRAFTING_BENCH_START_UTC + 86400};
+    CHECK(test, post != NULL);
+    if (post == NULL) return;
+    memcpy(edited.post_id, form_post_id, sizeof edited.post_id);
+    memcpy(edited.event_id, form_event_id, sizeof edited.event_id);
+    memcpy(edited.source_hash, post->source_hash, sizeof edited.source_hash);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_DRAFTED, &edited, sizeof edited, true), EVTEST_OK);
 }
 
 static void t_a_changed_form_refreshes_the_draft_once(ctest_t *test) {
@@ -165,23 +178,220 @@ static void t_a_past_event_and_another_channel_are_left_alone(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
 }
 
-static void t_the_nearest_sixteen_are_written_again(ctest_t *test) {
-    uint8_t last_event[16];
-    uint8_t last_post[16];
-    editorial_stale_wanted stale = {0};
-    const unsigned char *record;
-    uint32_t record_len = 0;
+static uint32_t form_tick(ctest_t *test) {
+    uint32_t edits;
+    drafting_bench_forget();
+    drafting_bench_advance(1);
+    CHECK_EQ_I64(test, drafting_bench_tick(1u), EVTEST_OK);
+    edits = drafting_bench_count(EDITORIAL_EDIT_WANTED);
+    CHECK(test, drafting_bench_fold_emitted_drafts());
+    return edits;
+}
+
+static const drafting_post *form_post(ctest_t *test, uint32_t num) {
+    uint8_t event_id[16];
+    uint8_t post_id[16];
+    drafting_bench_event_id(event_id, num);
+    CHECK(test, drafting_post_id(event_id, FORM_CHANNEL, "en", post_id));
+    return drafting_post_find(drafting_bench_state(), post_id);
+}
+
+static uint32_t form_drafts_with(ctest_t *test, uint32_t events) {
+    draft_form_aim aim = drafting_bench_aim(FORM_CHANNEL, "en");
+    uint32_t fresh = 0;
+    aim.content = drafting_bench_places();
+    for (uint32_t index = 0; index < events; index++) {
+        const drafting_post *post = form_post(test, FORM_EVENT + index);
+        const drafting_event *event = post == NULL ? NULL : drafting_event_find(drafting_bench_state(), post->event_id);
+        uint8_t hash[EDITORIAL_HASH_BYTES];
+        if (event == NULL || post->state != EDITORIAL_POST_DRAFT) continue;
+        if (!drafting_source_hash(event, aim, hash)) continue;
+        if (memcmp(hash, post->source_hash, sizeof hash) == 0) fresh += 1u;
+    }
+    return fresh;
+}
+
+static uint32_t form_next_tick_s(void) {
+    clock_wake wake = {0};
+    uint32_t bytes = 0;
+    const unsigned char *payload = drafting_bench_record(EDITORIAL_CLOCK_WAKE, 0, &bytes);
+    if (payload == NULL || bytes != sizeof wake) return 0;
+    memcpy(&wake, payload, sizeof wake);
+    return wake.after_s;
+}
+
+static uint32_t form_change(ctest_t *test, uint8_t parts) {
+    uint32_t edits;
+    form_send(test, parts);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+    edits = drafting_bench_count(EDITORIAL_EDIT_WANTED);
+    CHECK(test, drafting_bench_fold_emitted_drafts());
+    return edits;
+}
+
+static void t_the_seventeenth_draft_is_written_again(ctest_t *test) {
     form_open_drafted(test);
     form_put_more_events(test, 16u);
-    form_send(test, FORM_TITLE);
-    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    CHECK_EQ_U64(test, form_change(test, FORM_TITLE), 16u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 16u), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 1u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 17u), 17u);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_twenty_three_drafts_are_written_again(ctest_t *test) {
+    form_open_drafted(test);
+    form_put_more_events(test, 22u);
+    CHECK_EQ_U64(test, form_change(test, FORM_TITLE), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 7u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 23u), 23u);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_forty_drafts_are_written_again_over_a_restart(ctest_t *test) {
+    form_open_drafted(test);
+    form_put_more_events(test, 39u);
+    CHECK_EQ_U64(test, form_change(test, FORM_TITLE), 16u);
+    CHECK(test, drafting_bench_restart());
+    CHECK_EQ_U64(test, form_tick(test), 16u);
+    CHECK_EQ_U64(test, form_next_tick_s(), 1u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 32u), 32u);
+    CHECK(test, drafting_bench_restart());
+    CHECK_EQ_U64(test, form_tick(test), 8u);
+    CHECK(test, form_next_tick_s() > 1u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 40u), 40u);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_a_second_change_in_the_middle_starts_over(ctest_t *test) {
+    form_open_drafted(test);
+    form_put_more_events(test, 39u);
+    CHECK_EQ_U64(test, form_change(test, FORM_TITLE), 16u);
+    CHECK_EQ_U64(test, form_change(test, FORM_DATE), 16u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 16u), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 8u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 40u), 40u);
+}
+
+static void t_a_removed_form_reaches_every_draft(ctest_t *test) {
+    editorial_route_form_set removed = {.route_id = FORM_ROUTE, .channel = FORM_CHANNEL};
+    form_open_drafted(test);
+    form_put_more_events(test, 19u);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_set_form(&removed), EVTEST_OK);
+    CHECK(test, drafting_bench_fold_emitted_drafts());
+    CHECK_EQ_U64(test, form_tick(test), 4u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 20u), 20u);
+}
+
+static void t_a_moved_clock_reaches_every_draft(ctest_t *test) {
+    const editorial_rule_zone_set zone = {.std_offset_s = 10800, .dst_offset_s = 10800};
+    form_open_drafted(test);
+    form_put_more_events(test, 22u);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_step(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVTEST_OK);
+    CHECK(test, drafting_bench_fold_emitted_drafts());
+    CHECK_EQ_U64(test, form_tick(test), 7u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 23u), 23u);
+}
+
+static void form_stale_is(ctest_t *test, uint8_t reason) {
+    editorial_stale_wanted wanted;
+    uint32_t bytes = 0;
+    const unsigned char *payload = drafting_bench_record(EDITORIAL_STALE_WANTED, 0, &bytes);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 1u);
-    record = drafting_bench_record(EDITORIAL_STALE_WANTED, 0, &record_len);
-    CHECK_EQ_U64(test, record_len, sizeof stale);
-    if (record != NULL && record_len == sizeof stale) memcpy(&stale, record, sizeof stale);
-    drafting_bench_event_id(last_event, FORM_EVENT + 16u);
-    CHECK(test, drafting_post_id(last_event, FORM_CHANNEL, "en", last_post));
-    CHECK_EQ_MEM(test, stale.post_id, sizeof stale.post_id, last_post, sizeof last_post);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
+    if (payload == NULL || bytes != sizeof wanted) return;
+    memcpy(&wanted, payload, sizeof wanted);
+    CHECK_EQ_U64(test, wanted.reason, reason);
+}
+
+static void t_a_draft_edited_by_a_person_is_kept_and_asks_again(ctest_t *test) {
+    form_open_drafted(test);
+    form_edit_by_person(test, 2u);
+    form_send(test, FORM_TITLE);
+    form_stale_is(test, EDITORIAL_STALE_RULE_CHANGED);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    form_edit_by_person(test, 3u);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+    form_send(test, FORM_TITLE);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_put_name(form_event_id, "Lantern Night"), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+}
+
+static void t_a_changed_event_keeps_the_text_of_a_person(ctest_t *test) {
+    form_open_drafted(test);
+    form_edit_by_person(test, 2u);
+    drafting_bench_forget();
+    CHECK_EQ_I64(test, drafting_bench_put_name(form_event_id, "The Long Night"), EVTEST_OK);
+    form_stale_is(test, EDITORIAL_STALE_EVENT_CHANGED);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_an_approved_post_past_the_first_ticks_stays(ctest_t *test) {
+    editorial_post_stale stale = {.revision = 1u, .reason = EDITORIAL_STALE_EVENT_CHANGED};
+    form_open_drafted(test);
+    form_approve(test);
+    memcpy(stale.post_id, form_post_id, sizeof stale.post_id);
+    form_send(test, FORM_TITLE);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 1u);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_STALE, &stale, sizeof stale, true), EVTEST_OK);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    form_send(test, FORM_DATE);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
+}
+
+static void t_a_form_already_in_the_log_renews_drafts_only(ctest_t *test) {
+    const editorial_route_form_set form = form_with(FORM_TITLE);
+    uint32_t asked_before;
+    form_open_drafted(test);
+    form_put_more_events(test, 2u);
+    form_approve(test);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    asked_before = drafting_bench_count(EDITORIAL_STALE_WANTED);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_ROUTE_FORM_SET, &form, sizeof form, true), EVTEST_OK);
+    CHECK_EQ_U64(test, form_tick(test), 2u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), asked_before);
+}
+
+static void form_put_long_names(ctest_t *test, uint32_t first, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        uint8_t event_id[16];
+        drafting_bench_event_id(event_id, first + index);
+        CHECK_EQ_I64(test, drafting_bench_put_name(event_id, "A Harbour Night With A Very Long Name"), EVTEST_OK);
+        CHECK(test, drafting_bench_fold_emitted_drafts());
+        drafting_bench_forget();
+    }
+}
+
+static void t_a_tick_asks_at_most_four_times_and_goes_on(ctest_t *test) {
+    editorial_route_form_set form = form_with(FORM_TITLE);
+    form.text_max_chars = 20u;
+    form_open_drafted(test);
+    form_put_more_events(test, 21u);
+    form_put_long_names(test, FORM_EVENT + 16u, 6u);
+    CHECK_EQ_I64(test, drafting_bench_set_form(&form), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 16u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+    CHECK(test, drafting_bench_fold_emitted_drafts());
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 4u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1u);
+}
+
+static void t_a_tick_leaves_a_story_post(ctest_t *test) {
+    form_open_drafted(test);
+    form_put_more_events(test, 16u);
+    CHECK_EQ_U64(test, form_change(test, FORM_TITLE), 16u);
+    CHECK_EQ_I64(test, drafting_bench_set_route_story(FORM_ROUTE, FORM_CHANNEL, 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
 }
 
 CTEST_SUITE("drafting_form",
@@ -193,4 +403,15 @@ CTEST_SUITE("drafting_form",
             {"a_draft_that_cannot_be_rebuilt_goes_stale", t_a_draft_that_cannot_be_rebuilt_goes_stale},
             {"a_story_draft_goes_stale_without_an_alert", t_a_story_draft_goes_stale_without_an_alert},
             {"a_past_event_and_another_channel_are_left_alone", t_a_past_event_and_another_channel_are_left_alone},
-            {"the_nearest_sixteen_are_written_again", t_the_nearest_sixteen_are_written_again})
+            {"the_seventeenth_draft_is_written_again", t_the_seventeenth_draft_is_written_again},
+            {"twenty_three_drafts_are_written_again", t_twenty_three_drafts_are_written_again},
+            {"a_moved_clock_reaches_every_draft", t_a_moved_clock_reaches_every_draft},
+            {"a_changed_event_keeps_the_text_of_a_person", t_a_changed_event_keeps_the_text_of_a_person},
+            {"an_approved_post_past_the_first_ticks_stays", t_an_approved_post_past_the_first_ticks_stays},
+            {"a_tick_asks_at_most_four_times_and_goes_on", t_a_tick_asks_at_most_four_times_and_goes_on},
+            {"a_tick_leaves_a_story_post", t_a_tick_leaves_a_story_post},
+            {"a_form_already_in_the_log_renews_drafts_only", t_a_form_already_in_the_log_renews_drafts_only},
+            {"forty_drafts_are_written_again_over_a_restart", t_forty_drafts_are_written_again_over_a_restart},
+            {"a_second_change_in_the_middle_starts_over", t_a_second_change_in_the_middle_starts_over},
+            {"a_removed_form_reaches_every_draft", t_a_removed_form_reaches_every_draft},
+            {"a_draft_edited_by_a_person_is_kept_and_asks_again", t_a_draft_edited_by_a_person_is_kept_and_asks_again})

@@ -44,6 +44,8 @@ static const life_answer life_answers[] = {
     [CLUB_LIFE_SIDE_NO_RIGHTS] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: need administrator rights"
                                   " in the channel chat\"}", HTTPS_ANSWERED, 400},
     [CLUB_LIFE_SIDE_NO_SUCH_BOT] = {"{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}", HTTPS_ANSWERED, 404},
+    [CLUB_LIFE_SIDE_BAD_TEXT] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message text is empty\"}",
+                                 HTTPS_ANSWERED, 400},
 };
 static const life_answer life_updates = {"{\"ok\":true,\"result\":[]}", HTTPS_ANSWERED, 200};
 static const life_answer life_deleted = {"{\"ok\":true,\"result\":true}", HTTPS_ANSWERED, 200};

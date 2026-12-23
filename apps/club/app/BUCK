@@ -731,6 +731,16 @@ c_test(
 )
 
 c_test(
+    name = "club_life_new_form_test",
+    srcs = ["tests/club_life_new_form_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_setting_test",
     srcs = ["tests/club_life_setting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -1181,6 +1191,16 @@ c_test(
 )
 
 c_test(
+    name = "club_life_mark_test",
+    srcs = ["tests/club_life_mark_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_missed_test",
     srcs = ["tests/club_life_missed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -1231,6 +1251,12 @@ c_test(
         ":order_kit",
         ":sim_kit",
     ],
+)
+
+c_test(
+    name = "club_posting_ends_test",
+    srcs = ["tests/club_posting_ends_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit"],
 )
 
 c_test(

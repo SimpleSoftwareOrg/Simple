@@ -19,12 +19,11 @@ void publications_offer_taken(publications_book *book, const uint8_t pub_id[EDIT
     book->records[slot].offer = PUBLICATIONS_OFFER_TAKEN;
 }
 
-void publications_offer_ended(publications_book *book, const channels_ended *event, bool kept) {
+void publications_offer_ended(publications_book *book, const channels_ended *event) {
     uint32_t slot = publications_find_slot(book, event->pub_id);
     if (slot == PUBLICATIONS_NO_SLOT || book->records[slot].state != EDITORIAL_PUB_DUE_STATE) return;
     if (event->call != 0u || event->result != CHANNELS_RESULT_CONTENT_REFUSED) return;
-    book->records[slot].offer = kept ? PUBLICATIONS_OFFER_TAKEN : PUBLICATIONS_OFFER_AGAIN;
-    if (!kept) book->offers = 1u;
+    book->records[slot].offer = PUBLICATIONS_OFFER_TAKEN;
 }
 
 bool publications_offer_room(publications_book *book, const channels_ended *event) {

@@ -102,6 +102,7 @@ static void compose_sys_setup(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_step(bench, EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver),
                  EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_channel(bench, &channel), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_plain_rule(bench, channel.channel, 0u), EVSTEP_DONE);
     CHECK_EQ_I64(test, compose_sys_channel(1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_route_id(bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
 }
@@ -255,8 +256,11 @@ static void t_compose_system_a_matching_route_names_the_destination(ctest_t *tes
     compose_sys_setup(test);
     CHECK_EQ_I64(test, e2e_set_switch(&compose_sys_bench, 1u, 1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, compose_sys_route(7u, 1u, 1u), EVSTEP_DONE);
+    compose_sys_accept(test, COMPOSE_SYS_BRAND_2);
+    compose_sys_approve_shown(test);
     compose_sys_route_ids(test, 7u, "-1002223334445");
-    compose_sys_send(test, COMPOSE_SYS_BRAND_2);
+    compose_sys_schedule(test);
+    compose_sys_run_ticks(test);
     CHECK_EQ_U64(test, compose_sys_sends(), 1);
     CHECK(test, e2e_area_has_request_text(&compose_sys_bench, "-1009998887776"));
     CHECK(test, !e2e_area_has_request_text(&compose_sys_bench, "-1002223334445"));

@@ -8,6 +8,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -21,27 +22,7 @@ enum {
     POSTING_ALERTS_STATE_BYTES = 233544
 };
 
-enum {
-    POSTING_ALERT_DRAFT_WAIT = 1,
-    POSTING_ALERT_PUB_WAIT = 2,
-    POSTING_ALERT_UNKNOWN_GAVE_UP = 3,
-    POSTING_ALERT_CHANNEL_HALTED = 4,
-    POSTING_ALERT_REFRESH_FAILED = 5,
-    POSTING_ALERT_POST_GONE = 6,
-    POSTING_ALERT_REJECTED_AFTER = 7,
-    POSTING_ALERT_MANUAL_PACK = 8,
-    POSTING_ALERT_DESK_JOB = 9,
-    POSTING_ALERT_DESK_STOPPED = 10,
-    POSTING_ALERT_PUB_ATTENTION = 11,
-    POSTING_ALERT_WEEK_BATCH_INCOMPLETE = 12,
-    POSTING_ALERT_POST_MISSED = 13,
-    POSTING_ALERT_APPROVAL_LOST = 14,
-    POSTING_ALERT_MAX = 14
-};
-
 enum { POSTING_ALERT_MISSED_SERVER_DOWN = 1, POSTING_ALERT_MISSED_LATE = 2 };
-
-enum { POSTING_ALERT_REASON_ADDRESS = 9 };
 
 enum {
     POSTING_ALERT_SEVERITY_INFO = 1,
@@ -84,12 +65,6 @@ typedef struct posting_alert_link {
     uint8_t used;
     uint8_t reserved[6];
 } posting_alert_link;
-
-typedef struct posting_alert_action {
-    const char *name;
-    uint8_t arg;
-    uint8_t reserved[7];
-} posting_alert_action;
 
 typedef struct posting_alerts_need_cursor {
     int64_t first_us;
@@ -138,13 +113,7 @@ uint32_t posting_alerts_active(const posting_alerts_state *state);
 uint32_t posting_alerts_dropped(const posting_alerts_state *state);
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
 uint8_t posting_alerts_severity(uint8_t kind);
-const char *posting_alerts_kind_name(uint8_t kind);
-uint8_t posting_alerts_stop_kind(uint8_t kind);
-const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
-const char *posting_alerts_advice(uint8_t kind);
-const char *posting_alerts_stop_action_text(uint8_t reason);
 uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
-posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 size_t posting_alerts_needs(const posting_alerts_state *state);
 const posting_alert_record *posting_alerts_next_need(const posting_alerts_state *state,
                                                      const posting_alerts_need_cursor *cursor,
@@ -154,6 +123,8 @@ const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state 
                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
+                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_alerts_has_post(const posting_alert_record *record);
 void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record *record);
 void posting_alerts_put_week(posting_view_buf *buf, const posting_alert_record *record);

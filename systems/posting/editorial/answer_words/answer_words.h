@@ -24,5 +24,9 @@ void answer_words_cuts(posting_view_buf *buf, uint16_t mask);
 void answer_words_text(posting_view_buf *buf, core_str_t text, uint32_t text_len);
 void answer_words_no_draft(posting_view_buf *buf, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES],
                            draft_form_status status);
+void answer_words_kept(posting_view_buf *buf, uint8_t stale_reason);
+void answer_words_new_text(posting_view_buf *buf, core_str_t text, size_t keep_free);
+void answer_words_no_new_text(posting_view_buf *buf, draft_form_status status);
+void answer_words_drafts_later(posting_view_buf *buf, uint32_t count);
 
 #endif

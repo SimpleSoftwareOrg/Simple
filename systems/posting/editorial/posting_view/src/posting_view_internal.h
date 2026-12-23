@@ -114,6 +114,7 @@ void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
                                    const uint8_t event_id[EDITORIAL_ID_BYTES]);
+void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, size_t text_len);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
@@ -141,6 +142,7 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record);
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

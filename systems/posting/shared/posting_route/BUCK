@@ -4,11 +4,13 @@ c_library(
     name = "posting_route",
     srcs = [
         "src/posting_route.c",
+        "src/posting_route_applied.c",
         "src/posting_route_form.c",
         "src/posting_route_ids.c",
         "src/posting_route_picture.c",
     ],
     headers = ["posting_route.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
@@ -16,6 +18,12 @@ c_library(
 c_test(
     name = "posting_route_test",
     srcs = ["tests/posting_route_test.c"],
+    deps = [":posting_route"],
+)
+
+c_test(
+    name = "posting_route_applied_test",
+    srcs = ["tests/posting_route_applied_test.c"],
     deps = [":posting_route"],
 )
 

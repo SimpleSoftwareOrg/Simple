@@ -30,6 +30,9 @@ The bot token is named only by secret reference and never appears in any event, 
 | `CHANNELS_OP_TOKEN_REFRESH` (5) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
 | `CHANNELS_OP_PUBLISH_STEP` (6) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
 
+`has_photo` of a `SEND` is 1 when the post has a picture. Of an `EDIT` it is `posting_content_view.live_picture`: what the live message has,
+whatever the newest draft names, because an edit changes the words alone.
+
 Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-encoded with `lib/fmt/jw`
 (quotes, backslashes, control bytes as `\u00xx`, valid UTF-8 including Cyrillic passed through verbatim).
 
@@ -42,7 +45,7 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 - When `posting_content_view.has_desc != 0` and `desc.text_max_chars > 0` (or `desc.caption_max_chars > 0` for photos)
   is lower than 4,096 (or 1,024 for captions), the descriptor limit applies.
 - `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`. `DELETE` ignores approval state.
-- One picture at most. A post with more is refused as over the limit; it never goes out with the first one only.
+- One picture at most in a `SEND`. A post with more is refused as over the limit; it never goes out with the first one only.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
 - `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer within

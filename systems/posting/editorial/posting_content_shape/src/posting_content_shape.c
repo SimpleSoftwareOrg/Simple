@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posting_content_shape/posting_content_shape.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
 static uint8_t language_of(const char lang[EDITORIAL_LANG_BYTES]) {

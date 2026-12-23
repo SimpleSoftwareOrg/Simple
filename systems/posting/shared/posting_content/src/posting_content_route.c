@@ -19,6 +19,7 @@ static posting_route_subject pc_subject_of(const posting_content_state *state, c
     uint32_t slot = pc_find_event(state, post->event_id);
     posting_route_subject subject = {.channel = post->channel, .brand = post->brand, .kind = post->kind, .is_named = 1,
                                      .lang = {post->lang[0], post->lang[1]}};
+    if (!posting_approval_has_no_event(post->event_id)) subject.needs_route = 1;
     if (slot == PC_NO_SLOT || state->events[slot].has_core == 0) return subject;
     subject.brand = state->events[slot].brand;
     subject.extra_brands = state->events[slot].extra_brands;
@@ -30,6 +31,47 @@ static posting_route_subject pc_subject_of(const posting_content_state *state, c
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post) {
     posting_route_subject subject = pc_subject_of(state, post);
     return posting_route_ids_for(&state->places, &subject);
+}
+
+posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t channel) {
+    posting_route_counts counts = state->changes;
+    counts.prefix = posting_route_prefix_changes(&state->places, channel);
+    return counts;
+}
+
+static posting_route_pictures pc_pictures_kind(const posting_content_post *post) {
+    if (post->image_count == 0) return POSTING_ROUTE_PICTURES_NONE;
+    return posting_approval_has_no_event(post->event_id) ? POSTING_ROUTE_PICTURES_OWN : POSTING_ROUTE_PICTURES_CALENDAR;
+}
+
+void pc_judge_route(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
+    posting_route_counts counts = pc_counts_of(state, post->channel);
+    dest->subject = pc_subject_of(state, post);
+    dest->approved_story = post->setup.route.is_story;
+    dest->place_changed_us = post->setup.place_changed_us;
+    dest->marks = posting_route_marks(&post->setup, &counts, pc_pictures_kind(post));
+    if (!posting_route_apply(&state->places, &dest->subject, &dest->route)) dest->route_why = POSTING_APPROVAL_NO_ROUTE;
+    if (dest->route.other_brands != 0) dest->route_why = POSTING_APPROVAL_OTHER_BRANDS;
+    if (dest->subject.needs_route != 0 && dest->route.has_route == 0) dest->route_why = POSTING_APPROVAL_NO_ROUTE;
+}
+
+static bool pc_has_its_event(const posting_content_state *state, const posting_content_post *post) {
+    uint32_t slot = pc_find_event(state, post->event_id);
+    return posting_approval_has_no_event(post->event_id) || (slot != PC_NO_SLOT && state->events[slot].has_core != 0);
+}
+
+static bool pc_waits_to_go(const posting_content_post *post) {
+    return post->used != 0 && post->has_approval != 0 && post->approval_form == PC_FORM_SEND && post->is_live == 0;
+}
+
+void pc_note_changes(posting_content_state *state, int64_t time_us) {
+    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
+        posting_content_post *post = &state->posts[index];
+        posting_route_subject subject = pc_subject_of(state, post);
+        posting_route_applied now;
+        if (!pc_waits_to_go(post) || !pc_has_its_event(state, post)) continue;
+        if (posting_route_apply(&state->places, &subject, &now)) posting_route_note(&post->setup, &now, time_us);
+    }
 }
 
 void pc_fill_place(const posting_content_state *state, const posting_content_post *post, uint8_t channel,

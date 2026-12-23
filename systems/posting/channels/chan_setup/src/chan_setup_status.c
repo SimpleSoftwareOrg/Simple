@@ -53,6 +53,13 @@ static void chan_setup_status_append_ok(chan_setup_buf *buf, const chan_sync_boo
     else chan_setup_buf_cstr(buf, "none");
 }
 
+static const char *chan_setup_status_fail_word(const chan_sync_failure *failure) {
+    if (failure->result == CHANNELS_RESULT_CONTENT_REFUSED && failure->outcall_outcome == 0u && failure->http_status == 0u) {
+        return "never_sent";
+    }
+    return chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure->outcall_outcome);
+}
+
 static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_book *sync, uint8_t channel) {
     chan_sync_failure failure;
     if (!chan_sync_last_failure(sync, channel, &failure)) {
@@ -64,7 +71,7 @@ static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_b
     chan_setup_buf_cstr(buf, " fail_class=");
     chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_RESULTS, 9u, failure.result));
     chan_setup_buf_cstr(buf, " fail_reason=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure.outcall_outcome));
+    chan_setup_buf_cstr(buf, chan_setup_status_fail_word(&failure));
     chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
 }
 

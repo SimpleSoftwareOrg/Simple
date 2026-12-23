@@ -122,11 +122,12 @@ static const ev_emit pub_follow_withdrawn_emits[] = {
 
 static const ev_emit pub_follow_live_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 1, .entry = &editorial_pub_follow_closed_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = 1, .entry = &editorial_pub_follow_op_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
 };
 
 static const ev_emit pub_follow_ended_emits[] = {
-    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 1, .entry = &editorial_pub_follow_closed_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 2, .entry = &editorial_pub_follow_closed_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = PUB_FOLLOW_OFFERS_MAX, .entry = &editorial_pub_follow_op_entry},
 };
@@ -149,7 +150,7 @@ static const ev_handler pub_follow_handlers[] = {
      .emits = pub_follow_withdrawn_emits, .emit_count = 2},
     {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live),
      .entry = &editorial_pub_live_entry, .handle = pub_follow_thunk_pub_live,
-     .emits = pub_follow_live_emits, .emit_count = 2},
+     .emits = pub_follow_live_emits, .emit_count = 3},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .handle = pub_follow_thunk_chan_ended,
      .emits = pub_follow_ended_emits, .emit_count = 3},

@@ -6,6 +6,7 @@
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
 enum { KIT_EVENT_BRAND = 1 };
+enum { KIT_RULES = 60 };
 
 calendar_event_set posting_content_kit_event_fact(const uint8_t event_id[CALENDAR_ID_BYTES], int64_t start_utc) {
     calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = KIT_EVENT_BRAND,
@@ -16,7 +17,8 @@ calendar_event_set posting_content_kit_event_fact(const uint8_t event_id[CALENDA
 
 bool posting_content_kit_misses_event(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     static posting_content_approval found;
-    return posting_content_approval_of(state, post_id, &found) && found.event_why == POSTING_APPROVAL_EVENT_GONE;
+    if (!posting_content_approval_of(state, post_id, &found)) return false;
+    return found.event_why == POSTING_APPROVAL_EVENT_GONE || found.event_why == POSTING_APPROVAL_EVENT_UNKNOWN;
 }
 
 bool posting_content_kit_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -71,6 +73,22 @@ bool posting_content_kit_event(posting_content_state *state, const uint8_t event
     return true;
 }
 
+bool posting_content_kit_rule(posting_content_state *state, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
+    posting_route_subject subject = {.channel = channel, .brand = KIT_EVENT_BRAND, .is_named = 1, .lang = {lang[0], lang[1]}};
+    posting_route_row rule = {.route_id = KIT_RULES, .channel = channel, .kind_mask = 15, .enabled = 1, .used = 1,
+                              .lang = {lang[0], lang[1]}};
+    posting_route_applied found;
+    if (posting_route_apply(&state->places, &subject, &found) && found.has_route != 0) return true;
+    for (uint32_t index = 0; index < POSTING_ROUTE_ROUTES; index++) {
+        posting_route_row *row = &state->places.routes[index];
+        if (row->used != 0) continue;
+        *row = rule;
+        row->route_id += channel;
+        return true;
+    }
+    return false;
+}
+
 bool posting_content_kit_post(posting_content_state *state, const editorial_post_drafted *fact, const char *text) {
     uint32_t slot = pc_find_post(state, fact->post_id);
     posting_content_post *post;
@@ -87,7 +105,7 @@ bool posting_content_kit_post(posting_content_state *state, const editorial_post
     memcpy(post->event_id, fact->event_id, EDITORIAL_ID_BYTES);
     memcpy(post->images, fact->images, EDITORIAL_IMAGES_BYTES);
     if (fact->text_bytes > 0) memcpy(post->text, text, fact->text_bytes);
-    return true;
+    return posting_content_kit_rule(state, fact->channel, fact->lang);
 }
 
 bool posting_content_kit_approve(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -106,7 +124,7 @@ static bool kit_hold_event(posting_content_state *state, posting_content_post *p
     if (!posting_content_kit_event(state, post->event_id, 1800007200)) return false;
     state->events[event_slot].status = POSTING_CONTENT_STATUS_PUBLISHED;
     post->event_start_utc = state->events[event_slot].start_utc;
-    return true;
+    return posting_content_kit_rule(state, post->channel, post->lang);
 }
 
 bool posting_content_kit_approve_held(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

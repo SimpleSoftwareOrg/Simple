@@ -32,6 +32,12 @@ bool e2e_open(posting_bench *bench) {
     return posting_bench_open(bench, EVWIRE_STRICT, &report);
 }
 
+evstep_rc e2e_plain_rule(posting_bench *bench, uint8_t channel, uint8_t enabled) {
+    editorial_route_set rule = {.route_id = channel, .channel = channel, .kind_mask = 15u, .enabled = enabled, .lang = {'e', 'n'}};
+    rule.route_id += E2E_PLAIN_RULES;
+    return posting_bench_step(bench, EDITORIAL_ROUTE_SET, &rule, sizeof rule);
+}
+
 evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec) {
     uint32_t total = 0;
     editorial_channel_desc desc = {
@@ -44,7 +50,8 @@ evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec) {
     if (!e2e_u32(sizeof desc + 4u, &total)) return EVSTEP_ARG;
     memcpy(e2e_buf, &desc, sizeof desc);
     memcpy(e2e_buf + sizeof desc, "chan", 4u);
-    return posting_bench_step(bench, EDITORIAL_CHANNEL_DESC, e2e_buf, total);
+    if (posting_bench_step(bench, EDITORIAL_CHANNEL_DESC, e2e_buf, total) != EVSTEP_DONE) return EVSTEP_ARG;
+    return e2e_plain_rule(bench, spec->channel, 1u);
 }
 
 evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value) {
@@ -79,6 +86,17 @@ evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel
                                .kind_mask = 1u, .enabled = 1u};
     memcpy(req.lang, lang, EDITORIAL_LANG_BYTES);
     return posting_bench_step(bench, EDITORIAL_ROUTE_SET, &req, sizeof req);
+}
+
+evstep_rc e2e_set_image_prefix(posting_bench *bench, uint8_t channel, const char *prefix) {
+    editorial_image_form_set form = {.channel = channel};
+    uint32_t total = 0;
+    size_t len = strlen(prefix);
+    if (len > EDITORIAL_IMAGE_PREFIX_MAX || !e2e_u32(sizeof form + len, &total)) return EVSTEP_ARG;
+    memcpy(&form.prefix_bytes, &len, sizeof form.prefix_bytes);
+    memcpy(e2e_buf, &form, sizeof form);
+    memcpy(e2e_buf + sizeof form, prefix, len);
+    return posting_bench_step(bench, EDITORIAL_IMAGE_FORM_SET, e2e_buf, total);
 }
 
 evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story) {

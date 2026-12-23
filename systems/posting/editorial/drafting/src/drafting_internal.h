@@ -33,31 +33,14 @@ typedef struct drafting_emit_ctx {
     const posting_zone_setting *zone;
     posting_route_change change;
     bool by_setting;
+    bool in_tick;
 } drafting_emit_ctx;
-
-typedef struct drafting_content_parts {
-    const char *djs;
-    const char *description_en;
-    const char *description_bg;
-    const char *short_description_en;
-    const char *short_description_bg;
-    const char *dress_code;
-    const char *dress_code_bg;
-} drafting_content_parts;
 
 void drafting_bump_unapplied(drafting_state *state);
 bool drafting_needs_stale(uint8_t state);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
-bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
-bool drafting_valid_core(const calendar_event_set *event);
-bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
-bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
-bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
-bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
-bool drafting_valid_route_event(const editorial_route_set *event);
-bool drafting_valid_channel_event(const editorial_channel_set *event, ev_bytes tail);
 
 drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
 drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
@@ -67,13 +50,6 @@ drafting_event *drafting_take_fact(drafting_state *data, const ev_head *head, po
 drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);
-
-bool drafting_apply_core(drafting_event *target, const calendar_event_set *event);
-bool drafting_apply_name(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
-bool drafting_apply_slug(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
-bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail);
-bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
-bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
 
 bool drafting_route_matches_with(const drafting_state *state, const drafting_route *route,
                                  const drafting_event *event, const drafting_channel *override_channel);
@@ -120,7 +96,10 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out);
 void drafting_on_form(const ev_view *view, const ev_head *head, const editorial_route_form_set *event, ev_out *out);
 void drafting_on_zone(const ev_view *view, const ev_head *head, const editorial_rule_zone_set *event, ev_out *out);
-void drafting_on_route_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out);
+void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);
+void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out);
+void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out);
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 const drafting_state *drafting_read_state(const ev_view *view);

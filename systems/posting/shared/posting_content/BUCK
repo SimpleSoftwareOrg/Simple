@@ -30,7 +30,6 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
-        "//lib/fmt/post:post",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
@@ -89,6 +88,27 @@ c_test(
 c_test(
     name = "posting_content_complete_test",
     srcs = ["tests/posting_content_complete_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_marks_test",
+    srcs = ["tests/posting_content_marks_test.c"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_content_judge_test",
+    srcs = ["tests/posting_content_judge_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_live_test",
+    srcs = ["tests/posting_content_live_test.c"],
     deps = _TEST_DEPS + [":kit"],
 )
 
