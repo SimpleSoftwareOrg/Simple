@@ -98,7 +98,7 @@ static bool form_is(uint32_t limit, uint32_t working, bool there, const char *li
     look_kit_ledger.limit = limit;
     for (uint32_t index = 0; index < working; index++) row[index].phase = RUN_PHASE_RUNNING;
     if (!look_kit_emits() || !look_kit_has(line)) return false;
-    if (look_kit_has("[\"run_title\",\"run_form\",") != there || look_kit_has("\"id\":\"576\"") != there) return false;
+    if (look_kit_has("\"run_title\",\"run_form\",") != there || look_kit_has("\"id\":\"576\"") != there) return false;
     return look_kit_has("\"active\":false") == there;
 }
 
@@ -112,9 +112,18 @@ static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
     CHECK(test, form_is(1, 2, false, two));
 }
 
+static void beside_a_working_run(void) {
+    look_kit_ledger.rows[1] = look_kit_ledger.rows[0];
+    look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
+    look_kit_ledger.rows[1].run_id++;
+    look_kit_ledger.used = 2;
+    look_kit_ledger.limit = 2;
+}
+
 static void t_a_button_comes_after_the_value_it_checks(ctest_t *test) {
     (void)open_result(RUN_PHASE_READY);
-    CHECK(test, look_kit_emits() && look_kit_checks_known_values(false));
+    beside_a_working_run();
+    CHECK(test, look_kit_emits() && look_kit_has("\"on\":true") && look_kit_checks_known_values(false));
     (void)look_kit_patch(0, 1);
     CHECK(test, look_kit_emits() && look_kit_has("\"publish\":true") && look_kit_checks_known_values(true));
     look_kit_patch(1, 2)->what = RUN_SHOW_SAID;

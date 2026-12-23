@@ -63,7 +63,7 @@ static const char *const live_parts[] = {
     "Publish was refused: that run is not in a state for it any more."};
 static const char *const late_parts[] = {
     "\"active\":false", "\"phase\":\"Stopped\"", "Publish was refused: that run is not in a state for it any more.",
-    "[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_card\"]",
+    "[\"run_card\",\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]",
     "\"componentId\":\"run_log\",\"lines\":[\"one\",\"two\",\"three\"]}}\n"};
 
 static const simproc_chunk docker_chunks[CHUNKS] = {

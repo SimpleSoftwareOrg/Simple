@@ -10,7 +10,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/listing/listing.h"
 
-enum { RUN_ISSUES_STEP_WALL_MS = 120000, RUN_ISSUES_STREAMS = 3, RUN_ISSUES_BOOK_BYTES = 8224, RUN_ISSUES_BOOK_RESERVED = 6 };
+enum { RUN_ISSUES_STEP_WALL_MS = 120000, RUN_ISSUES_STREAMS = 3, RUN_ISSUES_BOOK_BYTES = 8232, RUN_ISSUES_BOOK_RESERVED = 6 };
 
 typedef struct run_issues_book {
     uint64_t step_id;
@@ -20,6 +20,7 @@ typedef struct run_issues_book {
     uint8_t asking;
     uint8_t reason;
     uint8_t reserved[RUN_ISSUES_BOOK_RESERVED];
+    int64_t moved_us;
     char text[RUN_ISSUES_TEXT_MAX];
 } run_issues_book;
 

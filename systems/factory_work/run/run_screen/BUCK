@@ -71,6 +71,7 @@ c_library(
         "src/run_screen_data.c",
         "src/run_screen_earlier.c",
         "src/run_screen_look.c",
+        "src/run_screen_other.c",
         "src/run_screen_page.c",
         "src/run_screen_patch.c",
         "src/run_screen_words.c",
@@ -177,6 +178,15 @@ c_test(
 c_test(
     name = "run_words_test",
     srcs = ["tests/run_words_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "run_two_test",
+    srcs = ["tests/run_two_test.c"],
     deps = [
         ":look_kit",
         "//lib/base/core:core",
