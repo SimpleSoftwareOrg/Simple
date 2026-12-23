@@ -592,6 +592,8 @@ the line `refused:` of `show` name the step.
   written changes nothing: `show` says `this post was withdrawn and its message is still online`. When nobody called `withdraw` and the event was cancelled or
   removed, `show` names that instead. When you approve a text whose `place:` line says
   `changes the post that is live`, the post is wanted again: the alert ends, and `show` says since when.
+  When the withdrawn message comes online only after a new text was approved as a new post, that text does not go out: `waiting` names `approve`,
+  and `show` says that the text now changes the message.
 - **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
   `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs

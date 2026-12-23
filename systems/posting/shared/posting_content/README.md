@@ -47,7 +47,7 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
 | `route`, `subject` | what holds now: place, story or feed post; and for which brand, kind and language |
-| `approve_again` | 1: the post went stale by a changed setting; a new approval is enough |
+| `approve_again` | 1: the post went stale by a changed setting or an older message that came online; a new approval is enough |
 | `edits_live`, `can_edit`, `live_picture` | the next approval changes a live post; the channel can edit; the live post has a picture |
 | `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
 | `lost_why` | why the approval was lost when the post went stale |
@@ -71,6 +71,8 @@ A confirmed `editorial.pub_live` by the system opens it again: the old message i
 
 While an older text of the post is online (`older_live`) and the channel cannot edit it, `send_why` is `POSTING_APPROVAL_OLD_ONLINE`: a
 send now would be a second message, whoever asks for it. It ends when the post is withdrawn or its message is deleted.
+Where the channel can edit it and the approval was given for a new post, `send_why` is `POSTING_APPROVAL_OLD_CAME`: the older message came
+online, or was found, after the approval. `EDIT_ONLY` stays for an approval that was given for a change.
 
 A post whose text is empty, or holds nothing anybody can see (`posting_utf8_says_something`), does not go out: the cause is
 `POSTING_APPROVAL_NO_TEXT` in `route_why`, when no picture problem holds the post already, and in `send_why` and `edit_why`

@@ -4,10 +4,44 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
+static void walk_says_all(ctest_t *test, const char *const *parts, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK(test, approval_kit_says(parts[index]));
+}
+
+static void walk_the_arrived_message_ends_the_approval(ctest_t *test, const char *story) {
+    static const char *const SHOWN[] = {"state: stale\n", "Or approve this new text: then the post is wanted again"};
+    static const char *const WAITS[] = {" state=stale ", " action=approve "};
+    CHECK(test, walk_play(test, story));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    walk_says_all(test, SHOWN, sizeof SHOWN / sizeof SHOWN[0]);
+    CHECK(test, !approval_kit_says("this approval was given to change"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    walk_says_all(test, WAITS, sizeof WAITS / sizeof WAITS[0]);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("remove it by hand"));
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, approval_kit_says("an older message of this post turned out to be online") && approval_kit_says("then approve it again for"));
+}
+
+static void walk_a_new_approval_changes_the_message(ctest_t *test) {
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, walk_act(test, 'l'));
+    CHECK_EQ_U64(test, walk_online(), 1);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("was withdrawn and is wanted again"));
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
 static void t_walk_only_an_approval_takes_a_withdrawal_back(ctest_t *test) {
     static const char *const STORIES[] = {"lDwe",  "nlDwe",    "lDwer",    "leacDwe", "leacDwel", "lealDwe", "lDwea", "leacDwea", "lealDwea",
-                                          "lDweae", "cwel",    "cweal",    "cweDl",   "ncwel",    "leacwel", "hleacwle", "leackel", "lwDe"};
+                                          "lDweae", "cwel",    "cweal",    "cweDl",   "ncwel",    "leacwel", "hleacwle", "leackel", "lwDe",
+                                          "cweDal", "ncweDal", "cweDapl",  "cweDala"};
+    static const char *const ARRIVED[] = {"cweDal", "ncweDal", "WNBcweDal"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
+    for (size_t index = 0; index < sizeof ARRIVED / sizeof ARRIVED[0]; index++) {
+        walk_the_arrived_message_ends_the_approval(test, ARRIVED[index]);
+        walk_a_new_approval_changes_the_message(test);
+    }
 }
 
 static void withdrawn_answer(ctest_t *test, const char *story, const char *outcome) {
