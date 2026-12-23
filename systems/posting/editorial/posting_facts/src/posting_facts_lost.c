@@ -1,7 +1,7 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
@@ -55,13 +55,6 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else if (record->kind == POSTING_ALERT_POST_FAILED) put_failed(buf, facts, record);
     else if (live_words_covers(record->kind, record->reason) && record->reason == POSTING_ALERT_REASON_EVENT) put_event_changed(buf, facts, record);
     else posting_alerts_put_reason(buf, record);
-}
-
-void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
-    bool lost = record->kind == POSTING_ALERT_APPROVAL_LOST;
-    if (!lost && record->kind != POSTING_ALERT_POST_MISSED && record->kind != POSTING_ALERT_POST_FAILED) return;
-    (void)posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
-    if (lost && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
 }
 
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

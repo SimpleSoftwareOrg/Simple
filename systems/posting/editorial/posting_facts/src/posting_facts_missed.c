@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry) {
     if (facts->alerts == NULL || entry->state != EDITORIAL_POST_SCHEDULED_STATE) return NULL;

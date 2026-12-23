@@ -33,6 +33,7 @@ c_library(
         "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_compose:posting_compose",
+        "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts:posts",

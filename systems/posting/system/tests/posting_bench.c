@@ -292,7 +292,7 @@ const posting_alerts_state *posting_bench_alerts(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
-const posting_view_state *posting_bench_view_messages(const posting_bench *bench) {
+const posting_facts_state *posting_bench_view_messages(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_view_messages");
     return evplan_state(&bench->plan, 0, sel, &bytes);

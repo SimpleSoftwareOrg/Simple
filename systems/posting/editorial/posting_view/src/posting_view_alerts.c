@@ -50,6 +50,13 @@ static const posting_alert_record *next_alert(const posting_view_facts *facts,
     return best;
 }
 
+static void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
+    bool lost = record->kind == POSTING_ALERT_APPROVAL_LOST;
+    if (!lost && record->kind != POSTING_ALERT_POST_MISSED && record->kind != POSTING_ALERT_POST_FAILED) return;
+    (void)posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
+    if (lost && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
+}
+
 static void format_alert_event(posting_view_buf *buf, const posting_view_ctx *ctx,
                                const posting_alert_record *record) {
     const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);

@@ -1,5 +1,5 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 static const posting_alert_record *stop_of_channel(const posting_view_facts *facts, uint8_t channel) {
     if (facts->alerts == NULL) return NULL;

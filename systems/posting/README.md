@@ -19,9 +19,9 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems and shared instances in `posting_system`:
 - shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
-- `editorial` (slot 1) — built: catalog (70 entries), 17 instances: `posts`, `publications`, `schedule`,
+- `editorial` (slot 1) — built: catalog (70 entries), 18 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
-  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`; helpers `editorial_follow`,
+  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_facts`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
 - `channels` (slot 2) — built: catalog (35 entries), 14 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
@@ -44,7 +44,7 @@ Subsystems and shared instances in `posting_system`:
 - `systems/posting/assist/catalog` — 26-entry `posting.assist` catalog (ends with `assist.desk_blob_audited`), lock
   file, and tests.
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
-  `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_alerts`, `posting_setup`, and
+  `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_facts`, `posting_alerts`, `posting_setup`, and
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `draft_event`, `drafting_book`, `failed_words`, `live_words`,
   `lost_words`, `posting_groups`, `posting_plans`, `posting_request`.

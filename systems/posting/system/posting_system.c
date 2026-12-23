@@ -31,6 +31,7 @@
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/form_setup/form_setup.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -54,7 +55,7 @@ static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
 static posting_ask_state posting_tool_ask_state;
 static posting_alerts_state posting_alerts_instance_state;
-static posting_view_state posting_view_instance_state;
+static posting_facts_state posting_facts_instance_state;
 static posting_setup_state posting_editorial_setup_state;
 static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
@@ -151,8 +152,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
      .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 13},
-    {.module = &posting_view_module, .state = &posting_view_instance_state,
-     .state_bytes = sizeof posting_view_instance_state},
+    {.module = &posting_view_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
     {.module = &call_7_module, .state = &posting_editorial_call_state, .state_bytes = sizeof posting_editorial_call_state},
@@ -167,6 +167,8 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &week_rule_setup_module},
     {.module = &form_setup_module},
     {.module = &posting_compose_module},
+    {.module = &posting_facts_module, .state = &posting_facts_instance_state,
+     .state_bytes = sizeof posting_facts_instance_state},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {

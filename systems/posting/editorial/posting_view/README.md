@@ -12,11 +12,12 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
   `editorial.posting_view_messages`, `editorial.setup_owners` |
-| folds | `mail.waiting_for_posting` (posting foreign entry) into `editorial.posting_view_messages` |
-| state | `posting_view_state` (16 B): last `mail.waiting_for_posting`; zero before the first summary |
+| folds | nothing; `editorial.posting_view_messages` belongs to `../posting_facts` |
+| state | none |
 
 ## Names on rows
 
+The words and rows that need only the read tables are in `../posting_facts`; this module keeps the answers, their order and paging.
 The reply buffer and the picture lines are in `../posting_lines`, the words that need no state in `../answer_words`. Every `waiting`, `where` and `alerts` row that has a post ends with ` channel=<name> date=<YYYY-MM-DD HH:MM> title=<event name>`.
 `title` is last because it may hold spaces. Fields that were there before keep their place.
 
@@ -61,7 +62,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
-  The post's state in `show` and `where` (`src/posting_view_state.c`): an approved or scheduled post whose revision has a
+  The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark. The
   publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.

@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                       uint8_t channel) {

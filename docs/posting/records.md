@@ -273,6 +273,7 @@ to channel text) called by `drafting` or `<chan>_request`.
 | `editorial` (1) | `schedule` | `post_approved`, `post_scheduled`, `stale`, `withdrawn`, tick | `post_scheduled`, `pub_due`, `clock.wake` |
 | `editorial` (1) | `editorial_rules` | Routing, quiet days, cadence counts, restricted terms | `post_rejected` (system); verdicts for ask and schedule |
 | `editorial` (1) | `posting_ask` | None (stateless) | Typed requests or `posting.answered` |
+| `editorial` (1) | `posting_facts` | `mail.waiting_for_posting` (last summary) | None |
 | `editorial` (1) | `posting_view` | None (reads selectors) | Reply rows for MCP tool `posting` via `call.reply` |
 | `editorial` (1) | `declare.rows` | `endpoints.verdict`, `clock.tick` | `declare.row`, `clock.wake` |
 | `editorial` (1) | `call.unwrap_7` | None (generic) | `call.asked` from routed `call.request_7` |

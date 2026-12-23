@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts) {

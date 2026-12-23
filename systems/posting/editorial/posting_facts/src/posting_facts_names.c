@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
