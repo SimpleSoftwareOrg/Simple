@@ -7,7 +7,7 @@
 #include "apps/factory/container/container.h"
 #include "apps/factory/container/container_policy.h"
 
-enum { WORDS = 19, IMAGE_AT = 17, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096 };
+enum { WORDS = 19, IMAGE_AT = 17, CLONE_AT = 11, CACHE_AT = 12, TOOLS_AT = 13, RUN = 42, BYTES = 4096, MORE = 4 };
 
 static const char *const good[WORDS] = {
     "/usr/bin/docker", "run", "--init", "--name=factory-42", "--user=1000:1000", "--cap-drop=ALL",
@@ -17,7 +17,11 @@ static const char *const good[WORDS] = {
     "--cpus=1.500", "--pids-limit=256", "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
     "agent-harness"};
 
-static const char *words[WORDS + 1];
+static const char login_mount[] = "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro";
+static const char out_mount[] = "--volume=/srv/factory/out/box:/run/factory/out:ro";
+static const char hosts_mount[] = "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro";
+static const char key_mount[] = "--volume=/srv/factory/secrets/model.key:/run/factory/model.key:ro";
+static const char *words[WORDS + MORE];
 static char bytes[BYTES];
 
 static size_t pack(uint32_t count) {
@@ -141,6 +145,42 @@ static void t_other_mounts_outside_the_table_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/other.key:ro"), CONTAINER_POLICY_MOUNT);
 }
 
+static container_verdict login_run(const char *network, const char *const *more, uint32_t count) {
+    uint32_t used = 0;
+    for (uint32_t index = 0; index < WORDS; index++) {
+        for (uint32_t each = 0; index == IMAGE_AT && each < count; each++) words[used++] = more[each];
+        words[used++] = strcmp(good[index], "--network=bridge") == 0 ? network : good[index];
+    }
+    return check_words(used);
+}
+
+static void t_a_login_is_mounted_read_only_and_only_offline(ctest_t *test) {
+    static const char *const whole[MORE] = {login_mount, out_mount, hosts_mount, key_mount};
+    static const char *const key_first[MORE] = {key_mount, login_mount, out_mount, hosts_mount};
+    static const char *const writes[MORE] = {"--volume=/srv/factory/secrets/login:/run/factory/agy-login", out_mount, hosts_mount};
+    static const char *const at_home[MORE] = {"--volume=/home/agent/login:/run/factory/agy-login:ro", out_mount, hosts_mount};
+    size_t len;
+    CHECK_EQ_U64(test, login_run(container_offline, whole, MORE - 1u), CONTAINER_POLICY_OK);
+    len = pack(WORDS + MORE - 1u);
+    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, len, RUN), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run("--network=bridge", whole, MORE - 1u), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, login_run("--network=host", whole, MORE - 1u), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, 0u), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, 1u), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, 2u), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, MORE), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run(container_offline, key_first, MORE), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run(container_offline, writes, MORE - 1u), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run(container_offline, at_home, MORE - 1u), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, with_extra(container_offline), CONTAINER_POLICY_FORBIDDEN);
+}
+
+static void t_the_private_places_are_named(ctest_t *test) {
+    CHECK(test, container_place_private("/run/factory/agy-login") && container_place_private("/run/factory/model.key"));
+    CHECK(test, container_place_private("/run/factory/out") && container_place_private("/etc/hosts"));
+    CHECK(test, !container_place_private("/work/brief") && !container_place_private(NULL));
+}
+
 static void t_the_list_shape_is_checked(ctest_t *test) {
     size_t len;
     CHECK_EQ_U64(test, replaced(1, "create"), CONTAINER_POLICY_NOT_RUN);
@@ -156,10 +196,13 @@ static void t_the_list_shape_is_checked(ctest_t *test) {
 }
 
 static void t_the_table_holds_the_policy(ctest_t *test) {
-    uint32_t needs[4] = {0, 0, 0, 0};
+    uint32_t needs[CONTAINER_OFFLINE + 1] = {0};
     uint32_t read_only = 0;
     for (uint32_t index = 0; index < CONTAINER_RULES; index++) needs[container_rules[index].need]++;
-    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 12u);
+    CHECK_EQ_U64(test, needs[CONTAINER_REQUIRED], 11u);
+    CHECK_EQ_U64(test, needs[CONTAINER_ONLINE], 1u);
+    CHECK_EQ_U64(test, needs[CONTAINER_OFFLINE], 1u);
+    CHECK_EQ_STR(test, container_guards[CONTAINER_NETWORK_GUARD], "--network=bridge");
     CHECK_EQ_U64(test, needs[CONTAINER_HARVEST], 1u);
     CHECK_EQ_U64(test, needs[CONTAINER_ALLOWED], 2u);
     CHECK_EQ_U64(test, needs[CONTAINER_NEVER], 22u);
@@ -167,11 +210,12 @@ static void t_the_table_holds_the_policy(ctest_t *test) {
         CHECK_EQ_STR(test, container_rules[index + 2u].text, container_guards[index]);
     }
     for (uint32_t index = 0; index < CONTAINER_PLACES; index++) read_only += container_places[index].read_only ? 1u : 0u;
-    CHECK_EQ_U64(test, read_only, 3u);
+    CHECK_EQ_U64(test, read_only, 6u);
     CHECK_EQ_STR(test, container_places[0].target, "/work/repo");
     CHECK_EQ_STR(test, container_places[3].target, "/run/factory/model.key");
     CHECK_EQ_STR(test, container_places[4].target, "/work/brief");
     CHECK(test, container_places[4].read_only && container_places[4].per_run);
+    CHECK_EQ_STR(test, container_places[5].target, "/run/factory/agy-login");
     CHECK_EQ_STR(test, container_denied[0], "/home");
     CHECK_EQ_STR(test, container_denied[1], "/root");
 }
@@ -184,5 +228,7 @@ CTEST_SUITE("container_policy",
             {"only_the_harvest_is_removed_by_docker", t_only_the_harvest_is_removed_by_docker},
             {"clone_mounts_outside_the_table_are_refused", t_clone_mounts_outside_the_table_are_refused},
             {"other_mounts_outside_the_table_are_refused", t_other_mounts_outside_the_table_are_refused},
+            {"a_login_is_mounted_read_only_and_only_offline", t_a_login_is_mounted_read_only_and_only_offline},
+            {"the_private_places_are_named", t_the_private_places_are_named},
             {"the_list_shape_is_checked", t_the_list_shape_is_checked},
             {"the_table_holds_the_policy", t_the_table_holds_the_policy})

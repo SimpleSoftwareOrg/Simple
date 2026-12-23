@@ -5,11 +5,17 @@ model="${1:-opencode-go/deepseek-v4.1-flash}"
 brief=/work/brief/brief.md
 keyfile=/run/factory/model.key
 login=/run/factory/agy-login
+out=/run/factory/out
 token=antigravity-cli/antigravity-oauth-token-unified
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
   echo "factory-agent: $2" >&2
   exit "$1"
+}
+ended() {
+  [ "$1" = 69 ] || exit "$1"
+  echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2
+  exit 1
 }
 if [ "${1:-}" = agy ]; then
   engine=agy
@@ -37,7 +43,18 @@ with_opencode() {
   OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
     | OPENCODE_API_KEY="$secret" factory-log
   codes=("${PIPESTATUS[@]}")
-  exit "${codes[0]}"
+  ended "${codes[0]}"
+}
+bridge() {
+  local pid end=$((SECONDS + 10))
+  [ -S "$out/out.sock" ] && [ -r "$out/ca.crt" ] && [ -r "$out/bridge.cfg" ] || fail 69 "no way out at $out"
+  "$out/haproxy/ld-linux-x86-64.so.2" --library-path "$out/haproxy" "$out/haproxy/haproxy" -db -f "$out/bridge.cfg" > /dev/null 2>&1 &
+  pid=$!
+  until [ "$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check)" = 403 ]; do
+    kill -0 "$pid" 2> /dev/null || fail 69 "the way out does not start"
+    [ "$SECONDS" -lt "$end" ] || fail 69 "the way out does not answer"
+    sleep 0.2
+  done
 }
 with_agy() {
   local codes place held=/tmp/factory-agy
@@ -48,16 +65,17 @@ with_agy() {
   for place in "$HOME" "$held"; do
     [ "$(stat -f -c %T "$place")" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
   done
+  bridge
   export TMPDIR="$held/tmp"
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e
-  AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
+  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
     --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
   codes=("${PIPESTATUS[@]}")
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
   rm -rf "$HOME/.gemini"
   [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
-  exit "${codes[0]}"
+  ended "${codes[0]}"
 }
 "with_$engine"

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/factory/root/factory_leaks.h"
 #include "apps/factory/root/factory_model.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/io/posix_fs/posix_fs.h"
@@ -25,6 +26,8 @@ typedef struct factory_dirs {
     const char *root;
     const char *key;
     const char *toolchains;
+    bool login;
+    const char *scan;
     factory_model_port model;
     factory_model_scratch scratch;
     char path[FACTORY_DIRS_PATH];

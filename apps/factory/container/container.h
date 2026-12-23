@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 enum {
-    CONTAINER_MOUNTS_MAX = 5,
+    CONTAINER_MOUNTS_MAX = 7,
     CONTAINER_WORDS_MAX = 5,
-    CONTAINER_PIECES_MAX = 27,
+    CONTAINER_PIECES_MAX = 29,
     CONTAINER_TEXT_BYTES = 4096,
     CONTAINER_PATH_MAX = 256,
     CONTAINER_WORD_MAX = 256,
@@ -43,6 +43,7 @@ typedef struct container_spec {
     uint32_t mount_count;
     uint32_t cpu_millis;
     uint32_t pids;
+    bool offline;
 } container_spec;
 
 typedef struct container_piece {

@@ -160,13 +160,20 @@ static bool done(container_writer *writer) {
     return !writer->failed;
 }
 
+static void add_guards(container_writer *writer, bool offline) {
+    for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) {
+        bool network = index == CONTAINER_NETWORK_GUARD;
+        add_fixed(writer, network && offline ? container_offline : container_guards[index], NULL);
+    }
+}
+
 static void add_options(container_writer *writer, const container_spec *spec, bool harvest) {
     add_fixed(writer, spec->docker, NULL);
     add_fixed(writer, word_run, NULL);
     if (harvest) add_fixed(writer, word_remove, NULL);
     add_fixed(writer, word_init, NULL);
     add_name(writer, flag_name, spec->prefix, CONTAINER_RUN_ID);
-    for (uint32_t index = 0; index < CONTAINER_GUARDS; index++) add_fixed(writer, container_guards[index], NULL);
+    add_guards(writer, spec->offline);
     if (spec->env_file != NULL) add_fixed(writer, flag_env_file, spec->env_file);
     for (uint32_t index = 0; index < spec->mount_count; index++) add_mount(writer, &spec->mounts[index]);
     add_number(writer, flag_memory, spec->memory_bytes);

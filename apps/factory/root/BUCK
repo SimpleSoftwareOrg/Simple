@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "factory_agent.c",
         "factory_dirs.c",
+        "factory_leaks.c",
         "factory_login.c",
         "factory_model.c",
         "factory_model_libc.c",
@@ -17,6 +18,7 @@ c_library(
     headers = [
         "factory_agent.h",
         "factory_dirs.h",
+        "factory_leaks.h",
         "factory_login.h",
         "factory_model.h",
         "factory_procs.h",
@@ -27,6 +29,9 @@ c_library(
     deps = [
         "//apps/factory/app:app",
         "//apps/factory/app:programs",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
         "//systems/factory_work/run/catalog:catalog",
@@ -87,7 +92,23 @@ c_test(
 c_test(
     name = "factory_dirs_test",
     srcs = ["tests/factory_dirs_test.c"],
-    deps = [":root"],
+    deps = [
+        ":root",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
+    ],
+)
+
+c_test(
+    name = "factory_leaks_test",
+    srcs = ["tests/factory_leaks_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
+    ],
 )
 
 c_test(
@@ -195,6 +216,23 @@ c_test(
         ":procs_twin",
         ":root",
         "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_agy_test",
+    srcs = ["tests/factory_agy_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",

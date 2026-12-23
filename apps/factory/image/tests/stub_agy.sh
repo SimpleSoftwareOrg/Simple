@@ -4,9 +4,11 @@ own="$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"
 kept="$(< "$own")"
 [ "${STUB_RENEWS:-}" != place ] || : > "$own"
 [ "${STUB_RENEWS:-}" != rename ] || { printf '{}\n' > "$own.new" && chmod 600 "$own.new" && mv "$own.new" "$own"; }
+[ -z "${STUB_ENDS:-}" ] || exit "$STUB_ENDS"
 [ "$1" = -p ] && [[ "$2" == *"/work/brief/brief.md"* ]] || exit 90
 [ "${*:3}" = "--output-format stream-json --no-server --dangerously-skip-permissions --settings /etc/factory/agy.json --model gemini-test" ] || exit 91
 [ "$AGY_CLI_FORCE_FILE_TOKEN_STORAGE" = 1 ] && [ -r /etc/factory/agy.json ] && [ -z "${OPENCODE_API_KEY:-}" ] || exit 92
+[ "$SSL_CERT_FILE" = /run/factory/out/ca.crt ] && (: < /dev/tcp/127.0.0.1/443) || exit 89
 [ "$TMPDIR" = /tmp/factory-agy/tmp ] && [ -d "$TMPDIR" ] && [ -d /work/repo/.git/factory ] && [ "$PWD" = /work/repo ] || exit 93
 [ "$(stat -c '%a %a' "$own" | cut -d' ' -f1)" = 600 ] && [ "$(stat -c %a "$HOME/.gemini")" = 700 ] || exit 94
 [ "$(stat -f -c %T "$own")" = tmpfs ] && [ "$(df --output=target "$own" | tail -n 1)" = /tmp ] || exit 95

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/factory/container/container_policy.h"
 #include "apps/factory/harvest_rows/harvest_rows.h"
 
 const char harvest_rows_program[] = "docker-harvest";
@@ -10,7 +11,6 @@ const char harvest_rows_again_program[] = "docker-harvest-again";
 const char harvest_rows_clear_program[] = "docker-harvest-clear";
 const char harvest_rows_agent_program[] = "docker-agent-clear";
 
-static const char harvest_key_place[] = "/run/factory/model.key";
 static const char harvest_suffix[] = "-harvest";
 static const char harvest_name_flag[] = "--name=";
 static const char harvest_second[] = "-2";
@@ -23,7 +23,7 @@ static bool take_mounts(const container_spec *run, harvest_rows *rows, uint32_t 
     for (uint32_t index = 0; index < run->mount_count; index++) {
         const container_mount *mount = &run->mounts[index];
         if (mount->target == NULL) return false;
-        if (strcmp(mount->target, harvest_key_place) == 0) continue;
+        if (container_place_private(mount->target)) continue;
         rows->mounts[*count] = *mount;
         *count += 1u;
     }
@@ -57,6 +57,7 @@ static bool take_list(const container_spec *run, harvest_rows *rows) {
     spec.mounts = rows->mounts;
     spec.prefix = rows->prefix;
     spec.env_file = NULL;
+    spec.offline = false;
     spec.command = harvest_command;
     spec.command_count = 1u;
     spec.memory_bytes = (uint64_t)HARVEST_ROWS_MEMORY_MIB * HARVEST_ROWS_MIB;

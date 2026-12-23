@@ -4,6 +4,7 @@ tag="${1:?usage: image_test.sh TAG}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
+[ "$(stat -f -c %T "$work")" != tmpfs ] || { echo "image_test: $work is in memory, one check needs a disk: set TMPDIR" >&2; exit 2; }
 mkdir -p "$work/repo" "$work/cache" "$work/brief" "$work/empty"
 printf '%s\n' 'OPENCODE_API_KEY=fake-key-for-tests' > "$work/key"
 printf '%s\n' 'fake-key-for-tests' > "$work/raw-key"
@@ -63,6 +64,10 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
+printf '#!/bin/sh\nexit 69\n' > "$work/ends"
+chmod 755 "$work/ends"
+check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
 
 mkdir -p "$work/login/antigravity-cli/cache"
 chmod 700 "$work/login" "$work/login/antigravity-cli"
@@ -75,7 +80,44 @@ chmod 600 "$token"
 cp "$here/stub_agy.sh" "$work/agy"
 chmod 755 "$work/agy"
 login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
-with_login=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro")
+mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy"
+cat > "$work/way/haproxy/ld-linux-x86-64.so.2" << 'S'
+#!/usr/bin/python3 -I
+import os, socket, ssl, sys, time
+way = "/run/factory/out/"
+if sys.argv[1:] != ["--library-path", way + "haproxy", way + "haproxy/haproxy", "-db", "-f", way + "bridge.cfg"]:
+    sys.exit(1)
+door = socket.create_server(("127.0.0.1", 443))
+opens = time.monotonic() + (4 if os.path.exists(way + "late") else 0)
+proof = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+proof.load_cert_chain(way + "ca.crt", way + "made.key")
+while True:
+    caller = door.accept()[0]
+    try:
+        if not os.path.exists(way + "shut") and time.monotonic() >= opens:
+            with proof.wrap_socket(caller, server_side=True) as line:
+                asked = line.recv(4096).startswith(b"GET /own-check ")
+                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (403 if asked else 404))
+    except OSError:
+        pass
+    caller.close()
+S
+cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
+cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
+touch "$work/way_shut/shut" "$work/way_late/late"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com" \
+  -keyout "$work/made.key" -out "$work/made.crt" 2> /dev/null
+printf '127.0.0.1 localhost oauth2.googleapis.com\n' > "$work/hosts"
+printf '#!/bin/sh\nexit 1\n' > "$work/way_dead/haproxy/ld-linux-x86-64.so.2"
+for name in way way_dead way_shut way_late; do
+  chmod 755 "$work/$name/haproxy/ld-linux-x86-64.so.2"
+  touch "$work/$name/bridge.cfg"
+  cp "$work/made.crt" "$work/$name/ca.crt"
+  cp "$work/made.key" "$work/$name/made.key"
+  (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
+done
+offline=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
+with_login=("${offline[@]}" --volume="$work/way:/run/factory/out:ro")
 
 check "agy without a model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy)"
 check "agy with another kind of model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy other/model)"
@@ -85,9 +127,23 @@ check "the model key is no login" 66 "$(status inside --volume="$work/key:/run/f
 mkdir -p "$work/empty/login/antigravity-cli"
 : > "$work/empty/login/antigravity-cli/antigravity-oauth-token-unified"
 check "an empty login is refused" 66 "$(status inside --volume="$work/empty/login:/run/factory/agy-login:ro" "$tag" factory-agent agy gemini-test)"
+check "no way out: no start" 69 "$(status inside "${offline[@]}" "$tag" factory-agent agy gemini-test)"
+check "a way out that dies: no start" 69 \
+  "$(status inside "${offline[@]}" --volume="$work/way_dead:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+check "its port opens but nobody answers behind it: no start" 69 \
+  "$(status inside "${offline[@]}" --volume="$work/way_shut:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+check "and agy did not run" "factory-agent: the way out does not answer" "$(cat "$work/out" "$work/err")"
+check "a way out that answers after 4 seconds is waited for" 7 \
+  "$(status inside "${offline[@]}" --volume="$work/way_late:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
+check "69 from agy itself is not the 69 of a missing way out" 1 \
+  "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"
+check "and the log keeps the true one" 1 "$(grep -c '^factory-agent: agy ended with 69;' "$work/err")"
+check "its neighbours pass as they are" "68 70" "$(status inside "${with_login[@]}" --env=STUB_ENDS=68 "$tag" factory-agent agy gemini-test) \
+$(status inside "${with_login[@]}" --env=STUB_ENDS=70 "$tag" factory-agent agy gemini-test)"
+status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test > /dev/null
 check "the last message is in the log" 1 "$(grep -c '^agent: Said\.$' "$work/err")"
 check "the event stream is whole" 5 "$(jq -c .event "$work/out" | grep -c .)"
 check "no token is in the stream or the log" 0 "$(cat "$work/out" "$work/err" | grep -c 'made-up\|renewed\|eyJ' || true)"

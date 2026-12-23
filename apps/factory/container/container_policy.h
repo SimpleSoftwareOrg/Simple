@@ -7,14 +7,17 @@
 
 enum {
     CONTAINER_GUARDS = 7,
-    CONTAINER_RULES = 37,
-    CONTAINER_PLACES = 5,
+    CONTAINER_NETWORK_GUARD = 5,
+    CONTAINER_RULES = 38,
+    CONTAINER_PLACES = 8,
     CONTAINER_DENIED = 12
 };
 
 typedef enum { CONTAINER_EXACT = 0, CONTAINER_PREFIX } container_match;
 
-typedef enum { CONTAINER_REQUIRED = 0, CONTAINER_ALLOWED, CONTAINER_NEVER, CONTAINER_HARVEST } container_need;
+typedef enum { CONTAINER_REQUIRED = 0, CONTAINER_ALLOWED, CONTAINER_NEVER, CONTAINER_HARVEST, CONTAINER_ONLINE, CONTAINER_OFFLINE } container_need;
+
+typedef enum { CONTAINER_SHARED = 0, CONTAINER_KEY, CONTAINER_LOGIN } container_use;
 
 typedef enum {
     CONTAINER_POLICY_OK = 0,
@@ -38,11 +41,14 @@ typedef struct container_place {
     const char *target;
     bool read_only;
     bool per_run;
+    uint8_t use;
 } container_place;
 
 extern const char *const container_guards[CONTAINER_GUARDS];
 extern const container_rule container_rules[CONTAINER_RULES];
 extern const container_place container_places[CONTAINER_PLACES];
+extern const char container_offline[];
+bool container_place_private(const char *target);
 extern const char *const container_denied[CONTAINER_DENIED];
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id);

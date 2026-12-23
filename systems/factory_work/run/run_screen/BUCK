@@ -166,6 +166,15 @@ c_test(
 )
 
 c_test(
+    name = "run_why_test",
+    srcs = ["tests/run_why_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
     name = "run_words_test",
     srcs = ["tests/run_words_test.c"],
     deps = [
