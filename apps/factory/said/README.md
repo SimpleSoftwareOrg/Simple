@@ -13,3 +13,6 @@ commands come from `run_command` tool steps in state `DONE` or `ERROR` with exit
 form `factory-scan` knows, is left out and marked as hidden. For agy, the key check runs on the whole joined message before it is
 clipped to 12,000 bytes. When the key file cannot be read, or a chunk is missing or is not what its hash says, it prints nothing
 and its exit code is not 0.
+
+`factory-said --agy-login FILE STORE LIST` uses a JSON login file in place of the key file.
+It reads `FILE` with the same rules as `factory-scan --agy-login` and hides any message or command holding those tokens or a renewed `ya29.` or `1//0` token.

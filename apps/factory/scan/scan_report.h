@@ -26,6 +26,7 @@ typedef struct scan_room {
 } scan_room;
 
 uint8_t scan_report(const scan_key *key, scan_room *room, const unsigned char *bytes, size_t len);
+uint8_t scan_report_tokens(const scan_tokens *tokens, scan_room *room, const unsigned char *bytes, size_t len);
 bool scan_report_shown(scan_room *room, const unsigned char *bytes, size_t len);
 bool scan_is_patch(const unsigned char *bytes, size_t len);
 

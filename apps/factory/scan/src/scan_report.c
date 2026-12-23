@@ -104,23 +104,43 @@ bool scan_report_shown(scan_room *room, const unsigned char *bytes, size_t len) 
     return false;
 }
 
-static bool kept_holds(const scan_key *key, const scan_room *room) {
-    return scan_holds(key, (const unsigned char *)room->text, room->used);
+typedef struct scan_matcher {
+    const scan_key *key;
+    const scan_tokens *tokens;
+} scan_matcher;
+
+static bool scan_matcher_holds(scan_matcher matcher, const unsigned char *bytes, size_t len) {
+    if (matcher.tokens != NULL) return scan_tokens_hold(matcher.tokens, bytes, len);
+    return scan_holds(matcher.key, bytes, len);
 }
 
-static uint8_t joins(const scan_key *key, scan_room *room, const unsigned char *bytes, size_t len) {
+static bool kept_holds(scan_matcher matcher, const scan_room *room) {
+    return scan_matcher_holds(matcher, (const unsigned char *)room->text, room->used);
+}
+
+static uint8_t scan_report_joins(scan_matcher matcher, scan_room *room, const unsigned char *bytes, size_t len) {
     for (size_t index = 0; index < sizeof scan_choices / sizeof scan_choices[0]; index++) {
         if (!join(room, scan_choices[index], bytes, len)) return SCAN_UNCHECKED;
-        if (kept_holds(key, room)) return SCAN_FOUND;
+        if (kept_holds(matcher, room)) return SCAN_FOUND;
     }
     if (!scan_report_shown(room, bytes, len)) return SCAN_UNCHECKED;
-    return kept_holds(key, room) ? SCAN_FOUND : SCAN_CLEAN;
+    return kept_holds(matcher, room) ? SCAN_FOUND : SCAN_CLEAN;
+}
+
+static uint8_t scan_report_run(scan_matcher matcher, scan_room *room, const unsigned char *bytes, size_t len) {
+    if ((matcher.key == NULL && matcher.tokens == NULL) || room == NULL || bytes == NULL) return SCAN_UNCHECKED;
+    if (scan_matcher_holds(matcher, bytes, len)) return SCAN_FOUND;
+    return len > SCAN_REPORT_MAX ? SCAN_UNCHECKED : scan_report_joins(matcher, room, bytes, len);
 }
 
 uint8_t scan_report(const scan_key *key, scan_room *room, const unsigned char *bytes, size_t len) {
-    if (key == NULL || room == NULL || bytes == NULL) return SCAN_UNCHECKED;
-    if (scan_holds(key, bytes, len)) return SCAN_FOUND;
-    return len > SCAN_REPORT_MAX ? SCAN_UNCHECKED : joins(key, room, bytes, len);
+    scan_matcher matcher = {.key = key, .tokens = NULL};
+    return scan_report_run(matcher, room, bytes, len);
+}
+
+uint8_t scan_report_tokens(const scan_tokens *tokens, scan_room *room, const unsigned char *bytes, size_t len) {
+    scan_matcher matcher = {.key = NULL, .tokens = tokens};
+    return scan_report_run(matcher, room, bytes, len);
 }
 
 bool scan_is_patch(const unsigned char *bytes, size_t len) {

@@ -12,7 +12,13 @@ enum { FUZZ_TEXT = 1024, FUZZ_ITEMS = 20, FUZZ_NIBBLE = 15 };
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static const char fuzz_key[] = "fake-model-key-0123456789/ABCDEF";
+static const char fuzz_second[] = "fake-second-tok-9876543210/ZYXWV";
+static const char fuzz_id_head[] = "eyJhbGciOiJub25lIn0";
+static const char fuzz_id_tail[] = "fake-id-payload-0123456789.sig01";
+static const char fuzz_renew_acc[] = "ya29.AbCdEfGhIjKlMnOp";
+static const char fuzz_renew_ref[] = "1//0AbCdEfGhIjKlMnOpQrStUvWx";
 static scan_key key;
+static scan_tokens fuzz_tokens;
 static scan_room room;
 static scan_room again;
 static char text[FUZZ_TEXT];
@@ -81,14 +87,41 @@ static void lists_hide_no_command(const uint8_t *data, size_t size) {
     require(scan_report(&key, &room, (const unsigned char *)text, used) == SCAN_FOUND);
 }
 
+static void fuzz_load_tokens(void) {
+    memset(&fuzz_tokens, 0, sizeof fuzz_tokens);
+    fuzz_tokens.has_refresh = true;
+    fuzz_tokens.count = 3u;
+    memcpy(fuzz_tokens.items[0].bytes, fuzz_key, sizeof fuzz_key - 1u);
+    fuzz_tokens.items[0].len = sizeof fuzz_key - 1u;
+    memcpy(fuzz_tokens.items[1].bytes, fuzz_second, sizeof fuzz_second - 1u);
+    fuzz_tokens.items[1].len = sizeof fuzz_second - 1u;
+    memcpy(fuzz_tokens.items[2].bytes, fuzz_id_tail, sizeof fuzz_id_tail - 1u);
+    fuzz_tokens.items[2].len = sizeof fuzz_id_tail - 1u;
+}
+
+static void fuzz_tokens_check(const uint8_t *data, size_t size) {
+    uint8_t tok_said = scan_report_tokens(&fuzz_tokens, &room, data, size);
+    size_t used;
+    memset(&again, UINT8_MAX, sizeof again);
+    require(tok_said <= SCAN_UNCHECKED && scan_report_tokens(&fuzz_tokens, &again, data, size) == tok_said);
+    used = put(put(put(0, "{\"note\":\""), fuzz_id_head), "\"}");
+    require(scan_report_tokens(&fuzz_tokens, &room, (const unsigned char *)text, used) == SCAN_CLEAN);
+    used = put(put(put(0, "{\"a\":\""), fuzz_renew_acc), "\"}");
+    require(scan_report_tokens(&fuzz_tokens, &room, (const unsigned char *)text, used) == SCAN_FOUND);
+    used = put(put(put(0, "{\"a\":\""), fuzz_renew_ref), "\"}");
+    require(scan_report_tokens(&fuzz_tokens, &room, (const unsigned char *)text, used) == SCAN_FOUND);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t said;
     require(scan_key_take((const unsigned char *)fuzz_key, sizeof fuzz_key - 1u, &key));
+    fuzz_load_tokens();
     said = scan_report(&key, &room, data, size);
     memset(&again, UINT8_MAX, sizeof again);
     require(said <= SCAN_UNCHECKED && scan_report(&key, &again, data, size) == said);
     every_spelling_is_found(data, size);
     the_shown_commands_start_the_scanned_ones(data, size);
     lists_hide_no_command(data, size);
+    fuzz_tokens_check(data, size);
     return 0;
 }

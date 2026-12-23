@@ -8,6 +8,7 @@
 
 #include "apps/factory/said/said_run.h"
 #include "apps/factory/said/said_work.h"
+#include "apps/factory/scan/scan_login.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
@@ -16,6 +17,8 @@ enum { SAID_KEY_FILE_MAX = 8192, SAID_PATH_MAX = 512, SAID_DIGIT_BITS = 4, SAID_
 static char said_file[SCAN_BYTES_MAX + 1];
 static char said_list[SAID_LIST_MAX];
 static scan_key said_key;
+static scan_tokens said_tokens;
+static scan_login_room said_login;
 static said_work said_all;
 
 static bool read_all(int descriptor, core_str_t *text) {
@@ -46,6 +49,23 @@ static bool load_key(const char *path) {
     core_str_t text;
     if (!load(path, &text) || text.len > SAID_KEY_FILE_MAX) return false;
     return scan_key_take((const unsigned char *)text.ptr, text.len, &said_key);
+}
+
+static bool load_login_file(const char *path) {
+    core_str_t text;
+    if (!load(path, &text) || text.len > SCAN_LOGIN_FILE_MAX) return false;
+    return scan_login_take((const unsigned char *)text.ptr, text.len, &said_login, &said_tokens);
+}
+
+static bool open_said_work(const said_paths *paths, const said_list_head *head) {
+    if (paths->agy_login) {
+        if (!load_login_file(paths->key_file)) return false;
+        said_begin_tokens(&said_all, &said_tokens, head);
+        return true;
+    }
+    if (!load_key(paths->key_file)) return false;
+    said_begin(&said_all, &said_key, head);
+    return true;
 }
 
 static bool load_list(const char *path, said_list_head *head) {
@@ -80,8 +100,7 @@ static bool feed_chunk(const char *store, const char *hash) {
 
 bool said_run(const said_paths *paths, core_buf_t *into) {
     said_list_head head;
-    if (!load_key(paths->key_file) || !load_list(paths->list, &head)) return false;
-    said_begin(&said_all, &said_key, &head);
+    if (!load_list(paths->list, &head) || !open_said_work(paths, &head)) return false;
     for (size_t index = 0; index < head.chunks; index++) {
         if (!feed_chunk(paths->store, said_list + SAID_LIST_HEAD + index * SAID_HASH_BYTES)) return false;
     }

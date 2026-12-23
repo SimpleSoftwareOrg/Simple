@@ -8,6 +8,7 @@
 void said_begin(said_work *work, const scan_key *key, const said_list_head *head) {
     memset(&work->facts, 0, sizeof work->facts);
     work->key = key;
+    work->tokens = NULL;
     work->facts.mark = said_facts_mark;
     work->facts.whole = head->whole;
     work->part_step = 0;
@@ -17,6 +18,11 @@ void said_begin(said_work *work, const scan_key *key, const said_list_head *head
     work->ended = head->ended == 1u;
     work->part_open = false;
     work->part_lost = false;
+}
+
+void said_begin_tokens(said_work *work, const scan_tokens *tokens, const said_list_head *head) {
+    said_begin(work, NULL, head);
+    work->tokens = tokens;
 }
 
 void said_lose_line(said_work *work) {

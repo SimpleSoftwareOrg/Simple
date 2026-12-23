@@ -18,6 +18,35 @@ stored patch as the third file.
 
 `KEY_FILE` holds the bare key or one `OPENCODE_API_KEY=KEY` line, 8 to 4096 printable bytes without spaces.
 
+## Login of a second engine (`--agy-login`)
+
+`factory-scan --agy-login FILE PATCH REPORT [PATCH]` scans with the tokens in a JSON login file instead of a key file.
+`factory-scan --agy-login FILE` only checks `FILE`. It prints nothing and exits 0 when
+`FILE` is valid and holds a refresh token, else with the number of what failed first:
+
+| Exit | What failed |
+|---|---|
+| 10 | no such file, no regular file, or it cannot be read |
+| 11 | longer than 65,536 bytes |
+| 12 | not one JSON document, or nested too deep |
+| 13 | no refresh token under a known name |
+| 14 | a token shorter or longer than allowed, or with another character |
+| 15 | more than 8 tokens |
+
+When files are scanned, all of these are exit 2, as for a bad key file.
+
+`FILE` must be a regular file of at most 65,536 bytes holding one valid JSON document parsed by `lib/fmt/jpull` with nesting at most 16.
+At any depth, string members named `access_token`, `refresh_token`, `id_token`, `accessToken`, `refreshToken` or `idToken` are read with escapes decoded.
+Each token is 16 to 4,096 bytes in `0x21..0x7E`. At most 8 distinct tokens are allowed. At least one refresh token is required.
+For `id_token` and `idToken`, only the part after the first dot is searched (or the whole value if there is no dot).
+No other string in `FILE` is searched.
+
+With `--agy-login`, `factory-scan` also finds renewed tokens: `ya29.` followed by 16 or more of `A-Z a-z 0-9 - _ .`, and `1//0` followed by
+24 or more of `A-Z a-z 0-9 - _`.
+It looks for them in the raw bytes and in every decoded and joined string `scan_report` checks, including wrapped lines.
+
+Measured time on a made-up patch of 1,000,000 bytes with three tokens of 1,200 bytes (release build): 12.456 s.
+
 ## What it finds
 
 | Function | Finds |

@@ -30,7 +30,9 @@ static size_t clip(core_str_t text, size_t most) {
 }
 
 static bool is_hidden(const said_work *work, core_str_t text) {
-    return scan_holds(work->key, (const unsigned char *)text.ptr, text.len);
+    const unsigned char *bytes = (const unsigned char *)text.ptr;
+    if (work->tokens != NULL) return scan_tokens_hold(work->tokens, bytes, text.len);
+    return scan_holds(work->key, bytes, text.len);
 }
 
 static void save_message(said_work *work, core_str_t text) {

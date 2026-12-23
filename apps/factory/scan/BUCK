@@ -5,8 +5,20 @@ c_library(
     srcs = [
         "src/scan_holds.c",
         "src/scan_key.c",
+        "src/scan_tokens.c",
     ],
     headers = ["scan.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "scan_login",
+    srcs = ["src/scan_login.c"],
+    headers = ["scan_login.h"],
+    exported_deps = [
+        ":scan_key",
+        "//lib/fmt/jpull:jpull",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -26,6 +38,7 @@ c_library(
     srcs = ["src/scan_files.c"],
     headers = ["scan_files.h"],
     deps = [
+        ":scan_login",
         ":scan_report",
         "//lib/io/posix_fs:posix_fs",
     ],
@@ -43,6 +56,16 @@ c_test(
     deps = [
         ":scan_files",
         ":scan_key",
+    ],
+)
+
+c_test(
+    name = "scan_login_files_test",
+    srcs = ["tests/scan_login_files_test.c"],
+    deps = [
+        ":scan_files",
+        ":scan_key",
+        ":scan_login",
     ],
 )
 
@@ -68,6 +91,21 @@ c_test(
         ":scan_report",
         "//systems/factory_work/run/publish:publish",
     ],
+)
+
+c_test(
+    name = "scan_login_test",
+    srcs = ["tests/scan_login_test.c"],
+    deps = [
+        ":scan_login",
+        ":scan_report",
+    ],
+)
+
+c_fuzz(
+    name = "scan_login_fuzz",
+    srcs = ["tests/scan_login_fuzz.c"],
+    deps = [":scan_login"],
 )
 
 c_fuzz(
