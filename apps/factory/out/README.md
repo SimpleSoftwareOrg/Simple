@@ -69,7 +69,7 @@ limits are there because an agent that asked without pause wrote 3.4 MB in a sec
   "its way out does not answer".
 
 The log line is time, verdict, status, method, name, path and bytes. The time is the second (since 1970) in which the connection came in,
-not the one in which the line was written: a request is logged when it ends, so a slow one can stand behind a younger one. Lines written before the times
+not the one in which the line was written: a request is logged when it ends, so a slow one can stand behind a younger one. Every request of a connection has the same time. Lines written before the times
 were added have none, and can stand in the same file. A query, a header or a body is never in it. The agent chooses method, name and path,
 so they are printed only when they are on the list. Otherwise the line says `not listed` and a sum, which tells whether it was a name one already
 has in mind: `printf 'POST NAME PATH' | sha256sum | head -c 16`, in capitals. `refused unread` is a connection that ended before a request could
