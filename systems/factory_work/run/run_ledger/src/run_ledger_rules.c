@@ -182,9 +182,7 @@ static uint64_t mixed(uint64_t sum, uint64_t value) {
 }
 
 static uint64_t places_of(const run_ledger_row *row) {
-    const bool marks[] = {run_ledger_works(row), row->halt != RUN_HALT_NONE, row->stage == RUN_STAGE_HARVEST,
-                          row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING,
-                          run_ledger_can(row, RUN_VERB_STOP), run_ledger_can(row, RUN_VERB_PUBLISH),
+    const bool marks[] = {run_ledger_can(row, RUN_VERB_STOP), run_ledger_can(row, RUN_VERB_PUBLISH),
                           run_ledger_can(row, RUN_VERB_DISCARD), run_ledger_can(row, RUN_VERB_RETRY),
                           run_ledger_has_patch(row), run_ledger_has_words(row)};
     uint64_t sum = 0;
@@ -193,7 +191,7 @@ static uint64_t places_of(const run_ledger_row *row) {
 }
 
 uint64_t run_ledger_places(const run_ledger_book *book) {
-    uint64_t sum = mixed(book->limit, book->used);
+    uint64_t sum = book->limit;
     for (uint32_t index = 0; index < book->used && index < RUN_LEDGER_ROWS; index++) {
         sum = mixed(mixed(sum, book->rows[index].run_id), places_of(&book->rows[index]));
     }
