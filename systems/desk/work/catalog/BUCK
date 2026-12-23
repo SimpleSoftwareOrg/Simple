@@ -92,11 +92,11 @@ c_test(
         "tests/work_values_fuzz.c",
         "tests/work_values_control.c",
     ],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )
 
 c_fuzz(
     name = "work_values_fuzz",
     srcs = ["tests/work_values_fuzz.c", "tests/work_values_control.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )

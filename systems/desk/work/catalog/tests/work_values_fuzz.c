@@ -5,9 +5,10 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 91, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 83, REC_RANGE_ROWS = 27 };
+enum { OWN_ENTRIES = 91, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 83, REC_RANGE_ROWS = 27, MODEL_ROWS_MAX = 128 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -418,12 +419,34 @@ static bool work_screen_fuzz_model(uint32_t length) {
 
 bool work_control_fuzz_model(const unsigned char *buffer, uint32_t length);
 
+static model_row catalog_rows[2 * MODEL_ROWS_MAX];
+
+static size_t rows_of(uint8_t entry, const range_row *table, size_t count, model_row *rows) {
+    size_t used = 0;
+    for (size_t index = 0; index < count; index++) {
+        if (table[index].entry != entry) continue;
+        require(used < MODEL_ROWS_MAX);
+        rows[used++] = (model_row){table[index].offset, table[index].bytes, 1u, table[index].low, table[index].high};
+    }
+    return used;
+}
+
+static void require_model_rows(uint8_t entry) {
+    const ev_entry *catalog = work_catalog.entries[entry];
+    size_t used = rows_of(entry, ranges, RANGE_ROWS, catalog_rows);
+    used += rows_of(entry, extra_ranges, sizeof extra_ranges / sizeof extra_ranges[0], catalog_rows + used);
+    require(model_rows_equal(&(model_part){catalog->name, catalog->fields, catalog->field_count, catalog_rows, used}));
+    used = rows_of(entry, rec_ranges, REC_RANGE_ROWS, catalog_rows);
+    require(model_rows_equal(&(model_part){catalog->name, catalog->tail_fields, catalog->tail_field_count, catalog_rows, used}));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
     evcat_validity layout;
     if (size < HEADER_BYTES) return 0;
     entry = data[0] % OWN_ENTRIES;
+    require_model_rows(entry);
     length = (uint32_t)(size - HEADER_BYTES > PAYLOAD_CAP ? PAYLOAD_CAP : size - HEADER_BYTES);
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);
