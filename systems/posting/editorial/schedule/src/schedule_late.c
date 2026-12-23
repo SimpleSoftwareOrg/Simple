@@ -21,7 +21,7 @@ static bool never_left(const schedule_state *state, const editorial_pub_failed *
            schedule_channel_mode(state, event->channel) == EDITORIAL_MODE_API;
 }
 
-static bool planned_before_a_begun_start(const posts_state *posts, const schedule_entry *entry, int64_t now_utc) {
+bool schedule_start_has_begun(const posts_state *posts, const schedule_entry *entry, int64_t now_utc) {
     const posts_entry *post = posts == NULL ? NULL : posts_find(posts, entry->post_id);
     if (post == NULL) return false;
     return posting_missed_past_start(entry->due_utc, posting_phase_start_of(post->event_id, post->event_start_utc), now_utc);
@@ -46,7 +46,7 @@ const schedule_entry *schedule_find_refused_late(const schedule_state *state, co
         const schedule_entry *entry = &state->entries[slot];
         if (!handed_over(entry, event->channel)) continue;
         bool late = event->outcome == 0 && posting_missed_is_late(entry->due_utc, now_utc, schedule_missed_limit(state));
-        if (!late && !planned_before_a_begun_start(posts, entry, now_utc)) continue;
+        if (!late && !schedule_start_has_begun(posts, entry, now_utc)) continue;
         if (is_the_late_one(entry, event)) return entry;
     }
     return NULL;
@@ -66,7 +66,7 @@ void schedule_collect_begun(const schedule_state *state, const schedule_others *
     for (uint32_t slot = 0; slot < count && result->missed_count < SCHEDULE_DUE_BATCH_MAX; slot++) {
         const schedule_entry *entry = &state->entries[slot];
         if (!handed_over(entry, entry->channel)) continue;
-        if (!planned_before_a_begun_start(others->posts, entry, now_utc)) continue;
+        if (!schedule_start_has_begun(others->posts, entry, now_utc)) continue;
         if (!waits_for_a_person(others->publications, entry)) continue;
         schedule_fill_missed(entry, &result->missed[result->missed_count]);
         result->missed_count += 1u;

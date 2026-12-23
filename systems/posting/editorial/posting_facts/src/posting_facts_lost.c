@@ -264,7 +264,7 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else if (put_typed_reason(buf, facts, record)) return;
     else if (posting_facts_put_answer_reason(buf, facts, record)) return;
     else if (live_words_covers(record->kind, record->reason) && record->reason == POSTING_ALERT_REASON_EVENT) put_event_changed(buf, facts, record);
-    else posting_alerts_put_reason(buf, record);
+    else posting_facts_put_why_missed(buf, facts, record);
     if (halted_deletion(facts, record)) posting_view_buf_cstr(buf, "; the message of this post is still online, its deletion waits");
     put_looks(buf, facts, record);
 }

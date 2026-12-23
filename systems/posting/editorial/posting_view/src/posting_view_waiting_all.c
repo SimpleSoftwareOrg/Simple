@@ -16,6 +16,7 @@ static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_
         const posts_entry *entry = &facts->posts->entries[slot];
         if (facts->order->post_waits[slot] != wanted) continue;
         posting_groups_note(group, posting_view_wait_stamp(entry), entry->post_id);
+        group->channel = entry->channel;
     }
 }
 
@@ -51,6 +52,7 @@ static const posting_view_group WAIT_GROUPS[] = {
     {{"unknown", "resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
     {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
     {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
+    {{"no_destination", "route_ids_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_NOWHERE, {0}},
     {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
     {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
     {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_LOST, {0}},

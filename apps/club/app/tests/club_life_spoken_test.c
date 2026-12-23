@@ -1,3 +1,6 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "apps/club/app/tests/club_life_advice.h"
 #include "apps/club/app/tests/club_life_begun.h"
 #include "apps/club/app/tests/club_life_hands.h"
@@ -5,7 +8,7 @@
 #include "apps/club/app/tests/club_life_twins.h"
 #include "ctest/ctest.h"
 
-enum { SPOKEN_TURNS = 4, SPOKEN_LATE_S = 25200, SPOKEN_LEAD_S = 7200 };
+enum { SPOKEN_TURNS = 4, SPOKEN_LATE_S = 25200, SPOKEN_LEAD_S = 7200, SPOKEN_SAID = 640 };
 
 static char spoken_post[CLUB_LIFE_POST_CHARS];
 
@@ -92,7 +95,36 @@ static void club_life_spoken_google_refused(ctest_t *test) {
     spoken_refused(test, CLUB_LIFE_TWINS_GOOGLE);
 }
 
+static bool spoken_take_place_away(void) {
+    return club_life_call("posting", "\"action\":\"route_ids_set\",\"route_id\":0,\"channel\":10,\"destinations\":[]");
+}
+
+static void spoken_leaves_at_its_time(ctest_t *test) {
+    CHECK(test, club_life_pass(SPOKEN_LEAD_S) && club_life_begun_settled(1));
+}
+
+static void club_life_spoken_telegram_nowhere(ctest_t *test) {
+    CHECK(test, spoken_open(CLUB_LIFE_TWINS_TELEGRAM) && spoken_take_place_away());
+    CHECK(test, club_life_approve(spoken_post) && strstr(club_life_reply(), "This post goes nowhere yet and is not sent: ") != NULL);
+    CHECK(test, club_life_schedule(spoken_post, SPOKEN_LEAD_S));
+    CHECK(test, club_life_told("\"action\":\"waiting\"", " action=route_ids_set route_id=0 channel=10 "));
+    CHECK(test, club_life_spoken_alert(CLUB_LIFE_THIS_WEEK) && club_life_begun_settled(0));
+    spoken_leaves_at_its_time(test);
+}
+
+static void club_life_spoken_telegram_nowhere_approve(ctest_t *test) {
+    static char sentence[SPOKEN_SAID];
+    CHECK(test, spoken_open(CLUB_LIFE_TWINS_TELEGRAM) && spoken_take_place_away());
+    CHECK(test, club_life_approve(spoken_post));
+    (void)snprintf(sentence, sizeof sentence, "%s", club_life_reply());
+    CHECK(test, club_life_spoken_do(CLUB_LIFE_THIS_WEEK, sentence));
+    CHECK(test, club_life_schedule(spoken_post, SPOKEN_LEAD_S));
+    spoken_leaves_at_its_time(test);
+}
+
 CTEST_SUITE("club_life_spoken",
+            {"telegram_nowhere", club_life_spoken_telegram_nowhere},
+            {"telegram_nowhere_approve", club_life_spoken_telegram_nowhere_approve},
             {"telegram_draft", club_life_spoken_telegram_draft},
             {"google_draft", club_life_spoken_google_draft},
             {"facebook_draft", club_life_spoken_facebook_draft},

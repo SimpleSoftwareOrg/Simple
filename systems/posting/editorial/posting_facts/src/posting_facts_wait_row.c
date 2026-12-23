@@ -68,6 +68,12 @@ static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_fact
     return true;
 }
 
+static void format_wait_nowhere(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
+    posting_view_buf_id(buf, "post ", entry->post_id);
+    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
+    posting_facts_put_nowhere_row(buf, facts, entry);
+}
+
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
@@ -167,6 +173,8 @@ void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_o
         format_wait_held(facts, &facts->posts->entries[item->slot], buf);
     } else if (posting_view_is_missed_post(facts, &facts->posts->entries[item->slot])) {
         format_wait_missed(facts, &facts->posts->entries[item->slot], buf);
+    } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_NOWHERE) {
+        format_wait_nowhere(facts, &facts->posts->entries[item->slot], buf);
     } else {
         format_wait_post(facts, &facts->posts->entries[item->slot], proposed, buf);
     }

@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "approval_words",
     srcs = [
+        "src/approval_nowhere.c",
         "src/approval_online.c",
         "src/approval_post.c",
         "src/approval_setup.c",
@@ -27,6 +28,15 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "approval_nowhere_test",
+    srcs = ["tests/approval_nowhere_test.c"],
+    deps = [
+        ":approval_words",
+        "//systems/posting/shared/posting_content:kit",
+    ],
 )
 
 c_test(

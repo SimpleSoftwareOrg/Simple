@@ -21,6 +21,7 @@ bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_fa
                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);

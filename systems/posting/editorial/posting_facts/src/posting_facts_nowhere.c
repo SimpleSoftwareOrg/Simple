@@ -1,0 +1,41 @@
+#include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+
+static const publications_record *handed_over(const posting_view_facts *facts, const posts_entry *entry) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    return posting_view_facts_pub_id(entry, pub_id) ? publications_by_id(facts->pubs, pub_id) : NULL;
+}
+
+static bool has_failed(const publications_record *rec) {
+    return rec != NULL && rec->state == EDITORIAL_PUB_FAILED_STATE;
+}
+
+bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    if (posting_view_missed(facts, entry) != NULL || posting_rows_closed(facts, entry, NULL) || has_failed(handed_over(facts, entry))) return false;
+    return posting_content_goes_nowhere(facts->content, entry->post_id);
+}
+
+static approval_words_post words_post(const posting_view_facts *facts, const posts_entry *entry) {
+    return (approval_words_post){.content = facts->content, .post_id = entry->post_id, .channel = entry->channel, .state = entry->state};
+}
+
+void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const approval_words_post post = words_post(facts, entry);
+    posting_view_buf_cstr(buf, " reason=");
+    if (handed_over(facts, entry) == NULL) approval_words_nowhere_step(buf, &post);
+    else approval_words_nowhere_too_late(buf, &post);
+    posting_names_append_tail(buf, facts, entry, " channel_name=");
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    int64_t due_utc = 0;
+    posting_view_buf_id(buf, "alert kind=no_destination subject=", entry->post_id);
+    posting_view_buf_cstr(buf, " severity=person");
+    if (facts->schedule != NULL && schedule_due_utc(facts->schedule, entry->post_id, &due_utc)) {
+        (void)posting_names_append_time(buf, facts, due_utc, " planned=");
+    }
+    posting_facts_put_nowhere_row(buf, facts, entry);
+}

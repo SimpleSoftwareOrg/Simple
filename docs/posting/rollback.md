@@ -71,6 +71,23 @@ an older build while any channel is on.
   4. Switch the channel off. `posting_status` must show no `held=` for it.
 - **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
 
+### Approvals of posts without an event on a channel with a button address (from the change "an approved post without a destination is named")
+
+- **Applies in both directions, also when you go forward to this change,** while a channel has an id of kind 8 (the button's address) and
+  a post that names no event is approved for it. To see whether a build contains the change: the file
+  `systems/posting/shared/posting_content/src/posting_content_nowhere.c`. A channel with only a chat id is not affected.
+- **What happens:** the approval no longer counts and the post is not sent. For a planned post nothing says so until it is due: it is in neither
+  `posting_alerts` nor `posting_waiting`, `posting_approve` answers `this post is approved already`, and only `posting_show` has a line
+  `not sent:`.
+- **Before the change of build, to list them:**
+  1. Note the channel's ids (`posting_setup_show` with `{"section":"all"}`), then switch the channel off.
+  2. Call `posting_route_ids_set` with `route_id` 0, the channel and `"destinations":[]`.
+  3. After a minute `posting_alerts` has a row `approval_lost` for every planned post, and `posting_waiting` has a row for every
+     approved one. Read all pages and write the `post_id`s down.
+- **After it:** set the ids again. Then approve these posts again: for each one call `posting_edit` with the text of `posting_show`,
+  `posting_approve` and `posting_schedule` with its time. Switch the channel on last.
+- **When nobody made the list:** for a post you know of, call `posting_withdraw`, `posting_edit`, `posting_approve` and `posting_schedule`.
+
 ### The mark of the test bot (from the change that adds the setting `test_account`)
 
 - **Applies** while any channel has `account=TEST` (`posting_setup_show` with `{"section":"all"}`). To see whether a
