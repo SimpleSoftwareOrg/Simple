@@ -7,6 +7,7 @@ bool desk_scene_turn(desk_scene *scene, uint32_t step_ms) {
     desk_app_rc result;
     if (step_ms > 0u) simclock_advance(&scene->clock, (uint64_t)step_ms);
     if (!desk_scene_answer_pending(scene)) return false;
+    (void)desk_app_word_answer(&scene->app, desk_app_word_waiting(&scene->app), true);
     result = desk_root_turn_ctl(&scene->app, &scene->ctl);
     return result == DESK_APP_OK || result == DESK_APP_E_LOW_SPACE;
 }

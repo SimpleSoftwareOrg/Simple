@@ -80,6 +80,10 @@ does not know it shows one colour). The bytes are those of the stored blob that 
   because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
 
+A run whose agent ended with exit code 69 and an empty patch says what to do: the agent's way out does not answer. `factory-agent` ends with 69 only
+for that. The sentence names `mvp.sh start`, the script of our installation that starts the server, the window and the way out; what already runs is
+left alone, so another run goes on.
+
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
 and the reason, and the facts no longer ask for all parts to be opened.
 

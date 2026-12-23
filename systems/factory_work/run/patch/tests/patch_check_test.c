@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -267,6 +268,53 @@ static void t_one_patch_per_verdict(ctest_t *test) {
     check_second(test, "diff --git a/mode b/mode\nnew file mode 100600\n", PATCH_BAD_MODE);
 }
 
+static patch_verdict verdict_of_line(char mark, const char *text) {
+    static char patch[512];
+    const char *counts = mark == '+' ? "-0,0 +1" : "-1 +0,0";
+    int len = snprintf(patch, sizeof patch,
+                       "diff --git a/x b/x\nindex 0000000..1111111 100644\n--- a/x\n+++ b/x\n@@ %s @@\n%c%s\n", counts, mark, text);
+    return patch_check((const unsigned char *)patch, (size_t)len, &g_sum);
+}
+
+static void t_added_bytes_that_are_no_text_are_a_binary_file(ctest_t *test) {
+    static const char *const texts[] = {"plain", "", "a\tb", "a\r", "\r", "\xC3\xBC", "\xC2\xA0", "\xE2\x82\xAC and \xF0\x9F\x99\x82",
+                                        "\xE2\x80\xA9", "\xE2\x80\xAF", "\xE2\x81\xA5", "\xE2\x81\xAA"};
+    static const char *const bytes[] = {"\x01", "a\x1B[0m", "a\fb", "\x7F", "a\rb", "\r\r", "\xC2\x80", "\xC2\x9B", "\xFF", "\xC3", "a\x80",
+                                        "\xED\xA0\x80", "\xC0\xAF", "x\x9C\xCB\x48", "\xE2\x80\xAA", "a\xE2\x80\xAE", "\xE2\x81\xA6", "\xE2\x81\xA9-"};
+    for (size_t index = 0; index < sizeof texts / sizeof texts[0]; index++) CHECK_EQ_I64(test, verdict_of_line('+', texts[index]), PATCH_GOOD);
+    for (size_t index = 0; index < sizeof bytes / sizeof bytes[0]; index++) {
+        CHECK_EQ_I64(test, verdict_of_line('+', bytes[index]), PATCH_BINARY);
+        CHECK_EQ_U64(test, g_sum.bad_file, 0u);
+        CHECK_EQ_I64(test, verdict_of_line('-', bytes[index]), PATCH_GOOD);
+    }
+}
+
+static unsigned char g_large[PATCH_BYTES_MAX + 1];
+
+static size_t large_patch(size_t filler) {
+    static const char head[] = "diff --git a/x b/x\nindex 0000000..1111111 100644\n--- a/x\n+++ b/x\n@@ -0,0 +1 @@ cut \xC3\n+";
+    size_t len = sizeof head - 1u;
+    memcpy(g_large, head, len);
+    memset(g_large + len, 'a', filler);
+    len += filler;
+    while (len + 4u <= PATCH_BYTES_MAX) {
+        memcpy(g_large + len, "\xE2\x82\xAC", 3u);
+        len += 3u;
+    }
+    g_large[len] = '\n';
+    return len + 1u;
+}
+
+static void t_a_letter_may_lie_across_any_border(ctest_t *test) {
+    for (size_t filler = 0; filler < 3u; filler++) {
+        size_t len = large_patch(filler);
+        CHECK_EQ_I64(test, patch_check(g_large, len, &g_sum), PATCH_GOOD);
+        CHECK(test, len + 3u > PATCH_BYTES_MAX);
+        CHECK_EQ_I64(test, patch_check(g_large, len - 2u, &g_sum), PATCH_BINARY);
+    }
+    CHECK_EQ_I64(test, patch_check(g_large, PATCH_BYTES_MAX + 1u, &g_sum), PATCH_TOO_LARGE);
+}
+
 static void t_body_text_that_looks_like_headers_is_body(ctest_t *test) {
     check_ok(test, patch_three, 1, 1);
 }
@@ -362,6 +410,8 @@ static void t_rows_overflow_keeps_whole_rows(ctest_t *test) {
 CTEST_SUITE("patch_check",
             {"a_good_patch_reports_counts_and_rows", t_a_good_patch_reports_counts_and_rows},
             {"one_patch_per_verdict", t_one_patch_per_verdict},
+            {"added_bytes_that_are_no_text_are_a_binary_file", t_added_bytes_that_are_no_text_are_a_binary_file},
+            {"a_letter_may_lie_across_any_border", t_a_letter_may_lie_across_any_border},
             {"body_text_that_looks_like_headers_is_body", t_body_text_that_looks_like_headers_is_body},
             {"no_newline_marker_after_and_between_lines", t_no_newline_marker_after_and_between_lines},
             {"mode_only_empty_file_and_hunk_counts", t_mode_only_empty_file_and_hunk_counts},

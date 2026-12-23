@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/factory/leaks/leaks_rules.h"
+#include "apps/factory/leaks/leaks_said.h"
+#include "apps/factory/leaks/leaks_scan.h"
 #include "apps/factory/root/factory_dirs.h"
 #include "ctest/ctest.h"
 
@@ -15,7 +18,10 @@ static uint32_t opened_count;
 static uint32_t closed_count;
 static bool toolchains_there;
 static const char *key_text;
+static size_t key_len;
 static size_t key_at;
+static const char *reading;
+static bool rules_changed;
 
 static void keep_path(char *into, const char *path) {
     size_t len = strlen(path);
@@ -47,23 +53,41 @@ static int64_t fake_close(void *ctx, int descriptor) {
     return 0;
 }
 
+static bool serve(const void *bytes, size_t len) {
+    reading = (const char *)bytes;
+    key_len = len;
+    return true;
+}
+
+static bool leaks_open(const char *path) {
+    if (strcmp(path, "/s/factory-scan") == 0) return serve(factory_leaks_scan, factory_leaks_scan_len);
+    if (strcmp(path, "/s/factory-said") == 0) return serve(factory_leaks_said, factory_leaks_said_len);
+    if (strcmp(path, "/s/leaks.toml") != 0) return false;
+    return serve(factory_leaks_rules, factory_leaks_rules_len - (rules_changed ? 1u : 0u));
+}
+
 static int64_t key_open(void *ctx, const char *path) {
     (void)ctx;
     key_at = 0;
+    if (leaks_open(path)) return KEY_FD;
+    reading = key_text;
+    key_len = key_text == NULL ? 0u : strlen(key_text);
     return key_text != NULL && strcmp(path, "/k/model.key") == 0 ? KEY_FD : -1;
 }
 
+static int64_t key_mode_now = FACTORY_MODEL_MODE_ALLOWED;
+
 static int64_t key_mode(void *ctx, int64_t descriptor) {
     (void)ctx;
-    return descriptor == KEY_FD ? FACTORY_MODEL_MODE_ALLOWED : -1;
+    return descriptor == KEY_FD ? key_mode_now : -1;
 }
 
 static int64_t key_read(void *ctx, int64_t descriptor, void *bytes, size_t len) {
-    size_t step = strlen(key_text) - key_at;
+    size_t step = key_len - key_at;
     (void)ctx;
     (void)descriptor;
     if (step > len) step = len;
-    memcpy(bytes, key_text + key_at, step);
+    memcpy(bytes, reading + key_at, step);
     key_at += step;
     return (int64_t)step;
 }
@@ -141,7 +165,39 @@ static void t_a_start_needs_the_key_file_and_the_toolchains(ctest_t *test) {
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "runs/1000", 9u), OPENED_FD);
 }
 
+static void t_a_start_needs_the_login_file(ctest_t *test) {
+    open_world("/k/model.key", "");
+    dirs.login = true;
+    dirs.scan = "/s/factory-scan";
+    key_text = "not a key, and never read";
+    CHECK(test, factory_dirs_refusal(&dirs) == NULL);
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
+    key_mode_now = 0644;
+    CHECK_EQ_STR(test, factory_dirs_refusal(&dirs), "factory: agy's login file must have mode 0600 or narrower\n");
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
+    key_mode_now = FACTORY_MODEL_MODE_ALLOWED;
+    key_text = NULL;
+    CHECK_EQ_STR(test, factory_dirs_refusal(&dirs), "factory: agy's login file cannot be read: sign in with agy again\n");
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
+}
+
+static void t_a_scan_that_changed_ends_the_next_run(ctest_t *test) {
+    open_world("/k/model.key", "");
+    dirs.login = true;
+    dirs.scan = "/s/factory-scan";
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
+    rules_changed = true;
+    CHECK(test, factory_leaks_refusal(&dirs.model, dirs.scan) != NULL);
+    CHECK_EQ_STR(test, factory_dirs_refusal(&dirs), factory_leaks_refusal(&dirs.model, dirs.scan));
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
+    dirs.login = false;
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
+    rules_changed = false;
+}
+
 CTEST_SUITE("factory_dirs",
             {"each_level_is_made_and_the_last_opened", t_each_level_is_made_and_the_last_opened},
             {"a_run_gets_its_cache_and_the_toolchains_place", t_a_run_gets_its_cache_and_the_toolchains_place},
+            {"a_start_needs_the_login_file", t_a_start_needs_the_login_file},
+            {"a_scan_that_changed_ends_the_next_run", t_a_scan_that_changed_ends_the_next_run},
             {"a_start_needs_the_key_file_and_the_toolchains", t_a_start_needs_the_key_file_and_the_toolchains})

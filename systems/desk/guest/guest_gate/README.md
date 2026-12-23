@@ -5,15 +5,19 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 
 ## Behaviour
 
-- Folds `guest.console_locked` (`locked = 1`, clears `held_mods`), `guest.console_unlocked` (`locked = 0`),
-  `guest.driver_key` (tracks held modifier bitmask `held_mods`), `guest.input_failed` (clears `held_mods` on
-  non-chord errors), and `guest.input_run_started` (clears `held_mods`).
+- Folds `guest.console_locked` (`locked = 1`, forgets what was held), `guest.console_unlocked` (`locked = 0`),
+  `guest.driver_key` (tracks the held modifiers `held_mods`, and right Alt in `alt_right`), `guest.input_failed`
+  (forgets on non-chord errors), and `guest.input_run_started` (forgets).
 - Handles `guest.input_pointer_move`, `guest.input_button`, and `guest.input_key`:
   - While locked (`locked != 0`), emits `guest.input_failed` with `error_code = 1`
     (`GUEST_GATE_ERR_LOCKED`) and forwards nothing.
-  - On `guest.input_key` press (`pressed != 0`), refuses `Ctrl`, `Alt`, `Super`, `F1..F12`, keys outside
-    `1..57`, any non-`Shift` held modifier, and `Shift` with any key other than `Tab` or printable ASCII
-    `1..47`, emitting `guest.input_failed` with `error_code = 2` (`GUEST_GATE_ERR_CHORD`).
+  - On `guest.input_key` press (`pressed != 0`), refuses `Alt`, `Super`, `F1..F12`, keys outside `1..57` other
+    than the modifiers named below, and `Shift` with any key other than `Tab` or printable ASCII `1..47`,
+    emitting `guest.input_failed` with `error_code = 2` (`GUEST_GATE_ERR_CHORD`).
+  - Right Alt passes with at most `Shift` held. While it is held, only `Shift` and the keys of the guest's
+    layout pass (`systems/desk/shared/key_plan`).
+  - `Ctrl` passes only when no modifier is held. While it is held only `Shift` passes, and `U` only with both:
+    the start of a character typed by its number. Every other use of `Ctrl` is refused.
   - Releases (`pressed == 0`) are always forwarded when unlocked.
 - The composition root sets the initial state to `{.locked = 1}` so no driver input leaves before
   `console_lock` unlocks the console after a passed landmark check.

@@ -61,6 +61,18 @@ static void guest_gate_state_thunk_run_started(void *state, const ev_head *head,
     guest_gate_state_on_run_started(state, head, &event);
 }
 
+static void guest_gate_state_thunk_key_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_key_wanted event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_state_on_key_wanted(state, head, &event);
+}
+
+static void guest_gate_state_thunk_input_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_refused event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_state_on_input_refused(state, head, &event);
+}
+
 static const ev_emit guest_gate_move_emits[] = {
     {.kind = GUEST_DRIVER_POINTER_MOVE, .most = 1, .entry = &guest_driver_pointer_move_entry},
     {.kind = GUEST_INPUT_FAILED, .most = 1, .entry = &guest_input_failed_entry},
@@ -109,6 +121,10 @@ static const ev_fold guest_gate_state_folds[] = {
      .entry = &guest_input_failed_entry, .fold = guest_gate_state_thunk_input_failed},
     {.kind = GUEST_INPUT_RUN_STARTED, .least = sizeof(guest_input_run_started),
      .entry = &guest_input_run_started_entry, .fold = guest_gate_state_thunk_run_started},
+    {.kind = GUEST_INPUT_KEY_WANTED, .least = sizeof(guest_input_key_wanted),
+     .entry = &guest_input_key_wanted_entry, .fold = guest_gate_state_thunk_key_wanted},
+    {.kind = GUEST_INPUT_REFUSED, .least = sizeof(guest_input_refused),
+     .entry = &guest_input_refused_entry, .fold = guest_gate_state_thunk_input_refused},
 };
 
 static const ev_selector guest_gate_selectors[] = {

@@ -89,18 +89,18 @@ static void dstep_check_key_pair(ctest_t *test, uint32_t pos, uint16_t key_code)
     CHECK_EQ_U64(test, down->kind, 4126);
     CHECK_EQ_U64(test, down->key_code, key_code);
     CHECK_EQ_U64(test, down->pressed, 1);
-    CHECK(test, down->delay_us >= 20000u && down->delay_us <= 85000u);
+    CHECK_EQ_U64(test, down->delay_us, 20000u);
     CHECK_EQ_U64(test, released->kind, 4126);
     CHECK_EQ_U64(test, released->key_code, key_code);
     CHECK_EQ_U64(test, released->pressed, 0);
-    CHECK(test, released->delay_us >= 20000u && released->delay_us <= 85000u);
+    CHECK_EQ_U64(test, released->delay_us, 20000u);
 }
 
 static void dstep_check_moves(ctest_t *test, uint32_t start, uint32_t end_pos, const uint32_t target[2]) {
     CHECK(test, end_pos > start);
     for (uint32_t idx = start; idx < end_pos; idx++) {
         CHECK_EQ_U64(test, dstep_kit.drv_trace[idx].kind, 4124);
-        CHECK(test, dstep_kit.drv_trace[idx].delay_us >= 4000u && dstep_kit.drv_trace[idx].delay_us <= 18000u);
+        CHECK_EQ_U64(test, dstep_kit.drv_trace[idx].delay_us, 20000u);
     }
     CHECK_EQ_U64(test, dstep_kit.drv_trace[end_pos - 1u].pos_x, target[0]);
     CHECK_EQ_U64(test, dstep_kit.drv_trace[end_pos - 1u].pos_y, target[1]);
@@ -110,7 +110,7 @@ static void dstep_check_button_ev(ctest_t *test, const desk_kit_driver_ev *row, 
     CHECK_EQ_U64(test, row->kind, 4125);
     CHECK_EQ_U64(test, row->button, 1);
     CHECK_EQ_U64(test, row->pressed, pressed);
-    CHECK(test, row->delay_us >= 25000u && row->delay_us <= 90000u);
+    CHECK_EQ_U64(test, row->delay_us, 40000u);
 }
 
 static void t_desk_step_move_moves_pointer_and_presses_nothing(ctest_t *test) {
@@ -120,7 +120,7 @@ static void t_desk_step_move_moves_pointer_and_presses_nothing(ctest_t *test) {
     CHECK(test, dstep_setup(&step, 1u, 0u) && dstep_start(0u));
     CHECK(test, dstep_finish_step(WORK_STEP_MOVE, 10u));
     CHECK_EQ_U64(test, dstep_kit.drv_trace_overflow, 0);
-    CHECK(test, dstep_kit.drv_trace_count >= 2u && dstep_kit.drv_trace_count <= 16u);
+    CHECK_EQ_U64(test, dstep_kit.drv_trace_count, 1u);
     dstep_check_moves(test, 0u, dstep_kit.drv_trace_count, target);
     CHECK_EQ_U64(test, dstep_kit.counts.driver_buttons, 0);
     CHECK_EQ_U64(test, dstep_kit.counts.driver_keys, 0);

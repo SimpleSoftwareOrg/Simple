@@ -43,6 +43,7 @@ typedef struct hunk_counts {
 bool patch_path_ok_bytes(const unsigned char *path, size_t len);
 bool patch_path_denied_bytes(const unsigned char *path, size_t len);
 bool patch_next_line(patch_scan *scan, patch_line *line);
+bool patch_line_is_text(const patch_line *line);
 bool line_starts(const patch_line *line, const char *prefix, size_t prefix_len);
 patch_verdict diff_path(const patch_line *line, const unsigned char **path, size_t *path_len);
 patch_verdict scan_meta(patch_scan *scan, patch_file *file);

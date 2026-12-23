@@ -20,10 +20,6 @@ static bool desk_apply_caps_diff(const input_state *inp, const guest_input_caps_
            inp->submits_cap != want->submits_per_site_per_day;
 }
 
-static bool desk_apply_seed_diff(const input_state *inp, uint64_t seed) {
-    return inp->rng_seed != seed || (seed == 0u && inp->rng_state == 0u);
-}
-
 static bool desk_apply_frame_diff(const input_state *inp, const guest_input_frame_set *want) {
     return inp->frame_width != want->width || inp->frame_height != want->height;
 }
@@ -34,11 +30,6 @@ static bool desk_apply_input_settings(desk_app *app, const desk_ctl_parsed *cfg,
     if (cfg->has_input_caps != 0u && desk_apply_caps_diff(inp, &cfg->input_caps)) {
         *emitted = true;
         return desk_apply_push(app, GUEST_INPUT_CAPS_SET, &cfg->input_caps, sizeof cfg->input_caps);
-    }
-    if (cfg->has_input_seed != 0u && desk_apply_seed_diff(inp, cfg->input_seed)) {
-        guest_input_seed_set seed_ev = {.seed = cfg->input_seed};
-        *emitted = true;
-        return desk_apply_push(app, GUEST_INPUT_SEED_SET, &seed_ev, sizeof seed_ev);
     }
     if (cfg->has_input_frame != 0u && desk_apply_frame_diff(inp, &cfg->input_frame)) {
         *emitted = true;

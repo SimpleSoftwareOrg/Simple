@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/usr/bin:/bin LC_ALL=C
+usage="usage: factory-out --dir DIR --haproxy TREE [--requests PER_HOUR] [--to ADDRESS:PORT --roots FILE] [--make]"
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+allowed="$here/allowed.txt"
+inside=/run/factory/out
+most_log=33554432
+dir="" tree="" requests=1000 to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
+die() {
+  echo "factory-out: $*" >&2
+  exit 2
+}
+words() {
+  while [ "$#" -gt 0 ]; do
+    if [ "$1" = --make ]; then
+      make=1
+      shift
+      continue
+    fi
+    [ "$#" -ge 2 ] || die "$usage"
+    case "$1" in
+      --dir) dir="$2" ;;
+      --haproxy) tree="$2" ;;
+      --requests) requests="$2" ;;
+      --to) to="$2" ;;
+      --roots) roots="$2" ;;
+      *) die "$usage" ;;
+    esac
+    shift 2
+  done
+  [[ "$dir" =~ ^/[A-Za-z0-9._/-]+$ && "$tree" =~ ^/[A-Za-z0-9._/-]+$ && "$roots" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "$usage"
+  [[ "$requests" =~ ^[1-9][0-9]{0,6}$ ]] || die "--requests takes a number"
+  [[ -z "$to" || "$to" =~ ^[0-9.]+:[0-9]+$ ]] || die "--to takes ADDRESS:PORT"
+  [ -x "$tree/usr/sbin/haproxy" ] && [ -r "$tree/lib/ld-linux-x86-64.so.2" ] || die "no HAProxy with its libraries in $tree"
+}
+listed() {
+  [ -s "$allowed" ] && ! grep -qvE '^(GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
+}
+names() {
+  awk '{print $2}' "$allowed" | sort -u
+}
+certificate() {
+  local work list
+  list="$(names | sed 's/^/DNS:/' | paste -sd,)"
+  if [ -s "$dir/private/box.pem" ] && [ -s "$dir/box/ca.crt" ] && [ "$(cat "$dir/private/names" 2> /dev/null)" = "$list" ] \
+    && openssl x509 -in "$dir/private/box.pem" -noout -checkend 2592000 > /dev/null; then
+    return 0
+  fi
+  work="$(mktemp -d "$dir/private/make.XXXXXX")"
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/ca.key" -out "$work/ca.crt" -days 365 -subj "/CN=factory-out" 2> /dev/null
+  openssl req -new -newkey rsa:2048 -nodes -keyout "$work/box.key" -out "$work/box.csr" -subj "/CN=factory-out names" 2> /dev/null
+  openssl x509 -req -in "$work/box.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -set_serial 1 -days 365 \
+    -extfile <(echo "subjectAltName=$list") -out "$work/box.crt" 2> /dev/null
+  cat "$work/box.crt" "$work/box.key" > "$dir/private/box.pem"
+  install -m 644 "$work/ca.crt" "$dir/box/ca.crt"
+  echo "$list" > "$dir/private/names"
+  rm -rf "$work"
+}
+lists() {
+  awk '{gsub(/\./, "\\.", $2); gsub(/\./, "\\.", $3); print "^" $1 " " $2 " " $3 "$"}' "$allowed" > "$dir/private/paths.lst"
+  names | awk '{print $1, "to_" $1}' > "$dir/private/names.map"
+  { echo "127.0.0.1 localhost"; names | sed 's/^/127.0.0.1 /'; } > "$dir/box/hosts"
+  chmod 644 "$dir/box/hosts"
+}
+outside() {
+  local name
+  cat << C
+global
+  maxconn 200
+  nbthread 1
+  hard-stop-after 10s
+defaults
+  mode http
+  timeout connect 10s
+  timeout client 30s
+  timeout client-hs 20s
+  timeout server 15m
+  timeout http-request 20s
+  timeout http-keep-alive 60s
+  no option abortonclose
+frontend names
+  bind unix@$dir/box/out.sock mode 666 ssl crt $dir/private/box.pem alpn http/1.1 strict-sni
+  option disable-h2-upgrade
+  log stdout format raw daemon info
+  error-log-format "refused unread %[ssl_fc_sni,sha2(256),hex,bytes(0,16)] %[fc_err_str,regsub(Success,no-valid-request)]"
+  log-format "%[var(txn.verdict)] %ST %[var(txn.line)] %B"
+  tcp-request connection track-sc0 int(1) table count
+  tcp-request connection reject if { sc0_conn_rate gt 600 }
+  http-request set-log-level silent if { sc0_http_req_rate gt $((requests + 200)) }
+  http-request set-var(txn.name) req.hdr(host),lower
+  http-request set-var(txn.verdict) str(refused)
+  http-request set-var-fmt(txn.want) "%[method] %[var(txn.name)] %[path]"
+  http-request set-var-fmt(txn.line) "not listed %[var(txn.want),sha2(256),hex,bytes(0,16)]"
+  http-request deny deny_status 403 unless { ssl_fc_sni,lower,strcmp(txn.name) eq 0 }
+  http-request set-var(txn.line) str(own-check) if { var(txn.want) -m str "GET oauth2.googleapis.com /own-check" }
+  http-request deny deny_status 403 unless { var(txn.want) -m reg -f $dir/private/paths.lst }
+  http-request set-var(txn.line) var(txn.want)
+  http-request deny deny_status 400 if { req.hdr(upgrade) -m found }
+  http-request return status 411 if { req.hdr(transfer-encoding) -m found }
+  http-request return status 411 if { method POST } !{ req.hdr(content-length) -m found }
+  http-request deny deny_status 413 if { req.hdr(content-length),add(0) gt 16777216 }
+  http-request deny deny_status 429 if { sc0_http_req_rate gt $requests }
+  http-request set-var(txn.verdict) str(passed)
+  http-request set-log-level info
+  use_backend %[var(txn.name),map($dir/private/names.map)]
+  http-response deny deny_status 502 if { status 101 }
+backend count
+  stick-table type integer size 1 expire 1h store http_req_rate(1h),conn_rate(1m)
+C
+  for name in $(names); do
+    echo "backend to_$name"
+    echo "  http-request set-header Host $name"
+    echo "  server one ${to:-$name:443} ssl verify required ca-file $roots sni str($name) verifyhost $name alpn h2,http/1.1"
+  done
+}
+within() {
+  cat << C
+global
+  maxconn 200
+defaults
+  mode tcp
+  timeout connect 5s
+  timeout client 15m
+  timeout server 15m
+frontend inside
+  bind 127.0.0.1:443
+  default_backend out
+backend out
+  server one unix@$inside/out.sock
+C
+}
+place() {
+  local from="$1" to_file="$2"
+  ! cmp -s "$from" "$to_file" || return 0
+  cp -L "$from" "$to_file.new"
+  mv -f "$to_file.new" "$to_file"
+}
+program() {
+  local file
+  mkdir -p "$dir/box/haproxy"
+  place "$tree/usr/sbin/haproxy" "$dir/box/haproxy/haproxy"
+  for file in "$tree"/lib/*; do place "$file" "$dir/box/haproxy/${file##*/}"; done
+}
+one_old_log() {
+  [ "$(stat -c %s "$log" 2> /dev/null || echo 0)" -le "$most_log" ] || mv -f "$log" "$log.old"
+}
+keep_log() {
+  local self="$BASHPID"
+  trap '' TERM INT HUP
+  exec 9>&-
+  ! cat >> "$log" || return 0
+  [ "$(awk '/^PPid:/ {print $2}' "/proc/$self/status")" != "$$" ] || kill -TERM "$$"
+}
+words "$@"
+listed
+umask 077
+mkdir -p "$dir/private" "$dir/box"
+chmod 700 "$dir" "$dir/private"
+chmod 755 "$dir/box"
+exec 9> "$dir/private/lock"
+flock -n 9 || die "another factory-out runs on $dir"
+certificate
+lists
+outside > "$dir/private/out.cfg"
+within > "$dir/box/bridge.cfg"
+program
+run=("$dir/box/haproxy/ld-linux-x86-64.so.2" --library-path "$dir/box/haproxy" "$dir/box/haproxy/haproxy")
+"${run[@]}" -c -f "$dir/private/out.cfg" > "$dir/private/check.log" 2>&1 || die "HAProxy refuses its configuration: $dir/private/check.log"
+[ "$make" = 0 ] || exit 0
+log="$dir/private/requests.log"
+one_old_log
+exec "${run[@]}" -db -f "$dir/private/out.cfg" > >(keep_log)

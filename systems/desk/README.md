@@ -7,7 +7,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 ## Subsystems
 
 - `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 55 entries):
-  - `input` — pointer Bezier paths, UTF-8 typing, blob-key pacing without text in events, refused chords, caps, `guest.input_done`.
+  - `input` — one-step pointer moves, UTF-8 typing at one pace, blob keys without text in events, refused chords, caps, `guest.input_done`.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
@@ -31,7 +31,7 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `verify_client` — verifier client behind a two-function codec table (empty in the system), queues one
     `outcall.request_blobs` call per question on service `3`, parses answers with `verify_answer` and emits
     `work.verify_replied` and `work.verify_usage`; stores no reply, frame or field text bytes.
-  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, and shared `club_calls_parse`
+  - helpers — `run_rules`, `verify_answer`, `verify_question`, `catalog_bridge`, and shared `club_calls_parse` and `key_plan`
     hold stateless rules, parsers, builders, and bridge layouts.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in

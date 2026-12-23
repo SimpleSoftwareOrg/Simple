@@ -245,7 +245,7 @@ static void desk_e2e_check_move_and_click(ctest_t *test, core_str_t tail, uint64
     size_t shot6_off = desk_e2e_scan_move_segment(test, tail, &move_count, &last_move);
     desk_e2e_cmd_buf mbuf = {e2e_move_line, sizeof e2e_move_line, 0u, 0u};
     size_t expected_len = 0u;
-    CHECK(test, move_count >= 2u && move_count <= 16u);
+    CHECK_EQ_U64(test, move_count, 1u);
     CHECK(test, shot6_off < tail.len);
     mbuf.cmd_id = start_id + move_count - 1u;
     CHECK(test, desk_e2e_append_move(&mbuf, 23569u, 27066u));
@@ -305,6 +305,14 @@ static void t_desk_e2e_job_to_live_exact_commands_and_report(ctest_t *test) {
     CHECK(test, desk_e2e_live_report_and_log_ok());
 }
 
+static void t_desk_e2e_a_preview_that_differs_clicks_nothing(ctest_t *test) {
+    CHECK(test, desk_e2e_setup(1800000000, true));
+    e2e_kit.auto_preview_no = 1u;
+    CHECK(test, desk_e2e_drive_job_to_live());
+    CHECK(test, desk_kit_req_has(&e2e_kit, 1u, "\"result\":\"stopped\""));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"type\":\"btn\""), 0u);
+}
+
 static bool desk_e2e_load_no_btn_playbook(void) {
     work_step steps[3];
     memset(steps, 0, sizeof steps);
@@ -343,7 +351,7 @@ static void t_desk_e2e_move_wait_key_only_zero_buttons(ctest_t *test) {
     CHECK(test, run != NULL && run_last_result(run) == 1u && run_steps_taken(run) == 3u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"type\":\"btn\""), 0u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"button\":"), 0u);
-    CHECK(test, desk_kit_count_qmp_substr(&e2e_kit, "\"type\":\"abs\"") >= 4u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"type\":\"abs\""), 2u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"axis\":\"x\",\"value\":10247"), 1u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"axis\":\"y\",\"value\":12303"), 1u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "{\"type\":\"qcode\",\"data\":\"tab\"},\"down\":true"), 1u);
@@ -379,7 +387,9 @@ static void t_desk_e2e_console_lock_mid_run_stops_and_waits_clear(ctest_t *test)
     desk_kit_queue_club(&e2e_kit, &job2_rep);
     desk_kit_queue_club(&e2e_kit, &ack2_rep);
     CHECK(test, desk_kit_run_turns(&e2e_kit, 32u, 500u));
-    CHECK_EQ_U64(test, e2e_kit.qmp_cmd_count, cmds_at_lock);
+    CHECK_EQ_U64(test, e2e_kit.qmp_cmd_count, cmds_at_lock + 1u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&e2e_kit, "\"down\":true"),
+                 desk_kit_count_qmp_substr(&e2e_kit, "\"down\":false"));
     CHECK(test, desk_kit_req_has(&e2e_kit, 3u, "site waits person"));
 }
 
@@ -436,6 +446,7 @@ static void t_desk_e2e_renew_request_carries_mcp_headers(ctest_t *test) {
 CTEST_SUITE("desk_root_e2e",
             {"desk_e2e_no_job_sends_no_monitor_command", t_desk_e2e_no_job_sends_no_monitor_command},
             {"desk_e2e_job_to_live_exact_commands_and_report", t_desk_e2e_job_to_live_exact_commands_and_report},
+            {"desk_e2e_a_preview_that_differs_clicks_nothing", t_desk_e2e_a_preview_that_differs_clicks_nothing},
             {"desk_e2e_move_wait_key_only_zero_buttons", t_desk_e2e_move_wait_key_only_zero_buttons},
             {"desk_e2e_console_lock_mid_run_stops_and_waits_clear",
              t_desk_e2e_console_lock_mid_run_stops_and_waits_clear},

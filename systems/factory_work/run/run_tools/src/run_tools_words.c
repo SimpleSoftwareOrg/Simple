@@ -25,7 +25,7 @@ static const char *const cause_words[] = {
 
 static const char *const verdict_words[] = {
     "good", "empty",  "malformed", "too many files", "a denied path", "a link", "a submodule",
-    "a binary file", "an odd path", "too large", "a bad file mode"};
+    "a binary file or unprintable bytes", "an odd path", "too large", "a bad file mode"};
 
 static const char *const pull_words[] = {"unknown", "open", "merged", "closed"};
 

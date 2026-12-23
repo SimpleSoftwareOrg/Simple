@@ -102,6 +102,7 @@ void factory_procs_use(const factory_procs_ports *ports) {
 static void factory_procs_ports_of(void) {
     factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
                                         .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
+                                        .login = factory_procs.agent.agy, .scan = factory_procs.agent.scan,
                                         .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
     factory_procs.ports = (factory_procs_ports){
@@ -201,7 +202,11 @@ static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
                                     .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting),
-                                    .scan = factory_procs_setting(crew, factory_agent_scan_setting)};
+                                    .scan = factory_procs_setting(crew, factory_agent_scan_setting),
+                                    .engine = factory_procs_setting(crew, factory_agent_engine_setting),
+                                    .login = factory_procs_setting(crew, factory_agent_login_setting),
+                                    .out = factory_procs_setting(crew, factory_agent_out_setting),
+                                    .model = factory_procs_setting(crew, factory_agent_model_setting)};
     factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
                                    .caches = factory_procs.places[FACTORY_PLACE_CACHES],
                                    .briefs = factory_procs.places[FACTORY_PLACE_BRIEFS]};

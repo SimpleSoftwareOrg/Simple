@@ -4,6 +4,7 @@ tag="${1:?usage: image_test.sh TAG}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
+[ "$(stat -f -c %T "$work")" != tmpfs ] || { echo "image_test: $work is in memory, one check needs a disk: set TMPDIR" >&2; exit 2; }
 mkdir -p "$work/repo" "$work/cache" "$work/brief" "$work/empty"
 printf '%s\n' 'OPENCODE_API_KEY=fake-key-for-tests' > "$work/key"
 printf '%s\n' 'fake-key-for-tests' > "$work/raw-key"
@@ -63,6 +64,137 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
+printf '#!/bin/sh\nexit 69\n' > "$work/ends"
+chmod 755 "$work/ends"
+check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+
+mkdir -p "$work/login/antigravity-cli/cache"
+chmod 700 "$work/login" "$work/login/antigravity-cli"
+made_access="ya29.made-up-access-token-for-tests"
+made_refresh="made-up-refresh-token-of-another-form"
+token="$work/login/antigravity-cli/antigravity-oauth-token-unified"
+printf '{"token":{"access_token":"%s","refresh_token":"%s","token_type":"Bearer"}}\n' "$made_access" "$made_refresh" > "$token"
+printf '{}\n' > "$work/login/antigravity-cli/cache/onboarding.json"
+chmod 600 "$token"
+cp "$here/stub_agy.sh" "$work/agy"
+chmod 755 "$work/agy"
+login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
+mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy"
+cat > "$work/way/haproxy/ld-linux-x86-64.so.2" << 'S'
+#!/usr/bin/python3 -I
+import os, socket, ssl, sys, time
+way = "/run/factory/out/"
+if sys.argv[1:] != ["--library-path", way + "haproxy", way + "haproxy/haproxy", "-db", "-f", way + "bridge.cfg"]:
+    sys.exit(1)
+door = socket.create_server(("127.0.0.1", 443))
+opens = time.monotonic() + (4 if os.path.exists(way + "late") else 0)
+proof = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+proof.load_cert_chain(way + "ca.crt", way + "made.key")
+while True:
+    caller = door.accept()[0]
+    try:
+        if not os.path.exists(way + "shut") and time.monotonic() >= opens:
+            with proof.wrap_socket(caller, server_side=True) as line:
+                asked = line.recv(4096).startswith(b"GET /own-check ")
+                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (403 if asked else 404))
+    except OSError:
+        pass
+    caller.close()
+S
+cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
+cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
+touch "$work/way_shut/shut" "$work/way_late/late"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com" \
+  -keyout "$work/made.key" -out "$work/made.crt" 2> /dev/null
+printf '127.0.0.1 localhost oauth2.googleapis.com\n' > "$work/hosts"
+printf '#!/bin/sh\nexit 1\n' > "$work/way_dead/haproxy/ld-linux-x86-64.so.2"
+for name in way way_dead way_shut way_late; do
+  chmod 755 "$work/$name/haproxy/ld-linux-x86-64.so.2"
+  touch "$work/$name/bridge.cfg"
+  cp "$work/made.crt" "$work/$name/ca.crt"
+  cp "$work/made.key" "$work/$name/made.key"
+  (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
+done
+offline=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
+with_login=("${offline[@]}" --volume="$work/way:/run/factory/out:ro")
+
+check "agy without a model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy)"
+check "agy with another kind of model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy other/model)"
+check "a third argument is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test more)"
+check "agy without a login is refused" 66 "$(status inside "$tag" factory-agent agy gemini-test)"
+check "the model key is no login" 66 "$(status inside --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent agy gemini-test)"
+mkdir -p "$work/empty/login/antigravity-cli"
+: > "$work/empty/login/antigravity-cli/antigravity-oauth-token-unified"
+check "an empty login is refused" 66 "$(status inside --volume="$work/empty/login:/run/factory/agy-login:ro" "$tag" factory-agent agy gemini-test)"
+check "no way out: no start" 69 "$(status inside "${offline[@]}" "$tag" factory-agent agy gemini-test)"
+check "a way out that dies: no start" 69 \
+  "$(status inside "${offline[@]}" --volume="$work/way_dead:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+check "its port opens but nobody answers behind it: no start" 69 \
+  "$(status inside "${offline[@]}" --volume="$work/way_shut:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+check "and agy did not run" "factory-agent: the way out does not answer" "$(cat "$work/out" "$work/err")"
+check "a way out that answers after 4 seconds is waited for" 7 \
+  "$(status inside "${offline[@]}" --volume="$work/way_late:/run/factory/out:ro" "$tag" factory-agent agy gemini-test)"
+before="$(login_state)"
+check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
+check "the original login is unchanged" "$before" "$(login_state)"
+check "69 from agy itself is not the 69 of a missing way out" 1 \
+  "$(status inside "${with_login[@]}" --env=STUB_ENDS=69 "$tag" factory-agent agy gemini-test)"
+check "and the log keeps the true one" 1 "$(grep -c '^factory-agent: agy ended with 69;' "$work/err")"
+check "its neighbours pass as they are" "68 70" "$(status inside "${with_login[@]}" --env=STUB_ENDS=68 "$tag" factory-agent agy gemini-test) \
+$(status inside "${with_login[@]}" --env=STUB_ENDS=70 "$tag" factory-agent agy gemini-test)"
+status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test > /dev/null
+check "the last message is in the log" 1 "$(grep -c '^agent: Said\.$' "$work/err")"
+check "the event stream is whole" 5 "$(jq -c .event "$work/out" | grep -c .)"
+check "no token is in the stream or the log" 0 "$(cat "$work/out" "$work/err" | grep -c 'made-up\|renewed\|eyJ' || true)"
+check "a token split over two texts leaves the rest readable" "I say [login] and no more." \
+  "$(jq -rj 'select(.step_update.step_index == 2) | .step_update.text_delta' "$work/out")"
+check "a token without an end is not held for ever" "[login]" "$(inside "${with_login[@]}" "$tag" bash -c '
+  { jq -ncr --arg part "$(printf "a%.0s" {1..100})" "range(200) | {event: \"step_update\", step_update: {step_index: 1, step_type: \"agent_response\",
+    state: \"ACTIVE\", text_delta: (if . == 0 then \"ya29.\" else \$part end)}}"; sleep 40; } \
+    | timeout 20 factory-log --agy-login /run/factory/agy-login/antigravity-cli/antigravity-oauth-token-unified 2> /dev/null &
+  wait $!' | jq -rj .step_update.text_delta)"
+check "the tokens' places are marked" 1 "$(grep -c '^run_command DONE: cat \[login\] \[login\] \[login\] \[login\] \[login\]$' "$work/err")"
+check "no sign-in address is shown" 0 "$(cat "$work/out" "$work/err" | grep -c 'accounts\.invalid\|https:' || true)"
+check "but that there was something is said" 1 "$(grep -c '^factory-agent: agy wrote to its error output' "$work/err")"
+check "nothing of the login is in the cache or the clone" "" "$(grep -rl 'made-up\|renewed' "$work/cache" "$work/repo" || true)"
+check "the copy is removed after the run" "7 gone" "$(inside "${with_login[@]}" "$tag" \
+  bash -c 'code=0; factory-agent agy gemini-test > /dev/null 2>&1 || code=$?; [ -e "$HOME/.gemini" ] || echo "$code gone"')"
+for renews in place rename; do
+  inside "${with_login[@]}" --env=STUB_RENEWS="$renews" "$tag" bash -c \
+    'for turn in 1 2 3 4 5 6 7 8 9 10 11 12; do factory-agent agy gemini-test 2>&1 || true; rm -rf /tmp/factory-agy; done' > "$work/renewed"
+  check "a login renewed at the start is hidden ($renews)" 0 "$(grep -c 'made-up\|renewed\|eyJ' "$work/renewed" || true)"
+  check "and no run loses its events ($renews)" 12 "$(grep -c '^agent: Said\.$' "$work/renewed" || true)"
+done
+check "a login folder on a disk is refused" 66 "$(status inside "${with_login[@]}" --env=HOME=/cache/home "$tag" factory-agent agy gemini-test)"
+check "nothing of the login was written there" "" "$(grep -rl 'made-up\|renewed' "$work/cache" || true)"
+for text in 'no document' '' '{}' '{"expiry":"2026-01-01T00:00:00Z","scope":"https://auth.invalid/all"}'; do
+  printf '%s\n' "$text" > "$token"
+  check "a login without a known token does not start: ${text:-one empty line}" 66 \
+    "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
+  check "nothing of it is said" "factory-agent: the login holds no token that the log could hide" "$(cat "$work/err")"
+done
+login_log() {
+  docker run --rm --interactive --user=1000:1000 --cap-drop=ALL --read-only --tmpfs=/tmp --network=none --volume="$token:/login:ro" \
+    "$tag" factory-log --agy-login /login 2>&1
+}
+said() { jq -cn --arg text "$1" '{event: "result", result: {status: "SUCCESS", response: $text}}'; }
+old=opaque-made-up-access-000000
+other=opaque-made-up-refresh-1111111111
+refresh=1//0made-up-refresh-1111111111
+for text in "{\"token\":{\"access\":\"$old\",\"refresh\":\"$other\"}}" "{\"a\":{\"value\":\"$old\"},\"b\":\"{\\\"c\\\":\\\"$other\\\"}\"}" \
+  "[\"$old\",\"$other\"]" "{\"a\":\"opaque-made-up-access\",\"b\":\"$old\",\"c\":\"$other\"}"; do
+  printf '%s\n' "$text" > "$token"
+  check "a token is hidden whatever its field is called: ${text:0:12}" 0 "$({ said "$old $other"; printf '{"%s":"x"}\n' "$old"; } | login_log | grep -c 'made-up\|000\|111' || true)"
+done
+for text in "$(said "{\"r\":\"${refresh//\//\\/}\"}")" "{\"event\":\"other\",\"text\":\"${refresh//\//\\/}\"}" "{\"event\":\"other\",\"text\":\"${refresh//\//\\u002f}\"}" \
+  "no event ${refresh}" "$(said "x 1\\/\\/0renewed-by-someone")"; do
+  check "a token with escaped slashes is hidden: ${text:0:20}" 0 "$(printf '%s\n' "$text" | login_log | grep -c 'made-up\|renewed' || true)"
+done
+long="$(head -c 20000 /dev/zero | tr '\0' q)"
+check "a token without an end shows nothing" 0 "$({ for piece in "ya29.${long:0:9000}" "${long:0:9000}" "$long" q; do
+  jq -cn --arg piece "$piece" '{event: "step_update", step_update: {step_index: 1, step_type: "agent_response", text_delta: $piece}}'; done; } | login_log | grep -c qqq || true)"
+check "clean events are not touched" "$(cat "$here/agy.jsonl")" "$(login_log < "$here/agy.jsonl" 2> /dev/null | grep '^{')"
 
 check "factory-log handles agy events" 0 "$(status inside --volume="$here/agy.jsonl:/work/agy.jsonl:ro" \
   "$tag" env OPENCODE_API_KEY=fake-key-for-tests bash -c 'factory-log < /work/agy.jsonl')"
@@ -111,6 +243,18 @@ inside "$tag" bash -euc '
 check "a moved submodule is harvested" 0 "$(status inside "$tag" factory-harvest)"
 check "a moved submodule is in the patch" 1 "$(grep -c '^diff --git a/gate b/gate$' "$work/out")"
 check "still no program ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
+
+cp "$work/out" "$work/patch"
+inside "$tag" bash -euc '
+  cd /work/repo
+  mv .git/objects /cache/lent
+  mkdir -p .git/objects/info .git/objects/pack
+  echo /cache/lent > .git/objects/info/alternates'
+check "a clone that borrows its objects is harvested" 0 "$(status inside "$tag" factory-harvest)"
+check "the patch is the same with borrowed objects" "$(sha256sum < "$work/patch")" "$(sha256sum < "$work/out")"
+inside "$tag" bash -euc 'cd /work/repo; mv /cache/lent /cache/away'
+check "objects that are not in the box: refused, nothing is fetched" 70 "$(status inside "$tag" factory-harvest)"
+inside "$tag" bash -euc 'cd /work/repo; rm -r .git/objects; mv /cache/away .git/objects'
 
 inside "$tag" bash -euc 'cd /work/repo; mv .git/index .git/kept; ln -s /dev/zero .git/index'
 check "an index that links to /dev/zero is refused" 70 "$(status inside "$tag" factory-harvest)"

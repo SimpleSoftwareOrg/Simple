@@ -2,6 +2,11 @@
 set -euo pipefail
 case "${0##*/}" in
   docker) ;;
+  stand_in)
+    printf '%s\n' "$*" > "$STAND_IN/scan.words"
+    echo "a stand-in scan that says too much" >&2
+    exit "${STAND_IN_SCAN:-0}"
+    ;;
   gh) ;;
   git)
     case "$*" in

@@ -19,9 +19,9 @@ static void t_content_bind_audit_parse_ascii_key_table(ctest_t *test) {
         bool valid = cbind_ascii_key(code, &key_code, &shift);
         if (valid) accepted += 1u;
     }
-    CHECK_EQ_U64(test, accepted, 97u);
-    CHECK(test, cbind_ascii_key((uint32_t)'\n', &key_code, &shift));
-    CHECK(test, cbind_ascii_key((uint32_t)'\t', &key_code, &shift));
+    CHECK_EQ_U64(test, accepted, 95u);
+    CHECK(test, !cbind_ascii_key((uint32_t)'\n', &key_code, &shift));
+    CHECK(test, !cbind_ascii_key((uint32_t)'\t', &key_code, &shift));
     accepted = 0u;
     for (uint32_t code = 0x80u; code <= 0x10FFFFu; code += 0x3FFFu) {
         if (cbind_ascii_key(code, &key_code, &shift)) accepted += 1u;

@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "leaks_scan", src = "factory-scan", symbol = "factory_leaks_scan", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "leaks_said", src = "factory-said", symbol = "factory_leaks_said", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "leaks_rules", src = "leaks.toml", symbol = "factory_leaks_rules", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "leaks_no_key", src = "no.key", symbol = "factory_leaks_no_key", max_bytes = 4096)
+
+c_embed(name = "leaks_test", src = "tests/leaks_test.sh", symbol = "factory_leaks_test_script", max_bytes = 65536)

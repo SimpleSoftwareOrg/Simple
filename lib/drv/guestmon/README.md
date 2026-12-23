@@ -6,7 +6,7 @@ It uses caller-provided static storage only, allocates nothing, and never repeat
 
 | File | Concern |
 |---|---|
-| `guestmon.h` | public types, closed 64-key enum, limits, `guestmon_init`, `guestmon_driver`, accessors |
+| `guestmon.h` | public types, closed 65-key enum, limits, `guestmon_init`, `guestmon_driver`, accessors |
 | `src/guestmon_tables.c` | closed key table, button mapping, back-off table, screenshot names, path checks |
 | `src/guestmon_init.c` | configuration checks, leftover screenshot sweep at start, driver vtable, accessors |
 | `src/guestmon_emit.c` | `drv_inlet` push with hold and bounded 16-entry pending ring |
@@ -49,7 +49,7 @@ A worst-case incompressible or noisy `1280x800` frame can still exceed `1,048,57
 `GUESTMON_FAIL_TOO_LARGE` (8) rather than changing the blob store cap.
 `systems/desk/guest/screen` allows metadata up to 16 MiB (`GUEST_SCREEN_MAX_BYTES`), while `lib/drv/blobs` caps each put at `1,048,576` bytes.
 
-## Closed key table (1..64)
+## Closed key table (1..65)
 
 | Codes | Keys | QMP `qcode` names |
 |---|---|---|
@@ -58,9 +58,9 @@ A worst-case incompressible or noisy `1280x800` frame can still exceed `1,048,57
 | `37..48` | punctuation | `minus`, `equal`, `bracket_left`, `bracket_right`, `backslash`, `semicolon`, `apostrophe`, `grave_accent`, `comma`, `dot`, `slash`, `spc` |
 | `49..53` | editing | `ret`, `tab`, `esc`, `backspace`, `delete` |
 | `54..61` | navigation | `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pgdn` |
-| `62..64` | modifiers | `shift`, `ctrl`, `alt` |
+| `62..65` | modifiers | `shift`, `ctrl`, `alt`, `alt_r` |
 
-Keys outside `1..64` (including function keys and `super`) are rejected with `GUESTMON_FAIL_BAD_REQUEST` (4).
+Keys outside `1..65` (including function keys and `super`) are rejected with `GUESTMON_FAIL_BAD_REQUEST` (4).
 Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values are rejected.
 
 ## Memory and step bounds
@@ -77,7 +77,7 @@ Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values ar
 |---|---|---|
 | `guestmon.pointer_move` | `guest.input_pointer_move` | Application scales `pos_x`, `pos_y` into `0..32767` |
 | `guestmon.button` | `guest.input_button` | Same button values `1..3` and `pressed` `0..1` |
-| `guestmon.key` | `guest.input_key` | Application maps `GUEST_KEY_*` to `GUESTMON_KEY_*` (note `51..64` differ; function keys and `SUPER` refused) |
+| `guestmon.key` | `guest.input_key` | Application maps `GUEST_KEY_*` to `GUESTMON_KEY_*` (note `51..65` differ; function keys and `SUPER` refused) |
 | `guestmon.screendump` | `guest.screen_wanted` | Request counter carried in `request_num`; no path crosses |
 | `guestmon.done` | `guest.input_sent` | `request_num` maps to `request_id` |
 | `guestmon.shot_done` | `guest.screen_captured` | Carries `hash` and `byte_len`; application supplies configured display `width` and `height` |
@@ -88,7 +88,7 @@ Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values ar
 
 - `guestmon_session_test`: handshake, back-off schedule, down/busy requests, error return, timeout with ignored/counted late return, mid-request close
   without repeat, VM lifecycle events (`STOP`, `SHUTDOWN`, `RESET`, ignored unknown event), oversized line recovery.
-- `guestmon_requests_test`: exact wire bytes for pointer move, left/middle/right button down/up, key down/up, closed 64-key table pin, bad requests,
+- `guestmon_requests_test`: exact wire bytes for pointer move, left/middle/right button down/up, key down/up, closed 65-key table pin, bad requests,
   init refusals.
 - `guestmon_shot_test`: screenshot via `simfs` and `blobs_put`, too-large file, missing file, empty file, leftover file cleanup at start.
 - `guestmon_replay_test`: reopening and folding a stored log produces zero I/O on the scripted twin (and `again` redelivery is dropped).

@@ -29,11 +29,12 @@ static void t_replay_with_same_seed_emits_identical_bytes(ctest_t *test) {
                  replay_second.items, (size_t)replay_second.count * sizeof(bench_record));
 }
 
-static void t_different_seed_changes_emitted_delays(ctest_t *test) {
+static void t_a_seed_changes_nothing(ctest_t *test) {
     CHECK(test, run_script(777, &replay_first));
     CHECK(test, run_script(778, &replay_second));
-    CHECK(test, memcmp(replay_first.items, replay_second.items,
-                       (size_t)replay_first.count * sizeof(bench_record)) != 0);
+    CHECK_EQ_U64(test, replay_first.count, replay_second.count);
+    CHECK_EQ_MEM(test, replay_first.items, (size_t)replay_first.count * sizeof(bench_record),
+                 replay_second.items, (size_t)replay_second.count * sizeof(bench_record));
 }
 
 static void t_refold_rebuilds_identical_state(ctest_t *test) {
@@ -46,5 +47,5 @@ static void t_refold_rebuilds_identical_state(ctest_t *test) {
 
 CTEST_SUITE("input_replay",
             {"replay_with_same_seed_emits_identical_bytes", t_replay_with_same_seed_emits_identical_bytes},
-            {"different_seed_changes_emitted_delays", t_different_seed_changes_emitted_delays},
+            {"a_seed_changes_nothing", t_a_seed_changes_nothing},
             {"refold_rebuilds_identical_state", t_refold_rebuilds_identical_state})

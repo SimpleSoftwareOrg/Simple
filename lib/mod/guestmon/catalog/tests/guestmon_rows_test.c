@@ -18,7 +18,7 @@ static void t_guestmon_sizes_and_codes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(guestmon_down), 16u);
     CHECK_EQ_U64(test, sizeof(guestmon_vm_event), 16u);
     CHECK_EQ_U64(test, GUESTMON_AXIS_MAX, 32767u);
-    CHECK_EQ_U64(test, GUESTMON_KEY_CODE_MAX, 64u);
+    CHECK_EQ_U64(test, GUESTMON_KEY_CODE_MAX, 65u);
     CHECK_EQ_U64(test, GUESTMON_SHOT_MAX_BYTES, 1048576u);
     CHECK_EQ_U64(test, GUESTMON_BTN_LEFT, 1u);
     CHECK_EQ_U64(test, GUESTMON_BTN_MIDDLE, 2u);

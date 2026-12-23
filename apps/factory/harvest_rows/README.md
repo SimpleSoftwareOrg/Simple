@@ -10,4 +10,5 @@ The request of the harvest carries a step id, so no piece may take the request's
 request instead, and `run.result` sends the run id once per piece: `HARVEST_ROWS_IDS` (the name and the three per-run mounts).
 A spec with another count is refused.
 
-The harvest container keeps the run's network but gets no key. A profile without network is a follow-up.
+The harvest has no network (`--network=none`), whichever engine ran, and gets no key and no login. An agent can leave a copy of its login in the clone or
+in the cache, and git reads objects and an index that the agent wrote. It needs no network: its own git folder has no remote.

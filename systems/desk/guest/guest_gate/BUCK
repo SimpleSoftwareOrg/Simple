@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/guest_gate_core.c",
         "src/guest_gate_glue.c",
+        "src/guest_gate_number.c",
     ],
     headers = [
         "guest_gate.h",
@@ -12,6 +13,7 @@ c_library(
     ],
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/desk/shared/key_plan:key_plan",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -32,6 +34,18 @@ c_test(
 )
 
 c_test(
+    name = "guest_gate_typing_test",
+    srcs = ["tests/guest_gate_typing_test.c"],
+    deps = [
+        ":guest_gate",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/guest/input:bench",
+        "//systems/desk/shared/key_plan:key_plan",
+    ],
+)
+
+c_test(
     name = "guest_gate_launch_test",
     srcs = ["tests/guest_gate_launch_test.c"],
     deps = [":guest_gate"],
@@ -42,6 +56,7 @@ c_fuzz(
     srcs = ["tests/guest_gate_fuzz.c"],
     deps = [
         ":guest_gate",
+        "//systems/desk/shared/key_plan:key_plan",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
     ],

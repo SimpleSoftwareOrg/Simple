@@ -1,0 +1,23 @@
+title = "what leaves the factory"
+[extend]
+useDefault = true
+disabledRules = ["generic-api-key"]
+[[rules]]
+id = "google-access-token"
+description = "Google access token"
+regex = '''ya29\.[A-Za-z0-9_.-]{16,}'''
+keywords = ["ya29."]
+[[rules]]
+id = "google-refresh-token"
+description = "Google refresh token"
+regex = '''1//0[A-Za-z0-9_-]{16,}'''
+keywords = ["1//0"]
+[[rules]]
+id = "signed-identity"
+description = "Signed identity token, also without white space around it"
+regex = '''eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}'''
+keywords = ["eyJ"]
+[[rules]]
+id = "token-as-numbers"
+description = "The beginning of a Google or an identity token as a list of byte numbers"
+regex = '''\b121[\s,+]+97[\s,+]+50[\s,+]+57[\s,+]+46(?:[\s,+]+(?:4[5-9]|5[0-7]|6[5-9]|[78]\d|90|95|9[7-9]|1[01]\d|12[0-2])){16}|\b49[\s,+]+47[\s,+]+47[\s,+]+48(?:[\s,+]+(?:4[5-9]|5[0-7]|6[5-9]|[78]\d|90|95|9[7-9]|1[01]\d|12[0-2])){16}|\b101[\s,+]+121[\s,+]+74(?:[\s,+]+(?:4[5-9]|5[0-7]|6[5-9]|[78]\d|90|95|9[7-9]|1[01]\d|12[0-2])){40}'''
