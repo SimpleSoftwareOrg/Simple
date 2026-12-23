@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "readsim",
+    srcs = ["src/readsim.c"],
+    headers = ["readsim.h"],
+    exported_deps = ["//lib/io/qmp:qmp"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "readsim_test", srcs = ["tests/readsim_test.c"], deps = [":readsim"])
