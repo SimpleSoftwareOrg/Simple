@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "run_book",
+    srcs = [
+        "src/run_issues_text.c",
+        "src/run_ledger_rules.c",
+        "src/run_screen_age.c",
+        "src/run_screen_seen.c",
+    ],
+    headers = [
+        "run_book.h",
+        "run_book_issues.h",
+        "run_book_screen.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:wake",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/listing:listing",
+        "//systems/factory_work/run/run_names:run_names",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_ledger_rules_test",
+    srcs = ["tests/run_ledger_rules_test.c"],
+    deps = [":run_book"],
+)

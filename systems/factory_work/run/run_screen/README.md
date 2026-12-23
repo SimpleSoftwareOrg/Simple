@@ -118,10 +118,10 @@ the last one of the card, and when Retry or Discard would be the first one (a ru
 stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish stands below the patch, at the
 left edge of the row of "Discard for good", so the decision comes after what it is about. In a low window that can be the place of
 a button of the card, and a patch of one part counts as opened as soon as its page is there. So the place does not protect; a rule does:
-`run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it
-(`run_screen_looked`). A double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next
-button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So
-the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
+`run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it. A
+double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next button, from "Next part" on
+the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So the grey Stop is a button
+of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
@@ -130,7 +130,7 @@ A discard keeps the stored patch: "Patch" still shows it.
 
 **A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
 `run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
-(`run_screen_looked`'s second) after one of these, with "... was refused: the page had just changed. Press again.":
+(`RUN_SCREEN_LOOK_US`) after one of these, with "... was refused: the page had just changed. Press again.":
 
 - a patch page or the agent's page was opened or closed;
 - the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
@@ -139,9 +139,10 @@ A discard keeps the stored patch: "Patch" still shows it.
 - for a Start button of the list only: the numbers of the issue list changed their order or number (`moved_us` of `run.issues`).
 
 The seconds of a running run, its log and its tokens change nothing, so a run at work holds no button. The refusal's own sentence is not one
-of these: a second press more than a second after the first gets through. Stop is never held, a tool names its run and is never held, Start in
-the form is not held (its number is typed), and Publish and "Discard for good" keep their rule above. A title or a sentence that wraps into a
-second line moves what stands below it and starts no second: the server does not know where the window breaks a line.
+of these: a second press more than a second after the first gets through. On a page without a run it stands below the lists, so it moves no
+Start button. Stop is never held, a tool names its run and is never held, Start in the form is not held (its number is typed), and Publish
+and "Discard for good" keep their rule above. A title or a sentence that wraps into a second line moves what stands below it and starts no
+second: the server does not know where the window breaks a line.
 
 **Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
 parts first every button with a check was there but off for a moment, and a press in it was lost. Between
@@ -153,7 +154,8 @@ could be published: `run.order` asks for that run's open patch page, and for the
 another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
 same run stays on the card, the focus stays through its changes of state.
 
-**Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
+**Row ids.** Every item of a list has an `id`: the issue's number, the run's id, in "Earlier runs" and in its lists of one button, or the place of
+a file in the list. A last line that only counts the rest has the id "more". No two items of a list have the same one. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
@@ -166,11 +168,11 @@ under 6,144. It counts what is drawn: of a list's data only the texts of its row
 
 | Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
 |---|---|---|---|---|
-| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
-| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
-| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
-| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
-| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| a run whose publish failed, 20 issues | 4,440 | 1,629 | 2,199 | 3,690 |
+| earlier runs, 12 issues | 4,791 | 2,044 | 2,994 | 3,864 |
+| a second run whose result is collected | 4,888 | 2,076 | 2,955 | 3,996 |
+| a second run at work | 4,874 | 2,055 | 2,934 | 3,975 |
+| a second run whose container is stuck, and a refused Start | 4,865 | 2,095 | 2,980 | 4,021 |
 | the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
 
 The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.

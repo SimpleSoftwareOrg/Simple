@@ -50,7 +50,9 @@ requests; otherwise agy's exit code. 69 comes only from the check
 before the start, because the page tells what to do about it: when the agent itself ends with 69 or 75, that is passed on as 1 and the log has the true one.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
-  written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk. The copy is removed after
+  written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk, when
+  `/sys/fs/cgroup/memory.swap.max` is not 0 or cannot be read (a memory disk can be swapped out), and when a core file may be
+  written (`ulimit -H -c` is not 0). The copy is removed after
   the run, and it is gone with the container in any case.
 - **Temporary files.** `TMPDIR` is `/run/factory/tmp`, a memory disk of 2 GiB on which programs start, so that a build can run what it
   made (#839). The start is refused (66, nothing copied) when nothing starts there, or when something starts in `$HOME`, beside the login.

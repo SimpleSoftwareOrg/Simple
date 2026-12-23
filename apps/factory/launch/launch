@@ -93,6 +93,21 @@ check_login() {
   fi
 }
 
+check_scan() {
+  local scan="${given[FACTORY_SCAN_FILE]:-}" folder="$dir/scan-check" line='{"made-up":"made-up-opaque-token-0123456789"}' found=0 clean=0
+  [[ "$scan" == /* && -f "$scan" && -x "$scan" ]] || return 0
+  rm -rf -- "$folder"
+  mkdir "$folder" || die "cannot make $folder"
+  printf '%s\n' "$line" > "$folder/key"
+  printf 'say %s here\n' "$line" > "$folder/with"
+  echo "nothing here" > "$folder/without"
+  timeout 60 "$scan" "$folder/key" --plain "$folder/with" > /dev/null 2>&1 || found=$?
+  timeout 60 "$scan" "$folder/key" --plain "$folder/without" > /dev/null 2>&1 || clean=$?
+  rm -rf -- "$folder"
+  [ "$found" = 1 ] && [ "$clean" = 0 ] \
+    || problems+=("FACTORY_SCAN_FILE is a scan that cannot read a plain file: build it again")
+}
+
 check_out() {
   local folder="${given[FACTORY_AGY_OUT_DIR]:-}" code
   if [ -z "$folder" ]; then
@@ -131,6 +146,7 @@ check_settings() {
   value="${given[FACTORY_SCAN_FILE]:-}"
   [ -z "$value" ] || [[ -f "$value" && -x "$value" && "$value" == /* ]] \
     || problems+=("no factory-scan program at the FACTORY_SCAN_FILE path: build apps/factory/scan")
+  check_scan
   [ -z "$value" ] || [[ -f "${value%/*}/factory-said" && -x "${value%/*}/factory-said" ]] \
     || problems+=("no factory-said program beside the FACTORY_SCAN_FILE path: build apps/factory/said and put it there")
   [ -z "$value" ] || [ -z "${given[FACTORY_DISK_ROOTS]:-}" ] || [[ -f "${value%/*}/factory-disk" && -x "${value%/*}/factory-disk" ]] \

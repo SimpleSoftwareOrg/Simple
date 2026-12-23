@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 typedef struct word_list {
     const char *const *words;

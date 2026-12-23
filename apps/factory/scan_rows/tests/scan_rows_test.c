@@ -29,6 +29,22 @@ static void t_the_publish_row_scans_three_blobs(ctest_t *test) {
     CHECK(test, rows.templates[SCAN_ROWS_TEMPLATES].prefix == rows.blob_prefix);
 }
 
+static void t_the_text_row_scans_one_blob_as_plain_text(ctest_t *test) {
+    CHECK(test, scan_rows_build(&good, &rows));
+    CHECK_EQ_STR(test, rows.text.name, "factory-scan-text");
+    CHECK_EQ_STR(test, rows.text.path, "/srv/bin/factory-scan");
+    CHECK_EQ_U64(test, rows.text.template_count, 3u);
+    CHECK(test, rows.text.templates == rows.text_templates);
+    CHECK_EQ_STR(test, rows.text_templates[0].prefix, "/srv/key");
+    CHECK_EQ_U64(test, rows.text_templates[0].slot, PROCD_SLOT_NONE);
+    CHECK_EQ_STR(test, rows.text_templates[1].prefix, "--plain");
+    CHECK_EQ_U64(test, rows.text_templates[1].slot, PROCD_SLOT_NONE);
+    CHECK_EQ_STR(test, rows.text_templates[2].prefix, "/srv/data/blobs/");
+    CHECK_EQ_U64(test, rows.text_templates[2].slot, PROCD_SLOT_IDENT);
+    CHECK(test, rows.row.templates == rows.templates && rows.publish.templates == rows.templates);
+    CHECK(test, rows.templates[1].prefix == rows.blob_prefix && rows.templates[2].prefix == rows.blob_prefix);
+}
+
 static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
     scan_rows_spec spec = good;
     spec.key_file = "key";
@@ -46,4 +62,5 @@ static void t_a_path_that_is_not_absolute_is_refused(ctest_t *test) {
 
 CTEST_SUITE("scan_rows", {"the_row_scans_two_blobs_with_the_key_file", t_the_row_scans_two_blobs_with_the_key_file},
             {"the_publish_row_scans_three_blobs", t_the_publish_row_scans_three_blobs},
+            {"the_text_row_scans_one_blob_as_plain_text", t_the_text_row_scans_one_blob_as_plain_text},
             {"a_path_that_is_not_absolute_is_refused", t_a_path_that_is_not_absolute_is_refused})

@@ -203,6 +203,34 @@ for number in 1 2; do
   agy_refused "FACTORY_SCAN_FILE is not a scan that finds agy's tokens" "${agy_ready[@]}"
 done
 unset STAND_IN_SCAN
+stopped() { ! kill -0 "$runner"; }
+plain_refused() {
+  await stopped
+  ended
+  check "refused: a scan that answers a plain file with $STAND_IN_PLAIN, $1" 2 "$code"
+  grep -q -F 'FACTORY_SCAN_FILE is a scan that cannot read a plain file: build it again' "$work/out" || fail "it does not name the plain file"
+  ! grep -q -r -F made-up "$work/out" "$work/dir" || fail "a made-up line was printed or left behind"
+  [ ! -e "$work/dir/scan-check" ] || fail "the made-up files were left behind"
+}
+for number in 0 1 2; do
+  export STAND_IN_PLAIN="$number"
+  agy_case "${agy_ready[@]}"
+  plain_refused agy
+  cp "$work/good" "$work/settings"
+  run --no-window
+  plain_refused opencode
+done
+unset STAND_IN_PLAIN
+rm "$work/plain.words"
+mkdir "$work/dir/scan-check"
+touch "$work/dir/scan-check/left-by-a-kill"
+run --no-window
+await test -s "$work/factory.pid"
+check "the scan shows with made-up files that it reads a plain one" "$(printf '%s\n' with without | sed "s|.*|$work/dir/scan-check/key --plain $work/dir/scan-check/&|")" \
+  "$(cat "$work/plain.words")"
+[ ! -e "$work/dir/scan-check" ] || fail "the made-up files were left behind"
+kill -TERM "$runner"
+ended
 if grep -q -e planted-agy-login -e 'says too much' "$work/out" "$work/dir/factory.log" "$work/dir/credentials"; then fail "the login or the scan's words were printed"; fi
 chmod 750 "$work/login"
 agy_refused 'chmod 700 it' "${agy_ready[@]}"

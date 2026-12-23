@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "systems/factory_work/run/run_tools/run_tools_text.h"
+#include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 static void say_taken(core_buf_t *text, const run_answered *answer) {
     static const char *const after[] = {"", " started for issue ", ": stop asked", ": publishing", ": discarding",

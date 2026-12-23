@@ -1,31 +1,6 @@
 load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
-    name = "text",
-    srcs = [
-        "src/run_tools_answer.c",
-        "src/run_tools_rows.c",
-        "src/run_tools_say.c",
-        "src/run_tools_words.c",
-    ],
-    headers = ["run_tools_text.h"],
-    deps = [
-        "//systems/factory_work/run/publish:publish",
-        "//lib/fmt/said:said",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//systems/factory_work/run/catalog:catalog",
-        "//systems/factory_work/run/hide:hide",
-        "//systems/factory_work/run/run_disk:run_disk",
-        "//systems/factory_work/run/run_issues:run_issues",
-        "//systems/factory_work/run/run_ledger:run_ledger",
-        "//systems/factory_work/run/run_screen:run_screen",
-    ],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
     name = "run_tools",
     srcs = [
         "src/run_tools_args.c",
@@ -50,18 +25,12 @@ c_library(
         "//systems/factory_work/run/run_disk:run_disk",
     ],
     exported_deps = [
-        ":text",
+        "//systems/factory_work/run/run_tools_text:run_tools_text",
         "//systems/factory_work/run/said_page:said_page",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
-)
-
-c_test(
-    name = "run_tools_text_test",
-    srcs = ["tests/run_tools_text_test.c"],
-    deps = [":text"],
 )
 
 c_library(

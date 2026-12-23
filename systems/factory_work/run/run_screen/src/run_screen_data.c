@@ -116,6 +116,13 @@ void run_screen_put_member(json_writer_t *writer, const char *key, core_str_t va
     json_w_string(writer, value);
 }
 
+void run_screen_put_last(json_writer_t *writer, core_buf_t *words) {
+    json_w_begin_object(writer);
+    run_screen_put_member(writer, "id", core_str_from_cstr("more"));
+    run_screen_put_member(writer, "t", core_buf_str(words));
+    json_w_end_object(writer);
+}
+
 static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t *words) {
     char digits[RUN_SCREEN_DIGITS];
     core_buf_t number;
@@ -146,10 +153,13 @@ static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_s
     return json_close(draw, "/issues", &json);
 }
 
-static void put_file(json_writer_t *writer, core_str_t row, core_buf_t *words) {
+static void put_file(json_writer_t *writer, uint32_t place, core_str_t row, core_buf_t *words) {
+    core_buf_truncate(words, 0);
+    core_buf_put_u64(words, place);
+    json_w_begin_object(writer);
+    run_screen_put_member(writer, "id", core_buf_str(words));
     core_buf_truncate(words, 0);
     run_screen_say_file(words, row);
-    json_w_begin_object(writer);
     run_screen_put_member(writer, "t", core_buf_str(words));
     json_w_end_object(writer);
 }
@@ -159,9 +169,7 @@ static void put_more(json_writer_t *writer, uint32_t left, core_buf_t *words) {
     run_words_put(words, "(");
     core_buf_put_u64(words, left);
     run_words_put(words, " more)");
-    json_w_begin_object(writer);
-    run_screen_put_member(writer, "t", core_buf_str(words));
-    json_w_end_object(writer);
+    run_screen_put_last(writer, words);
 }
 
 static core_str_t rows_of(const run_screen_sight *sight, const run_ledger_row *row) {
@@ -181,8 +189,8 @@ static a2ui_view_rc_t data_files(const uiscreens_draw *draw, const run_screen_si
     while (shown < RUN_SCREEN_FILES_MAX && rest.len > 0u) {
         core_str_t line;
         (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
-        put_file(writer, line, words);
         shown++;
+        put_file(writer, shown, line, words);
     }
     if (row != NULL && row->files > shown) put_more(writer, row->files - shown, words);
     json_w_end_array(writer);

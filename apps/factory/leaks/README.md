@@ -6,6 +6,7 @@ document with several tokens, and the program renews them while it runs. So this
 
 ```sh
 factory-scan LOGIN PATCH REPORT [PATCH]     # 0 clean, 1 a token is there, 2 could not be checked; every exit but 0 refuses the run
+factory-scan LOGIN --plain FILE             # the same exits for one text that is neither a patch nor a report, such as a brief
 factory-scan --self-test                    # 0 only if made-up tokens are found and a clean text is clean
 tests/leaks_test.sh GITLEAKS                # a made-up login, no network; ends with "leaks_test: ok"
 ```
@@ -14,6 +15,9 @@ tests/leaks_test.sh GITLEAKS                # a made-up login, no network; ends 
 `apps/factory/said` built as `factory-said-words`. The factory takes this engine only if the first three are byte for byte those of its own
 build. It looks at every start and before every run. The launcher also asks for the self-test. **Trusted, not compared:** `no.key`, `gitleaks` and
 `factory-said-words`; whoever can write into that folder can replace them.
+
+`--plain` takes exactly one file and counts only as the second word. One file without it is exit 2, as every call with a wrong number of files.
+An upgrade takes `factory`, `factory-scan`, `factory-said` and `leaks.toml` together, from one build: with other files the factory does not start.
 
 `factory-said` runs `factory-said-words` and lets its output through only if the same scan finds nothing in it.
 
@@ -51,6 +55,7 @@ base64 passed: a short token fits into one line of 76 characters, a real one doe
 - **`generic-api-key` is off.** On the last 100 commits of this repository it stopped 3, for test values, an example in a document and the
   fingerprint of a public key. A stop for nothing teaches people to ignore the alarm. All other rules had no hit there. The model key of the
   other engine is not looked for here: `apps/factory/scan` looks for it exactly.
+- **A token that is cut into short parts with other text between them is not found**, whichever call looks at it.
 - **A count needs the complete patches.** A first count was too low, because the copy of the repository lacked objects. In the factory the scan runs on
   the harvested patch itself.
 - **Not found:** letters of a token written as numbers in a patch (`\u0079`; in the report they are read), an opaque token as a list of byte numbers,

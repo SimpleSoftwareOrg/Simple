@@ -100,9 +100,9 @@ static void page_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "run_card", !idle);
     add(list, "run_title", true);
     add(list, "run_form", !run_screen_full(sight));
-    add(list, "run_answer", idle && answered);
     add(list, "run_listing", true);
     add(list, "run_lists", !run_screen_full(sight) || run_screen_earlier(sight) > 0u);
+    add(list, "run_answer", idle && answered);
 }
 
 static void lists_children(run_screen_children *list, const run_screen_sight *sight) {
