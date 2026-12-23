@@ -114,6 +114,12 @@ static void emit_gbp_address(ev_out *evout, const gbp_parse_book *book, const gb
     memcpy(tail, detail->search_url, detail->search_url_bytes); ev_commit(evout);
 }
 
+static void emit_gbp_answer(ev_out *evout, const gbp_parse_book *book, const gbp_parsed *detail) {
+    emit_gbp_refusal(evout, book, detail);
+    emit_gbp_address(evout, book, detail);
+    (void)gbp_emit_result(evout, &detail->result);
+}
+
 void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const gbp_parse_state *state = gbp_read_calls(evview); const gbp_parse_book *book = gbp_find_call(state, event->go_seq);
     posting_content_view *view_room = NULL; gbp_parse_work *work = work_of(evout, &view_room);
@@ -123,6 +129,5 @@ void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const o
     input.by_name = book->by_name; input.is_live = book->by_name;
     fill_gbp_check_expect(evview, book, view_room, &input); memset(work, 0, sizeof *work);
     fill_gbp_asked(evview, book, view_room, &asked); input.asked = &asked;
-    decide_answered(evview, work, &input); emit_gbp_refusal(evout, book, &work->detail);
-    emit_gbp_address(evout, book, &work->detail); (void)gbp_emit_result(evout, &work->detail.result);
+    decide_answered(evview, work, &input); emit_gbp_answer(evout, book, &work->detail);
 }
