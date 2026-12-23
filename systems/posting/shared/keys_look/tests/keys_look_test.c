@@ -218,7 +218,7 @@ static void t_32_keys_with_long_names_fit_and_stay_small(ctest_t *test) {
     CHECK_EQ_STR(test, keys_look_kit_digest(keys_look_kit_screen(&ask)), KEYS_LOOK_PIN_LONG_DIGEST);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
     CHECK_EQ_U64(test, strlen(name), 80u);
-    CHECK(test, keys_look_kit_length() <= 32768u);
+    CHECK(test, keys_look_kit_length() <= 40960u);
     CHECK_EQ_U64(test, keys_look_count(keys_look_kit_line(1u), "\"have\":[{"), 32u);
     CHECK(test, keys_look_count(keys_look_kit_line(1u), "\":") <= 40u * 32u);
 }

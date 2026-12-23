@@ -24,6 +24,8 @@ typedef struct posting_group {
     uint8_t has;
     uint8_t reserved;
     uint16_t site_id;
+    uint32_t others;
+    const char *others_label;
 } posting_group;
 
 typedef struct posting_group_line {
