@@ -13,6 +13,11 @@ static bool follow_offer_wait(uint32_t num, uint8_t channel) {
     editorial_pub_follow_op operation = {.revision = 2u, .operation = EDITORIAL_FOLLOW_OP_DELETE, .channel = channel,
                                          .remote_id_bytes = FOLLOW_OFFER_REMOTE};
     unsigned char room[sizeof operation + FOLLOW_OFFER_REMOTE];
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    pub_follow_bench_id(pub_id, 0x30u, num);
+    pub_follow_bench_id(post_id, 0x10u, num);
+    pub_follow_bench_seed_pub_channel(pub_id, post_id, channel, follow_offer_remote);
     pub_follow_bench_id(operation.pub_id, 0x30u, num);
     pub_follow_bench_id(operation.old_pub_id, 0x30u, num);
     pub_follow_bench_id(operation.post_id, 0x10u, num);
@@ -47,6 +52,57 @@ static void t_follow_offer_room_brings_the_first_16_waiting(ctest_t *test) {
     CHECK_EQ_U64(test, pub_follow_bench_follow()->action_count, 20u);
 }
 
+static uint32_t follow_offer_count(uint16_t kind, void *dest, size_t bytes) {
+    uint32_t seen = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    for (uint32_t index = 0; index < pub_follow_bench_outputs(); index++) {
+        if (!pub_follow_bench_output(index, &head, &payload) || head.kind != kind) continue;
+        if (seen == 0u) memcpy(dest, payload, bytes);
+        seen += 1u;
+    }
+    return seen;
+}
+
+static void t_follow_offer_at_another_place_goes_to_a_person(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    static const uint8_t reasons[] = {EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, EDITORIAL_FOLLOW_ALERT_CHANGED};
+    editorial_pub_follow_op offered;
+    editorial_pub_follow_alert alert = {0};
+    editorial_pub_failed_report report = {0};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    pub_follow_bench_id(post_id, 0x10u, 1u);
+    for (uint32_t edits = 0; edits < 2u; edits++) {
+        follow_offer_open(test);
+        pub_follow_bench_move_place(post_id);
+        if (edits != 0u) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 15u);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, reasons[edits]);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), edits);
+    }
+    CHECK_EQ_U64(test, report.outcome, CHANNELS_RESULT_CONTENT_REFUSED);
+    CHECK_EQ_U64(test, report.actor, EDITORIAL_PUB_ACTOR_SYSTEM);
+}
+
+static void t_follow_offer_gives_up_one_change_a_step_and_tells_of_all(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    editorial_pub_follow_alert alert = {0};
+    editorial_pub_failed_report report = {0};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    follow_offer_open(test);
+    for (uint32_t num = 1u; num <= 4u; num++) {
+        pub_follow_bench_id(post_id, 0x10u, num);
+        pub_follow_bench_move_place(post_id);
+        pub_follow_bench_follow()->actions[num - 1u].operation = CHANNELS_OP_EDIT;
+    }
+    CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+    CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 3u);
+    CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), 1u);
+    CHECK_EQ_MEM(test, report.pub_id, EDITORIAL_ID_BYTES, pub_follow_bench_follow()->actions[0].pub_id, EDITORIAL_ID_BYTES);
+}
+
 static void t_follow_offer_another_end_without_a_post_brings_nothing(ctest_t *test) {
     channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY, .call = 7u};
     follow_offer_open(test);
@@ -60,4 +116,6 @@ static void t_follow_offer_another_end_without_a_post_brings_nothing(ctest_t *te
 
 CTEST_SUITE("pub_follow_offer",
             {"room_brings_the_first_16_waiting", t_follow_offer_room_brings_the_first_16_waiting},
+            {"at_another_place_goes_to_a_person", t_follow_offer_at_another_place_goes_to_a_person},
+            {"gives_up_one_change_a_step_and_tells_of_all", t_follow_offer_gives_up_one_change_a_step_and_tells_of_all},
             {"another_end_without_a_post_brings_nothing", t_follow_offer_another_end_without_a_post_brings_nothing})

@@ -2,6 +2,7 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_number.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 _Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_CALL_REF_MAX, "a kept number fits into a call to the channel");
 
@@ -11,24 +12,9 @@ static message_number_service service_of(uint8_t service) {
     return service == CHANNELS_SERVICE_BUSINESS ? MESSAGE_NUMBER_BUSINESS : MESSAGE_NUMBER_NONE;
 }
 
-static bool place_is_known(const posting_ask_run *run, const publications_record *record) {
-    posting_content_approval *found = &run->scratch->approval;
-    if (!posting_content_approval_of(run->facts.content, record->post_id, found)) return false;
-    if (found->subject.channel != record->channel || found->place_moved != 0) return false;
-    return posting_content_place_held(run->facts.content, record->pub_id);
-}
-
 static message_number_place place_of(const posting_ask_run *run, const posting_ask_number_wish *wish) {
-    message_number_place place = {.service = service_of(wish->service), .is_unknown = 1};
-    uint8_t kind = EDITORIAL_ROUTE_ID_ACCOUNT;
-    const posting_route_ids *ids;
-    if (!place_is_known(run, wish->record)) return place;
-    ids = posting_route_ids_for(&run->facts.content->places, &run->scratch->approval.subject);
-    if (place.service == MESSAGE_NUMBER_BOT) kind = EDITORIAL_ROUTE_ID_CHAT;
-    if (place.service == MESSAGE_NUMBER_FEED) kind = EDITORIAL_ROUTE_ID_PAGE;
-    place.home = posting_route_id_of(ids, kind);
-    place.location = posting_route_id_of(ids, EDITORIAL_ROUTE_ID_LOCATION);
-    place.is_unknown = place.service == MESSAGE_NUMBER_BOT && place.home.len == 0 ? 1u : 0u;
+    message_number_place place;
+    (void)sent_place_of(&(sent_place_source){.content = run->facts.content}, wish->record, service_of(wish->service), &place);
     return place;
 }
 
@@ -87,8 +73,4 @@ resolve_words_no posting_ask_number_of(const posting_ask_run *run, const posting
     why = message_number_read(&place, &wish->given, dest);
     if (why != MESSAGE_NUMBER_OK) return why_not(place.service, why);
     return is_taken(run, wish->record, message_number_text(dest)) ? RESOLVE_WORDS_NO_TAKEN : RESOLVE_WORDS_NO_CLEAR;
-}
-
-bool posting_ask_number_has_place(const posting_ask_run *run, const publications_record *record) {
-    return place_is_known(run, record);
 }

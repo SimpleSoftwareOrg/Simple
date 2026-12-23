@@ -117,6 +117,9 @@ const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *s
                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_alerts_is_refusal(uint8_t reason);
+const posting_alert_record *posting_alerts_refused_of(const posting_alerts_state *state,
+                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_after_live(const posting_alerts_state *state,
                                                       const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_desk_of(const posting_alerts_state *state,

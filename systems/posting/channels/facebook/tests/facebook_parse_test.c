@@ -202,6 +202,30 @@ static void t_repeated_unread_error_keys_are_ignored(ctest_t *test) {
     CHECK_EQ_MEM(test, reply->error_message, reply->error_message_bytes, "Blocked", 7);
 }
 
+static uint8_t outcome_of_error(uint16_t operation, uint32_t code) {
+    core_buf_t buf;
+    if (!core_buf_init(&buf, parse_body, sizeof parse_body)) return UINT8_MAX;
+    core_buf_put_str(&buf, core_str_from_cstr("{\"error\":{\"message\":\"No\",\"type\":\"OAuthException\",\"code\":"));
+    core_buf_put_u64(&buf, code);
+    core_buf_put_str(&buf, core_str_from_cstr("}}"));
+    parse_body[core_buf_len(&buf)] = '\0';
+    return run_parse(operation, 403, parse_body, false)->result.outcome;
+}
+
+static void t_a_missing_right_to_change_a_post_refuses_only_that_post(ctest_t *test) {
+    static const uint32_t rights[] = {10, 200, 250, 299};
+    for (size_t index = 0; index < sizeof rights / sizeof rights[0]; index++) {
+        CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_EDIT, rights[index]), OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_DELETE, rights[index]), OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, parse_out.result.http_status, 403);
+        CHECK_EQ_U64(test, parse_out.done_arg.error_code, rights[index]);
+        CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_SEND, rights[index]), OUTCALL_OUTCOME_UNAUTHORIZED);
+        CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_CHECK, rights[index]), OUTCALL_OUTCOME_UNAUTHORIZED);
+    }
+    CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_EDIT, 190), OUTCALL_OUTCOME_UNAUTHORIZED);
+    CHECK_EQ_U64(test, outcome_of_error(CHANNELS_OP_DELETE, 190), OUTCALL_OUTCOME_UNAUTHORIZED);
+}
+
 CTEST_SUITE("facebook_parse",
             {"send_text_ok_returns_compound_remote_id", t_send_text_ok_returns_compound_remote_id},
             {"send_photo_ok_returns_post_id_not_photo_id", t_send_photo_ok_returns_post_id_not_photo_id},
@@ -218,4 +242,5 @@ CTEST_SUITE("facebook_parse",
             {"duplicate_send_post_id_is_bad_answer", t_duplicate_send_post_id_is_bad_answer},
             {"duplicate_success_is_bad_answer", t_duplicate_success_is_bad_answer},
             {"repeated_unread_success_keys_are_ignored", t_repeated_unread_success_keys_are_ignored},
-            {"repeated_unread_error_keys_are_ignored", t_repeated_unread_error_keys_are_ignored})
+            {"repeated_unread_error_keys_are_ignored", t_repeated_unread_error_keys_are_ignored},
+            {"a_missing_right_to_change_a_post_refuses_only_that_post", t_a_missing_right_to_change_a_post_refuses_only_that_post})

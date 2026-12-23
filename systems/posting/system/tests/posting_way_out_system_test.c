@@ -4,11 +4,13 @@
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { WAY_BOT = 1, WAY_STORY = 32, WAY_NAME = 24, WAY_STEPS = 12, WAY_SUBJECT = 32, WAY_ROW = 1024,
-       WAY_MOVED = APPROVAL_KIT_START + 3600, WAY_CANCELLED = 3, WAY_STARTS = 15, WAY_IN_AIR = 3, WAY_TAILS = 9 };
+       WAY_MOVED = APPROVAL_KIT_START + 3600, WAY_MOVED_AGAIN = APPROVAL_KIT_START + 7200, WAY_CANCELLED = 3,
+       WAY_STARTS = 15, WAY_IN_AIR = 3, WAY_TAILS = 9, WAY_REFUSALS = 6 };
 
 typedef struct way_step {
     char name[WAY_NAME];
     char pub_id[WAY_SUBJECT + 1];
+    char by_hand;
 } way_step;
 
 static const char *const WAY_BEGINNINGS[WAY_STARTS] = {
@@ -17,6 +19,8 @@ static const char *const WAY_WAITING[WAY_IN_AIR] = {"sc", "sclwc", "sclmac"};
 static const char WAY_RIGHT_ANSWER[] = "ldl";
 static const char *const WAY_CHANGES[WAY_TAILS] = {"", "w", "e", "er", "ea", "eap", "eam", "k", "m"};
 static const char *const WAY_AFTER_A_NEW_TEXT[] = {"sclwceapxcl", "sclwceapxclm", "sclwceapxclw", "sclwceapxcx", "sclwcerxw"};
+
+static const char *const WAY_REFUSED_ONCE[WAY_REFUSALS] = {"sclwcfw", "sclwcfew", "sclwcferw", "sclwcfeaw", "sclwcfeapw", "sclwcfeapclw"};
 
 static way_step way_steps[WAY_STEPS];
 static uint32_t way_step_count;
@@ -40,13 +44,31 @@ static bool way_channel_does(ctest_t *test, char what) {
     return true;
 }
 
+static void way_move(ctest_t *test, int64_t start_utc) {
+    approval_kit_event(test, start_utc, 1);
+    approval_kit_run_to_call(test);
+}
+
+static void way_correct_by_hand(ctest_t *test) {
+    static char args[128];
+    const char *found;
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    found = strstr(approval_kit_reply(), "action=resolve pub_id=");
+    if (found == NULL) return;
+    found += strlen("action=resolve pub_id=");
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.*s\",\"outcome\":\"online\"}", (int)WAY_SUBJECT, found);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));
+}
+
 static void way_person_does(ctest_t *test, char what) {
     if (what == 'w') (void)approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "");
     else if (what == 'e') (void)approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Second text\"");
     else if (what == 'r') (void)approval_kit_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"");
     else if (what == 'a') (void)approval_kit_approve(test);
     else if (what == 'p') (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
-    else if (what == 'm') approval_kit_event(test, WAY_MOVED, 1);
+    else if (what == 'm') way_move(test, WAY_MOVED);
+    else if (what == 'n') way_move(test, WAY_MOVED_AGAIN);
+    else if (what == 'h') way_correct_by_hand(test);
     else if (what == 'k') approval_kit_event(test, APPROVAL_KIT_START, WAY_CANCELLED);
 }
 
@@ -71,6 +93,7 @@ static void way_note(const char *name, const char *row) {
     way_copy_word(name, step.name, sizeof step.name);
     if (strcmp(step.name, "resolve") == 0 && pub_id != NULL) way_copy_word(pub_id + strlen("action=resolve pub_id="), step.pub_id, sizeof step.pub_id);
     else if (strcmp(step.name, "resolve") == 0 && strncmp(row, "pub ", 4) == 0) way_copy_word(row + 4, step.pub_id, sizeof step.pub_id);
+    step.by_hand = strstr(row, "by hand, then call resolve with outcome \"online\"") != NULL ? 1 : 0;
     for (uint32_t index = 0; index < way_step_count; index++) {
         if (memcmp(&way_steps[index], &step, sizeof step) == 0) return;
     }
@@ -88,6 +111,7 @@ static void way_note_row(const char *line, size_t length) {
     call = strstr(row, "call ");
     if (action == NULL) return;
     way_note(action + 8, row);
+    if (strncmp(action + 8, "resolve", 7) == 0 && strstr(row, "or call withdraw") != NULL) way_note("withdraw", row);
     if (strncmp(action + 8, "show", 4) == 0 && call != NULL && strstr(row, "do not call") == NULL) way_note(call + 5, row);
 }
 
@@ -112,7 +136,7 @@ static bool way_take(ctest_t *test, const way_step *step) {
     if (strcmp(step->name, "schedule") == 0) return approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     if (strcmp(step->name, "show") == 0) return approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");
     if (strcmp(step->name, "resolve") != 0) return strcmp(step->name, "none") == 0;
-    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"not_online\"}", step->pub_id);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"}", step->pub_id, step->by_hand != 0 ? "online" : "not_online");
     return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
 }
 
@@ -185,7 +209,33 @@ static void t_way_out_when_a_new_text_follows_a_lost_deletion(ctest_t *test) {
     }
 }
 
+static void t_way_out_when_a_refused_deletion_is_repeated(ctest_t *test) {
+    static const char *const ANSWERS[] = {"", "c", "cd", "cf", "cx", "cfw", "cxw", "cfe", "cfew"};
+    char story[WAY_STORY];
+    for (size_t start = 0; start < WAY_REFUSALS; start++) {
+        for (size_t answer = 0; answer < sizeof ANSWERS / sizeof ANSWERS[0]; answer++) {
+            (void)snprintf(story, sizeof story, "%s%s", WAY_REFUSED_ONCE[start], ANSWERS[answer]);
+            way_judge(test, story);
+        }
+    }
+}
+
+static void t_way_out_when_a_refused_change_is_corrected_by_hand(ctest_t *test) {
+    static const char *const AFTER[] = {"",      "h",     "hn",   "hna",  "hnacl", "hnacf", "hnacfh", "hnacx", "hw", "hwcd", "hwcf",
+                                        "hk",    "n",     "nh",   "na",   "nacl",  "nacf",  "nacfh",  "k",     "kh", "w",    "wh",   "wcfh"};
+    char story[WAY_STORY];
+    way_reach(test, "sclmacf");
+    way_read_the_lists(test);
+    CHECK(test, way_step_count >= 2u && way_steps[0].by_hand != 0 && strcmp(way_steps[1].name, "withdraw") == 0);
+    for (size_t index = 0; index < sizeof AFTER / sizeof AFTER[0]; index++) {
+        (void)snprintf(story, sizeof story, "sclmacf%s", AFTER[index]);
+        way_judge(test, story);
+    }
+}
+
 CTEST_SUITE("posting_way_out",
             {"out_of_every_state_and_every_named_step_works", t_way_out_of_every_state_and_every_named_step_works},
             {"when_the_answer_comes_after_the_change", t_way_out_when_the_answer_comes_after_the_change},
-            {"when_a_new_text_follows_a_lost_deletion", t_way_out_when_a_new_text_follows_a_lost_deletion})
+            {"when_a_new_text_follows_a_lost_deletion", t_way_out_when_a_new_text_follows_a_lost_deletion},
+            {"when_a_refused_deletion_is_repeated", t_way_out_when_a_refused_deletion_is_repeated},
+            {"when_a_refused_change_is_corrected_by_hand", t_way_out_when_a_refused_change_is_corrected_by_hand})

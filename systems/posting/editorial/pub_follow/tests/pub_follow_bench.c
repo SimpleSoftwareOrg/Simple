@@ -180,6 +180,35 @@ typedef struct bench_pub_values {
     uint8_t state;
 } bench_pub_values;
 
+static uint32_t bench_content_post(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    static posting_content_approval found;
+    posting_content_state *content = pub_follow_bench_content();
+    uint32_t slot = posting_book_find_post(content->posts, post_id);
+    if (slot != UINT32_MAX) return slot;
+    slot = 0;
+    while (slot < POSTING_CONTENT_POSTS_CAP && content->posts[slot].used != 0) slot++;
+    if (slot == POSTING_CONTENT_POSTS_CAP) return UINT32_MAX;
+    memcpy(content->posts[slot].post_id, post_id, EDITORIAL_ID_BYTES);
+    content->posts[slot].channel = channel;
+    content->posts[slot].used = 1u;
+    if (!posting_content_approval_of(content, post_id, &found)) return UINT32_MAX;
+    content->posts[slot].setup.route = found.route;
+    return slot;
+}
+
+static void seed_place(const publications_record *record) {
+    posting_content_state *content = pub_follow_bench_content();
+    uint32_t slot = 0;
+    if (bench_content_post(record->post_id, record->channel) == UINT32_MAX) return;
+    while (slot < POSTING_CONTENT_PUBS_CAP && content->pubs[slot].used != 0) slot++;
+    if (slot == POSTING_CONTENT_PUBS_CAP) return;
+    content->next_order += 1u;
+    content->pubs[slot] = (posting_content_pub){.order = content->next_order, .revision = record->revision,
+                                                .channel = record->channel, .state = record->state, .used = 1u};
+    memcpy(content->pubs[slot].pub_id, record->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(content->pubs[slot].post_id, record->post_id, EDITORIAL_ID_BYTES);
+}
+
 static void seed_pub_values(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint8_t post_id[EDITORIAL_ID_BYTES],
                             const char *remote, bench_pub_values values) {
     publications_book *book = pub_follow_bench_pubs();
@@ -198,6 +227,13 @@ static void seed_pub_values(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint
     if (len > 0) memcpy(book->remote_ids[slot], remote, len);
     book->count = slot + 1u;
     (void)posting_pub_index_insert(book->index, pub_id, slot);
+    seed_place(record);
+}
+
+void pub_follow_bench_move_place(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_state *content = pub_follow_bench_content();
+    uint32_t slot = posting_book_find_post(content->posts, post_id);
+    if (slot != UINT32_MAX) content->posts[slot].setup.route.place[0] ^= 1u;
 }
 
 void pub_follow_bench_seed_pub(const uint8_t pub_id[EDITORIAL_ID_BYTES],

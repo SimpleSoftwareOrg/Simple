@@ -45,6 +45,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 | `live` | `live` | `system` (`confirmed == 1`), `person` | `worker` refused |
 | `failed` | `due` | `system` (`retryable == 1`), `person` | `worker` refused |
 | `failed` | `waits_person` | `person` | `system` and `worker` refused |
+| `failed` | `live` | `person` | `mode` is API and the publication is a change (`due_utc` 0): a refused edit corrected by hand. A failed first post never |
 | `unknown` | `live`, `failed` | `system`, `person` | read-back or person |
 | `unknown` | `waits_person` | `system` | escalate by outcome class |
 | `waits_person` | `live`, `failed`, `due` | `person` | `system` and `worker` refused |

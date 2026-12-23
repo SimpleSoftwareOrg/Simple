@@ -39,7 +39,8 @@ bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t
 publications_reason posting_pub_check_move_step(const publications_record *record, uint8_t to_state,
                                                 uint8_t actor, uint8_t confirmed) {
     publications_transition step = {.from_state = record->state, .to_state = to_state, .actor = actor,
-                                    .mode = record->mode, .retryable = record->retryable, .confirmed = confirmed};
+                                    .mode = record->mode, .retryable = record->retryable, .confirmed = confirmed,
+                                    .is_change = record->due_utc == 0 ? 1u : 0u};
     return publications_check_transition(&step);
 }
 

@@ -147,6 +147,16 @@ static bool lacks_the_right_to_send(const tg_verdict_ctx *ctx) {
            ctx->doc->said == TG_SAID_NO_RIGHTS;
 }
 
+static bool only_this_post_is_refused(const tg_verdict_ctx *ctx, uint32_t code) {
+    uint16_t operation = ctx->input->operation;
+    return code == TG_HTTP_FORBIDDEN && (operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE);
+}
+
+static uint8_t classify_answer(const tg_verdict_ctx *ctx, uint32_t code) {
+    if (lacks_the_right_to_send(ctx)) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    return only_this_post_is_refused(ctx, code) ? OUTCALL_OUTCOME_REFUSED : classify_http_error(code);
+}
+
 static bool settled_already(tg_verdict_ctx *ctx, uint32_t code) {
     uint16_t operation = ctx->input->operation;
     if (code != TG_HTTP_BAD_REQUEST) return false;
@@ -168,7 +178,7 @@ static void judge_error_code(tg_verdict_ctx *ctx, uint32_t code) {
         finish(ctx, OUTCALL_OUTCOME_OK, 1u);
         return;
     }
-    outcome = lacks_the_right_to_send(ctx) ? OUTCALL_OUTCOME_UNAUTHORIZED : classify_http_error(code);
+    outcome = classify_answer(ctx, code);
     if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
         ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, ctx->doc->retry_after_s);
     }
@@ -182,6 +192,7 @@ static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
     ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     ctx->done.error_code = status;
     if (status == TG_HTTP_TOO_MANY) outcome = OUTCALL_OUTCOME_LIMITED;
+    else if (only_this_post_is_refused(ctx, status)) outcome = OUTCALL_OUTCOME_REFUSED;
     else if (status == TG_HTTP_UNAUTHORIZED || status == TG_HTTP_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
     else if (status == TG_HTTP_PAYLOAD_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
     else if (status >= 500u && status <= 599u) outcome = OUTCALL_OUTCOME_UNKNOWN;
