@@ -17,10 +17,9 @@ typedef struct walk_lists {
 static walk_verdict verdict;
 static walk_lists lists;
 
-static void walk_keep(uint32_t rule, const char *words, const char *more) {
+static void walk_keep_anyway(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
     char whole[WALK_WORDS] = "";
-    if (walk_is_excused(rule)) return;
     (void)snprintf(whole, sizeof whole, "%s%.250s", words, more);
     for (uint32_t index = 0; index < verdict.count; index++) {
         if (verdict.found[index].rule == rule && strcmp(verdict.found[index].words, whole) == 0) return;
@@ -32,9 +31,16 @@ static void walk_keep(uint32_t rule, const char *words, const char *more) {
     memcpy(finding->trail, walk_now()->trail, sizeof finding->trail);
 }
 
+static void walk_keep(uint32_t rule, const char *words, const char *more) {
+    if (walk_is_excused(rule)) verdict.hushed = 1;
+    else walk_keep_anyway(rule, words, more);
+}
+
 static void walk_keep_played(void) {
     const walk_world *world = walk_now();
-    for (uint32_t index = 0; index < world->finding_count; index++) walk_keep(world->findings[index].rule, "", world->findings[index].words);
+    for (uint32_t index = 0; index < world->finding_count; index++) walk_keep_anyway(world->findings[index].rule, "", world->findings[index].words);
+    if (world->hushed != 0) verdict.hushed = 1;
+    if (world->has_lied != 0) verdict.is_half_judged = 1;
 }
 
 static void walk_copy_word(const char *from, char *word, size_t room) {
@@ -108,7 +114,7 @@ static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     memcpy(row, line, length);
     row[length] = '\0';
     action = strstr(row, " action=");
-    if (action != NULL && walk_is_the_neighbour(row)) lists.neighbours += 1u;
+    if (action != NULL && walk_names_the_neighbour(row)) lists.neighbours += 1u;
     if (walk_is_of_the_twin(row)) lists.twins += 1u;
     if (walk_is_of_the_twin(row) || walk_is_of_another_post(row)) return;
     if (action == NULL || walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
@@ -372,10 +378,18 @@ static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
     return approval_kit_says("action=route_ids_set");
 }
 
+static bool walk_approval_has_ended(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    if (!approval_kit_says("kind=approval_lost") || !approval_kit_says("the place this post goes to was changed")) return false;
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    return approval_kit_says("action=approve");
+}
+
 static void walk_judge_no_place(ctest_t *test) {
     const walk_world *world = walk_now();
     if (world->place != WALK_PLACE_NONE || world->call.is_open != 0 || walk_online() > 0 || !walk_is_wanted() || walk_answer_is_lost()) return;
     if (walk_names_the_place(test, POSTING_TOOL_ALERTS) && walk_names_the_place(test, POSTING_TOOL_WAITING)) return;
+    if (walk_approval_has_ended(test)) return;
     walk_keep(WALK_RULE_LOST_POST, "an approved post has no destination, and a list does not say so", "");
 }
 
@@ -390,26 +404,36 @@ static void walk_judge_the_week(ctest_t *test) {
               world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");
 }
 
+static void walk_judge_the_end(ctest_t *test) {
+    walk_settle(test);
+    walk_keep_played();
+    walk_judge_no_place(test);
+    walk_read_lists(test);
+    walk_judge_every_advice();
+    walk_judge_end(test, "at the end");
+    walk_judge_twin(lists.twins > 0);
+    walk_keep_played();
+}
+
+const walk_verdict *walk_judge_from_here(ctest_t *test) {
+    memset(&verdict, 0, sizeof verdict);
+    verdict.is_played = 1;
+    walk_judge_the_end(test);
+    return &verdict;
+}
+
 const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     memset(&verdict, 0, sizeof verdict);
     if (!walk_play(test, story)) return &verdict;
     verdict.is_played = 1;
     walk_keep_played();
     walk_judge_the_week(test);
-    walk_judge_no_place(test);
     walk_read_lists(test);
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
     walk_try_steps(test, story);
     walk_try_withdraw(test, story, false);
     walk_try_withdraw(test, story, true);
-    if (!walk_play(test, story)) return &verdict;
-    walk_settle(test);
-    walk_keep_played();
-    walk_read_lists(test);
-    walk_judge_every_advice();
-    walk_judge_end(test, "at the end");
-    walk_judge_twin(lists.twins > 0);
-    walk_keep_played();
+    if (walk_play(test, story)) walk_judge_the_end(test);
     return &verdict;
 }

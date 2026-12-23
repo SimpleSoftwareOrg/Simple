@@ -185,7 +185,7 @@ typedef struct walk_world {
     uint8_t is_by_hand;
     uint8_t is_left_alone;
     uint8_t has_lied;
-    uint8_t has_moved;
+    uint8_t hushed;
     uint8_t place;
     uint8_t shown_place;
     uint8_t approved_place;
@@ -200,6 +200,7 @@ typedef struct walk_world {
 
 walk_world *walk_now(void);
 void walk_note(uint32_t rule, const char *words, const char *more);
+void walk_note_anyway(uint32_t rule, const char *words, const char *more);
 void walk_read_log(void);
 void walk_pass(uint32_t seconds);
 bool walk_is_own(const walk_message *message);
@@ -227,6 +228,7 @@ void walk_number_is_typed(void);
 void walk_post_by_hand(void);
 bool walk_is_excused(uint32_t rule);
 
+void walk_name_post(char post_hex[WALK_HEX]);
 void walk_hex(const uint8_t bytes[EDITORIAL_ID_BYTES], char words[WALK_HEX]);
 bool walk_has_no_event(void);
 bool walk_is_in_a_week(void);
@@ -235,7 +237,9 @@ void walk_open_the_week(ctest_t *test);
 bool walk_neighbour_approved(ctest_t *test);
 bool walk_neighbour_withdrawn(ctest_t *test);
 bool walk_week_goes_out(ctest_t *test);
+bool walk_names_the_neighbour(const char *words);
 bool walk_is_the_neighbour(const char *words);
+bool walk_asks_for_the_neighbour(const char *row);
 void walk_neighbour_sent(void);
 void walk_answer_neighbour(void);
 bool walk_week_is_due(void);

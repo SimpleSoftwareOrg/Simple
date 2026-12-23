@@ -117,6 +117,7 @@ static void walk_do_by_hand(const walk_step *step) {
 }
 
 static bool walk_approve_as_told(ctest_t *test, const walk_step *step) {
+    if (walk_asks_for_the_neighbour(step->row)) return walk_act(test, 'N');
     if (!walk_act(test, 'a')) return false;
     if (walk_says(step->row, "change the message there by hand")) walk_correct_by_hand();
     return true;
@@ -135,11 +136,16 @@ bool walk_take(ctest_t *test, const walk_step *step) {
     return strcmp(step->name, "show") == 0 || walk_act(test, 'w');
 }
 
-void walk_settle(ctest_t *test) {
-    if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+static void walk_answer_all(ctest_t *test) {
     for (uint32_t round = 0; round < 4u; round++) {
         walk_let_simple_look();
         walk_run();
         if (!walk_answer_call(test, WALK_OK)) return;
     }
+}
+
+void walk_settle(ctest_t *test) {
+    if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+    walk_answer_all(test);
+    if (walk_now()->call.is_open == 0 && walk_week_goes_out(test)) walk_answer_all(test);
 }
