@@ -11,7 +11,6 @@
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
-#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book_write.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -35,8 +34,6 @@ const publications_book *pub_follow_read_publications(const ev_view *view);
 const posts_state *pub_follow_read_posts(const ev_view *view);
 const drafting_state *pub_follow_read_drafting(const ev_view *view);
 const posting_content_state *pub_follow_read_content(const ev_view *view);
-const rules_state *pub_follow_read_rules(const ev_view *view);
-const week_batch_state *pub_follow_read_week_batch(const ev_view *view);
 const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
 void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action *landed, core_str_t number);

@@ -155,7 +155,7 @@ static void release_group(week_batch_eval *eval, const week_batch_group *group, 
 
 static bool waits_for_batch(const week_batch_eval *eval, const posts_entry *entry) {
     int32_t week_day = 0;
-    if (week_batch_effective_state(eval->scan.override, entry) != EDITORIAL_POST_APPROVED_STATE ||
+    if (week_batch_effective_state(&eval->scan, entry) != EDITORIAL_POST_APPROVED_STATE ||
         !week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel)) {
         return false;
     }

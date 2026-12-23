@@ -15,7 +15,7 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 | folds | `editorial.pub_follow_op`, `editorial.pub_follow_alert`, `editorial.pub_follow_closed`, `editorial.pub_live`,
   `editorial.pub_failed`, `editorial.pub_unknown`, `channels.started`, `channels.ended` |
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `posting.content`,
-  `editorial.pub_follow`, `editorial.rules`, `editorial.week_batch` |
+  `editorial.pub_follow` |
 | state | 4,096 actions (216 B each), 4,096 marks (32 B each), counts and `dropped` |
 | scratch | `pub_follow_scratch` (8,872 B) for the draft made by `drafting_build` (text, pictures, hash) and one `editorial.edit_wanted` request |
 
@@ -60,9 +60,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
-- `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
-  blocking draft; `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), so that a step that
-  releases many batches stays small. The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
+- `editorial.post_approved` for an edit asks for the edit at once; the weekly batch rule never holds it (`../week_batch`).
+  `editorial.week_batch_released` only asks for a tick (`editorial.clock.wake`, one second), for an edit that an older build held.
+  The next `editorial.clock.tick` checks everything anew and emits one pending edit, also for an old
   post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
   another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
   between the two loses nothing.

@@ -161,34 +161,15 @@ static void posting_follow_held_edit_prepare(ctest_t *test, const uint8_t post_i
     CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
 }
 
-static void posting_follow_held_edit_pending(ctest_t *test, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                             uint8_t new_pub[EDITORIAL_ID_BYTES]) {
-    const posts_entry *held = posts_find(posting_bench_posts(&posting_follow_held_bench), post_id);
-    CHECK(test, held != NULL && held->revision == 2u && held->state == EDITORIAL_POST_APPROVED_STATE);
-    CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
-    CHECK(test, publications_key(post_id, 2u, 1u, new_pub));
-    CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 1u);
-    CHECK(test, pub_follow_action_for(posting_follow_held_follow(), new_pub, 1u) == NULL);
-}
-
-static void posting_follow_held_edit_release(ctest_t *test) {
-    posting_bench_call release = {.num = 2u, .rev = 1u, .person = 9u, .actor = 2u};
-    CHECK_EQ_I64(test, posting_bench_approve(&posting_follow_held_bench, &release), EVSTEP_DONE);
-    CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
-}
-
 static void posting_follow_held_edit_tick(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_kind(&posting_follow_held_bench, EDITORIAL_CLOCK_TICK, 1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&posting_follow_held_bench, 1u), EVSTEP_DONE);
 }
 
-static void posting_follow_held_until_release(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint8_t new_pub[EDITORIAL_ID_BYTES];
+static void posting_follow_held_until_the_call(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_follow_held_open_telegram(test);
     posting_follow_held_publish_initial(test, post_id);
     posting_follow_held_edit_prepare(test, post_id);
-    posting_follow_held_edit_pending(test, post_id, new_pub);
-    posting_follow_held_edit_release(test);
     CHECK_EQ_U64(test, e2e_area_count_kind(&posting_follow_held_bench, CHANNELS_OUTCALL_REQUEST), 1u);
 }
 
@@ -203,10 +184,10 @@ static void posting_follow_held_expect(ctest_t *test, uint32_t requests, uint32_
 static void t_withdrawn_before_the_tick_is_deleted_not_edited(ctest_t *test) {
     editorial_note_wanted wanted = {.revision = 2u, .reason = EDITORIAL_WITHDRAW_PERSON, .person = 9u, .actor = 2u,
                                     .sender = 2u};
-    posting_follow_held_until_release(test, wanted.post_id);
+    posting_follow_held_until_the_call(test, wanted.post_id);
     CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, EDITORIAL_WITHDRAW_WANTED, &wanted, sizeof wanted),
                  EVSTEP_DONE);
-    posting_follow_held_expect(test, 2u, 1u);
+    posting_follow_held_expect(test, 2u, 2u);
     CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "/deleteMessage"));
     CHECK(test, !e2e_area_has_request_text(&posting_follow_held_bench, "/editMessageText"));
 }
@@ -231,17 +212,17 @@ static evstep_rc posting_follow_held_corrected(const uint8_t post_id[EDITORIAL_I
 
 static void t_a_newer_approval_before_the_tick_is_the_only_edit(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
-    posting_follow_held_until_release(test, post_id);
+    posting_follow_held_until_the_call(test, post_id);
     CHECK_EQ_I64(test, posting_follow_held_corrected(post_id), EVSTEP_DONE);
     CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 3u), EVSTEP_DONE);
-    posting_follow_held_expect(test, 2u, 1u);
+    posting_follow_held_expect(test, 2u, 2u);
     CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "Third body"));
     CHECK(test, !e2e_area_has_request_text(&posting_follow_held_bench, "Second body"));
 }
 
 static void t_a_restart_before_the_tick_sends_the_edit_once(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
-    posting_follow_held_until_release(test, post_id);
+    posting_follow_held_until_the_call(test, post_id);
     CHECK(test, posting_bench_restart(&posting_follow_held_bench));
     posting_follow_held_expect(test, 2u, 1u);
     CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "Second body"));
@@ -252,13 +233,13 @@ static void t_a_restart_before_the_tick_sends_the_edit_once(ctest_t *test) {
 
 static void t_scheduled_before_the_tick_goes_out_once(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
-    posting_follow_held_until_release(test, post_id);
+    posting_follow_held_until_the_call(test, post_id);
     CHECK_EQ_I64(test, posting_follow_held_schedule(post_id, 2u, 1u, POSTING_BENCH_START_UTC + 60), EVSTEP_DONE);
     posting_follow_held_expect(test, 2u, 1u);
     CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "/editMessageText"));
 }
 
-static void t_edit_waits_for_week_batch_release(ctest_t *test) {
+static void t_edit_goes_out_while_the_week_waits(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t old_pub[EDITORIAL_ID_BYTES];
     uint8_t new_pub[EDITORIAL_ID_BYTES];
@@ -268,8 +249,7 @@ static void t_edit_waits_for_week_batch_release(ctest_t *test) {
     posting_follow_held_publish_initial(test, post_id);
     CHECK(test, publications_key(post_id, 1u, 1u, old_pub));
     posting_follow_held_edit_prepare(test, post_id);
-    posting_follow_held_edit_pending(test, post_id, new_pub);
-    posting_follow_held_edit_release(test);
+    CHECK(test, publications_key(post_id, 2u, 1u, new_pub));
     posting_follow_held_edit_tick(test);
     posting_follow_held_answer_tg(test);
     e2e_drain_editorial(&posting_follow_held_bench, 4u);
@@ -280,6 +260,90 @@ static void t_edit_waits_for_week_batch_release(ctest_t *test) {
     action = pub_follow_action_for(posting_follow_held_follow(), new_pub, 1u);
     CHECK(test, mark != NULL && mark->state == PUB_FOLLOW_MARK_SUPERSEDED);
     CHECK(test, action != NULL && action->status == PUB_FOLLOW_STATUS_APPLIED);
+}
+
+static void posting_follow_held_rhythm(ctest_t *test) {
+    editorial_rule_cadence_set rhythm = {.max_per_day = 4u, .channel = 1u, .pref_hour = 9u};
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm), EVSTEP_DONE);
+}
+
+static void posting_follow_held_waiting(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_follow_held_open_telegram(test);
+    posting_follow_held_publish_initial(test, post_id);
+    CHECK_EQ_I64(test, posting_follow_held_written_by_hand(2u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_follow_held_set_rule(), EVSTEP_DONE);
+    posting_follow_held_rhythm(test);
+    CHECK_EQ_I64(test, posting_follow_held_content(1u, "Second body"), EVSTEP_DONE);
+}
+
+static uint8_t posting_follow_held_state_of(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_entry *post = posts_find(posting_bench_posts(&posting_follow_held_bench), post_id);
+    return post == NULL ? 0u : post->state;
+}
+
+static void t_a_waiting_correction_holds_no_other_post(ctest_t *test) {
+    const posting_bench_call other = {.num = 2u, .rev = 1u, .person = 9u, .actor = 2u};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t other_id[EDITORIAL_ID_BYTES];
+    posting_follow_held_waiting(test, post_id);
+    posting_bench_id(other_id, 0x10u, 2u);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(post_id), EDITORIAL_POST_DRAFT);
+    CHECK_EQ_I64(test, posting_bench_approve(&posting_follow_held_bench, &other), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_POST_SCHEDULED), 1u);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(other_id), EDITORIAL_POST_SCHEDULED_STATE);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(post_id), EDITORIAL_POST_DRAFT);
+}
+
+static void posting_follow_held_other_is(ctest_t *test, uint8_t state) {
+    const posting_bench_call other = {.num = 2u, .rev = 1u, .person = 9u, .actor = 2u};
+    uint8_t other_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(other_id, 0x10u, 2u);
+    CHECK_EQ_I64(test, posting_bench_approve(&posting_follow_held_bench, &other), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(other_id), state);
+}
+
+static void t_a_stale_correction_holds_no_other_post(ctest_t *test) {
+    editorial_stale_wanted stale = {.revision = 2u, .reason = EDITORIAL_STALE_EVENT_CHANGED, .actor = EDITORIAL_ORIGIN_SYSTEM};
+    posting_follow_held_waiting(test, stale.post_id);
+    CHECK_EQ_I64(test, posting_bench_step(&posting_follow_held_bench, EDITORIAL_STALE_WANTED, &stale, sizeof stale), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(stale.post_id), EDITORIAL_POST_STALE_STATE);
+    posting_follow_held_other_is(test, EDITORIAL_POST_SCHEDULED_STATE);
+}
+
+static void t_a_new_text_that_cannot_change_the_post_still_waits(ctest_t *test) {
+    const e2e_chan_spec no_edit = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = EDITORIAL_CHAN_CAN_DELETE};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_follow_held_waiting(test, post_id);
+    CHECK_EQ_I64(test, e2e_set_channel(&posting_follow_held_bench, &no_edit), EVSTEP_DONE);
+    posting_follow_held_other_is(test, EDITORIAL_POST_APPROVED_STATE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_WEEK_BATCH_RELEASED), 0u);
+}
+
+static void t_a_correction_of_a_message_that_is_gone_is_not_held(ctest_t *test) {
+    const e2e_answer_spec gone = {.status = 400u, .exchanged = 1u,
+                                  .body = "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message to edit not found\"}"};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_follow_held_waiting(test, post_id);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+    posting_follow_held_edit_tick(test);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&posting_follow_held_bench, &gone), EVSTEP_DONE);
+    e2e_drain_editorial(&posting_follow_held_bench, 3u);
+    posting_follow_held_other_is(test, EDITORIAL_POST_SCHEDULED_STATE);
+    CHECK_EQ_U64(test, posting_follow_held_state_of(post_id), EDITORIAL_POST_APPROVED_STATE);
+}
+
+static void t_an_approved_correction_waits_for_no_other_post(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t other_id[EDITORIAL_ID_BYTES];
+    posting_follow_held_waiting(test, post_id);
+    posting_bench_id(other_id, 0x10u, 2u);
+    CHECK_EQ_I64(test, posting_follow_held_approve(post_id, 2u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_POST_SCHEDULED), 0u);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&posting_follow_held_bench, EDITORIAL_WEEK_BATCH_RELEASED), 0u);
+    posting_follow_held_expect(test, 2u, 1u);
+    CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "/editMessageText"));
+    CHECK(test, e2e_area_has_request_text(&posting_follow_held_bench, "Second body"));
+    CHECK_EQ_U64(test, posting_follow_held_state_of(other_id), EDITORIAL_POST_DRAFT);
 }
 
 static evstep_rc posting_follow_held_playbook(uint8_t channel) {
@@ -384,7 +448,12 @@ static void t_desk_site_needs_person_keeps_edit_alert_and_stop(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_follow_held",
-            {"edit_waits_for_week_batch_release", t_edit_waits_for_week_batch_release},
+            {"a_waiting_correction_holds_no_other_post", t_a_waiting_correction_holds_no_other_post},
+            {"a_stale_correction_holds_no_other_post", t_a_stale_correction_holds_no_other_post},
+            {"a_new_text_that_cannot_change_the_post_still_waits", t_a_new_text_that_cannot_change_the_post_still_waits},
+            {"a_correction_of_a_message_that_is_gone_is_not_held", t_a_correction_of_a_message_that_is_gone_is_not_held},
+            {"an_approved_correction_waits_for_no_other_post", t_an_approved_correction_waits_for_no_other_post},
+            {"edit_goes_out_while_the_week_waits", t_edit_goes_out_while_the_week_waits},
             {"withdrawn_before_the_tick_is_deleted_not_edited", t_withdrawn_before_the_tick_is_deleted_not_edited},
             {"a_newer_approval_before_the_tick_is_the_only_edit", t_a_newer_approval_before_the_tick_is_the_only_edit},
             {"a_restart_before_the_tick_sends_the_edit_once", t_a_restart_before_the_tick_sends_the_edit_once},
