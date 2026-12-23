@@ -44,20 +44,19 @@ static core_str_t small_prefix(void) {
 }
 
 static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
-    uint64_t verified;
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 1));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.bytes, phase3_small_raw_len);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
     CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 944912 records 4959 result 0\n")));
-    verified = room.records;
+}
+
+static void t_a_verifying_replay_of_a_cut_file_is_same(ctest_t *test) {
     CHECK(test, PREFIX_BYTES < phase3_small_raw_len);
     CHECK(test, phase3_replay_run(&room, small_prefix(), PHASE3_VERIFY, 1));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.records, PREFIX_RECORDS);
     CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 260000 records 544 result 0\n")));
-    CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_FOLD_ONLY, 1));
-    CHECK_EQ_U64(test, room.records, verified);
 }
 
 static void t_a_fold_only_replay_reads_every_record(ctest_t *test) {
@@ -116,6 +115,7 @@ static void t_too_many_rounds_are_refused(ctest_t *test) {
 
 CTEST_SUITE("phase3_replay",
             {"a_verifying_replay_of_a_club_file_is_same", t_a_verifying_replay_of_a_club_file_is_same},
+            {"a_verifying_replay_of_a_cut_file_is_same", t_a_verifying_replay_of_a_cut_file_is_same},
             {"a_fold_only_replay_reads_every_record", t_a_fold_only_replay_reads_every_record},
             {"a_refold_opens_the_same_file_every_round", t_a_refold_opens_the_same_file_every_round},
             {"the_file_of_the_previous_build_folds_same_and_refolds",
