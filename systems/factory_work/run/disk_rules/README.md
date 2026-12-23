@@ -31,6 +31,7 @@ the ledger has none) and gets the verdict from `disk_rules_judge`. A row with an
 - OTHER folders are never labeled garbage.
 - A WORK or OTHER folder that was not read whole is unknown, unless rule 10 or 11 says what it is: 95 % of the part we saw says nothing about the rest.
 - A change or a TIME in the future is never seven days old.
+- A `CACHEDIR.TAG` comes from whoever writes the folder, a run of an agent included. So "rebuild" is a hint for a person and never a reason to delete by itself.
 
 ## What each garbage rule would get wrong without its guards
 
