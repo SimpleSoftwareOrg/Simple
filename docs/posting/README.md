@@ -40,7 +40,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 
 | Package | Role |
 |---|---|
-| `systems/posting/editorial/catalog` | 70-entry `posting.editorial` catalog (kinds 4096..4165), lock file, and tests |
+| `systems/posting/editorial/catalog` | 73-entry `posting.editorial` catalog (kinds 4096..4168), lock file, and tests |
 | `systems/posting/editorial/posts` | `editorial.posts` state machine, content hash, transitions, and approval checks |
 | `systems/posting/editorial/publications` | `editorial.publications` state machine, `pub_id` key, transition checks, and desk content check |
 | `systems/posting/editorial/pub_marks` | `editorial.pub_marks` gone marks folded from `channels.gone` |
@@ -58,6 +58,8 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/posting_setup` | owner-only editorial setup actions (`posting_setup`), validation, audit, and show |
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |
 | `systems/posting/editorial/week_rule_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, and `route_story` |
+| `systems/posting/editorial/notices` | which open alerts a message tells, when it goes (at once, daily, quiet hours), its text, and what was told |
+| `systems/posting/editorial/notice_setup` | `posting_rule_set` dispatch for `notices`: shows the next message, sets its times |
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |

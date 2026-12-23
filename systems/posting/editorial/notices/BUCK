@@ -1,0 +1,88 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "notices",
+    srcs = glob(["src/*.c"]),
+    headers = ["notice_words.h", "notices.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/posting_when:posting_when",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_facts:posting_facts",
+        "//systems/posting/editorial/posting_rights:posting_rights",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/notice_words_bench.c", "tests/notices_bench.c"],
+    headers = ["tests/notice_words_bench.h", "tests/notices_bench.h"],
+    exported_deps = [
+        ":notices",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/posting_view:bench",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "notice_words_step_test",
+    srcs = ["tests/notice_words_step_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "notice_words_line_test",
+    srcs = ["tests/notice_words_line_test.c"],
+    deps = [":bench", "//systems/posting/editorial/missed_words:missed_words"],
+)
+
+c_test(
+    name = "notice_words_typed_test",
+    srcs = ["tests/notice_words_typed_test.c"],
+    deps = [":bench", "//systems/posting/channels/catalog:catalog"],
+)
+
+c_test(
+    name = "notices_choose_test",
+    srcs = ["tests/notices_choose_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "notices_shown_test",
+    srcs = ["tests/notices_shown_test.c"],
+    deps = [":bench", "//systems/posting/editorial/missed_words:missed_words"],
+)
+
+c_test(
+    name = "notices_send_test",
+    srcs = ["tests/notices_send_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "notices_time_test",
+    srcs = ["tests/notices_time_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "notices_fuzz",
+    srcs = ["tests/notices_fuzz.c"],
+    deps = [":bench"],
+)

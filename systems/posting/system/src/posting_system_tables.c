@@ -124,10 +124,12 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1},"
                "\"enabled\":{\"type\":\"boolean\"}},\"required\":[\"person\",\"enabled\"],\"additionalProperties\":false}"},
     {.name = "posting_rule_set", .title = "Set or remove editorial rules", .annotations = 0,
-     .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route or picture prefix of a channel.",
+     .description = "Sets zone, cadence, quiet date, term, slot, week batch, story, draft form of a route, picture prefix of a channel "
+                    "or the times of the messages about alerts (notices).",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\",\"term_add\","
-               "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\",\"route_form\",\"image_form\"]},"
+               "\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\",\"route_form\",\"image_form\","
+               "\"notices\"]},"
                "\"std_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_start_month\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":12},"
@@ -149,6 +151,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"image_max\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4},"
                "\"variants\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"maxLength\":32}},"
                "\"prefix\":{\"type\":\"string\",\"maxLength\":160,\"description\":\"image_form: empty clears.\"},"
+               "\"daily\":{\"type\":\"string\",\"maxLength\":5,\"description\":\"notices: HH:MM; without times it only shows.\"},"
+               "\"quiet_from\":{\"type\":\"string\",\"maxLength\":5},\"quiet_to\":{\"type\":\"string\",\"maxLength\":5},"
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"

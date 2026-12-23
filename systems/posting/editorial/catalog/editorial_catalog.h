@@ -6,6 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/editorial_inputs/editorial_forms.h"
+#include "systems/posting/editorial/editorial_inputs/editorial_notices.h"
 #include "systems/posting/editorial/editorial_inputs/editorial_inputs.h"
 
 enum {
@@ -28,7 +29,7 @@ enum {
 };
 
 enum {
-    EDITORIAL_ENTRIES = 70,
+    EDITORIAL_ENTRIES = 73,
     EDITORIAL_LIBRARIES = 4,
     EDITORIAL_LANGS_BYTES = 8,
     EDITORIAL_IMAGES_MAX = 4,
@@ -450,6 +451,9 @@ extern const ev_entry editorial_route_story_set_entry;
 extern const ev_entry editorial_route_form_set_entry;
 extern const ev_entry editorial_image_form_set_entry;
 extern const ev_entry editorial_post_images_set_entry;
+extern const ev_entry editorial_notices_set_entry;
+extern const ev_entry editorial_notice_wanted_entry;
+extern const ev_entry editorial_notices_told_entry;
 extern const ev_catalog editorial_catalog;
 
 #include "systems/posting/editorial/catalog/editorial_posting.h"

@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 70 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 73 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -20,6 +20,8 @@ Entry 66 appends `editorial.route_story_set` (external) for the owner route stor
 Entries 67..69 append `editorial.route_form_set`, `editorial.image_form_set` and `editorial.post_images_set` (all
 external) for the form of a route's posts, a channel's picture prefix and the pictures of composed posts. `posts` and
 `posting_content` fold `editorial.post_images_set`; no module folds the other two yet.
+Entries 70..72 append `editorial.notices_set`, `editorial.notice_wanted` (both external) and `editorial.notices_told`
+(internal) for `notices`, the messages that tell people about open alerts.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -98,6 +100,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 67 | 4163 | `editorial.route_form_set` | external | 140 | none | 172 |
 | 68 | 4164 | `editorial.image_form_set` | external | 8 | text 160 | 200 |
 | 69 | 4165 | `editorial.post_images_set` | external | 24 | up to 4 rows of 296 (room for 16: 4,736) | 4,792 |
+| 70 | 4166 | `editorial.notices_set` | external | 24 | none | 56 |
+| 71 | 4167 | `editorial.notice_wanted` | external | 16 | text 1,200 | 1,248 |
+| 72 | 4168 | `editorial.notices_told` | internal | 8 | up to 512 rows of 40: 20,480 | 20,520 |
 
 ## Decisions
 
@@ -166,6 +171,15 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   range is not. More pictures (ten, for example) then need a wider `count` range and no new entry. An older build refuses a
   list of more than 4 rows. So the wider range is folded and deployed first, and offered to people only in the deploy
   after that one.
+- `editorial.notices_set` is 24 B: `chat_id` (0 is no chat), `person` who set it, `daily_min`, `quiet_from_min` and
+  `quiet_to_min` as minutes 0..1,439 of the local day, `enabled` 0..1, `reserved[5]`. It is external because the module that
+  sends stands in `channels`. It is no input of the system: only the owner's tool writes it.
+- `editorial.notice_wanted` is 16 B (`number`, `local_day`, `alerts` 0..512, `text_bytes` 1..1,200, `is_daily`, `is_first`,
+  `reserved[2]`; `is_first` is for a message without alerts to a chat that was just set, nothing writes it yet) plus the finished text of one message. Nothing reads the alerts again to send it.
+- `editorial.notices_told` is 8 B (`number`, `count` 0..512, `reserved[2]`) plus the whole new book of told alerts, 40 B a
+  row (`subject[16]`, `opened_us`, `told_us`, `kind`, `reason`, `reserved[6]`). It replaces the book before, so nothing is
+  dropped by age or by a full table: there are as many rows as there can be open alerts. It has the number of the message
+  that follows in the same step.
 - A picture's hash and size are not in the rows. They become a separate fact by address, for calendar and composed posts.
 - The value check knows ranges of single fields only. `editorial_route_form_valid` and `editorial_image_prefix_valid` in
   `editorial_inputs` check the rest (removal, language, variants, prefix text). Every writer and every fold of entries 67

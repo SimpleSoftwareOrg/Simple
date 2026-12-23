@@ -35,6 +35,8 @@
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/form_setup/form_setup.h"
+#include "systems/posting/editorial/notice_setup/notice_setup.h"
+#include "systems/posting/editorial/notices/notices.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -60,6 +62,7 @@ static drafting_state posting_drafting_state;
 static posting_ask_state posting_tool_ask_state;
 static posting_alerts_state posting_alerts_instance_state;
 static posting_facts_state posting_facts_instance_state;
+static notices_state posting_notices_state;
 static posting_setup_state posting_editorial_setup_state;
 static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
@@ -142,6 +145,11 @@ static const ev_bind posting_alerts_binds[] = {
     {11, ASSIST_DESK_SITE_SET}, {12, CHANNELS_STORY_REFUSED},
 };
 
+static const ev_bind posting_notices_binds[] = {
+    {0, CHANNELS_ALERT}, {1, CHANNELS_ENDED}, {2, CHANNELS_STORY_REFUSED}, {3, ASSIST_MANUAL_ALERTED},
+    {4, ASSIST_JOB_REPORTED},
+};
+
 static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
     {.module = &posting_content_module, .state = &posting_content_shared_state,
      .state_bytes = sizeof posting_content_shared_state},
@@ -174,6 +182,9 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_compose_module},
     {.module = &posting_facts_module, .state = &posting_facts_instance_state,
      .state_bytes = sizeof posting_facts_instance_state},
+    {.module = &notices_module, .state = &posting_notices_state, .state_bytes = sizeof posting_notices_state,
+     .binds = posting_notices_binds, .bind_count = 5},
+    {.module = &notice_setup_module},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {

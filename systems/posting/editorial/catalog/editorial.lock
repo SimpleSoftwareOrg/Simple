@@ -264,4 +264,17 @@ range field count 0 4
 range field cut 0 1
 range record var_len 1 32
 range record url_len 9 256
-head 70 45d7bf5e2da191b88687f865680937809dae739484e6dc3077c48c415028cb1e
+70 editorial.notices_set 7215db7811d7b32d333f1b59ee3226a23a221434ea68b9fb5031f2b2e2fe2bdd
+range field daily_min 0 1439
+range field quiet_from_min 0 1439
+range field quiet_to_min 0 1439
+range field enabled 0 1
+71 editorial.notice_wanted 6f3f347c6b1f82823eb668316fb7457eb0b56887344167bb18d7842cf1a594da
+range field local_day 0 84005
+range field alerts 0 512
+range field text_bytes 1 1200
+range field is_daily 0 1
+range field is_first 0 1
+72 editorial.notices_told 580538f76a1ea13e674531450709f63e74c26039c654f7f4586ad6eed4454ff2
+range field count 0 512
+head 73 482963867ec815d5e081ecaa7a2e252a7cfdf90db8579ec935e4f3c9a0287c83
