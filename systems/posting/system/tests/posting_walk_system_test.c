@@ -135,6 +135,11 @@ static void t_walk_no_row_takes_down_a_good_live_post(ctest_t *test) {
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
 }
 
+static void t_walk_the_week_sends_nothing_beside_a_live_post(ctest_t *test) {
+    static const char *const STORIES[] = {"WpleC", "WplCR", "WpleCa"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -159,4 +164,5 @@ CTEST_SUITE("posting_walk_system",
             {"a_lost_correction_ends_with_its_message", t_walk_a_lost_correction_ends_with_its_message},
             {"a_withdrawal_stays_wanted", t_walk_a_withdrawal_stays_wanted},
             {"no_second_post_goes_out_beside_a_live_one", t_walk_no_second_post_goes_out_beside_a_live_one},
+            {"the_week_sends_nothing_beside_a_live_post", t_walk_the_week_sends_nothing_beside_a_live_post},
             {"no_row_takes_down_a_good_live_post", t_walk_no_row_takes_down_a_good_live_post})

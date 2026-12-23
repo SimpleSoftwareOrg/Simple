@@ -19,6 +19,7 @@ typedef struct walk_lists {
     walk_step steps[WALK_STEPS];
     uint32_t count;
     uint32_t looks;
+    uint32_t neighbours;
 } walk_lists;
 
 static walk_verdict verdict;
@@ -90,6 +91,12 @@ static const char *walk_called_act(const char *row) {
     return call;
 }
 
+static bool walk_is_for_another(const char *row) {
+    if (!walk_is_the_neighbour(row)) return walk_says(row, "kind=week_batch_incomplete");
+    lists.neighbours += 1u;
+    return true;
+}
+
 static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     static char row[WALK_ROW];
     const char *action;
@@ -99,7 +106,7 @@ static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     row[length] = '\0';
     action = strstr(row, " action=");
     call = walk_called_act(row);
-    if (action == NULL) return;
+    if (action == NULL || walk_is_for_another(row)) return;
     walk_add_step(action + 8, row, is_alert, 1);
     if (strncmp(action + 8, "resolve", 7) == 0 && walk_says(row, "or call withdraw")) walk_add_step("withdraw", row, is_alert, 0);
     if (strncmp(action + 8, "show", 4) == 0 && call != NULL) walk_add_step(call + 5, row, is_alert, 0);
@@ -171,15 +178,15 @@ static bool walk_is_wanted(const walk_world *world) {
 static const char *walk_old_words(const walk_world *world) {
     for (uint32_t index = 0; index < world->message_count; index++) {
         if (world->messages[index].is_online == 0) continue;
-        if (world->messages[index].text != world->draft_text) return "the text online is not the newest";
+        if (world->messages[index].text != world->wanted_text) return "the text online is not the newest";
         if (world->messages[index].version != world->version) return "an old title or start is online";
     }
     return NULL;
 }
 
 static bool walk_came_too_late(const walk_world *world) {
-    if (world->kind == WALK_NO_EVENT || walk_clock() < world->start_utc) return false;
-    return lists.count > 0 || world->is_unapproved != 0 || world->is_approved_late != 0;
+    if (walk_has_no_event() || walk_clock() < world->start_utc) return false;
+    return lists.count > 0 || world->is_unapproved != 0 || world->is_approved_late != 0 || walk_is_in_a_week();
 }
 
 static const char *walk_wrong_online(const walk_world *world) {
@@ -204,6 +211,7 @@ static void walk_judge_end(ctest_t *test, const char *when) {
         (void)snprintf(words, sizeof words, "%s: ", when);
         walk_keep(WALK_RULE_LOST_POST, words, lost);
     }
+    if (walk_week_is_left_behind() && lists.neighbours == 0) walk_keep(WALK_RULE_LOST_POST, when, ": the week's other post is approved and not sent");
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
     if (walk_shown_text(approval_kit_reply()) != walk_now()->draft_text) {
@@ -229,18 +237,31 @@ static void walk_look_at_the_channel(const walk_step *step, bool is_there) {
     else walk_delete_by_hand(walk_number_in(step->row));
 }
 
+static void walk_let_simple_look(void) {
+    walk_world *world = walk_now();
+    if (world->channel == WALK_TELEGRAM || world->waited_for == world->lost_count) return;
+    world->waited_for = world->lost_count;
+    for (uint32_t look = 0; look < WALK_HALF_HOUR_LOOKS && walk_now()->call.is_open == 0; look++) walk_pass(WALK_LOOK_S);
+}
+
 static bool walk_resolve(ctest_t *test, const walk_step *step) {
     static char args[160];
-    char number[32] = "";
+    char number[64] = "";
+    char name[32];
     const walk_world *world = walk_now();
     walk_call *lost = walk_open_loss(step->pub_id);
     const bool is_there = walk_is_there(step);
     walk_look_at_the_channel(step, is_there);
     if (lost != NULL && lost->method == WALK_SEND && is_there) {
-        (void)snprintf(number, sizeof number, ",\"message\":\"%u\"", (unsigned)world->messages[world->message_count - 1u].number);
+        walk_name_message(name, sizeof name, world->messages[world->message_count - 1u].number);
+        (void)snprintf(number, sizeof number, ",\"message\":\"%s\"", name);
     }
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"%s}", step->pub_id, is_there ? "online" : "not_online", number);
-    if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return false;
+    if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) {
+        if (!approval_kit_says("Simple is still looking")) return false;
+        walk_let_simple_look();
+        if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return approval_kit_says("it is known");
+    }
     if (lost == NULL) return true;
     lost->is_open = 0;
     if (!is_there) walk_now()->is_told = 1;
@@ -272,7 +293,9 @@ static bool walk_take(ctest_t *test, const walk_step *step) {
 }
 
 static void walk_settle(ctest_t *test) {
+    if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
     for (uint32_t round = 0; round < 4u; round++) {
+        walk_let_simple_look();
         walk_run();
         if (!walk_answer_call(test, WALK_OK)) return;
     }
@@ -289,6 +312,24 @@ static void walk_judge_rows_left(const char *first) {
     }
 }
 
+static bool walk_may_withdraw(const walk_step *step, bool is_asked) {
+    if (!walk_is_wanted(walk_now()) || (is_asked && walk_says(step->row, "by hand"))) return true;
+    return walk_says(step->row, "edit") && (walk_online() == 0 || walk_old_words(walk_now()) != NULL);
+}
+
+static void walk_judge_advice(const walk_step *step) {
+    const bool is_asked = walk_now()->deletions > 0;
+    if (!is_asked && walk_says(step->row, "answer to a deletion")) {
+        walk_keep(WALK_RULE_LOST_POST, "a row speaks of a deletion that was never asked: ", step->row);
+    }
+    if (step->is_alert == 0 || step->is_first == 0 || strcmp(step->name, "withdraw") != 0) return;
+    if (!walk_may_withdraw(step, is_asked)) walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be withdrawn: ", step->row);
+}
+
+static void walk_judge_every_advice(void) {
+    for (uint32_t index = 0; index < lists.count; index++) walk_judge_advice(&lists.steps[index]);
+}
+
 static void walk_follow(ctest_t *test, const char *first) {
     static walk_step step;
     static char words[WALK_WORDS];
@@ -296,6 +337,7 @@ static void walk_follow(ctest_t *test, const char *first) {
         const walk_step *next;
         walk_settle(test);
         walk_read_lists(test);
+        walk_judge_every_advice();
         next = walk_first_act();
         if (next == NULL) {
             walk_judge_rows_left(first);
@@ -310,16 +352,6 @@ static void walk_follow(ctest_t *test, const char *first) {
         return;
     }
     walk_keep(WALK_RULE_NO_END, "the alerts never end; the last row: ", step.row);
-}
-
-static void walk_judge_advice(const walk_step *step) {
-    const bool is_asked = walk_now()->deletions > 0;
-    if (!is_asked && walk_says(step->row, "answer to a deletion")) {
-        walk_keep(WALK_RULE_LOST_POST, "a row speaks of a deletion that was never asked: ", step->row);
-    }
-    if (step->is_alert == 0 || step->is_first == 0 || strcmp(step->name, "withdraw") != 0) return;
-    if (!walk_is_wanted(walk_now()) || (is_asked && walk_says(step->row, "by hand")) || walk_says(step->row, "edit")) return;
-    walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be withdrawn: ", step->row);
 }
 
 static void walk_try_steps(ctest_t *test, const char *story) {
@@ -394,11 +426,23 @@ bool walk_take_first(ctest_t *test) {
     return walk_take(test, &step);
 }
 
+static void walk_judge_the_week(ctest_t *test) {
+    const walk_world *world = walk_now();
+    const walk_message *message = &world->messages[0];
+    if (!walk_is_in_a_week() || world->message_count != 1u || message->is_online == 0 || message->may_go != 0) return;
+    if ((world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return;
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    if (!approval_kit_says("state=held")) return;
+    walk_keep(WALK_RULE_LOST_POST, "the post is live, and the week still holds back ",
+              world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");
+}
+
 const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     memset(&verdict, 0, sizeof verdict);
     if (!walk_play(test, story)) return &verdict;
     verdict.is_played = 1;
     walk_keep_played();
+    walk_judge_the_week(test);
     walk_read_lists(test);
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
@@ -409,6 +453,7 @@ const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     walk_settle(test);
     walk_keep_played();
     walk_read_lists(test);
+    walk_judge_every_advice();
     walk_judge_end(test, "at the end");
     return &verdict;
 }
