@@ -15,7 +15,7 @@ static void t_the_step_belongs_to_the_word(ctest_t *test) {
     CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 403u),
                  "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)");
     CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 400u),
-                 "check the key, the channel's number and that the bot is an administrator of the channel");
+                 "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)");
 }
 
 static void t_other_reasons_do_not_look_at_the_answer(ctest_t *test) {

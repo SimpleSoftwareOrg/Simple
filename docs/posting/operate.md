@@ -238,7 +238,7 @@ posts wait.
    | `not configured` | none, no key is stored | Put the key in place |
    | `the key is wrong or has expired` | 401; on Telegram also 404 | Put the right key in place |
    | `no right to post there` | 403 | Give the bot or the account the right to post; on Telegram: administrator of the channel |
-   | `the key, the channel's number or the right to post was refused` | 400 | Check all three |
+   | `the key, the channel's number or the right to post was refused` | 400 | Check all three; the right to post is, on Telegram, that the bot is an administrator of the channel |
    | `repeated failure` | five failures in a row | Look at the last failure in `posting_status` |
 
 2. Withdraw the waiting posts that should no longer go out.

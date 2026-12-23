@@ -48,16 +48,25 @@ static void put_event_changed(posting_view_buf *buf, const posting_view_facts *f
                                    ? "; the old text is still online" : "; it is not known whether the new text is online");
 }
 
+static void note_rights(live_words_case *item, const posting_view_facts *facts, const posting_alert_record *record) {
+    const publications_record *pub = publications_by_id(facts->pubs, record->subject);
+    const bool can_edit = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_EDIT);
+    if (pub != NULL && !sent_place_holds(&(sent_place_source){.content = facts->content}, pub)) {
+        item->is_moved = can_edit ? 1u : 0u;
+        return;
+    }
+    item->can_edit = can_edit ? 1u : 0u;
+    if (item->is_typed != 0) return;
+    item->can_delete = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_DELETE) ? 1u : 0u;
+}
+
 static live_words_case live_case_of(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    const publications_record *pub = publications_by_id(facts->pubs, record->subject);
     live_words_case item = {.reason = record->reason, .post_state = entry != NULL ? entry->state : 0u};
     item.is_kept = entry != NULL && posting_view_is_kept(facts, entry) ? 1u : 0u;
     item.number = posting_facts_typed_number(facts, record->post_id);
     item.is_typed = item.number.len > 0u ? 1u : 0u;
-    item.can_edit = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_EDIT) ? 1u : 0u;
-    if (item.is_typed != 0 || (pub != NULL && !sent_place_holds(&(sent_place_source){.content = facts->content}, pub))) return item;
-    item.can_delete = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_DELETE) ? 1u : 0u;
+    note_rights(&item, facts, record);
     return item;
 }
 
@@ -110,9 +119,7 @@ static void put_left_reason(posting_view_buf *buf, const posting_view_facts *fac
 }
 
 static void put_left_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const publications_record *old = publications_by_id(facts->pubs, record->subject);
-    live_words_case item = live_case_of(facts, record);
-    if (!sent_place_holds(&(sent_place_source){.content = facts->content}, old)) item.can_edit = 0;
+    const live_words_case item = live_case_of(facts, record);
     if (posting_facts_is_double(facts, record)) {
         posting_view_buf_id(buf, " action=resolve pub_id=", record->subject);
         posting_view_buf_cstr(buf, " do=");

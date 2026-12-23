@@ -91,6 +91,10 @@ void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, 
         format_period_pictures(buf, line + 36u + reason_len, len - 36u - reason_len);
         return;
     }
+    if (reason == POSTING_REASON_BAD_TRANSITION) {
+        posting_view_buf_cstr(buf, "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which\n");
+        return;
+    }
     posting_view_buf_cstr(buf, posting_view_reason_text(reason));
     posting_view_buf_raw(buf, "\n", 1u);
 }

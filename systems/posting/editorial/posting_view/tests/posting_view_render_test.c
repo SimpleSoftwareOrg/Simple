@@ -193,6 +193,8 @@ static void t_posting_view_simple_refusal_and_broken(ctest_t *test) {
 
 static void t_posting_view_approve_of_a_stale_draft_names_edit(ctest_t *test) {
     static const char general[] = "transition is not allowed for the current post state\n";
+    static const char approved[] = "Nothing was changed: this post is approved already. Call show to see where it stands.\n";
+    static const char stale[] = "Not rejected: this draft is stale. Call withdraw to drop it, or edit to write it anew.\n";
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
                                       .action = 3, .outcome = 2, .reason = 6};
@@ -206,11 +208,11 @@ static void t_posting_view_approve_of_a_stale_draft_names_edit(ctest_t *test) {
                  "Refused: this draft is stale; use edit to make a new revision, then approve that one.\n");
     ans.action = 5u;
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
-    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, stale);
     ans.action = 3u;
     memcpy(ans.post_id, posting_view_bench_posts()->entries[1].post_id, sizeof ans.post_id);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
-    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, approved);
     memset(ans.post_id, 0x5A, sizeof ans.post_id);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
     CHECK_EQ_STR(test, view_ren_bench.rendered, general);
