@@ -47,6 +47,9 @@ c_binary(
         ":disk_cli",
         ":disk_pace",
         ":disk_walk",
+        "//apps/factory/disk_watch:disk_watch_cli",
+        "//apps/factory/disk_watch:disk_watch_plan",
+        "//apps/factory/disk_watch:disk_watch_sys",
     ],
 )
 

@@ -43,6 +43,10 @@ No inode table is kept, so a file with several names counts about once across th
 Measured one folder at a time, each folder gets its share.
 A reflink copy shares blocks on disk but has separate inodes with `st_nlink == 1`, so each copy is counted in full.
 
+## Watch
+
+`factory-disk watch SECONDS LIST ROOT...` is described in `apps/factory/disk_watch`.
+
 ## Not covered
 
 The flag values of `open` in `src/disk_walk.c` are those of x86-64, the only machine this is built for.
