@@ -104,6 +104,8 @@ static void t_ask_live_a_channel_that_cannot_change_a_message_names_the_old_way(
     ask_live_setup(test, true, EDITORIAL_POST_SCHEDULED_STATE);
     ask_live_channel(EDITORIAL_CHAN_CAN_DELETE);
     ask_live_is_refused(test, "call withdraw, which takes it down, then edit, approve and schedule: it goes out as a new post.");
+    posting_ask_bench_content()->pubs[0].remote_id_bytes = 0u;
+    ask_live_is_refused(test, "but the number of its message is not known, so Simple cannot change or delete it. Delete the message there by hand,");
 }
 
 static void ask_live_goes(void) {

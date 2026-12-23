@@ -46,6 +46,12 @@ typedef struct pub_follow_facts {
     const posting_content_state *content;
 } pub_follow_facts;
 
+typedef struct pub_follow_left {
+    pub_follow_facts facts;
+    const posts_entry *entry;
+    const publications_record *record;
+} pub_follow_left;
+
 extern const ev_module pub_follow_module;
 
 void pub_follow_init(pub_follow_state *state);
@@ -68,6 +74,13 @@ core_str_t pub_follow_typed_number(const pub_follow_state *state, const publicat
 pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const publications_record *pub_follow_number_owner(const pub_follow_state *state, const publications_book *book,
                                                    const publications_record *record, core_str_t number);
+bool pub_follow_left_beside_new(const pub_follow_left *item);
+bool pub_follow_left_to_the_hand(const pub_follow_left *item);
+bool pub_follow_left_unchanged(const pub_follow_left *item);
+bool pub_follow_left_unnumbered(const pub_follow_left *item);
+bool pub_follow_left_spares_new(const pub_follow_left *item);
+bool pub_follow_left_of_post(const publications_record *record, const posts_entry *entry);
+bool pub_follow_left_not_asked(const pub_follow_facts *facts, const publications_record *record);
 core_str_t pub_follow_number_before(const publications_book *book, const publications_record *record);
 
 #endif

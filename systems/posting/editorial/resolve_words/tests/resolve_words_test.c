@@ -36,10 +36,10 @@ static void t_resolve_words_ask_names_place_text_time_and_answers(ctest_t *test)
                  "It is not known whether the changed text is online. How to check: open channel 2 and look for a post that"
                  " begins \"Blue Party tonight\". Then call resolve with pub_id=30000000000000000000000000000001 and outcome"
                  " \"online\", with its message number or url if you have it; or \"not_online\" when the old text is still"
-                 " there and may stay.");
+                 " there. That means only that the change did not arrive: the post still counts as online, with its old text.");
     item.may_edit = 1;
     CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item),
-                       "\"not_online\" when the old text is still there: after that, edit and approve send the new text once more.") != NULL);
+                       "still counts as online, with its old text. After that, edit and approve send the new text once more.") != NULL);
 }
 
 static void t_resolve_words_long_text_is_cut_between_letters(ctest_t *test) {
@@ -134,10 +134,58 @@ static void t_resolve_words_left_says_the_next_step(ctest_t *test) {
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item),
                  "Closed: the change is not online, and this post was withdrawn. Nothing is sent.");
     item.is_withdrawn = 0;
-    CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item), "Closed: the message keeps its old text. Nothing is sent.");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item),
+                 "Closed: the change did not arrive. The post still counts as online, with its old text. Nothing is sent.");
     item.may_edit = 1;
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item),
-                 "Closed: the message keeps its old text. Nothing is sent. To send the new text after all, call edit with it, then approve.");
+                 "Closed: the change did not arrive. The post still counts as online, with its old text. Nothing is sent. To send the new text"
+                 " after all, call edit with it, then approve.");
+}
+
+static void t_resolve_words_after_the_start_no_plan_is_named(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    item.is_begun = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item),
+                 "Closed: this post is not online. Nothing is sent. The event has already begun, so there is nothing more to do. Only if the"
+                 " event is moved to a later time can this post be planned again.");
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "send_again") == NULL);
+    CHECK(test, strstr(resolve_words_room, "\"not_online\" when it is not there") != NULL);
+    item.is_withdrawn = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item), "Closed: this post is not online. Nothing is sent.");
+}
+
+static const char *resolve_words_stay_says(resolve_words_old old) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    resolve_words_stays(&buf, &old);
+    return buf.overflow ? "" : resolve_words_room;
+}
+
+static void t_resolve_words_an_old_message_names_its_reason_and_one_call(ctest_t *test) {
+    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.why = RESOLVE_WORDS_STAY_LOST}),
+                 "The channel's answer to the deletion of this message was lost. Look at the channel: if the message is still there,"
+                 " delete it by hand on the channel, then call withdraw.");
+    CHECK_EQ_STR(test, resolve_words_stay_says((resolve_words_old){.beside_pub_id = RESOLVE_WORDS_PUB,
+                                                                     .why = RESOLVE_WORDS_STAY_REFUSED}),
+                 "The channel refused to delete this message. Look at the channel: if the message is still there, delete it by hand on the"
+                 " channel, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Do not call"
+                 " withdraw, it takes down the new text.");
+    CHECK(test, strstr(resolve_words_stay_says((resolve_words_old){.typed_number = core_str_from_cstr("42")}),
+                       "Simple has not deleted this message. Look first whether message 42 is this post") != NULL);
+    CHECK(test, strstr(resolve_words_room, "Then delete it by hand on the channel, then call withdraw.") != NULL);
+}
+
+static void t_resolve_words_a_deletion_without_a_number_says_so(ctest_t *test) {
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    const resolve_words_deletion told = {.is_unknown = 1};
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    resolve_words_put_deletion(&buf, &told);
+    CHECK_EQ_STR(test, resolve_words_room, "Simple has deleted nothing: the number of this message is not known. Delete the message there by"
+                                           " hand, then call withdraw once more.");
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    buf.used = 0;
+    resolve_words_deleted(&buf);
+    CHECK_EQ_STR(test, resolve_words_room, "Noted, on your word: the old message is no longer online. Simple has not looked. Nothing is sent.");
 }
 
 static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {
@@ -324,5 +372,8 @@ CTEST_SUITE("resolve_words",
             {"online_of_a_withdrawn_post", t_resolve_words_online_of_a_withdrawn_post},
             {"again_names_the_time_only_when_it_is_ahead", t_resolve_words_again_names_the_time_only_when_it_is_ahead},
             {"left_says_the_next_step", t_resolve_words_left_says_the_next_step},
+            {"after_the_start_no_plan_is_named", t_resolve_words_after_the_start_no_plan_is_named},
+            {"an_old_message_names_its_reason_and_one_call", t_resolve_words_an_old_message_names_its_reason_and_one_call},
+            {"a_deletion_without_a_number_says_so", t_resolve_words_a_deletion_without_a_number_says_so},
             {"every_refusal_has_its_own_words", t_resolve_words_every_refusal_has_its_own_words},
             {"the_block_names_the_call", t_resolve_words_the_block_names_the_call})

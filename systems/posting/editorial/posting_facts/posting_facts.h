@@ -106,6 +106,7 @@ const char *posting_view_pub_word(const posting_view_facts *facts, const publica
 bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
 void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
 void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
+bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,

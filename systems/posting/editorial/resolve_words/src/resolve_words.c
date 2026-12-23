@@ -16,8 +16,10 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
     [RESOLVE_WORDS_NO_NEWER] = "Not sent again: this post was written anew since. Call resolve with outcome \"not_online\", then"
                                " approve and schedule the new text.",
     [RESOLVE_WORDS_NO_EDIT_AGAIN] = "Not sent again: this was a change of a message that is online, and a second sending would be a"
-                                    " second message. Change the message by hand on the channel and call resolve with outcome"
-                                    " \"online\", or leave the old text with outcome \"not_online\".",
+                                    " second message. If the old text is still there, call resolve with outcome \"not_online\":"
+                                    " that means only that the change did not arrive. After that, until the event is over, edit and"
+                                    " approve send the new text once more. Or change the message by hand on the channel and call"
+                                    " resolve with outcome \"online\".",
     [RESOLVE_WORDS_NO_DESK_AGAIN] = "Not sent again: a desk run is not repeated. Call resolve with outcome \"not_online\", then"
                                     " withdraw, edit, approve and schedule.",
     [RESOLVE_WORDS_NO_CLOCK] = "Nothing changed: the server does not know the time yet. Try again in a minute.",
@@ -93,12 +95,14 @@ static const char *const DELETION_WORDS[] = {
     "Simple has deleted nothing. This channel has another destination since the message went out, so Simple does not ask it to delete the"
     " message. Delete it there by hand, then call withdraw again.",
     "Simple has deleted nothing, delete it there by hand: this channel can no longer delete. Then call withdraw again.",
-    "Simple has deleted nothing with this call. If the old message is still on the channel, delete it by hand."
+    "Simple has deleted nothing with this call. If the old message is still on the channel, delete it by hand.",
+    "Simple has deleted nothing: the number of this message is not known. Delete the message there by hand, then call withdraw"
+    " once more."
 };
 
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told) {
     const uint8_t is_told[] = {told->is_typed, told->is_never, told->is_running, told->is_asked,
-                               told->is_moved, told->is_left, told->is_closed};
+                               told->is_moved, told->is_left, told->is_closed, told->is_unknown};
     size_t start = buf->used;
     for (size_t index = 0; index < sizeof is_told / sizeof is_told[0]; index++) {
         if (is_told[index] == 0) continue;
@@ -193,12 +197,12 @@ static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " and outcome \"online\", with its message number or url if you have it");
     if (item->is_edit != 0) {
-        posting_view_buf_cstr(buf, item->may_edit != 0 ? "; or \"not_online\" when the old text is still there: after that, edit and approve send the new text"
-                                                         " once more."
-                                                       : "; or \"not_online\" when the old text is still there and may stay.");
+        posting_view_buf_cstr(buf, "; or \"not_online\" when the old text is still there. That means only that the change did not arrive: the post"
+                                   " still counts as online, with its old text.");
+        if (item->may_edit != 0) posting_view_buf_cstr(buf, " After that, edit and approve send the new text once more.");
         return;
     }
-    if (item->is_withdrawn == 0) posting_view_buf_cstr(buf, "; or \"send_again\" when it is not there and shall go out");
+    if (item->is_withdrawn == 0 && item->is_begun == 0) posting_view_buf_cstr(buf, "; or \"send_again\" when it is not there and shall go out");
     posting_view_buf_cstr(buf, "; or \"not_online\" when it is not there and nothing shall be sent.");
 }
 
@@ -289,6 +293,27 @@ void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITOR
 
 void resolve_words_old_gone(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "Noted, on your word: the old post is no longer online. Simple has not looked. The new post stays online.");
+}
+
+void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old) {
+    static const char *const WHY[] = {"Simple has not deleted this message.", "The channel's answer to the deletion of this message was lost.",
+                                      "The channel refused to delete this message."};
+    posting_view_buf_cstr(buf, WHY[(uint32_t)old->why < sizeof WHY / sizeof WHY[0] ? (uint32_t)old->why : 0u]);
+    posting_view_buf_cstr(buf, " ");
+    if (old->typed_number.len > 0) put_sentence_look(buf, old->typed_number);
+    else posting_view_buf_cstr(buf, "Look at the channel: if the message is still there, ");
+    posting_view_buf_cstr(buf, "delete it by hand on the channel, then call ");
+    if (old->beside_pub_id == NULL) {
+        posting_view_buf_cstr(buf, "withdraw.");
+        return;
+    }
+    posting_view_buf_cstr(buf, "resolve with pub_id=");
+    posting_view_buf_hex(buf, old->beside_pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " and outcome \"not_online\". Do not call withdraw, it takes down the new text.");
+}
+
+void resolve_words_deleted(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "Noted, on your word: the old message is no longer online. Simple has not looked. Nothing is sent.");
 }
 
 static void put_unknown_number(posting_view_buf *buf, const resolve_words_case *item) {
@@ -394,12 +419,16 @@ void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item) 
 void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->is_edit != 0) {
         posting_view_buf_cstr(buf, item->is_withdrawn != 0 ? "Closed: the change is not online, and this post was withdrawn. Nothing is sent."
-                                                           : "Closed: the message keeps its old text. Nothing is sent.");
+                                                           : "Closed: the change did not arrive. The post still counts as online, with its old text. Nothing"
+                                                             " is sent.");
         if (item->may_edit != 0) posting_view_buf_cstr(buf, " To send the new text after all, call edit with it, then approve.");
         return;
     }
     posting_view_buf_cstr(buf, "Closed: this post is not online. Nothing is sent.");
-    if (item->is_withdrawn == 0) {
+    if (item->is_withdrawn == 0 && item->is_begun != 0) {
+        posting_view_buf_cstr(buf, " The event has already begun, so there is nothing more to do. Only if the event is moved to a later time can"
+                                   " this post be planned again.");
+    } else if (item->is_withdrawn == 0) {
         posting_view_buf_cstr(buf, " To post it later, call withdraw, then edit, then approve, then schedule.");
     }
 }

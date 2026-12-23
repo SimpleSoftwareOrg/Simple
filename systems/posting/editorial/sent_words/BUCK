@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "sent_words",
+    srcs = ["src/sent_words.c"],
+    headers = ["sent_words.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "sent_words_test",
+    srcs = ["tests/sent_words_test.c"],
+    deps = [
+        ":sent_words",
+        "//lib/fmt/sha256:sha256",
+    ],
+)

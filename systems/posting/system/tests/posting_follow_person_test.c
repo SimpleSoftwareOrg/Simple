@@ -215,6 +215,51 @@ static void t_a_correction_rewritten_before_its_answer_is_told(ctest_t *test) {
     CHECK(test, approval_kit_says("the old text is still online"));
 }
 
+static void person_lineup(ctest_t *test, const char *names) {
+    static unsigned char room[256];
+    calendar_event_content_set event = {.djs_bytes = (uint16_t)strlen(names)};
+    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
+    memcpy(room, &event, sizeof event);
+    memcpy(room + sizeof event, names, event.djs_bytes);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, room,
+                                            (uint32_t)sizeof event + event.djs_bytes), EVSTEP_DONE);
+    approval_kit_run_to_call(test);
+}
+
+static void person_corrects_the_lineup(ctest_t *test) {
+    editorial_route_set rule = place_kit_rule(1, 0);
+    approval_kit_open(test, PERSON_BOT, PERSON_CAN_EDIT);
+    CHECK_EQ_I64(test, e2e_plain_rule(approval_kit_bench(), PERSON_BOT, 0), EVSTEP_DONE);
+    place_kit_ids(test, 0, PLACE_KIT_MAIN);
+    place_kit_drafting_on(test, 1);
+    place_kit_route(test, &rule);
+    place_kit_event(test, 1, 0, 0);
+    person_lineup(test, "First Band");
+    CHECK(test, place_kit_drafted_approve(test));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, PERSON_LIVE);
+    person_lineup(test, "Second Band");
+    CHECK(test, place_kit_drafted_approve(test));
+    for (uint32_t round = 0; round < 2; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+}
+
+static void t_a_new_lineup_while_a_correction_is_on_its_way_is_told(ctest_t *test) {
+    person_corrects_the_lineup(test);
+    person_lineup(test, "Third Band");
+    person_lineup(test, "Fourth Band");
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("Fourth Band"));
+    approval_kit_answer(test, PERSON_LIVE);
+    for (uint32_t round = 0; round < 3; round++) approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("the old text is still online"));
+    person_lineup(test, "Second Band");
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, !approval_kit_says("the old text is still online"));
+}
+
 static void t_a_second_move_after_the_text_of_the_system_writes_again(ctest_t *test) {
     approval_kit_open(test, PERSON_BOT, PERSON_CAN_EDIT);
     approval_kit_schedule(test, PERSON_BOT, POSTING_BENCH_START_UTC + 60);
@@ -285,6 +330,7 @@ CTEST_SUITE("posting_follow_person",
             {"a_first_send_overtaken_by_a_move_is_told", t_a_first_send_overtaken_by_a_move_is_told},
             {"a_correction_rewritten_before_its_answer_is_told", t_a_correction_rewritten_before_its_answer_is_told},
             {"a_first_send_rewritten_before_its_answer_is_told", t_a_first_send_rewritten_before_its_answer_is_told},
+            {"a_new_lineup_while_a_correction_is_on_its_way_is_told", t_a_new_lineup_while_a_correction_is_on_its_way_is_told},
             {"a_second_move_after_the_text_of_the_system_writes_again", t_a_second_move_after_the_text_of_the_system_writes_again},
             {"an_edit_of_a_live_post_is_a_new_draft", t_an_edit_of_a_live_post_is_a_new_draft},
             {"an_edit_of_a_live_post_needs_no_right_to_delete", t_an_edit_of_a_live_post_needs_no_right_to_delete},

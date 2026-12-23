@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editorial_note_wanted *event,
@@ -14,7 +15,8 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
 
 static void put_withdraw_words(const posting_ask_run *run, const posts_entry *withdrawn, posting_view_buf *words) {
     const uint8_t *unclear = posting_ask_unclear_pub(run, withdrawn->post_id);
-    if (posting_ask_settle(run, withdrawn, words) == 0u) posting_ask_tell_left(run, withdrawn, words);
+    const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
+    if (posting_ask_settle(run, withdrawn, words) == 0u) pub_follow_left_tell(words, &facts, withdrawn);
     if (unclear != NULL) resolve_words_blocked(words, words->used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
 }
 

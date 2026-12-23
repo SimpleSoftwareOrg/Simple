@@ -27,7 +27,7 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20,
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
 | 20 | `posting_waiting_all` | `waiting_all` | reader (1+) | `posting_answered`, `posting_audited` |
 | 21 | `posting_clear` | `clear` | approver right | `desk_cleared`, `posting_answered`, `posting_audited` |
-| 23 | `posting_resolve` | `resolve` | approver right | `pub_live_report`, `pub_due_wanted` or `pub_failed_report`, `posting_answered`, `posting_audited` |
+| 23 | `posting_resolve` | `resolve` | approver right | `pub_live_report`, `pub_due_wanted`, `pub_failed_report` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
 
 `unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
 define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.

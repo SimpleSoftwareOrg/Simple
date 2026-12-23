@@ -62,13 +62,40 @@ bool club_life_advice_row(uint32_t index, char row[CLUB_LIFE_ADVICE_BYTES]) {
     return true;
 }
 
+static void advice_take(const char *row, const char *name, char out[ADVICE_ID]) {
+    const char *place = strstr(row, name);
+    size_t length = place == NULL ? 0 : strspn(place + strlen(name), "0123456789abcdefghijklmnopqrstuvwxyz_");
+    if (length >= ADVICE_WORD + 1u) length = 0;
+    if (length > 0) memcpy(out, place + strlen(name), length);
+    out[length] = '\0';
+}
+
+static const char *advice_pointed(const char *row) {
+    static const char before[] = "do=first settle whether the post is online: see the alert with ";
+    static char other[CLUB_LIFE_ADVICE_BYTES];
+    const char *place = strstr(row, before);
+    char pub[ADVICE_ID] = "";
+    char wanted[ADVICE_WORD * 2];
+    if (place == NULL) return NULL;
+    advice_take(place, "pub_id=", pub);
+    (void)snprintf(wanted, sizeof wanted, " action=resolve pub_id=%s ", pub);
+    for (uint32_t index = 0; index < ADVICE_ROWS && club_life_advice_row(index, other); index++) {
+        if (strstr(other, wanted) != NULL) return other;
+    }
+    return NULL;
+}
+
+static bool advice_settles(const char *row) {
+    return strstr(row, "action=resolve ") != NULL || advice_pointed(row) != NULL;
+}
+
 static bool advice_is_one_of(const char *row, const char *const *kinds, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         const char *kind = row + strlen("alert kind=");
         size_t length = kinds[index] == NULL ? 0 : strlen(kinds[index]);
         bool settles = length > 0 && kinds[index][length - 1u] == '?';
         if (settles) length--;
-        if (settles && strstr(row, "action=resolve ") == NULL) continue;
+        if (settles && !advice_settles(row)) continue;
         if (length > 0 && strncmp(kind, kinds[index], length) == 0 && kind[length] == ' ') return true;
     }
     return false;
@@ -83,14 +110,6 @@ bool club_life_advice_only(const char *const *kinds, uint32_t count) {
         good = false;
     }
     return good;
-}
-
-static void advice_take(const char *row, const char *name, char out[ADVICE_ID]) {
-    const char *place = strstr(row, name);
-    size_t length = place == NULL ? 0 : strspn(place + strlen(name), "0123456789abcdefghijklmnopqrstuvwxyz_");
-    if (length >= ADVICE_WORD + 1u) length = 0;
-    if (length > 0) memcpy(out, place + strlen(name), length);
-    out[length] = '\0';
 }
 
 static uint32_t advice_number(const char *post) {
@@ -327,8 +346,10 @@ bool club_life_advice_follow(const char *row) {
     };
     advice_step step = {.number = 0};
     char action[ADVICE_ID];
-    advice_take(row, "action=", action);
-    advice_read(row, &step);
+    const char *pointed = advice_pointed(row);
+    const char *asks = pointed == NULL ? row : pointed;
+    advice_take(asks, "action=", action);
+    advice_read(asks, &step);
     for (uint32_t index = 0; index < sizeof ways / sizeof ways[0]; index++) {
         if (strcmp(ways[index].action, action) == 0) return ways[index].follow(&step);
     }

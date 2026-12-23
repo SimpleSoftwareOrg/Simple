@@ -33,6 +33,14 @@ static void t_live_words_lead_to_the_new_version(ctest_t *test) {
     CHECK_EQ_STR(test, live_says(item), "nothing, the new version is approved and replaces the old text by itself");
 }
 
+static void t_live_words_promise_nothing_after_a_change_that_did_not_arrive(ctest_t *test) {
+    live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_SCHEDULED_STATE, .can_edit = 1, .is_ended = 1};
+    CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
+    CHECK_EQ_STR(test, live_left_says(item), "look at it with show, call edit with the new text, then approve");
+    item.post_state = EDITORIAL_POST_DRAFT;
+    CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
+}
+
 static void t_live_words_name_the_hand_only_when_nothing_else_works(ctest_t *test) {
     for (uint8_t reason = POSTING_ALERT_REASON_EVENT; reason <= POSTING_ALERT_REASON_EVENT_HIDDEN; reason++) {
         live_words_case item = {.reason = reason, .post_state = EDITORIAL_POST_STALE_STATE, .can_delete = 1};
@@ -116,6 +124,7 @@ static void t_live_words_a_refused_change_is_tried_again_in_place(ctest_t *test)
 }
 
 CTEST_SUITE("live_words",
+            {"promise_nothing_after_a_change_that_did_not_arrive", t_live_words_promise_nothing_after_a_change_that_did_not_arrive},
             {"lead_to_the_new_version", t_live_words_lead_to_the_new_version},
             {"name_the_hand_only_when_nothing_else_works", t_live_words_name_the_hand_only_when_nothing_else_works},
             {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},

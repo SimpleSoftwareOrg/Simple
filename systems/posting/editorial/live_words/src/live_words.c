@@ -35,7 +35,15 @@ void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, c
     posting_view_buf_cstr(buf, step);
 }
 
+static void put_retry_step(posting_view_buf *buf, const live_words_case *item) {
+    posting_view_buf_cstr(buf, new_version_step(is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state, item->is_kept != 0));
+}
+
 static void put_version_step(posting_view_buf *buf, const live_words_case *item) {
+    if (item->is_typed == 0 && item->is_ended != 0) {
+        put_retry_step(buf, item);
+        return;
+    }
     if (item->is_typed == 0) {
         posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
         return;
@@ -64,10 +72,6 @@ static const char NEW_POST[] = ", then edit, approve and schedule it: it goes ou
 
 static bool simple_deletes(const live_words_case *item) {
     return item->can_delete != 0 && item->is_typed == 0;
-}
-
-static void put_retry_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, new_version_step(is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state, item->is_kept != 0));
 }
 
 static void put_new_post_step(posting_view_buf *buf, const live_words_case *item) {
