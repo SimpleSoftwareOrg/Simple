@@ -2,6 +2,7 @@
 
 Pure live-post follow module for `systems/posting` subsystem `editorial` (scope 1).
 It holds no writable static data, performs no I/O, reads no clock, allocates nothing, and calls no other module.
+Its state and the questions about that alone are in the helper `../pub_follow_book`.
 It owns the `editorial.pub_follow` selector and keeps bounded follow actions and publication marks per
 `(pub_id, channel)`.
 

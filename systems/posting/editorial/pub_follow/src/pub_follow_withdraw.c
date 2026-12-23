@@ -66,12 +66,6 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
-bool pub_follow_left_to_person(const pub_follow_action *action) {
-    if (action == NULL || action->status != PUB_FOLLOW_STATUS_MANUAL) return false;
-    return action->reason == EDITORIAL_FOLLOW_ALERT_PERSON || action->reason == EDITORIAL_FOLLOW_ALERT_REMOVED ||
-           action->reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || action->reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
-}
-
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);

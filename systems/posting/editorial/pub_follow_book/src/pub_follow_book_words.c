@@ -1,7 +1,6 @@
 #include <stddef.h>
 
-#include "systems/posting/channels/catalog/channels_catalog.h"
-#include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 
 enum { WORDS_STATUSES = 8 };
 
@@ -17,7 +16,7 @@ static const char *const DELETE_WORDS[WORDS_STATUSES] = {
 
 static const char *action_word(const pub_follow_action *action) {
     if (action->status >= WORDS_STATUSES) return "follow=unknown";
-    return action->operation == CHANNELS_OP_DELETE ? DELETE_WORDS[action->status] : EDIT_WORDS[action->status];
+    return action->operation == EDITORIAL_FOLLOW_OP_DELETE ? DELETE_WORDS[action->status] : EDIT_WORDS[action->status];
 }
 
 const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {

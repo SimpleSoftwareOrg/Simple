@@ -17,6 +17,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_content:posting_content",
