@@ -65,10 +65,11 @@ static bool is_held_back(const run_order_ask *ask, const run_order_choice *choic
 
 static bool is_moved(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
     const run_view *screen = run_order_read_screen(view);
+    const run_ledger_book *ledger = run_order_read_ledger(view);
     const run_issues_book *issues = run_order_read_issues(view);
     bool listed = (ask->given & RUN_GIVEN_LISTED) != 0u;
     if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN || !is_held_back(ask, choice, listed)) return false;
-    if (!is_still(run_order_read_ledger(view)->moved_us, head->time_us)) return true;
+    if (ledger != NULL && !is_still(ledger->moved_us, head->time_us)) return true;
     if (screen != NULL && !is_still(screen->patch.shown_us, head->time_us)) return true;
     return listed && issues != NULL && !is_still(issues->moved_us, head->time_us);
 }
