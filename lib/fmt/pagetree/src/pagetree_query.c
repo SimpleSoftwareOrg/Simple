@@ -135,6 +135,23 @@ pagetree_find_result pagetree_find(const pagetree_doc *doc, pagetree_role role, 
     return pagetree_resolve_target(doc, role, name);
 }
 
+static bool pagetree_centre_is(int32_t start, int32_t length, uint32_t point) {
+    return length > 0 && (int64_t)start + length / 2 == (int64_t)point;
+}
+
+pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y) {
+    if (!pagetree_doc_usable(doc) || index >= doc->item_count || !doc->has_at || doc->at_x != point_x ||
+        doc->at_y != point_y) {
+        return PAGETREE_REACH_NOT_KNOWN;
+    }
+    const pagetree_item *item = &doc->items[index];
+    if (!pagetree_centre_is(item->box.left, item->box.width, point_x) ||
+        !pagetree_centre_is(item->box.top, item->box.height, point_y)) {
+        return PAGETREE_REACH_NOT_KNOWN;
+    }
+    return item->hit ? PAGETREE_REACH_YES : PAGETREE_REACH_COVERED;
+}
+
 static bool pagetree_host_list_valid(const pagetree_host_list *allowed_hosts) {
     if (allowed_hosts == NULL) {
         return true;

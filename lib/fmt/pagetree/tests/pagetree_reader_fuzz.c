@@ -90,8 +90,8 @@ static void pagetree_rfuzz_check_usable(const pagetree_doc *doc) {
 }
 
 static const char pagetree_rfuzz_link_seed[] =
-    "{\"page\":2,\"ask\":1,\"url\":\"https://a.test.example/\",\"items\":2}\n"
-    "{\"role\":\"link\",\"name\":\"Clubs\",\"box\":[1,2,3,4],\"to\":\"https://a.test.example/biz/\"}\n"
+    "{\"page\":2,\"ask\":1,\"url\":\"https://a.test.example/\",\"items\":2,\"at\":[2,4]}\n"
+    "{\"role\":\"link\",\"name\":\"Clubs\",\"box\":[1,2,3,4],\"to\":\"https://a.test.example/biz/\",\"hit\":true}\n"
     "{\"role\":\"link\",\"name\":\"Clubs\",\"box\":[9,2,3,4],\"to\":\"http://b.test.example\"}\n"
     "{\"end\":2}\n";
 
@@ -108,12 +108,27 @@ static void pagetree_rfuzz_check_links(const pagetree_doc *doc) {
     }
 }
 
+static void pagetree_rfuzz_check_reach(const pagetree_doc *doc) {
+    for (uint32_t index = 0u; index <= doc->item_count; index++) {
+        pagetree_item_info info = {0};
+        bool known = pagetree_item_info_get(doc, index, &info);
+        int64_t centre_x = (int64_t)info.box.left + info.box.width / 2;
+        int64_t centre_y = (int64_t)info.box.top + info.box.height / 2;
+        pagetree_reach_status reach = pagetree_reaches(doc, index, doc->at_x, doc->at_y);
+        if (reach != PAGETREE_REACH_NOT_KNOWN &&
+            (!known || !doc->has_at || centre_x != (int64_t)doc->at_x || centre_y != (int64_t)doc->at_y)) {
+            abort();
+        }
+    }
+}
+
 static void pagetree_rfuzz_seed(void) {
     core_str_t seed = core_str_from_cstr(pagetree_rfuzz_link_seed);
     if (pagetree_parse(&pagetree_rfuzz_reader, &pagetree_rfuzz_doc, seed) != PAGETREE_OK) {
         abort();
     }
     pagetree_rfuzz_check_links(&pagetree_rfuzz_doc);
+    pagetree_rfuzz_check_reach(&pagetree_rfuzz_doc);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -130,12 +145,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     core_str_t input = {pagetree_rfuzz_buf, copy_len};
     pagetree_code code = pagetree_parse(&pagetree_rfuzz_reader, &pagetree_rfuzz_doc, input);
-    if ((uint32_t)code > (uint32_t)PAGETREE_E_BAD_LINK) {
+    if ((uint32_t)code > (uint32_t)PAGETREE_E_BAD_HIT) {
         abort();
     }
     if (code == PAGETREE_OK) {
         pagetree_rfuzz_check_usable(&pagetree_rfuzz_doc);
         pagetree_rfuzz_check_links(&pagetree_rfuzz_doc);
+        pagetree_rfuzz_check_reach(&pagetree_rfuzz_doc);
     } else if (pagetree_blocker(&pagetree_rfuzz_doc, NULL, NULL).status != PAGETREE_BLOCKER_UNUSABLE) {
         abort();
     }
