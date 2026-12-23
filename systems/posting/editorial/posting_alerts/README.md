@@ -48,6 +48,7 @@ exists.
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 | `look_failed` | 16 | person | channel id | `C.alert` 7, not while `channel_halted` or `refresh_failed` of the channel is open | `C.confirmed` on the channel, `C.switch_set` on |
+| `not_seen` | 17 | person | publication id | `C.alert` 8 | `C.confirmed` of the publication, `C.alert` 5 or 6 (the stronger row takes its place), `E.pub_failed`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`

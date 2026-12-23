@@ -287,7 +287,7 @@ static void pub_derive_test_fuzz_pending_helpers(const uint8_t *data, size_t siz
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len == total);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len <= 640u);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.url_bytes == url_len);
-    pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.confirmed == 1u);
+    pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.confirmed == 0);
     pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room, pub_derive_test_fuzz_tail, tail_len) == 0);
     pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room + tail_len, pub_derive_test_fuzz_url, url_len) == 0);
     pub_derive_test_fuzz_pending.tail_len = pub_derive_test_fuzz_u16(data, size, 90u);

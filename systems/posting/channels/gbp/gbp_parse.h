@@ -80,7 +80,8 @@ typedef struct gbp_parse_input {
     uint16_t operation;
     uint8_t has_expect;
     uint8_t by_name;
-    uint8_t reserved[4];
+    uint8_t is_live;
+    uint8_t reserved[3];
 } gbp_parse_input;
 
 typedef struct gbp_parsed {

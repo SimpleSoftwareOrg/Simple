@@ -70,10 +70,17 @@ static bool walk_posts_array(gbp_parse_work *work, const gbp_parse_input *input,
     return true;
 }
 
+uint8_t gbp_state_verdict(const gbp_post_fields *post, const gbp_parse_input *input) {
+    if (post->post_state == GBP_POST_LIVE) return CHANNELS_CHECK_PRESENT;
+    if (post->post_state == GBP_POST_REJECTED) return CHANNELS_CHECK_REJECTED_AFTER;
+    if (post->post_state == GBP_POST_PROCESSING && input->is_live == 0) return CHANNELS_CHECK_PRESENT;
+    return CHANNELS_CHECK_UNSURE;
+}
+
 static uint8_t finish_check(uint8_t flags, const gbp_parse_input *input, const gbp_post_fields *matched) {
     core_str_t name = {matched->name, matched->name_bytes};
     bool whole = matched->seen_state != 0 && gbp_valid_post_name(name) && (flags & LIST_TWICE) == 0;
-    if ((flags & LIST_FOUND) != 0) return whole ? CHANNELS_CHECK_PRESENT : CHANNELS_CHECK_UNSURE;
+    if ((flags & LIST_FOUND) != 0) return whole ? gbp_state_verdict(matched, input) : CHANNELS_CHECK_UNSURE;
     if ((flags & LIST_BAD) != 0) return CHANNELS_CHECK_NONE;
     if (input->has_expect == 0 || input->expect.is_changed != 0 || (flags & LIST_UNSURE) != 0) return CHANNELS_CHECK_UNSURE;
     return CHANNELS_CHECK_ABSENT;

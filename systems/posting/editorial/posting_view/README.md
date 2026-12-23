@@ -82,7 +82,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   Long lists are paged; see "Long lists".
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
-  `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
+  `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
+  (`../posting_facts/src/posting_facts_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
+  or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
   `gone=1 gone_utc=<seconds>` and keeps its address. A publication with a `pub_follow` mark prints
   `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
   (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
@@ -113,6 +115,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting` and `waiting_all` begin with `drafts_soon count=<n> action=none` while the next ticks still write drafts for a setting
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
+- `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
+  Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
 - `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 14 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
   `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`. `desk_runs` and

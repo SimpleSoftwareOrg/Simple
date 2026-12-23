@@ -143,6 +143,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a
   clock set back by more than the gap the post leaves.
+- **A change waits for its order:** `editorial.pub_due` with `due_utc` 0 is a change of a live message. It is not queued: only its
+  `editorial.pub_follow_op` is. A change that Simple leaves to a person has no such order, so nothing starts for it, also not when a
+  stopped channel goes on.
 - **Room in the queue:** new posts take at most 48 of the 64 places, edits and deletes 16, of which one channel holds at
   most 15. Each described API channel keeps a share of 3 places for posts and 1 for edits and deletes, so a stopped channel with
   a long queue never blocks another. An entry that finds no place is counted in `dropped` and noted per channel (`no_room`). When there is a place
@@ -163,7 +166,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     (even if the publish switch is off, so rollback resolves unknowns safely).
     `PRESENT` ends live (or advances step 1 to step 2). `ABSENT` is no proof that the post was not made, because a new
     post may be listed late: the next look follows, and nothing is sent again. Only a container (step 1), which is not
-    public, is made again after `ABSENT`. After 5 looks (30 minutes) comes `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`,
+    public, is made again after `ABSENT`. `REJECTED_AFTER` (the far side has the post and refused it) ends the send as
+    `CONTENT_REFUSED` with the reason, without an alert, and nothing is sent again. After 5 looks (30 minutes) comes `channels.alert(UNKNOWN_GAVE_UP, stopped = 0)`,
     and a person decides.
   - The looks end earlier when the post soon stops making sense, that is at its due time plus the missed limit or at the start
     of its event (`posting.content`). When the next look would leave a person less than 15 minutes until then, the alert comes

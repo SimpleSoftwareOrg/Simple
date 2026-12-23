@@ -90,7 +90,8 @@ typedef struct chan_watch_item {
     uint8_t has_until;
     uint8_t alert_sent;
     uint8_t blind_looks;
-    uint8_t reserved[4];
+    uint8_t unseen_told;
+    uint8_t reserved[3];
     char remote_id[CHANNELS_REMOTE_ID_MAX];
 } chan_watch_item;
 
@@ -112,7 +113,8 @@ typedef struct chan_watch_link {
     uint32_t revision;
     uint8_t has_until;
     uint8_t used;
-    uint8_t reserved[2];
+    uint8_t withdrawn;
+    uint8_t reserved;
 } chan_watch_link;
 
 typedef struct chan_watch_book {

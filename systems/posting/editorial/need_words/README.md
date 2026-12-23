@@ -11,7 +11,7 @@ events, and no module is read, so the caller fills `need_words_post` (state, pic
 | approval | any other draft | `approve` | look at it, then approve or reject |
 | new look | the post is stale | `edit` | edit, then approve the new revision |
 | gone | a later look did not find the message | `show` | open the channel and look first; withdraw only if it is really gone |
-| rejected | the channel took the message down | `show` | withdraw, edit, approve, schedule |
+| rejected | the channel rejected the message after it had taken it, at first or after an edit; it does not say whether an older version is online | `show` | open the channel and look; then withdraw, edit, approve, schedule |
 
 The missing picture comes before the approval, because `approve` refuses such a draft. `need_words_pack` is the step for a pack that a person posts by hand, before and
 after the start of its event, and `need_words_put_drafts` is the one line of `alerts` for all waiting drafts of a channel.

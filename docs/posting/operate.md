@@ -408,6 +408,15 @@ Simple looks at live posts again and again. When no look at a channel gets an an
 row for that channel: look yourself whether its posts are online, and check its key. The row goes when a look finds a post again, or
 when a person switches the channel on.
 
+Some channels check a post before they show it. When no look has seen a post online, `alerts` has one `not_seen` row for it: on the
+day before its event, or two days after it was sent. Look at the channel: if the post is online, there is nothing to do; if it is
+not, withdraw it and post it by hand. The row goes when a look finds the post.
+
+For such a channel `show` and `where` say whether a look has seen the post: `confirmed=1`, or `confirmed=0` with
+`note=in review by Google, not yet seen online` or `note=not yet seen online, look there`. Channels that Simple cannot ask, such as
+a Telegram channel, have no `confirmed` in these answers: `state=live` there means that the channel took the message.
+`waiting` and `waiting_all` count such posts in the line `not_seen_online`; it asks nothing of you.
+
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
 cancelled or removed while the post is being sent.
@@ -423,6 +432,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
    post begins.
+   When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
 2. Look at the channel, then call `resolve` with one `outcome`:
 
 | `outcome` | When | What happens |
@@ -497,7 +507,7 @@ post with a picture that has no address under the picture base. For Viber they r
 | `this channel takes only pictures ...` | The channel cannot take this picture: `show` names the step |
 | `state=stale` | `show` says what changed; call `edit`, then approve the new revision |
 | `action=schedule` | The post is approved and has no time, or it missed its time: call `schedule` |
-| `the channel took it down after it was online` | `withdraw`, `edit`, `approve` and `schedule` |
+| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule` |
 | the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule` |
 | `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
 
@@ -587,7 +597,7 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 | `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
-| `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
+| `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |
 | `waits_person` | Stopped for a person | `manual_posted` (1), `resolve` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
@@ -991,7 +1001,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `publish.md` §7: person-only `channels.switch_set` event | `posting_switch_set` needs an active seeded owner |
 | `channels.md` §2: Viber cap 768; no mention cap | Viber falls back to 7,000 without descriptor; Instagram caps 20 mentions |
 | `channels.md` §2: Viber JPEG 1 MB cap | Checks `.jpg`/`.jpeg` suffix and URL bytes only; no image byte size |
-| `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live and `UNKNOWN_LOST` (2) on unknown |
+| `publish.md` §1: `pub_live` `confirmed = 0`, read-back sets 1 | `desk_jobs` sets `confirmed = 1` on live with evidence and `UNKNOWN_LOST` (2) on unknown |
 | `playbooks.md` §1: guest types post text up to 8,192 B | `guest.input_type_wanted` caps text at 2,048 B (`GUEST_TEXT_MAX`) |
 | `reading.md` §8: approved reply swept 90 d after send | Code sweeps 90 d after `approved_utc` (earlier safe anchor) |
 | `reading.md` §3: `thread.linked`; `link_thread_person` | `mail.thread_linked`; `inbox_link_thread_person`/`inbox_unlink_thread_person` |

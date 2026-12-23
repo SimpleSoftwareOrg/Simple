@@ -195,6 +195,12 @@ static void handle_post_ok(gbp_parse_work *work, const gbp_parse_input *input, g
     finish_post_ok(&work->post, input, parsed);
 }
 
+static void say_rejected(gbp_parsed *parsed) {
+    static const char words[] = "Google has rejected this post";
+    memcpy(parsed->message, words, sizeof words - 1u);
+    parsed->message_bytes = sizeof words - 1u;
+}
+
 static void handle_check_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
     channels_done_arg done; uint8_t verdict = gbp_check_list(work, input, &work->matched);
     if (verdict == CHANNELS_CHECK_NONE) {
@@ -202,8 +208,9 @@ static void handle_check_ok(gbp_parse_work *work, const gbp_parse_input *input, 
     }
     gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed); memcpy(&done, parsed->result.done_arg, sizeof done);
     done.check_verdict = verdict;
-    if (verdict == CHANNELS_CHECK_PRESENT) {
+    if (verdict == CHANNELS_CHECK_PRESENT || verdict == CHANNELS_CHECK_REJECTED_AFTER) {
         core_str_t full_name = {work->matched.name, work->matched.name_bytes}; copy_post_detail(&work->matched, parsed);
+        if (verdict == CHANNELS_CHECK_REJECTED_AFTER && input->is_live == 0) say_rejected(parsed);
         if (!gbp_pack_remote_id(full_name, &done)) done.check_verdict = CHANNELS_CHECK_UNSURE;
     }
     memcpy(parsed->result.done_arg, &done, sizeof done);
@@ -219,10 +226,10 @@ static void handle_named_ok(gbp_parse_work *work, const gbp_parse_input *input, 
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
         return;
     }
-    named_verdict(input, CHANNELS_CHECK_PRESENT, parsed);
+    named_verdict(input, gbp_state_verdict(&work->post, input), parsed);
     copy_post_detail(&work->post, parsed);
     done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
-    done.check_verdict = CHANNELS_CHECK_PRESENT;
+    done.check_verdict = gbp_state_verdict(&work->post, input);
     memcpy(parsed->result.done_arg, &done, sizeof done);
 }
 

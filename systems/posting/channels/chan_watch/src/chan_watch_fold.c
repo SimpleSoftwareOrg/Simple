@@ -109,11 +109,16 @@ static void add_unwatched(chan_watch_book *book, const editorial_pub_live *event
     }
 }
 
+static bool is_withdrawn(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]) {
+    uint32_t index = chan_watch_find_link(book, pub_id);
+    return index < CHAN_WATCH_LINK_CAP && book->links[index].withdrawn != 0;
+}
+
 void chan_watch_book_on_pub_live(chan_watch_book *book, const ev_head *head, const editorial_pub_live *event, ev_bytes tail) {
     const chan_watch_channel *chan;
     int64_t live_utc;
     uint32_t index;
-    if (!chan_watch_valid_channel(event->channel)) return;
+    if (!chan_watch_valid_channel(event->channel) || is_withdrawn(book, event->pub_id)) return;
     chan = &book->channels[event->channel - 1];
     live_utc = event->live_utc != 0 ? event->live_utc : chan_watch_time_utc(head);
     if (!chan_watch_chan_watchable(chan)) {
@@ -145,9 +150,17 @@ static bool withdrawn_matches(const uint8_t item_post[CHANNELS_ID_BYTES], uint32
     return event->revision == 0 || item_rev <= event->revision;
 }
 
+static void mark_links_withdrawn(chan_watch_book *book, const editorial_post_withdrawn *event) {
+    for (uint32_t index = 0; index < CHAN_WATCH_LINK_CAP; index++) {
+        chan_watch_link *link = &book->links[index];
+        if (link->used != 0 && withdrawn_matches(link->post_id, link->revision, event)) link->withdrawn = 1;
+    }
+}
+
 void chan_watch_book_on_post_withdrawn(chan_watch_book *book, const ev_head *head, const editorial_post_withdrawn *event) {
     (void)head;
     if (!nonzero_id(event->post_id)) return;
+    mark_links_withdrawn(book, event);
     for (uint32_t index = 0; index < CHAN_WATCH_CAP; index++) {
         chan_watch_item *item = &book->items[index];
         if (item->state == CHAN_WATCH_STATE_NONE) continue;

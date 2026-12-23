@@ -224,7 +224,7 @@ static publications_pending *queue_job_live(publications_book *book, const assis
     publications_pending *slot;
     if (event->url_bytes > EDITORIAL_URL_MAX) return NULL;
     slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, url);
-    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = 1u; slot->url_bytes = slot->tail_len; }
+    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = event->evidence_count > 0 ? 1u : 0u; slot->url_bytes = slot->tail_len; }
     return slot;
 }
 static publications_pending *queue_job_reported(publications_book *book, const assist_job_reported *event,

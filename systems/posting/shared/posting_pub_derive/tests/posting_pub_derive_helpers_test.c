@@ -119,7 +119,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_copies_tail_and_url(ctest_t 
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 5);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 5u, "abcde", 5u);
 }
 
@@ -130,7 +130,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_empty_parts(ctest_t *test) {
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "xy", 2u);
     tail = (posting_pub_slice){pub_derive_test_tail_ab, 2u};
     url = (posting_pub_slice){NULL, 0u};
@@ -138,7 +138,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_empty_parts(ctest_t *test) {
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 0);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "ab", 2u);
 }
 
@@ -151,7 +151,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_full_capacity(ctest_t *test)
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 640);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 512);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 128u, pub_derive_test_full_tail, 128u);
     CHECK_EQ_MEM(test, pub_derive_test_room + 128u, 512u, pub_derive_test_full_url, 512u);
 }

@@ -184,17 +184,16 @@ static void fill_due_item(chan_sync_book *book, chan_sync_item *item, const edit
 }
 
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event) {
-    uint8_t kind = event->due_utc == 0 ? CHAN_NO_ROOM_FOLLOW : CHAN_NO_ROOM_SEND;
     uint32_t index;
     (void)head;
     if (event->mode != EDITORIAL_MODE_API || !valid_channel(event->channel)) {
         if (book->ignored < UINT32_MAX) book->ignored++;
         return;
     }
-    if (chan_sync_find_by_pub(book, event->pub_id) < CHAN_SYNC_QUEUE_CAP) return;
-    index = chan_sync_find_place(book, event->channel, kind);
+    if (event->due_utc == 0 || chan_sync_find_by_pub(book, event->pub_id) < CHAN_SYNC_QUEUE_CAP) return;
+    index = chan_sync_find_place(book, event->channel, CHAN_NO_ROOM_SEND);
     if (index == CHAN_SYNC_QUEUE_CAP) {
-        chan_sync_note_no_room(book, event->channel, kind);
+        chan_sync_note_no_room(book, event->channel, CHAN_NO_ROOM_SEND);
         return;
     }
     fill_due_item(book, &book->items[index], event);

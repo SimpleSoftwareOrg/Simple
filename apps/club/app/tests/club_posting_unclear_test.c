@@ -32,7 +32,7 @@ static void club_unclear_lose(ctest_t *test) {
 
 static void club_unclear_find_pub(ctest_t *test) {
     const char *row;
-    CHECK(test, club_life_show(club_unclear_post) && club_unclear_says("state=waits_person confirmed=0 action=resolve"));
+    CHECK(test, club_life_show(club_unclear_post) && club_unclear_says("state=waits_person action=resolve"));
     CHECK(test, club_life_told("\"action\":\"alerts\"", "action=resolve pub_id="));
     CHECK(test, club_life_told("\"action\":\"waiting\"", "state=waits_person action=resolve"));
     row = strstr(club_life_reply(), "pub ");

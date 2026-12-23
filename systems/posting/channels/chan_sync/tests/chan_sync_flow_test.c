@@ -104,6 +104,25 @@ static void setup_two_step(ctest_t *test, outcall_want *want) {
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
 }
 
+static void t_a_rejected_container_refuses_no_post(ctest_t *test) {
+    channels_done_arg sent = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 5, .remote_id = "ctr42"};
+    channels_done_arg seen = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_REJECTED_AFTER};
+    outcall_want want;
+    outcall_done done;
+    setup_two_step(test, &want);
+    done = bench_make_done(want.call, 5, CHANNELS_OP_SEND, OUTCALL_OUTCOME_LOST);
+    done = bench_done_with_arg(&done, &sent);
+    CHECK(test, bench_answer(&done));
+    CHECK(test, bench_tick(0) && bench_tick(59));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
+    done = bench_make_done(want.call, 5, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done = bench_done_with_arg(&done, &seen);
+    CHECK(test, bench_answer(&done));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 5).total, 1);
+}
+
 static void t_two_step_channel_runs_container_then_publish_separately(ctest_t *test) {
     outcall_want want;
     channels_call_arg call_arg;
@@ -195,6 +214,7 @@ CTEST_SUITE("chan_sync_flow",
             {"turning_switch_on_emits_one_outcall_want", t_turning_switch_on_emits_one_outcall_want},
             {"one_in_flight_per_channel_with_two_channels_busy", t_one_in_flight_per_channel_with_two_channels_busy},
             {"manual_and_desk_publications_are_ignored", t_manual_and_desk_publications_are_ignored},
+            {"a_rejected_container_refuses_no_post", t_a_rejected_container_refuses_no_post},
             {"two_step_channel_runs_container_then_publish_separately",
              t_two_step_channel_runs_container_then_publish_separately},
             {"unknown_time_tick_emits_no_call", t_unknown_time_tick_emits_no_call},
