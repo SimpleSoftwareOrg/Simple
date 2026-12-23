@@ -202,7 +202,7 @@ static void t_two_clients_see_every_change(ctest_t *test) {
 }
 
 static void t_the_button_opens_the_disk_page(ctest_t *test) {
-    static const char *const parts[] = {"\"run_title\",\"run_disks\"]", "\"path\":\"/disk\",\"value\":{\"state\":\"", "[\"disk_card\"]"};
+    static const char *const parts[] = {"\"run_title\",\"run_disks\"]", "\"path\":\"/disk\",\"value\":{\"state\":\"the disk watch is ", "[\"disk_card\"]"};
     uint64_t begin;
     uint32_t client;
     CHECK(test, start_screen());
