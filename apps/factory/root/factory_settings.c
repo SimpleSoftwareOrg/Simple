@@ -10,11 +10,16 @@
 
 static const char factory_runs_setting[] = "FACTORY_RUNS_AT_ONCE";
 static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1 or 2";
+static const char runs_digits[] = "012";
+_Static_assert(sizeof runs_digits == RUN_RUNS_MAX + 2, "a digit for every number of runs");
 
 static uint32_t runs_given(core_str_t value) {
     if (value.len == 0u) return RUN_RUNS_DEFAULT;
-    if (value.len != 1u || value.ptr[0] < '0' + RUN_RUNS_DEFAULT || value.ptr[0] > '0' + RUN_RUNS_MAX) return 0;
-    return (uint32_t)(value.ptr[0] - '0');
+    if (value.len != 1u) return 0;
+    for (uint32_t runs = RUN_RUNS_DEFAULT; runs <= RUN_RUNS_MAX; runs++) {
+        if (memcmp(value.ptr, &runs_digits[runs], 1u) == 0) return runs;
+    }
+    return 0;
 }
 
 static uint8_t refused(root_setting_job *job) {
