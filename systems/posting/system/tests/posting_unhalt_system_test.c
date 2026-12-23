@@ -242,6 +242,41 @@ static void t_unhalt_sys_rescheduled_post_leaves_once(ctest_t *test) {
     CHECK_EQ_U64(test, unhalt_sys_state(47u, 2u), EDITORIAL_PUB_LIVE_STATE);
 }
 
+static void unhalt_sys_answer_with_next_waiting(ctest_t *test, uint16_t status, const char *body) {
+    e2e_answer_spec answer = {.status = status, .exchanged = 1u, .body = body};
+    posting_bench_call call = {.num = 50u, .rev = 2u, .person = 9u, .actor = 2u, .text = "The corrected evening"};
+    unhalt_sys_open(test);
+    unhalt_sys_due(test, 50u, "The first wording");
+    unhalt_sys_withdraw(test, 50u);
+    CHECK_EQ_I64(test, posting_bench_edit(&unhalt_sys_bench, &call), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_approve(&unhalt_sys_bench, &call), EVSTEP_DONE);
+    call.due_utc = POSTING_BENCH_START_UTC + (int64_t)unhalt_sys_bench.tick_at_s + 60;
+    CHECK_EQ_I64(test, posting_bench_schedule_post(&unhalt_sys_bench, &call), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_kind(&unhalt_sys_bench, EDITORIAL_CLOCK_TICK, 90u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), EDITORIAL_PUB_DUE_STATE);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&unhalt_sys_bench, &answer), EVSTEP_DONE);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_IN_FLIGHT_STATE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 1u), EVSTEP_DONE);
+    CHECK(test, !e2e_area_has_request_text(&unhalt_sys_bench, "The corrected evening"));
+    e2e_drain_editorial(&unhalt_sys_bench, 3u);
+    CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 600u), EVSTEP_DONE);
+    e2e_drain_editorial(&unhalt_sys_bench, 3u);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), EDITORIAL_PUB_FAILED_STATE);
+}
+
+static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) {
+    unhalt_sys_answer_with_next_waiting(test, 502u, "{\"bad\":true}");
+    CHECK_EQ_U64(test, unhalt_sys_requests(), 1u);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_WAITS_PERSON_STATE);
+    unhalt_sys_show(test, 50u);
+    CHECK(test, unhalt_sys_said("Settle that first: call resolve with pub_id="));
+    unhalt_sys_answer_with_next_waiting(test, 200u, unhalt_sys_live);
+    CHECK_EQ_U64(test, unhalt_sys_requests(), 2u);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_LIVE_STATE);
+    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "editMessageText"));
+    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "\"message_id\":42,\"text\":\"The corrected evening\""));
+}
+
 static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {
     static chan_sync_book before;
     unhalt_sys_open(test);
@@ -261,6 +296,7 @@ static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_unhalt_system",
+            {"nothing_leaves_before_an_answer_is_told", t_unhalt_sys_nothing_leaves_before_an_answer_is_told},
             {"waiting_post_leaves_after_on", t_unhalt_sys_waiting_post_leaves_after_on},
             {"words_of_a_stopped_post", t_unhalt_sys_words_of_a_stopped_post},
             {"key_removed_after_a_live_post_is_alerted", t_unhalt_sys_key_removed_after_a_live_post_is_alerted},

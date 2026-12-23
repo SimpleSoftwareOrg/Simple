@@ -49,8 +49,23 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `approved`, `current` | the button when it was approved and now |
 | `for_edit` | 1: approved while an older revision was live; 2: approved while the event did not hold. Neither opens a send |
 
+`send_why` is `POSTING_APPROVAL_UNCLEAR` while the answer to a send of another revision of the post is lost
+(`posting_content_unclear_pub`): a send now could be a second message. A lost edit does not count, it makes no message.
+The channel has the answer a moment before the publication tells it (`channels.ended`, live or unknown). In that moment
+`posting_content_lookup` already gives `approved` 0 for another revision. A send that only waits for its next try does not count.
+A desk run counts from the moment a worker holds it, because nobody can tell whether the worker has pressed send already.
+
+`posting_content_place_held(state, pub_id)` answers whether the place of the post is still the one its publication was planned
+for: no approval since then was for another place. `place_order` in the row of the post is when the approved place last changed.
+Without this a number that a person gives for an old message would be read as a message of the new chat.
+
+`sent_again` is set when a publication whose answer was lost is made due again. From then on `send_why` is
+`POSTING_APPROVAL_EVENT_BEGUN` as soon as the event has begun, or the written start of a post without an event: the call may
+wait for its channel longer than that.
+
 An approval in an older form holds for nothing: it asks for a new one. An approval given while an older revision is live, on a
-channel that can edit, is for the edit. `is_live` and `older_live` are cleared only when a person withdraws the post. On a channel that
+channel that can edit, is for the edit. `is_live` and `older_live` are cleared when a person withdraws the post, and when the deletion of the
+publication is asked while no newer one is live. On a channel that
 can edit but not delete, `older_live` is then `POSTING_CONTENT_LIVE_KEPT`: the post is still online, so approvals stay edits.
 
 `pc_take_approval` keeps the setup of the channel with the approval. Every fact that can change it (routes, ids, story, the event's brand and

@@ -22,7 +22,10 @@ c_library(
     name = "bench",
     srcs = ["tests/week_batch_bench.c"],
     headers = ["tests/week_batch_bench.h"],
-    deps = ["//systems/posting/shared/posting_content:posting_content"],
+    deps = [
+        "//systems/posting/shared/posting_content:alone",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
     exported_deps = [
         ":week_batch",
         "//lib/mod/clock/catalog:catalog",

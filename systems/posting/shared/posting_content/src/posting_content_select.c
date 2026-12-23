@@ -32,6 +32,7 @@ static void fill_event_info(const posting_content_state *state, const posting_co
 static void fill_post_info(const posting_content_state *state, const posting_content_post *post,
                            posting_content_view *dest) {
     posting_content_approval found;
+    posting_book_send send = {.post_id = post->post_id, .revision = post->revision, .with_answer = 1};
     pc_check_approval(state, post, &found);
     memcpy(dest->post_id, post->post_id, EDITORIAL_ID_BYTES);
     dest->revision = post->revision;
@@ -39,7 +40,7 @@ static void fill_post_info(const posting_content_state *state, const posting_con
     if (post->text_bytes <= EDITORIAL_TEXT_MAX) {
         dest->text = (core_str_t){post->text, post->text_bytes};
     }
-    dest->approved = found.send_why == POSTING_APPROVAL_OK ? 1u : 0u;
+    dest->approved = found.send_why == POSTING_APPROVAL_OK && posting_book_other_send(state->pubs, &send) == NULL ? 1u : 0u;
     dest->approved_edit = found.edit_why == POSTING_APPROVAL_OK ? 1u : 0u;
     dest->pictures_why = found.pictures_why;
 }

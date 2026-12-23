@@ -250,6 +250,18 @@ c_test(
 )
 
 c_test(
+    name = "posting_corrected_system_test",
+    srcs = ["tests/posting_corrected_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_resolve_system_test",
+    srcs = ["tests/posting_resolve_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
     name = "posting_follow_carousel_test",
     srcs = ["tests/posting_follow_carousel_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
@@ -479,6 +491,18 @@ c_test(
     srcs = [
         "tests/posting_live_alert_system_test.c",
         "tests/posting_place_kit.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_way_out_system_test",
+    srcs = [
+        "tests/posting_way_out_system_test.c",
         "tests/posting_approval_kit.c",
     ],
     deps = [":e2e_helpers"] + _TEST_DEPS + [

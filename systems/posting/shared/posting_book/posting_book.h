@@ -22,8 +22,21 @@ typedef enum posting_book_state {
     POSTING_BOOK_POST_STALE = 2,
     POSTING_BOOK_POST_REJECTED = 5,
     POSTING_BOOK_POST_WITHDRAWN = 6,
-    POSTING_BOOK_PUB_FAILED = 4
+    POSTING_BOOK_PUB_DUE = 1,
+    POSTING_BOOK_PUB_IN_FLIGHT = 2,
+    POSTING_BOOK_PUB_FAILED = 4,
+    POSTING_BOOK_PUB_UNKNOWN = 5,
+    POSTING_BOOK_PUB_WAITS = 6,
+    POSTING_BOOK_WAIT_UNKNOWN = 2,
+    POSTING_BOOK_MODE_DESK = 3
 } posting_book_state;
+
+typedef struct posting_book_send {
+    const uint8_t *post_id;
+    uint32_t revision;
+    uint8_t with_answer;
+    uint8_t reserved[3];
+} posting_book_send;
 
 typedef struct posting_book_post {
     uint8_t post_id[POSTING_BOOK_ID_BYTES];
@@ -31,6 +44,7 @@ typedef struct posting_book_post {
     uint8_t approved_hash[POSTING_BOOK_HASH_BYTES];
     uint64_t order;
     uint64_t final_order;
+    uint64_t place_order;
     int64_t event_start_utc;
     uint32_t revision;
     uint16_t text_bytes;
@@ -53,6 +67,7 @@ typedef struct posting_book_post {
     uint8_t missed;
     uint8_t earlier_why;
     uint8_t live_picture;
+    uint8_t sent_again;
     posting_route_setup setup;
 } posting_book_post;
 
@@ -71,7 +86,9 @@ typedef struct posting_book_pub {
     uint8_t is_final;
     uint8_t used;
     uint8_t has_picture;
-    uint8_t reserved[3];
+    uint8_t wait_reason;
+    uint8_t is_answered;
+    uint8_t reserved;
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
 } posting_book_pub;
 
@@ -88,6 +105,9 @@ uint32_t posting_book_place_post(const posting_book_post *posts, const posting_b
 uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
 posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
+bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
+const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
+bool posting_book_place_held(const posting_book_post *post, const posting_book_pub *pub);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);
 void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes);

@@ -137,7 +137,7 @@ change of a key (0 when there is none), and the last folded address of the key p
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
 - Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts`, `posting_waiting_all`,
-  `posting_clear`, `posting_compose` and `posting_keys` (41 active tools across 3 tools-only subsystem tables: `editorial` tools 0..22, `channels`
+  `posting_clear`, `posting_compose`, `posting_resolve` and `posting_keys` (42 active tools across 3 tools-only subsystem tables: `editorial` tools 0..23, `channels`
   tools 0..4, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

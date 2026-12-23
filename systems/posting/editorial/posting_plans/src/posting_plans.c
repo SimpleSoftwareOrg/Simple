@@ -63,9 +63,14 @@ const posting_plan *posting_plans_of(const posting_plans *plans, const uint8_t p
     return slot < POSTING_PLANS_CAP ? &plans->rows[slot] : NULL;
 }
 
-void posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    const posting_plan *plan = posting_plans_out(plans, pub_id);
-    if (plan != NULL) plans->rows[plan - plans->rows].state = POSTING_PLANS_NONE;
+const posting_plan *posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
+        posting_plan *plan = &plans->rows[slot];
+        if (plan->state == POSTING_PLANS_NONE || memcmp(plan->pub_id, pub_id, EDITORIAL_ID_BYTES) != 0) continue;
+        plan->state = POSTING_PLANS_NONE;
+        return plan;
+    }
+    return NULL;
 }
 
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

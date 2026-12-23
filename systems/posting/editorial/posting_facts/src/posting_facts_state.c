@@ -20,14 +20,17 @@ static bool message_is_there(const posting_view_facts *facts, const publications
     return facts->marks == NULL || !pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, NULL);
 }
 
-static bool message_of_post_is_there(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+static const char *left_of_post(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t total = publications_count(facts->pubs);
+    const char *words = "";
     for (uint32_t index = 0; index < total; index++) {
         const publications_record *rec = publications_at(facts->pubs, index);
         if (rec == NULL || memcmp(rec->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (message_is_there(facts, rec)) return true;
+        if (!message_is_there(facts, rec)) continue;
+        if (!pub_follow_deletion_lost(facts->follow, rec->pub_id, rec->channel)) return ", the message is still on the channel";
+        words = ", it is not known whether the message is still on the channel";
     }
-    return false;
+    return words;
 }
 
 static const publications_record *sent_revision(const posting_view_facts *facts, const posts_entry *entry) {
@@ -56,7 +59,5 @@ void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts
     }
     posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
     if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE || facts->pubs == NULL) return;
-    if (message_of_post_is_there(facts, entry->post_id)) {
-        posting_view_buf_cstr(buf, ", the message is still on the channel");
-    }
+    posting_view_buf_cstr(buf, left_of_post(facts, entry->post_id));
 }

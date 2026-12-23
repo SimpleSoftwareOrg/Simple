@@ -10,7 +10,7 @@ One row per post, 2,048 rows, as many as `posts` holds, so a post never lacks on
 | `posting_plans_drafted` | `post_drafted` | the channel and the event's start as the post was written |
 | `posting_plans_scheduled` | `post_scheduled` | planned for that time; an earlier loss is over |
 | `posting_plans_went_out` | `pub_due` | remembers the publication, the plan stays |
-| `posting_plans_is_live` | `pub_live` | the plan is done |
+| `posting_plans_is_live` | `pub_live` | the plan is done, also a lost one whose send was on its way; returns it, else NULL |
 | `posting_plans_ended` | `post_withdrawn`, `post_rejected` | no plan |
 | `posting_plans_lose` | `post_stale` | a planned post becomes lost and keeps the start that was approved; else NULL |
 | `posting_plans_lost` | reading | the lost plan of a post, or NULL |

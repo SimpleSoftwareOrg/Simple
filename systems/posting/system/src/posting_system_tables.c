@@ -180,6 +180,16 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"image_url\":{\"type\":\"string\",\"maxLength\":256}},"
                "\"additionalProperties\":false}"},
+    {.name = "posting_resolve", .title = "Settle a post whose answer was lost", .annotations = 0,
+     .description = "Settles a publication whose channel answer was lost. With only pub_id it changes nothing and says how to check."
+                    " After the look: outcome online records it as live (message or url makes it possible to change and delete it),"
+                    " send_again sends it once more, not_online closes it.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"outcome\":{\"type\":\"string\",\"enum\":[\"online\",\"send_again\",\"not_online\"]},"
+               "\"message\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":128},"
+               "\"url\":{\"type\":\"string\",\"maxLength\":512}},"
+               "\"required\":[\"pub_id\"],\"additionalProperties\":false}"},
 };
 
 const declare_tool posting_system_as_tools[POSTING_ASSIST_TOOLS] = {

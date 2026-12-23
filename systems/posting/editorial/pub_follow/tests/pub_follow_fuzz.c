@@ -30,6 +30,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     (void)pub_follow_action_for(&fuzz_state, identifier, fuzz_payload[0] % 17u);
     (void)pub_follow_action_for_old(&fuzz_state, identifier, fuzz_payload[0] % 17u);
     (void)pub_follow_mark_for(&fuzz_state, identifier, fuzz_payload[0] % 17u);
+    (void)pub_follow_deletion_lost(&fuzz_state, identifier, fuzz_payload[0] % 17u);
     (void)pub_follow_count(&fuzz_state);
     (void)pub_follow_mark_count(&fuzz_state);
     (void)pub_follow_dropped(&fuzz_state);

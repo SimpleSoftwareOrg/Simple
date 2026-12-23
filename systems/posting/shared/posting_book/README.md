@@ -14,5 +14,9 @@ events: `posting_content` keeps the two tables and calls these functions.
   else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
 - `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
   final one; past the table when none is final.
+- `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
+  worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
+- `posting_book_place_held`: no approval for another place came after this publication was planned.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the
-  approved button, the settings at the approval and why an earlier approval was lost. A row of another post keeps nothing.
+  approved button, the settings at the approval, since when its place is approved, and why an earlier approval was lost. A
+  row of another post keeps nothing.

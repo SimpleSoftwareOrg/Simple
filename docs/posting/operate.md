@@ -251,6 +251,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
+| `resolve` (`posting_resolve`) | approver | `pub_id` (32 hex), `outcome?` (`online`, `send_again`, `not_online`), `message?`, `url?` | Settles a post whose answer from the channel was lost (see "When the channel's answer was lost") |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
@@ -404,6 +405,38 @@ refused again.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
 cancelled or removed while the post is being sent.
 
+**A post that Simple has corrected** is deleted like any other when it is withdrawn or its event is cancelled. While a correction
+is being sent, the deletion waits for its end and then follows by itself.
+
+### When the channel's answer was lost
+
+A call can end without an answer. Then nobody knows whether the message is online, and Simple never sends it a second time on
+its own. Google, Facebook and Instagram are looked at first; when that does not settle it, and at once on Telegram, `alerts`,
+`waiting`, `waiting_all` and `show` name the action `resolve`, the first three with the `pub_id`. An approver does this:
+
+1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
+   post begins.
+2. Look at the channel, then call `resolve` with one `outcome`:
+
+| `outcome` | When | What happens |
+|---|---|---|
+| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`; then Simple can change and delete it like any other. Without a number it cannot, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
+| `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
+| `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule` |
+
+- The first answer counts. A second one, by the same or another person, is refused and changes nothing.
+- While a post waits for this, `edit`, `approve` and `schedule` refuse it, because a new text would be a second message.
+  `withdraw` works, and says that the message may still be online; when it is found (`online` with its number), Simple deletes it.
+- If the first message appears after `send_again`, delete one of the two by hand. Simple does not find this by itself.
+- **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
+  is. `send_again` is refused: change the message by hand.
+- **A deletion whose answer was lost** has an alert with `action=withdraw post_id=...`: look at the channel. If the old
+  message is still there, delete it by hand, then call `withdraw` once more. That closes the alert on your word: Simple deletes
+  nothing with this call, and its answer says so. Until then `edit` refuses a new text. A text that was written meanwhile and not
+  approved is withdrawn too: write it again with `edit`. When a new text was already approved while the deletion ran, the alert
+  has `action=show` instead: delete the old message by hand and do not call `withdraw`, because that takes down the new text. The
+  alert closes with the post.
+
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
@@ -500,6 +533,7 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
 A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
+When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 
 **Publication states and resolving actions:**
 
@@ -510,8 +544,8 @@ says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
-| `unknown` | May have published; never auto-repeated | `check_or_resolve` |
-| `waits_person` | Stopped for a person | `manual_posted` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
+| `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |
+| `waits_person` | Stopped for a person | `manual_posted` (1), `resolve` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
 
 Checked against: `systems/posting/editorial/posting_ask/README.md`, `systems/posting/editorial/posting_view/README.md`,
 `systems/posting/editorial/posting_view/src/posting_view_text.c`, `systems/posting/editorial/catalog/editorial_posting_table.c`,
