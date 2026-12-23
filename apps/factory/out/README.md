@@ -51,12 +51,12 @@ HAProxy writes it through `cat`: given the file itself, HAProxy switches off tha
 beginning. HAProxy runs with one thread: with several, a line is dropped without a word when two of them write at once (measured: about 25 of 20,000).
 
 A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing else trims it. Between two starts it grows
-by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4 MB, and by far less in use. The
+by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour, about 4.5 MB, and by far less in use. The
 limits are there because an agent that asked without pause wrote 3.4 MB in a second, which fills a disk:
 
 - **What the log promises:** a line for every request that passed, as long as its writer keeps up. HAProxy never waits for its log: when the writer
-  hangs, it answers and drops the line. Between the two lies a pipe of 64 KiB, about 1,400 lines of a refused request
-  or 700 of one that passed. At most PER_HOUR requests pass in an hour and PER_HOUR + 200 are logged. So with 1,000 a writer that is only slow loses
+  hangs, it answers and drops the line. Between the two lies a pipe of 64 KiB, about 1,200 lines of a refused request
+  or 600 of one that passed. At most PER_HOUR requests pass in an hour and PER_HOUR + 200 are logged. So with 1,000 a writer that is only slow loses
   nothing, and one that hangs for most of an hour can.
 - **When lines are lost, it says so:** `factory-out` reads HAProxy's own count (`DroppedLogs`) every 10 seconds, from a socket in `DIR/private` that the container
   does not see. A count that has grown gives one line `LOST N lines of this log since the start` in the log (with the time it was noticed in front) and in its own output; `LOST unknown` means that
