@@ -130,10 +130,20 @@ static void t_a_status_decides_first(ctest_t *test) {
     CHECK_EQ_U64(test, line.error, AGENT_ERROR_NONE);
 }
 
+static void t_a_used_up_allowance_is_a_quota(ctest_t *test) {
+    CHECK_EQ_U64(test, error_of("{\"type\":\"provider.quota\",\"message\":\"anything\"}"), AGENT_ERROR_QUOTA);
+    CHECK_EQ_U64(test, error_of("{\"type\":\"unknown\",\"message\":\"PlanLimitError: usage limit reached (weekly)\"}"),
+                 AGENT_ERROR_QUOTA);
+    CHECK_EQ_U64(test, error_of("{\"type\":\"provider.quota\",\"status\":401}"), AGENT_ERROR_AUTH);
+    CHECK_EQ_U64(test, error_of("{\"type\":\"provider.quota\",\"message\":\"unauthorized\"}"), AGENT_ERROR_AUTH);
+    CHECK_EQ_U64(test, error_of("{\"type\":\"provider.quotas\",\"message\":\"x\"}"), AGENT_ERROR_OTHER);
+}
+
 CTEST_SUITE("agent_fields",
             {"usage_tokens_and_cost_are_read", t_usage_tokens_and_cost_are_read},
             {"numbers_scale_and_saturate", t_numbers_scale_and_saturate},
             {"the_tool_name_and_state_are_kept", t_the_tool_name_and_state_are_kept},
             {"targets_need_their_exact_path", t_targets_need_their_exact_path},
             {"error_kinds_follow_the_runner_rules", t_error_kinds_follow_the_runner_rules},
-            {"a_status_decides_first", t_a_status_decides_first})
+            {"a_status_decides_first", t_a_status_decides_first},
+            {"a_used_up_allowance_is_a_quota", t_a_used_up_allowance_is_a_quota})

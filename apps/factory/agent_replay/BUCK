@@ -6,6 +6,8 @@ c_embed(name = "failed", src = "tests/data/failed.jsonl", symbol = "agent_replay
 
 c_embed(name = "quota", src = "tests/data/quota.jsonl", symbol = "agent_replay_quota", max_bytes = 4096)
 
+c_embed(name = "limit", src = "tests/data/limit.jsonl", symbol = "agent_replay_limit", max_bytes = 4096)
+
 c_embed(name = "auth", src = "tests/data/auth.jsonl", symbol = "agent_replay_auth", max_bytes = 4096)
 
 c_embed(name = "timeout", src = "tests/data/timeout.jsonl", symbol = "agent_replay_timeout", max_bytes = 4096)
@@ -19,6 +21,7 @@ c_test(
         ":auth",
         ":crashed",
         ":failed",
+        ":limit",
         ":quota",
         ":recorded",
         ":timeout",
