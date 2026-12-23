@@ -12,7 +12,7 @@ without a form:
   the longest date line (23), a line end and the longest name (56), twice with the line between the languages (7).
 
 The calls ending in `_for` take a `draft_form_aim` instead: the event, `posting.content`, the channel and the language, plus a
-route, form or time zone that was just heard and is not stored yet. They look up the form of the event's route, the time
+route, form, time zone or channel description that was just heard and is not stored yet. They look up the form of the event's route, the time
 zone, the channel's description and whether the route makes stories. `draft_form_check_for` only says whether a draft can
 be written.
 

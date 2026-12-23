@@ -28,6 +28,7 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Refused: the post cannot go out at this time.",
     "Refused: the post has fewer pictures than its channel needs.",
     "Refused: the post may not go out as it was written. Call show for the cause.",
+    "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
 };
 
 const char *posting_view_reason_text(uint8_t reason) {
@@ -44,7 +45,7 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_APPROVAL_REFUSED) {
+    if (reason <= POSTING_REASON_DRAFT_BEHIND) {
         return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     }
     return "Refused: unknown reason.";

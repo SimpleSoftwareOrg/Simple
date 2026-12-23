@@ -98,13 +98,13 @@ static void posting_setup_dispatch(const ev_view *view, posting_setup_run *run, 
 void posting_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     posting_setup_work work;
     posting_setup_run run;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL) return;
+    if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!posting_values_ticket_valid(event) || !posting_setup_address_own(view, event)) return;
     if (event->ticket.tool < EDITORIAL_SETUP_TOOL_FIRST || event->ticket.tool > EDITORIAL_SETUP_TOOL_LAST) return;
     memset(&run, 0, sizeof run);
     run.call = event;
     run.out = out;
+    run.now_us = head->time_us;
     run.action = event->ticket.tool;
     posting_setup_dispatch(view, &run, &work);
 }

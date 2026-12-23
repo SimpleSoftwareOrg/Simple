@@ -113,6 +113,24 @@ typedef struct drafting_event_order {
     uint8_t reserved[6];
 } drafting_event_order;
 
+typedef struct drafting_outlook {
+    const drafting_state *state;
+    const posting_content_state *content;
+    const drafting_route *route;
+    const drafting_channel *channel;
+    const posting_route_form *form;
+    const posting_zone_setting *zone;
+    const editorial_channel_desc *desc;
+    int64_t now_utc;
+    uint16_t window_days;
+    uint8_t reserved[6];
+} drafting_outlook;
+
+typedef struct drafting_ahead {
+    uint32_t fresh;
+    uint32_t anew;
+} drafting_ahead;
+
 typedef struct drafting_scratch {
     drafting_event merged;
     editorial_draft_wanted draft;
@@ -143,6 +161,9 @@ size_t drafting_channels(const drafting_state *state, drafting_channel *out, siz
 size_t drafting_event_channels(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES],
                                uint8_t *out, size_t cap);
 uint32_t drafting_waiting_count(const drafting_state *state);
+drafting_ahead drafting_look_ahead(const drafting_outlook *look);
+bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
+                        const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint32_t drafting_live_changed_count(const drafting_state *state, const posting_content_state *content);
 uint32_t drafting_attention_count(const drafting_state *state);
 uint32_t drafting_unapplied_count(const drafting_state *state);

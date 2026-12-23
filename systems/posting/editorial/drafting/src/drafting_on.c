@@ -124,9 +124,6 @@ static void try_create_draft(drafting_emit_ctx *ctx, const drafting_event *event
     if (ctx->drafts >= DRAFTING_TICK_BATCH_MAX) { ctx->need_wake = true; return; }
     if (emit_draft_req(ctx, event, route, 1u)) ctx->drafts += 1u;
 }
-static bool post_is_refreshable(uint8_t state) {
-    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE;
-}
 bool drafting_needs_stale(uint8_t state) {
     return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
@@ -179,14 +176,14 @@ static bool source_changed(const drafting_emit_ctx *ctx, const drafting_event *e
 }
 
 static bool post_is_kept(const drafting_emit_ctx *ctx, const drafting_post *post) {
-    return (post->touched & DRAFTING_TOUCH_EDITED) != 0 || (ctx->by_setting && post->touched != 0);
+    return (post->touched & DRAFTING_TOUCH_EDITED) != 0 || (ctx->by_setting && !ctx->in_tick);
 }
 
 static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
                              const drafting_post *post) {
     uint8_t reason = ctx->by_setting ? EDITORIAL_STALE_RULE_CHANGED : EDITORIAL_STALE_EVENT_CHANGED;
     if (drafting_needs_stale(post->state)) drafting_ask_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
-    if (!post_is_refreshable(post->state)) return;
+    if (!drafting_is_refreshable(post->state)) return;
     if (!post_is_kept(ctx, post)) {
         if (post->revision < UINT32_MAX) rewrite_draft(ctx, event, route, post);
     } else if (post->state == EDITORIAL_POST_DRAFT) {
@@ -332,26 +329,18 @@ static void maybe_draft_route(drafting_emit_ctx *ctx, const drafting_event *even
     if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
     if (!drafting_find_post_slot(ctx->state, post_id).found) try_create_draft(ctx, event, route);
 }
-static void draft_events_for_route(drafting_emit_ctx *ctx, const drafting_route *route, uint16_t window_days) {
-    size_t count = drafting_ordered_events(ctx->state, ctx->room->order);
-    for (size_t index = 0; index < count; index++) {
-        const drafting_event *event = &ctx->state->events[ctx->room->order[index].slot];
-        if (drafting_in_window(ctx->now_utc, event->core.start_utc, window_days) &&
-            drafting_route_matches(ctx->state, route, event)) maybe_draft_route(ctx, event, route);
+static void draft_one_event(drafting_emit_ctx *ctx, const drafting_event *event) {
+    for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
+        const drafting_route *route = &ctx->state->routes[index];
+        if (drafting_route_matches(ctx->state, route, event)) maybe_draft_route(ctx, event, route);
     }
 }
-static void draft_one_event(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_channel *override_channel) {
-    for (size_t route_idx = 0; route_idx < DRAFTING_ROUTES_CAP; route_idx++) {
-        const drafting_route *route = &ctx->state->routes[route_idx];
-        if (override_channel != NULL && route->channel != override_channel->channel) continue;
-        if (drafting_route_matches_with(ctx->state, route, event, override_channel)) maybe_draft_route(ctx, event, route);
-    }
-}
-static void draft_ready_events(drafting_emit_ctx *ctx, uint16_t window_days, const drafting_channel *override_channel) {
+static void draft_ready_events(drafting_emit_ctx *ctx) {
     size_t count = drafting_ordered_events(ctx->state, ctx->room->order);
+    uint16_t days = drafting_window_days(ctx->state);
     for (size_t index = 0; index < count; index++) {
         const drafting_event *event = &ctx->state->events[ctx->room->order[index].slot];
-        if (drafting_in_window(ctx->now_utc, event->core.start_utc, window_days)) draft_one_event(ctx, event, override_channel);
+        if (drafting_in_window(ctx->now_utc, event->core.start_utc, days)) draft_one_event(ctx, event);
     }
 }
 void drafting_on_route(const ev_view *view, const ev_head *head, const editorial_route_set *event, ev_out *out) {
@@ -362,11 +351,9 @@ void drafting_on_route(const ev_view *view, const ev_head *head, const editorial
                              .brand = event->brand, .kind_mask = event->kind_mask, .enabled = event->enabled,
                              .flags = event->flags, .used = 1u};
     memcpy(route.lang, event->lang, EDITORIAL_LANG_BYTES);
-    ctx.change.route = &route;
-    if (event->enabled != 0) draft_events_for_route(&ctx, &route, drafting_window_days(ctx.state));
-    else stale_unmatched_drafts(&ctx, &route, NULL);
-    if (event->enabled != 0) ctx.need_wake = true;
-    emit_check_step(&ctx, NULL);
+    if (event->enabled == 0) stale_unmatched_drafts(&ctx, &route, NULL);
+    else ctx.need_wake = true;
+    emit_wake_config(&ctx);
 }
 void drafting_on_channel(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
     drafting_emit_ctx ctx; drafting_channel channel;
@@ -374,11 +361,7 @@ void drafting_on_channel(const ev_view *view, const ev_head *head, const editori
     if (ctx.state == NULL || ctx.room == NULL || !drafting_valid_channel_event(event, read_tail(view))) return;
     channel = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled, .used = 1u};
     if (event->enabled == 0) stale_unmatched_drafts(&ctx, NULL, &channel);
-    else { draft_ready_events(&ctx, drafting_window_days(ctx.state), &channel); emit_wake_config(&ctx); }
-}
-static bool tick_leaves(const drafting_emit_ctx *ctx, const drafting_route *route, const drafting_post *post) {
-    if (post->touched != 0 || post->event_known == 0) return true;
-    return posting_content_route_story_of(ctx->content, route->route_id, route->channel) != 0u;
+    else emit_wake_config(&ctx);
 }
 static void refresh_unsent(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
@@ -387,7 +370,7 @@ static void refresh_unsent(drafting_emit_ctx *ctx, const drafting_event *event, 
     if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
     post = drafting_post_find(ctx->state, post_id);
     if (post == NULL || drafting_post_has_live(ctx->state, post_id, post->revision)) return;
-    if (ctx->in_tick && tick_leaves(ctx, route, post)) return;
+    if (ctx->in_tick == drafting_tick_leaves(ctx->content, route, post)) return;
     sync_existing_post(ctx, event, route, post);
 }
 static void refresh_drafts(drafting_emit_ctx *ctx, uint8_t channel) {
@@ -425,8 +408,15 @@ static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *o
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
     if (event != NULL) look_after_setup(view, head, out);
 }
+static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
+    if (ctx.state != NULL && ctx.room != NULL) emit_wake_config(&ctx);
+}
 void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) look_after_drafts(view, head, out);
+}
+void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out) {
+    if (event != NULL) look_after_drafts(view, head, out);
 }
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out) {
     if (event != NULL) look_after_setup(view, head, out);
@@ -439,13 +429,13 @@ void drafting_on_window(const ev_view *view, const ev_head *head, const editoria
     if (ctx.state == NULL || ctx.room == NULL) return;
     if (event->days_before < DRAFTING_WINDOW_MIN_DAYS || event->days_before > DRAFTING_WINDOW_MAX_DAYS ||
         !drafting_is_zero(event->reserved, sizeof event->reserved)) return;
-    draft_ready_events(&ctx, event->days_before, NULL); emit_wake_config(&ctx);
+    emit_wake_config(&ctx);
 }
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     drafting_emit_ctx ctx; clockwake_need need;
     init_ctx(&ctx, view, head, out);
     if (ctx.state == NULL || ctx.room == NULL) return;
-    draft_ready_events(&ctx, drafting_window_days(ctx.state), NULL);
+    draft_ready_events(&ctx);
     ctx.in_tick = true;
     refresh_drafts(&ctx, 0);
     drafting_check_approvals(&ctx);

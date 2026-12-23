@@ -10,6 +10,8 @@ Owner-only setup actions for the `editorial` subsystem of the `posting` system.
 - Allows a call only when `caller == 1` (`CALL_CALLER_PERSON`), `person` is 1..128, active, and email matches `people.owners_seeded` case-insensitively.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
 - Fails closed. Writes one `editorial.setup_audited` (56 B) per handled call.
+- The answers of `channel_set`, `channel_desc_set`, `route_set`, `limits_set` (planning window) and the `zone` rule say how many drafts
+  `drafting` writes in the next seconds, counted with `drafting_look_ahead`; at 0 they say nothing.
 - Stores SHA-256 of sensitive or free-text values (`route_ids`, `image_base`, `term`) in `value_hash` instead of raw text.
 
 ## Tool indices and actions (family `posting`)

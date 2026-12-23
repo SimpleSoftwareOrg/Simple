@@ -50,6 +50,8 @@ uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t chann
 void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
                                       uint32_t person);
 void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise_req *req);
+const posting_alert_record *posting_alerts_record_of(const posting_alerts_state *state, uint8_t kind,
+                                                     const uint8_t subject[EDITORIAL_ID_BYTES]);
 bool posting_alerts_is_open(const posting_alerts_state *state, uint8_t kind, const uint8_t subject[EDITORIAL_ID_BYTES]);
 void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
                                   const uint8_t subject[EDITORIAL_ID_BYTES]);

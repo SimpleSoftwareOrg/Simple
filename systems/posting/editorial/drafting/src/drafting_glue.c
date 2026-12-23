@@ -110,6 +110,9 @@ static void drafting_thunk_window(const ev_view *view, const ev_head *head, cons
 static void drafting_thunk_ids(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_route_ids_set event; memcpy(&event, payload, sizeof event); drafting_on_ids(view, head, &event, out);
 }
+static void drafting_thunk_desc(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_channel_desc event; memcpy(&event, payload, sizeof event); drafting_on_desc(view, head, &event, out);
+}
 static void drafting_thunk_story(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_route_story_set event; memcpy(&event, payload, sizeof event); drafting_on_story(view, head, &event, out);
 }
@@ -152,17 +155,11 @@ static const ev_emit drafting_change_emits[] = {
      .entry = &editorial_pub_attention_needed_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
-static const ev_emit drafting_form_emits[] = {
-    {.kind = EDITORIAL_EDIT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_edit_wanted_entry},
-    {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
-    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
-};
 static const ev_emit drafting_drop_emits[] = {
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_withdraw_wanted_entry},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_pub_attention_needed_entry},
 };
 static const ev_emit drafting_route_emits[] = {
-    {.kind = EDITORIAL_DRAFT_WANTED, .most = DRAFTING_TICK_BATCH_MAX, .entry = &editorial_draft_wanted_entry},
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
@@ -194,19 +191,21 @@ static const ev_handler drafting_handlers[] = {
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
      .entry = &calendar_event_images_set_entry, .handle = drafting_thunk_cal_img, .emits = drafting_change_emits, .emit_count = 4},
     {.kind = EDITORIAL_ROUTE_SET, .least = sizeof(editorial_route_set), .entry = &editorial_route_set_entry,
-     .handle = drafting_thunk_route, .emits = drafting_route_emits, .emit_count = 3},
+     .handle = drafting_thunk_route, .emits = drafting_route_emits, .emit_count = 2},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set), .entry = &editorial_channel_set_entry,
-     .handle = drafting_thunk_channel, .emits = drafting_route_emits, .emit_count = 3},
+     .handle = drafting_thunk_channel, .emits = drafting_route_emits, .emit_count = 2},
     {.kind = EDITORIAL_PLANNING_WINDOW_SET, .least = sizeof(editorial_planning_window_set),
-     .entry = &editorial_planning_window_set_entry, .handle = drafting_thunk_window, .emits = drafting_tick_emits, .emit_count = 2},
+     .entry = &editorial_planning_window_set_entry, .handle = drafting_thunk_window, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = drafting_thunk_tick, .emits = drafting_tick_emits, .emit_count = 5},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set), .entry = &editorial_route_ids_set_entry,
      .handle = drafting_thunk_ids, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_FORM_SET, .least = sizeof(editorial_route_form_set), .entry = &editorial_route_form_set_entry,
-     .handle = drafting_thunk_form, .emits = drafting_form_emits, .emit_count = 3},
+     .handle = drafting_thunk_form, .emits = drafting_route_emits, .emit_count = 2},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set), .entry = &editorial_rule_zone_set_entry,
-     .handle = drafting_thunk_zone, .emits = drafting_form_emits, .emit_count = 3},
+     .handle = drafting_thunk_zone, .emits = drafting_route_emits, .emit_count = 2},
+    {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc), .entry = &editorial_channel_desc_entry,
+     .handle = drafting_thunk_desc, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_ROUTE_STORY_SET, .least = sizeof(editorial_route_story_set), .entry = &editorial_route_story_set_entry,
      .handle = drafting_thunk_story, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set), .entry = &editorial_image_base_set_entry,

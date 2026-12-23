@@ -12,7 +12,8 @@ It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these 
 - `image_form`: `channel` 1..16 and `prefix`, at most 160 bytes; `""` clears it.
 
 It writes `editorial.route_form_set` or `editorial.image_form_set`, one `editorial.setup_audited` (setting kind 18) and one reply. The reply
-says in words what the next draft will look like. `posting_setup` prints both settings in `setup_show`, using `:words` from here.
+says in words what the next draft will look like, and how many drafts are written in the next seconds (`form_setup_ahead_words`, counted
+with `drafting_look_ahead`; nothing at 0). `posting_setup` prints both settings in `setup_show`, using `:words` from here.
 
 ## Refused
 

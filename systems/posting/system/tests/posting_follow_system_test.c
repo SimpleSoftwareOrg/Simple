@@ -295,7 +295,7 @@ static void t_story_change_alerts_without_follow_edit(ctest_t *test) {
     e2e_drain_editorial(&follow_bench, 3u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_PUB_ATTENTION_NEEDED), 1u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_EDIT_WANTED), 0u);
-    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, 1u), 1u);
+    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT), 1u);
     CHECK_EQ_I64(test, e2e_tick_channels(&follow_bench, 1u), EVSTEP_DONE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
 }

@@ -142,6 +142,20 @@ void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head
     posting_alerts_raise(state, &req);
 }
 
+static int64_t start_online(const posting_alerts_state *state, const editorial_pub_attention *event) {
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+    const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
+    if (open != NULL && open->due_utc != 0) return open->due_utc;
+    return plan != NULL ? plan->start_utc : 0;
+}
+
+static uint8_t attention_reason(uint8_t reason) {
+    static const uint8_t reasons[] = {0, POSTING_ALERT_REASON_EVENT, POSTING_ALERT_REASON_EVENT_REMOVED,
+                                      POSTING_ALERT_REASON_EVENT_CANCELLED, POSTING_ALERT_REASON_EVENT_HIDDEN,
+                                      POSTING_ALERT_REASON_ADDRESS};
+    return reasons[reason];
+}
+
 void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_pub_attention *event) {
     posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
@@ -154,7 +168,8 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
         posting_alerts_note_unapplied(state);
         return;
     }
-    if (event->reason == EDITORIAL_ATTENTION_ADDRESS_CHANGED) req.reason = POSTING_ALERT_REASON_ADDRESS;
+    req.reason = attention_reason(event->reason);
+    req.due_utc = start_online(state, event);
     posting_alerts_raise(state, &req);
 }
 

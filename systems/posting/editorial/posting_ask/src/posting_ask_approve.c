@@ -64,6 +64,12 @@ static uint8_t check_approval(const posting_ask_run *run, const posting_request_
     return approval_words_check(&post, pair->content_hash, &run->scratch->approval);
 }
 
+static uint8_t check_draft(const posting_ask_run *run, const posting_request_pair *pair, const posts_entry *entry,
+                           editorial_approve_wanted *wanted) {
+    if (drafting_is_behind(run->facts.drafting, run->facts.content, entry->post_id)) return POSTING_REASON_DRAFT_BEHIND;
+    return check_approve_via_posts(run, pair, entry, wanted);
+}
+
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev) {
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
@@ -74,7 +80,7 @@ uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_
     *out_rev = entry->revision + run->scratch->approval.approve_again;
     if (entry->state != EDITORIAL_POST_DRAFT && run->scratch->approval.approve_again == 0) return POSTING_REASON_BAD_TRANSITION;
     if (reason != POSTING_REASON_OK) return reason;
-    reason = check_approve_via_posts(run, pair, entry, wanted);
+    reason = check_draft(run, pair, entry, wanted);
     if (reason != POSTING_REASON_OK) return reason;
     reason = check_rules_for_post(run, entry);
     if (reason != POSTING_REASON_OK) return reason;

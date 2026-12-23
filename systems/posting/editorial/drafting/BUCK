@@ -58,6 +58,12 @@ c_test(
 )
 
 c_test(
+    name = "drafting_ahead_test",
+    srcs = ["tests/drafting_ahead_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "drafting_content_test",
     srcs = ["tests/drafting_content_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

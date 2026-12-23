@@ -11,6 +11,7 @@ static _Alignas(16) unsigned char form_setup_bench_scratch[32768];
 static _Alignas(16) unsigned char form_setup_bench_payload[CALL_REQUEST_BYTES + 4096];
 static posting_setup_state form_setup_bench_owners_state;
 static posting_content_state form_setup_bench_content_state;
+static drafting_state form_setup_bench_drafting_state;
 static char form_setup_bench_text[FORM_SETUP_BENCH_REPLY];
 static evtest_kit form_setup_bench_kit;
 
@@ -19,9 +20,15 @@ static const ev_selector form_setup_bench_owner_sel[] = {
 static const ev_selector form_setup_bench_content_sel[] = {
     {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 
+static const ev_selector form_setup_bench_drafting_sel[] = {
+    {.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
+
 static const ev_module form_setup_bench_owner_stub = {
     .name = "editorial.owner_stub", .selectors = form_setup_bench_owner_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_setup_state)};
+static const ev_module form_setup_bench_drafting_stub = {
+    .name = "editorial.drafting", .selectors = form_setup_bench_drafting_sel, .selector_count = 1,
+    .state_bytes = sizeof(drafting_state)};
 static const ev_module form_setup_bench_content_stub = {
     .name = "posting.content", .selectors = form_setup_bench_content_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_content_state)};
@@ -35,6 +42,8 @@ static const ev_instance form_setup_bench_instances[] = {
     {.module = &form_setup_module},
     {.module = &form_setup_bench_owner_stub, .state = &form_setup_bench_owners_state,
      .state_bytes = sizeof form_setup_bench_owners_state},
+    {.module = &form_setup_bench_drafting_stub, .state = &form_setup_bench_drafting_state,
+     .state_bytes = sizeof form_setup_bench_drafting_state},
 };
 
 static const ev_subsystem form_setup_bench_subsystem = {
@@ -86,11 +95,14 @@ bool form_setup_bench_open(void) {
                                .input_count = 1u};
     memset(&form_setup_bench_owners_state, 0, sizeof form_setup_bench_owners_state);
     memset(&form_setup_bench_content_state, 0, sizeof form_setup_bench_content_state);
+    memset(&form_setup_bench_drafting_state, 0, sizeof form_setup_bench_drafting_state);
     memset(&form_setup_bench_kit, 0, sizeof form_setup_bench_kit);
     if (evtest_kit_open(&form_setup_bench_kit, &config, &extra, NULL) != EVTEST_OK) return false;
     form_setup_bench_seed_owner();
     return true;
 }
+
+drafting_state *form_setup_bench_drafting(void) { return &form_setup_bench_drafting_state; }
 
 posting_content_state *form_setup_bench_content(void) { return &form_setup_bench_content_state; }
 

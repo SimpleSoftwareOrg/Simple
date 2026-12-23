@@ -96,14 +96,26 @@ static void form_edit_by_person(ctest_t *test, uint32_t revision) {
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_DRAFTED, &edited, sizeof edited, true), EVTEST_OK);
 }
 
+static void form_tick_open(ctest_t *test) {
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_DRAFT_WANTED), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
+    CHECK_EQ_U64(test, drafting_bench_state()->wake_s, 1u);
+    drafting_bench_forget();
+    drafting_bench_advance(1);
+    CHECK_EQ_I64(test, drafting_bench_tick(1u), EVTEST_OK);
+}
+
 static void t_a_changed_form_refreshes_the_draft_once(ctest_t *test) {
     form_open_drafted(test);
     form_wanted_is(test, EDITORIAL_DRAFT_WANTED, "16.01 | 10:00\nLantern Night");
     form_send(test, FORM_TITLE);
+    form_tick_open(test);
     form_wanted_is(test, EDITORIAL_EDIT_WANTED, "Lantern Night");
     CHECK_EQ_U64(test, form_view.req.revision, 2u);
     CHECK(test, drafting_bench_fold_emitted_drafts());
     form_send(test, FORM_TITLE);
+    form_tick_open(test);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
 }
 
@@ -142,6 +154,7 @@ static void t_a_moved_clock_rewrites_the_date(ctest_t *test) {
     form_open_drafted(test);
     drafting_bench_forget();
     CHECK_EQ_I64(test, drafting_bench_step(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVTEST_OK);
+    form_tick_open(test);
     form_wanted_is(test, EDITORIAL_EDIT_WANTED, "16.01 | 11:00\nLantern Night");
 }
 
@@ -151,6 +164,7 @@ static void t_a_draft_that_cannot_be_rebuilt_goes_stale(ctest_t *test) {
     drafting_bench_forget();
     form.text_max_chars = 10u;
     CHECK_EQ_I64(test, drafting_bench_set_form(&form), EVTEST_OK);
+    form_tick_open(test);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 1u);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 0u);
@@ -223,6 +237,7 @@ static uint32_t form_next_tick_s(void) {
 static uint32_t form_change(ctest_t *test, uint8_t parts) {
     uint32_t edits;
     form_send(test, parts);
+    form_tick_open(test);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
     edits = drafting_bench_count(EDITORIAL_EDIT_WANTED);
     CHECK(test, drafting_bench_fold_emitted_drafts());
@@ -248,6 +263,16 @@ static void t_twenty_three_drafts_are_written_again(ctest_t *test) {
     CHECK_EQ_U64(test, form_tick(test), 7u);
     CHECK_EQ_U64(test, form_drafts_with(test, 23u), 23u);
     CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_a_restart_before_the_first_tick_loses_nothing(ctest_t *test) {
+    form_open_drafted(test);
+    form_put_more_events(test, 2u);
+    form_send(test, FORM_TITLE);
+    CHECK(test, drafting_bench_restart());
+    CHECK_EQ_U64(test, form_drafts_with(test, 3u), 0u);
+    CHECK_EQ_U64(test, form_tick(test), 3u);
+    CHECK_EQ_U64(test, form_drafts_with(test, 3u), 3u);
 }
 
 static void t_forty_drafts_are_written_again_over_a_restart(ctest_t *test) {
@@ -282,7 +307,7 @@ static void t_a_removed_form_reaches_every_draft(ctest_t *test) {
     form_put_more_events(test, 19u);
     drafting_bench_forget();
     CHECK_EQ_I64(test, drafting_bench_set_form(&removed), EVTEST_OK);
-    CHECK(test, drafting_bench_fold_emitted_drafts());
+    CHECK_EQ_U64(test, form_tick(test), 16u);
     CHECK_EQ_U64(test, form_tick(test), 4u);
     CHECK_EQ_U64(test, form_drafts_with(test, 20u), 20u);
 }
@@ -293,7 +318,7 @@ static void t_a_moved_clock_reaches_every_draft(ctest_t *test) {
     form_put_more_events(test, 22u);
     drafting_bench_forget();
     CHECK_EQ_I64(test, drafting_bench_step(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVTEST_OK);
-    CHECK(test, drafting_bench_fold_emitted_drafts());
+    CHECK_EQ_U64(test, form_tick(test), 16u);
     CHECK_EQ_U64(test, form_tick(test), 7u);
     CHECK_EQ_U64(test, form_drafts_with(test, 23u), 23u);
 }
@@ -377,9 +402,8 @@ static void t_a_tick_asks_at_most_four_times_and_goes_on(ctest_t *test) {
     form_put_more_events(test, 21u);
     form_put_long_names(test, FORM_EVENT + 16u, 6u);
     CHECK_EQ_I64(test, drafting_bench_set_form(&form), EVTEST_OK);
-    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 16u);
+    CHECK_EQ_U64(test, form_tick(test), 16u);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0u);
-    CHECK(test, drafting_bench_fold_emitted_drafts());
     CHECK_EQ_U64(test, form_tick(test), 0u);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 4u);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_CLOCK_WAKE), 1u);
@@ -412,6 +436,7 @@ CTEST_SUITE("drafting_form",
             {"a_tick_leaves_a_story_post", t_a_tick_leaves_a_story_post},
             {"a_form_already_in_the_log_renews_drafts_only", t_a_form_already_in_the_log_renews_drafts_only},
             {"forty_drafts_are_written_again_over_a_restart", t_forty_drafts_are_written_again_over_a_restart},
+            {"a_restart_before_the_first_tick_loses_nothing", t_a_restart_before_the_first_tick_loses_nothing},
             {"a_second_change_in_the_middle_starts_over", t_a_second_change_in_the_middle_starts_over},
             {"a_removed_form_reaches_every_draft", t_a_removed_form_reaches_every_draft},
             {"a_draft_edited_by_a_person_is_kept_and_asks_again", t_a_draft_edited_by_a_person_is_kept_and_asks_again})
