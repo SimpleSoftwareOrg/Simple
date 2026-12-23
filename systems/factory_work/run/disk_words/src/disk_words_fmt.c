@@ -64,6 +64,25 @@ bool disk_words_row_active(const disk_book *book, const disk_book_row *row) {
     return disk_words_root_active(book, row->root);
 }
 
+uint8_t disk_words_trouble(const disk_book_root *info) {
+    if (info == NULL || info->state == RUN_DISK_STATE_UNREADABLE) return 0u;
+    if (info->level == RUN_DISK_BELOW) return 2u;
+    return info->level == RUN_DISK_WARNING ? 1u : 0u;
+}
+
+bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root) {
+    if (book == NULL || place == NULL || root == NULL) return false;
+    while (*place < DWORDS_TROUBLE_KINDS * DISK_BOOK_ROOTS) {
+        uint32_t wanted = DWORDS_TROUBLE_KINDS - 1u - *place / DISK_BOOK_ROOTS;
+        uint8_t candidate = (uint8_t)(*place % DISK_BOOK_ROOTS);
+        (*place)++;
+        if (!disk_words_root_active(book, candidate) || disk_words_trouble(&book->roots[candidate]) != wanted) continue;
+        *root = candidate;
+        return true;
+    }
+    return false;
+}
+
 bool dwords_has_any_active(const disk_book *book) {
     if (book == NULL) return false;
     for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
@@ -162,6 +181,15 @@ void disk_words_put_place(core_buf_t *buf, const disk_book *book, uint8_t root) 
     else if (root < DISK_BOOK_ROOTS) dwords_put_other_place(buf, &book->roots[root], root);
 }
 
+bool dwords_names_a_run(const disk_book_row *row) {
+    if (row->root != DWORDS_RUNS_ROOT || row->hidden != 0u || row->cut != 0u) return false;
+    if (row->name_bytes == 0u || row->name_bytes > RUN_DISK_NAME_MAX || row->name[0] == '0') return false;
+    for (size_t index = 0u; index < row->name_bytes; index++) {
+        if (row->name[index] < '0' || row->name[index] > '9') return false;
+    }
+    return true;
+}
+
 void disk_words_put_row_name(core_buf_t *buf, const disk_book_row *row) {
     size_t keep;
     if (buf == NULL || row == NULL) return;
@@ -170,6 +198,7 @@ void disk_words_put_row_name(core_buf_t *buf, const disk_book_row *row) {
         dwords_put_cstr(buf, "a private folder");
         return;
     }
+    if (dwords_names_a_run(row)) dwords_put_cstr(buf, "run ");
     dwords_put_name(buf, row->name, keep, row->cut);
 }
 

@@ -132,26 +132,26 @@ static void dpt_fill_whole_folders(void) {
 static const char dpt_whole_want[] =
     "{\"state\":\"The disk watch is on, the last folder was read 3 min ago\","
     "\"places\":["
+    "{\"id\":\"p1\",\"t\":\"Low space, below the limit: the runs: 40.0 GiB free of 200.0 GiB (60 s ago), limit 50.0 GiB\","
+    "\"u\":\"2 folders listed, 12.0 GiB, 1 not measured yet, at most 148.0 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p0\",\"t\":\"The factory's work folder: 124.0 GiB free of 200.0 GiB (2 min ago), limit 50.0 GiB\","
     "\"u\":\"2 folders listed, at least 10.0 GiB, at most 65.9 GiB of what is used on this disk is not in this list\"},"
-    "{\"id\":\"p1\",\"t\":\"The runs: 40.0 GiB free of 200.0 GiB (60 s ago), limit 50.0 GiB, below the limit\","
-    "\"u\":\"2 folders listed, 12.0 GiB, 1 not measured yet, at most 148.0 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p2\",\"t\":\"The caches of the runs: 60.0 GiB free of 100.0 GiB (2 min ago), no limit\","
     "\"u\":\"2 folders listed, 3.0 GiB, 37.0 GiB of what is used on this disk is not in this list\"},"
     "{\"id\":\"p3\",\"t\":\"Place 3 (pool): 400.0 GiB free of 500.0 GiB (3 h ago), limit 300.0 GiB\","
     "\"u\":\"1 folder listed, 5.0 GiB, 95.0 GiB of what is used on this disk is not in this list\"}"
     "],\"note\":\"\","
     "\"largest\":["
-    "{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"The runs, can go, read 4 min ago\"},"
+    "{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"run 123\",\"w\":\"The runs, can go, read 4 min ago\"},"
     "{\"id\":\"f10\",\"s\":\"10.0 GiB\",\"n\":\"mirror\",\"w\":\"The factory's work folder, read 3 min ago\"},"
     "{\"id\":\"f40\",\"s\":\"5.0 GiB\",\"n\":\"scratch\",\"w\":\"Place 3 (pool), can be rebuilt, read 2 days ago\"},"
     "{\"id\":\"h4\",\"s\":\"2.0 GiB\",\"n\":\"A private folder\",\"w\":\"The caches of the runs, read 10 min ago\"},"
     "{\"id\":\"f31\",\"s\":\"1.0 GiB\",\"n\":\"125\",\"w\":\"The caches of the runs, read 20 min ago, grows 0.2 GiB/h\"},"
     "{\"id\":\"f11\",\"s\":\"At least 50 MiB\",\"n\":\"cache\",\"w\":\"The factory's work folder, read 5 min ago\"},"
-    "{\"id\":\"f21\",\"s\":\"Size not read yet\",\"n\":\"124\",\"w\":\"The runs\"}"
+    "{\"id\":\"f21\",\"s\":\"Size not read yet\",\"n\":\"run 124\",\"w\":\"The runs\"}"
     "],"
     "\"garbage\":\"Can go, by fixed rules: 1 folder, 12.0 GiB. Nothing is deleted from here.\","
-    "\"rows\":[{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"123\",\"w\":\"The runs, the run was discarded, run 123\"}]}";
+    "\"rows\":[{\"id\":\"f20\",\"s\":\"12.0 GiB\",\"n\":\"run 123\",\"w\":\"The runs, the run was discarded\"}]}";
 
 static void dpt_the_whole_page(ctest_t *test) {
     disk_words_view view = {.book = &dpt_book, .now_us = DPT_EPOCH_US, .last_read_us = DPT_EPOCH_US - 3 * DPT_MIN_US, .watch = 1};
@@ -320,6 +320,62 @@ static void dpt_zeros_and_the_normal_case_are_not_said(ctest_t *test) {
     dpt_check_member_str(test, root, "garbage", "No folder can go, by fixed rules");
 }
 
+static void dpt_place_at(uint8_t root, uint8_t level, uint8_t state) {
+    static const char *const paths[] = {"/srv/a", "/srv/b", "/srv/c", "/srv/pool"};
+    uint64_t measured = state == RUN_DISK_STATE_UNREADABLE ? 0u : 100u * DPT_ONE_GIB;
+    dpt_add_place(&(run_disk_free){.free = measured / 2u, .size = measured, .root = root, .level = level, .state = state},
+                  paths[root], DPT_EPOCH_US);
+}
+
+static bool dpt_item_has(const json_value_t *root, const char *list, size_t index, const char *key, const char *want) {
+    const json_value_t *item = json_at(json_obj_get(root, core_str_from_cstr(list)), index);
+    core_str_t text = {0};
+    if (!json_get_str(json_obj_get(item, core_str_from_cstr(key)), &text)) return false;
+    return text.len >= strlen(want) && memcmp(text.ptr, want, strlen(want)) == 0;
+}
+
+static void dpt_places_in_trouble_come_first(ctest_t *test) {
+    disk_words_view view = {.book = &dpt_book, .now_us = DPT_EPOCH_US, .watch = 1};
+    const json_value_t *root;
+    disk_book_init(&dpt_book);
+    dpt_place_at(0u, RUN_DISK_ENOUGH, RUN_DISK_STATE_WHOLE);
+    dpt_place_at(1u, RUN_DISK_WARNING, RUN_DISK_STATE_WHOLE);
+    dpt_place_at(2u, RUN_DISK_BELOW, RUN_DISK_STATE_WHOLE);
+    dpt_place_at(3u, RUN_DISK_BELOW, RUN_DISK_STATE_UNREADABLE);
+    root = dpt_render_parse(test, &view);
+    CHECK(test, dpt_item_has(root, "places", 0u, "t", "Low space, below the limit: the caches of the runs: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 1u, "t", "Space is getting low: the runs: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 2u, "t", "The factory's work folder: 50.0 GiB free"));
+    CHECK(test, dpt_item_has(root, "places", 3u, "t", "Place 3 (pool): cannot be read"));
+}
+
+static void dpt_named(uint64_t number, uint8_t root, uint64_t gib, const char *name, uint8_t hidden) {
+    dpt_add_folder(&(run_disk_size){.number = number, .bytes = gib * DPT_ONE_GIB, .root = root, .hidden = hidden}, name, DPT_EPOCH_US);
+}
+
+static void dpt_run_folders_say_run_and_long_names_end_in_dots(ctest_t *test) {
+    disk_words_view view = {.book = &dpt_book, .now_us = DPT_EPOCH_US, .watch = 1};
+    static const char *const wants[] = {"run 12", "007", "12a", "12", "A private folder", "aaaaaaaaaaaaaaaaaaaaaaaa...",
+                                        "mirror.aside-20261201T000000Z", "two words-bbbbbbbbbbbbbbbbbbbbbbbb"};
+    const json_value_t *root;
+    disk_book_init(&dpt_book);
+    dpt_place_at(0u, RUN_DISK_ENOUGH, RUN_DISK_STATE_WHOLE);
+    dpt_place_at(1u, RUN_DISK_ENOUGH, RUN_DISK_STATE_WHOLE);
+    dpt_named(1u, 1u, 9u, "12", 0u);
+    dpt_named(2u, 1u, 8u, "007", 0u);
+    dpt_named(3u, 1u, 7u, "12a", 0u);
+    dpt_named(4u, 0u, 6u, "12", 0u);
+    dpt_named(5u, 1u, 5u, "", 1u);
+    dpt_named(6u, 0u, 4u, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 0u);
+    dpt_named(7u, 0u, 3u, "mirror.aside-20261201T000000Z", 0u);
+    dpt_named(8u, 0u, 2u, "two words-bbbbbbbbbbbbbbbbbbbbbbbb", 0u);
+    root = dpt_render_parse(test, &view);
+    for (size_t index = 0u; index < sizeof wants / sizeof wants[0]; index++) {
+        CHECK(test, dpt_item_has(root, "largest", index, "n", wants[index]));
+    }
+    CHECK(test, !dpt_item_has(root, "largest", 5u, "n", "aaaaaaaaaaaaaaaaaaaaaaaaa"));
+}
+
 CTEST_SUITE("disk_page",
             {"zeros_and_the_normal_case_are_not_said", dpt_zeros_and_the_normal_case_are_not_said},
             {"the_whole_page", dpt_the_whole_page},
@@ -328,4 +384,6 @@ CTEST_SUITE("disk_page",
             {"no_state_says_not_watched", dpt_no_state_says_not_watched},
             {"not_read_is_never_zero", dpt_not_read_is_never_zero},
             {"no_size_at_all_is_said", dpt_no_size_at_all_is_said},
-            {"garbage_beyond_six_is_summed", dpt_garbage_beyond_six_is_summed})
+            {"garbage_beyond_six_is_summed", dpt_garbage_beyond_six_is_summed},
+            {"places_in_trouble_come_first", dpt_places_in_trouble_come_first},
+            {"run_folders_say_run_and_long_names_end_in_dots", dpt_run_folders_say_run_and_long_names_end_in_dots})
