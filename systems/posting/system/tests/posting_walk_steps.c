@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_walk_rules.h"
@@ -53,23 +52,11 @@ static void walk_ask_how_to_check(ctest_t *test, const walk_step *step) {
     if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) (void)walk_deletes_as_told();
 }
 
-static bool walk_resolve_as_told(ctest_t *test, const walk_step *step) {
-    char args[96];
-    if (approval_kit_says("it is known")) return true;
-    if (!walk_deletes_as_told()) return false;
-    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"not_online\"}", step->pub_id);
-    walk_now()->is_told = 1;
-    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
-}
-
-static bool walk_resolve_known(ctest_t *test, const walk_step *step, const char *args) {
+static bool walk_resolve_known(ctest_t *test, const char *args) {
     if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return true;
-    if (approval_kit_says("Simple is still looking")) {
-        walk_let_simple_look();
-        if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return true;
-        return walk_resolve_as_told(test, step);
-    }
-    return !approval_kit_says("it is known") && walk_resolve_as_told(test, step);
+    if (!approval_kit_says("Simple is still looking")) return false;
+    walk_let_simple_look();
+    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args) || approval_kit_says("it is known");
 }
 
 static const char *walk_number_given(const walk_step *step, const walk_call *lost, bool is_there) {
@@ -91,7 +78,7 @@ static bool walk_resolve(ctest_t *test, const walk_step *step) {
     if (!is_there && !walk_says(step->row, "by hand")) walk_ask_how_to_check(test, step);
     const char *number = walk_number_given(step, lost, is_there);
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"%s}", step->pub_id, is_there ? "online" : "not_online", number);
-    if (!walk_resolve_known(test, step, args)) return false;
+    if (!walk_resolve_known(test, args)) return false;
     if (number[0] != '\0') walk_number_is_typed();
     if (lost == NULL) return true;
     lost->is_open = 0;
