@@ -51,7 +51,7 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Part | Data |
 |---|---|
 | Issue number, Minutes, Steps, Start, Reload issues | `/issue`, `/minutes`, `/steps` (the client's; an empty limit is the default), `/active`, `/asking` |
-| Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"n", "t"}`) |
+| Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
@@ -117,6 +117,9 @@ where it is, without the button. The list still moves by itself: a run that star
 change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again (Retry) or remove
 the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A discard keeps the stored
 patch: "Patch" still shows it.
+
+**Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
+that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
 
 **Earlier runs.** A row has only the buttons that make sense for its run (`run_ledger_can`; no Retry while no further run may start). JUI has no
 property that hides a component, so each button comes from a template over an array of one run or none. A run that failed, or

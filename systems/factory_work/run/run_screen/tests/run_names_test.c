@@ -61,14 +61,23 @@ static void add_name(const char *pattern, const char *number) {
     used++;
 }
 
-static void add_rows(const char *pattern, const char *before, const char *key, const char *behind) {
+static void add_rows(const char *pattern, const char *list) {
     core_buf_t mark;
     char room[MARK_BYTES];
     (void)core_buf_init(&mark, room, sizeof room);
-    core_buf_put_str(&mark, core_str_from_cstr(before));
-    core_buf_put_str(&mark, core_str_from_cstr(key));
-    core_buf_put_str(&mark, core_str_from_cstr(behind));
+    core_buf_put_str(&mark, core_str_from_cstr("\""));
+    core_buf_put_str(&mark, core_str_from_cstr(list));
+    core_buf_put_str(&mark, core_str_from_cstr("\":[{\"id\":\""));
     for (const char *row = after(page, core_buf_cstr(&mark)); row != NULL; row = after(row, core_buf_cstr(&mark))) add_name(pattern, row);
+}
+
+static void add_issues(const char *pattern) {
+    static const char start[] = "{\"id\":\"";
+    const char *row = after(page, "\"issues\":[");
+    while (row != NULL && strncmp(row, start, sizeof start - 1u) == 0) {
+        add_name(pattern, row + sizeof start - 1u);
+        row = after(row, "\"},");
+    }
 }
 
 static void add_button(const char *node_id, const char *child) {
@@ -82,8 +91,8 @@ static void add_button(const char *node_id, const char *child) {
     copy_until(label, child, "\"");
     copy_until(pattern, named ? rest + sizeof given - 1u : part_of(label, "\",\"component\":\"Text\",\"text\":\""), "\"");
     if (strncmp(node_id, "patch_", strlen("patch_")) == 0) return;
-    if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_rows(pattern, "{\"", "n", "\":\"");
-    else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, "\"", list, "\":[{\"run\":\"");
+    if (strncmp(node_id, "issue_", strlen("issue_")) == 0) add_issues(pattern);
+    else if (strncmp(node_id, earlier, sizeof earlier - 1u) == 0) add_rows(pattern, list);
     else add_name(pattern, "");
 }
 

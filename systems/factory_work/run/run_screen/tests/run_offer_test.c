@@ -73,19 +73,20 @@ static void open_three(uint8_t verdict) {
 
 static void t_a_patch_that_can_be_published_is_never_discarded_at_once(ctest_t *test) {
     open_three(RUN_PATCH_GOOD);
-    CHECK(test, offers("\"publish\":[{\"run\":\"992\"}],\"discard\":[],") && look_kit_has("\"publish\":[{\"run\":\"990\"}],\"discard\":[],"));
+    CHECK(test, offers("\"publish\":[{\"id\":\"992\"}],\"discard\":[],") && look_kit_has("\"publish\":[{\"id\":\"990\"}],\"discard\":[],"));
     CHECK(test, !look_kit_has("\"discard\":[{") && !look_kit_has("\"run_discard\"]"));
 }
 
 static void t_a_row_keeps_its_place_after_a_discard(ctest_t *test) {
-    static const char rest[] = "\"discard\":[{\"run\":\"991\"}],\"retry\":[{\"run\":\"991\"}]},{\"t\":\"";
+    static const char rest[] = "\"discard\":[{\"id\":\"991\"}],\"retry\":[{\"id\":\"991\"}]},{\"id\":\"990\",\"t\":\"";
     open_three(RUN_PATCH_EMPTY);
-    CHECK(test, offers("\"discard\":[{\"run\":\"992\"}],\"retry\":[{\"run\":\"992\"}]},{\"t\":\"") && look_kit_has(rest));
+    CHECK(test, offers("\"discard\":[{\"id\":\"992\"}],\"retry\":[{\"id\":\"992\"}]},{\"id\":\"991\",\"t\":\"") && look_kit_has(rest));
     look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDING;
-    CHECK(test, offers("\"earlier\":[{\"t\":\"#576 README: name the licence, Discarding\",\"publish\":[],\"discard\":[],\"retry\":[]},"));
+    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarding\",\"publish\":[],\"discard\":[],\"retry\":[]},"));
     CHECK(test, look_kit_has(rest));
     look_kit_ledger.rows[2].phase = RUN_PHASE_DISCARDED;
-    CHECK(test, offers("\"earlier\":[{\"t\":\"#576 README: name the licence, Discarded\",\"publish\":[],\"discard\":[],\"retry\":[{\"run\":\"992\"}]},"));
+    CHECK(test, offers("\"earlier\":[{\"id\":\"992\",\"t\":\"#576 README: name the licence, Discarded\",\"publish\":[],\"discard\":[],"
+                       "\"retry\":[{\"id\":\"992\"}]},"));
     CHECK(test, look_kit_has(rest));
 }
 
@@ -97,7 +98,7 @@ static bool form_is(uint32_t limit, uint32_t working, bool there, const char *li
     look_kit_ledger.limit = limit;
     for (uint32_t index = 0; index < working; index++) row[index].phase = RUN_PHASE_RUNNING;
     if (!look_kit_emits() || !look_kit_has(line)) return false;
-    if (look_kit_has("[\"run_title\",\"run_form\",") != there || look_kit_has("\"n\":\"576\"") != there) return false;
+    if (look_kit_has("[\"run_title\",\"run_form\",") != there || look_kit_has("\"id\":\"576\"") != there) return false;
     return look_kit_has("\"active\":false") == there;
 }
 

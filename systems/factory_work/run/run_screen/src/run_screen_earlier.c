@@ -68,7 +68,7 @@ static void put_acts(json_writer_t *writer, const run_screen_sight *sight, const
         json_w_begin_array(writer);
         if (makes_sense(sight, row, act->verb)) {
             json_w_begin_object(writer);
-            run_screen_put_member(writer, "run", run);
+            run_screen_put_member(writer, "id", run);
             json_w_end_object(writer);
         }
         json_w_end_array(writer);
@@ -82,6 +82,7 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
     digits = core_buf_len(words);
     run_screen_say_earlier(words, sight, row);
     json_w_begin_object(writer);
+    run_screen_put_member(writer, "id", (core_str_t){core_buf_cstr(words), digits});
     run_screen_put_member(writer, "t", (core_str_t){core_buf_cstr(words) + digits, core_buf_len(words) - digits});
     put_acts(writer, sight, row, (core_str_t){core_buf_cstr(words), digits});
     json_w_end_object(writer);
