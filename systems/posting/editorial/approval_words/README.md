@@ -18,11 +18,12 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_closed_for_edit` | Why `edit` does not change an approved or live post, and the way to a new text on this channel. |
 | `approval_words_picture_too_long` | True when a picture has no address only because of the channel's prefix. |
 | `approval_words_picture_form` | Why the channel cannot take a picture of this post as it goes out (`posting_picture_form_check`), 0 when it can. |
-| `approval_words_picture_refused` | The same as words: the cause without the next step, or `NULL`. |
+| `approval_words_picture_unknown` | A line for `show` when a picture's address has no known ending: nothing is refused, but a person should look. |
 | `approval_words_moved_button` | ` button_address=changed from <old> to <new>` for an alert row. |
 | `approval_words_start` | The event's present start, for a new revision made by a person. |
 
-A picture whose address the channel does not take (Viber: only `.jpg` and `.jpeg`) is cause 20, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
+A picture the channel does not take (Viber: any ending but `.jpg` and `.jpeg`; the others: a format their adapter does not list, sent
+without a picture prefix) is cause 20, `APPROVAL_WORDS_PICTURE_FORM`. It lives here
 and not in the facts: `approve`, `approve_period`, `schedule` and `show` say it, and the call itself is still stopped by the codec.
 The cause is not asked for a post that is live.
 

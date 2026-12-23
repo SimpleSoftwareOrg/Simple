@@ -31,6 +31,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jw:jw",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         ":gbp_common",

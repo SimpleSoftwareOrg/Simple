@@ -70,6 +70,13 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
   (up to 64 bytes) from approved `"posting.content"` and `start_utc` from `"channels.sends"` (start of the send less 300 s),
   returning `CHECK_UNSURE` when one of them is missing. When the id of this publication is stored, only that id counts.
 
+## Picture formats
+
+JPEG only, at most 8 MB, 4:5 to 1.91:1, 320 to 1,440 wide (developers.facebook.com/docs/instagram-platform/content-publishing and its
+reference page `ig-user/media`, read 2026-12-23, v27.0).
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
+
 ## Answer classification
 
 - Step 1 / step 2 2xx: requires JSON object with valid `"id"` (1..31 B for step 1, 1..36 B for step 2).

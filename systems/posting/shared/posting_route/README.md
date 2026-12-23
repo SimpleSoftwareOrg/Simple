@@ -44,7 +44,8 @@ service accepts. `posting_route_outgoing(table, channel, picture, &address)` tur
 - The caller has checked that the stored address is under the base.
 - Viber is the exception: it takes only an address that ends in `.jpg` or `.jpeg`, so a prefix before a `.webp` does not help there.
   `approve` refuses such a post and says why, and the Viber request is refused with `CONTENT_MISSING` before any call
-  (rule: `shared/posting_picture_form`). Viber needs a finished `.jpg` or `.jpeg`.
+  (rule: `shared/posting_picture_form`). Viber needs a finished `.jpg` or `.jpeg`. On the other services the same rule refuses a
+  `.webp` at `approve` only while the channel has no prefix.
 
 `posting_route_prefix_changes(table, channel)` counts up only when the prefix really becomes another one.
 

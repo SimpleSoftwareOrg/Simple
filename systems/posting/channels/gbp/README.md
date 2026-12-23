@@ -55,6 +55,13 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - Pre-call refusals emit `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, and a
   shared `CHANNELS_REFUSE_*` code: `UNSUPPORTED_OP` (1), `CONTENT_MISSING` (2), `OVER_LIMIT` (3), or `BAD_ROUTE` (4).
 
+## Picture formats
+
+JPEG and PNG, 10 KB to 5 MB, at least 250 x 250 (support.google.com/business/answer/6103862, read 2026-12-23, no date on the page). The
+API's own page for posts names no format.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
+
 ## Answers (`gbp_parse`)
 
 | Condition | `outcome` | `exchanged` / flags | Detail in `gbp_parsed` |

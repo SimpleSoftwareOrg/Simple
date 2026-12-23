@@ -57,6 +57,14 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
   `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`). A route `@name` and a stored `-100...` count as one chat, because
   `message_moved` has already ruled out a changed route; two different numbers or two different names never do.
 
+## Picture formats
+
+JPEG and PNG. The Bot API page (read 2026-12-23, version 10.5 of 2026-11-22, core.telegram.org/bots/api) names no format for `sendPhoto`: a
+photo by address needs the correct MIME type, at most 5 MB, sides of at most 10,000 together and a ratio of at most 20. WebP is named
+for stickers only, so it is not taken here. That JPEG and PNG are taken is assumed.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
+
 ## Refusal reason codes
 
 Pre-call build refusals emit `OUTCALL_OUTCOME_REFUSED` with `http_status = 0`, `exchanged = 0`,
@@ -133,7 +141,7 @@ post keeps an empty address.
 - `editMessageText` / `editMessageCaption` return HTTP 400 with `"message is not modified"` when unchanged.
 - `parameters.retry_after` is a positive integer in seconds on HTTP 429.
 - HTTP 200 carrying `{"ok":false,"error_code":N,...}` from a proxy is classified by `error_code`.
-- `sendPhoto` accepts public `https://` URLs directly in the `photo` JSON field.
+- `sendPhoto` accepts public `https://` URLs directly in the `photo` JSON field, and JPEG and PNG pictures.
 - Error `description` matching for `"message is not modified"` is ASCII case-insensitive substring match; so is the one
   for a missing right: `chat not found`, `administrator rights`, `not enough rights`, `have no rights`,
   `chat_write_forbidden`. An unknown wording stays a refused post with the platform's own words.

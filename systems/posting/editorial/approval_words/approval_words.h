@@ -65,7 +65,8 @@ bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post);
 bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint8_t approval_words_picture_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const char *approval_words_picture_refused(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void approval_words_picture_unknown(posting_view_buf *buf, const posting_content_state *content,
+                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void approval_words_setup(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_other_brands(posting_view_buf *buf, const posting_content_approval *found);

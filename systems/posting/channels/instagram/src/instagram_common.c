@@ -2,6 +2,11 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/instagram/src/instagram_part.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+_Static_assert((int)INSTAGRAM_SERVICE == (int)POSTING_PICTURE_FORM_INSTAGRAM, "the picture rule means this service");
+_Static_assert((int)POSTING_PICTURE_FORM_INSTAGRAM_TAKES == 1 << (int)POSTING_PICTURE_FORM_JPEG,
+               "the picture formats this adapter states");
 
 static const char api_host_text[] = "graph.instagram.com";
 static const char api_version_text[] = "/v26.0";

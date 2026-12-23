@@ -86,7 +86,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
-| `systems/posting/shared/posting_picture_form` | which picture address a service takes (Viber: only `.jpg` and `.jpeg`); one rule for the approval and the call |
+| `systems/posting/shared/posting_picture_form` | which picture a service takes, judged by the address: the ending (Viber) and the formats each service documents |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
 | `systems/posting/shared/posting_phase` | whether an event is ahead, has begun or is over |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |

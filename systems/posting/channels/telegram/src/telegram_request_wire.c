@@ -6,6 +6,11 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/cred/cred.h"
 #include "systems/posting/channels/telegram/src/telegram_request_part.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+_Static_assert((int)TELEGRAM_SERVICE == (int)POSTING_PICTURE_FORM_TELEGRAM, "the picture rule means this service");
+_Static_assert((int)POSTING_PICTURE_FORM_TELEGRAM_TAKES == (1 << (int)POSTING_PICTURE_FORM_JPEG | 1 << (int)POSTING_PICTURE_FORM_PNG),
+               "the picture formats this adapter states");
 
 static const char tg_method[] = "POST";
 static const char tg_host[] = "api.telegram.org";

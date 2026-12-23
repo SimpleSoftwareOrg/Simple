@@ -124,6 +124,8 @@ Do steps 1 through 10 in order.
    `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
    `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
    Viber looks at the ending of the address, and a prefix does not change it: give Viber finished `.jpg` or `.jpeg` pictures.
+   Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
+   `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
@@ -500,7 +502,8 @@ the line `refused:` of `show` name the step.
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
-`.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
+`.jpg` or `.jpeg`; for Telegram, Google, Facebook and Instagram a format the service does not document, such as `.webp`, unless the
+channel has a picture prefix (`image_form`). `show` and `waiting` name it before the approval. A post never goes out with fewer pictures than approved.
 
 ### What a post needs from you
 
@@ -964,6 +967,8 @@ HTTP answer and nothing is stored.
 | `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
 | `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
 | `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind; a prefix does not help | Give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: Google does not take WebP pictures, ...` (also Telegram, Facebook, Instagram, and other formats) | The calendar picture has a format the service does not document, and the channel has no picture prefix | The owner sets `image_form` for the channel with a prefix that makes the picture host answer in JPEG |
+| `picture: the format of a picture could not be judged, ...` in `show` | The address ends in no known picture format; nothing is refused | Open the address and look, then approve |
 | `Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out.` | Viber with `media_formats` 2, 4 or 6 | The owner sets `media_formats` to 1 |
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |

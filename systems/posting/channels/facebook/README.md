@@ -75,6 +75,13 @@ and no refusal text, while unread keys may repeat.
 - On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
   via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 
+## Picture formats
+
+JPEG, PNG, GIF, BMP and TIFF, at most 10 MB (developers.facebook.com/docs/graph-api/reference/page/photos, read 2026-12-23, v27.0). WebP is
+not listed.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
+
 ## The look at a post
 
 The list holds the 10 newest posts. How a row is judged:

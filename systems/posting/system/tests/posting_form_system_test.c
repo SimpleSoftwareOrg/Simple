@@ -10,6 +10,7 @@ static const char FORM_STORED[] = "https://media.example.test/poster/one.webp";
 static const char FORM_PLAIN[] = "https://media.example.test/as=jpeg/poster/one.webp";
 static const char FORM_IN_A_FORM[] = "https%3A%2F%2Fmedia.example.test%2Fas%3Djpeg%2Fposter%2Fone.webp";
 static const char *const FORM_CALLS[FORM_CHANNELS] = {FORM_PLAIN, NULL, FORM_PLAIN, FORM_IN_A_FORM, FORM_IN_A_FORM};
+static const char FORM_COMPOSED[] = "https://media.example.test/poster/one.png";
 static const char FORM_FINISHED[] = "https://media.example.test/poster/one.jpg";
 
 static evstep_rc form_sys_prefix(uint8_t channel, const char *text) {
@@ -191,14 +192,63 @@ static void t_show_names_the_address_that_goes_out(ctest_t *test) {
     CHECK(test, approval_kit_says("image: poster https://media.example.test/poster/one.webp\n"));
 }
 
+static void t_a_webp_without_a_prefix_is_refused_before_the_approval(ctest_t *test) {
+    static const char *const words[FORM_CHANNELS] = {"Telegram does not take WebP pictures", NULL, "Google does not take WebP pictures",
+                                                     "Facebook does not take WebP pictures", "Instagram does not take WebP pictures"};
+    for (uint8_t channel = 1; channel <= FORM_CHANNELS; channel++) {
+        if (words[channel - 1u] == NULL) continue;
+        form_sys_open(test, channel, FORM_STORED);
+        CHECK_EQ_I64(test, form_sys_prefix(channel, ""), EVSTEP_DONE);
+        approval_kit_draft(test, channel);
+        CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says(words[channel - 1u]));
+        CHECK(test, !approval_kit_approve(test));
+        CHECK(test, approval_kit_says(words[channel - 1u]) && approval_kit_says("posting_rule_set with kind image_form"));
+        CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+        CHECK_EQ_I64(test, form_sys_prefix(channel, "as=jpeg/"), EVSTEP_DONE);
+        CHECK(test, approval_kit_approve(test));
+    }
+}
+
+static const char FORM_NOT_JUDGED[] = "picture: the format of a picture could not be judged, because its address has no known ending."
+                                      " Open it and look before you approve.\n";
+
+static bool form_sys_shows(ctest_t *test, const char *words) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    return approval_kit_says(words);
+}
+
+static void t_a_picture_without_a_known_ending_is_told_by_show(ctest_t *test) {
+    form_sys_open(test, 3, "https://media.example.test/poster/one");
+    approval_kit_draft(test, 3);
+    CHECK(test, !form_sys_shows(test, FORM_NOT_JUDGED));
+    CHECK_EQ_I64(test, form_sys_prefix(3, ""), EVSTEP_DONE);
+    CHECK(test, form_sys_shows(test, FORM_NOT_JUDGED));
+    CHECK(test, !approval_kit_says("cannot go out"));
+    CHECK(test, approval_kit_approve(test));
+}
+
+static void t_a_known_ending_that_is_not_listed_is_refused(ctest_t *test) {
+    form_sys_open(test, 3, "https://media.example.test/poster/one.avif");
+    CHECK_EQ_I64(test, form_sys_prefix(3, ""), EVSTEP_DONE);
+    approval_kit_draft(test, 3);
+    CHECK(test, form_sys_shows(test, "Google does not take AVIF pictures"));
+    CHECK(test, !approval_kit_says(FORM_NOT_JUDGED));
+    CHECK(test, !approval_kit_approve(test));
+    form_sys_picture(test, FORM_FINISHED);
+    CHECK(test, !form_sys_shows(test, FORM_NOT_JUDGED));
+    CHECK(test, approval_kit_approve(test));
+}
+
 static void t_a_composed_picture_goes_as_it_was_stored(ctest_t *test) {
     form_sys_open(test, 1, FORM_STORED);
     composed_kit_draft(test, 1);
     CHECK_EQ_I64(test, composed_kit_picture(FORM_STORED), EVSTEP_DONE);
+    CHECK(test, !approval_kit_approve(test) && approval_kit_says("Telegram does not take WebP pictures"));
+    CHECK_EQ_I64(test, composed_kit_picture(FORM_COMPOSED), EVSTEP_DONE);
     composed_kit_schedule(test, POSTING_BENCH_START_UTC + 1000);
     approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
-    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_STORED));
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), FORM_COMPOSED));
 }
 
 static void t_a_picture_that_cannot_take_the_prefix_is_refused(ctest_t *test) {
@@ -252,6 +302,9 @@ CTEST_SUITE("posting_form_system",
             {"a_live_post_hears_nothing_of_the_ending", t_a_live_post_hears_nothing_of_the_ending},
             {"the_prefix_holds_after_a_restart", t_the_prefix_holds_after_a_restart},
             {"show_names_the_address_that_goes_out", t_show_names_the_address_that_goes_out},
+            {"a_webp_without_a_prefix_is_refused_before_the_approval", t_a_webp_without_a_prefix_is_refused_before_the_approval},
+            {"a_picture_without_a_known_ending_is_told_by_show", t_a_picture_without_a_known_ending_is_told_by_show},
+            {"a_known_ending_that_is_not_listed_is_refused", t_a_known_ending_that_is_not_listed_is_refused},
             {"a_composed_picture_goes_as_it_was_stored", t_a_composed_picture_goes_as_it_was_stored},
             {"a_picture_that_cannot_take_the_prefix_is_refused", t_a_picture_that_cannot_take_the_prefix_is_refused},
             {"a_prefix_changed_after_the_container_reaches_no_call", t_a_prefix_changed_after_the_container_reaches_no_call},

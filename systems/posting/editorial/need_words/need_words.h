@@ -29,6 +29,7 @@ typedef struct need_words_post {
     uint8_t no_event;
     uint8_t reserved[3];
     const char *picture_refused;
+    const char *picture_format;
 } need_words_post;
 
 typedef struct need_words_drafts {

@@ -100,6 +100,7 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
     approval_words_picture_stays(reply, ctx->facts.content, entry->post_id);
     answer_words_images(reply, entry->images, entry->image_count);
     posting_lines_append_images(reply, ctx->facts.content, &pictures);
+    approval_words_picture_unknown(reply, ctx->facts.content, entry->post_id);
 }
 
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {

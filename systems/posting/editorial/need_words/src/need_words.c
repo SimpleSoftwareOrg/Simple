@@ -54,6 +54,7 @@ void need_words_put_why(posting_view_buf *buf, const need_words_post *post) {
     uint8_t need = need_words_of(post);
     if (need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT) put_pictures(buf, post);
     if (need == NEED_WORDS_PICTURE_REFUSED) posting_view_buf_cstr(buf, post->picture_refused);
+    if (need == NEED_WORDS_PICTURE_REFUSED && post->picture_format != NULL) posting_view_buf_cstr(buf, post->picture_format);
     if (need == NEED_WORDS_APPROVAL) posting_view_buf_cstr(buf, "it waits for approval");
     if (need == NEED_WORDS_NEW_LOOK) posting_view_buf_cstr(buf, "it needs a new look: something changed after it was written");
     if (need == NEED_WORDS_GONE) posting_view_buf_cstr(buf, "a later look did not find it on the channel");

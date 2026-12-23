@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

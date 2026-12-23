@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
 static char words_room[APPROVAL_WORDS_MAX];
 static posting_content_state words_content;
@@ -115,6 +116,16 @@ static void t_a_picture_of_the_wrong_form_names_the_way(ctest_t *test) {
         " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve, then schedule.")));
 }
 
+static void t_a_format_nobody_documents_names_the_picture_form(ctest_t *test) {
+    CHECK(test, core_str_eq(words_of_form(3u * 16u + POSTING_PICTURE_FORM_WEBP, 0), core_str_from_cstr(
+        "Not approved: Google does not take WebP pictures, and a picture of this post is one."
+        " An owner sets the channel's picture form: posting_rule_set with kind image_form. Or name another picture with edit."
+        " Then approve, then schedule.")));
+    CHECK(test, core_str_eq(words_of_form(5u * 16u + POSTING_PICTURE_FORM_PNG, 1), core_str_from_cstr(
+        "Not approved: Instagram does not take PNG pictures, and a picture of this post is one."
+        " Give another picture with compose, using only post_id and image_url, then do what its answer says.")));
+}
+
 static void words_fill_post(uint8_t service, uint16_t formats, const char *address) {
     static const char base[] = "https://media.example.test/";
     posting_content_post *post = &words_content.posts[3];
@@ -147,16 +158,20 @@ static void t_the_form_is_asked_for_the_address_that_goes_out(ctest_t *test) {
     const uint8_t *post_id = words_content.posts[3].post_id;
     words_fill_post(2, 1, "https://media.example.test/a.webp");
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 1);
-    CHECK(test, approval_words_picture_refused(&words_content, post_id) != NULL);
+    CHECK(test, approval_words_picture_form(&words_content, post_id) != 0);
     CHECK(test, posting_route_take_prefix(&words_content.places, 4, core_str_from_cstr("as=jpeg/")));
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 1);
     words_fill_post(2, 1, "https://media.example.test/a.jpg");
-    CHECK(test, approval_words_picture_refused(&words_content, post_id) == NULL);
+    CHECK(test, approval_words_picture_form(&words_content, post_id) == 0);
     words_content.channels[3].desc.media_formats = 2;
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 2);
     words_content.channels[3].has_desc = 0;
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
     words_fill_post(1, 1, "https://media.example.test/a.webp");
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 16u + POSTING_PICTURE_FORM_WEBP);
+    CHECK(test, posting_route_take_prefix(&words_content.places, 4, core_str_from_cstr("as=jpeg/")));
+    CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
+    words_fill_post(1, 1, "https://media.example.test/a");
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
     words_fill_post(2, 1, "https://other.example.test/a.webp");
     CHECK_EQ_U64(test, approval_words_picture_form(&words_content, post_id), 0);
@@ -196,6 +211,7 @@ CTEST_SUITE("approval_words",
             {"the_shown_cause_follows_the_state_of_the_post", t_the_shown_cause_follows_the_state_of_the_post},
             {"pictures_that_cannot_go_out_are_named", t_pictures_that_cannot_go_out_are_named},
             {"a_picture_of_the_wrong_form_names_the_way", t_a_picture_of_the_wrong_form_names_the_way},
+            {"a_format_nobody_documents_names_the_picture_form", t_a_format_nobody_documents_names_the_picture_form},
             {"the_form_is_asked_for_the_address_that_goes_out", t_the_form_is_asked_for_the_address_that_goes_out},
             {"pictures_come_after_every_other_cause", t_pictures_come_after_every_other_cause},
             {"the_button_line_says_why_there_is_none", t_the_button_line_says_why_there_is_none})

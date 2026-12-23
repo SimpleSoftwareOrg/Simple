@@ -9,7 +9,7 @@ static bool look_up(const approval_words_post *post, posting_content_approval *f
         return false;
     }
     if (found->edits_live == 0 && found->is_live == 0 && found->pictures_why == POSTING_APPROVAL_OK &&
-        approval_words_picture_refused(post->content, post->post_id) != NULL) {
+        approval_words_picture_form(post->content, post->post_id) != 0) {
         found->pictures_why = APPROVAL_WORDS_PICTURE_FORM;
     }
     return found->revision == post->revision;

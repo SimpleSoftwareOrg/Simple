@@ -96,28 +96,41 @@ bool approval_words_picture_too_long(const posting_content_state *content, const
 
 _Static_assert((int)POSTING_PICTURE_FORM_FORMATS == ((int)EDITORIAL_MEDIA_JPEG | (int)EDITORIAL_MEDIA_ANY), "one number for each format");
 
-uint8_t approval_words_picture_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+static uint8_t form_of_picture(const posting_content_state *content, const posting_content_picture *picture,
+                               const editorial_channel_desc *desc) {
+    posting_picture_form_rule rule = {.formats = desc->media_formats, .service = desc->service};
+    posting_route_address address;
+    if (!posting_content_picture_out(content, picture, &address)) return POSTING_PICTURE_FORM_OK;
+    rule.converted = address.len != picture->stored.len ? 1u : 0u;
+    return posting_picture_form_check(&rule, (core_str_t){address.text, address.len});
+}
+
+static uint8_t first_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], bool unknown) {
     const posting_content_post *post = row_of(content, post_id);
     posting_content_channel channel;
-    posting_picture_form_rule rule;
     core_str_t urls[EDITORIAL_IMAGES_MAX];
     if (post == NULL || post->image_count > EDITORIAL_IMAGES_MAX) return POSTING_PICTURE_FORM_OK;
     if (!posting_content_channel_of(content, post->channel, &channel) || channel.has_desc == 0) return POSTING_PICTURE_FORM_OK;
-    rule = (posting_picture_form_rule){.formats = channel.desc.media_formats, .service = channel.desc.service};
     posting_pictures_addresses(posting_content_pictures_of(content, post->event_id), post->images, post->image_count, urls);
     for (uint32_t index = 0; index < post->image_count; index++) {
         posting_content_picture picture = {.event_id = post->event_id, .channel = post->channel, .stored = urls[index]};
-        posting_route_address address;
-        uint8_t why;
-        if (!posting_content_picture_out(content, &picture, &address)) continue;
-        why = posting_picture_form_check(&rule, (core_str_t){address.text, address.len});
-        if (why != POSTING_PICTURE_FORM_OK) return why;
+        uint8_t why = form_of_picture(content, &picture, &channel.desc);
+        if (why != POSTING_PICTURE_FORM_OK && (why == POSTING_PICTURE_FORM_UNKNOWN) == unknown) return why;
     }
     return POSTING_PICTURE_FORM_OK;
 }
 
-const char *approval_words_picture_refused(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    return posting_picture_form_words(approval_words_picture_form(content, post_id));
+uint8_t approval_words_picture_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return first_form(content, post_id, false);
+}
+
+void approval_words_picture_unknown(posting_view_buf *buf, const posting_content_state *content,
+                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found) || found.is_live != 0 || found.older_live != 0) return;
+    if (first_form(content, post_id, true) == POSTING_PICTURE_FORM_OK) return;
+    posting_view_buf_cstr(buf, "picture: the format of a picture could not be judged, because its address has no known ending."
+                               " Open it and look before you approve.\n");
 }
 
 static const char *way_to_a_new_text(const approval_words_post *post, bool is_live) {
