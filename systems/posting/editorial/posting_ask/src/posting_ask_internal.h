@@ -17,6 +17,7 @@
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/schedule/schedule.h"
@@ -32,6 +33,7 @@ typedef struct posting_ask_facts {
     const posting_content_state *content;
     const schedule_state *schedule;
     const week_batch_state *week_batch;
+    const pub_follow_state *follow;
 } posting_ask_facts;
 
 typedef struct posting_ask_run {
@@ -44,6 +46,8 @@ typedef struct posting_ask_run {
     uint8_t action;
     uint8_t pad[7];
 } posting_ask_run;
+
+enum { POSTING_ASK_SETTLED_MAX = 16 };
 
 typedef struct posting_ask_answer_spec {
     const uint8_t *post_id;
@@ -82,6 +86,7 @@ const rules_state *posting_ask_read_rules(const ev_view *view);
 const posting_content_state *posting_ask_read_content(const ev_view *view);
 const schedule_state *posting_ask_read_schedule(const ev_view *view);
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
+const pub_follow_state *posting_ask_read_follow(const ev_view *view);
 
 void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *entry);
 void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_drafted *fact);
@@ -90,7 +95,12 @@ unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_w
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
 unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
 unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+unsigned char *posting_ask_emit_follow_op(ev_out *out, const editorial_pub_follow_op *event, uint32_t tail_bytes);
+bool posting_ask_emit_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
 bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
+bool posting_ask_emit_pub_due_wanted(ev_out *out, const editorial_pub_due_wanted *event);
+unsigned char *posting_ask_emit_pub_live(ev_out *out, const editorial_pub_live_report *event, uint32_t tail_bytes);
+bool posting_ask_emit_pub_failed(ev_out *out, const editorial_pub_failed_report *event);
 bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
 unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
                                                  uint32_t tail_bytes);
@@ -105,12 +115,10 @@ posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const po
 bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead, posting_view_buf *words);
 bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
-uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);
-uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
-                                    uint8_t *has_used);
 uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
@@ -128,5 +136,12 @@ void posting_ask_do_schedule(const posting_ask_run *run);
 void posting_ask_do_alerts(const posting_ask_run *run);
 void posting_ask_do_waiting_all(const posting_ask_run *run);
 void posting_ask_do_clear(const posting_ask_run *run);
+void posting_ask_do_resolve(const posting_ask_run *run);
+const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
+void posting_ask_tell_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
+bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

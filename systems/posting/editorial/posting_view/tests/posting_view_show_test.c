@@ -108,6 +108,7 @@ static void view_show_seed_longest_pubs(void) {
         posting_view_bench_id(pubs->records[num - 1u].post_id, 0x10u, 1u);
         pubs->records[num - 1u].revision = UINT32_MAX;
         pubs->records[num - 1u].confirmed = 255u;
+        pubs->records[num - 1u].reason = EDITORIAL_WAIT_UNKNOWN;
     }
 }
 
@@ -133,8 +134,29 @@ static void t_view_show_fits_longest_text_with_sixteen_longest_publications(ctes
     CHECK_EQ_STR(test, text_line + 7, view_show_long_text);
     CHECK_EQ_U64(test, view_show_count("\npub "), 16);
     CHECK_EQ_U64(test, view_show_count(view_show_long_url), 16);
+    CHECK_EQ_U64(test, view_show_count(" action=resolve"), 16);
     CHECK(test, strstr(view_show_bench.rendered, "images (over limit or invalid url/variant)\n") != NULL);
     CHECK(test, view_show_bench.rendered_len > 18000u && view_show_bench.rendered_len < 24576u);
+}
+
+static void t_view_show_says_that_google_reviews_the_post(ctest_t *test) {
+    posting_content_channel *slot = &posting_view_bench_content()->channels[1];
+    posting_view_bench_pub_spec spec = {.num = 1u, .channel = 2u, .state = EDITORIAL_PUB_LIVE_STATE,
+                                        .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    view_show_open(test, "x");
+    posting_view_bench_seed_pub(&spec);
+    posting_view_bench_id(posting_view_bench_pubs()->records[0].post_id, 0x10u, 1u);
+    slot->has_desc = 1u;
+    slot->desc.channel = 2u;
+    slot->desc.mode = EDITORIAL_MODE_API;
+    slot->desc.outcome_class = EDITORIAL_CLASS_LISTING;
+    slot->desc.service = CHANNELS_SERVICE_BUSINESS;
+    view_show_render(test);
+    CHECK_EQ_U64(test, view_show_count("state=live confirmed=0 note=in review by Google, not yet seen online"), 1);
+    slot->desc.outcome_class = EDITORIAL_CLASS_LISTING + 1u;
+    view_show_render(test);
+    CHECK_EQ_U64(test, view_show_count("state=live\n"), 1);
+    CHECK_EQ_U64(test, view_show_count("confirmed="), 0);
 }
 
 static void t_view_show_buffer_has_its_own_size(ctest_t *test) {
@@ -152,4 +174,5 @@ CTEST_SUITE("posting_view_show",
             {"puts_imitated_field_lines_after_text", t_view_show_puts_imitated_field_lines_after_text},
             {"fits_longest_text_with_sixteen_longest_publications",
              t_view_show_fits_longest_text_with_sixteen_longest_publications},
+            {"says_that_google_reviews_the_post", t_view_show_says_that_google_reviews_the_post},
             {"buffer_has_its_own_size", t_view_show_buffer_has_its_own_size})

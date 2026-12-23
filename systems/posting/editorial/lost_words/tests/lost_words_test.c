@@ -53,6 +53,7 @@ static void t_lost_words_fall_back_to_the_reason_of_the_post(ctest_t *test) {
     lost_open(0);
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED), "the event, a picture or a setting changed after the approval.");
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_CHANNEL_DISABLED), "the channel was taken out of use.");
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_PERSON_EDITS), "a person writes a new text.");
     CHECK_EQ_STR(test, lost_says(200), "the approval no longer counts.");
     lost_open(LOST_MOVED);
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_REMOVED), "the event is no longer in the calendar.");
@@ -72,6 +73,17 @@ static void t_lost_words_name_the_next_step(ctest_t *test) {
     CHECK(test, lost_step(EDITORIAL_POST_APPROVED_STATE, "schedule", "schedule it again with at=now"));
 }
 
+static void t_lost_words_send_no_approved_post_of_a_moved_event(ctest_t *test) {
+    posting_content_post *post = &lost_content.posts[0];
+    lost_open(0);
+    lost_event(1800097200);
+    lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
+    post->state = EDITORIAL_POST_APPROVED_STATE;
+    CHECK(test, lost_step(EDITORIAL_POST_APPROVED_STATE, "withdraw", "withdraw it, call edit, approve it and schedule it again"));
+    lost_content.events[0].start_utc = 1800093600;
+    CHECK(test, lost_step(EDITORIAL_POST_APPROVED_STATE, "schedule", "schedule it again"));
+}
+
 static void t_lost_words_ask_for_an_approval_when_a_setting_changed(ctest_t *test) {
     posting_content_post *post = &lost_content.posts[0];
     lost_open(LOST_SETUP);
@@ -84,9 +96,67 @@ static void t_lost_words_ask_for_an_approval_when_a_setting_changed(ctest_t *tes
     CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it and schedule it again"));
 }
 
+static void lost_send_is_lost(uint8_t state) {
+    posting_content_pub *pub = &lost_content.pubs[0];
+    memset(pub, 0, sizeof *pub);
+    memcpy(pub->post_id, lost_post, EDITORIAL_ID_BYTES);
+    pub->pub_id[0] = 9;
+    pub->revision = 1;
+    pub->due_utc = 1800000000;
+    pub->state = state;
+    pub->wait_reason = EDITORIAL_WAIT_UNKNOWN;
+    pub->used = 1;
+}
+
+static void t_lost_words_lead_a_draft_of_another_date_to_edit(ctest_t *test) {
+    lost_open(LOST_MOVED);
+    lost_event(1800007200);
+    lost_content.posts[0].state = EDITORIAL_POST_DRAFT;
+    lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "edit", "call edit, approve it"));
+    CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED),
+                 "the event was moved from start_utc 1800093600 to start_utc 1800007200 after this post was written.");
+    lost_event(1800093600);
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "approve", "approve it and schedule it again"));
+}
+
+static void t_lost_words_settle_a_lost_answer_first(ctest_t *test) {
+    static const uint8_t states[3] = {EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_DRAFT, EDITORIAL_POST_APPROVED_STATE};
+    lost_open(LOST_MOVED);
+    lost_send_is_lost(EDITORIAL_PUB_WAITS_PERSON_STATE);
+    for (uint32_t index = 0; index < 3u; index++) {
+        lost_words_step step = lost_words_next(&lost_content, lost_post, states[index]);
+        CHECK_EQ_STR(test, step.action, "resolve");
+        CHECK(test, strstr(step.todo, "look whether this post is online and call resolve; after that") != NULL);
+        CHECK(test, step.pub_id != NULL && step.pub_id[0] == 9);
+    }
+    lost_send_is_lost(EDITORIAL_PUB_LIVE_STATE);
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "edit", "call edit"));
+    CHECK(test, lost_words_next(&lost_content, lost_post, EDITORIAL_POST_STALE_STATE).pub_id == NULL);
+}
+
+static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
+    lost_words_step step;
+    lost_open(LOST_MOVED);
+    lost_send_is_lost(EDITORIAL_PUB_LIVE_STATE);
+    lost_content.pubs[0].mode = EDITORIAL_MODE_API;
+    lost_content.posts[0].channel = 1;
+    lost_content.posts[0].state = EDITORIAL_POST_DRAFT;
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT}};
+    step = lost_words_settle(&lost_content, lost_post);
+    CHECK(test, step.pub_id != NULL && step.pub_id[0] == 9 && strcmp(step.action, "resolve") == 0);
+    CHECK(test, step.todo != NULL && strstr(step.todo, "Simple does not know its number: call resolve") != NULL);
+    lost_content.pubs[0].remote_id_bytes = 2;
+    CHECK(test, lost_words_settle(&lost_content, lost_post).pub_id == NULL);
+}
+
 CTEST_SUITE("lost_words",
+            {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
+            {"lead_a_draft_of_another_date_to_edit", t_lost_words_lead_a_draft_of_another_date_to_edit},
+            {"settle_a_lost_answer_first", t_lost_words_settle_a_lost_answer_first},
             {"name_the_approved_and_the_new_time", t_lost_words_name_the_approved_and_the_new_time},
             {"say_why_without_what_to_do", t_lost_words_say_why_without_what_to_do},
             {"fall_back_to_the_reason_of_the_post", t_lost_words_fall_back_to_the_reason_of_the_post},
+            {"send_no_approved_post_of_a_moved_event", t_lost_words_send_no_approved_post_of_a_moved_event},
             {"name_the_next_step", t_lost_words_name_the_next_step},
             {"ask_for_an_approval_when_a_setting_changed", t_lost_words_ask_for_an_approval_when_a_setting_changed})

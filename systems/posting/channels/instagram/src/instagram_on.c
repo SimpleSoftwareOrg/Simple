@@ -126,23 +126,28 @@ static void emit_ig_address(ev_out *evout, const instagram_call_record *row,
     ev_commit(evout);
 }
 
+static bool put_ig_prefix(const posting_content_view *item, instagram_check_target *room) {
+    size_t copy_len = item->text.len;
+    if (room->start_utc == 0 || item->approved_edit == 0 || item->text.ptr == NULL || copy_len == 0) return false;
+    if (copy_len > INSTAGRAM_CHECK_PREFIX_BYTES) copy_len = INSTAGRAM_CHECK_PREFIX_BYTES;
+    room->prefix_bytes = posting_media_to_u8(copy_len);
+    room->has_target = 1u;
+    memcpy(room->prefix, item->text.ptr, copy_len);
+    return true;
+}
+
 static const instagram_check_target *fill_ig_check_target(const ev_view *evview, const instagram_call_record *row,
                                                           instagram_parse_work *work,
                                                           instagram_check_target *room) {
-    size_t copy_len;
+    const posting_content_view *item = &work->view_room;
     if (row->operation != CHANNELS_OP_CHECK || row->step == CHANNELS_STEP_CONTAINER) return NULL;
     if (!posting_content_lookup(instagram_read_content(evview), row->pub_id, &work->view_room)) return NULL;
-    if (work->view_room.approved_edit == 0 || work->view_room.text.ptr == NULL || work->view_room.text.len == 0) {
-        return NULL;
-    }
-    copy_len = work->view_room.text.len;
-    if (copy_len > INSTAGRAM_CHECK_PREFIX_BYTES) copy_len = INSTAGRAM_CHECK_PREFIX_BYTES;
     memset(room, 0, sizeof *room);
-    room->start_utc = row->start_utc;
-    room->prefix_bytes = posting_media_to_u8(copy_len);
-    room->has_target = 1u;
-    memcpy(room->prefix, work->view_room.text.ptr, copy_len);
-    return room;
+    work->look = (chan_whose_look){.content = instagram_read_content(evview), .pub_id = row->pub_id};
+    room->by_name = item->has_remote_id;
+    room->has_target = item->has_remote_id;
+    room->start_utc = chan_sends_from(instagram_read_sends(evview), row->pub_id);
+    return item->has_remote_id != 0 || put_ig_prefix(item, room) ? room : NULL;
 }
 
 static bool nonzero_id(const uint8_t *value) {
@@ -178,6 +183,7 @@ void instagram_on_answered(const ev_view *evview, const ev_head *head, const out
     if (calls == NULL || event->go_seq == 0 || work == NULL) return;
     row = find_call(calls, event->go_seq);
     if (row == NULL) return;
+    memset(&work->look, 0, sizeof work->look);
     input = (instagram_parse_input){.record = row, .event = event, .scratch = raw_scratch,
                                     .body = body_of(evview, event)};
     input.media_count = media_count_for(evview, row, work);

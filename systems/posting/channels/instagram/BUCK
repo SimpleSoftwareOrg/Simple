@@ -11,6 +11,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -57,6 +58,7 @@ c_library(
     ],
     exported_deps = [
         ":instagram_request",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/channels/instagram_answer:instagram_answer",
     ],
     visibility = ["PUBLIC"],
@@ -76,6 +78,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_media:posting_media",
@@ -158,5 +161,11 @@ c_test(
 c_fuzz(
     name = "instagram_audit_fuzz",
     srcs = ["tests/instagram_audit_fuzz.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "instagram_look_test",
+    srcs = ["tests/instagram_look_test.c"],
     deps = [":bench"],
 )

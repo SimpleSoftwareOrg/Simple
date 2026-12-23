@@ -93,8 +93,10 @@ static bool last_rows_of(factory_programs *programs, const factory_programs_spec
     if (!discard_rows_build(&spec->discard, &programs->discard)) return false;
     if (!pull_rows_build(&spec->pull, &programs->pull)) return false;
     if (!said_rows_build(&spec->said, &programs->said)) return false;
+    if (!disk_rows_build(&spec->disk, &programs->disk)) return false;
     programs->rows[FACTORY_PROGRAM_PULL] = programs->pull.row;
     programs->rows[FACTORY_PROGRAM_SAID] = programs->said.row;
+    programs->rows[FACTORY_PROGRAM_DISK] = programs->disk.row;
     memcpy(&programs->rows[FACTORY_PROGRAM_PUBLISH], programs->publish.rows, sizeof programs->publish.rows);
     memcpy(&programs->rows[FACTORY_PROGRAM_DISCARD], programs->discard.rows, sizeof programs->discard.rows);
     return true;

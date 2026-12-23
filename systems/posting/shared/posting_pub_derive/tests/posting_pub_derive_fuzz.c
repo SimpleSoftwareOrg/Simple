@@ -78,6 +78,7 @@ static void pub_derive_test_fuzz_check_accepted(const publications_transition *s
     if (step->from_state == 0u) pub_derive_test_fuzz_require(step->to_state == 1u);
     if (step->from_state == 3u) pub_derive_test_fuzz_require(step->to_state == 3u);
     if (step->actor == 3u) pub_derive_test_fuzz_require(step->to_state != 1u && step->to_state != 6u);
+    if (step->from_state == 4u && step->to_state == 3u) pub_derive_test_fuzz_require(step->is_change == 1u && step->actor == 2u && step->mode == 1u);
     if (step->from_state == 6u) pub_derive_test_fuzz_require(step->actor == 2u);
 }
 
@@ -89,7 +90,8 @@ static void pub_derive_test_fuzz_rules(const uint8_t *data, size_t size) {
         .mode = pub_derive_test_fuzz_byte(data, size, 3u),
         .retryable = pub_derive_test_fuzz_byte(data, size, 4u),
         .confirmed = pub_derive_test_fuzz_byte(data, size, 5u),
-        .reason = pub_derive_test_fuzz_byte(data, size, 6u)
+        .reason = pub_derive_test_fuzz_byte(data, size, 6u),
+        .is_change = pub_derive_test_fuzz_byte(data, size, 7u)
     };
     publications_reason result = publications_check_transition(&step);
     if (result == PUB_REASON_OK) pub_derive_test_fuzz_check_accepted(&step);
@@ -285,7 +287,7 @@ static void pub_derive_test_fuzz_pending_helpers(const uint8_t *data, size_t siz
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len == total);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.tail_len <= 640u);
     pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.url_bytes == url_len);
-    pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.confirmed == 1u);
+    pub_derive_test_fuzz_require(pub_derive_test_fuzz_pending.confirmed == 0);
     pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room, pub_derive_test_fuzz_tail, tail_len) == 0);
     pub_derive_test_fuzz_require(memcmp(pub_derive_test_fuzz_room + tail_len, pub_derive_test_fuzz_url, url_len) == 0);
     pub_derive_test_fuzz_pending.tail_len = pub_derive_test_fuzz_u16(data, size, 90u);

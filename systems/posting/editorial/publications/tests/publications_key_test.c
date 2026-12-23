@@ -7,9 +7,9 @@ static publications_book full_book_copy;
 static publications_emitted emitted_buf;
 
 static void test_sizes_and_limits_are_pinned_by_value(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(publications_record), 120u);
+    CHECK_EQ_U64(test, sizeof(publications_record), 128u);
     CHECK_EQ_U64(test, sizeof(publications_channel), 8u);
-    CHECK_EQ_U64(test, sizeof(publications_book), 9180968u);
+    CHECK_EQ_U64(test, sizeof(publications_book), 9213736u);
     CHECK_EQ_U64(test, PUBLICATIONS_CAP, 4096u);
     CHECK_EQ_U64(test, PUBLICATIONS_INDEX_SLOTS, 8192u);
     CHECK_EQ_U64(test, EDITORIAL_REMOTE_ID_MAX, 128u);

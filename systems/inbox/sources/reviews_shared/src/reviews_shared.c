@@ -9,6 +9,15 @@ static bool segment_char_ok(unsigned char symbol) {
     return symbol == '-' || symbol == '.' || symbol == '_' || symbol == '~';
 }
 
+bool reviews_shared_number_ok(core_str_t number) {
+    if (number.ptr == NULL || number.len < 1U || number.len > REVIEWS_SHARED_NUMBER_MAX) return false;
+    for (size_t index = 0U; index < number.len; index++) {
+        uint8_t byte = (uint8_t)number.ptr[index];
+        if (byte < (uint8_t)'0' || byte > (uint8_t)'9') return false;
+    }
+    return true;
+}
+
 static bool segment_length_ok(size_t len) {
     return len >= 1U && len <= REVIEWS_SHARED_SEGMENT_MAX;
 }

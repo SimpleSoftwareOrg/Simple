@@ -100,7 +100,10 @@ static bool has_valid_msg_result(const telegram_json_doc *doc) {
 }
 
 static void finish_msg_ok(tg_verdict_ctx *ctx) {
-    telegram_parse_format_remote(ctx->doc, ctx->done.remote_id, &ctx->done.remote_id_bytes);
+    if (ctx->input->operation == CHANNELS_OP_EDIT && ctx->doc->has_chat_id == 0) copy_ref(ctx->input->call_ref, &ctx->done);
+    if (ctx->done.remote_id_bytes == 0) {
+        telegram_parse_format_remote(ctx->doc, ctx->done.remote_id, &ctx->done.remote_id_bytes);
+    }
     ctx->parsed->has_ok_true = 1;
     ctx->parsed->has_message_id = 1;
     ctx->parsed->message_id = ctx->doc->message_id;
@@ -118,7 +121,8 @@ static void judge_ok_true(tg_verdict_ctx *ctx) {
         finish(ctx, OUTCALL_OUTCOME_OK, 1u);
         return;
     }
-    if ((operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT) && has_valid_msg_result(ctx->doc)) {
+    if ((operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT) && has_valid_msg_result(ctx->doc) &&
+        telegram_parse_names_the_message(ctx->input, ctx->doc)) {
         finish_msg_ok(ctx);
         return;
     }
@@ -147,6 +151,16 @@ static bool lacks_the_right_to_send(const tg_verdict_ctx *ctx) {
            ctx->doc->said == TG_SAID_NO_RIGHTS;
 }
 
+static bool only_this_post_is_refused(const tg_verdict_ctx *ctx, uint32_t code) {
+    uint16_t operation = ctx->input->operation;
+    return code == TG_HTTP_FORBIDDEN && (operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE);
+}
+
+static uint8_t classify_answer(const tg_verdict_ctx *ctx, uint32_t code) {
+    if (lacks_the_right_to_send(ctx)) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    return only_this_post_is_refused(ctx, code) ? OUTCALL_OUTCOME_REFUSED : classify_http_error(code);
+}
+
 static bool settled_already(tg_verdict_ctx *ctx, uint32_t code) {
     uint16_t operation = ctx->input->operation;
     if (code != TG_HTTP_BAD_REQUEST) return false;
@@ -168,7 +182,7 @@ static void judge_error_code(tg_verdict_ctx *ctx, uint32_t code) {
         finish(ctx, OUTCALL_OUTCOME_OK, 1u);
         return;
     }
-    outcome = lacks_the_right_to_send(ctx) ? OUTCALL_OUTCOME_UNAUTHORIZED : classify_http_error(code);
+    outcome = classify_answer(ctx, code);
     if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
         ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, ctx->doc->retry_after_s);
     }
@@ -182,6 +196,7 @@ static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
     ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     ctx->done.error_code = status;
     if (status == TG_HTTP_TOO_MANY) outcome = OUTCALL_OUTCOME_LIMITED;
+    else if (only_this_post_is_refused(ctx, status)) outcome = OUTCALL_OUTCOME_REFUSED;
     else if (status == TG_HTTP_UNAUTHORIZED || status == TG_HTTP_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
     else if (status == TG_HTTP_PAYLOAD_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
     else if (status >= 500u && status <= 599u) outcome = OUTCALL_OUTCOME_UNKNOWN;

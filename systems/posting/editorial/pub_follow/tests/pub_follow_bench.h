@@ -42,6 +42,7 @@ void pub_follow_bench_seed_pub_failed(const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                       const uint8_t post_id[EDITORIAL_ID_BYTES], const char *remote);
 void pub_follow_bench_seed_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t event_id[EDITORIAL_ID_BYTES],
                                 uint32_t revision, uint8_t state);
+void pub_follow_bench_move_place(const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void pub_follow_bench_seed_draft(const uint8_t event_id[EDITORIAL_ID_BYTES], const char *description);
 void pub_follow_bench_set_channel(uint8_t channel, uint16_t flags);
 

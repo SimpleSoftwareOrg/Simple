@@ -49,9 +49,9 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(1, 3);
     CHECK(test, emits());
-    CHECK(test, has("\"children\":[\"run_title\",\"patch_card\"]"));
-    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_card\"]"));
+    CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
                     "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 shown."
@@ -66,7 +66,7 @@ static void t_the_card_names_the_same_hash(ctest_t *test) {
     look_kit_patch(0, 1)->open = 0;
     CHECK(test, shows("\"result\":\"3 files, +120 -4, patch 1a1a1a1a check passed, without a report\""));
     CHECK(test, has("\"path\":\"/can/patch\",\"value\":true") && has("\"patch\":{}"));
-    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"run_title\",\"patch_card\"]"));
+    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"patch_card\"]") && has("[\"run_title\","));
 }
 
 static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_the_places_to_look_at_are_named_above_the_part(ctest_t *test) {
     patch = look_kit_patch(0, 2);
     patch->marked = 1;
     patch->lines[0] = 12;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"note\":\"1 place looks like a key or a path of this machine: line 12\""));
     for (uint32_t index = 0; index < RUN_SHOW_LINES_MAX; index++) patch->lines[index] = index + 1u;
     patch->marked = RUN_SHOW_LINES_MAX;
@@ -99,7 +99,7 @@ static void t_publish_waits_for_the_last_part(ctest_t *test) {
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read.parts = 0;
-    CHECK(test, shows("Part 2 of 2, 0 shown. Publish") && has("\"publish\":false,\"earlier\":true"));
+    CHECK(test, shows("Part 2 of 2, 0 shown: open the patch again.\"") && has("\"publish\":false,\"earlier\":true"));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
@@ -153,8 +153,8 @@ static void t_every_other_publish_opens_the_page(ctest_t *test) {
 static void t_a_lost_patch_shows_no_text_and_no_publish(ctest_t *test) {
     (void)open_ready();
     look_kit_patch(0, 0)->status = RUN_SHOW_LOST;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
+    CHECK(test, has("\"children\":[\"patch_close\"]"));
     CHECK(test, has("\"note\":\"The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.\""));
     CHECK(test, has("\"publish\":false,\"earlier\":false,\"later\":false,"));
     CHECK(test, has("Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4\""));
@@ -205,14 +205,47 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     CHECK(test, emits() && !has("Publish is off for good"));
 }
 
+static void t_the_agents_words_are_offered_when_there_are_some(ctest_t *test) {
+    open_ready()->has_report = 1;
+    look_kit_ledger.rows[0].said.status = RUN_SAID_UNREAD;
+    (void)look_kit_patch(0, 2);
+    CHECK(test, shows("\"children\":[\"patch_back\",\"patch_next\",\"patch_said\",\"patch_close\"]"));
+    look_kit_ledger.rows[0].has_report = 0;
+    CHECK(test, shows("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
+}
+
+static const char BOTH_ENDS[] = "\"justify\":\"spaceBetween\",\"children\":[\"patch_publish\",\"patch_discard\"]";
+
 static void t_the_ends_have_no_further_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
     CHECK(test, shows("\"earlier\":false,\"later\":true,"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("\"earlier\":true,\"later\":false,"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]") && has(BOTH_ENDS));
     (void)look_kit_patch(0, 1);
-    CHECK(test, shows("\"children\":[\"patch_publish\",\"patch_said\",\"patch_close\"]"));
+    CHECK(test, shows("\"children\":[\"patch_close\"]") && has(BOTH_ENDS));
+}
+
+static bool publish_stands_below(uint32_t parts, uint32_t part, bool words, uint8_t what) {
+    run_ledger_row *row = open_ready();
+    row->has_report = 1;
+    row->said.status = words ? RUN_SAID_UNREAD : 0u;
+    look_kit_patch(part, parts)->what = what;
+    if (!emits() || !has("\"patch_close\"]") || has(",\"patch_publish\"")) return false;
+    if (what == RUN_SHOW_PATCH && part + 1u == parts) return has(BOTH_ENDS);
+    return has("\"justify\":\"end\",\"children\":[\"patch_discard\"]") && !has("[\"patch_publish\"");
+}
+
+static void t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons(ctest_t *test) {
+    for (uint32_t parts = 1; parts <= 3u; parts++) {
+        for (uint32_t part = 0; part < parts; part++) {
+            CHECK(test, publish_stands_below(parts, part, false, RUN_SHOW_PATCH));
+            CHECK(test, publish_stands_below(parts, part, true, RUN_SHOW_PATCH));
+            CHECK(test, publish_stands_below(parts, part, true, RUN_SHOW_SAID));
+        }
+    }
 }
 
 static void t_an_answer_shows_on_the_page(ctest_t *test) {
@@ -220,7 +253,7 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
-    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\"]"));
+    CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
 }
 
 static run_ledger_row *open_words(uint32_t part, uint32_t parts) {
@@ -236,7 +269,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     look_kit_view.patch.marked = 3;
     CHECK(test, emits());
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_facts\",\"patch_note\",\"patch_buttons\",\"run_log_area\"]"));
-    CHECK(test, has("\"children\":[\"patch_show\",\"patch_back\",\"patch_next\",\"patch_close\"]"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_show\",\"patch_close\"]"));
     CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
@@ -292,7 +325,9 @@ CTEST_SUITE("run_patch_look",
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
             {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
+            {"the_agents_words_are_offered_when_there_are_some", t_the_agents_words_are_offered_when_there_are_some},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
+            {"publish_stands_below_the_patch_and_not_in_the_row_of_buttons", t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
             {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},

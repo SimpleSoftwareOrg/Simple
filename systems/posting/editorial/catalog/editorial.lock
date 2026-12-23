@@ -8,7 +8,7 @@ range field kind 0 3
 range field image_count 0 4
 range field origin 1 2
 1 editorial.post_stale 06b9563d6f53e70e9cf64a243a05797fd833b79dfcad20357a8aaa967999b09d
-range field reason 1 5
+range field reason 1 6
 2 editorial.post_approved 88685b82065a901f6a5bf0ff3ad61ee629506d17e83762cadc7e4f6e17ebb48a
 range field person 1 4294967295
 3 editorial.post_scheduled 309e81439a6c94f741cf5dfe48e8f1959fbebffe82973aa0f36efe2db3a75829
@@ -178,7 +178,7 @@ range field enabled 0 1
 range field person 1 4294967295
 range field role 0 2
 54 editorial.posting_audited ced2512895d9ef93ac9dfec354af2302c80f8e0b5c413b3f0fb694827eb55ab7
-range field action 0 22
+range field action 0 23
 range field caller 0 3
 range field outcome 1 4
 range field reason 0 63
@@ -189,7 +189,7 @@ range field call.address.system 1 16
 range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field tail_bytes 0 4096
-range field action 0 22
+range field action 0 23
 range field outcome 1 5
 range field reason 0 63
 range field has_blob 0 1
@@ -239,7 +239,7 @@ range field remote_id_bytes 0 128
 64 editorial.pub_follow_alert 46490df228162ba53cc316199235a16034e546b7a7aa77d1cfdfd45dba89014f
 range field revision 1 4294967295
 range field channel 1 16
-range field reason 1 6
+range field reason 1 9
 65 editorial.pub_follow_closed 8fbcda845e511cfb94c4190eaf9443c58dee582ec047bc938685af1dda6bf1ff
 range field channel 1 16
 range field reason 1 2
@@ -264,4 +264,17 @@ range field count 0 4
 range field cut 0 1
 range record var_len 1 32
 range record url_len 9 256
-head 70 45d7bf5e2da191b88687f865680937809dae739484e6dc3077c48c415028cb1e
+70 editorial.notices_set 7215db7811d7b32d333f1b59ee3226a23a221434ea68b9fb5031f2b2e2fe2bdd
+range field daily_min 0 1439
+range field quiet_from_min 0 1439
+range field quiet_to_min 0 1439
+range field enabled 0 1
+71 editorial.notice_wanted 6f3f347c6b1f82823eb668316fb7457eb0b56887344167bb18d7842cf1a594da
+range field local_day 0 84005
+range field alerts 0 512
+range field text_bytes 1 1200
+range field is_daily 0 1
+range field is_first 0 1
+72 editorial.notices_told 580538f76a1ea13e674531450709f63e74c26039c654f7f4586ad6eed4454ff2
+range field count 0 512
+head 73 482963867ec815d5e081ecaa7a2e252a7cfdf90db8579ec935e4f3c9a0287c83

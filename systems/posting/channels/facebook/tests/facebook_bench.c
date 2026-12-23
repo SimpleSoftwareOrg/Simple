@@ -5,6 +5,7 @@
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
@@ -12,7 +13,7 @@ enum {
     BENCH_MICROS = 1000000,
     FILL_CAP = CRED_BODY_MAX + 64,
     BENCH_KINDS = 256,
-    BENCH_REFS = 256,
+    BENCH_REFS = 512,
     BENCH_INSTANCES = 8,
     BENCH_RECORDS = 16,
     BENCH_REC_MAX = 20480
@@ -29,6 +30,7 @@ static uint64_t bench_next_seq = 1u;
 static facebook_scratch bench_scratch;
 static facebook_state bench_state;
 static posting_content_state bench_pc_state;
+static chan_sends_state bench_sends_state;
 static evplan bench_plan;
 static evplan_kind bench_kinds[BENCH_KINDS];
 static evplan_ref bench_refs[BENCH_REFS];
@@ -43,6 +45,7 @@ static core_buf_t fill_body_buf;
 
 static const ev_instance bench_instances[] = {
     {.module = &facebook_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &chan_sends_module, .state = &bench_sends_state, .state_bytes = sizeof bench_sends_state},
 };
 
 static const ev_instance bench_shared[] = {
@@ -51,7 +54,7 @@ static const ev_instance bench_shared[] = {
 
 static const ev_subsystem bench_subsystems[] = {
     {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
-    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 1},
+    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 2},
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -106,6 +109,11 @@ static void fb_seed_pub(const posting_content_view *item) {
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
+    pub->order = 1000u;
+    bench_pc_state.pubs[1] = *pub;
+    bench_pc_state.pubs[1].pub_id[0] = 0xCCu;
+    bench_pc_state.pubs[1].remote_id_bytes = 2u;
+    memcpy(bench_pc_state.pubs[1].remote_id, "42", 2);
     bench_pc_state.places.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
 }
 
@@ -196,9 +204,10 @@ static void fold_fb_event(const ev_head *head, const unsigned char *payload) {
 static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
     ev_head head = {.len = len, .kind = kind, .seq = bench_next_seq, .cause = bench_next_seq,
                     .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS};
-    ev_view_read reads[2] = {{&bench_pc_state, sizeof bench_pc_state, 0},
-                             {&bench_state.book, sizeof bench_state.book, 0}};
-    ev_view evview = {.reads = reads, .read_count = 2,
+    ev_view_read reads[3] = {{&bench_pc_state, sizeof bench_pc_state, 0},
+                             {&bench_state.book, sizeof bench_state.book, 0},
+                             {&bench_sends_state, sizeof bench_sends_state, 0}};
+    ev_view evview = {.reads = reads, .read_count = 3,
                       .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
     ev_out evout = {.reserve = fb_reserve_fn, .commit = fb_commit_fn, .scratch = fb_scratch_fn};
     if (!bench_opened) return false;
@@ -211,6 +220,15 @@ static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, u
     fold_fb_event(&head, payload);
     for (uint32_t idx = 0; idx < bench_out_used; idx++) fold_fb_event(&bench_out_heads[idx], bench_out_payloads[idx]);
     return true;
+}
+
+void bench_send_started(const uint8_t *pub_id, int64_t from_utc) {
+    memset(&bench_sends_state, 0, sizeof bench_sends_state);
+    if (from_utc > 0) chan_sends_kit_from(&bench_sends_state, pub_id, from_utc);
+}
+
+posting_content_state *bench_content(void) {
+    return &bench_pc_state;
 }
 
 bool bench_step_go(const outcall_go *event, uint64_t *seq_out) {

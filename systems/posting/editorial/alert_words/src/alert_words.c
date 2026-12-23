@@ -22,10 +22,12 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .action = "approve", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_PUB_WAIT] = {.name = "pub_wait", .reason = "unknown unresolved",
-        .action = "resolve_unknown", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .action = "resolve", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
-    [POSTING_ALERT_UNKNOWN_GAVE_UP] = {.name = "unknown_gave_up", .reason = "unknown outcome gave up",
-        .action = "resolve_unknown", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+    [POSTING_ALERT_UNKNOWN_GAVE_UP] = {.name = "unknown_gave_up",
+        .reason = "the channel's answer to a deletion was lost",
+        .advice = "look at the channel: if the old message is still there, delete it by hand, then call withdraw",
+        .action = "withdraw", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_CHANNEL_HALTED] = {.name = "channel_halted", .reason = "channel halted",
         .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON,
@@ -36,7 +38,7 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_POST_GONE] = {.name = "post_gone", .reason = "post gone",
         .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
-    [POSTING_ALERT_REJECTED_AFTER] = {.name = "rejected_after", .reason = "rejected after live",
+    [POSTING_ALERT_REJECTED_AFTER] = {.name = "rejected_after", .reason = "the channel rejected the post after it had taken it",
         .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_MANUAL_PACK] = {.name = "manual_pack", .reason = "manual pack to post",
@@ -60,7 +62,17 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_POST_FAILED] = {.name = "post_failed", .reason = "a planned post was not sent",
         .action = "edit", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST}
+        .closes = POSTING_ALERT_CLOSES_WITH_POST},
+    [POSTING_ALERT_LOOK_FAILED] = {.name = "look_failed",
+        .reason = "for about a day no live post of this channel could be looked at",
+        .advice = "look yourself whether the posts are online and check the key of the channel, then switch the channel on again; "
+                  "a look that finds a post closes this alert too",
+        .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON},
+    [POSTING_ALERT_NOT_SEEN] = {.name = "not_seen",
+        .reason = "the channel took the post, but no look has seen it online yet",
+        .advice = "look at the channel: if the post is online, there is nothing to do; if it is not, withdraw it and post it by hand",
+        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB}
 };
 
 static const char *const STOP_ACTIONS[12] = {
@@ -75,19 +87,22 @@ static const char *const STOP_ACTIONS[12] = {
 };
 
 static const char *const WAIT_REASONS[6] = {
-    "none", "manual channel", "unknown unresolved", "login or challenge", "auth failed", "desk content"
+    "none", "manual channel", "the channel's answer was lost; the post may be online", "login or challenge", "auth failed", "desk content"
 };
 
-static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_EVENT_HIDDEN + 1] = {
+static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 1] = {
     "none", "old post remains live; remove it by hand", "old post remains live; remove it by hand",
     "old post remains live; remove it by hand", "old post remains live; remove it by hand",
-    "old post remains live; remove it by hand", "old post remains live; automatic removal failed; remove by hand",
+    "old post remains live; remove it by hand", "still online, to be deleted there by hand: the channel refused to delete it",
     "story has no image", "story has many images",
     "the address behind the button of a live post changed; edit and approve it",
     "the event of a live post changed",
     "the event was removed from the calendar; its post is still online",
     "the event was cancelled; its post is still online",
-    "the event is hidden in the calendar; its post is still online"
+    "the event is hidden in the calendar; its post is still online",
+    "the channel refused to change it: the old text is still online, unless the message is gone",
+    "still online, to be deleted there by hand: this channel has another destination since it went out",
+    "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete"
 };
 
 static const char *const DESK_STOP_REASONS[12] = {
@@ -97,7 +112,7 @@ static const char *const DESK_STOP_REASONS[12] = {
 };
 
 static const char *const WAIT_ACTION_NAMES[6] = {
-    "review", "manual_posted", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content"
+    "review", "manual_posted", "resolve", "complete_challenge", "refresh_auth", "fix_desk_content"
 };
 
 const char *posting_alerts_stop_action_text(uint8_t reason) {
@@ -117,7 +132,7 @@ uint8_t posting_alerts_severity(uint8_t kind) {
 
 bool posting_alerts_ends_with_event(uint8_t kind) {
     return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_POST_MISSED ||
-           kind == POSTING_ALERT_APPROVAL_LOST || kind == POSTING_ALERT_POST_FAILED;
+           kind == POSTING_ALERT_APPROVAL_LOST || kind == POSTING_ALERT_POST_FAILED || kind == POSTING_ALERT_NOT_SEEN;
 }
 
 bool posting_alerts_closes_with(uint8_t kind, uint8_t ended) {
@@ -133,7 +148,7 @@ static const char *channel_reason_text(uint8_t reason) {
     if (reason <= POSTING_HALT_REPEATED_FAILURE) return posting_halt_word(reason, 0u);
     if (reason == POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
     if (reason == POSTING_ALERT_CHANNEL_POST_GONE) return "post gone";
-    if (reason == POSTING_ALERT_CHANNEL_REJECTED_AFTER) return "rejected after live";
+    if (reason == POSTING_ALERT_CHANNEL_REJECTED_AFTER) return "the channel rejected the post after it had taken it";
     return "unknown";
 }
 
@@ -145,10 +160,21 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
-    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_EVENT_HIDDEN, "unknown");
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return KINDS[kind].reason;
+}
+
+bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_UNKNOWN_GAVE_UP) return true;
+    return kind == POSTING_ALERT_PUB_ATTENTION && reason != POSTING_ALERT_REASON_NO_IMAGE && reason != POSTING_ALERT_REASON_MANY_IMAGES;
+}
+
+bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return reason == POSTING_ALERT_REASON_ADDRESS || reason == POSTING_ALERT_REASON_EVENT;
+    return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_POST_MISSED || kind == POSTING_ALERT_APPROVAL_LOST ||
+           kind == POSTING_ALERT_POST_FAILED;
 }
 
 const char *posting_alerts_advice(uint8_t kind) {
@@ -163,8 +189,8 @@ static void wait_action(posting_alert_action *action, uint8_t reason) {
 }
 
 static bool post_target_kind(uint8_t kind) {
-    return kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
-           kind == POSTING_ALERT_PUB_ATTENTION;
+    return kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
+           kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_NOT_SEEN;
 }
 
 static const char *changed_action(uint8_t reason) {

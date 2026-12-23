@@ -15,9 +15,12 @@ It never posts, edits, or deletes anything: every `outcall.want` it emits carrie
 | emits | `channels.watch_started`, `outcall.want` (`CHECK` only), `channels.confirmed`, `channels.gone`, `channels.rejected_after`, `channels.alert`, `clock.wake` |
 | scratch | `CHAN_WATCH_SCRATCH_BYTES` (344,064 bytes) |
 
-The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
+The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules but
+the reader `chan_whose`. It reads `channels.watch` and `posting.content` (only the start of the event).
 It never depends on `chan_sync`; it folds `channels.started` and `channels.ended` to avoid starting a check
-while the channel reactor has a call in flight.
+while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call, service of the
+channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
+and every call gets an `outcall.done`, also one that is never answered (`LOST`).
 It uses `channels.watch_started` (with `operation` locked to 4) and call numbers from `1073741825` upward
 so watch checks never collide with `chan_sync`'s `channels.started` or call numbering.
 
@@ -46,6 +49,8 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
 
 ## Outcomes and recovery
 
+- **What is asked:** the call carries the first 31 bytes of the id that the send's answer gave. The Google codec asks for that one
+  post by its name; Facebook and Instagram compare the ids in their list of the 10 newest posts, so an older post is "unsure".
 - **Found (`CHANNELS_CHECK_PRESENT`):** marks the publication `confirmed` with the check time, resets `absent_count`
   and `error_count`, updates `remote_id` if present, emits `channels.confirmed`, and schedules the next check in `repeat_s`.
 - **Rejected after (`CHANNELS_CHECK_REJECTED_AFTER`):** marks `rejected_after`, emits `channels.rejected_after`
@@ -56,13 +61,28 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
     `stopped = 0`), and stops checking. Never reposts automatically.
 - **Unsure (`CHANNELS_CHECK_UNSURE`) or error:** preserves state, clears `absent_count`; retries with 60 s doubling
   backoff capped at 900 s.
+- **Not seen online in time:** one `channels.alert` (`CHANNELS_ALERT_NOT_SEEN`, with the `pub_id`, `stopped = 0`) for a post that no
+  look has found yet. It comes with an answered look that is `UNSURE`, at least one hour after the post went live, when its event
+  starts in less than 24 hours or 48 hours have passed. It comes once per post (`unseen_told`), never after a look has found the
+  post, and never on a channel without looks. A look without an answer does not raise it: that is `LOOK_FAILED`. The looks go on.
+- **No answer 96 times in a row (`CHAN_WATCH_BLIND_LOOKS`, about a day):** one `channels.alert` (`CHANNELS_ALERT_LOOK_FAILED`,
+  no `pub_id`, `stopped = 0`) for the channel, not one per post; the looks go on. Only failed calls count: any answer of the far
+  side, also `UNSURE`, starts the count again, and a rate limit or a busy queue neither counts nor clears it.
+- **No token (`UNAUTHORIZED`, `NOT_CONFIGURED`) on a service that fetches its token:** the watch only tries again after 60 s;
+  `channels.sync` sees the same answer and fetches the token in between.
 - **Rate limited (`OUTCALL_OUTCOME_LIMITED`, `attempts > 0`):** holds the channel for `max(retry_after_s, 360)` clamped
   to 3,600 s without changing state or `absent_count`.
 - **Queue busy (`OUTCALL_OUTCOME_LIMITED`, `attempts = 0`):** waits 5 s on the item without changing state or `absent_count`.
 - **Restart (`rt.started`) with a check in flight:** clears `flying` and `reactor_flying`; nothing becomes `gone` and the
   check is asked again at the next eligible slot.
-- **Failed or withdrawn:** `editorial.pub_failed` and matching `editorial.post_withdrawn` (linked via `editorial.pub_due`)
+- **Failed or withdrawn:** `editorial.pub_failed` and `editorial.post_withdrawn` (linked via `editorial.pub_due`)
   stop watching and remove the entry.
+  A withdrawal ends the watch of every revision up to the withdrawn one, so also of a live post that has a newer draft; one
+  for an older revision changes nothing. A rejected draft is no withdrawal: the live post stays online and watched.
+  A post that goes live only after its withdrawal (its lost answer is settled late) is not watched either: Simple deletes it
+  itself or a person does, so its absence is no news.
+- **Another number from a person:** when an `editorial.pub_live` of a person brings a number for a newer revision, an older revision of the
+  same post on the same channel with a different number is no longer watched: that number was mistyped, and it would be reported as gone.
 
 ## Unwatched channels
 
@@ -106,6 +126,6 @@ entries waiting with reason `255` move into the watch table.
 | `src/chan_watch_need.c` | `clockwake_probe` and scratch helpers |
 | `src/chan_watch_select.c` | public selectors |
 | `tests/chan_watch_bench.h`, `tests/chan_watch_bench.c` | `evtest_kit` bench |
-| `tests/chan_watch_*_test.c` | schedule, outcome, safety, and capacity tests |
+| `tests/chan_watch_*_test.c` | schedule, outcome, safety, blind, unseen, and capacity tests |
 | `tests/chan_watch_audit_*_test.c` | refusal audit tests: policy, outcome, answer, channel, live, events, feedback, table, select |
 | `tests/chan_watch_fuzz.c` | fuzz target folding extreme stored records first |

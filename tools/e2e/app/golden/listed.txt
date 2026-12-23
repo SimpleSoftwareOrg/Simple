@@ -688,7 +688,7 @@ case listed
  \\u000a- limits_set (posting_limits_set): Set the missed-window limit and or planning window days. Arguments: missed_limit_s, planning_window_days.
  \\u000a- editors_set (posting_editors_set): Grant or revoke reader or editor role for a person. Arguments: person (required), role (required).
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
- \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, local_day, term, event_id, due_utc.
+ \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, quiet_from, quiet_to, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
  \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
@@ -708,7 +708,8 @@ case listed
  \\u000a- clear (posting_clear): Clear an open desk stop for a site and reason after handling it at the console. Arguments: site_id (required), stop_reason (required).
  \\u000a- compose (posting_compose): Create a draft post from given text, tied to no calendar event; one key makes one post. Arguments: key, channel, lang, brand, start_utc, text, post_id, image_url.
  \\u000a- keys (posting_keys): Show which outside-service keys are set and the page to enter them; never write a key in the chat. No arguments.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","show","edit","approve","approve_period","reject","withdraw","schedule","where","desk_claim","desk_report","desk_renew","setup_show","channel_set","channel_desc_set","route_set","route_ids_set","image_base_set","limits_set","editors_set","approvers_set","rule_set","chan_setup_show","switch_set","watch_set","desk_setup_show","desk_caller_set","desk_site_set","desk_lease_set","playbook_set","manual_list","manual_pack","manual_posted","manual_skip","desk_blob","alerts","waiting_all","status","clear","compose","keys"],"description":"What to do: one of the actions in the tool description."},
+ \\u000a- resolve (posting_resolve): Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online. Arguments: pub_id (required), outcome, message, url.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","show","edit","approve","approve_period","reject","withdraw","schedule","where","desk_claim","desk_report","desk_renew","setup_show","channel_set","channel_desc_set","route_set","route_ids_set","image_base_set","limits_set","editors_set","approvers_set","rule_set","chan_setup_show","switch_set","watch_set","desk_setup_show","desk_caller_set","desk_site_set","desk_lease_set","playbook_set","manual_list","manual_pack","manual_posted","manual_skip","desk_blob","alerts","waiting_all","status","clear","compose","keys","resolve"],"description":"What to do: one of the actions in the tool description."},
  "offset":{"type":"integer","minimum":0,"maximum":6144,"description":"waiting, manual_list, alerts."},
  "limit":{"type":"integer","minimum":1,"maximum":16,"description":"waiting, manual_list, alerts."},
  "post_id":{"type":"string","minLength":32,"maxLength":32,"pattern":"^[0-9a-f]{32}$","description":"show, edit, approve, reject, withdraw, schedule, compose."},
@@ -731,13 +732,13 @@ case listed
  "due_utc":{"type":"integer","description":"schedule, rule_set."},
  "event_id":{"type":"string","minLength":32,"maxLength":32,"pattern":"^[0-9a-f]{32}$","description":"where, rule_set."},
  "job_id":{"type":"string","minLength":32,"maxLength":32,"description":"desk_report, desk_renew, desk_blob."},
- "pub_id":{"type":"string","minLength":32,"maxLength":32,"description":"desk_report, watch_set, manual_pack, manual_posted, manual_skip."},
+ "pub_id":{"type":"string","minLength":32,"maxLength":32,"description":"desk_report, watch_set, manual_pack, manual_posted, manual_skip, resolve."},
  "lease_seq":{"type":"integer","minimum":1,"description":"desk_report, desk_renew, desk_blob."},
  "result":{"type":"string","enum":["live","failed","unknown","stopped"],"description":"desk_report."},
  "reason":{"type":"string","maxLength":64,"description":"desk_report."},
  "stop_reason":{"type":"integer","minimum":0,"maximum":11,"description":"desk_report, clear."},
  "submitted":{"type":"boolean","description":"desk_report."},
- "url":{"type":"string","maxLength":512,"description":"desk_report, manual_posted."},
+ "url":{"type":"string","maxLength":512,"description":"desk_report, manual_posted, resolve."},
  "evidence_hashes":{"type":"array","maxItems":8,"items":{"type":"string","minLength":64,"maxLength":64},
  "description":"desk_report."},
  "section":{"type":"string","enum":["all","channels","routes","rules","limits","access"],"description":"setup_show."},
@@ -784,7 +785,7 @@ case listed
  "planning_window_days":{"type":"integer","minimum":1,"maximum":365,"description":"limits_set."},
  "person":{"type":"integer","minimum":1,"description":"editors_set, approvers_set, desk_caller_set."},
  "role":{"type":"integer","minimum":0,"maximum":2,"description":"editors_set."},
- "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form"],"description":"rule_set."},
+ "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form","notices"],"description":"rule_set."},
  "std_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_start_month":{"type":"integer","minimum":0,"maximum":12,"description":"rule_set."},
@@ -805,6 +806,9 @@ case listed
  "variants":{"type":"array","maxItems":4,"items":{"type":"string","maxLength":32},
  "description":"rule_set."},
  "prefix":{"type":"string","maxLength":160,"description":"rule_set: image_form: empty clears."},
+ "daily":{"type":"string","maxLength":5,"description":"rule_set: notices: HH:MM; without times it only shows."},
+ "quiet_from":{"type":"string","maxLength":5,"description":"rule_set."},
+ "quiet_to":{"type":"string","maxLength":5,"description":"rule_set."},
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},
  "term":{"type":"string","minLength":1,"maxLength":64,"description":"rule_set."},
  "old_publisher_stopped":{"type":"boolean","description":"switch_set."},
@@ -820,7 +824,9 @@ case listed
  "hash":{"type":"string","minLength":64,"maxLength":64,"description":"desk_blob."},
  "key":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[a-z0-9-]{1,64}$","description":"compose."},
  "start_utc":{"type":"integer","minimum":1,"maximum":7258031999,"description":"compose."},
- "image_url":{"type":"string","maxLength":256,"description":"compose."}},
+ "image_url":{"type":"string","maxLength":256,"description":"compose."},
+ "outcome":{"type":"string","enum":["online","send_again","not_online"],"description":"resolve."},
+ "message":{"type":"string","minLength":1,"maxLength":128,"description":"resolve."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
  {"name":"inbox","title":"Inbox","description":"Inbound messages and threads from Telegram, reviews and webhooks, with reply approval and source setup.
@@ -847,7 +853,7 @@ case listed
  \\u000a- submit (inbox_submit): Submit one extracted notification mail message using digest values only. Arguments: site (required), message_id (required), time_utc (required), sender (required), thread (required), text_blob (required).
  \\u000a- known (inbox_known): Check which notification mail digests are already inside the dedup window. Arguments: site (required), message_ids (required).
  \\u000a- source_settings (inbox_source_settings): Show bounded inbox source settings, flags and counts (owners). No arguments.
- \\u000a- source_set (inbox_source_set): Switch one inbox source on or off and update its bounded settings (owners). Arguments: source (required), enabled, period_s, timeout_s, limit, cold_start_days, dm_window_s, comment_window_s, rate_per_hour, max_text_bytes.
+ \\u000a- source_set (inbox_source_set): Switch one inbox source on or off and update its bounded settings (owners). Arguments: source (required), enabled, period_s, timeout_s, limit, cold_start_days, account_id, location_id, dm_window_s, comment_window_s, rate_per_hour, max_text_bytes.
  \\u000a- caller_add (inbox_caller_add): Allow a submit worker or site, webhook account hash or Telegram chat hash (owners). Arguments: source (required), person, site, product, account_hash, chat_hash.
  \\u000a- caller_remove (inbox_caller_remove): Remove a submit worker or site, webhook account hash or Telegram chat hash (owners). Arguments: source (required), person, site, product, account_hash, chat_hash.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","get","seen","dismiss","reply_draft","reply_draft_model","reply_rewrite","reply_approve","reply_withdraw","reply_resolve","audit","settings","access_grant","access_revoke","window_set","retention_set","erase_thread","link_thread_person","unlink_thread_person","submit","known","source_settings","source_set","caller_add","caller_remove"],"description":"What to do: one of the actions in the tool description."},
@@ -888,6 +894,8 @@ case listed
  "timeout_s":{"type":"integer","minimum":0,"maximum":60,"description":"source_set."},
  "limit":{"type":"integer","minimum":1,"maximum":64,"description":"source_set."},
  "cold_start_days":{"type":"integer","minimum":0,"maximum":90,"description":"source_set."},
+ "account_id":{"type":"string","minLength":1,"maxLength":32,"pattern":"^[0-9]+$","description":"source_set."},
+ "location_id":{"type":"string","minLength":1,"maxLength":32,"pattern":"^[0-9]+$","description":"source_set."},
  "dm_window_s":{"type":"integer","minimum":1,"maximum":31536000,"description":"source_set."},
  "comment_window_s":{"type":"integer","minimum":1,"maximum":31536000,"description":"source_set."},
  "rate_per_hour":{"type":"integer","minimum":1,"maximum":256,"description":"source_set."},

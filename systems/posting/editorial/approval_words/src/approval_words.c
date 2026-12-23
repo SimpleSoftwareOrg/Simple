@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -14,10 +15,14 @@ static const char NOTHING[] = " Nothing goes out for it. If a post is still live
 
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
 
-static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Then approve, then"
-                                   " schedule. A picture prefix does not change the ending.";
+static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Or an owner sets"
+                                   " a picture form that ends in .jpeg: posting_rule_set with kind image_form and a prefix such as jpeg/*.jpeg."
+                                   " Then approve, then schedule.";
 
 static const char JPEG_SETTING[] = " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve, then schedule.";
+
+static const char PICTURE_FORM_UNSET[] = " An owner sets the channel's picture form: posting_rule_set with kind image_form. Or name another picture"
+                                         " with edit. Then approve, then schedule.";
 
 static const char COMPOSED_PICTURE[] = " Give another picture with compose, using only post_id and image_url, then do what"
                                        " its answer says.";
@@ -53,6 +58,9 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_PICTURE_FORM + 1] = {
     [POSTING_APPROVAL_EVENT_NO_ROOM] = "the event is in the calendar, but posting has no room for it (it holds 64).",
     [POSTING_APPROVAL_EVENT_UNKNOWN] = "posting does not hold this event; it may have been removed, or there was no room for it"
                                        " (it holds 64).",
+    [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
+    [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
+    [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
     [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them."
 };
 
@@ -143,18 +151,23 @@ static const char *what_to_do(uint8_t why) {
     static const char *const ways[APPROVAL_WORDS_PICTURE_FORM + 1] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
-        [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
+        [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
-        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [APPROVAL_WORDS_PICTURE_FORM] = JPEG_PICTURE
+        [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW
     };
     return why > APPROVAL_WORDS_PICTURE_FORM || ways[why] == NULL ? AGAIN : ways[why];
 }
 
+static const char *form_advice(const approval_words_case *item) {
+    if (item->form == POSTING_PICTURE_FORM_SETTING) return JPEG_SETTING;
+    if (item->composed != 0) return COMPOSED_PICTURE;
+    return item->form >= POSTING_PICTURE_FORM_NOT_LISTED ? PICTURE_FORM_UNSET : JPEG_PICTURE;
+}
+
 static const char *advice_of(const approval_words_case *item) {
-    bool picture = item->why == POSTING_APPROVAL_PICTURE_UNUSABLE || item->why == APPROVAL_WORDS_PICTURE_FORM;
-    if (item->why == APPROVAL_WORDS_PICTURE_FORM && item->form == POSTING_PICTURE_FORM_SETTING) return JPEG_SETTING;
-    if (picture && item->composed != 0) return COMPOSED_PICTURE;
+    if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
+    if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
     if (item->why == POSTING_APPROVAL_EDIT_ONLY && item->found != NULL && item->found->older_live == POSTING_CONTENT_LIVE_KEPT) return KEPT;
     return what_to_do(item->why);
 }
@@ -164,10 +177,11 @@ static const char *plain_words_of(const approval_words_case *item) {
 }
 
 static void say_form(posting_view_buf *buf, const approval_words_case *item) {
-    const char *words = posting_picture_form_words(item->form);
+    posting_picture_form_text words = posting_picture_form_words(item->form);
     if (item->why != APPROVAL_WORDS_PICTURE_FORM) return;
-    if (words == NULL) words = posting_picture_form_words(POSTING_PICTURE_FORM_ENDING);
-    posting_view_buf_cstr(buf, words);
+    if (words.start == NULL) words = posting_picture_form_words(POSTING_PICTURE_FORM_ENDING);
+    posting_view_buf_cstr(buf, words.start);
+    posting_view_buf_cstr(buf, words.rest);
     posting_view_buf_cstr(buf, ".");
 }
 
@@ -188,10 +202,15 @@ void approval_words_put_why(posting_view_buf *buf, const approval_words_case *it
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
 
+static bool is_settled_first(const approval_words_case *item) {
+    return item->settle_pub != NULL && (item->why == POSTING_APPROVAL_UNCLEAR || item->why == POSTING_APPROVAL_NO_NUMBER);
+}
+
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_PICTURE_FORM) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
-    if (item->online != 0) approval_words_online(buf, item);
+    if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
+    else if (item->online != 0) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

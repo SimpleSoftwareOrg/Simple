@@ -32,6 +32,7 @@ void posting_plans_drafted(posting_plans *plans, const editorial_post_drafted *e
     posting_plan *plan = plan_for(plans, event->post_id);
     if (plan == NULL) return;
     plan->start_utc = event->event_start_utc;
+    memcpy(plan->written_from, event->source_hash, sizeof plan->written_from);
     plan->channel = event->channel;
 }
 
@@ -63,9 +64,36 @@ const posting_plan *posting_plans_of(const posting_plans *plans, const uint8_t p
     return slot < POSTING_PLANS_CAP ? &plans->rows[slot] : NULL;
 }
 
-void posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    const posting_plan *plan = posting_plans_out(plans, pub_id);
-    if (plan != NULL) plans->rows[plan - plans->rows].state = POSTING_PLANS_NONE;
+const posting_plan *posting_plans_is_live(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
+        posting_plan *plan = &plans->rows[slot];
+        if (plan->state != POSTING_PLANS_PLANNED && plan->state != POSTING_PLANS_LOST) continue;
+        if (memcmp(plan->pub_id, pub_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (plan->state == POSTING_PLANS_PLANNED) plan->approved_start_utc = plan->start_utc;
+        plan->state = POSTING_PLANS_ONLINE;
+        return plan;
+    }
+    return NULL;
+}
+
+const posting_plan *posting_plans_gone(posting_plans *plans, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < plans->count && slot < POSTING_PLANS_CAP; slot++) {
+        posting_plan *plan = &plans->rows[slot];
+        if (plan->state != POSTING_PLANS_ONLINE || memcmp(plan->pub_id, pub_id, EDITORIAL_ID_BYTES) != 0) continue;
+        plan->state = POSTING_PLANS_LOST;
+        return plan;
+    }
+    return NULL;
+}
+
+void posting_plans_note_online(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_plan *plan = plan_of(plans, post_id);
+    if (plan != NULL) memcpy(plan->online_from, plan->written_from, sizeof plan->online_from);
+}
+
+bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t source_hash[EDITORIAL_HASH_BYTES]) {
+    const posting_plan *plan = posting_plans_of(plans, post_id);
+    return plan != NULL && memcmp(plan->online_from, source_hash, sizeof plan->online_from) == 0;
 }
 
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

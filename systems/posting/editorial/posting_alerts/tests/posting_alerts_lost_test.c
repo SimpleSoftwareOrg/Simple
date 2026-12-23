@@ -133,6 +133,27 @@ static void t_lost_alert_knows_a_sent_post_from_a_refused_one(ctest_t *test) {
     CHECK(test, lost_alert_of(1) != NULL);
 }
 
+static void lost_alert_on_its_way(ctest_t *test, uint8_t live_pub) {
+    editorial_pub_due due = {.revision = 1u, .channel = 2, .mode = EDITORIAL_MODE_API};
+    editorial_pub_live done = {.channel = 2};
+    posting_alerts_init(&lost_alert_state);
+    lost_alert_plan(test, 1);
+    lost_alert_id(due.post_id, 1);
+    lost_alert_id(due.pub_id, 77);
+    lost_alert_id(done.pub_id, live_pub);
+    lost_alert_fold(test, EDITORIAL_PUB_DUE, sizeof due, &due);
+    lost_alert_stale(test, 1);
+    CHECK(test, lost_alert_of(1) != NULL);
+    lost_alert_fold(test, EDITORIAL_PUB_LIVE, sizeof done, &done);
+}
+
+static void t_lost_alert_ends_when_the_send_on_its_way_arrives(ctest_t *test) {
+    lost_alert_on_its_way(test, 77);
+    CHECK(test, lost_alert_of(1) == NULL);
+    lost_alert_on_its_way(test, 78);
+    CHECK(test, lost_alert_of(1) != NULL);
+}
+
 static void t_lost_alert_loses_none_of_a_burst(ctest_t *test) {
     posting_alerts_init(&lost_alert_state);
     for (uint32_t number = 1; number <= POSTING_ALERTS_CAP; number++) lost_alert_plan(test, number);
@@ -147,5 +168,6 @@ CTEST_SUITE("posting_alerts_lost",
             {"needs_a_planned_time", t_lost_alert_needs_a_planned_time},
             {"stays_until_the_post_is_planned_again", t_lost_alert_stays_until_the_post_is_planned_again},
             {"ends_when_a_person_gives_the_post_up", t_lost_alert_ends_when_a_person_gives_the_post_up},
+            {"ends_when_the_send_on_its_way_arrives", t_lost_alert_ends_when_the_send_on_its_way_arrives},
             {"knows_a_sent_post_from_a_refused_one", t_lost_alert_knows_a_sent_post_from_a_refused_one},
             {"loses_none_of_a_burst", t_lost_alert_loses_none_of_a_burst})

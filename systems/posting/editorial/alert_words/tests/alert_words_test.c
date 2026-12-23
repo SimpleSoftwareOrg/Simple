@@ -33,7 +33,7 @@ static void t_alert_words_without_a_post_the_step_names_the_publication(ctest_t 
 }
 
 static void t_alert_words_every_kind_says_what_ends_it(ctest_t *test) {
-    static const uint8_t ends[POSTING_ALERT_MAX + 1] = {0, 1, 3, 3, 4, 4, 3, 3, 3, 0, 0, 3, 0, 1, 1, 1};
+    static const uint8_t ends[POSTING_ALERT_MAX + 1] = {0, 1, 3, 3, 4, 4, 3, 3, 3, 0, 0, 3, 0, 1, 1, 1, 0, 3};
     for (uint8_t kind = 0u; kind <= POSTING_ALERT_MAX; kind++) {
         CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_POST), ends[kind] & 1u);
         CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_PUB), (ends[kind] >> 1u) & 1u);
@@ -55,7 +55,7 @@ static void t_alert_words_a_post_that_is_gone_is_looked_for_first(ctest_t *test)
     CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_POST_GONE, 0u, true).name, "show");
     CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_REJECTED_AFTER, 0u, true).name, "show");
     CHECK(test, strncmp(posting_alerts_advice(POSTING_ALERT_POST_GONE), "open the channel and look", 25u) == 0);
-    CHECK(test, strncmp(posting_alerts_advice(POSTING_ALERT_REJECTED_AFTER), "withdraw it, call edit", 22u) == 0);
+    CHECK(test, strncmp(posting_alerts_advice(POSTING_ALERT_REJECTED_AFTER), "open the channel and look", 25u) == 0);
 }
 
 static void t_alert_words_a_changed_address_asks_for_an_edit(ctest_t *test) {
@@ -69,7 +69,7 @@ static void t_alert_words_a_changed_event_is_shown_not_deleted(ctest_t *test) {
     CHECK_EQ_STR(test, action.name, "show");
     CHECK_EQ_U64(test, action.arg, POSTING_ALERT_ARG_POST);
     CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT), "the event of a live post changed");
-    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT_HIDDEN + 1u), "unknown");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_ATTENTION_MAX + 1u), "unknown");
 }
 
 static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *test) {
@@ -77,8 +77,46 @@ static void t_alert_words_a_failed_renewal_counts_as_a_halted_channel(ctest_t *t
     CHECK_EQ_U64(test, posting_alerts_stop_kind(POSTING_ALERT_POST_MISSED), POSTING_ALERT_POST_MISSED);
 }
 
+static void t_alert_words_a_lost_answer_names_the_step_that_settles_it(ctest_t *test) {
+    posting_alert_action sent = posting_alerts_action(POSTING_ALERT_PUB_WAIT, 2u, true);
+    posting_alert_action deleted = posting_alerts_action(POSTING_ALERT_UNKNOWN_GAVE_UP, 0u, true);
+    CHECK_EQ_STR(test, sent.name, "resolve");
+    CHECK_EQ_U64(test, sent.arg, POSTING_ALERT_ARG_PUB);
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, 2u),
+                 "the channel's answer was lost; the post may be online");
+    CHECK_EQ_STR(test, deleted.name, "withdraw");
+    CHECK_EQ_U64(test, deleted.arg, POSTING_ALERT_ARG_POST);
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_UNKNOWN_GAVE_UP, 0u),
+                 "the channel's answer to a deletion was lost");
+    CHECK_EQ_STR(test, posting_alerts_advice(POSTING_ALERT_UNKNOWN_GAVE_UP),
+                 "look at the channel: if the old message is still there, delete it by hand, then call withdraw");
+}
+
+static void t_alert_words_being_online_answers_a_wait_but_no_change(ctest_t *test) {
+    for (uint8_t reason = 1u; reason <= POSTING_ALERT_REASON_ATTENTION_MAX; reason++) {
+        bool is_story = reason == POSTING_ALERT_REASON_NO_IMAGE || reason == POSTING_ALERT_REASON_MANY_IMAGES;
+        CHECK_EQ_U64(test, posting_alerts_stays_while_online(POSTING_ALERT_PUB_ATTENTION, reason), !is_story);
+        CHECK(test, posting_alerts_stays_while_online(POSTING_ALERT_UNKNOWN_GAVE_UP, reason));
+        CHECK(test, !posting_alerts_stays_while_online(POSTING_ALERT_PUB_WAIT, reason));
+    }
+}
+
+static void t_alert_words_a_refusal_says_what_is_still_online(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED),
+                 "still online, to be deleted there by hand: the channel refused to delete it");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CHANGE_REFUSED),
+                 "the channel refused to change it: the old text is still online, unless the message is gone");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_PLACE_MOVED),
+                 "still online, to be deleted there by hand: this channel has another destination since it went out");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_CANNOT_DELETE),
+                 "still online: Simple has deleted nothing, delete it there by hand; this channel can no longer delete");
+    CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED, true).name, "withdraw");
+}
+
 CTEST_SUITE("alert_words",
             {"a_post_that_is_gone_is_looked_for_first", t_alert_words_a_post_that_is_gone_is_looked_for_first},
+            {"being_online_answers_a_wait_but_no_change", t_alert_words_being_online_answers_a_wait_but_no_change},
+            {"a_lost_answer_names_the_step_that_settles_it", t_alert_words_a_lost_answer_names_the_step_that_settles_it},
             {"every_kind_has_its_words", t_alert_words_every_kind_has_its_words},
             {"a_number_that_is_no_kind_is_unknown", t_alert_words_a_number_that_is_no_kind_is_unknown},
             {"without_a_post_the_step_names_the_publication", t_alert_words_without_a_post_the_step_names_the_publication},
@@ -86,4 +124,5 @@ CTEST_SUITE("alert_words",
             {"only_a_desk_job_is_for_information", t_alert_words_only_a_desk_job_is_for_information},
             {"a_changed_event_is_shown_not_deleted", t_alert_words_a_changed_event_is_shown_not_deleted},
             {"a_changed_address_asks_for_an_edit", t_alert_words_a_changed_address_asks_for_an_edit},
-            {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel})
+            {"a_failed_renewal_counts_as_a_halted_channel", t_alert_words_a_failed_renewal_counts_as_a_halted_channel},
+            {"a_refusal_says_what_is_still_online", t_alert_words_a_refusal_says_what_is_still_online})

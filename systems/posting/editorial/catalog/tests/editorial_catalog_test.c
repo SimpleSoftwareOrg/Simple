@@ -37,7 +37,8 @@ static const char *const entry_names[EDITORIAL_ENTRIES] = {
     "editorial.route_story_set",
     "editorial.route_form_set",
     "editorial.image_form_set",
-    "editorial.post_images_set"};
+    "editorial.post_images_set",
+    "editorial.notices_set", "editorial.notice_wanted", "editorial.notices_told"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -52,7 +53,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, editorial_catalog.name, "posting.editorial");
     CHECK_EQ_U64(test, editorial_catalog.scope, 1);
-    CHECK_EQ_U64(test, editorial_catalog.entry_count, 70);
+    CHECK_EQ_U64(test, editorial_catalog.entry_count, 73);
     CHECK_EQ_U64(test, editorial_catalog.library_count, 4);
 }
 
@@ -136,6 +137,9 @@ static void t_form_kinds_numbered_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_ROUTE_FORM_SET, 4163);
     CHECK_EQ_U64(test, EDITORIAL_IMAGE_FORM_SET, 4164);
     CHECK_EQ_U64(test, EDITORIAL_POST_IMAGES_SET, 4165);
+    CHECK_EQ_U64(test, EDITORIAL_NOTICES_SET, 4166);
+    CHECK_EQ_U64(test, EDITORIAL_NOTICE_WANTED, 4167);
+    CHECK_EQ_U64(test, EDITORIAL_NOTICES_TOLD, 4168);
 }
 
 static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
@@ -143,7 +147,7 @@ static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
         CHECK_EQ_STR(test, evcat_entry(&editorial_catalog, (uint16_t)(4096 + index))->name,
                      entry_names[index]);
     }
-    CHECK(test, evcat_entry(&editorial_catalog, 4166) == NULL);
+    CHECK(test, evcat_entry(&editorial_catalog, 4169) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 8192) == NULL);
 }
@@ -152,7 +156,7 @@ static void t_entries_carry_expected_borders_and_use(ctest_t *test) {
     for (uint16_t index = 0; index < EDITORIAL_ENTRIES; index++) {
         const ev_entry *entry = editorial_catalog.entries[index];
         bool internal = index == 39 || index == 40 || index == 55 || index == 56 || index == 58 ||
-                        index == 62;
+                        index == 62 || index == 72;
         ev_border wanted = internal ? EV_INTERNAL : EV_EXTERNAL;
         CHECK_EQ_I64(test, entry->border, wanted);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
@@ -167,16 +171,16 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 70 45d7bf5e2da191b88687f865680937809dae739484e6dc3077c48c415028cb1e\n"), 1);
+        "head 73 482963867ec815d5e081ecaa7a2e252a7cfdf90db8579ec935e4f3c9a0287c83\n"), 1);
 }
 
 static void t_lock_head_chain_bounds(ctest_t *test) {
-    static const uint16_t bounds[] = {70, 67, 66, 65, 63, 62, 61, 57, 47, 45, 43, 16};
+    static const uint16_t bounds[] = {73, 70, 67, 66, 65, 63, 62, 61, 57, 47, 45, 43, 16};
     uint8_t head[EVCAT_HASH_BYTES];
     for (size_t index = 0; index < sizeof bounds / sizeof bounds[0]; index++) {
         CHECK(test, evcat_head(&editorial_catalog, bounds[index], head));
     }
-    CHECK(test, !evcat_head(&editorial_catalog, 71, head));
+    CHECK(test, !evcat_head(&editorial_catalog, 74, head));
 }
 
 CTEST_SUITE("editorial_catalog",

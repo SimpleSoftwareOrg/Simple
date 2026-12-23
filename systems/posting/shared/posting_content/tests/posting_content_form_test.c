@@ -94,6 +94,19 @@ static void t_the_prefix_of_the_channel_is_in_the_address(ctest_t *test) {
     CHECK_EQ_U64(test, cform_unapplied(), 0);
 }
 
+static void t_a_star_and_an_older_star_are_both_folded(ctest_t *test) {
+    cform_open(test, true, "https://media.example.test/in/b/a.webp");
+    cform_prefix(CFORM_CHANNEL, "a*b/");
+    CHECK(test, cform_sent("https://media.example.test/in/a*b/b/a.webp"));
+    cform_prefix(CFORM_CHANNEL, "jpeg/*.jpeg");
+    CHECK(test, cform_sent("https://media.example.test/in/jpeg/b/a.webp.jpeg"));
+    CHECK_EQ_U64(test, cform_unapplied(), 0);
+    cform_prefix(CFORM_CHANNEL, "jpeg/*.webp");
+    cform_prefix(CFORM_CHANNEL, "*.jpeg");
+    CHECK_EQ_U64(test, cform_unapplied(), 2);
+    CHECK(test, cform_sent("https://media.example.test/in/jpeg/b/a.webp.jpeg"));
+}
+
 static void t_finished_files_stay_as_stored(ctest_t *test) {
     cform_open(test, true, "https://media.example.test/in/a.jpg");
     cform_prefix(CFORM_CHANNEL, "as=jpeg/");
@@ -207,6 +220,7 @@ static void t_an_invalid_form_leaves_the_last_valid_one(ctest_t *test) {
 
 CTEST_SUITE("posting_content_form",
             {"the_prefix_of_the_channel_is_in_the_address", t_the_prefix_of_the_channel_is_in_the_address},
+            {"a_star_and_an_older_star_are_both_folded", t_a_star_and_an_older_star_are_both_folded},
             {"finished_files_stay_as_stored", t_finished_files_stay_as_stored},
             {"an_address_too_long_with_the_prefix_is_no_address", t_an_address_too_long_with_the_prefix_is_no_address},
             {"a_prefix_does_not_change_the_approved_hash", t_a_prefix_does_not_change_the_approved_hash},

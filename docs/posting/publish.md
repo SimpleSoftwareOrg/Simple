@@ -88,9 +88,9 @@ limit 16; `d1_sync` uses the same 60 s doubling to 900 s cap).
 
 | Class (code) | Check | Repeat when | Give up | Person sees |
 |---|---|---|---|---|
-| `listing` (1), 1-step | `chan_watch`: `check_wanted`; list posts | Absent (`pub_failed`, then `pub_due`) | 5 checks | `checks_done`; `reason = 2` |
+| `listing` (1), 1-step | `chan_sync`: `check_wanted`; list posts | Never auto; absent only asks for the next look | 5 checks | `checks_done`; `reason = 2` |
 | `listing` (1), container | List pending containers if API allows | Absent/expired (unpublished; may orphan) | 5 checks | Container step; `reason = 2` |
-| `listing` (1), publish | `chan_watch`: `check_wanted`; list media | Confirmed absent; never on timeout alone | 5 checks | Publish step; `reason = 2` |
+| `listing` (1), publish | `chan_sync`: `check_wanted`; list media | Never auto; absent only asks for the next look | 5 checks | Publish step; `reason = 2` |
 | `record_only` (2) | None (no listing API) | Never auto; person marks absent | 0 checks | `reason = 2`: link or absent |
 | `neither` (3) | None (no listing, no undo) | Never auto; person checks outside | 0 checks | `reason = 2`: duplicate risk |
 | `desk` (4) | `apps/desk` read-back ([desk.md](desk.md)) | Never auto ([desk.md](desk.md)) | Per lease | `reason = 2`/`3` + hash |
@@ -99,6 +99,12 @@ limit 16; `d1_sync` uses the same 60 s doubling to 900 s cap).
 Channels: `listing` 1-step is Business profile and Social page feed; `listing` `TWO_STEP` (container then publish) is Photo network;
 `record_only` is Messaging bot and Broadcast; `neither` is reserved for future one-way APIs.
 All 5-check schedules use `clock.wake` at 60, 120, 240, 480, and 900 s.
+
+A list without our post is no proof that it was not made. No service says how soon a new post is listed, so the machine never sends
+a second time on the strength of an empty list. After 5 looks (30 minutes) a person decides, and earlier when the post would soon stop
+making sense: a person keeps at least 15 minutes before the event starts or the missed limit ends. A row in the list counts as ours only
+when it was made after the send began ([chan_sends](../../systems/posting/channels/chan_sends/README.md)) and text or title match;
+for Google also the date and time of the event.
 
 `pub_unknown.reason` records why the call became unknown: `1` restart, `2` lost, `3` timeout after send,
 `4` bad answer, `5` worker lease expired.

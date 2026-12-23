@@ -39,6 +39,12 @@ static bool address_own(const ev_view *view, const call_request *event) {
     return event->address.slot == expected_slot;
 }
 
+static bool facts_are_whole(const posting_ask_facts *facts) {
+    if (facts->access == NULL || facts->posts == NULL || facts->pubs == NULL || facts->follow == NULL) return false;
+    if (facts->content == NULL || facts->schedule == NULL) return false;
+    return facts->drafting != NULL && facts->rules != NULL && facts->week_batch != NULL;
+}
+
 static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
     uint32_t bytes = 0;
     run->scratch = ev_scratch(out, &bytes);
@@ -51,11 +57,9 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .content = posting_ask_read_content(view),
         .schedule = posting_ask_read_schedule(view),
         .week_batch = posting_ask_read_week_batch(view),
+        .follow = posting_ask_read_follow(view),
     };
-    if (run->scratch == NULL || bytes < sizeof *run->scratch) return false;
-    if (run->facts.access == NULL || run->facts.posts == NULL || run->facts.pubs == NULL) return false;
-    if (run->facts.content == NULL || run->facts.schedule == NULL) return false;
-    return run->facts.drafting != NULL && run->facts.rules != NULL && run->facts.week_batch != NULL;
+    return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
 }
 
 static bool is_read_action(uint8_t action) {
@@ -65,13 +69,18 @@ static bool is_read_action(uint8_t action) {
 
 static bool tool_known(uint16_t tool) {
     return tool < POSTING_TOOLS || tool == POSTING_TOOL_ALERTS || tool == POSTING_TOOL_WAITING_ALL ||
-           tool == POSTING_TOOL_CLEAR;
+           tool == POSTING_TOOL_CLEAR || tool == POSTING_TOOL_RESOLVE;
+}
+
+static bool is_approver_action(uint8_t action) {
+    return action == POSTING_TOOL_APPROVE || action == POSTING_TOOL_APPROVE_PERIOD || action == POSTING_TOOL_CLEAR ||
+           action == POSTING_TOOL_RESOLVE;
 }
 
 static uint8_t authorize_action(const posting_ask_access *access, const call_ticket *ticket, uint8_t action) {
     uint8_t role;
     if (ticket->caller != CALL_CALLER_PERSON || ticket->person == 0) return POSTING_REASON_CALLER_CLASS;
-    if (action == POSTING_TOOL_APPROVE || action == POSTING_TOOL_APPROVE_PERIOD || action == POSTING_TOOL_CLEAR) {
+    if (is_approver_action(action)) {
         return posting_ask_is_approver(access, ticket->person) ? POSTING_REASON_OK : POSTING_REASON_NOT_APPROVER;
     }
     role = posting_ask_role_of(access, ticket->person);
@@ -94,6 +103,7 @@ static void run_known_tool(const posting_ask_run *run) {
     if (run->action == POSTING_TOOL_ALERTS) { posting_ask_do_alerts(run); return; }
     if (run->action == POSTING_TOOL_WAITING_ALL) { posting_ask_do_waiting_all(run); return; }
     if (run->action == POSTING_TOOL_CLEAR) { posting_ask_do_clear(run); return; }
+    if (run->action == POSTING_TOOL_RESOLVE) { posting_ask_do_resolve(run); return; }
     POSTING_ASK_HANDLERS[run->call->ticket.tool](run);
 }
 
@@ -176,12 +186,20 @@ void posting_ask_copy_identity(editorial_post_drafted *dst, const posts_entry *e
     memcpy(dst->source_hash, entry->source_hash, EDITORIAL_HASH_BYTES);
 }
 
+static void note_facts_of_today(const posting_ask_run *run, const posts_entry *entry, editorial_post_drafted *fact) {
+    draft_form_aim aim = {.content = run->facts.content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    const drafting_event *event = drafting_event_find(run->facts.drafting, entry->event_id);
+    uint8_t now[EDITORIAL_HASH_BYTES];
+    if (event != NULL && event->has_core != 0 && drafting_source_hash(event, aim, now)) memcpy(fact->source_hash, now, sizeof now);
+}
+
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
     approval_words_post post = posting_ask_words_post(run, entry);
     memset(req, 0, sizeof *req);
     posting_ask_copy_identity(&req->fact, entry);
+    note_facts_of_today(run, entry, &req->fact);
     req->fact.event_start_utc = approval_words_start(&post);
     req->fact.revision = event->revision;
     req->fact.editor = event->call.ticket.person;
@@ -241,6 +259,7 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (posting_ask_refuse_unclear(run, event->post_id) || posting_ask_refuse_lost_deletion(run, event->post_id)) return;
     if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
     build_edit_req(run, event, entry, text);
     if (caption_refused(run, event->post_id)) return;

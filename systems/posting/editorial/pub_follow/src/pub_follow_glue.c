@@ -112,6 +112,20 @@ static const ev_emit pub_follow_approved_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = 1, .entry = &editorial_pub_follow_op_entry},
     {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
+};
+
+static const ev_emit pub_follow_tick_emits[] = {
+    {.kind = EDITORIAL_PUB_DUE, .most = 1, .entry = &editorial_pub_due_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = 1, .entry = &editorial_pub_follow_op_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit pub_follow_released_emits[] = {
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit pub_follow_withdrawn_emits[] = {
@@ -124,12 +138,14 @@ static const ev_emit pub_follow_live_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 1, .entry = &editorial_pub_follow_closed_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = 1, .entry = &editorial_pub_follow_op_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
 };
 
 static const ev_emit pub_follow_ended_emits[] = {
     {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 2, .entry = &editorial_pub_follow_closed_entry},
-    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = 1, .entry = &editorial_pub_follow_alert_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .most = PUB_FOLLOW_OFFERS_MAX, .entry = &editorial_pub_follow_alert_entry},
     {.kind = EDITORIAL_PUB_FOLLOW_OP, .most = PUB_FOLLOW_OFFERS_MAX, .entry = &editorial_pub_follow_op_entry},
+    {.kind = EDITORIAL_PUB_FAILED_REPORT, .most = 1, .entry = &editorial_pub_failed_report_entry},
 };
 
 static const ev_handler pub_follow_handlers[] = {
@@ -138,22 +154,22 @@ static const ev_handler pub_follow_handlers[] = {
      .emits = pub_follow_attention_emits, .emit_count = 2},
     {.kind = EDITORIAL_POST_APPROVED, .least = sizeof(editorial_post_approved),
      .entry = &editorial_post_approved_entry, .handle = pub_follow_thunk_post_approved,
-     .emits = pub_follow_approved_emits, .emit_count = 4},
+     .emits = pub_follow_approved_emits, .emit_count = 5},
     {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
      .entry = &editorial_week_batch_released_entry, .handle = pub_follow_thunk_week_batch_released,
-     .emits = pub_follow_approved_emits, .emit_count = 4},
+     .emits = pub_follow_released_emits, .emit_count = 1},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick),
      .entry = &clock_tick_entry, .handle = pub_follow_thunk_clock_tick,
-     .emits = pub_follow_approved_emits, .emit_count = 4},
+     .emits = pub_follow_tick_emits, .emit_count = 6},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
      .entry = &editorial_post_withdrawn_entry, .handle = pub_follow_thunk_post_withdrawn,
      .emits = pub_follow_withdrawn_emits, .emit_count = 2},
     {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live),
      .entry = &editorial_pub_live_entry, .handle = pub_follow_thunk_pub_live,
-     .emits = pub_follow_live_emits, .emit_count = 3},
+     .emits = pub_follow_live_emits, .emit_count = 4},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .handle = pub_follow_thunk_chan_ended,
-     .emits = pub_follow_ended_emits, .emit_count = 3},
+     .emits = pub_follow_ended_emits, .emit_count = 4},
 };
 
 static const ev_fold pub_follow_book_folds[] = {
@@ -268,6 +284,13 @@ bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_al
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FAILED_REPORT, EDITORIAL_PUB_FAILED_REPORT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {

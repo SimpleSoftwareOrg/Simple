@@ -4,7 +4,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
-static bool parse_u32_decimal(core_str_t text, uint32_t *out) {
+bool gbp_json_u32(core_str_t text, uint32_t *out) {
     uint64_t value = 0; if (text.len == 0 || text.len > 10) return false;
     for (size_t idx = 0; idx < text.len; idx++) {
         unsigned char ch_val = (unsigned char)text.ptr[idx]; if (ch_val < '0' || ch_val > '9') return false;
@@ -54,7 +54,7 @@ static bool take_error_code(const jpull_tok_t *tok, gbp_error_fields *error) {
     }
     if (tok->kind != JP_NUMBER || tok->overlong) return false;
     error->seen_code = 1;
-    return parse_u32_decimal(tok->text, &error->code);
+    return gbp_json_u32(tok->text, &error->code);
 }
 
 static bool take_error_status(const jpull_tok_t *tok, gbp_error_fields *error) {

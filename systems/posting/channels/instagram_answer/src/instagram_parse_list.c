@@ -9,7 +9,8 @@ enum {
     LIST_EXPECT_ID = 2,
     LIST_EXPECT_CAPTION = 3,
     LIST_EXPECT_TIME = 4,
-    LIST_EXPECT_LINK = 5
+    LIST_EXPECT_LINK = 5,
+    LIST_ROWS_ASKED = 10
 };
 
 typedef instagram_list_item list_item;
@@ -26,16 +27,24 @@ static bool caption_matches(const instagram_check_target *target, core_str_t cap
     return memcmp(caption.ptr, target->prefix, want) == 0;
 }
 
-static void finish_item(list_walk *walk) {
-    list_item *item = &walk->item;
-    if (walk->found != 0) return;
+static bool item_text_matches(list_walk *walk, const list_item *item) {
     if (item->bad_field != 0 || item->has_id == 0 || item->has_time == 0) {
         walk->had_unsure = 1;
-        return;
+        return false;
     }
-    if (item->utc < walk->target->start_utc) return;
-    if (item->has_caption == 0) { walk->had_unsure = 1; return; }
-    if (item->caption_match == 0) return;
+    if (item->utc < walk->target->start_utc) return false;
+    if (item->has_caption == 0) walk->had_unsure = 1;
+    return item->has_caption != 0 && item->caption_match != 0;
+}
+
+static void finish_item(list_walk *walk) {
+    const list_item *item = &walk->item;
+    chan_whose_kind whose = CHAN_WHOSE_OPEN;
+    walk->rows += 1u;
+    if (walk->found != 0) return;
+    if (item->has_id != 0) whose = chan_whose_of(&walk->look, (core_str_t){item->remote_id, item->id_bytes});
+    if (whose == CHAN_WHOSE_OTHER) return;
+    if (whose == CHAN_WHOSE_OPEN && !item_text_matches(walk, item)) return;
     walk->found = 1;
     walk->dest->remote_bytes = item->id_bytes;
     memcpy(walk->dest->remote_id, item->remote_id, item->id_bytes);
@@ -166,8 +175,12 @@ static void run_list_walk(core_str_t body, instagram_parse_work *work, list_walk
 
 static uint8_t list_verdict_of(const list_walk *walk) {
     if (walk->found != 0) return CHANNELS_CHECK_PRESENT;
-    if (walk->had_unsure != 0) return CHANNELS_CHECK_UNSURE;
+    if (walk->had_unsure != 0 || walk->rows >= LIST_ROWS_ASKED) return CHANNELS_CHECK_UNSURE;
     return CHANNELS_CHECK_ABSENT;
+}
+
+static bool target_is_known(const instagram_check_target *target) {
+    return target != NULL && target->has_target != 0 && (target->prefix_bytes != 0 || target->by_name != 0);
 }
 
 void instagram_parse_list_body(core_str_t body, const instagram_check_target *target,
@@ -175,7 +188,7 @@ void instagram_parse_list_body(core_str_t body, const instagram_check_target *ta
     list_walk *walk;
     memset(dest, 0, sizeof *dest);
     if (body.len == 0 || body.ptr == NULL || work == NULL) { dest->malformed = true; return; }
-    if (target == NULL || target->has_target == 0 || target->prefix_bytes == 0) {
+    if (!target_is_known(target)) {
         dest->verdict = CHANNELS_CHECK_UNSURE;
         return;
     }
@@ -183,6 +196,7 @@ void instagram_parse_list_body(core_str_t body, const instagram_check_target *ta
     memset(walk, 0, sizeof *walk);
     walk->target = target;
     walk->dest = dest;
+    walk->look = work->look;
     run_list_walk(body, work, walk);
     if (walk->dest->malformed || walk->seen_data == 0 || walk->has_error != 0) { dest->malformed = true; return; }
     dest->verdict = list_verdict_of(walk);

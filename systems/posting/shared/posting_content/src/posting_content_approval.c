@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 _Static_assert(POSTING_CONTENT_ROUTE_ID_BYTES == POSTING_BUTTON_BASE_MAX, "a button base is one route id");
 _Static_assert(CALENDAR_TEXT_MAX == POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
@@ -66,13 +67,40 @@ static bool pc_current_hash(const posting_content_state *state, const posting_co
     return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash);
 }
 
-static uint8_t pc_edit_why(const posting_content_post *post, const posting_content_approval *found) {
-    bool live_state = post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE;
-    if (post->has_approval == 0 || !live_state) return POSTING_APPROVAL_NOT_APPROVED;
-    if (post->approval_form == PC_FORM_OLD) return POSTING_APPROVAL_OLD_FORM;
-    if (memcmp(&found->approved, &found->current, sizeof found->current) != 0) return POSTING_APPROVAL_BUTTON_CHANGED;
-    if (found->has_hash != 0 && memcmp(found->hash, post->approved_hash, sizeof found->hash) == 0) return POSTING_APPROVAL_OK;
-    return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_CONTENT_CHANGED;
+const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                           uint32_t revision) {
+    posting_book_send send = {.post_id = post_id, .revision = revision};
+    return state == NULL || post_id == NULL ? NULL : posting_book_other_send(state->pubs, &send);
+}
+
+static const uint8_t *pc_without_number(const posting_content_state *state, const posting_content_post *post) {
+    return pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) ? posting_book_without_number(state->pubs, post) : NULL;
+}
+
+const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot = state == NULL || post_id == NULL ? PC_NO_SLOT : pc_find_post(state, post_id);
+    return slot == PC_NO_SLOT ? NULL : pc_without_number(state, &state->posts[slot]);
+}
+
+bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    uint32_t pub = posting_book_find_pub(state->pubs, pub_id);
+    uint32_t post = pub == PC_NO_SLOT ? PC_NO_SLOT : posting_book_find_post(state->posts, state->pubs[pub].post_id);
+    return post != PC_NO_SLOT && posting_book_place_held(&state->posts[post], &state->pubs[pub]);
+}
+
+static bool pc_begun(const posting_content_state *state, const posting_content_approval *found) {
+    return posting_missed_begun(posting_book_start_of(found), posting_event_times_now(&state->times));
+}
+
+bool pc_past_start(const posting_content_state *state, const posting_content_approval *found, int64_t due_utc) {
+    return found->is_live == 0 && posting_missed_past_start(due_utc, posting_book_start_of(found), posting_event_times_now(&state->times));
+}
+
+static uint8_t pc_new_send_why(const posting_content_state *state, const posting_content_post *post,
+                               const posting_content_approval *found) {
+    if (post->sent_again != 0 && pc_begun(state, found)) return POSTING_APPROVAL_EVENT_BEGUN;
+    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
+    return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
 }
 
 static uint8_t pc_send_why(const posting_content_state *state, const posting_content_post *post,
@@ -83,9 +111,8 @@ static uint8_t pc_send_why(const posting_content_state *state, const posting_con
     if (found->event_why != POSTING_APPROVAL_OK) return found->event_why;
     if (found->edit_why != POSTING_APPROVAL_OK) return found->edit_why;
     if (post->approval_form != PC_FORM_SEND || pc_replaces_live(state, post)) return POSTING_APPROVAL_EDIT_ONLY;
-    if (post->is_live != 0) return POSTING_APPROVAL_OK;
-    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
-    return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
+    if (posting_content_unclear_pub(state, post->post_id, post->revision) != NULL) return POSTING_APPROVAL_UNCLEAR;
+    return post->is_live != 0 ? POSTING_APPROVAL_OK : pc_new_send_why(state, post, found);
 }
 
 static void pc_judge_pictures(const posting_content_state *state, const posting_content_post *post,
@@ -108,26 +135,9 @@ static void pc_judge_button(const posting_content_state *state, uint8_t channel,
     if (found->current.status > POSTING_CONTENT_BUTTON_ADDRESS) found->send_why = POSTING_APPROVAL_BUTTON_UNUSABLE;
 }
 
-static bool pc_may_approve_again(const posting_content_post *post) {
-    if (post->state != EDITORIAL_POST_STALE_STATE) return false;
-    return post->lost_why == POSTING_APPROVAL_SETUP_CHANGED || post->lost_why == POSTING_APPROVAL_NO_ROUTE;
-}
-
 static void pc_note_post(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
-    memset(dest, 0, sizeof *dest);
-    dest->revision = post->revision;
-    dest->written_start_utc = post->event_start_utc;
-    dest->approved = post->approved_button;
-    dest->button_known = post->button_known;
-    dest->lost_why = post->lost_why;
-    dest->earlier_why = post->earlier_why;
-    dest->approve_again = pc_may_approve_again(post) ? 1u : 0u;
-    dest->older_live = post->older_live;
-    dest->is_live = post->is_live;
-    dest->live_picture = post->live_picture;
-    dest->can_edit = pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) ? 1u : 0u;
-    if (post->approval_form == PC_FORM_EDIT) dest->for_edit = POSTING_CONTENT_EDIT_WITH_EVENT;
-    if (post->approval_form == PC_FORM_EDIT_WITHOUT_EVENT) dest->for_edit = POSTING_CONTENT_EDIT_WITHOUT_EVENT;
+    posting_book_note_post(post, pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT), dest);
+    dest->without_number = pc_without_number(state, post) != NULL ? 1u : 0u;
 }
 
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
@@ -146,7 +156,7 @@ void pc_check_approval(const posting_content_state *state, const posting_content
         dest->route_why = POSTING_APPROVAL_OK;
         dest->edits_live = 1;
     }
-    dest->edit_why = pc_edit_why(post, dest);
+    dest->edit_why = posting_book_edit_why(post, dest);
     dest->send_why = pc_send_why(state, post, dest);
     pc_judge_button(state, post->channel, dest);
     pc_judge_pictures(state, post, dest);
@@ -178,6 +188,7 @@ void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t
     if (found.event_why != POSTING_APPROVAL_OK) post->approval_form = PC_FORM_EDIT_WITHOUT_EVENT;
     post->approved_button = found.current;
     post->button_known = 1;
+    if (found.place_moved != 0) post->place_order = pc_take_order(state);
     post->setup = (posting_route_setup){.route = found.route, .counts = pc_counts_of(state, post->channel)};
 }
 

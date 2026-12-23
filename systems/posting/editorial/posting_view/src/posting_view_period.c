@@ -63,23 +63,35 @@ void posting_view_render_period(const posting_view_ctx *ctx) {
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, is_error);
 }
 
+static void put_answer_words(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    if (ctx->tail.len == 0u || ctx->tail.bytes == NULL) return;
+    posting_view_buf_plain(buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) {
-    if (ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
-        posting_view_buf_plain(buf, (const char *)ctx->tail.bytes, ctx->tail.len);
-        posting_view_buf_raw(buf, "\n", 1u);
-    }
+    put_answer_words(buf, ctx);
     if (posting_view_say_scheduled(buf, ctx)) return;
     answer_words_scheduled(buf, ctx->answer);
+}
+
+static void put_what_goes_out(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    posting_content_approval found;
+    const bool is_change = posting_content_approval_of(ctx->facts.content, ctx->answer->post_id, &found) && found.edits_live != 0;
+    const core_str_t typed = posting_facts_typed_number(&ctx->facts, ctx->answer->post_id);
+    if (is_change && typed.len > 0u) approval_words_by_hand(buf, typed);
+    else approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
 }
 
 static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) {
     answer_words_decided(buf, ctx->answer);
     memcpy(ctx->scratch->approved_ids[0], ctx->answer->post_id, EDITORIAL_ID_BYTES);
     if (ctx->answer->action == POSTING_TOOL_APPROVE) {
-        approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
+        put_what_goes_out(buf, ctx);
         posting_view_say_approved(buf, ctx, 0u, 1u);
     }
     posting_view_buf_raw(buf, "\n", 1u);
+    put_answer_words(buf, ctx);
 }
 
 void posting_view_render_simple(const posting_view_ctx *ctx) {
@@ -89,6 +101,8 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
         answer_words_edited(&reply, ctx->answer, ctx->tail);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);
+    } else if (action == POSTING_TOOL_RESOLVE) {
+        put_answer_words(&reply, ctx);
     } else if (action == POSTING_TOOL_CLEAR) {
         answer_words_cleared(&reply, ctx->answer);
     } else {

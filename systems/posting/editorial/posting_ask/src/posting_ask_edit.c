@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 static bool posting_ask_can_draft_person(uint8_t state) {
     return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE ||
@@ -15,6 +16,38 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
     (void)posting_ask_emit_edit_blob(run->out, &input->event);
 }
 
+static void refuse_closed_post(const posting_ask_run *run, const posts_entry *entry) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    approval_words_post post = posting_ask_words_post(run, entry);
+    if (post.typed_number.len > 0u) {
+        resolve_words_typed_number_edit(&words, post.typed_number);
+        posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+        return;
+    }
+    if (approval_words_closed_for_edit(&words, &post)) {
+        posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+        return;
+    }
+    posting_ask_refuse(run, entry->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
+}
+
+static bool typed_message_is_left(const posting_ask_run *run, const posts_entry *entry) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const core_str_t number = pub_follow_typed_number(run->facts.follow, run->facts.pubs, entry->post_id);
+    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE || number.len == 0u) return false;
+    resolve_words_typed_number_left(&words, number);
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+    return true;
+}
+
+static bool edit_has_to_wait(const posting_ask_run *run, const posts_entry *entry) {
+    if (posting_ask_refuse_unclear(run, entry->post_id) || typed_message_is_left(run, entry)) return true;
+    if (posting_ask_can_draft_person(entry->state)) return posting_ask_refuse_lost_deletion(run, entry->post_id);
+    if (posting_ask_refuse_lost_change(run, entry->post_id)) return true;
+    refuse_closed_post(run, entry);
+    return true;
+}
+
 static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
     editorial_posting_edit_blob *event = &input->event;
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -22,10 +55,7 @@ static void submit_edit_target(const posting_ask_run *run, posting_request_edit 
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
-    if (!posting_ask_can_draft_person(entry->state)) {
-        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
-        return;
-    }
+    if (edit_has_to_wait(run, entry)) return;
     if (entry->revision == UINT32_MAX) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_RULE);
         return;

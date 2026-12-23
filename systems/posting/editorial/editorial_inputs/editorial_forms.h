@@ -92,6 +92,7 @@ typedef struct editorial_post_image_row {
 
 bool editorial_route_form_valid(const editorial_route_form_set *form);
 bool editorial_image_prefix_valid(const char *prefix, size_t length);
+bool editorial_image_prefix_settable(const char *prefix, size_t length);
 
 _Static_assert(sizeof(editorial_route_form_set) == EDITORIAL_ROUTE_FORM_SET_BYTES,
                "editorial.route_form_set is 140 bytes");

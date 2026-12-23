@@ -6,7 +6,7 @@ checks, clones and supervises processes, and needs no build.
 ## Build both programs
 
 In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`, and the same for
-`simple//apps/factory/scan:factory-scan` and `simple//apps/factory/said:factory-said`; put these two into one directory. In JUI: build the Linux app as its README says.
+`simple//apps/factory/scan:factory-scan`, `simple//apps/factory/said:factory-said` and `simple//apps/factory/disk:factory-disk`; put these three into one directory (`factory-disk` is needed only for `FACTORY_DISK_ROOTS`). In JUI: build the Linux app as its README says.
 Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
 
 ## Settings
@@ -18,12 +18,17 @@ stands. Empty lines and lines that start with `#` are skipped.
 |---|---|
 | `FACTORY_AGENT_IMAGE` | the agent image by digest, `factory-run@sha256:<64 hex>` |
 | `FACTORY_MODEL_KEY_FILE` | a file holding the model key, readable by you alone (mode 0600) |
-| `FACTORY_SCAN_FILE` | the built `factory-scan` program, absolute path; `factory-said` must lie beside it |
+| `FACTORY_SCAN_FILE` | the built `factory-scan` program, absolute path; `factory-said` must lie beside it, and `factory-disk` when `FACTORY_DISK_ROOTS` is set |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain trees |
 | `FACTORY_GH_CONFIG_DIR` | the configuration directory of a signed-in `gh` |
 | `FACTORY_JUI_URL` | where JUI is cloned from (a URL or a local mirror) |
 | `FACTORY_GATE_URL` | where JUI's gate submodule is cloned from |
 | `FACTORY_ISSUE_LABEL` | the label of the issues that are listed; may be left out, then it is `factory` |
+| `FACTORY_DISK_ROOTS` | up to 5 `factory-disk watch` roots joined by `,`, at most 1,024 bytes, for example `/srv/disk:50:1:mount:-private,/srv/other:20:0`; may be left out |
+
+Names of folders directly below a root are stored in the factory's log for ever; `:-NAME` hides a name while the folder is still measured.
+`:!NAME` leaves a folder out, so the program never opens it, for example `/srv/disk:50:1:!private`.
+Only a folder directly below a root can be left out.
 
 One more name may be there:
 

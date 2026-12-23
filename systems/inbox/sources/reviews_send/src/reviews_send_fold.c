@@ -46,6 +46,7 @@ void reviews_send_book_on_send_cancel(void *state, const ev_head *head, const so
     if (event == NULL || !reviews_send_all_zero(event->reserved, sizeof event->reserved)) return;
     slot = reviews_send_find_slot_reply(book, event->reply_id);
     if (slot == REVIEWS_SEND_NO_SLOT) return;
+    if (book->items[slot].token_step == REVIEWS_SEND_TOKEN_ASKED) book->items[slot].withdrawn = 1U;
     if (book->items[slot].state == REVIEWS_SEND_SLOT_WANTED) {
         book->items[slot].state = REVIEWS_SEND_SLOT_CANCELLED;
         book->items[slot].cancel_reason = event->reason;
@@ -66,6 +67,15 @@ void reviews_send_book_on_send_ended(void *state, const ev_head *head, const sou
     reviews_send_recount(book);
 }
 
+static void reviews_send_count_want(reviews_send_item *item, uint16_t operation) {
+    if (operation == SOURCES_OP_REFRESH_TOKEN) {
+        item->token_step = REVIEWS_SEND_TOKEN_ASKED;
+        return;
+    }
+    if (item->token_step == REVIEWS_SEND_TOKEN_ASKED) item->token_step = REVIEWS_SEND_TOKEN_TAKEN;
+    if (item->attempts < UINT8_MAX) item->attempts += 1U;
+}
+
 void reviews_send_book_on_outcall_want(void *state, const ev_head *head, const outcall_want *event) {
     reviews_send_state *holder = state;
     reviews_send_book *book = &holder->book;
@@ -73,6 +83,7 @@ void reviews_send_book_on_outcall_want(void *state, const ev_head *head, const o
     uint32_t slot;
     (void)head;
     if (event == NULL || event->service != SOURCES_SERVICE_REVIEWS_SEND) return;
+    if (!reviews_send_operation_ok(event->operation)) return;
     memcpy(&arg, event->arg, sizeof arg);
     slot = reviews_send_find_slot_reply(book, arg.reply_id);
     if (slot == REVIEWS_SEND_NO_SLOT) return;
@@ -82,7 +93,7 @@ void reviews_send_book_on_outcall_want(void *state, const ev_head *head, const o
     book->items[slot].left_s = 0U;
     book->items[slot].has_go = 0U;
     book->items[slot].go_seq = 0U;
-    if (book->items[slot].attempts < UINT8_MAX) book->items[slot].attempts += 1U;
+    reviews_send_count_want(&book->items[slot], event->operation);
 }
 
 void reviews_send_book_on_outcall_go(void *state, const ev_head *head, const outcall_go *event) {
@@ -90,10 +101,10 @@ void reviews_send_book_on_outcall_go(void *state, const ev_head *head, const out
     reviews_send_book *book = &holder->book;
     uint32_t slot;
     if (head == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS_SEND ||
-        event->operation != SOURCES_OP_REPLY_REVIEW) return;
+        !reviews_send_operation_ok(event->operation)) return;
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT || book->items[slot].state != REVIEWS_SEND_SLOT_WANTED) return;
-    if (!reviews_send_go_arg_matches(&book->items[slot], event)) return;
+    if (!reviews_send_go_matches(&book->items[slot], event)) return;
     book->items[slot].state = REVIEWS_SEND_SLOT_IN_FLIGHT;
     book->items[slot].go_seq = head->seq;
     book->items[slot].go_starts = event->starts;
@@ -108,8 +119,7 @@ void reviews_send_book_on_outcall_done(void *state, const ev_head *head, const o
     if (event == NULL || event->service != SOURCES_SERVICE_REVIEWS_SEND) return;
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT) return;
-    if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->retry_after_s > 0U &&
-        book->items[slot].attempts < REVIEWS_SEND_MAX_ATTEMPTS) {
+    if (reviews_send_should_retry(&book->items[slot], event)) {
         book->items[slot].state = REVIEWS_SEND_SLOT_RETRY_WAIT;
         book->items[slot].left_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
         book->items[slot].call = 0U;

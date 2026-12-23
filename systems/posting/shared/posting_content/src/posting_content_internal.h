@@ -10,19 +10,13 @@
 
 static const uint32_t PC_NO_SLOT = 0xFFFFFFFFu;
 
-enum {
-    PC_FORM_OLD = 0,
-    PC_FORM_SEND = 1,
-    PC_FORM_EDIT = 2,
-    PC_FORM_EDIT_WITHOUT_EVENT = 3
-};
-
 void pc_bump_unapplied(posting_content_state *state);
 uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
 bool pc_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest);
+bool pc_past_start(const posting_content_state *state, const posting_content_approval *found, int64_t due_utc);
 void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]);
 posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t channel);
 bool pc_channel_has(const posting_content_state *state, uint8_t channel, uint16_t flag);
@@ -31,8 +25,7 @@ void pc_judge_route(const posting_content_state *state, const posting_content_po
 void pc_drop_approval(posting_content_state *state, uint32_t slot);
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post);
 void pc_fill_images(const posting_content_state *state, const posting_content_post *post, posting_content_view *dest);
-void pc_fill_place(const posting_content_state *state, const posting_content_post *post, uint8_t channel,
-                   posting_content_view *dest);
+void pc_fill_place(const posting_content_state *state, const posting_content_pub *pub, posting_content_view *dest);
 
 posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 

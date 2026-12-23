@@ -10,6 +10,8 @@ _Static_assert(POSTING_HALT_REPEATED_FAILURE == CHANNELS_ALERT_REPEATED_FAILURE,
 _Static_assert(POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP == CHANNELS_ALERT_UNKNOWN_GAVE_UP, "the words know the lost answer by its number");
 _Static_assert(POSTING_ALERT_CHANNEL_POST_GONE == CHANNELS_ALERT_POST_GONE, "the words know the missing post by its number");
 _Static_assert(POSTING_ALERT_CHANNEL_REJECTED_AFTER == CHANNELS_ALERT_REJECTED_AFTER, "the words know the late refusal by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_LOOK_FAILED == CHANNELS_ALERT_LOOK_FAILED, "the words know the failed look by its number");
+_Static_assert(POSTING_ALERT_CHANNEL_NOT_SEEN == CHANNELS_ALERT_NOT_SEEN, "the words know the unseen post by its number");
 
 static bool nonzero_channel_id(const uint8_t *value) {
     return !posting_alerts_zero(value, CHANNELS_ID_BYTES);
@@ -38,16 +40,37 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     posting_alerts_raise(state, &req);
 }
 
+static void raise_look_failed(posting_alerts_state *state, const ev_head *head, const channels_alert *event) {
+    uint8_t subject[EDITORIAL_ID_BYTES];
+    posting_alert_raise_req req;
+    posting_alerts_channel_id(event->channel, subject);
+    if (posting_alerts_is_open(state, POSTING_ALERT_REFRESH_FAILED, subject)) return;
+    if (posting_alerts_is_open(state, POSTING_ALERT_CHANNEL_HALTED, subject)) return;
+    req = (posting_alert_raise_req){.subject = subject, .time_us = head->time_us, .kind = POSTING_ALERT_LOOK_FAILED,
+                                    .channel = event->channel, .reason = event->reason, .http_status = event->http_status};
+    posting_alerts_raise(state, &req);
+}
+
+static void close_look_failed(posting_alerts_state *state, uint8_t channel) {
+    uint8_t subject[EDITORIAL_ID_BYTES];
+    posting_alerts_channel_id(channel, subject);
+    posting_alerts_close_subject(state, POSTING_ALERT_LOOK_FAILED, subject);
+}
+
 static void raise_pub_alert(posting_alerts_state *state, const ev_head *head, const channels_alert *event) {
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     const posting_alert_link *link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     uint8_t kind = POSTING_ALERT_UNKNOWN_GAVE_UP;
+    uint16_t looks = 0;
     posting_alert_raise_req req;
+    if (event->failure_count <= CHANNELS_CHECKS_MAX) memcpy(&looks, &event->failure_count, sizeof looks);
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
     if (event->reason == CHANNELS_ALERT_POST_GONE) kind = POSTING_ALERT_POST_GONE;
     if (event->reason == CHANNELS_ALERT_REJECTED_AFTER) kind = POSTING_ALERT_REJECTED_AFTER;
+    if (event->reason == CHANNELS_ALERT_NOT_SEEN) kind = POSTING_ALERT_NOT_SEEN;
+    else posting_alerts_close_subject(state, POSTING_ALERT_NOT_SEEN, event->pub_id);
     req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
-                                    .kind = kind, .channel = event->channel, .reason = event->reason};
+                                    .kind = kind, .channel = event->channel, .reason = event->reason, .total = looks};
     posting_alerts_raise(state, &req);
 }
 
@@ -59,7 +82,9 @@ void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_hea
     }
     posting_alerts_note_switch(state, event->channel, event->enabled == 1u);
     posting_stops_switch(&state->stops, event->channel, event->enabled, head->time_us);
-    if (event->enabled == 1u) posting_alerts_close_channel(state, event->channel);
+    if (event->enabled != 1u) return;
+    posting_alerts_close_channel(state, event->channel);
+    close_look_failed(state, event->channel);
 }
 
 static bool chan_alert_valid(const ev_head *head, const channels_alert *event) {
@@ -78,6 +103,10 @@ void posting_alerts_list_on_chan_alert(posting_alerts_state *state, const ev_hea
     if (event->reason <= CHANNELS_ALERT_REPEATED_FAILURE) {
         posting_stops_halt(&state->stops, event->channel, head->time_us);
         raise_channel_halted(state, head, event);
+        return;
+    }
+    if (event->reason == CHANNELS_ALERT_LOOK_FAILED) {
+        raise_look_failed(state, head, event);
         return;
     }
     if (!nonzero_channel_id(event->pub_id)) {
@@ -120,7 +149,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
     req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
-                                    .reason = event->reason == 1u ? 7u : 8u};
+                                    .reason = event->reason == 1u ? POSTING_ALERT_REASON_NO_IMAGE : POSTING_ALERT_REASON_MANY_IMAGES};
     posting_alerts_raise(state, &req);
 }
 
@@ -164,4 +193,6 @@ void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev
         posting_alerts_note_unapplied(state);
         return;
     }
+    posting_alerts_close_subject(state, POSTING_ALERT_NOT_SEEN, event->pub_id);
+    close_look_failed(state, event->channel);
 }

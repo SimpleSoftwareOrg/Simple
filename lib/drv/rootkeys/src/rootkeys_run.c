@@ -103,7 +103,9 @@ static keyserve_config root_keys_config(const root_crew *crew, const signin_stor
                              .sink = {.context = &memory->crew, .say = root_keys_say},
                              .page = page->page,
                              .script = page->script,
-                             .style = page->style};
+                             .style = page->style,
+                             .screen = page->screen,
+                             .shell = page->shell};
 }
 
 static void root_keys_listen(const root_crew *crew) {

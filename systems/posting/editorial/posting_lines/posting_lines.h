@@ -17,6 +17,11 @@ typedef struct posting_view_buf {
     uint8_t pad[7];
 } posting_view_buf;
 
+typedef enum posting_lines_look {
+    POSTING_LINES_LOOK_STEP = 0,
+    POSTING_LINES_LOOK_SENTENCE = 1
+} posting_lines_look;
+
 typedef struct posting_lines_pictures {
     const uint8_t *event_id;
     core_str_t names;
@@ -40,6 +45,7 @@ bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
 void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
 void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
 int64_t posting_view_utc(int64_t time_us);
+void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posting_lines_look how);
 
 const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);

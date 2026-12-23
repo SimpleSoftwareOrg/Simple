@@ -23,55 +23,6 @@ static void tick_room_hold(chan_sync_channel *chan, uint64_t step_s) {
     if (left_s <= CHAN_SYNC_ROOM_HOLD_S) memcpy(&chan->room_hold_s, &left_s, 1);
 }
 
-void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, const channels_check_wanted *event) {
-    (void)head;
-    if (!valid_channel(event->channel)) return;
-    uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
-    if (index == CHAN_SYNC_QUEUE_CAP) return;
-    chan_sync_item *item = &book->items[index];
-    item->call = 0;
-    item->phase = CHAN_PHASE_UNKNOWN_WAIT;
-    item->wait_s = posting_media_clamp_wait(event->wait_s);
-    item->fresh = item->wait_s > 0 ? 1 : 0;
-    item->unknown_reason = event->reason <= CHANNELS_UNKNOWN_MAX ? event->reason : CHANNELS_UNKNOWN_RESTART;
-}
-
-void chan_sync_book_on_check_result(chan_sync_book *book, const ev_head *head, const channels_check_result *event,
-                                 ev_bytes tail) {
-    (void)head;
-    (void)tail;
-    if (!valid_channel(event->channel)) return;
-    uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
-    if (index == CHAN_SYNC_QUEUE_CAP) return;
-    chan_sync_item *item = &book->items[index];
-    if (event->check_number > item->checks_done && event->check_number <= CHANNELS_CHECKS_MAX) {
-        item->checks_done = event->check_number;
-    }
-    if (event->verdict == CHANNELS_CHECK_ABSENT) {
-        item->phase = CHAN_PHASE_DUE;
-        item->call = 0;
-        item->wait_s = 0;
-        item->fresh = 0;
-        item->checks_done = 0;
-        item->unknown_reason = 0;
-        item->operation = item->step == CHANNELS_STEP_PUBLISH ? CHANNELS_OP_PUBLISH_STEP : CHANNELS_OP_SEND;
-    }
-}
-
-void chan_sync_book_on_alert(chan_sync_book *book, const ev_head *head, const channels_alert *event) {
-    (void)head;
-    if (!valid_channel(event->channel)) return;
-    chan_sync_channel *chan = &book->channels[event->channel - 1];
-    if (event->stopped != 0) {
-        chan->halted = 1;
-        chan->halt_reason = event->reason <= CHANNELS_ALERT_MAX ? event->reason : CHANNELS_ALERT_REPEATED_FAILURE;
-    }
-    if (event->reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) {
-        uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
-        if (index < CHAN_SYNC_QUEUE_CAP) memset(&book->items[index], 0, sizeof book->items[index]);
-    }
-}
-
 void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, const clock_tick *event) {
     uint64_t step_s = 1u + (uint64_t)event->missed;
     (void)head;
@@ -146,7 +97,10 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
-    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) book->channels[index].token_use_s = 0;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        book->channels[index].token_use_s = 0;
+        if (chan_sync_look_asks(&book->channels[index])) book->channels[index].refresh_pending = 0;
+    }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
@@ -178,17 +132,16 @@ static void fill_due_item(chan_sync_book *book, chan_sync_item *item, const edit
 }
 
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event) {
-    uint8_t kind = event->due_utc == 0 ? CHAN_NO_ROOM_FOLLOW : CHAN_NO_ROOM_SEND;
     uint32_t index;
     (void)head;
     if (event->mode != EDITORIAL_MODE_API || !valid_channel(event->channel)) {
         if (book->ignored < UINT32_MAX) book->ignored++;
         return;
     }
-    if (chan_sync_find_by_pub(book, event->pub_id) < CHAN_SYNC_QUEUE_CAP) return;
-    index = chan_sync_find_place(book, event->channel, kind);
+    if (event->due_utc == 0 || chan_sync_find_by_pub(book, event->pub_id) < CHAN_SYNC_QUEUE_CAP) return;
+    index = chan_sync_find_place(book, event->channel, CHAN_NO_ROOM_SEND);
     if (index == CHAN_SYNC_QUEUE_CAP) {
-        chan_sync_note_no_room(book, event->channel, kind);
+        chan_sync_note_no_room(book, event->channel, CHAN_NO_ROOM_SEND);
         return;
     }
     fill_due_item(book, &book->items[index], event);

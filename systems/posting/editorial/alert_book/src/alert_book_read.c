@@ -27,6 +27,22 @@ const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state 
     return open_of_post(state, POSTING_ALERT_POST_FAILED, post_id);
 }
 
+bool posting_alerts_is_refusal(uint8_t reason) {
+    return reason == POSTING_ALERT_REASON_DELETE_REFUSED || reason == POSTING_ALERT_REASON_CHANGE_REFUSED ||
+           reason == POSTING_ALERT_REASON_PLACE_MOVED || reason == POSTING_ALERT_REASON_CANNOT_DELETE;
+}
+
+const posting_alert_record *posting_alerts_refused_of(const posting_alerts_state *state,
+                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_PUB_ATTENTION) continue;
+        if (!posting_alerts_is_refusal(record->reason)) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return record;
+    }
+    return NULL;
+}
+
 const posting_alert_record *posting_alerts_after_live(const posting_alerts_state *state,
                                                       const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posting_alert_record *gone = open_of_post(state, POSTING_ALERT_POST_GONE, post_id);

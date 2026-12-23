@@ -168,6 +168,11 @@ static bool chan_ended_applies(const publications_book *book, const publications
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
     return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
 }
+static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;
+    if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE && !has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return;
+    book->records[publications_find_slot(book, event->pub_id)].is_number_answered = 1u;
+}
 void publications_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event, ev_bytes tail) {
     publications_book *book = state;
     const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
@@ -177,6 +182,7 @@ void publications_book_on_chan_ended(void *state, const ev_head *head, const cha
     slot = queue_chan_ended(book, event, tail);
     publications_offer_ended(book, event);
     if (slot == NULL) return;
+    note_answered_number(book, rec, event);
     slot->time_utc = utc_of_head(head); slot->call_seq = head->seq; slot->http_status = event->http_status;
     slot->channel = event->channel; slot->outcome = event->outcall_outcome; slot->actor = EDITORIAL_PUB_ACTOR_SYSTEM;
 }
@@ -224,7 +230,7 @@ static publications_pending *queue_job_live(publications_book *book, const assis
     publications_pending *slot;
     if (event->url_bytes > EDITORIAL_URL_MAX) return NULL;
     slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, url);
-    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = 1u; slot->url_bytes = slot->tail_len; }
+    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = event->evidence_count > 0 ? 1u : 0u; slot->url_bytes = slot->tail_len; }
     return slot;
 }
 static publications_pending *queue_job_reported(publications_book *book, const assist_job_reported *event,

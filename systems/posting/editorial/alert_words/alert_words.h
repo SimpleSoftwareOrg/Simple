@@ -20,15 +20,24 @@ enum {
     POSTING_ALERT_POST_MISSED = 13,
     POSTING_ALERT_APPROVAL_LOST = 14,
     POSTING_ALERT_POST_FAILED = 15,
-    POSTING_ALERT_MAX = 15
+    POSTING_ALERT_LOOK_FAILED = 16,
+    POSTING_ALERT_NOT_SEEN = 17,
+    POSTING_ALERT_MAX = 17
 };
 
 enum {
+    POSTING_ALERT_REASON_DELETE_REFUSED = 6,
+    POSTING_ALERT_REASON_NO_IMAGE = 7,
+    POSTING_ALERT_REASON_MANY_IMAGES = 8,
     POSTING_ALERT_REASON_ADDRESS = 9,
     POSTING_ALERT_REASON_EVENT = 10,
     POSTING_ALERT_REASON_EVENT_REMOVED = 11,
     POSTING_ALERT_REASON_EVENT_CANCELLED = 12,
-    POSTING_ALERT_REASON_EVENT_HIDDEN = 13
+    POSTING_ALERT_REASON_EVENT_HIDDEN = 13,
+    POSTING_ALERT_REASON_CHANGE_REFUSED = 14,
+    POSTING_ALERT_REASON_PLACE_MOVED = 15,
+    POSTING_ALERT_REASON_CANNOT_DELETE = 16,
+    POSTING_ALERT_REASON_ATTENTION_MAX = 16
 };
 
 enum {
@@ -47,7 +56,9 @@ enum { POSTING_ALERT_DESK_STOP_MAX = 11 };
 enum {
     POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP = 4,
     POSTING_ALERT_CHANNEL_POST_GONE = 5,
-    POSTING_ALERT_CHANNEL_REJECTED_AFTER = 6
+    POSTING_ALERT_CHANNEL_REJECTED_AFTER = 6,
+    POSTING_ALERT_CHANNEL_LOOK_FAILED = 7,
+    POSTING_ALERT_CHANNEL_NOT_SEEN = 8
 };
 
 typedef struct posting_alert_action {
@@ -62,6 +73,8 @@ bool posting_alerts_ends_with_event(uint8_t kind);
 bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
 uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason);
+bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);

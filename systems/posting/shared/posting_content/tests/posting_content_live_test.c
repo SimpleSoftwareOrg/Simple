@@ -123,8 +123,110 @@ static void t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down(ctest_t *t
     }
 }
 
+static void online_delete(uint8_t number, uint32_t revision) {
+    editorial_pub_follow_op follow = {.pub_id = {number}, .old_pub_id = {number}, .post_id = {9}, .revision = revision,
+                                      .operation = EDITORIAL_FOLLOW_OP_DELETE, .channel = ONLINE_CHANNEL};
+    online_fold(EDITORIAL_PUB_FOLLOW_OP, &follow, sizeof follow);
+}
+
+static void online_send(uint8_t number, uint32_t revision) {
+    editorial_pub_due due = {.pub_id = {number}, .post_id = {9}, .revision = revision, .channel = ONLINE_CHANNEL, .mode = 1};
+    editorial_pub_live live = {.pub_id = {number}};
+    online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    online_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+}
+
+static void t_a_post_whose_deletion_was_asked_is_sent_as_new(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_delete(1, 1);
+    online_draft(2, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post));
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.older_live, 0);
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+}
+
+static void t_a_deletion_asked_again_leaves_the_newer_post_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_delete(1, 1);
+    online_draft(2, 0);
+    online_send(2, 2);
+    online_delete(1, 1);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.is_live, 1);
+    online_draft(3, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post));
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_EDIT_ONLY);
+    online_delete(2, 2);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.older_live, 0);
+}
+
+static void online_close(uint8_t number, uint8_t reason) {
+    editorial_pub_follow_closed closed = {.pub_id = {number}, .post_id = {9}, .channel = ONLINE_CHANNEL, .reason = reason};
+    online_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed);
+}
+
+static void t_a_message_a_person_removed_is_no_longer_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_withdraw(1);
+    online_draft(2, 0);
+    CHECK(test, posting_content_without_number(&online_state, online_post) != NULL);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, online_look() && online_found.without_number == 1 && online_found.edits_live == 1);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    CHECK(test, online_look() && online_found.without_number == 0 && online_found.edits_live == 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post));
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+}
+
+static void t_a_newer_message_stays_online_when_the_old_one_is_removed(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 0);
+    online_publish(2, 2);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    CHECK(test, online_look() && online_found.is_live == 1);
+    online_close(7, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    CHECK(test, online_look() && online_found.is_live == 1);
+    online_close(2, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    CHECK(test, online_look() && online_found.is_live == 0);
+}
+
+static void t_only_a_channel_that_can_edit_asks_for_the_number(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_draft(2, 0);
+    CHECK(test, posting_content_without_number(&online_state, online_post) == NULL);
+    CHECK(test, online_look() && online_found.without_number == 0);
+    CHECK(test, posting_content_without_number(NULL, online_post) == NULL);
+}
+
+static void online_report(uint8_t actor, uint8_t confirmed) {
+    editorial_pub_live live = {.pub_id = {1}, .channel = ONLINE_CHANNEL, .actor = actor, .confirmed = confirmed};
+    online_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
+}
+
+static void t_only_a_find_by_the_system_opens_a_closed_message_again(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 0);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    online_report(EDITORIAL_PUB_ACTOR_PERSON, 1);
+    CHECK(test, online_look() && online_found.without_number == 0);
+    online_report(EDITORIAL_PUB_ACTOR_SYSTEM, 0);
+    CHECK(test, online_look() && online_found.without_number == 0);
+    online_report(EDITORIAL_PUB_ACTOR_SYSTEM, 1);
+    CHECK(test, online_look() && online_found.without_number == 1);
+}
+
 CTEST_SUITE("posting_content_live",
+            {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
+            {"only_a_channel_that_can_edit_asks_for_the_number", t_only_a_channel_that_can_edit_asks_for_the_number},
+            {"a_newer_message_stays_online_when_the_old_one_is_removed", t_a_newer_message_stays_online_when_the_old_one_is_removed},
+            {"a_message_a_person_removed_is_no_longer_online", t_a_message_a_person_removed_is_no_longer_online},
             {"the_picture_online_is_the_one_that_was_sent", t_the_picture_online_is_the_one_that_was_sent},
             {"pictures_do_not_hold_up_the_edit_of_a_live_post", t_pictures_do_not_hold_up_the_edit_of_a_live_post},
             {"a_withdrawn_post_stays_live_where_nothing_can_take_it_down", t_a_withdrawn_post_stays_live_where_nothing_can_take_it_down},
-            {"a_withdrawn_post_is_sent_as_new_where_it_was_taken_down", t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down})
+            {"a_withdrawn_post_is_sent_as_new_where_it_was_taken_down", t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down},
+            {"a_post_whose_deletion_was_asked_is_sent_as_new", t_a_post_whose_deletion_was_asked_is_sent_as_new},
+            {"a_deletion_asked_again_leaves_the_newer_post_online", t_a_deletion_asked_again_leaves_the_newer_post_online})

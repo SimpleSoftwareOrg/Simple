@@ -20,6 +20,7 @@ summed line bytes in `pagetree_feed_line`).
    - Optional booleans: `focused`, `editable`, `enabled`, `checked`, `selected`.
    - Optional string: `text`.
    - Optional string on `frame` only: `host` (stored only when valid lowercase DNS host `<= 253` bytes).
+   - Optional string on `link` only: `to`, where the link says it leads (below).
    - Roles (15): `entry`, `password`, `button`, `link`, `check`, `radio`, `combo`, `option`, `heading`, `text`,
      `image`, `frame`, `alert`, `other`, `dialog`.
    - `box`: four strict `int32_t` integers `[left, top, width, height]`. Zero-size, negative-size, oversized, and
@@ -27,7 +28,7 @@ summed line bytes in `pagetree_feed_line`).
 3. End line: `{"end":3}` (count must equal `items` and the number of items seen), or `{"cut":true}` (makes the whole
    answer unusable with `PAGETREE_E_CUT`).
 
-Unknown members, duplicate members, missing members, `host` on a non-`frame` item, missing header, missing end,
+Unknown members, duplicate members, missing members, `host` on a non-`frame` item, a bad `to`, missing header, missing end,
 trailing lines after end, second `page` object, malformed numbers (fraction, exponent, leading zero, `-0`), and
 invalid UTF-8 make the whole answer unusable and clear parsed state.
 
@@ -42,9 +43,47 @@ invalid UTF-8 make the whole answer unusable and clear parsed state.
 | Item name stored | `256` bytes (longer: `PAGETREE_NAME_OVERLONG`, never matches in `find`, still scanned for blockers) |
 | Host name | `253` bytes (labels `1..63`) |
 | Frame allow-list hosts | `8` entries |
-| Total field text | `262144` bytes |
+| Total field text and link addresses | `262144` bytes |
+| Path of a link address | `2000` bytes |
 | Screen | `1280` by `800` |
 | JSON nesting depth | `2` |
+
+## Links
+
+`"to"` is `http://` or `https://`, a lowercase DNS host (as `host`), then nothing or a path: printable ASCII `0x21..0x7E`,
+at most `2000` bytes, with no `?`, `#` or `\`. `@` may stand in the path, not before its first `/`, where it would hide
+another host. A port, a user name, a space, another scheme, anything longer, or
+`to` on another role makes the whole answer unusable (`PAGETREE_E_BAD_LINK`); nothing is cut off silently. An answer
+without `to` means what it meant before.
+
+`pagetree_link_leads(doc, index, hosts, path)` says whether a link may be followed: `YES`, `NO_ADDRESS`, `OTHER_HOST` or
+`OTHER_PATH`. The host is compared exactly with the list (at most `8`), the path as in `pagetree_path_starts`.
+`NO_ADDRESS` also covers an item without `to` and an address that is never followed: plain http outside `.test.example`,
+or a path with `.`, `..`, `%2e`, `%2f`, `%5c`, `%00` or a malformed escape.
+
+For the caller: no address means do not click. The address is where the link says it leads; a script or the site can
+still send the browser elsewhere, so check the new page's address after the click.
+
+No result, error or log holds the address: a path can hold a token.
+
+## What a click would reach
+
+Asked for a point, the guest sends `"at":[X,Y]` in the first line (two whole numbers, `0..1279` and `0..799`) when the
+browser said which element takes a click there, and `"hit":true` on the row of the innermost element with an action of
+its own at the point and of its parts there. What holds that element has no mark. While the browser shows a window of its
+own, `"at"` stands and no row has `"hit"`.
+`pagetree_reaches(doc, index, x, y)` answers for one item and one point:
+
+| Answer | When |
+|---|---|
+| `YES` | `"at"` is this point, the point is the centre of the item's box, and the item has `"hit"` |
+| `COVERED` | the same without `"hit"`: something else takes the click: a box above or around, a control inside, a window of the browser |
+| `NOT_KNOWN` | everything else: no `"at"`, another point, not this item's centre, an empty box, an unusable answer |
+
+**Only `YES` may be clicked.** The centre is `left + width / 2`, `top + height / 2`, rounded down. A `"hit"` that is not
+`true` or stands without `"at"` makes the whole answer unusable (`PAGETREE_E_BAD_HIT`), and so does an `"at"` of another
+form or together with `cut` (`PAGETREE_E_BAD_AT`); a member twice is `PAGETREE_E_DUP_MEMBER`. An answer without the two
+members means what it meant before. The page can still move after the answer: ask twice, and check what the click did.
 
 ## Folding
 
@@ -145,3 +184,6 @@ two alphabets in one word).
 | `PAGETREE_E_BAD_URL` | 26 | Header URL empty or holds control/space bytes |
 | `PAGETREE_E_BAD_CUT` | 27 | `cut` value is not `true` |
 | `PAGETREE_E_CUT` | 28 | Reader ended with `{"cut":true}` |
+| `PAGETREE_E_BAD_LINK` | 29 | `to` is not a usable address, or stands on another role than `link` |
+| `PAGETREE_E_BAD_AT` | 30 | `at` is not two whole numbers on the screen, or comes with `cut` |
+| `PAGETREE_E_BAD_HIT` | 31 | `hit` is not `true`, or the first line has no `at` |

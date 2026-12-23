@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum { CHAN_WATCH_BENCH_AREA_BYTES = 1048576, CHAN_WATCH_BENCH_JOURNAL_BYTES = 16777216, CHAN_WATCH_BENCH_MICROS = 1000000 };
 
@@ -38,6 +39,21 @@ static const ev_bind bench_binds[] = {
     {.slot = 3, .kind = CHAN_WATCH_BENCH_PUB_DUE_KIND},
     {.slot = 4, .kind = CHAN_WATCH_BENCH_CHANNEL_DESC_KIND},
     {.slot = 5, .kind = CHAN_WATCH_BENCH_CHANNEL_SET_KIND},
+};
+
+static posting_content_state bench_content_state;
+
+static const ev_selector bench_content_selectors[] = {
+    {.name = "posting.content", .offset = 0, .bytes = sizeof(posting_content_state), .folds = NULL, .fold_count = 0},
+};
+
+static const ev_module bench_content_module = {
+    .name = "posting.content", .selectors = bench_content_selectors, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state),
+};
+
+static const ev_instance bench_shared[] = {
+    {.module = &bench_content_module, .state = &bench_content_state, .state_bytes = sizeof bench_content_state},
 };
 
 static const ev_instance bench_instances[] = {
@@ -89,6 +105,7 @@ static const evtest_need_config bench_need_config = {
 bool chan_watch_bench_open(void) {
     evwire_report report;
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
+                            .shared = bench_shared, .shared_count = 1,
                             .module = "channels.watch", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = CHAN_WATCH_BENCH_SYSTEM};
@@ -96,6 +113,7 @@ bool chan_watch_bench_open(void) {
                                .step_bytes = 32768, .inputs = bench_inputs, .input_count = 12,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
+    memset(&bench_content_state, 0, sizeof bench_content_state);
     memset(&bench_kit, 0, sizeof bench_kit);
     bench_time_us = (int64_t)CHAN_WATCH_BENCH_BASE_TIME_S * CHAN_WATCH_BENCH_MICROS;
     bench_at_s = 0;
@@ -105,6 +123,20 @@ bool chan_watch_bench_open(void) {
 
 const chan_watch_book *chan_watch_bench_book(void) {
     return &bench_state.book;
+}
+
+void chan_watch_bench_event_starts(uint32_t pub_num, int64_t start_utc) {
+    memset(&bench_content_state, 0, sizeof bench_content_state);
+    bench_content_state.pubs[0].used = 1u;
+    chan_watch_bench_make_id(bench_content_state.pubs[0].pub_id, pub_num);
+    bench_content_state.pubs[0].post_id[0] = 0x51u;
+    bench_content_state.posts[0].used = 1u;
+    bench_content_state.posts[0].post_id[0] = 0x51u;
+    bench_content_state.posts[0].event_id[0] = 0x52u;
+    bench_content_state.events[0].used = 1u;
+    bench_content_state.events[0].event_id[0] = 0x52u;
+    bench_content_state.events[0].has_core = 1u;
+    bench_content_state.events[0].start_utc = start_utc;
 }
 
 void chan_watch_bench_set_time_s(int64_t time_s) {

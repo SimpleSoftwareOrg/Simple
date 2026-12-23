@@ -1,22 +1,6 @@
 load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
-    name = "gbp_common",
-    srcs = [
-        "src/gbp_time.c",
-        "src/gbp_utf8.c",
-    ],
-    headers = ["gbp_common.h"],
-    deps = [
-        "//lib/fmt/jutf8:jutf8",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-    ],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
     name = "gbp_request",
     srcs = [
         "src/gbp_request_build.c",
@@ -31,9 +15,10 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jw:jw",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
-        ":gbp_common",
+        "//systems/posting/channels/gbp_common:gbp_common",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
         "//lib/mod/outcall/catalog:catalog",
@@ -48,6 +33,7 @@ c_library(
     srcs = [
         "src/gbp_parse_check.c",
         "src/gbp_parse_error.c",
+        "src/gbp_parse_event.c",
         "src/gbp_parse_json.c",
         "src/gbp_parse_verdict.c",
     ],
@@ -60,11 +46,12 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
-        ":gbp_common",
+        "//systems/posting/channels/gbp_common:gbp_common",
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_whose:chan_whose",
     ],
     visibility = ["PUBLIC"],
 )
@@ -85,12 +72,13 @@ c_library(
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        ":gbp_common",
+        "//systems/posting/channels/gbp_common:gbp_common",
         ":gbp_parse",
         ":gbp_request",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -102,13 +90,14 @@ c_library(
     headers = ["tests/gbp_request_bench.h"],
     deps = [
         "//lib/rt/evplan:evplan",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",
-        ":gbp_common",
+        "//systems/posting/channels/gbp_common:gbp_common",
         ":gbp_request",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
@@ -126,13 +115,14 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":gbp",
-        ":gbp_common",
+        "//systems/posting/channels/gbp_common:gbp_common",
         ":gbp_parse",
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
@@ -140,12 +130,6 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
     ],
-)
-
-c_test(
-    name = "gbp_common_test",
-    srcs = ["tests/gbp_common_test.c"],
-    deps = [":gbp_common"],
 )
 
 c_test(
@@ -203,12 +187,6 @@ c_test(
 )
 
 c_test(
-    name = "gbp_common_refusal_test",
-    srcs = ["tests/gbp_common_refusal_test.c"],
-    deps = [":gbp_common"],
-)
-
-c_test(
     name = "gbp_request_refusal_test",
     srcs = ["tests/gbp_request_refusal_test.c"],
     deps = [":req_bench"],
@@ -230,4 +208,16 @@ c_fuzz(
     name = "gbp_parse_fuzz",
     srcs = ["tests/gbp_parse_fuzz.c"],
     deps = [":gbp", ":gbp_parse"],
+)
+
+c_test(
+    name = "gbp_parse_list_test",
+    srcs = ["tests/gbp_parse_list_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_request_named_test",
+    srcs = ["tests/gbp_request_named_test.c"],
+    deps = [":req_bench"],
 )

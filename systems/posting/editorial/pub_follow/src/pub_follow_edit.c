@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 
 static uint32_t pub_follow_u32(size_t value) {
@@ -16,18 +17,15 @@ static uint16_t pub_follow_u16(size_t value) {
     return out;
 }
 
-static bool pub_follow_flag_set(const ev_view *view, uint8_t channel, uint16_t flag) {
-    const posting_content_state *content = pub_follow_read_content(view);
-    const posting_content_channel *slot;
-    if (content == NULL || channel < 1 || channel > EDITORIAL_CHANNELS_MAX) return false;
-    slot = &content->channels[channel - 1u];
-    if (slot->has_desc == 0 || slot->desc.mode != EDITORIAL_MODE_API) return false;
-    return (slot->desc.flags & flag) != 0;
+static bool pub_follow_is_going_down(const pub_follow_state *follow, const publications_record *record) {
+    const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    return action != NULL && action->operation == CHANNELS_OP_DELETE;
 }
 
 static bool pub_follow_record_blocked(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark;
     if (follow == NULL || record == NULL) return false;
+    if (pub_follow_is_going_down(follow, record)) return true;
     mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     return mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE;
 }
@@ -128,11 +126,14 @@ static bool attention_live_valid(const publications_book *book, const editorial_
     return true;
 }
 
+static bool attention_is_planned(const posts_entry *post) {
+    return post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
 static const posts_entry *attention_post_for(const posts_state *posts, const editorial_pub_attention *event) {
     const posts_entry *post = posts_find(posts, event->post_id);
     if (post == NULL || post->revision != event->revision) return NULL;
-    if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return NULL;
-    return post;
+    return attention_is_planned(post) || post->state == EDITORIAL_POST_STALE_STATE ? post : NULL;
 }
 
 static bool attention_edit_prepared(const ev_view *view, const posts_entry *post, uint32_t revision,
@@ -140,7 +141,7 @@ static bool attention_edit_prepared(const ev_view *view, const posts_entry *post
     const drafting_state *drafting = pub_follow_read_drafting(view);
     const posting_content_state *content = pub_follow_read_content(view);
     const drafting_event *draft_event;
-    if (drafting == NULL || content == NULL) return false;
+    if (drafting == NULL || content == NULL || post->origin == EDITORIAL_ORIGIN_PERSON) return false;
     if (posting_content_post_story_of(content, post->post_id, post->channel) != 0u) return false;
     draft_event = drafting_event_find(drafting, post->event_id);
     if (draft_event == NULL || draft_event->has_core == 0) return false;
@@ -174,7 +175,7 @@ void pub_follow_on_attention(const ev_view *view, const ev_head *head, const edi
     if (post == NULL || event->revision == UINT32_MAX) return;
     scratch = pub_follow_scratch_of(out);
     edited = scratch != NULL && attention_edit_prepared(view, post, event->revision, scratch);
-    attention_emit_stale(out, head, event);
+    if (attention_is_planned(post)) attention_emit_stale(out, head, event);
     if (edited) (void)pub_follow_emit_prepared_edit(out, scratch);
 }
 
@@ -234,19 +235,31 @@ static bool pub_follow_emit_edit_request(ev_out *out, uint32_t revision, const p
     return pub_follow_emit_op_request(out, &operation, remote);
 }
 
-static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, const publications_record *old) {
+static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, const publications_record *old,
+                                           editorial_pub_follow_alert alert) {
     const posts_state *posts = pub_follow_read_posts(view);
     const posts_entry *post = posts == NULL ? NULL : posts_find(posts, old->post_id);
-    editorial_pub_follow_alert alert;
     if (post == NULL) return;
-    memset(&alert, 0, sizeof alert);
     memcpy(alert.pub_id, old->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, old->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    alert.revision = old->revision;
-    alert.channel = old->channel;
-    alert.reason = EDITORIAL_FOLLOW_ALERT_CHANGED;
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
+}
+
+static pub_follow_hold hold_of_change(const ev_view *view, const publications_record *old) {
+    const publications_book *book = pub_follow_read_publications(view);
+    core_str_t remote = publications_remote_id(book, old);
+    if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
+    return pub_follow_change_hold(book, pub_follow_read_content(view), old);
+}
+
+static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {
+    const editorial_pub_follow_alert alert = {.revision = revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
+    uint8_t new_pub_id[EDITORIAL_ID_BYTES];
+    if (!publications_key(old->post_id, revision, old->channel, new_pub_id)) return;
+    if (!pub_follow_emit_due_for(out, new_pub_id, revision, old)) return;
+    pub_follow_give_up_change(out, new_pub_id, old->channel, "the number of the message was typed by hand");
+    pub_follow_emit_approved_alert(out, view, old, alert);
 }
 
 static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, uint32_t revision,
@@ -254,15 +267,20 @@ static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, ui
     const publications_book *book = pub_follow_read_publications(view);
     core_str_t remote = publications_remote_id(book, old);
     core_str_t url = publications_url(book, old);
+    const editorial_pub_follow_alert alert = {.revision = old->revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGED};
+    const pub_follow_hold hold = hold_of_change(view, old);
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
-    if (remote.len > 0 && remote.len <= EDITORIAL_PUB_FOLLOW_REMOTE_MAX && remote.ptr != NULL &&
-        pub_follow_flag_set(view, old->channel, EDITORIAL_CHAN_CAN_EDIT)) {
+    if (hold == PUB_FOLLOW_HOLD_TYPED) {
+        pub_follow_leave_change_to_person(view, out, revision, old);
+        return;
+    }
+    if (hold == PUB_FOLLOW_HOLD_NONE) {
         if (!pub_follow_emit_edit_request(out, revision, old, remote)) return;
         if (publications_key(old->post_id, revision, old->channel, new_pub_id))
             (void)pub_follow_emit_address_for(out, new_pub_id, old->channel, url);
         return;
     }
-    pub_follow_emit_approved_alert(out, view, old);
+    pub_follow_emit_approved_alert(out, view, old, alert);
 }
 
 void pub_follow_on_post_approved(const ev_view *view, const ev_head *head, const editorial_post_approved *event,
@@ -286,6 +304,14 @@ static bool follow_action_exists(const pub_follow_state *follow, const uint8_t p
     return pub_follow_action_for(follow, pub_id, channel) != NULL;
 }
 
+static bool old_is_taken(const ev_view *view, const publications_record *old, const uint8_t new_pub_id[EDITORIAL_ID_BYTES]) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    const publications_book *book = pub_follow_read_publications(view);
+    if (!follow_action_exists(follow, old->pub_id, old->channel)) return false;
+    if (publications_by_id(book, new_pub_id) != NULL || pub_follow_left_online(follow, book, old->pub_id) == NULL) return true;
+    return hold_of_change(view, old) == PUB_FOLLOW_HOLD_CHANNEL || hold_of_change(view, old) == PUB_FOLLOW_HOLD_PLACE;
+}
+
 static bool follow_candidate_pending(const ev_view *view, const posts_entry *post) {
     const pub_follow_state *follow = pub_follow_read_follow(view);
     const publications_record *old;
@@ -296,34 +322,47 @@ static bool follow_candidate_pending(const ev_view *view, const posts_entry *pos
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
     if (old == NULL) return false;
     if (!publications_key(post->post_id, post->revision, post->channel, new_pub_id)) return false;
-    if (follow_action_exists(follow, old->pub_id, old->channel)) return false;
+    if (old_is_taken(view, old, new_pub_id)) return false;
     return !follow_action_exists(follow, new_pub_id, old->channel);
 }
 
-static void follow_run_one_pending(const ev_view *view, ev_out *out) {
+static const posts_entry *follow_next_pending(const ev_view *view, const posts_entry *after) {
     const posts_state *posts = pub_follow_read_posts(view);
     uint32_t count;
-    if (posts == NULL) return;
+    bool is_past = after == NULL;
+    if (posts == NULL) return NULL;
     count = posts->count > POSTS_CAP ? POSTS_CAP : posts->count;
     for (uint32_t index = 0; index < count; index++) {
         const posts_entry *post = &posts->entries[index];
-        const publications_record *old;
-        if (!follow_candidate_pending(view, post)) continue;
-        old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
-        if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
-        return;
+        if (is_past && follow_candidate_pending(view, post)) return post;
+        if (post == after) is_past = true;
     }
+    return NULL;
+}
+
+static bool follow_has_room(const ev_view *view) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    return follow != NULL && follow->action_count < PUB_FOLLOW_ACTION_CAP;
 }
 
 void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
                                        const editorial_week_batch_released *event, ev_out *out) {
+    const clockwake_need soon = {.seconds = 1u, .data_time = false};
+    (void)view;
     (void)head;
     (void)event;
-    follow_run_one_pending(view, out);
+    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
 }
 
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    const clockwake_need soon = {.seconds = 1u, .data_time = false};
+    const posts_entry *post = follow_next_pending(view, NULL);
+    const publications_record *old;
     (void)head;
-    (void)event;
-    follow_run_one_pending(view, out);
+    if (post == NULL) return;
+    old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
+    if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
+    if (follow_has_room(view) && follow_next_pending(view, post) != NULL) {
+        (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
+    }
 }

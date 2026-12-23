@@ -116,7 +116,7 @@ void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered
         posting_view_buf_cstr(buf, " bytes=");
         posting_view_buf_u64(buf, answer->count);
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_view_buf_cstr(buf, "\nNothing goes out before it is approved: call show, then approve.\n");
 }
 
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer) {

@@ -89,23 +89,23 @@ static bool is_asking(const run_screen_sight *sight) {
 }
 
 static a2ui_view_rc_t data_flags(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    a2ui_view_rc_t step_rc = put_flag(draw, "/active", run_screen_active(sight));
+    a2ui_view_rc_t step_rc = put_flag(draw, "/active", run_screen_full(sight));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/stopping", run_screen_stopping(sight));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/asking", is_asking(sight));
     return step_rc;
 }
 
-static bool can(const run_screen_sight *sight, uint8_t verb) {
+bool run_screen_can(const run_screen_sight *sight, uint8_t verb) {
     if (verb == RUN_VERB_STOP && run_screen_stopping(sight)) return false;
-    if (verb == RUN_VERB_RETRY && run_screen_active(sight)) return false;
+    if (verb == RUN_VERB_RETRY && run_screen_full(sight)) return false;
     return run_ledger_can(run_screen_row(sight), verb);
 }
 
 static a2ui_view_rc_t data_can(const uiscreens_draw *draw, const run_screen_sight *sight) {
-    a2ui_view_rc_t step_rc = put_flag(draw, "/can/stop", can(sight, RUN_VERB_STOP));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/publish", can(sight, RUN_VERB_PUBLISH));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/discard", can(sight, RUN_VERB_DISCARD));
-    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/retry", can(sight, RUN_VERB_RETRY));
+    a2ui_view_rc_t step_rc = put_flag(draw, "/can/stop", run_screen_can(sight, RUN_VERB_STOP));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/publish", run_screen_can(sight, RUN_VERB_PUBLISH));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/discard", run_screen_can(sight, RUN_VERB_DISCARD));
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/retry", run_screen_can(sight, RUN_VERB_RETRY));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/patch", run_ledger_has_patch(run_screen_row(sight)));
     if (step_rc == A2UI_VIEW_OK) step_rc = put_flag(draw, "/can/said", run_ledger_has_words(run_screen_row(sight)));
     return step_rc;
@@ -122,7 +122,7 @@ static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t 
     (void)core_buf_init(&number, digits, sizeof digits);
     core_buf_put_u64(&number, row->number);
     json_w_begin_object(writer);
-    run_screen_put_member(writer, "n", core_buf_str(&number));
+    run_screen_put_member(writer, "id", core_buf_str(&number));
     core_buf_truncate(words, 0);
     run_screen_say_title(words, row->title);
     run_screen_put_member(writer, "t", core_buf_str(words));
@@ -130,7 +130,7 @@ static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t 
 }
 
 static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
-    const run_issues_book *book = sight == NULL || run_screen_active(sight) ? NULL : sight->issues;
+    const run_issues_book *book = sight == NULL || run_screen_full(sight) ? NULL : sight->issues;
     core_str_t text = run_issues_text(book);
     core_buf_t json;
     json_writer_t *writer = json_open(draw, &json);

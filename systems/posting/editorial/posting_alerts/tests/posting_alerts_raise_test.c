@@ -54,7 +54,7 @@ static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(posting_alert_record, total), 70);
     CHECK_EQ_U64(test, offsetof(posting_alert_record, due_utc), 72);
     CHECK_EQ_U64(test, POSTING_ALERTS_CAP, 512);
-    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 15);
+    CHECK_EQ_U64(test, POSTING_ALERT_MAX, 17);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DESK_JOB), 1);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DRAFT_WAIT), 2);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_PUB_WAIT), 2);
@@ -104,6 +104,31 @@ static void t_pub_wait_raise_uses_link_and_reason(ctest_t *test) {
     CHECK_EQ_U64(test, record->reason, 2);
     CHECK_EQ_U64(test, record->channel, 2);
     CHECK_EQ_MEM(test, record->post_id, 16, post_id, 16);
+}
+
+static uint32_t raise_looks_told(ctest_t *test, uint32_t looks) {
+    editorial_pub_waits_person wait = {.channel = 2u, .reason = EDITORIAL_WAIT_UNKNOWN};
+    channels_alert lost = {.channel = 2u, .reason = CHANNELS_ALERT_UNKNOWN_GAVE_UP, .failure_count = looks};
+    const posting_alert_record *record;
+    uint8_t pub_id[16], post_id[16];
+    posting_alerts_init(&raise_state);
+    posting_alerts_raise_id(pub_id, 0x30u, 5u);
+    posting_alerts_raise_id(post_id, 0x10u, 5u);
+    posting_alerts_raise_pub_due(pub_id, post_id, 2u);
+    memcpy(wait.pub_id, pub_id, 16);
+    memcpy(lost.pub_id, pub_id, 16);
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_ALERT, &lost, sizeof lost, 4000000000));
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_WAITS_PERSON, &wait, sizeof wait, 4000000000));
+    CHECK(test, posting_alerts_raise_find(POSTING_ALERT_UNKNOWN_GAVE_UP, pub_id) == NULL);
+    record = posting_alerts_raise_find(POSTING_ALERT_PUB_WAIT, pub_id);
+    return record == NULL ? UINT32_MAX : record->total;
+}
+
+static void t_pub_wait_keeps_how_many_looks_there_were(ctest_t *test) {
+    CHECK_EQ_U64(test, raise_looks_told(test, 5u), 5u);
+    CHECK_EQ_U64(test, raise_looks_told(test, 0u), 0u);
+    CHECK_EQ_U64(test, raise_looks_told(test, CHANNELS_CHECKS_MAX), CHANNELS_CHECKS_MAX);
+    CHECK_EQ_U64(test, raise_looks_told(test, CHANNELS_CHECKS_MAX + 1u), 0u);
 }
 
 static void t_channel_alerts_raise_channel_and_publication_kinds(ctest_t *test) {
@@ -289,19 +314,29 @@ static void t_a_changed_event_remembers_the_start_that_is_online(ctest_t *test) 
     raise_attention_is(test, EDITORIAL_ATTENTION_EVENT_CHANGED, POSTING_ALERT_REASON_EVENT, 5000);
 }
 
-static void t_a_message_that_simple_could_not_change_keeps_its_words(ctest_t *test) {
-    editorial_pub_follow_alert alert = {.revision = 1u, .channel = 3u};
+static void raise_follow_is(ctest_t *test, uint8_t reason, uint8_t expected) {
+    editorial_pub_follow_alert alert = {.revision = 1u, .channel = 3u, .reason = reason};
     const posting_alert_record *record;
-    posting_alerts_init(&raise_state);
     posting_alerts_raise_id(alert.pub_id, 0x30u, 8u);
     posting_alerts_raise_id(alert.post_id, 0x10u, 8u);
-    for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_MAX; reason++) {
-        alert.reason = reason;
-        CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert, 1400000000));
-        record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, alert.pub_id);
-        CHECK(test, record != NULL && record->reason == reason);
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert, 1400000000));
+    record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, alert.pub_id);
+    CHECK(test, record != NULL);
+    if (record != NULL) CHECK_EQ_U64(test, record->reason, expected);
+}
+
+static void t_a_message_that_simple_could_not_change_keeps_its_words(ctest_t *test) {
+    posting_alerts_init(&raise_state);
+    for (uint8_t reason = EDITORIAL_FOLLOW_ALERT_CHANGED; reason <= EDITORIAL_FOLLOW_ALERT_FAILED; reason++) {
+        raise_follow_is(test, reason, reason);
         CHECK(test, strstr(posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, reason), "by hand") != NULL);
     }
+    raise_follow_is(test, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED, POSTING_ALERT_REASON_CHANGE_REFUSED);
+    raise_follow_is(test, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, POSTING_ALERT_REASON_PLACE_MOVED);
+    raise_follow_is(test, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, POSTING_ALERT_REASON_CANNOT_DELETE);
+    CHECK_EQ_U64(test, posting_alerts_unapplied(&raise_state), 0);
+    raise_follow_is(test, EDITORIAL_FOLLOW_ALERT_MAX + 1, POSTING_ALERT_REASON_CANNOT_DELETE);
+    CHECK_EQ_U64(test, posting_alerts_unapplied(&raise_state), 1u);
 }
 
 static void t_story_refused_raises_pub_attention(ctest_t *test) {
@@ -346,6 +381,7 @@ static void t_invalid_stored_event_is_ignored_and_counted(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_alerts_raise",
+            {"pub_wait_keeps_how_many_looks_there_were", t_pub_wait_keeps_how_many_looks_there_were},
             {"layout_and_limits_are_pinned", t_layout_and_limits_are_pinned},
             {"draft_wait_raise_and_repeat_updates", t_draft_wait_raise_and_repeat_updates},
             {"pub_wait_raise_uses_link_and_reason", t_pub_wait_raise_uses_link_and_reason},

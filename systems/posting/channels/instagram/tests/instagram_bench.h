@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/posting/channels/chan_sends/chan_sends.h"
 #include "systems/posting/channels/instagram/instagram.h"
 
 enum {
@@ -57,10 +58,11 @@ typedef struct bench_emitted {
 typedef struct bench_host {
     const posting_content_state *content;
     const instagram_calls *calls;
+    const chan_sends_state *sends;
     core_str_t tail;
     core_str_t blob;
     unsigned char blob_hash[EV_BLOB_HASH_BYTES];
-    unsigned char scratch[INSTAGRAM_REQUEST_SCRATCH_BYTES];
+    _Alignas(16) unsigned char scratch[INSTAGRAM_REQUEST_SCRATCH_BYTES];
     uint32_t scratch_bytes;
     uint32_t count;
     bench_emitted items[2];

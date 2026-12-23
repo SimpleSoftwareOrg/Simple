@@ -93,7 +93,9 @@ static void t_need_a_gone_post_is_looked_for_before_it_is_withdrawn(ctest_t *tes
 static void t_need_a_rejected_post_names_the_way_back(ctest_t *test) {
     need_words_post post = {.state = EDITORIAL_POST_SCHEDULED_STATE, .message = NEED_WORDS_MESSAGE_REJECTED};
     CHECK_EQ_U64(test, need_words_of(&post), NEED_WORDS_REJECTED);
-    CHECK(test, strncmp(need_words_do(NEED_WORDS_REJECTED), "withdraw it, call edit", 22u) == 0);
+    CHECK(test, strncmp(need_words_do(NEED_WORDS_REJECTED), "open the channel and look", 25u) == 0);
+    CHECK(test, strstr(need_words_do(NEED_WORDS_REJECTED), "; then withdraw it, call edit, approve it") != NULL);
+    CHECK(test, strstr(need_why(&post), "does not say whether an older version is online") != NULL);
 }
 
 static void t_need_a_finished_post_needs_nothing(ctest_t *test) {

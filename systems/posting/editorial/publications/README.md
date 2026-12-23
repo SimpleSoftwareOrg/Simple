@@ -9,7 +9,7 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 9,180,968 bytes) |
+| selector | `editorial.publications` (`publications_book`, 9,213,736 bytes) |
 | folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`,
   `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
 | handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
@@ -45,6 +45,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 | `live` | `live` | `system` (`confirmed == 1`), `person` | `worker` refused |
 | `failed` | `due` | `system` (`retryable == 1`), `person` | `worker` refused |
 | `failed` | `waits_person` | `person` | `system` and `worker` refused |
+| `failed` | `live` | `person` | `mode` is API and the publication is a change (`due_utc` 0): a refused edit corrected by hand. A failed first post never |
 | `unknown` | `live`, `failed` | `system`, `person` | read-back or person |
 | `unknown` | `waits_person` | `system` | escalate by outcome class |
 | `waits_person` | `live`, `failed`, `due` | `person` | `system` and `worker` refused |
@@ -93,6 +94,8 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 - `publications_by_post`: every publication for one `post_id` sorted by `(channel, revision)`.
   Because `editorial.pub_due` does not carry `event_id`, this selector is keyed by `post_id`.
 - `publications_waiting_person`: every publication in `waits_person`.
+- `publications_typed_by`: whether a number from this actor would count as given by a person.
+- `publications_unclear`: whether the answer to this publication's call was lost, before or after a person was asked.
 - `publications_unknown_list`: every publication in `unknown` sorted by `next_check_utc` ascending.
 - `publications_channel_of`, `publications_outcome_class`: folded channel descriptor lookup.
 
@@ -109,6 +112,28 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
   and the stored address, filling an address on a later read-back.
 - `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
   `reserved` bytes and tail lengths that disagree with fixed-part length fields.
+
+### Who gave the number
+
+`publications_record.is_number_typed` says whether a person gave the stored `remote_id`. It is written in one place, where the number is
+stored: `publications_note_number`, called by the fold of `editorial.pub_live`. `publications_typed_by` holds the rule and stores nothing;
+`pub_follow` asks it about a number that the book does not hold yet. The rows are read from the top, the first that fits decides:
+
+| The number comes from | Mark |
+|---|---|
+| nobody: the event has none, or it is the one stored already | stays as it is |
+| the service's own answer to a send of Simple's (`is_number_answered`) | own |
+| the system, for a record whose number a person gave | typed: a look says that a post with this number exists, not that it is ours |
+| a person, for a send | typed |
+| an earlier publication of the same post and channel, the newest with this number | the mark of that publication |
+| a person, for a change | typed |
+| a look, for a send | own |
+| the system, for a change whose number is new in its form | the mark of the newest earlier publication with a number |
+
+So a number that a person gave stays typed in every later change that takes it over, and Simple's own number stays its own when a person
+only confirms it. `is_number_answered` is set by `channels.ended` of a `SEND` in flight. A check, a look, a person, a restart and the
+answer to an edit never set it, another number from a person clears it. `actor` says who spoke last, so it cannot answer this question.
+Both marks are in no event: they follow from the events, also in an old log.
 
 ## Desk content check design
 
@@ -147,7 +172,7 @@ a result (`ends[4096][640]`) needs one place per publication. The first result o
 The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
 the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
 emitted types, and small fold and apply helpers. `publications.h` includes its header and re-exports those
-declarations. `src/publications_rules.c` holds the event field bounds checks and pins the shared state, mode,
+declarations. `../pub_fields` holds the event field bounds checks and pins the shared state, mode,
 actor, wait, and rejected constants plus the derive constants against `editorial_catalog.h` with static asserts.
 
 ## Files
@@ -156,9 +181,9 @@ actor, wait, and rejected constants plus the derive constants against `editorial
 |---|---|
 | `publications.h` | public types, module descriptor, key, apply, and selectors |
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
-| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation |
-| `src/publications_rules.c` | field bounds checks and catalog value static asserts |
+| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation; pins the shared capacities |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
+| `src/publications_number.c` | who gave the number of a publication |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
 | `src/publications_select.c` | bounded selectors and view lookups |

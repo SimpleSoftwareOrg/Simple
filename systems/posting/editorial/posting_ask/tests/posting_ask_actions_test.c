@@ -426,7 +426,7 @@ static void t_posting_ask_clear_aliases_and_bounds(ctest_t *test) {
 static void t_posting_ask_unknown_tool_runs_no_clear(ctest_t *test) {
     editorial_posting_answered answered;
     editorial_posting_audited audited;
-    posting_ask_bench_call call = {.tool = 23, .caller = 1, .person = 5,
+    posting_ask_bench_call call = {.tool = 24, .caller = 1, .person = 5,
                                    .args = "{\"site_id\":23,\"reason\":4}"};
     posting_ask_act_setup(test);
     CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);

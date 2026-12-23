@@ -73,7 +73,8 @@ static void t_plans_end_when_the_message_is_live(ctest_t *test) {
     plans_plan(1, 500, 100);
     plans_plan(2, 500, 100);
     posting_plans_went_out(&plans_book, plans_id(1), pub_id);
-    posting_plans_is_live(&plans_book, pub_id);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) == NULL);
     CHECK(test, !plans_loses(1));
     CHECK(test, plans_loses(2));
 }
@@ -102,7 +103,45 @@ static void t_plans_have_room_for_every_post(ctest_t *test) {
     CHECK(test, !plans_loses(POSTING_PLANS_CAP + 1u));
 }
 
+static void t_plans_a_message_that_is_gone_is_lost_once(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {9};
+    const posting_plan *plan;
+    memset(&plans_book, 0, sizeof plans_book);
+    plans_plan(1, 500, 100);
+    CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
+    posting_plans_went_out(&plans_book, plans_id(1), pub_id);
+    CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    plans_write(1, 900);
+    plan = posting_plans_gone(&plans_book, pub_id);
+    CHECK(test, plan != NULL && plan->approved_start_utc != 900 && plan == posting_plans_lost(&plans_book, plans_id(1)));
+    CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
+    CHECK(test, posting_plans_is_live(&plans_book, pub_id) != NULL);
+    posting_plans_ended(&plans_book, plans_id(1));
+    CHECK(test, posting_plans_gone(&plans_book, pub_id) == NULL);
+}
+
+static void t_plans_know_what_the_text_online_was_written_from(ctest_t *test) {
+    editorial_post_drafted event = {.source_hash = {1, 2, 3, 4}};
+    static const uint8_t first[EDITORIAL_HASH_BYTES] = {1, 2, 3, 4};
+    static const uint8_t second[EDITORIAL_HASH_BYTES] = {1, 2, 4, 4};
+    memset(&plans_book, 0, sizeof plans_book);
+    memcpy(event.post_id, plans_id(1), sizeof event.post_id);
+    posting_plans_note_online(&plans_book, plans_id(1));
+    CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), first));
+    posting_plans_drafted(&plans_book, &event);
+    CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), first));
+    posting_plans_note_online(&plans_book, plans_id(1));
+    memcpy(event.source_hash, second, sizeof second);
+    posting_plans_drafted(&plans_book, &event);
+    CHECK(test, posting_plans_online_from(&plans_book, plans_id(1), first));
+    CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), second));
+}
+
+
 CTEST_SUITE("posting_plans",
+            {"know_what_the_text_online_was_written_from", t_plans_know_what_the_text_online_was_written_from},
+            {"a_message_that_is_gone_is_lost_once", t_plans_a_message_that_is_gone_is_lost_once},
             {"keep_the_time_and_the_approved_start", t_plans_keep_the_time_and_the_approved_start},
             {"are_lost_once_until_the_next_time", t_plans_are_lost_once_until_the_next_time},
             {"without_a_time_are_not_lost", t_plans_without_a_time_are_not_lost},

@@ -40,6 +40,8 @@ export DESK_NO_START_HOURS="12 13"                    # hours in which no deskto
 | `guest/boot.sh`, `guest/init.sh`, `guest/session.sh`, `guest/power.py` | start disk, first program, Chrome's session, power button |
 | `guest/reader.py` | answers "what is on the page?" |
 | `guest/policy.json`, `guest/weston.ini`, `guest/xkb-desk` | Chrome's rules, the screen, the keyboard (Cyrillic on right Alt) |
+| `viewer/` | a person's view of the desktop in a browser; see `viewer/README.md` |
+| `release.py` | lets go of every key and mouse button in the guest |
 | `selftest.sh`, `test/` | the self-test, its web site, its proxy and its client. `test/altgr.json` is the keyboard table |
 
 Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel, start disk, SHA-256), `profile.qcow2`,
@@ -51,22 +53,29 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
 
 | Name | Use |
 |---|---|
-| `read.sock` | the page reader. Send `read N` or `read N ["Title","Date"]`; the answer has the format of `lib/fmt/pagetree` with `"ask":N` |
+| `read.sock` | the page reader. Send `read N` or `read N ["Title","Date"]`; the answer has the format of `lib/fmt/pagetree` with `"ask":N`. ` links` after the question adds `"to"` to links, ` at X Y` tells what a click there reaches |
 | `qmp.sock` | keys, mouse, screenshots |
-| `stop.sock` | the same protocol, kept free for `stop.sh`, because a QMP socket serves one client at a time |
+| `stop.sock` | the same protocol, kept free for `stop.sh` and `release.py`, which need it for less than a second. A QMP socket serves one client at a time |
 | `vnc.sock` | the screen for the viewer |
 | `media/` | the guest sees it as `/media`, read only |
 | `config/` | start page and Chrome's policy, `/config` in the guest, read only |
 | `config/person` | the viewer makes this file **before** it shows the screen to a person and removes it after. While it exists the reader gives no answer |
 | `hosts` | copy of the hosts file, for the proxy |
-| `proxy.log`, `console.log`, `qemu.log` | logs. No key, no page contents |
+| `proxy.log`, `console.log`, `qemu.log` | logs. No key, no page contents. A `proxy.log` over 1 MB becomes `proxy.log.1` at the next start |
 
 - **System disk:** read only. Chrome's cache and all temporary files are in the guest's memory. **Profile disk:** qcow2 with LUKS, kept.
 - **The guest's memory** holds sessions, typed passwords and the disk's key. It has no swap (`MemorySwapMax=0` in a scope of the user's systemd, no root)
-  and is left out of core dumps. The guest has at most 4 GB and 256 processes, the proxies included.
+  and is left out of core dumps. The guest has at most 4 GB and 1024 processes and threads, the proxies included. The most we saw was 37.
 - **Network:** closed. The only way out is the proxy program, started once per connection as `PROGRAM --hosts FILE --log FILE`.
   `--test-host NAME SOCKET` is passed on; the name must end in `.test.example`.
 - **Start page:** `file:///config/start.html`, a file in the guest, so it needs no host. Alt+Home opens it. It has one link, `Open the job page`.
+
+**The first click after a start can get lost:** 3 of about 70 fresh guests, also 2 s after "ready". The pointer arrives, the press does nothing, and the
+second click worked each time. We do not know why. So look after each click whether it did what it should.
+
+**Keys.** No key repeats in the guest: a key that is held types one letter. So a release that comes late, on a busy host, types nothing. Send one event at a time,
+20 ms apart: QEMU's queue holds 64 events and drops what does not fit, also a whole command. A drop writes `virtio_input_queue_full` to `qemu.log`. After a drop,
+or when you do not know which keys are down, run `release.py RUN_FOLDER`, which repeats until nothing is dropped: a key that is still down cannot be pressed again, and Shift changes all that follows.
 
 ## The page reader
 
@@ -83,8 +92,36 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
 - A field for a one-time code or a new password in plain text counts as a password field when its name, id or placeholder says so (`SECRET_WORDS`).
   Chrome's tree does not show the HTML attribute `autocomplete`, so this is a guess. The rule "values only by name" does not depend on it.
 - Nothing inside a field is listed. The address ends before the first `?` or `#`.
-- When a person leaves (`config/person` is gone), the pages that are open are not read: they may show recovery codes. **Wait 3 s, then load the start
-  page.** A page that is loaded earlier can count as the person's too and then gives `cut`; loading it once more helps.
+- **Where links lead** (`"to"`): only when the question ends with ` links`. Scheme, host and path, nothing after `?` or `#`. No `"to"` means the reader
+  does not say: a mail address, a script, an address with a user or a port, a path over 2,000 bytes, any other that `lib/fmt/pagetree` would refuse, or
+  more than the answer has room for. The row stays. Look at `"to"` before a click; a site can still send the browser on to another address. A path itself
+  can hold a secret, so keep these answers as carefully as the page. A `lib/fmt/pagetree` without `"to"` refuses an answer that has it.
+- **What a click would reach**: only when the question ends with ` at X Y`, a point of the screen. Chrome says which element takes a click there.
+  - The first line has `"at":[X,Y]`. `"hit":true` stands on the innermost element with an action of its own at that point, and on its parts under the point.
+  - **Yes:** the control's own row has the mark. The click goes to the control, or to a part of it that does nothing of its own.
+  - **Covered:** the first line has `"at"`, and the control's row has no mark. Something else takes the click: a box above it, a box around it, or a
+    control inside it. A "Delete" button inside a link has the mark, and the link has none. The rows with the mark say what takes the click; there can be none.
+  - Chrome says which elements act, also those where only a script of the page listens for a click, `mousedown` or `mouseup`. A part inside the control
+    that can have the focus counts as acting too.
+  - **Two things nobody can see here.** A script that listens for `pointerdown` or `pointerup` on a part inside the control: Chrome describes such a part
+    exactly like a plain one. And a script that listens further out and then looks where the click was. The answer is then "yes", the control does get
+    the click, and the script hears it as well. So look what the click did.
+  - Chrome leaves the label of a tick box out. When it names a link that holds such words, the link counts as covered. The label of a hidden tick box is
+    in the tree and takes the click itself.
+  - **Not known:** there is no `"at"`. Never click then. It is so outside the screen, on a sign-in page, with `cut`, and when Chrome names nothing on the page.
+  - When the element moved while Chrome was asked, the page is read again. After the answer it can still move: ask twice, and look what the click did.
+  - Ask for the exact point that will be clicked. Boxes cannot tell all this: pages wrap links in boxes and lay clear boxes over them.
+  - While a window of the browser itself is open (a list, a date picker, a tool tip, a question), every control is covered: no row has the mark. A tool tip
+    goes when the pointer moves away.
+  - A `lib/fmt/pagetree` without `"at"` and `"hit"` refuses such an answer.
+- When a person leaves (`config/person` is gone), nothing is read until the start page has been loaded again: what they left can show recovery codes.
+  **Wait 3 s, press Escape, then load the start page with Alt+Home.** An open list takes Alt+Home for itself; Escape closes it. One that is loaded earlier can count as the person's too and then gives `cut`; loading it once more helps. When it
+  does not come, for example because the browser asks "Leave site?", start the desktop again. Press no other key blindly.
+- **After a click into a list of hints under a field** the page gets no keys, not even Escape or Alt+Home, until the next click into the page. So click a
+  field before typing, every time, and read it back.
+- **A picture of the screen** (`screendump`) shows what the reader leaves out. Take one only as `picture()` in `test/desk.py` does: it refuses while
+  `config/person` is there and whenever the reader gives `cut`, so also until the start page is loaded again, and on a sign-in page; it looks again afterwards and then deletes a
+  picture that should not be. Say why there is none.
 - Chrome's own sign-in box counts as a sign-in page.
 - A question of the browser itself ("Leave site?", an alert) comes as a `dialog`. The page may be missing then; the address is `about:blank`.
   Alt+Home on a form with unsaved text can ask "Leave site?".

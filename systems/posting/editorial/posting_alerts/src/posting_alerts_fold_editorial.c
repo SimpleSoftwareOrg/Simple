@@ -91,14 +91,16 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
 
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
                                                const editorial_pub_live *event) {
+    const posting_plan *plan;
     if (!tail_len(head, EDITORIAL_PUB_LIVE_BYTES, EDITORIAL_LIVE_TAIL_MAX) || !nonzero_id(event->pub_id) ||
         event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_close_pub(state, event->pub_id);
-    posting_plans_is_live(&state->plans, event->pub_id);
+    posting_alerts_close_online(state, event->pub_id);
+    plan = posting_plans_is_live(&state->plans, event->pub_id);
+    if (plan != NULL) posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, plan->post_id);
 }
 
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,
@@ -122,6 +124,12 @@ void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_he
     }
 }
 
+static void take_over_lost(posting_alerts_state *state, posting_alert_raise_req *req) {
+    const posting_alert_record *lost = posting_alerts_record_of(state, POSTING_ALERT_UNKNOWN_GAVE_UP, req->subject);
+    if (lost != NULL) req->total = lost->total;
+    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, req->subject);
+}
+
 void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head *head,
                                                 const editorial_pub_waits_person *event) {
     const posting_alert_link *link;
@@ -136,9 +144,9 @@ void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head
     }
     link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
-    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
     req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_PUB_WAIT, .channel = event->channel, .reason = event->reason};
+    take_over_lost(state, &req);
     posting_alerts_raise(state, &req);
 }
 

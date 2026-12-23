@@ -77,6 +77,8 @@ c_test(name = "https_fill_test", srcs = ["tests/https_fill_test.c"], deps = _DEP
 
 c_test(name = "https_echo_test", srcs = ["tests/https_echo_test.c"], deps = _DEPS)
 
+c_test(name = "https_identifier_test", srcs = ["tests/https_identifier_test.c"], deps = _DEPS)
+
 c_test(name = "https_hit_test", srcs = ["tests/https_hit_test.c"], deps = _DEPS)
 
 c_test(name = "https_short_test", srcs = ["tests/https_short_test.c"], deps = _DEPS)

@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 #include "lib/fmt/said/said.h"
 
-enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LIST_ROWS = 7, LONG_BYTES = 8192 };
+enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LIST_ROWS = 7, LONG_BYTES = 8192, LETTERS = 300, NARROW_ROW = 66 };
 
 static const char PATCH[] =
     "diff --git a/a.md b/a.md\nindex 1111111..2222222 100644\n--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-old\n+new\n+++ b/other.md\n";
@@ -130,6 +130,47 @@ static void t_the_parts_read_are_counted_in_order(ctest_t *test) {
     CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
 }
 
+static void check_time(ctest_t *test, uint32_t part) {
+    int64_t before = shown()->shown_us;
+    CHECK_EQ_I64(test, screen_bench_show(RUN, part, RUN_SHOW_PATCH), EVTEST_OK);
+    CHECK(test, shown()->shown_us > before && shown()->shown_us == screen_bench_time());
+    CHECK(test, !run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US - 1));
+    CHECK(test, run_screen_looked(screen_bench_view(), shown()->shown_us + RUN_SCREEN_LOOK_US));
+}
+
+static void t_every_part_shown_has_its_time(ctest_t *test) {
+    open_long(test);
+    check_time(test, 0);
+    check_time(test, 1);
+    check_time(test, 1);
+    CHECK_EQ_I64(test, screen_bench_show(0, 0, RUN_SHOW_LOG), EVTEST_OK);
+    check_time(test, 1);
+    CHECK(test, !run_screen_looked(NULL, INT64_MAX) && !run_screen_looked(screen_bench_view(), INT64_MIN));
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void open_as_an_older_build(ctest_t *test, uint32_t rows) {
+    run_show_part old = {.run_id = RUN, .parts = 2, .rows = rows, .status = RUN_SHOW_WHOLE, .what = RUN_SHOW_PATCH};
+    old.bytes = shown()->bytes;
+    memcpy(old.hash, shown()->hash, sizeof old.hash);
+    CHECK_EQ_I64(test, screen_bench_step(RUN_SHOW_PART, &old, sizeof old), EVTEST_OK);
+    CHECK(test, shown()->part == 0u && shown()->rows == rows && shown()->read.parts == 1u);
+}
+
+static void t_a_restart_forgets_the_opened_parts(ctest_t *test) {
+    open_long(test);
+    check_read(test, 0, 1);
+    open_as_an_older_build(test, RUN_SHOW_ROWS_MAX - 1u);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK(test, shown()->open == 1u && shown()->read.parts == 0u);
+    check_read(test, 1, 0);
+    check_read(test, 0, 1);
+    check_read(test, 1, 2);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK_EQ_U64(test, shown()->read.parts, 0u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
 static core_str_t words(const char *message) {
     said_facts facts = {.mark = said_facts_mark, .message = SAID_MESSAGE, .whole = 1};
     core_buf_t into;
@@ -165,11 +206,40 @@ static void t_a_page_opened_too_early_stays_true(ctest_t *test) {
     run_said_read early = {.run_id = RUN, .source = RUN_SOURCE_SCREEN, .status = RUN_SAID_READING, .claims = RUN_SAID_CLAIMS_NEXT};
     ready_run(test, PATCH);
     CHECK_EQ_I64(test, screen_bench_step(RUN_SAID_READ, &early, sizeof early), EVTEST_OK);
-    CHECK(test, shown()->open == 1u && strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK(test, shown()->open == 1u && strstr(shown()->text, "was still being read when this page was ") != NULL);
     CHECK_EQ_I64(test, screen_bench_said(RUN, words("All done.")), EVTEST_OK);
-    CHECK(test, strstr(shown()->text, "was still being read when this page was opened: ") != NULL);
+    CHECK(test, strstr(shown()->text, "was still being read when this page was ") != NULL);
     CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
     CHECK(test, strstr(shown()->text, " All done.\n") != NULL && strstr(shown()->text, "still being read") == NULL);
+}
+
+static size_t longest_row(void) {
+    size_t most = 0;
+    for (const char *row = shown()->text; *row != '\0'; row += strcspn(row, "\n") + 1u) {
+        size_t len = strcspn(row, "\n");
+        if (len > most) most = len;
+    }
+    return most;
+}
+
+static size_t letters_shown(void) {
+    size_t count = 0;
+    for (const char *place = shown()->text; *place != '\0'; place++) count += *place == 'W' ? 1u : 0u;
+    return count;
+}
+
+static void t_the_longest_row_fits_a_narrow_window(ctest_t *test) {
+    size_t start = strlen("@@ -0,0 +1 @@\n+");
+    memcpy(many, "@@ -0,0 +1 @@\n+", start);
+    memset(many + start, 'W', LETTERS);
+    many[start + LETTERS] = '\0';
+    ready_run(test, many);
+    check_read(test, 0, 1);
+    CHECK_EQ_U64(test, longest_row(), NARROW_ROW);
+    CHECK_EQ_U64(test, letters_shown(), LETTERS);
+    CHECK_EQ_I64(test, screen_bench_said(RUN, words(many + start)), EVTEST_OK);
+    CHECK_EQ_I64(test, screen_bench_show(RUN, 0, RUN_SHOW_SAID), EVTEST_OK);
+    CHECK(test, longest_row() == NARROW_ROW && letters_shown() == LETTERS);
 }
 
 static void t_the_places_to_look_at_reach_the_page(ctest_t *test) {
@@ -185,7 +255,10 @@ CTEST_SUITE("run_show",
             {"a_run_without_a_patch_opens_nothing", t_a_run_without_a_patch_opens_nothing},
             {"an_unknown_text_opens_nothing", t_an_unknown_text_opens_nothing},
             {"a_long_patch_has_parts", t_a_long_patch_has_parts},
+            {"the_longest_row_fits_a_narrow_window", t_the_longest_row_fits_a_narrow_window},
             {"the_parts_read_are_counted_in_order", t_the_parts_read_are_counted_in_order},
+            {"every_part_shown_has_its_time", t_every_part_shown_has_its_time},
+            {"a_restart_forgets_the_opened_parts", t_a_restart_forgets_the_opened_parts},
             {"a_run_without_words_opens_no_page", t_a_run_without_words_opens_no_page},
             {"the_words_of_the_agent_leave_the_patch_read", t_the_words_of_the_agent_leave_the_patch_read},
             {"a_page_opened_too_early_stays_true", t_a_page_opened_too_early_stays_true},

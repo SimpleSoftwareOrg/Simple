@@ -72,7 +72,7 @@ static const char *const POSTING_ASK_AUDIT_SENTENCES[54] = {
 
 static bool posting_ask_audit_tool_known(uint16_t tool) {
     return tool < POSTING_TOOLS || tool == POSTING_TOOL_ALERTS || tool == POSTING_TOOL_WAITING_ALL ||
-           tool == POSTING_TOOL_CLEAR;
+           tool == POSTING_TOOL_CLEAR || tool == POSTING_TOOL_RESOLVE;
 }
 
 static uint8_t posting_ask_audit_action_for(uint16_t tool) {

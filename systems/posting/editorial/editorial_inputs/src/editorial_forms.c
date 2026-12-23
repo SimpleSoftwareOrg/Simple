@@ -1,5 +1,7 @@
 #include "systems/posting/editorial/editorial_inputs/editorial_forms.h"
 
+#include <string.h>
+
 static bool editorial_forms_zero(const char *text, size_t length) {
     for (size_t index = 0; index < length; index++) {
         if (text[index] != 0) return false;
@@ -67,9 +69,32 @@ static bool editorial_forms_prefix_text(const char *prefix, size_t length) {
     return true;
 }
 
+static bool editorial_forms_folder(const char *prefix, size_t length) {
+    if (length == 0 || prefix[0] == '/' || prefix[length - 1] != '/') return false;
+    return editorial_forms_prefix_text(prefix, length);
+}
+
+static size_t editorial_forms_star(const char *prefix, size_t length) {
+    size_t star = 0;
+    while (star < length && prefix[star] != '*') star++;
+    return star;
+}
+
+static bool editorial_forms_starred(const char *prefix, size_t length) {
+    size_t star = editorial_forms_star(prefix, length);
+    const char *ending = prefix + star;
+    if (!editorial_forms_folder(prefix, star)) return false;
+    if (length - star == sizeof "*.jpeg" - 1u) return memcmp(ending, "*.jpeg", length - star) == 0;
+    return length - star == sizeof "*.jpg" - 1u && memcmp(ending, "*.jpg", length - star) == 0;
+}
+
 bool editorial_image_prefix_valid(const char *prefix, size_t length) {
     if (length == 0) return true;
     if (prefix == NULL || length > EDITORIAL_IMAGE_PREFIX_MAX) return false;
-    if (prefix[0] == '/' || prefix[length - 1] != '/') return false;
-    return editorial_forms_prefix_text(prefix, length);
+    return editorial_forms_folder(prefix, length) || editorial_forms_starred(prefix, length);
+}
+
+bool editorial_image_prefix_settable(const char *prefix, size_t length) {
+    if (!editorial_image_prefix_valid(prefix, length)) return false;
+    return length == 0 || editorial_forms_star(prefix, length) == length || editorial_forms_starred(prefix, length);
 }

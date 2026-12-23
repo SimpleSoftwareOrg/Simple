@@ -83,6 +83,18 @@ static https_outcome actor_twin_exchange_telegram(const https_exchange *exchange
     if (idx < actor_twin.send_script_count) return actor_reply_script(exchange, reply, &actor_twin.send_scripts[idx]);
     return actor_reply_script(exchange, reply, &fallback);
 }
+static https_outcome actor_twin_exchange_token(const https_exchange *exchange, https_reply *reply) {
+    static const char *const keys[] = {"{\"access_token\":\"FAKE_REVIEWS_ACCESS_TOKEN_101\",\"expires_in\":3599}",
+                                       "{\"access_token\":\"FAKE_REVIEWS_ACCESS_TOKEN_102\",\"expires_in\":3599}"};
+    actor_twin_script answer = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1};
+    answer.body = keys[actor_twin.token_calls % 2U];
+    actor_twin.token_calls += 1U;
+    actor_copy_str(actor_twin.last_token_body, sizeof actor_twin.last_token_body, exchange->wire->body);
+    if (actor_twin.token_refusal == 0U) return actor_reply_script(exchange, reply, &answer);
+    answer.status = 400;
+    answer.body = "{\"error\":\"invalid_grant\"}";
+    return actor_reply_script(exchange, reply, &answer);
+}
 https_outcome actor_bench_exchange(void *context, const https_exchange *exchange, https_reply *reply) {
     actor_twin_script fallback = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1,
                                   .body = "{\"ok\":true,\"result\":[]}"};
@@ -93,6 +105,7 @@ https_outcome actor_bench_exchange(void *context, const https_exchange *exchange
         actor_twin.poll_calls += 1U;
         return actor_reply_script(exchange, reply, &fallback);
     }
+    if (strcmp(actor_twin.last_host, "oauth2.googleapis.com") == 0) return actor_twin_exchange_token(exchange, reply);
     if (strcmp(actor_twin.last_host, "mybusiness.googleapis.com") == 0) {
         return actor_twin_exchange_reviews(exchange, reply);
     }

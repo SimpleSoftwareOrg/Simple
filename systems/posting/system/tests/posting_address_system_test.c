@@ -211,6 +211,7 @@ static void address_instagram_publish(ctest_t *test) {
     CHECK_EQ_U64(test, record->state, 3u);
     CHECK(test, core_str_eq(publications_remote_id(posting_bench_pubs(&address_bench), record),
                             core_str_from_cstr("med_2")));
+    CHECK_EQ_U64(test, record->confirmed, 0u);
     CHECK_EQ_U64(test, publications_url(posting_bench_pubs(&address_bench), record).len, 0u);
 }
 

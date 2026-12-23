@@ -5,6 +5,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 static posting_ask_state ask_bench_ask_state;
 static posts_state ask_bench_posts_state;
@@ -14,6 +15,7 @@ static rules_state ask_bench_rules_state;
 static posting_content_state ask_bench_content_state;
 static schedule_state ask_bench_schedule_state;
 static week_batch_state ask_bench_week_state;
+static pub_follow_state ask_bench_follow_state;
 static _Alignas(16) unsigned char ask_bench_area[POSTING_ASK_BENCH_AREA];
 static _Alignas(16) unsigned char ask_bench_journal[POSTING_ASK_BENCH_JOURNAL];
 static _Alignas(16) unsigned char ask_bench_scratch[sizeof(posting_ask_scratch) * 2u];
@@ -28,6 +30,7 @@ static const ev_selector ask_stub_content_sel[] = {
     {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_selector ask_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 
+static const ev_selector ask_stub_follow_sel[] = {{.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
 static const ev_selector ask_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 
 static const ev_module ask_stub_posts = {
@@ -51,6 +54,10 @@ static const ev_module ask_stub_week = {
     .name = "editorial.week_batch", .selectors = ask_stub_week_sel, .selector_count = 1,
     .state_bytes = sizeof(week_batch_state)};
 
+static const ev_module ask_stub_follow = {
+    .name = "editorial.pub_follow", .selectors = ask_stub_follow_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_follow_state)};
+
 static const ev_instance ask_bench_instances[] = {
     {.module = &posting_ask_module, .state = &ask_bench_ask_state, .state_bytes = sizeof ask_bench_ask_state},
     {.module = &ask_stub_posts, .state = &ask_bench_posts_state, .state_bytes = sizeof ask_bench_posts_state},
@@ -59,6 +66,7 @@ static const ev_instance ask_bench_instances[] = {
     {.module = &ask_stub_rules, .state = &ask_bench_rules_state, .state_bytes = sizeof ask_bench_rules_state},
     {.module = &ask_stub_schedule, .state = &ask_bench_schedule_state, .state_bytes = sizeof ask_bench_schedule_state},
     {.module = &ask_stub_week, .state = &ask_bench_week_state, .state_bytes = sizeof ask_bench_week_state},
+    {.module = &ask_stub_follow, .state = &ask_bench_follow_state, .state_bytes = sizeof ask_bench_follow_state},
 };
 
 static const ev_instance ask_bench_shared[] = {
@@ -117,6 +125,7 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     memset(&ask_bench_content_state, 0, sizeof ask_bench_content_state);
     schedule_init(&ask_bench_schedule_state);
     week_batch_init(&ask_bench_week_state);
+    pub_follow_init(&ask_bench_follow_state);
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
@@ -187,7 +196,7 @@ void posting_ask_bench_corrupt_blob(posting_ask_bench *bench, uint32_t slot, uns
 
 evtest_rc posting_ask_bench_step(posting_ask_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload,
-                          .time_us = (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000};
+                          .time_us = (POSTING_ASK_BENCH_START_UTC + bench->shift_s) * 1000000};
     if (bench->kit.journal_used + POSTING_ASK_BENCH_STEP > sizeof ask_bench_journal) bench->kit.journal_used = 0;
     return evtest_kit_step(&bench->kit, &event);
 }
@@ -264,6 +273,40 @@ bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t c
     return true;
 }
 
+bool posting_ask_bench_payload(const posting_ask_bench *bench, uint16_t kind, void *out, uint32_t len) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!ask_bench_first(bench, kind, &head, &payload) || head.len < len) return false;
+    memcpy(out, payload, len);
+    return true;
+}
+
+static void ask_bench_hold_pub(const posting_ask_bench_pub_spec *spec, const publications_record *record, posting_content_pub *held) {
+    ask_bench_content_state.next_order += 1u;
+    *held = (posting_content_pub){.due_utc = spec->due_utc, .revision = spec->revision, .channel = spec->channel,
+                                  .state = spec->state, .wait_reason = spec->reason, .mode = spec->mode, .used = 1u,
+                                  .order = ask_bench_content_state.next_order};
+    memcpy(held->pub_id, record->pub_id, EDITORIAL_ID_BYTES);
+    memcpy(held->post_id, record->post_id, EDITORIAL_ID_BYTES);
+}
+
+bool posting_ask_bench_seed_pub(const posting_ask_bench_pub_spec *spec) {
+    uint32_t slot = ask_bench_pubs_state.count;
+    uint16_t remote_bytes = 0;
+    publications_record *record = &ask_bench_pubs_state.records[slot];
+    const char *remote = spec->remote_id == NULL ? "" : spec->remote_id;
+    if (!ask_bench_u16(strlen(remote), &remote_bytes) || remote_bytes > EDITORIAL_REMOTE_ID_MAX) return false;
+    *record = (publications_record){.due_utc = spec->due_utc, .revision = spec->revision, .channel = spec->channel,
+                                    .state = spec->state, .reason = spec->reason, .mode = spec->mode,
+                                    .remote_id_bytes = remote_bytes};
+    posting_ask_bench_id(record->pub_id, 0x30u, spec->num);
+    posting_ask_bench_id(record->post_id, 0x10u, spec->post);
+    ask_bench_hold_pub(spec, record, &ask_bench_content_state.pubs[slot]);
+    memcpy(ask_bench_pubs_state.remote_ids[slot], remote, remote_bytes);
+    ask_bench_pubs_state.count = slot + 1u;
+    return posting_pub_index_insert(ask_bench_pubs_state.index, record->pub_id, slot);
+}
+
 bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc) {
     ev_head head;
     const unsigned char *payload = NULL;
@@ -271,6 +314,25 @@ bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc)
     if (!ask_bench_first(bench, EDITORIAL_SCHEDULE_WANTED, &head, &payload) || head.len != sizeof wanted) return false;
     memcpy(&wanted, payload, sizeof wanted);
     *out_due_utc = wanted.due_utc;
+    return true;
+}
+
+bool posting_ask_bench_seed_place(uint8_t channel, uint8_t kind, const char *value) {
+    posting_route_ids *ids = &ask_bench_content_state.places.channel_route_ids[channel - 1u];
+    size_t length = strlen(value);
+    if (length > POSTING_ROUTE_ID_BYTES) return false;
+    *ids = (posting_route_ids){.present = 1u, .count = 1u, .channel = channel};
+    ids->items[0].kind = kind;
+    memcpy(&ids->items[0].len, &length, 1);
+    memcpy(ids->items[0].value, value, length);
+    return true;
+}
+
+bool posting_ask_bench_copy(const posting_ask_bench *bench, uint16_t kind, void *dest, uint32_t room) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!ask_bench_first(bench, kind, &head, &payload) || head.len > room) return false;
+    memcpy(dest, payload, head.len);
     return true;
 }
 
@@ -368,3 +430,4 @@ bool posting_ask_bench_records_valid(const posting_ask_bench *bench) {
     return true;
 }
 week_batch_state *posting_ask_bench_week_batch(void) { return &ask_bench_week_state; }
+pub_follow_state *posting_ask_bench_follow(void) { return &ask_bench_follow_state; }

@@ -117,7 +117,7 @@ range field source 1 2
 40 run.answered 848bc61c4c93eacba75abafa8f75c0408fdb1b4e72d7f04664fe8b311f7c7f1a
 range field verb 1 6
 range field source 1 2
-range field answer 1 7
+range field answer 1 8
 41 run.patch.ready 34f0c3d2a14fdcb71a020b223592374840a3a5a120d03fb5806332886af4f94c
 range field verdict 0 10
 range field has_report 0 1
@@ -194,4 +194,18 @@ range field steps 1 500
 range field limit 1 1
 68 run.limit c9491380f0cf99d5e373460cf51e6c4e2719aef3439f5dc82aff00595e80ba08
 range field runs 1 2
-head 69 7f643d05707621ebec5f300a02e094d70792c39339b2f2244551cb289bc224ee
+69 run.disk.free 947d1879accf12fe40d891481d9e926faaa79c223be561dffd0ca28a4dc71152
+range field path_bytes 1 64
+range field root 0 7
+range field state 0 4
+range field level 0 2
+70 run.disk.size 2a626bc9b08f1d4bbd38004148d24c735733eb48527bc5c23e2508c22715b971
+range field name_bytes 0 48
+range field root 0 7
+range field state 0 5
+range field label 0 3
+range field hidden 0 1
+range field cut 0 1
+71 run.disk.same 5d0b0e1ea34c778629591df2a70de17514a30280724fdbc0221dc18978074a4e
+range field records 1 64
+head 72 a8721bb71a69772cdaee100f00f1433de457ede5584d07a57bb224a884a8cbc1

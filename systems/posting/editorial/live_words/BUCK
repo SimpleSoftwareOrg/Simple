@@ -21,3 +21,14 @@ c_test(
         "//systems/posting/editorial/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "by_hand_words_test",
+    srcs = ["tests/by_hand_words_test.c"],
+    deps = [
+        ":live_words",
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/resolve_words:resolve_words",
+    ],
+)

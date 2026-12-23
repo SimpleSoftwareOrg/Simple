@@ -45,96 +45,71 @@ bool gbp_json_copy_capped(core_str_t src, char *dst, size_t cap, uint32_t *out_l
     memcpy(out_len, &src.len, sizeof *out_len); return true;
 }
 
-uint8_t gbp_json_state_of(core_str_t text) {
+static uint8_t state_of(core_str_t text) {
     if (core_str_eq(text, core_str_from_cstr("LIVE"))) return GBP_POST_LIVE;
+    if (core_str_eq(text, core_str_from_cstr("RECURRING"))) return GBP_POST_LIVE;
     if (core_str_eq(text, core_str_from_cstr("PROCESSING"))) return GBP_POST_PROCESSING;
-    if (core_str_eq(text, core_str_from_cstr("REJECTED"))) return GBP_POST_REJECTED; return GBP_POST_NONE;
+    if (core_str_eq(text, core_str_from_cstr("SCHEDULED"))) return GBP_POST_PROCESSING;
+    if (core_str_eq(text, core_str_from_cstr("REJECTED"))) return GBP_POST_REJECTED;
+    return GBP_POST_OTHER;
 }
 
-static bool read_post_event(jpull_t *parser, gbp_post_fields *post) {
-    jpull_tok_t tok; jpull_kind_t kind = jpull_next(parser, &tok);
-    if (kind != JP_BEGIN_OBJ) return false;
-    for (kind = jpull_next(parser, &tok); kind == JP_KEY; kind = jpull_next(parser, &tok)) {
-        bool is_title = !tok.overlong && core_str_eq(tok.text, core_str_from_cstr("title")); kind = jpull_next(parser, &tok);
-        if (!is_title) {
-            if (!gbp_json_skip_value(parser, kind)) return false; continue;
-        }
-        if (post->seen_title != 0 || kind != JP_STRING || tok.overlong) return false;
-        if (!gbp_json_copy_capped(tok.text, post->title, sizeof post->title, &post->title_bytes)) return false; post->seen_title = 1;
-    }
-    return kind == JP_END_OBJ;
-}
-
-static bool take_post_string(const jpull_tok_t *tok, char *dst, size_t cap, uint32_t *out_len) {
-    if (tok->kind != JP_STRING || tok->overlong) return false; return gbp_json_copy_capped(tok->text, dst, cap, out_len);
-}
-
-static bool handle_post_field_text(const char *key_buf, size_t key_len, const jpull_tok_t *tok,
-                                   gbp_post_fields *post) {
-    core_str_t key = {key_buf, key_len};
-    if (core_str_eq(key, core_str_from_cstr("name"))) {
-        if (post->seen_name != 0) return false; post->seen_name = 1;
-        return take_post_string(tok, post->name, sizeof post->name, &post->name_bytes);
-    }
-    if (core_str_eq(key, core_str_from_cstr("state"))) {
-        if (post->seen_state != 0 || tok->kind != JP_STRING || tok->overlong) return false; post->seen_state = 1;
-        post->post_state = gbp_json_state_of(tok->text); return post->post_state != GBP_POST_NONE;
-    }
-    return false;
-}
-
-static bool handle_post_meta(const char *key_buf, size_t key_len, const jpull_tok_t *tok, gbp_post_fields *post) {
-    core_str_t key = {key_buf, key_len};
-    if (core_str_eq(key, core_str_from_cstr("searchUrl"))) {
-        if (post->seen_url != 0) return false; post->seen_url = 1;
-        return take_post_string(tok, post->search_url, sizeof post->search_url, &post->url_bytes);
-    }
-    if (core_str_eq(key, core_str_from_cstr("createTime"))) {
-        if (post->seen_create != 0 || tok->kind != JP_STRING || tok->overlong) return false; post->seen_create = 1;
-        if (!gbp_json_copy_capped(tok->text, post->create_text, sizeof post->create_text, &post->create_bytes)) {
-            return false;
-        }
-        post->create_valid = gbp_parse_rfc3339_utc(tok->text, &post->create_utc) ? 1u : 0u; return true;
-    }
-    return false;
-}
-
-static bool dispatch_post_key(jpull_t *parser, const char *key_buf, size_t key_len, gbp_post_fields *post) {
-    core_str_t key = {key_buf, key_len};
+bool gbp_json_read_text(jpull_t *parser, const gbp_text_slot *slot, gbp_post_fields *post) {
     jpull_tok_t tok;
-    jpull_kind_t kind;
-    if (core_str_eq(key, core_str_from_cstr("event"))) {
-        if (post->seen_event != 0) return false;
-        post->seen_event = 1;
-        return read_post_event(parser, post);
-    }
-    kind = jpull_next(parser, &tok);
-    if (core_str_eq(key, core_str_from_cstr("name")) || core_str_eq(key, core_str_from_cstr("state"))) {
-        return handle_post_field_text(key_buf, key_len, &tok, post);
-    }
-    if (core_str_eq(key, core_str_from_cstr("searchUrl")) || core_str_eq(key, core_str_from_cstr("createTime"))) {
-        return handle_post_meta(key_buf, key_len, &tok, post);
-    }
+    jpull_kind_t kind = jpull_next(parser, &tok);
+    bool fits = *slot->seen == 0 && kind == JP_STRING && !tok.overlong;
+    if (!fits || !gbp_json_copy_capped(tok.text, slot->room, slot->cap, slot->length)) post->bad_shape = 1;
+    *slot->seen = 1;
     return gbp_json_skip_value(parser, kind);
 }
 
+static bool read_state(jpull_t *parser, gbp_post_fields *post) {
+    char room[GBP_STATUS_BUF_BYTES];
+    uint32_t length = 0;
+    gbp_text_slot slot = {room, sizeof room, &length, &post->seen_state};
+    if (!gbp_json_read_text(parser, &slot, post)) return false;
+    post->post_state = state_of((core_str_t){room, length});
+    return true;
+}
+
+static bool read_create_time(jpull_t *parser, gbp_post_fields *post) {
+    gbp_text_slot slot = {post->create_text, sizeof post->create_text, &post->create_bytes, &post->seen_create};
+    core_str_t text;
+    if (!gbp_json_read_text(parser, &slot, post)) return false;
+    text = (core_str_t){post->create_text, post->create_bytes};
+    post->create_valid = gbp_parse_rfc3339_utc(text, &post->create_utc) ? 1u : 0u;
+    return true;
+}
+
+static bool read_post_member(jpull_t *parser, core_str_t key, gbp_post_fields *post) {
+    gbp_text_slot name = {post->name, sizeof post->name, &post->name_bytes, &post->seen_name};
+    gbp_text_slot url = {post->search_url, sizeof post->search_url, &post->url_bytes, &post->seen_url};
+    jpull_tok_t tok;
+    if (core_str_eq(key, core_str_from_cstr("name"))) return gbp_json_read_text(parser, &name, post);
+    if (core_str_eq(key, core_str_from_cstr("searchUrl"))) return gbp_json_read_text(parser, &url, post);
+    if (core_str_eq(key, core_str_from_cstr("state"))) return read_state(parser, post);
+    if (core_str_eq(key, core_str_from_cstr("createTime"))) return read_create_time(parser, post);
+    if (core_str_eq(key, core_str_from_cstr("event"))) return gbp_json_read_event(parser, post);
+    return gbp_json_skip_value(parser, jpull_next(parser, &tok));
+}
+
 bool gbp_json_parse_post_object(jpull_t *parser, gbp_post_fields *post) {
-    char key_buf[GBP_KEY_BUF_BYTES]; jpull_tok_t tok;
-    jpull_kind_t kind; memset(post, 0, sizeof *post);
+    jpull_tok_t tok;
+    jpull_kind_t kind;
+    memset(post, 0, sizeof *post);
     for (kind = jpull_next(parser, &tok); kind == JP_KEY; kind = jpull_next(parser, &tok)) {
-        if (!tok.overlong && tok.text.len <= sizeof key_buf) {
-            memcpy(key_buf, tok.text.ptr, tok.text.len); if (!dispatch_post_key(parser, key_buf, tok.text.len, post)) return false;
-            continue;
-        }
-        kind = jpull_next(parser, &tok); if (!gbp_json_skip_value(parser, kind)) return false;
+        core_str_t key = tok.overlong ? core_str_from_cstr("") : tok.text;
+        if (!read_post_member(parser, key, post)) return false;
     }
     return kind == JP_END_OBJ;
 }
 
 bool gbp_json_parse_post(gbp_parse_work *work, core_str_t body) {
-    jpull_tok_t tok; if (!gbp_json_open(work, body)) return false;
-    if (jpull_next(&work->parser, &tok) != JP_BEGIN_OBJ) return false; if (!gbp_json_parse_post_object(&work->parser, &work->post)) return false;
-    return gbp_json_expect_end(&work->parser);
+    jpull_tok_t tok;
+    if (!gbp_json_open(work, body)) return false;
+    if (jpull_next(&work->parser, &tok) != JP_BEGIN_OBJ) return false;
+    if (!gbp_json_parse_post_object(&work->parser, &work->post)) return false;
+    return work->post.bad_shape == 0 && gbp_json_expect_end(&work->parser);
 }
 
 bool gbp_json_parse_empty_object(gbp_parse_work *work, core_str_t body) {

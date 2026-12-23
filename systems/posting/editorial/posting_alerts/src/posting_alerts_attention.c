@@ -1,5 +1,8 @@
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 
+_Static_assert(POSTING_ALERT_REASON_DELETE_REFUSED == EDITORIAL_FOLLOW_ALERT_FAILED,
+               "the words know a refused deletion by the reason of the follow-up");
+
 static int64_t start_online(const posting_alerts_state *state, const editorial_pub_attention *event) {
     const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
     const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
@@ -28,7 +31,14 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
     }
     req.reason = attention_reason(event->reason);
     req.due_utc = start_online(state, event);
+    if (posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id) == NULL) posting_plans_note_online(&state->plans, event->post_id);
     posting_alerts_raise(state, &req);
+}
+
+static uint8_t reason_of_follow(uint8_t reason) {
+    if (reason == EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED) return POSTING_ALERT_REASON_CHANGE_REFUSED;
+    if (reason == EDITORIAL_FOLLOW_ALERT_PLACE_MOVED) return POSTING_ALERT_REASON_PLACE_MOVED;
+    return reason == EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE ? POSTING_ALERT_REASON_CANNOT_DELETE : reason;
 }
 
 void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_head *head,
@@ -43,7 +53,19 @@ void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_h
         posting_alerts_note_unapplied(state);
         return;
     }
+    req.reason = reason_of_follow(event->reason);
     posting_alerts_raise(state, &req);
+}
+
+static void settle_lost_plan(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (posting_plans_lost(&state->plans, post_id) == NULL) return;
+    posting_plans_ended(&state->plans, post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, post_id);
+}
+
+static void settle_replaced(posting_alerts_state *state, const editorial_pub_follow_closed *event) {
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_GONE, event->pub_id);
+    settle_lost_plan(state, event->post_id);
 }
 
 void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
@@ -56,4 +78,7 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
+    if (event->reason == EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) posting_alerts_raise_gone(state, head, event->pub_id);
+    else settle_replaced(state, event);
 }

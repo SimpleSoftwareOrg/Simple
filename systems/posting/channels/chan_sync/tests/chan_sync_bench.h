@@ -18,11 +18,13 @@ enum {
     BENCH_CHANNEL_SET_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
     BENCH_PUB_FOLLOW_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
     BENCH_MISSED_LIMIT_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 4,
+    BENCH_FOLLOW_ALERT_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 5,
     BENCH_BASE_TIME_S = 1796032800,
     BENCH_TOKEN_AGE_S = 700
 };
 
 bool chan_sync_bench_open(void);
+void bench_event_starts(const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t start_utc);
 const chan_sync_book *bench_book(void);
 void bench_set_time_s(int64_t time_s);
 void bench_set_unknown_time(void);

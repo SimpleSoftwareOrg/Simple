@@ -1,5 +1,8 @@
+#include <string.h>
+
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry) {
     return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_POST_MISSED;
@@ -17,6 +20,12 @@ void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *p
     if (plan->kind == POSTING_WHEN_PLAN_NONE) return;
     posting_view_buf_cstr(buf, " proposed=");
     posting_when_put_row(buf, plan);
+}
+
+bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_STALE_STATE || entry->origin != EDITORIAL_ORIGIN_PERSON) return false;
+    if (entry->reason != EDITORIAL_STALE_EVENT_CHANGED && entry->reason != EDITORIAL_STALE_RULE_CHANGED) return false;
+    return drafting_event_find(facts->drafting, entry->event_id) != NULL;
 }
 
 static void format_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
@@ -48,12 +57,15 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
+    const lost_words_step step = posting_facts_next(facts, entry);
+    const bool to_choose = strcmp(step.action, "edit") == 0 && posting_view_is_kept(facts, entry);
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, posting_view_step(facts, entry));
+    posting_view_buf_cstr(buf, to_choose ? "show" : step.action);
+    if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
     posting_view_put_need(buf, facts, entry, &labels);
     posting_view_put_proposed(buf, proposed);
     posting_names_append_tail(buf, facts, entry, " channel=");

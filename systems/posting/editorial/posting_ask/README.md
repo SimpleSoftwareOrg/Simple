@@ -7,10 +7,11 @@ metadata-only `editorial.posting_audited` entry per call.
 
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
-reading and wording a time in `../posting_when`, and the lines of `approve_period` in `../answer_words`.
+reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
+`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`.
 
-Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
-and `clear`).
+Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
+`clear` and `resolve`).
 
 | Index | Tool | Action | Right required | Emits on accept |
 |---:|---|---|---|---|
@@ -20,12 +21,13 @@ and `clear`).
 | 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
 | 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
 | 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
-| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
+| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted`, `pub_follow_op`, `pub_follow_alert` or `pub_follow_closed`, `posting_answered`, `posting_audited` |
 | 7 | `posting_schedule` | `schedule` | editor (2) | `schedule_wanted`, `posting_answered`, `posting_audited` |
 | 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
 | 20 | `posting_waiting_all` | `waiting_all` | reader (1+) | `posting_answered`, `posting_audited` |
 | 21 | `posting_clear` | `clear` | approver right | `desk_cleared`, `posting_answered`, `posting_audited` |
+| 23 | `posting_resolve` | `resolve` | approver right | `pub_live_report`, `pub_due_wanted` or `pub_failed_report`, `posting_answered`, `posting_audited` |
 
 `unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
 define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -37,7 +39,7 @@ define no unschedule transition; use `withdraw` to stop a scheduled post or `sch
   Empty list means nobody may read or edit.
 - `editorial.posting_approver_set` grants or revokes the separate approver right (`enabled` 0 or 1; cap 64).
   Empty list means nobody may approve. An editor without the approver right is refused on `approve`,
-  `approve_period`, and `clear`.
+  `approve_period`, `clear`, and `resolve`.
 
 ## Text for `edit`
 
@@ -56,7 +58,8 @@ hash, and its handler reads and SHA-256 checks the blob bytes before emitting `e
 
 Every completed call writes one `editorial.posting_audited` event (32 B): `post_id` (or zero for lists, period
 approvals, and `where`), `call_conn`, `person`, `action`, `caller`, `outcome` (1 allowed, 2 refused, 3 not found,
-4 invalid), and `reason`. `action` is the posting tool number, 21 for `clear`, and 22 for an unknown tool number.
+4 invalid), and `reason`. `action` is the posting tool number, 21 for `clear`, 22 for an unknown tool number, and
+23 for `resolve`.
 Audit records written before `clear` with action 21 were unknown tools and stay read as `clear`. No post text,
 note, or argument text is ever written to the audit record.
 
@@ -78,7 +81,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 3 | `posts` `TOO_LONG` | `text exceeds 8192 bytes` |
 | 4 | `posts` `TOO_MANY_IMAGES` | `too many images (max 4)` |
 | 5 | `posts` `CUT_FIELD` | `source event has a cut field and cannot be approved` |
-| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit` |
+| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit`; `edit` of an approved or live post names the way to a new text |
 | 7 | `posts` `BAD_RULE` | `request violates an editorial rule` |
 | 8 | `publications` `PUB_REASON_BAD_ARG` | `invalid publication request` |
 | 9 | `publications` `PUB_REASON_BAD_ACTOR` | `actor is not allowed to perform this transition` |
@@ -128,6 +131,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 53 | `POSTING_REASON_TOO_FEW_PICTURES` | `Refused: the post has fewer pictures than its channel needs.` (with both numbers) |
 | 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
 | 55 | `POSTING_REASON_DRAFT_BEHIND` | `approve`, `approve_period`: the event or a setting changed after the draft was written and the next tick writes it anew (`drafting_is_behind`) |
+| 56 | `POSTING_REASON_UNCLEAR` | `edit`: the answer to an earlier send, to a change or to a deletion was lost; the tail names `resolve` and the `pub_id`, or `withdraw` |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
@@ -137,6 +141,45 @@ revision, then `approve_wanted` for that revision. One call does this for one po
 
 `approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
 approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
+
+## A post whose answer was lost (`resolve`)
+
+`src/posting_ask_resolve.c` settles a publication in `waits_person` with the reason of a lost answer. Without `outcome` it
+only says how to check. It emits a request that `publications` checks once more, so of two calls the first counts:
+
+- `online`: `pub_live_report` by the person, with the number of the message. The number is taken from `message`, else from the end of
+  `url`, and for a change from the message that was changed. A number that another live post of the channel has is refused.
+  When the channel has another destination now, or an approval since then was for another one, the post is noted as online without a
+  number: Simple never changes or deletes a message there, and the answer says to do it by hand.
+- `send_again`: `pub_due_wanted` with the first `due_utc`. Refused for a change, a desk run, a withdrawn post, a newer text, an approval
+  that does not hold, too few pictures, a time past the missed limit, after the event's start, and without a known time.
+- `not_online`: `pub_failed_report` by the person. It raises no alert.
+
+A change that the channel refused (`pub_follow_change_refused`) is `failed`, not unclear. While its revision is the approved one,
+`online` says that the person corrected the message by hand: `pub_live_report` by the person makes the approved revision the one
+online, the alert closes, a later change of the event is followed as usual, and nothing is sent. `send_again` and `not_online` are
+refused, and without `outcome` both ways are named: correct it by hand, or `withdraw`. An approved change of a message whose number a
+person typed is such a refused change from the start: no call goes out. For such a message `online` also takes another number, because the
+first one may have been mistyped: it is read in the place of the known message (`../resolve_number`), and refused when a live
+message of another post has it (the answer names that post). The number stays typed, so Simple neither changes nor deletes that message.
+
+It also settles a live post whose number is not known, on a channel that can edit or delete: `online` with the number (Simple
+then neither changes nor deletes the message: an approved new text is put there by hand), or, while a new text waits, `not_online` after the person deleted the message by hand
+(`pub_follow_closed`; then `approve` and `schedule` make a new post, and until that an `approval_lost` alert stays open). The
+answer says that this counts on the person's word.
+When the system finds that old message after all and a newer one is out too, the same call settles it: `not_online` closes the old
+one, everything else only says what to do. `send_again` is refused: the old message may be online.
+
+A publication in `unknown` on an API channel is still being looked at and is refused until a person is needed.
+
+A withdrawn post whose message has a typed number refuses `edit` (`src/posting_ask_edit.c`) until the second `withdraw` says that the
+message was deleted by hand: a new text would go out as a second post.
+
+`src/posting_ask_unclear.c` holds `edit` back while an answer is lost: to a send, to a change while the post waits for a person, and to
+a deletion of a message that still counts as live (`pub_follow_open_loss`), until `withdraw` has closed it. A post with a newer text
+online is not held back. `withdraw` closes such a deletion in the same call for a draft, a stale and a rejected post; for a rejected
+post it also closes a message that was left to a person. `../../system/tests/posting_way_out_system_test.c` walks through the states of
+a post and of its publication: each has an action that is accepted, and each action that `alerts` or `waiting` names is accepted.
 
 ## Limits
 
@@ -149,7 +192,18 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
 - `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
   any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
-  scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6`. A withdrawn post with live
+  scheduled posts emit `withdraw_wanted`. A rejected post is refused with reason `6` when no message of it is left to a person.
+  A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
+  or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
+  When the route names another place since then, nothing is asked, also when the deletion still waits:
+  `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
+  The same for a number that a person typed (reason `PERSON`), also when a deletion of an older log waits. The first `withdraw` names each
+  of these cases in its answer (`posting_ask_tell_left`).
+  A deletion that still runs is neither asked nor closed; the tail says to wait. A call that asks, tells or waits closes nothing else, so a
+  lost deletion of the same post keeps its alert. A queued deletion of a channel that can no longer delete is not closed either:
+  `pub_follow_alert` reason `CANNOT_DELETE`, the tail says that Simple has deleted nothing and names the link or the number of the message,
+  and the post counts as online until the next `withdraw`.
+  When a publication is only closed, the tail says that Simple has deleted nothing with this call. A withdrawn post with live
   publications emits one `pub_follow_closed` (reason `2`) per live publication, up to 16, emits no `withdraw_wanted`,
   and answers OK; a withdrawn post without a live publication is refused with reason `6`.
 - `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one

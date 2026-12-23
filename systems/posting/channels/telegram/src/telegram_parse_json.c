@@ -89,7 +89,7 @@ static bool parse_u64_exact(core_str_t text, uint64_t *value) {
     return true;
 }
 
-static bool parse_i64_exact(core_str_t text, int64_t *value) {
+bool telegram_parse_i64(core_str_t text, int64_t *value) {
     bool neg = false;
     size_t start = 0;
     uint64_t mag = 0;
@@ -120,11 +120,16 @@ static uint8_t key_for_root(core_str_t key) {
     return TG_KEY_NONE;
 }
 
+static uint8_t key_for_chat(core_str_t key) {
+    if (str_eq(key, "id")) return TG_KEY_CHAT_ID;
+    return str_eq(key, "username") ? TG_KEY_USERNAME : TG_KEY_NONE;
+}
+
 static uint8_t key_for_ctx(uint8_t context, core_str_t key) {
     if (context == TG_CTX_ROOT) return key_for_root(key);
     if (context == TG_CTX_RESULT && str_eq(key, "message_id")) return TG_KEY_MESSAGE_ID;
     if (context == TG_CTX_RESULT && str_eq(key, "chat")) return TG_KEY_CHAT;
-    if (context == TG_CTX_CHAT && str_eq(key, "id")) return TG_KEY_CHAT_ID;
+    if (context == TG_CTX_CHAT) return key_for_chat(key);
     if (context == TG_CTX_PARAMS && str_eq(key, "retry_after")) return TG_KEY_RETRY_AFTER;
     return TG_KEY_NONE;
 }
@@ -186,10 +191,21 @@ static void handle_scalar_chat_id(tg_scan *scan, const jpull_tok_t *tok) {
         scan->doc->malformed = 1;
         return;
     }
-    if (tok->kind == JP_NUMBER && !tok->overlong && parse_i64_exact(tok->text, &val) && val != 0) {
+    if (tok->kind == JP_NUMBER && !tok->overlong && telegram_parse_i64(tok->text, &val) && val != 0) {
         scan->doc->has_chat_id = 1;
         scan->doc->chat_id = val;
     }
+}
+
+static void handle_scalar_username(tg_scan *scan, const jpull_tok_t *tok) {
+    if (scan->doc->has_username != 0) {
+        scan->doc->malformed = 1;
+        return;
+    }
+    scan->doc->has_username = 1;
+    if (tok->kind != JP_STRING || tok->overlong || tok->text.len > sizeof scan->doc->username) return;
+    memcpy(scan->doc->username, tok->text.ptr, tok->text.len);
+    scan->doc->user_bytes = tok->text.len & UINT8_MAX;
 }
 
 static void handle_scalar_retry(tg_scan *scan, const jpull_tok_t *tok) {
@@ -204,6 +220,13 @@ static void handle_scalar_retry(tg_scan *scan, const jpull_tok_t *tok) {
     }
 }
 
+static void handle_scalar_inside(tg_scan *scan, uint8_t key, const jpull_tok_t *tok) {
+    if (key == TG_KEY_MESSAGE_ID) handle_scalar_message_id(scan, tok);
+    else if (key == TG_KEY_CHAT_ID) handle_scalar_chat_id(scan, tok);
+    else if (key == TG_KEY_USERNAME) handle_scalar_username(scan, tok);
+    else if (key == TG_KEY_RETRY_AFTER) handle_scalar_retry(scan, tok);
+}
+
 static void handle_scalar(tg_scan *scan, const jpull_tok_t *tok) {
     uint8_t key = scan->pending_key;
     scan->pending_key = TG_KEY_NONE;
@@ -211,10 +234,8 @@ static void handle_scalar(tg_scan *scan, const jpull_tok_t *tok) {
     else if (key == TG_KEY_RESULT) handle_scalar_result(scan, tok->kind);
     else if (key == TG_KEY_ERROR_CODE) handle_scalar_error_code(scan, tok);
     else if (key == TG_KEY_DESCRIPTION) handle_scalar_desc(scan, tok);
-    else if (key == TG_KEY_MESSAGE_ID) handle_scalar_message_id(scan, tok);
-    else if (key == TG_KEY_CHAT_ID) handle_scalar_chat_id(scan, tok);
-    else if (key == TG_KEY_RETRY_AFTER) handle_scalar_retry(scan, tok);
     else if (key == TG_KEY_PARAMETERS || key == TG_KEY_CHAT) scan->doc->malformed = 1;
+    else handle_scalar_inside(scan, key, tok);
 }
 
 static uint8_t enter_obj_ctx(tg_scan *scan, uint8_t key) {

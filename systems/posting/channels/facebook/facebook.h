@@ -17,7 +17,7 @@ enum {
 
 typedef struct facebook_book_entry {
     uint64_t go_seq;
-    int64_t call_start_us;
+    int64_t reserved_start;
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t call;
     uint16_t operation;

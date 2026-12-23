@@ -130,6 +130,10 @@ bool screen_bench_open(void) {
     return screen_bench_tick() == EVTEST_OK && screen_bench_wakes() == 0u;
 }
 
+int64_t screen_bench_time(void) {
+    return bench_now - BENCH_SECOND;
+}
+
 evtest_rc screen_bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return bench_step(kind, payload, len);
 }

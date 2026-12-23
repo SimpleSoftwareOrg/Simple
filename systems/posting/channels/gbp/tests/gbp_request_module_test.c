@@ -28,7 +28,7 @@ static void t_module_emits_refresh_and_check_requests(ctest_t *test) {
     CHECK(test, gbp_bench_parts_of(&sent.fixed, payload + sizeof sent.fixed, head.len - (uint32_t)sizeof sent.fixed,
                                    &sent.parts));
     CHECK(test, gbp_bench_fill_parts(gbp_bench_default_secrets(), &sent));
-    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=20"));
+    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=100"));
 }
 
 static void t_module_builds_send_from_content_and_route_ids(ctest_t *test) {
@@ -132,6 +132,20 @@ static bool module_body_has(const char *needle) {
     return gbp_bench_output(0, &head, &payload) && gbp_bench_holds(payload, head.len, needle);
 }
 
+static void t_module_leaves_a_message_of_another_place_alone(ctest_t *test) {
+    static const uint16_t operations[2] = {CHANNELS_OP_DELETE, CHANNELS_OP_EDIT};
+    gbp_post_input post = gbp_bench_post();
+    for (uint32_t index = 0; index < 4u; index++) {
+        gbp_request_call call = module_call_with_ref(operations[index / 2u]);
+        CHECK(test, gbp_bench_open());
+        gbp_bench_seed(&post, true, true);
+        if (index % 2u != 0) gbp_bench_move_place();
+        CHECK_EQ_I64(test, gbp_bench_step_go(&call.outgoing), EVTEST_OK);
+        if (index % 2u == 0) CHECK(test, module_sent());
+        else CHECK(test, gbp_bench_is_refused_code(gbp_bench_last_seq(), CHANNELS_REFUSE_BAD_ROUTE));
+    }
+}
+
 static void module_pictures(ctest_t *test, uint8_t count, const char *url, uint32_t code) {
     static const uint16_t operations[2] = {CHANNELS_OP_SEND, CHANNELS_OP_EDIT};
     gbp_post_input post = gbp_bench_post();
@@ -175,6 +189,7 @@ CTEST_SUITE("gbp_request_module",
              t_module_builds_delete_with_safe_ref_and_refuses_bad_ref},
             {"module_refuses_send_edit_without_time_or_approval",
              t_module_refuses_send_edit_without_time_or_approval},
+            {"module_leaves_a_message_of_another_place_alone", t_module_leaves_a_message_of_another_place_alone},
             {"module_never_drops_a_picture_of_a_new_post", t_module_never_drops_a_picture_of_a_new_post},
             {"module_refuses_unsupported_op_and_ignores_other_service",
              t_module_refuses_unsupported_op_and_ignores_other_service})

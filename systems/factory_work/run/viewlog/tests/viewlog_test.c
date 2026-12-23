@@ -175,7 +175,25 @@ static void t_nothing_to_write_to_is_refused(ctest_t *test) {
     CHECK(test, cursor.key == 0u && cursor.sent_end == 0u);
 }
 
+static void t_counts_of_tokens_are_left_out(ctest_t *test) {
+    static const char STEPS[] = "one\nstep done (stop): 12 tokens in, 3 out\ntwo\n";
+    static const char QUIET[] = "one\nstep done (stop): 12 tokens in, 3 out\n";
+    viewlog_text lines = lines_of(STEPS, 3u);
+    viewlog_cursor cursor = {.key = 0};
+    CHECK_EQ_I64(test, append(&lines, &cursor, OUT_BYTES, OUT_BYTES), VIEWLOG_SAID_UNIT);
+    CHECK(test, sent(HEAD, "\"one\",\"two\"") && cursor.sent_end == FIRST + 3u);
+    lines.plain = true;
+    viewlog_forget(&cursor);
+    CHECK_EQ_I64(test, append(&lines, &cursor, OUT_BYTES, OUT_BYTES), VIEWLOG_SAID_UNIT);
+    CHECK(test, sent(HEAD, "\"one\",\"step done (stop): 12 tokens in, 3 out\",\"two\""));
+    lines = lines_of(QUIET, 2u);
+    cursor = (viewlog_cursor){.key = KEY, .sent_end = FIRST + 1u, .dirty = 1};
+    CHECK_EQ_I64(test, append(&lines, &cursor, OUT_BYTES, OUT_BYTES), VIEWLOG_SAID_NONE);
+    CHECK(test, out_len == 0u && cursor.sent_end == FIRST + 2u && cursor.dirty == 1u);
+}
+
 CTEST_SUITE("viewlog",
+            {"counts_of_tokens_are_left_out", t_counts_of_tokens_are_left_out},
             {"every_room_gives_whole_lines_or_says_so", t_every_room_gives_whole_lines_or_says_so},
             {"a_message_may_fill_its_room", t_a_message_may_fill_its_room},
             {"a_client_gets_only_what_it_has_not_seen", t_a_client_gets_only_what_it_has_not_seen},

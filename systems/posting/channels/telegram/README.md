@@ -52,8 +52,18 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
   `INT64_MIN..INT64_MAX` or `@` followed by 1..32 ASCII `[A-Za-z0-9_]` bytes.
 - `photo_url` comes from `posting_content_view.images[0]` (when `image_count > 0`) and is validated with lowercase
   `https://` prefix and `http_url_split` from `lib/fmt/url` (max 512 bytes).
+- `EDIT` and `DELETE` are refused when `posting_content_view.message_moved` is set: the message stands in another chat than the route names.
 - `message_id` comes from `channels_call_arg.ref` (fallback `posting_content_view.remote_id`) and accepts
-  `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`).
+  `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`). A route `@name` and a stored `-100...` count as one chat, because
+  `message_moved` has already ruled out a changed route; two different numbers or two different names never do.
+
+## Picture formats
+
+JPEG and PNG. The Bot API page (read 2026-12-23, version 10.5 of 2026-11-22, core.telegram.org/bots/api) names no format for `sendPhoto`: a
+photo by address needs the correct MIME type, at most 5 MB, sides of at most 10,000 together and a ratio of at most 20. WebP is named
+for stickers only, so it is not taken here. That JPEG and PNG are taken is assumed.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
 
 ## Refusal reason codes
 
@@ -65,7 +75,7 @@ Pre-call build refusals emit `OUTCALL_OUTCOME_REFUSED` with `http_status = 0`, `
 | 1 | `CHANNELS_REFUSE_UNSUPPORTED_OP` | `CHECK`, `TOKEN_REFRESH`, `PUBLISH_STEP`, `NONE`, unknown op, or non-single step |
 | 2 | `CHANNELS_REFUSE_CONTENT_MISSING` | Missing or unapproved content, mismatch, empty text, bad UTF-8, or missing/invalid photo URL |
 | 3 | `CHANNELS_REFUSE_OVER_LIMIT` | Text, caption, escaped JSON body, or scratch buffer exceeds limits |
-| 4 | `CHANNELS_REFUSE_BAD_ROUTE` | Wrong service (direct builder only), missing/invalid `chat_id`, or bad `message_id` |
+| 4 | `CHANNELS_REFUSE_BAD_ROUTE` | Wrong service (direct builder only), missing/invalid `chat_id`, bad `message_id`, or a message in another chat |
 
 In `telegram_on_go`, an `outcall.go` for another `service` is ignored silently so multiple codecs can share
 one `outcall.queue`.
@@ -86,13 +96,15 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | Driver `BUSY` | `LIMITED` (7) | `EXCHANGED` | Wait applied |
 | Driver `AGAIN` or `> 9` | `UNKNOWN` (9) | `EXCHANGED` | Unknown, never repeated |
 | HTTP 200, `ok:true`, `result.message_id > 0` | `OK` (0) | `EXCHANGED` | `SEND` / `EDIT`; `remote_id` is `<chat>:<msg>` or `<msg>` |
+| HTTP 200, `ok:true`, the answer names another chat, or for `EDIT` another message | `BAD_ANSWER` (4) | `EXCHANGED` | Unclear: never repeated, a person is told, the stored number stays |
 | HTTP 200, `ok:true`, `result:true` | `OK` (0) | `EXCHANGED` | `DELETE`; preserves `call_ref` |
 | HTTP 400, `ok:false`, edit not modified | `OK` (0) | `EXCHANGED` | `EDIT` only; preserves `call_ref` |
 | HTTP 400, `ok:false`, `DELETE`, `message to delete not found` | `OK` (0) | `EXCHANGED` | Already gone; preserves `call_ref` |
 | HTTP 400, `ok:false`, `SEND`, no such chat or no right there | `UNAUTHORIZED` (6) | `EXCHANGED` | Stops the channel; the post waits |
 | HTTP 400/406/415/422, `ok:false` | `REFUSED` (1) | `EXCHANGED` | First 128 B sanitized description in `telegram_parsed` |
 | HTTP 413 | `TOO_LARGE` (5) | `EXCHANGED` | Content refused |
-| HTTP 401 / 403 / 404, `ok:false` | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
+| HTTP 403, `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this message is refused; the channel goes on |
+| HTTP 401 / 403 / 404, all others | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after` from body or header, clamped to 3,600 s |
 | HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Treated as unknown, never repeated |
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |
@@ -100,6 +112,13 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 On `REFUSED` or `TOO_LARGE` with a non-empty far-side `description`, `telegram_on_answered` emits
 `channels.refusal_text` (sanitized via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 Echoed secrets are blocked by `lib/drv/https` before `outcall.answered` (`HTTPS_BAD_ANSWER` with empty body).
+
+### Whose message is it?
+
+`src/telegram_parse_place.c` compares the answer with what was asked. `SEND`: `result.chat` against the `chat_id` of the route, a number by
+`chat.id`, a name by `chat.username` without regard to letter case. `EDIT`: also `message_id`, and the chat of `call_ref` when it names one.
+What the answer leaves out (`chat.id`, `username`) cannot contradict and is accepted. When the route changed while the call was running, a `SEND`
+is not compared: the answer then rightly names the old chat. An `EDIT` answered without a chat keeps the stored number.
 
 ## State and selectors
 
@@ -122,7 +141,7 @@ post keeps an empty address.
 - `editMessageText` / `editMessageCaption` return HTTP 400 with `"message is not modified"` when unchanged.
 - `parameters.retry_after` is a positive integer in seconds on HTTP 429.
 - HTTP 200 carrying `{"ok":false,"error_code":N,...}` from a proxy is classified by `error_code`.
-- `sendPhoto` accepts public `https://` URLs directly in the `photo` JSON field.
+- `sendPhoto` accepts public `https://` URLs directly in the `photo` JSON field, and JPEG and PNG pictures.
 - Error `description` matching for `"message is not modified"` is ASCII case-insensitive substring match; so is the one
   for a missing right: `chat not found`, `administrator rights`, `not enough rights`, `have no rights`,
   `chat_write_forbidden`. An unknown wording stays a refused post with the platform's own words.
@@ -139,6 +158,7 @@ post keeps an empty address.
 - `telegram_request_refusal_test`: builder refusals for null arguments, content mismatch, bad media fields,
   descriptor limits, tail capacity, and validation helper boundaries.
 - `telegram_parse_answer_test`: success shapes, not-modified edit, remote id formatting and fallback.
+- `telegram_parse_place_test`: answers that name another chat or message, two names of one chat, and answers without a chat.
 - `telegram_parse_error_test`: HTTP and driver failure classifications, clamp, descriptions, and malformed shapes.
 - `telegram_parse_refusal_test`: refusal audit for null arguments, driver failures, HTTP statuses, fallback, duplicates,
   and current handling of duplicate `chat.id` or `retry_after` after an invalid first value.

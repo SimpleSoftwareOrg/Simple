@@ -214,6 +214,18 @@ its rounds.
   hashes in their two `endpoints.verdict` and those verdicts' copies changed, and the places in the file that follow from
   the bytes more. `small-prev.raw` is now the file before it (938,616 bytes, 4,940 records), which this build folds
   `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+- With the tool `posting_resolve` and its action `resolve` it was written again: 943,368 bytes and 4,959 records (4,958
+  folded), and the prefix holds 544. New are Posting's `declare.row` of the tool, Front's copy of it, Front's row of the
+  action (index 227), and their two verdicts with a copy for each system. The other verdicts differ only in their row
+  counter, and four records of Outside in a seq reference, both moved by one. `small-prev.raw` is now the file before it
+  (939,840 bytes, 4,940 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+- With `account_id` and `location_id` of `inbox_source_set` and the kind `notices` of `posting_rule_set` it was written again: 944,360
+  bytes and the same 4,959 records (4,958 folded), and the prefix holds 544. 21 payloads changed: for each of the two tools its
+  `declare.row` (description and schema), Front's copy of it, their verdict and its copy for each system (20), and the OPEN record,
+  for three new entries of `posting.editorial` and the reason 6 of `editorial.post_stale`. `small-prev.raw` is now the file before
+  it (943,368 bytes, 4,959 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`. Inbox's bound went from
+  2,193,960 to 2,521,720: `reviews_send` may ask for a token, so each of five calls started in a step may carry one more
+  `outcall.request`. Posting's went from 2,769,896 to 2,863,024 with the two instances for staff notices.
 
 ## Layout
 

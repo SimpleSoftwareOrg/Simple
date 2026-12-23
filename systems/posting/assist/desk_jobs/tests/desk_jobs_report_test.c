@@ -74,6 +74,20 @@ static void t_report_live_emits_pub_live_and_stores_evidence(ctest_t *test) {
     check_live_evidence(test, &claim_view, &report_req, &outcome);
 }
 
+static void t_report_live_without_evidence_is_not_confirmed(ctest_t *test) {
+    uint8_t job_id[ASSIST_ID_BYTES];
+    editorial_pub_live live;
+    prepare_claimed(6, job_id, &claim_view);
+    init_report(&report_req, job_id, claim_view.lease_seq);
+    report_req.result = 1;
+    report_req.submitted = 1;
+    CHECK(test, desk_jobs_report(&state, &report_req, &outcome));
+    CHECK_EQ_U64(test, outcome.emit_count, 2);
+    memcpy(&live, outcome.emits[1].payload, sizeof live);
+    CHECK_EQ_U64(test, live.actor, 3);
+    CHECK_EQ_U64(test, live.confirmed, 0);
+}
+
 static void t_report_failed_and_unknown_map_correctly(ctest_t *test) {
     uint8_t job_id[ASSIST_ID_BYTES];
     editorial_pub_failed failed;
@@ -146,6 +160,7 @@ static void t_report_rejects_bad_fields(ctest_t *test) {
 CTEST_SUITE("desk_jobs_report",
             {"report_wrong_lease_and_after_expiry_refused", t_report_wrong_lease_and_after_expiry_refused},
             {"report_live_emits_pub_live_and_stores_evidence", t_report_live_emits_pub_live_and_stores_evidence},
+            {"report_live_without_evidence_is_not_confirmed", t_report_live_without_evidence_is_not_confirmed},
             {"report_failed_and_unknown_map_correctly", t_report_failed_and_unknown_map_correctly},
             {"report_stopped_presubmit_and_postsubmit", t_report_stopped_presubmit_and_postsubmit},
             {"report_rejects_bad_fields", t_report_rejects_bad_fields})

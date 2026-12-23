@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, BENCH_MICROS = 1000000 };
 
@@ -21,13 +22,14 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_channel_set_entry,
     &editorial_pub_follow_op_entry,
     &editorial_missed_limit_set_entry,
+    &editorial_pub_follow_alert_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 5,
+    .entry_count = 6,
 };
 
 static const ev_bind bench_binds[] = {
@@ -36,11 +38,27 @@ static const ev_bind bench_binds[] = {
     {.slot = 2, .kind = BENCH_CHANNEL_SET_KIND},
     {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
     {.slot = 4, .kind = BENCH_MISSED_LIMIT_KIND},
+    {.slot = 5, .kind = BENCH_FOLLOW_ALERT_KIND},
+};
+
+static posting_content_state bench_content_state;
+
+static const ev_selector bench_content_selectors[] = {
+    {.name = "posting.content", .offset = 0, .bytes = sizeof(posting_content_state), .folds = NULL, .fold_count = 0},
+};
+
+static const ev_module bench_content_module = {
+    .name = "posting.content", .selectors = bench_content_selectors, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state),
 };
 
 static const ev_instance bench_instances[] = {
     {.module = &chan_sync_module, .state = &bench_state, .state_bytes = sizeof bench_state,
      .binds = bench_binds, .bind_count = 5},
+};
+
+static const ev_instance bench_shared[] = {
+    {.module = &bench_content_module, .state = &bench_content_state, .state_bytes = sizeof bench_content_state},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -61,6 +79,7 @@ static const ev_kind_ref bench_inputs[] = {
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
     {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
     {BENCH_MISSED_LIMIT_KIND, &editorial_missed_limit_set_entry},
+    {BENCH_FOLLOW_ALERT_KIND, &editorial_pub_follow_alert_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -85,6 +104,7 @@ static const evtest_need_config bench_need_config = {
 bool chan_sync_bench_open(void) {
     evwire_report report;
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
+                            .shared = bench_shared, .shared_count = 1,
                             .module = "channels.sync", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
@@ -92,11 +112,26 @@ bool chan_sync_bench_open(void) {
                                .step_bytes = 16384, .inputs = bench_inputs, .input_count = 10,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
+    memset(&bench_content_state, 0, sizeof bench_content_state);
     memset(&kit, 0, sizeof kit);
     bench_time_us = (int64_t)BENCH_BASE_TIME_S * BENCH_MICROS;
     bench_at_s = 0;
     opened = evtest_kit_open(&kit, &config, &extra, &report) == EVTEST_OK;
     return opened;
+}
+
+void bench_event_starts(const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t start_utc) {
+    memset(&bench_content_state, 0, sizeof bench_content_state);
+    bench_content_state.pubs[0].used = 1u;
+    memcpy(bench_content_state.pubs[0].pub_id, pub_id, CHANNELS_ID_BYTES);
+    bench_content_state.pubs[0].post_id[0] = 0x51u;
+    bench_content_state.posts[0].used = 1u;
+    bench_content_state.posts[0].post_id[0] = 0x51u;
+    bench_content_state.posts[0].event_id[0] = 0x52u;
+    bench_content_state.events[0].used = 1u;
+    bench_content_state.events[0].event_id[0] = 0x52u;
+    bench_content_state.events[0].has_core = 1u;
+    bench_content_state.events[0].start_utc = start_utc;
 }
 
 const chan_sync_book *bench_book(void) {

@@ -19,7 +19,7 @@ static void ask_pics_give_address(ctest_t *test) {
     known->used = 1u;
     known->count = 1u;
     memcpy(known->event_id, posting_ask_bench_posts()->entries[0].event_id, EDITORIAL_ID_BYTES);
-    known->images[0] = ASK_PICS_ROW;
+    memcpy(&known->images[0], &ASK_PICS_ROW, sizeof known->images[0]);
     CHECK_EQ_U64(test, content->events[0].used, 1);
     content->events[0].has_images = 1u;
     content->events[0].images_count = 1u;

@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 69u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 72u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -244,7 +244,7 @@ static void t_the_mvp_sizes_hold(ctest_t *test) {
 
 static void t_order_values_hold(ctest_t *test) {
     run_asked asked = {.wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .verb = RUN_VERB_ISSUES, .source = RUN_SOURCE_TOOL};
-    run_answered answered = {.verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_BAD_LIMIT};
+    run_answered answered = {.verb = RUN_VERB_START, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_UNREAD};
     run_discarded discarded = {.run_id = 7u, .reason = RUN_DISCARDED_DONE};
     CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_VALID);
     asked.wall_limit_ms = RUN_ASKED_WALL_MAX_MS + 1u;
@@ -253,7 +253,7 @@ static void t_order_values_hold(ctest_t *test) {
     asked.verb = 0u;
     CHECK_EQ_I64(test, agent_values(&run_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_VALID);
-    answered.answer = RUN_ANSWER_BAD_LIMIT + 1u;
+    answered.answer = RUN_ANSWER_UNREAD + 1u;
     CHECK_EQ_I64(test, agent_values(&run_answered_entry, &answered, sizeof answered), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, agent_values(&run_discarded_entry, &discarded, sizeof discarded), EVCAT_VALID);
     discarded.reason = RUN_WHY_STORE + 1u;

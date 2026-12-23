@@ -29,13 +29,19 @@ static bool ended_proves_nothing(const channels_ended *event) {
     return event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
 }
 
+static bool ended_concerns_one_post(const channels_ended *event) {
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED &&
+           (event->operation == CHANNELS_OP_EDIT || event->operation == CHANNELS_OP_DELETE);
+}
+
 static void record_failure(chan_sync_channel *chan, int64_t time_utc, const channels_ended *event) {
     chan->last_fail_utc = time_utc;
     chan->last_fail_set = 1;
     chan->last_fail_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
     chan->last_fail_result = event->result;
     chan->last_fail_outcome = event->outcall_outcome;
-    if (!ended_proves_nothing(event) && chan->fail_streak < UINT32_MAX) chan->fail_streak++;
+    if (ended_proves_nothing(event) || ended_concerns_one_post(event)) return;
+    if (chan->fail_streak < UINT32_MAX) chan->fail_streak++;
 }
 
 static void save_container(chan_sync_item *item, ev_bytes tail) {
@@ -106,6 +112,27 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
     chan->halted = 0;
     chan->halt_reason = 0;
     chan->fail_streak = 0;
+}
+
+static bool call_is_own(const chan_sync_book *book, const outcall_done *event) {
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
+        if (flying && item->call == event->call) return true;
+    }
+    return false;
+}
+
+void chan_sync_book_on_outcall_done(chan_sync_book *book, const ev_head *head, const outcall_done *event) {
+    bool no_token = event->outcome == OUTCALL_OUTCOME_UNAUTHORIZED || event->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED;
+    (void)head;
+    if (!no_token || event->operation != CHANNELS_OP_CHECK || call_is_own(book, event)) return;
+    for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
+        chan_sync_channel *chan = &book->channels[index];
+        if (chan->service != event->service || chan->halted != 0 || !chan_sync_takes_token(chan->service)) continue;
+        chan->token_use_s = 0;
+        chan->refresh_pending = CHAN_SYNC_REFRESH_FOR_LOOK;
+    }
 }
 
 static void init_started_slot(chan_sync_item *item, const channels_started *event) {
@@ -242,7 +269,7 @@ static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, co
     if (event->outcall_outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         chan->halted = 1;
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
-        chan->refresh_pending = 1;
+        chan->refresh_pending = CHAN_SYNC_REFRESH_AFTER_STOP;
     }
     if (repeatable && chan->outcome_class == CHAN_SYNC_FOLD_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;

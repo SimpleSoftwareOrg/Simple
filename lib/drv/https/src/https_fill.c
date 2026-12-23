@@ -82,11 +82,28 @@ static bool is_identity(const https *driver, core_str_t value) {
     return false;
 }
 
+static bool digits_only(core_str_t value) {
+    for (size_t index = 0; index < value.len; index++) {
+        uint8_t byte = (uint8_t)value.ptr[index];
+        if (byte < (uint8_t)'0' || byte > (uint8_t)'9') return false;
+    }
+    return value.len > 0;
+}
+
+static bool is_identifier(const https_config *config, const secrets_held *held) {
+    if (!digits_only(held->value)) return false;
+    for (uint16_t index = 0; index < config->identifier_count; index++) {
+        if (core_str_eq(held->name, core_str_from_cstr(config->identifiers[index]))) return true;
+    }
+    return false;
+}
+
 static void add_held(https *driver, core_str_t host) {
     for (uint16_t position = 0; position < UINT16_MAX; position++) {
-        core_str_t value = secrets_for_host_at(driver->config.secrets, host, position);
-        if (value.ptr == NULL || value.len == 0) return;
-        if (!is_identity(driver, value)) cred_index_add(&driver->index, value);
+        secrets_held held = secrets_held_at(driver->config.secrets, host, position);
+        if (held.value.ptr == NULL || held.value.len == 0) return;
+        if (is_identity(driver, held.value) || is_identifier(&driver->config, &held)) continue;
+        cred_index_add(&driver->index, held.value);
     }
 }
 

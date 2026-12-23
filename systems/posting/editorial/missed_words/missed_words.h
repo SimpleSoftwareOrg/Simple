@@ -9,7 +9,8 @@ typedef enum missed_words_cause {
     MISSED_WORDS_SERVER_DOWN = 1,
     MISSED_WORDS_LATE = 2,
     MISSED_WORDS_CHANNEL_OFF = 3,
-    MISSED_WORDS_CHANNEL_STOPPED = 4
+    MISSED_WORDS_CHANNEL_STOPPED = 4,
+    MISSED_WORDS_BEGUN = 5
 } missed_words_cause;
 
 typedef struct missed_words_old {

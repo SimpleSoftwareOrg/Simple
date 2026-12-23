@@ -131,13 +131,12 @@ static void t_posting_keys_sys_an_owner_sees_the_list_and_staff_do_not(ctest_t *
 }
 
 static const char *posting_keys_sys_screen(ctest_t *test) {
-    keys_look_key row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
+    posting_key_row row = {.number = 1u, .account = KEYBOOK_ACCOUNT_TEST, .form = KEYBOOK_FORM_BOT_TOKEN,
                          .source = KEYBOOK_SOURCE_PERSON, .set = true, .person = 1u, .seconds = 1766480400u};
-    keys_look_ask ask = {.keys = &row, .key_count = 1u, .person = 1u};
+    posting_key_ask ask = {.rows = &row, .row_count = 1u, .person = 1u};
     core_buf_t text;
     row.service = core_str_from_cstr("Telegram");
     row.title = core_str_from_cstr("Bot token");
-    row.used_by = core_str_from_cstr("a_guessed_channel (on)");
     CHECK(test, core_buf_init(&text, keys_sys_text, sizeof keys_sys_text));
     CHECK(test, posting_key_screen(NULL, &ask, &text));
     return keys_sys_text;
@@ -150,7 +149,7 @@ static void t_posting_keys_sys_the_screen_tells_the_time_in_the_zone_and_guesses
     CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 09:00 UTC") != NULL);
     CHECK_EQ_I64(test, posting_bench_step(&keys_sys_bench, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
     CHECK(test, strstr(posting_keys_sys_screen(test), "Set by you on 23 Dec, 11:00") != NULL);
-    CHECK(test, strstr(keys_sys_text, "a_guessed_channel") == NULL);
+    CHECK(test, strstr(keys_sys_text, "Used by") == NULL);
     CHECK(test, !posting_key_screen(NULL, NULL, NULL));
 }
 

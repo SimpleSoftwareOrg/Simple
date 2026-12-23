@@ -39,11 +39,23 @@ static void send_small(ev_out *out, uint8_t verb, uint64_t run_id, uint64_t seq)
     if (verb == RUN_VERB_ISSUES) (void)run_order_emit_issues(out, &issues);
 }
 
+static bool needs_look(const run_order_ask *ask, const run_order_choice *choice) {
+    if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN) return false;
+    return ask->verb == RUN_VERB_PUBLISH || (ask->verb == RUN_VERB_DISCARD && run_ledger_can(choice->row, RUN_VERB_PUBLISH));
+}
+
+static bool is_unread(const run_view *screen, const run_order_ask *ask, const run_order_choice *choice, int64_t now_us) {
+    if (!needs_look(ask, choice)) return false;
+    if (!run_screen_looked(screen, now_us)) return true;
+    return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
+}
+
 static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {
     run_order_choice choice = run_order_choose(run_order_read_ledger(view), ask, head->seq);
     run_answered answer = {.call_seq = ask->call_seq, .run_id = choice.run_id, .issue = choice.issue,
                            .verb = ask->verb, .source = ask->source, .answer = choice.answer};
-    if (!run_order_emit_answered(out, &answer) || choice.answer != RUN_ANSWER_TAKEN) return;
+    if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us)) answer.answer = RUN_ANSWER_UNREAD;
+    if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
     if (ask->verb == RUN_VERB_START || ask->verb == RUN_VERB_RETRY) send_brief(out, &choice);
     else if (ask->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
     else send_small(out, ask->verb, choice.run_id, head->seq);

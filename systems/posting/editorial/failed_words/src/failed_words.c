@@ -20,9 +20,11 @@ void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
 
 lost_words_step failed_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     static const lost_words_step again = {
-        "withdraw", "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
-    static const lost_words_step compose = {"withdraw", "withdraw it; to post it all the same, write it with compose"};
+        .action = "withdraw", .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
+    static const lost_words_step compose = {.action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"};
+    const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found;
+    if (settle.pub_id != NULL) return settle;
     if (post_state != EDITORIAL_POST_SCHEDULED_STATE) return lost_words_next(content, post_id, post_state);
     if (!posting_content_approval_of(content, post_id, &found)) return again;
     return found.route_why == POSTING_APPROVAL_NO_ROUTE ? compose : again;

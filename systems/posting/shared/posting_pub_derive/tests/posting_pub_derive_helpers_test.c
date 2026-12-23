@@ -66,6 +66,9 @@ static const struct pub_derive_test_move_case pub_derive_test_move_cases[] = {
     {4u, 1u, 0u, 6u, 1u, 0u, 2u},
     {4u, 1u, 0u, 6u, 3u, 0u, 3u},
     {4u, 1u, 0u, 2u, 1u, 0u, 4u},
+    {4u, 1u, 0u, 3u, 2u, 0u, 0u},
+    {4u, 1u, 0u, 3u, 1u, 1u, 4u},
+    {4u, 2u, 0u, 3u, 2u, 0u, 4u},
     {5u, 1u, 0u, 3u, 1u, 0u, 0u},
     {5u, 1u, 0u, 3u, 2u, 0u, 0u},
     {5u, 1u, 0u, 3u, 3u, 0u, 2u},
@@ -116,7 +119,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_copies_tail_and_url(ctest_t 
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 5);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 5u, "abcde", 5u);
 }
 
@@ -127,7 +130,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_empty_parts(ctest_t *test) {
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "xy", 2u);
     tail = (posting_pub_slice){pub_derive_test_tail_ab, 2u};
     url = (posting_pub_slice){NULL, 0u};
@@ -135,7 +138,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_empty_parts(ctest_t *test) {
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 0);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "ab", 2u);
 }
 
@@ -148,7 +151,7 @@ static void t_pub_derive_posting_pub_fill_chan_live_full_capacity(ctest_t *test)
     posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 640);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 512);
-    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
+    CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 0);
     CHECK_EQ_MEM(test, pub_derive_test_room, 128u, pub_derive_test_full_tail, 128u);
     CHECK_EQ_MEM(test, pub_derive_test_room + 128u, 512u, pub_derive_test_full_url, 512u);
 }
@@ -243,7 +246,15 @@ static void t_pub_derive_posting_pub_check_move_step_maps_record(ctest_t *test) 
                               sizeof pub_derive_test_move_cases / sizeof pub_derive_test_move_cases[0]);
 }
 
+static void t_pub_derive_a_failed_first_post_is_no_change(ctest_t *test) {
+    publications_record record = {.state = 4u, .mode = 1u};
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 0);
+    record.due_utc = 1800000000;
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 4);
+}
+
 CTEST_SUITE("posting_pub_derive_helpers",
+            {"a_failed_first_post_is_no_change", t_pub_derive_a_failed_first_post_is_no_change},
             {"posting_pub_pending_remote_len_edges", t_pub_derive_posting_pub_pending_remote_len_edges},
             {"posting_pub_fill_chan_live_copies_tail_and_url",
              t_pub_derive_posting_pub_fill_chan_live_copies_tail_and_url},
