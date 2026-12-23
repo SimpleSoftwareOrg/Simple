@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
+#include "systems/posting/channels/chan_whose/chan_whose.h"
 
 static uint16_t done_u16(uint32_t value) {
     uint16_t out = 0;
@@ -16,6 +17,7 @@ typedef struct chan_sync_done_ctx {
     const outcall_done *event;
     channels_done_arg arg;
     chan_sync_parsed_done parsed;
+    int64_t helps_until;
     ev_out *out;
 } chan_sync_done_ctx;
 
@@ -201,14 +203,26 @@ static void handle_check_absent(chan_sync_done_ctx *ctx) {
     emit_ended_and_fold(ctx);
 }
 
+static bool look_fits(const chan_sync_done_ctx *ctx, uint32_t wait_s) {
+    return chan_sync_look_fits(ctx->helps_until, posting_media_time_utc(ctx->after->head.time_us), wait_s);
+}
+
+static bool looks_again(const chan_sync_done_ctx *ctx, uint8_t looks) {
+    if (looks >= CHAN_SYNC_CHECKS_MAX) return false;
+    return look_fits(ctx, chan_sync_backoff_s(CHAN_SYNC_CHECK_BASE_S, CHAN_SYNC_CHECK_CAP_S, looks));
+}
+
 static void handle_check_verdict(chan_sync_done_ctx *ctx) {
     uint8_t next_check = ctx->item.checks_done;
     uint8_t verdict = ctx->parsed.verdict != 0 ? ctx->parsed.verdict : CHANNELS_CHECK_UNSURE;
     if (next_check < CHANNELS_CHECKS_MAX) next_check += 1;
     emit_check_verdict_event(ctx, next_check);
     if (verdict == CHANNELS_CHECK_PRESENT && handle_check_present(ctx)) return;
-    if (verdict == CHANNELS_CHECK_ABSENT) { handle_check_absent(ctx); return; }
-    if (next_check < CHAN_SYNC_CHECKS_MAX) {
+    if (verdict == CHANNELS_CHECK_ABSENT && ctx->item.step == CHANNELS_STEP_CONTAINER) {
+        handle_check_absent(ctx);
+        return;
+    }
+    if (looks_again(ctx, next_check)) {
         uint8_t after_check = next_check;
         after_check += 1;
         emit_check_next(ctx, after_check, ctx->item.unknown_reason);
@@ -317,7 +331,9 @@ static void handle_check_done(chan_sync_done_ctx *ctx) {
         return;
     }
     if (ctx->parsed.result == CHANNELS_RESULT_RATE_LIMITED || ctx->parsed.result == CHANNELS_RESULT_QUEUE_BUSY) {
+        bool waits = ctx->parsed.result == CHANNELS_RESULT_QUEUE_BUSY || look_fits(ctx, ctx->parsed.wait_s);
         emit_ended_and_fold(ctx);
+        if (!waits) emit_alert_and_fold(ctx, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
         return;
     }
     if (ctx->event->outcome != OUTCALL_OUTCOME_OK) ctx->parsed.verdict = CHANNELS_CHECK_UNSURE;
@@ -399,7 +415,9 @@ static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_d
     return CHAN_SYNC_QUEUE_CAP;
 }
 
-static void dispatch_done(chan_sync_done_ctx *ctx) {
+static void dispatch_done(const ev_view *view, chan_sync_done_ctx *ctx) {
+    chan_whose_look look = {.content = chan_sync_read_content(view), .pub_id = ctx->item.pub_id};
+    ctx->helps_until = chan_sync_helps_until(&ctx->after->book, &ctx->item, chan_whose_event_start(&look));
     memcpy(&ctx->arg, ctx->event->done_arg, sizeof ctx->arg);
     chan_sync_classify_done(&ctx->after->book.channels[ctx->item.channel - 1], &ctx->item, ctx->event, &ctx->parsed);
     if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(ctx);
@@ -424,6 +442,6 @@ void chan_sync_on_outcall_done(const ev_view *view, const ev_head *head, const o
     ctx.item = ctx.after->book.items[index];
     ctx.event = event;
     ctx.out = out;
-    dispatch_done(&ctx);
+    dispatch_done(view, &ctx);
     chan_sync_wake_after_step(out);
 }

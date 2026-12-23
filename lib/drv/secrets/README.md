@@ -19,7 +19,7 @@ includes, the forward declaration `typedef struct secrets_store secrets;`, the l
 `SECRETS_HOSTS` to the `CREDFILE_*` values), with the one declaration T547b adds after `secrets_taken`:
 `secrets_for_host_at`, and the one T547c adds after it: `secrets_taken_for_host`. The key book (posting keys, task s02) is
 later than that section: the types and calls named `secrets_key...`, `secrets_book...` and `secrets_change`, and `keys`
-at the end of the store.
+at the end of the store. So are `secrets_held` and `secrets_held_at`.
 
 ## What it holds and for how long
 
@@ -53,6 +53,7 @@ club needs the fixed 262,720 bytes and a file of at most 16,384 bytes (test `the
 | `secrets_taken(store, name, host)` | The value captured under `name` from `host`, else `{NULL, 0}`; passages never widen it |
 | `secrets_taken_for_host(store, name, host)` | The captured value under `name` that may be sent to `host` (T547c, ruling BO): the value taken from `host` itself if held; else, when a passage of the file names `host` as a further host, the value under `name` taken from that passage's taking host; else `{NULL, 0}` (also for a NULL store, a NULL view with a length, an empty host). It never gives a configured secret |
 | `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the captured values `secrets_taken_for_host` can give for `host` (taken from `host`, and taken from its giving host under a name not also taken from `host`), in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
+| `secrets_held_at(store, host, position)` | The same walk with names: `value` is what `secrets_for_host_at` gives, `name` the name of its line or of its row in the book. A captured value has no name here (`{NULL, 0}`), so no list of names can match it |
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
 | `secrets_keys_open(store, config, why)` | Opens the key book; call it after `secrets_load`, which closes it. See "The key book" |
 | `secrets_keys_keep(store)` | Writes the open book as it is, also an empty one; false when no book is open or the write failed |
@@ -70,10 +71,10 @@ forget give `{NULL, 0}`.
 With an open key book the walk is: configured secrets whose name has no row in the book, then the book's values for the
 host in the order of the rule table, then the taken values. So the echo check also finds a key from its first use on.
 
-`secrets_for_host_at` lets the HTTPS driver, its one caller, apply the shared-run rule of rulings X2 and AB1 to AB3
-(`plan/wave5/host.md` 4.3, "Echo check"): before each exchange it calls `secrets_for_host_at(store, host, p)` for `p`
-from 0 until the view is empty, with the request's host, and indexes every value it may fill for that host with
-`cred_index_add` of `lib/fmt/cred`, beside the secret forms its fills marked; it seals the index, searches every byte
+`secrets_held_at` (`secrets_for_host_at` with names) lets the HTTPS driver, its one caller, apply the shared-run rule of rulings X2 and AB1 to AB3
+(`plan/wave5/host.md` 4.3, "Echo check"): before each exchange it calls `secrets_held_at(store, host, p)` for `p`
+from 0 until the value is empty, with the request's host, and indexes every value it may fill for that host, except the
+identifiers of `lib/drv/https/README.md`, with `cred_index_add` of `lib/fmt/cred`, beside the secret forms its fills marked; it seals the index, searches every byte
 it would store with `cred_index_finds`, and wipes the index before its turn ends. It visits exactly the values
 `secrets_for_host` and `secrets_taken_for_host` would give for that host, each once, as the same views into the store: a
 configured value is found through `secrets_for_host` itself, a taken one by the slot test of `secrets_taken` (and, for a

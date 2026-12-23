@@ -24,6 +24,8 @@ enum {
 };
 
 enum {
+    POSTING_ALERT_REASON_NO_IMAGE = 7,
+    POSTING_ALERT_REASON_MANY_IMAGES = 8,
     POSTING_ALERT_REASON_ADDRESS = 9,
     POSTING_ALERT_REASON_EVENT = 10,
     POSTING_ALERT_REASON_EVENT_REMOVED = 11,
@@ -62,6 +64,8 @@ bool posting_alerts_ends_with_event(uint8_t kind);
 bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
 uint8_t posting_alerts_stop_kind(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason);
+bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);

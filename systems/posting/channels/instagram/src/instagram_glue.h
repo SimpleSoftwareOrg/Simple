@@ -6,10 +6,12 @@
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/channels/chan_sends/chan_sends.h"
 #include "systems/posting/channels/instagram/src/instagram_part.h"
 
 const posting_content_state *instagram_read_content(const ev_view *view);
 const instagram_calls *instagram_read_calls(const ev_view *view);
+const chan_sends_state *instagram_read_sends(const ev_view *view);
 
 unsigned char *instagram_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 bool instagram_emit_result(ev_out *out, const outcall_result *event);

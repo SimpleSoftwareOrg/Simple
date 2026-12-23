@@ -108,7 +108,7 @@ static void club_life_google_trouble_a_token_that_has_run_out_is_replaced(ctest_
 
 static void club_life_google_trouble_a_lost_answer_does_not_double_the_post(ctest_t *test) {
     trouble_open(test);
-    club_life_google.lose_posts = true;
+    club_life_google.lose_posts = CLUB_LIFE_GOOGLE_ALL;
     trouble_plan(test, trouble_post_1);
     CHECK_EQ_U64(test, club_life_google.posts, 1);
     CHECK(test, club_life_restart(TROUBLE_HAS));

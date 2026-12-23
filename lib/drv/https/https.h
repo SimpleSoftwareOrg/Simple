@@ -105,7 +105,9 @@ typedef struct https_config {
     ports_wall_t wall;
     const https_kinds *kinds;
     uint16_t kind_count;
-    uint16_t reserved[3];
+    uint16_t identifier_count;
+    uint16_t reserved[2];
+    const char *const *identifiers;
 } https_config;
 
 typedef struct https_slot {

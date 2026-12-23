@@ -91,7 +91,7 @@ static void t_where_shows_gone_and_unwatched(ctest_t *test) {
 }
 
 static void t_where_shows_wait_reasons_in_plain_words(ctest_t *test) {
-    static const char *const reasons[5] = {"reason=manual channel", "reason=unknown unresolved",
+    static const char *const reasons[5] = {"reason=manual channel", "reason=the channel's answer was lost",
                                            "reason=login or challenge", "reason=auth failed",
                                            "reason=desk content"};
     editorial_posting_answered ans;

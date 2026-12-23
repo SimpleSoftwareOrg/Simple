@@ -15,6 +15,14 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
     (void)posting_ask_emit_edit_blob(run->out, &input->event);
 }
 
+static bool edit_has_to_wait(const posting_ask_run *run, const posts_entry *entry) {
+    if (posting_ask_refuse_unclear(run, entry->post_id)) return true;
+    if (posting_ask_can_draft_person(entry->state)) return posting_ask_refuse_lost_deletion(run, entry->post_id);
+    if (posting_ask_refuse_lost_change(run, entry->post_id)) return true;
+    posting_ask_refuse(run, entry->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
+    return true;
+}
+
 static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
     editorial_posting_edit_blob *event = &input->event;
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -22,10 +30,7 @@ static void submit_edit_target(const posting_ask_run *run, posting_request_edit 
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
-    if (!posting_ask_can_draft_person(entry->state)) {
-        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
-        return;
-    }
+    if (edit_has_to_wait(run, entry)) return;
     if (entry->revision == UINT32_MAX) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_RULE);
         return;

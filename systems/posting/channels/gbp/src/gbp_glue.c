@@ -83,6 +83,7 @@ static const ev_selector gbp_selectors[] = {
 static const ev_read gbp_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.gbp_calls", .bytes = sizeof(gbp_parse_state)},
+    {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
 };
 
 const ev_module gbp_module = {
@@ -90,7 +91,7 @@ const ev_module gbp_module = {
     .handlers = gbp_handlers,
     .handler_count = 2,
     .reads = gbp_reads,
-    .read_count = 2,
+    .read_count = 3,
     .selectors = gbp_selectors,
     .selector_count = 1,
     .state_bytes = sizeof(gbp_state),
@@ -103,6 +104,10 @@ const posting_content_state *gbp_read_content(const ev_view *view) {
 
 const gbp_parse_state *gbp_read_calls(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(gbp_parse_state));
+}
+
+const chan_sends_state *gbp_read_sends(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(chan_sends_state));
 }
 
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

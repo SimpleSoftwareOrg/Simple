@@ -18,9 +18,12 @@ typedef struct lost_words_plan {
 typedef struct lost_words_step {
     const char *action;
     const char *todo;
+    const uint8_t *pub_id;
 } lost_words_step;
 
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);
+lost_words_step lost_words_settle(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state);
+void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

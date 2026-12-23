@@ -36,7 +36,8 @@ typedef enum gbp_post_state {
     GBP_POST_NONE = 0,
     GBP_POST_LIVE = 1,
     GBP_POST_PROCESSING = 2,
-    GBP_POST_REJECTED = 3
+    GBP_POST_REJECTED = 3,
+    GBP_POST_OTHER = 4
 } gbp_post_state;
 
 typedef struct gbp_civil {

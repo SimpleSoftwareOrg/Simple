@@ -7,6 +7,7 @@ c_library(
         "run_agent_entries.c",
         "run_brief_entries.c",
         "run_clone_entries.c",
+        "run_disk_entries.c",
         "run_limit_entries.c",
         "run_order_entries.c",
         "run_result_entries.c",
@@ -16,6 +17,7 @@ c_library(
     headers = [
         "run_brief_events.h",
         "run_catalog.h",
+        "run_disk_events.h",
         "run_limit_events.h",
         "run_order_events.h",
         "run_result_events.h",
@@ -46,6 +48,15 @@ c_test(
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "run_disk_entries_test",
+    srcs = ["tests/run_disk_entries_test.c"],
+    deps = [
+        ":catalog",
         "//lib/rt/evcat:evcat",
     ],
 )

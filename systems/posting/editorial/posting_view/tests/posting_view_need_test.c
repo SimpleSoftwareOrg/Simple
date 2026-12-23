@@ -101,6 +101,34 @@ static void t_view_need_a_missing_picture_is_told_everywhere(ctest_t *test) {
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
+static void need_lose_the_answer(uint32_t num) {
+    posting_content_pub *pub = &posting_view_bench_content()->pubs[0];
+    memset(pub, 0, sizeof *pub);
+    posting_view_bench_id(pub->post_id, 0x10u, num);
+    posting_view_bench_id(pub->pub_id, 0x30u, num);
+    pub->revision = 1u;
+    pub->due_utc = NEED_NOW;
+    pub->channel = NEED_CHANNEL;
+    pub->state = EDITORIAL_PUB_WAITS_PERSON_STATE;
+    pub->wait_reason = EDITORIAL_WAIT_UNKNOWN;
+    pub->used = 1u;
+}
+
+static void t_view_need_a_lost_answer_goes_before_a_missing_picture(ctest_t *test) {
+    static const uint8_t actions[2] = {POSTING_TOOL_WAITING, POSTING_TOOL_ALERTS};
+    need_open(test);
+    need_know_event(1u, NEED_DAY);
+    need_draft(1u, 0u, NEED_DAY);
+    need_lose_the_answer(1u);
+    for (uint32_t index = 0; index < 2u; index++) {
+        CHECK(test, need_says(test, actions[index], 1u, "action=resolve pub_id="));
+        CHECK(test, strstr(need_bench.rendered, need_step) == NULL && strstr(need_bench.rendered, need_why) == NULL);
+        CHECK(test, strstr(need_bench.rendered, "action=approve") == NULL);
+    }
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "drafts count=1 "));
+    CHECK(test, strstr(need_bench.rendered, "action=resolve pub_id=") != NULL);
+}
+
 static void need_viber_with_a_rule(posting_content_state *content) {
     static const char base[] = "https://media.example.test/";
     content->channels[NEED_CHANNEL - 1].desc.service = 2u;
@@ -283,6 +311,7 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
 }
 
 CTEST_SUITE("posting_view_need",
+            {"a_lost_answer_goes_before_a_missing_picture", t_view_need_a_lost_answer_goes_before_a_missing_picture},
             {"a_missing_picture_is_told_everywhere", t_view_need_a_missing_picture_is_told_everywhere},
             {"a_refused_picture_is_told_everywhere_and_once", t_view_need_a_refused_picture_is_told_everywhere_and_once},
             {"a_post_without_an_event_is_sent_to_edit", t_view_need_a_post_without_an_event_is_sent_to_edit},

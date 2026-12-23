@@ -53,9 +53,17 @@ static void run_agent_usage_add(run_agent_tally *tally, const agent_line *line) 
     for (uint32_t index = 0; index < RUN_AGENT_TOKEN_KINDS; index++) {
         tally->tokens[index] = run_agent_plus(tally->tokens[index], line->tokens[index]);
     }
-    tally->cost_micro = run_agent_plus(tally->cost_micro, line->cost_micro);
-    if (line->has_cost != 0u) tally->has_cost = RUN_AGENT_COST_SEEN;
+    if (line->kind == AGENT_LINE_USAGE) {
+        tally->cost_micro = run_agent_plus(tally->cost_micro, line->cost_micro);
+        if (line->has_cost != 0u) tally->has_cost = RUN_AGENT_COST_SEEN;
+    }
     run_agent_bump(&tally->usages);
+}
+
+static void run_agent_answer_count(run_agent_tally *tally, const agent_line *line) {
+    run_agent_bump(&tally->steps);
+    run_agent_usage_add(tally, line);
+    if (line->has_text != 0u) run_agent_bump(&tally->texts);
 }
 
 static uint32_t *run_agent_counter(run_agent_tally *tally, uint8_t kind) {
@@ -74,6 +82,7 @@ void run_agent_count(run_agent_tally *tally, const agent_line *line) {
     run_agent_bump(&tally->lines);
     if (counter != NULL) run_agent_bump(counter);
     if (line->kind == AGENT_LINE_USAGE) run_agent_usage_add(tally, line);
+    if (line->kind == AGENT_LINE_ANSWER) run_agent_answer_count(tally, line);
     if (line->kind == AGENT_LINE_TOOL && line->tool_state == AGENT_TOOL_ERROR) run_agent_bump(&tally->tool_errors);
     if (line->kind == AGENT_LINE_ERROR && tally->first_error == AGENT_ERROR_NONE) tally->first_error = line->error;
 }

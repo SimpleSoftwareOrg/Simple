@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_alone.h"
 
 enum {
     BENCH_AREA_BYTES = 4194304,
@@ -40,7 +41,7 @@ static const ev_instance bench_instances[] = {
 };
 
 static const ev_instance bench_shared[] = {
-    {.module = &posting_content_module, .state = &bench_content_state, .initial = &bench_content_initial,
+    {.module = &posting_content_alone, .state = &bench_content_state, .initial = &bench_content_initial,
      .state_bytes = sizeof bench_content_state},
 };
 
@@ -71,6 +72,7 @@ static bool open_kit(void) {
         .journal = bench_journal, .journal_bytes = sizeof bench_journal,
         .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
         .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+    posting_content_alone_open();
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

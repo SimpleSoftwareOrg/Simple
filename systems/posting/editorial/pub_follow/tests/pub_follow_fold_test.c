@@ -73,6 +73,14 @@ static void t_fold_empty_and_null_accessors(ctest_t *test) {
     pub_follow_init(NULL);
 }
 
+static void t_fold_an_empty_state_knows_no_lost_deletion(ctest_t *test) {
+    uint8_t identifier[EDITORIAL_ID_BYTES];
+    fold_identifier(identifier, 0x30u, 1u);
+    pub_follow_init(&fold_state);
+    CHECK(test, !pub_follow_deletion_lost(NULL, identifier, 1u));
+    CHECK(test, !pub_follow_deletion_lost(&fold_state, identifier, 1u));
+}
+
 static void t_fold_op_edit_stores_action_and_updates(ctest_t *test) {
     editorial_pub_follow_op first = fold_make_op(1u, 2u, EDITORIAL_FOLLOW_OP_EDIT, "remote-one");
     editorial_pub_follow_op second = fold_make_op(1u, 3u, EDITORIAL_FOLLOW_OP_EDIT, "remote-two");
@@ -340,6 +348,7 @@ static void t_fold_replay_rebuilds_same_state(ctest_t *test) {
 
 CTEST_SUITE("pub_follow_fold",
             {"empty_and_null_accessors", t_fold_empty_and_null_accessors},
+            {"an_empty_state_knows_no_lost_deletion", t_fold_an_empty_state_knows_no_lost_deletion},
             {"op_edit_stores_action_and_updates", t_fold_op_edit_stores_action_and_updates},
             {"rejects_invalid_op_and_alert_records", t_fold_rejects_invalid_op_and_alert_records},
             {"alert_and_closed_marks_are_sticky", t_fold_alert_and_closed_marks_are_sticky},

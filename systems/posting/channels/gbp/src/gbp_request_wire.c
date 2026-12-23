@@ -6,7 +6,7 @@ static const char gbp_method_get[] = "GET"; static const char gbp_method_post[] 
 static const char gbp_method_patch[] = "PATCH"; static const char gbp_method_delete[] = "DELETE";
 static const char gbp_host_api[] = "mybusiness.googleapis.com"; static const char gbp_host_oauth[] = "oauth2.googleapis.com";
 static const char gbp_type_json[] = "application/json"; static const char gbp_type_form[] = "application/x-www-form-urlencoded";
-static const char gbp_edit_mask[] = "?updateMask=summary,event.title,event.schedule"; static const char gbp_check_query[] = "?pageSize=20";
+static const char gbp_edit_mask[] = "?updateMask=summary,event.title,event.schedule"; static const char gbp_check_query[] = "?pageSize=100";
 static const char gbp_edit_mask_cta[] = ",callToAction";
 
 static core_str_t str_of(const char *value) {
@@ -76,7 +76,7 @@ bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_
         cred_put_literal(writer, str_of("/token"));
     } else if (work->operation == CHANNELS_OP_SEND) {
         put_location_path(writer, work);
-    } else if (work->operation == CHANNELS_OP_CHECK) {
+    } else if (work->operation == CHANNELS_OP_CHECK && remote_name.len == 0 && post_ref.len == 0) {
         put_location_path(writer, work); cred_put_literal(writer, str_of(gbp_check_query));
     } else {
         put_named_path(writer, work, remote_name, post_ref);

@@ -16,6 +16,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_whose:chan_whose",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_media:posting_media",
     ],

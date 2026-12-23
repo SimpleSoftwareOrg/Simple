@@ -81,13 +81,13 @@ static void t_delete_uses_delete_method_and_empty_body(ctest_t *test) {
     CHECK_EQ_U64(test, sent.body.len, 0);
 }
 
-static void t_check_uses_get_with_page_size_20(ctest_t *test) {
+static void t_check_uses_get_with_page_size_100(ctest_t *test) {
     gbp_request_call call = gbp_bench_call_of(CHANNELS_OP_CHECK, 16);
     CHECK_EQ_I64(test, gbp_request_build_check(&call, &scratch, &built), GBP_REQ_OK);
     CHECK(test, fill_built());
     CHECK(test, gbp_bench_str_is(sent.parts.method, "GET"));
     CHECK(test, gbp_bench_str_is(sent.parts.host, "mybusiness.googleapis.com"));
-    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=20"));
+    CHECK(test, gbp_bench_str_is(sent.path, "/v4/accounts/100001/locations/200002/localPosts?pageSize=100"));
     CHECK_EQ_U64(test, sent.body.len, 0);
 }
 
@@ -112,5 +112,5 @@ CTEST_SUITE("gbp_request_build",
             {"send_escapes_json_and_keeps_cyrillic_utf8", t_send_escapes_json_and_keeps_cyrillic_utf8},
             {"edit_uses_patch_and_update_mask", t_edit_uses_patch_and_update_mask},
             {"delete_uses_delete_method_and_empty_body", t_delete_uses_delete_method_and_empty_body},
-            {"check_uses_get_with_page_size_20", t_check_uses_get_with_page_size_20},
+            {"check_uses_get_with_page_size_100", t_check_uses_get_with_page_size_100},
             {"refresh_builds_percent_encoded_form_body", t_refresh_builds_percent_encoded_form_body})

@@ -1,0 +1,22 @@
+# resolve_words
+
+Pure helper: what a person reads about a publication whose answer from the channel was lost. It holds no state and depends on no
+module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolve`, `edit` and `withdraw`, `approval_words` for
+`approve` and `schedule`.
+
+| Function | Writes |
+|---|---|
+| `resolve_words_look` | How to check: the channel, the beginning of the text, the time near which to look |
+| `resolve_words_ask` | What is not known, how to check, and the answers that fit this case |
+| `resolve_words_online` | The noted number and what Simple can do with the message, or why it can do nothing with it |
+| `resolve_words_again` | When the post goes out once more, and what to do if the first message appears after all |
+| `resolve_words_left` | That the publication is closed, and how to post it later |
+| `resolve_words_blocked`, `resolve_words_settle` | Why another action has to wait, with the `pub_id` for `resolve` |
+| `resolve_words_change_lost`, `resolve_words_deletion_lost` | Why a new text has to wait for a lost change or a lost deletion |
+| `resolve_words_nothing_deleted` | The answer of a `withdraw` that only closed a message on the word of the person |
+| `resolve_words_close_first`, `resolve_words_give_up` | What is left when the post cannot be sent again |
+| `resolve_words_refuse` | One sentence for each `RESOLVE_WORDS_NO_*` |
+
+At most `RESOLVE_WORDS_TEXT_MAX` bytes of the post's text are shown, cut between characters, with control bytes as spaces.
+
+`tests/resolve_words_test.c` pins every sentence.

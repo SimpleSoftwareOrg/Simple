@@ -26,7 +26,8 @@ void gbp_calls_on_outcall_go(void *raw_state, const ev_head *head, const outcall
     slot = pick_slot(state, head->seq); memset(&state->calls[slot], 0, sizeof state->calls[slot]);
     state->calls[slot].go_seq = head->seq; memcpy(state->calls[slot].pub_id, arg.pub_id, CHANNELS_ID_BYTES);
     state->calls[slot].call = event->call; state->calls[slot].operation = event->operation;
-    state->calls[slot].channel = arg.channel; state->calls[slot].call_start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    state->calls[slot].channel = arg.channel;
+    state->calls[slot].by_name = event->operation == CHANNELS_OP_CHECK && arg.ref_bytes > 0 ? 1u : 0u;
 }
 
 void gbp_calls_on_outcall_result(void *raw_state, const ev_head *head, const outcall_result *event) {

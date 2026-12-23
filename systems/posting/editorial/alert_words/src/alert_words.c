@@ -22,10 +22,12 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .action = "approve", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_PUB_WAIT] = {.name = "pub_wait", .reason = "unknown unresolved",
-        .action = "resolve_unknown", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .action = "resolve", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
-    [POSTING_ALERT_UNKNOWN_GAVE_UP] = {.name = "unknown_gave_up", .reason = "unknown outcome gave up",
-        .action = "resolve_unknown", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+    [POSTING_ALERT_UNKNOWN_GAVE_UP] = {.name = "unknown_gave_up",
+        .reason = "the channel's answer to a deletion was lost",
+        .advice = "look at the channel: if the old message is still there, delete it by hand, then call withdraw",
+        .action = "withdraw", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_CHANNEL_HALTED] = {.name = "channel_halted", .reason = "channel halted",
         .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON,
@@ -75,7 +77,7 @@ static const char *const STOP_ACTIONS[12] = {
 };
 
 static const char *const WAIT_REASONS[6] = {
-    "none", "manual channel", "unknown unresolved", "login or challenge", "auth failed", "desk content"
+    "none", "manual channel", "the channel's answer was lost; the post may be online", "login or challenge", "auth failed", "desk content"
 };
 
 static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_EVENT_HIDDEN + 1] = {
@@ -97,7 +99,7 @@ static const char *const DESK_STOP_REASONS[12] = {
 };
 
 static const char *const WAIT_ACTION_NAMES[6] = {
-    "review", "manual_posted", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content"
+    "review", "manual_posted", "resolve", "complete_challenge", "refresh_auth", "fix_desk_content"
 };
 
 const char *posting_alerts_stop_action_text(uint8_t reason) {
@@ -151,6 +153,17 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     return KINDS[kind].reason;
 }
 
+bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_UNKNOWN_GAVE_UP) return true;
+    return kind == POSTING_ALERT_PUB_ATTENTION && reason != POSTING_ALERT_REASON_NO_IMAGE && reason != POSTING_ALERT_REASON_MANY_IMAGES;
+}
+
+bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return reason == POSTING_ALERT_REASON_ADDRESS || reason == POSTING_ALERT_REASON_EVENT;
+    return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_POST_MISSED || kind == POSTING_ALERT_APPROVAL_LOST ||
+           kind == POSTING_ALERT_POST_FAILED;
+}
+
 const char *posting_alerts_advice(uint8_t kind) {
     if (kind == POSTING_ALERT_POST_GONE) return need_words_do(NEED_WORDS_GONE);
     if (kind == POSTING_ALERT_REJECTED_AFTER) return need_words_do(NEED_WORDS_REJECTED);
@@ -163,7 +176,7 @@ static void wait_action(posting_alert_action *action, uint8_t reason) {
 }
 
 static bool post_target_kind(uint8_t kind) {
-    return kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
+    return kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
            kind == POSTING_ALERT_PUB_ATTENTION;
 }
 

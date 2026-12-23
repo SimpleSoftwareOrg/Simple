@@ -214,6 +214,11 @@ its rounds.
   hashes in their two `endpoints.verdict` and those verdicts' copies changed, and the places in the file that follow from
   the bytes more. `small-prev.raw` is now the file before it (938,616 bytes, 4,940 records), which this build folds
   `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+- With the tool `posting_resolve` and its action `resolve` it was written again: 943,368 bytes and 4,959 records (4,958
+  folded), and the prefix holds 544. New are Posting's `declare.row` of the tool, Front's copy of it, Front's row of the
+  action (index 227), and their two verdicts with a copy for each system. The other verdicts differ only in their row
+  counter, and four records of Outside in a seq reference, both moved by one. `small-prev.raw` is now the file before it
+  (939,840 bytes, 4,940 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

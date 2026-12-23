@@ -269,6 +269,8 @@ static void t_zone_offsets_follow_dst_and_route_slot_overrides_default(ctest_t *
     CHECK_EQ_U64(test, view.has_offsets, 1);
     CHECK_EQ_I64(test, view.start_offset_s, 10800);
     CHECK_EQ_I64(test, view.end_offset_s, 7200);
+    CHECK_EQ_I64(test, view.sent_start_utc, 1800127800);
+    CHECK_EQ_I64(test, view.sent_offset_s, 7200);
     CHECK_EQ_MEM(test, posting_content_find_route_id(&view, 1).ptr, 12, "@route_three", 12);
     CHECK_EQ_U64(test, view.event_title.len, 6);
 }

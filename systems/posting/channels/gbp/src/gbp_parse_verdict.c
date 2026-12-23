@@ -91,9 +91,21 @@ static void copy_error_detail(const gbp_error_fields *error, gbp_parsed *parsed)
     }
 }
 
+static void named_verdict(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed) {
+    channels_done_arg done;
+    gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed);
+    memcpy(&done, parsed->result.done_arg, sizeof done);
+    done.check_verdict = verdict;
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
 static void handle_404(const gbp_parse_input *input, gbp_parsed *parsed) {
     channels_done_arg done; gbp_verdict_init_result(input, OUTCALL_OUTCOME_REFUSED, 1, parsed);
     parsed->error_kind = GBP_ERR_NOT_FOUND;
+    if (input->operation == CHANNELS_OP_CHECK && input->by_name != 0) {
+        named_verdict(input, CHANNELS_CHECK_ABSENT, parsed);
+        return;
+    }
     if (input->operation == CHANNELS_OP_EDIT || input->operation == CHANNELS_OP_DELETE) {
         parsed->gone_absent = 1; memcpy(&done, parsed->result.done_arg, sizeof done);
         done.check_verdict = CHANNELS_CHECK_ABSENT; memcpy(parsed->result.done_arg, &done, sizeof done);
@@ -161,7 +173,8 @@ static void finish_post_ok(const gbp_post_fields *post, const gbp_parse_input *i
 
 static void handle_post_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
     core_str_t full_name;
-    if (!gbp_json_parse_post(work, input->body) || work->post.seen_name == 0 || work->post.seen_state == 0) {
+    if (!gbp_json_parse_post(work, input->body) || work->post.seen_name == 0 || work->post.seen_state == 0 ||
+        work->post.post_state == GBP_POST_OTHER) {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed); return;
     }
     full_name = (core_str_t){work->post.name, work->post.name_bytes};
@@ -185,6 +198,23 @@ static void handle_check_ok(gbp_parse_work *work, const gbp_parse_input *input, 
     memcpy(parsed->result.done_arg, &done, sizeof done);
 }
 
+static void handle_named_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    channels_done_arg done;
+    core_str_t full_name;
+    bool read = gbp_json_parse_post(work, input->body) && work->post.seen_state != 0;
+    full_name = (core_str_t){work->post.name, work->post.name_bytes};
+    memset(&done, 0, sizeof done);
+    if (!read || !gbp_pack_remote_id(full_name, &done)) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        return;
+    }
+    named_verdict(input, CHANNELS_CHECK_PRESENT, parsed);
+    copy_post_detail(&work->post, parsed);
+    done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    done.check_verdict = CHANNELS_CHECK_PRESENT;
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
 static bool is_handled_4xx(uint16_t status) {
     return status == 400 || status == 401 || status == 403 || status == 404 || status == 429;
 }
@@ -205,7 +235,8 @@ static void handle_2xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_p
     } else if (input->operation == CHANNELS_OP_DELETE && status == 200) {
         handle_delete_ok(work, input, parsed);
     } else if (input->operation == CHANNELS_OP_CHECK && status == 200) {
-        handle_check_ok(work, input, parsed);
+        if (input->by_name != 0) handle_named_ok(work, input, parsed);
+        else handle_check_ok(work, input, parsed);
     } else {
         gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
     }

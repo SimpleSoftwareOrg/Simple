@@ -91,14 +91,16 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
 
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
                                                const editorial_pub_live *event) {
+    const posting_plan *plan;
     if (!tail_len(head, EDITORIAL_PUB_LIVE_BYTES, EDITORIAL_LIVE_TAIL_MAX) || !nonzero_id(event->pub_id) ||
         event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_close_pub(state, event->pub_id);
-    posting_plans_is_live(&state->plans, event->pub_id);
+    posting_alerts_close_online(state, event->pub_id);
+    plan = posting_plans_is_live(&state->plans, event->pub_id);
+    if (plan != NULL) posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, plan->post_id);
 }
 
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,

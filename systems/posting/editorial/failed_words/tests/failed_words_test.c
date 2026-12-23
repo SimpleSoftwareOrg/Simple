@@ -56,7 +56,28 @@ static void t_failed_words_name_compose_when_no_rule_sends_the_event(ctest_t *te
     CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "call edit, approve it and schedule it again"));
 }
 
+static void failed_send_is_lost(uint8_t state) {
+    posting_content_pub *pub = &failed_content.pubs[0];
+    memset(pub, 0, sizeof *pub);
+    memcpy(pub->post_id, failed_post, EDITORIAL_ID_BYTES);
+    pub->pub_id[0] = 9;
+    pub->revision = 1;
+    pub->due_utc = 1800000000;
+    pub->state = state;
+    pub->wait_reason = EDITORIAL_WAIT_UNKNOWN;
+    pub->used = 1;
+}
+
+static void t_failed_words_settle_a_lost_answer_first(ctest_t *test) {
+    memset(&failed_content, 0, sizeof failed_content);
+    failed_send_is_lost(EDITORIAL_PUB_UNKNOWN_STATE);
+    CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "resolve", "call resolve; after that"));
+    failed_send_is_lost(EDITORIAL_PUB_FAILED_STATE);
+    CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "call edit"));
+}
+
 CTEST_SUITE("failed_words",
+            {"settle_a_lost_answer_first", t_failed_words_settle_a_lost_answer_first},
             {"repeat_what_was_told", t_failed_words_repeat_what_was_told},
             {"fall_back_to_who_and_status", t_failed_words_fall_back_to_who_and_status},
             {"tell_a_way_that_works_from_each_state", t_failed_words_tell_a_way_that_works_from_each_state},

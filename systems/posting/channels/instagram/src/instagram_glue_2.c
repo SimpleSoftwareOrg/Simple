@@ -69,6 +69,7 @@ static const ev_selector instagram_selectors[] = {
 static const ev_read instagram_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.instagram_calls", .bytes = sizeof(instagram_calls)},
+    {.selector = "channels.sends", .bytes = sizeof(chan_sends_state)},
 };
 
 const ev_module instagram_2_module = {

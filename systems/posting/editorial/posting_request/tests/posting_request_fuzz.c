@@ -61,6 +61,14 @@ static void request_fuzz_read(args_reader *reader) {
     }
 }
 
+static void request_fuzz_resolve(args_reader *reader) {
+    posting_request_resolve input;
+    if (!posting_request_read_resolve(reader, &input)) return;
+    request_fuzz_require(input.outcome <= POSTING_REQUEST_NOT_ONLINE && input.message.len <= EDITORIAL_REMOTE_ID_MAX);
+    request_fuzz_require(input.url.len <= EDITORIAL_URL_MAX);
+    request_fuzz_require(input.outcome == POSTING_REQUEST_ONLINE || (input.message.len == 0 && input.url.len == 0));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static char input[16384];
     size_t length = size < sizeof input ? size : sizeof input;
@@ -78,5 +86,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     request_fuzz_edit(&reader);
     request_fuzz_approve(&reader);
     request_fuzz_note(&reader);
+    request_fuzz_resolve(&reader);
     return 0;
 }

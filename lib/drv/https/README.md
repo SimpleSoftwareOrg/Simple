@@ -27,7 +27,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 
 ## Memory
 
-Everything is in the driver's object, which the root declares `static` (`sizeof(https)` = 3,003,464 bytes): `held`
+Everything is in the driver's object, which the root declares `static` (`sizeof(https)` = 3,003,472 bytes): `held`
 (one answer the host refused as full, 65,504), `queue` (8 requests of up to 65,504 bytes), `work` (the fills), `answer`
 (1 MiB) and `index` (`cred_index`, 1,310,736). Nothing is allocated; the stack holds views, never a secret's bytes (a
 decimal literal of a plain number is written on the stack and wiped).
@@ -36,7 +36,7 @@ decimal literal of a plain number is written on the stack and wiped).
 its work area: the path `CRED_PATH_MAX` (2,048) in 4,096 bytes from 0,000, the authorization `CRED_AUTHORIZATION_MAX`
 (8,192) in 16,384 from 4,096, the body `CRED_BODY_MAX` (16,384) in 32,768 from 20,480, and the four extra header
 fills of `OUTCALL_HEADER_VALUE_MAX` (128) in 256 bytes each from 53,248; 54,272 in all. The extra header work adds
-1,024 bytes to `sizeof(https)` (3,002,440 before, 3,003,464 after) and 8 bytes to each `https_kinds` row (24 to 32).
+1,024 bytes to `sizeof(https)` (3,002,440 before, 3,003,464 after) and 8 bytes to each `https_kinds` row (24 to 32); the list of identifiers adds 8 more.
 
 ## The driver port
 
@@ -67,10 +67,10 @@ ends `LOST` at the queue's deadline.
    secret forms are added to the index. Any fill failure is `NO_SECRET`, `exchanged` 0, no exchange, `work` and the
    index zeroed, and the line `https: <host>: the <path|authorization|body> could not be filled (<code>); last
    secret asked: <NAME>` (or `; no secret was asked`): the code and a name, never a value or a length.
-   After the three fills the index takes every value `secrets_for_host_at` gives for the request's host, except a value
+   After the three fills the index takes every value `secrets_held_at` gives for the request's host, except a value
    an `IDENTITY` leaf of this request filled (up to 4; ruling CW5): an identifier the service returns, such as Viva's
    merchant id, is not searched raw, while every other held value and every marked form (its base64 inside a Basic
-   header) still is.
+   header) still is. The second exception is a number that is no secret, wherever the request got it from ("Identifiers").
 4. **Exchange.** The index is sealed. One call of the transport with the request's method, host and content type
    as given, the three filled outputs, `deadline_ms` = now + budget on the monotonic clock, the answer area and its
    room: 1 MiB with `to_blob` or `answer_max` of 1 MiB or more, else the larger of `answer_max` and 65,400. Then
@@ -181,6 +181,24 @@ The driver never builds a header line. It passes each checked pair as a name sli
 itself from the two slices. No name can contain colon, space, CR or LF (token grammar) and no value can contain CR, LF,
 NUL, a control byte or a byte above 0x7E, so no part can end its line or start another header or the body.
 
+## Identifiers
+
+An outside service repeats its account and place numbers in every good answer. When such a number also stands in the credentials
+file for that host, the answer would look like a leak. `https_config.identifiers` (0 to `SECRETS_KEYS` names, kept by pointer) is the
+program's closed list of the names of such numbers; no file can add to it. A held value is left out of the search only when its
+line has a name of the list **and** the value is digits only. It is decided line by line, by what the value is, not by where a
+request used it:
+
+| Held | Searched |
+|---|---|
+| a number under a listed name | no |
+| the same number under any other name, also when it stands under a listed name too | yes |
+| anything else than digits under a listed name (a token typed on the wrong line) | yes |
+| a captured value, whatever its name | yes |
+| a form a request filled with `SECRET` | yes |
+
+Refused at init: a count without a list, more than `SECRETS_KEYS` names, a NULL or empty name.
+
 ## Kinds rows
 
 `https_config.kinds` (1 to `HTTPS_SYSTEMS` rows, kept by pointer, so the table must outlive the driver) names, per
@@ -208,6 +226,7 @@ deadline per budget, one exchange per request), `https_exchanged_test` (`a_faile
 `a_failed_handshake_is_not_exchanged`, `a_write_failing_after_one_byte_is_exchanged`, any doubt, transport faults,
 `again`, `BUSY`, holding), `https_fill_test` (each output at its limit and one byte over, host binding, local and taken
 values, identical records for every fill failure, the fill line, `another_host_cannot_obtain_a_secret`),
+`https_identifier_test` (the table of "Identifiers", and the same number refused without the list),
 `https_echo_test`, `https_hit_test` and `https_short_test` (each class at its minimum and one below, escapes, hex case,
 captured values, Basic and percent forms, MACs stored, blob-bound bodies, plain fields, the hit line,
 `short_secret_is_not_searched_its_encoded_form_is`, `an_answer_from_a_host_without_secrets_is_not_searched`,
