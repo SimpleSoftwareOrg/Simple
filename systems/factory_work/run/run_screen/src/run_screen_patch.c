@@ -90,7 +90,7 @@ static void say_facts(core_buf_t *into, const run_screen_patch *patch, const run
         run_words_put(into, ".");
         return;
     }
-    run_words_count(into, ", ", patch->read.parts, patch->read.parts == 0u ? " shown: open the patch again." : " shown. Publish needs all.");
+    run_words_count(into, ", ", patch->read.parts, patch->read.parts == 0u ? " shown: reopen the patch." : " shown. Publish needs all.");
 }
 
 static void say_refused(core_buf_t *into, const run_ledger_row *row) {
