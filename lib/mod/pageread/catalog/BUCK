@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["pageread_catalog.c"],
+    headers = ["pageread_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "pageread_lock", src = "pageread.lock", symbol = "pageread_lock", max_bytes = 65536)
+
+c_test(
+    name = "pageread_lock_test",
+    srcs = ["tests/pageread_lock_test.c"],
+    deps = [":catalog", ":pageread_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "pageread_rows_test",
+    srcs = ["tests/pageread_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

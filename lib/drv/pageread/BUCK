@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pageread",
+    srcs = [
+        "src/pageread_compose.c",
+        "src/pageread_driver.c",
+        "src/pageread_emit.c",
+        "src/pageread_judge.c",
+        "src/pageread_line.c",
+        "src/pageread_parse.c",
+    ],
+    headers = [
+        "pageread.h",
+        "src/pageread_internal.h",
+        "src/pageread_narrow.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/fmt/pagetree:pagetree",
+        "//lib/io/qmp:qmp",
+        "//lib/mod/pageread/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "pageread_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_ask.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":pageread",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/readsim:readsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":pageread",
+    ":pageread_kit",
+]
+
+c_test(name = "pageread_kinds_test", srcs = ["tests/pageread_kinds_test.c"], deps = _DEPS)
+
+c_test(name = "pageread_equal_test", srcs = ["tests/pageread_equal_test.c"], deps = _DEPS)
+
+c_test(name = "pageread_line_test", srcs = ["tests/pageread_line_test.c"], deps = _DEPS)
+
+c_test(name = "pageread_marker_test", srcs = ["tests/pageread_marker_test.c"], deps = _DEPS)
+
+c_fuzz(name = "pageread_fuzz", srcs = ["tests/pageread_fuzz.c"], deps = _DEPS)
