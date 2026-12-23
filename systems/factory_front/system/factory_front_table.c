@@ -8,7 +8,7 @@ const declare_server factory_front_server = {
     .instructions = "Factory server. Call the factory family with action issues to list open issues, start with an "
                     "issue number to run an agent on it, runs and run to follow it, log for its last lines, stop to "
                     "end it, patch with a run number to read what it changed, part by part, publish with a run number to open "
-                    "a public pull request, retry to run again and discard to delete its files. "
+                    "a public pull request, retry to run again, discard to delete its files and disk to see what uses the disk. "
                     "Actions status and add list and add tasks.",
     .has_directory = 1,
 };
@@ -73,6 +73,10 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .name = "said",
      .summary = "Shows what a run's agent says: its claimed checks, last message and commands (run number, optional part).",
      .tool = "factory_said"},
+    {.family = "factory",
+     .name = "disk",
+     .summary = "Shows what uses the disk: free space, largest and fastest growing folders, what is garbage and why.",
+     .tool = "factory_disk"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {
