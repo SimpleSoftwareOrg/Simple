@@ -48,13 +48,31 @@ static void answer_waiting(const posting_ask_run *run, const posts_entry *entry,
     posting_ask_emit_reply(run, &spec);
 }
 
+static schedule_choice_facts choice_facts(const posting_ask_run *run) {
+    return (schedule_choice_facts){.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
+                                   .schedule = run->facts.schedule, .room = &run->scratch->when_room};
+}
+
+static bool utc_is_after_start(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
+    schedule_choice_facts facts = choice_facts(run);
+    schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .due_utc = due_utc, .form = POSTING_WHEN_FORM_UTC};
+    posting_view_buf words = words_of(run);
+    posting_when_place place = posting_ask_place_of(&run->facts, entry);
+    if (!schedule_choice_refuses_utc(&facts, &ask, &run->scratch->when_answer)) return false;
+    posting_when_say(&words, &place, &run->scratch->when_answer);
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
+    return true;
+}
+
 static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
     posting_view_buf words = words_of(run);
     posting_when_answer *answer = &run->scratch->when_answer;
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
+    bool is_open = still_open(run, entry, due_utc);
+    if (is_open && utc_is_after_start(run, entry, due_utc)) return;
     *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc),
                                     .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
-    if (run->now_us >= 0 && still_open(run, entry, due_utc)) {
+    if (is_open && run->now_us >= 0) {
         if (posting_when_too_late(&words, answer, schedule_missed_limit(run->facts.schedule))) {
             posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
             return;
@@ -66,8 +84,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
 
 static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     posting_view_buf words = words_of(run);
-    schedule_choice_facts facts = {.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
-                                    .schedule = run->facts.schedule, .room = &run->scratch->when_room};
+    schedule_choice_facts facts = choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
     posting_when_answer *answer = &run->scratch->when_answer;

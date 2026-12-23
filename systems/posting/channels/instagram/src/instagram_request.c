@@ -234,17 +234,17 @@ static bool writer_done(const cred_writer *writer) {
     return writer != NULL && !core_buf_overflow(writer->out) && writer->depth == 0;
 }
 
-static void capture_user_id(instagram_request_work *work, const posting_content_view *content) {
+static bool capture_user_id(instagram_request_work *work, const posting_content_view *content) {
     core_str_t user_id = {NULL, 0};
     work->user_id_bytes = 0;
-    if (content == NULL) return;
+    if (content == NULL) return true;
     user_id = posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_USER);
     if (user_id.len == 0) user_id = posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_ACCOUNT);
-    if (user_id.len > 0 && user_id.len <= POSTING_CONTENT_ROUTE_ID_BYTES &&
-        instagram_container_id_valid(user_id, POSTING_CONTENT_ROUTE_ID_BYTES)) {
-        memcpy(work->user_id_room, user_id.ptr, user_id.len);
-        work->user_id_bytes = posting_media_to_u8(user_id.len);
-    }
+    if (user_id.len == 0) return true;
+    if (!instagram_container_id_valid(user_id, POSTING_CONTENT_ROUTE_ID_BYTES)) return false;
+    memcpy(work->user_id_room, user_id.ptr, user_id.len);
+    work->user_id_bytes = posting_media_to_u8(user_id.len);
+    return true;
 }
 
 static bool build_path_user(cred_writer *writer, const instagram_request_work *work, const char *suffix) {
@@ -399,7 +399,7 @@ bool instagram_req_build_into(instagram_request_work *work, const posting_conten
     memset(&work->writer, 0, sizeof work->writer);
     work->user_id_bytes = 0;
     if (!instagram_req_plan_valid(content, work->carousel, event, reason)) return false;
-    capture_user_id(work, content);
+    if (!capture_user_id(work, content)) { *reason = INSTAGRAM_REFUSE_BAD_USER_ID; return false; }
     if (!build_path(work, event, reason)) return false;
     if (!build_auth(work)) { *reason = INSTAGRAM_REFUSE_BODY_TOO_LONG; return false; }
     return build_body(work, content, event, reason);

@@ -75,8 +75,9 @@ static void t_refused_deletion_names_the_message_and_the_channel_goes_on(ctest_t
         CHECK_EQ_U64(test, approval_kit_count(CHANNELS_ALERT), 0);
         refused_post_again(test, 3);
         approval_kit_answer(test, REFUSED_ONLINE);
-        CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=show ",
-                                       " do=delete the old message there by hand; do not call withdraw, it takes down the new text "));
+        CHECK(test, refused_alerts_say(test, "alerts: 1 ", " action=resolve pub_id=",
+                                       " do=delete the old message there by hand, then call resolve with outcome not_online; do not call withdraw,"
+                                       " it takes down the new text "));
     }
 }
 

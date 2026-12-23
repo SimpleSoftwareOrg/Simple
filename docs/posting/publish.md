@@ -186,6 +186,7 @@ When a calendar event changes after a publication is `pub_live`, `drafting` comp
 `editorial.post_stale` for the old revision, and drafts `revision + 1` via `editorial.post_drafted`.
 A person must approve the new revision before anything goes out.
 When a calendar event is removed or cancelled, `drafting` emits `editorial.post_withdrawn` (`reason` 2 or 3, `actor = 1`).
+When it is hidden, a live post stays online, also with a correction waiting or approved, and a person gets an alert.
 
 Generic modules read descriptor flags `CAN_EDIT` (bit 0) and `CAN_DELETE` (bit 1) from [channels.md](channels.md) §1
 and never compare channel names:

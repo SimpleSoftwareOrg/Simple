@@ -13,14 +13,17 @@ the `pub_id`, and only after it the new text, the approval and the time. Otherwi
 The same step comes first when the number of the post that is online is not known: `resolve`, then the approval.
 `lost_words_put_action` writes ` action=` with the id that belongs to it.
 
-`lost_words_next` names the next step, for the alert and for `waiting`:
+`lost_words_next` names the next step, for the alerts, for `waiting` and for `show`. `../post_moves` chooses it; here it gets its words:
 
-| State of the post | Action | Step |
+| Step | Action | Words |
 |---|---|---|
-| stale (or any other) | `edit` | show, edit, approve, schedule; or withdraw |
-| stale, because a setting of its channel changed | `approve` | show, approve, schedule; or withdraw |
-| stale, and no rule sends its event to the channel any more | `withdraw` | withdraw; to post it all the same, compose |
-| draft | `approve` | show, approve, schedule; or withdraw |
-| draft, written for another start than the event has | `edit` | show, edit, approve, schedule; or withdraw |
-| approved | `schedule` | schedule; or withdraw |
-| approved, and its event has moved since | `withdraw` | show, withdraw, edit, approve, schedule |
+| edit | `edit` | show, edit, approve, schedule; or withdraw |
+| approve | `approve` | show, approve, schedule; or withdraw |
+| schedule | `schedule` | schedule; or withdraw |
+| write again | `withdraw` | show, withdraw, edit, approve, schedule |
+| compose | `withdraw` | withdraw; to post it all the same, compose |
+| publish the event | `show` | publish the event in the calendar first, then show again; or withdraw |
+| withdraw | `withdraw` | nothing can go out for this event any more |
+| reject | `reject` | the new text can not go out any more; the post that is online stays |
+
+While a post is online, the words of every step say that `withdraw` takes back that post, and a draft is closed with `reject`.

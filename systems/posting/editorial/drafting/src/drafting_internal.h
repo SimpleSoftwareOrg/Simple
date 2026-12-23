@@ -45,6 +45,7 @@ void drafting_mark_off(drafting_state *data);
 void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
 void drafting_ask_marked(drafting_emit_ctx *ctx);
 void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason);
+bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post);
 void drafting_tell_overtaken(drafting_emit_ctx *ctx);
 void drafting_mark_overtaken(drafting_state *data, const editorial_post_stale *event);
 bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]);

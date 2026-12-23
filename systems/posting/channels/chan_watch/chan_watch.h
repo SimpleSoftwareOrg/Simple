@@ -91,7 +91,8 @@ typedef struct chan_watch_item {
     uint8_t alert_sent;
     uint8_t blind_looks;
     uint8_t unseen_told;
-    uint8_t reserved[3];
+    uint8_t owes_list;
+    uint8_t reserved[2];
     char remote_id[CHANNELS_REMOTE_ID_MAX];
 } chan_watch_item;
 

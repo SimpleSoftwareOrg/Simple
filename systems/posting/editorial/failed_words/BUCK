@@ -6,6 +6,7 @@ c_library(
     headers = ["failed_words.h"],
     deps = [
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/post_moves:post_moves",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = [

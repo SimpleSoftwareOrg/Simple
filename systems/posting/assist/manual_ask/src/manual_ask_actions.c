@@ -90,11 +90,17 @@ static bool manual_ask_pack_content_ok(const manual_ask_run *run, const manual_p
     return content->text.len <= EDITORIAL_TEXT_MAX;
 }
 
+static manual_ask_pack_json manual_ask_pack_spec(const manual_ask_run *run, const manual_pack_summary *summary) {
+    const manual_ask_site limits = manual_ask_limits_of(run->facts.state, summary->channel);
+    return (manual_ask_pack_json){.summary = summary, .content = &run->scratch->content,
+                                  .site = manual_ask_site_name(run->facts.state, summary->channel),
+                                  .title_max_chars = limits.title_max_chars, .text_max_chars = limits.text_max_chars,
+                                  .checklist = run->scratch->checklist};
+}
+
 static void manual_ask_send_pack(const manual_ask_run *run, const manual_pack_summary *summary) {
     posting_content_view *content = &run->scratch->content;
-    manual_ask_pack_json spec = {.summary = summary, .content = content,
-                                 .site = manual_ask_site_name(run->facts.state, summary->channel),
-                                 .checklist = run->scratch->checklist};
+    manual_ask_pack_json spec = manual_ask_pack_spec(run, summary);
     const unsigned char *text_ptr = (const unsigned char *)(content->text.ptr != NULL ? content->text.ptr : "");
     core_str_t body = {NULL, 0u};
     manual_ask_audit_spec audit = {.pub_id = summary->pub_id, .outcome = ASSIST_AUDIT_REFUSED,
@@ -108,7 +114,7 @@ static void manual_ask_send_pack(const manual_ask_run *run, const manual_pack_su
         manual_ask_refuse(run, summary->pub_id, "unavailable", &audit); return;
     }
     audit.outcome = ASSIST_AUDIT_ALLOWED; audit.reason = MANUAL_ASK_REASON_OK;
-    manual_ask_reply_text(run, body, 0u, &audit);
+    manual_ask_reply_post(run, body, content->text, &audit);
 }
 
 void manual_ask_do_pack(const manual_ask_run *run) {

@@ -12,6 +12,14 @@ static bool names_a_place(const posting_route_ids *ids) {
     return false;
 }
 
+bool posting_route_same_place(const posting_route_ids *left, const posting_route_ids *right) {
+    if (left == NULL || right == NULL) return false;
+    for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
+        if (!core_str_eq(posting_route_id_of(left, kind), posting_route_id_of(right, kind))) return false;
+    }
+    return true;
+}
+
 static bool place_digest(const posting_route_ids *ids, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
     uint8_t joined[ROUTE_PLACE_ROOM] = {0};
     uint8_t digest[SHA256_BYTES];

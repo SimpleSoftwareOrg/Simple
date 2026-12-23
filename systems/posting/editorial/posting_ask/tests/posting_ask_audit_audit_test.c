@@ -89,7 +89,7 @@ static void t_posting_ask_audit_accepted_notes_schedule_audit(ctest_t *test) {
     posting_ask_bench_posts()->entries[0].approver = 5u;
     posting_ask_audit_snapshot();
     call.tool = POSTING_TOOL_SCHEDULE;
-    call.args = "{\"post_id\":\"10000000000000000000000000000001\",\"due_utc\":1800000500}";
+    call.args = "{\"post_id\":\"10000000000000000000000000000001\",\"due_utc\":1800000100}";
     posting_ask_audit_ok(test, &call);
     CHECK_EQ_U64(test, posting_ask_bench_count(posting_ask_audit_bench_ref(), EDITORIAL_SCHEDULE_WANTED), 1u);
 }

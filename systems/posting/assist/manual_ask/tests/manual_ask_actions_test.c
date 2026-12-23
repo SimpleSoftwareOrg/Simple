@@ -38,7 +38,12 @@ static void manual_ask_actions_t_list_oldest_first_and_small(ctest_t *test) {
     CHECK(test, manual_ask_bench_records_valid(&bench));
 }
 
-static void manual_ask_actions_t_pack_returns_blob_ref_not_inline_text(ctest_t *test) {
+static void check_the_text_and_limits(ctest_t *test, const char *reply) {
+    CHECK(test, strstr(reply, "\ntext:\nUnique manual post body copy") != NULL);
+    CHECK(test, strstr(reply, "\"title_max_chars\":0,\"text_max_chars\":0") != NULL);
+}
+
+static void manual_ask_actions_t_pack_shows_the_text_and_keeps_the_blob(ctest_t *test) {
     uint8_t pub_id[ASSIST_ID_BYTES], post_id[ASSIST_ID_BYTES], digest[32];
     char pub_hex[33], digest_hex[65], args[96];
     static const char body[] = "Unique manual post body copy";
@@ -57,7 +62,7 @@ static void manual_ask_actions_t_pack_returns_blob_ref_not_inline_text(ctest_t *
     CHECK_EQ_U64(test, bench.reply_error, 0u);
     CHECK_EQ_U64(test, manual_open_count(manual_ask_bench_manual()), 1u);
     CHECK_EQ_U64(test, manual_ask_bench_manual()->unapplied, 0u);
-    CHECK(test, strstr(bench.reply_text, body) == NULL);
+    check_the_text_and_limits(test, bench.reply_text);
     CHECK(test, strstr(bench.reply_text, "\"site\":\"manual-site\"") != NULL);
     CHECK(test, strstr(bench.reply_text, "\"checklist\":[1,3,4]") != NULL);
     CHECK(test, sha256_of(body, sizeof body - 1u, digest));
@@ -189,7 +194,7 @@ static void manual_ask_actions_t_pack_is_only_given_for_an_approved_whole_post(c
 
 CTEST_SUITE("manual_ask_actions",
             {"list_oldest_first_and_small", manual_ask_actions_t_list_oldest_first_and_small},
-            {"pack_returns_blob_ref_not_inline_text", manual_ask_actions_t_pack_returns_blob_ref_not_inline_text},
+            {"pack_shows_the_text_and_keeps_the_blob", manual_ask_actions_t_pack_shows_the_text_and_keeps_the_blob},
             {"pack_is_only_given_for_an_approved_whole_post",
              manual_ask_actions_t_pack_is_only_given_for_an_approved_whole_post},
             {"posted_emits_link_and_repeat_is_noop", manual_ask_actions_t_posted_emits_link_and_repeat_is_noop},

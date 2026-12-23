@@ -309,7 +309,7 @@ static void t_a_deletion_lost_after_a_new_text_spares_the_new_one(ctest_t *test)
     alert_go_live(test, ALERT_CAN_EDIT | ALERT_CAN_DELETE);
     alert_send_during_the_deletion(test);
     alert_lose_the_answer(test);
-    CHECK(test, alert_says(test, "alerts: 1 ", " kind=unknown_gave_up ") && approval_kit_says(" action=show "));
+    CHECK(test, alert_says(test, "alerts: 1 ", " kind=unknown_gave_up ") && approval_kit_says(" action=resolve pub_id="));
     CHECK(test, approval_kit_says("do not call withdraw, it takes down the new text"));
 }
 

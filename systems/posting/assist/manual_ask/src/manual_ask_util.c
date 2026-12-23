@@ -61,6 +61,12 @@ int64_t manual_ask_now_utc(const ev_head *head) {
     return head->time_us / 1000000;
 }
 
+manual_ask_site manual_ask_limits_of(const manual_ask_state *state, uint8_t channel) {
+    manual_ask_site none = {0};
+    if (state == NULL || channel == 0u || channel > ASSIST_CHANNELS_MAX) return none;
+    return state->sites[channel - 1u];
+}
+
 core_str_t manual_ask_site_name(const manual_ask_state *state, uint8_t channel) {
     const manual_ask_site *site;
     if (state == NULL || channel == 0u || channel > ASSIST_CHANNELS_MAX) return (core_str_t){"", 0u};

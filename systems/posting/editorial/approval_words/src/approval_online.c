@@ -136,11 +136,20 @@ void approval_words_picture_unknown(posting_view_buf *buf, const posting_content
                                " Open it and look before you approve.\n");
 }
 
+static bool lacks_number(const approval_words_post *post) {
+    const posting_book_pub *online = posting_book_online(post->content->pubs, post->post_id);
+    return online != NULL && online->mode == POSTING_BOOK_MODE_API && online->remote_id_bytes == 0 && online->due_utc != 0;
+}
+
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
     if (found->is_live == 0 && found->older_live == 0) {
         return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
+    }
+    if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
+        return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"
+               " message there by hand, call withdraw, then edit, approve and schedule: it goes out as a new post.";
     }
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0) {
         return "Not changed: this post is live. To correct it, call withdraw, which takes it down, then edit, approve and schedule:"

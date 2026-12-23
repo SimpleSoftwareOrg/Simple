@@ -226,7 +226,7 @@ static void t_a_live_post_is_left_alone(ctest_t *test) {
 }
 
 static void mark_go_live(ctest_t *test) {
-    editorial_pub_due due = {.pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
+    editorial_pub_due due = {.due_utc = 1000, .pub_id = {5}, .post_id = {9}, .revision = 1, .channel = MARK_CHANNEL, .mode = 1};
     editorial_pub_live live = {.pub_id = {5}, .remote_id_bytes = 2};
     mark_open(test, true, 1);
     set_rule_place(0);
@@ -255,7 +255,7 @@ static void t_the_view_says_that_the_message_has_moved(ctest_t *test) {
     CHECK(test, posting_content_kit_approve(&mark_state, mark_post));
     mark_moves_are(test, 5, 0, 1);
     set_rule_place(0);
-    mark_moves_are(test, 5, 1, 1);
+    mark_moves_are(test, 5, 1, 0);
 }
 
 static void t_an_edit_asks_for_the_place_of_the_message_it_changes(ctest_t *test) {

@@ -203,7 +203,7 @@ static void cunclear_without_event(ctest_t *test) {
     CHECK(test, posting_content_kit_approve(&cunclear_state, cunclear_post));
 }
 
-static void t_cunclear_a_post_without_an_event_ends_with_its_own_start(ctest_t *test) {
+static void t_cunclear_a_post_without_an_event_may_go_after_its_own_time(ctest_t *test) {
     cunclear_open(test, CUNCLEAR_DUE);
     cunclear_without_event(test);
     cunclear_wait(EDITORIAL_WAIT_UNKNOWN);
@@ -211,8 +211,8 @@ static void t_cunclear_a_post_without_an_event_ends_with_its_own_start(ctest_t *
     cunclear_tick(CUNCLEAR_START);
     CHECK(test, cunclear_may_go(5));
     cunclear_tick(CUNCLEAR_START + 1);
-    CHECK_EQ_U64(test, cunclear_why(test, 1u), POSTING_APPROVAL_EVENT_BEGUN);
-    CHECK(test, !cunclear_may_go(5));
+    CHECK_EQ_U64(test, cunclear_why(test, 1u), POSTING_APPROVAL_OK);
+    CHECK(test, cunclear_may_go(5));
 }
 
 CTEST_SUITE("posting_content_unclear",
@@ -222,7 +222,7 @@ CTEST_SUITE("posting_content_unclear",
             {"a_send_that_waits_for_its_next_try_does_not_count", t_cunclear_a_send_that_waits_for_its_next_try_does_not_count},
             {"a_second_sending_ends_with_the_start", t_cunclear_a_second_sending_ends_with_the_start},
             {"a_worker_may_hold_the_last_text_already", t_cunclear_a_worker_may_hold_the_last_text_already},
-            {"a_post_without_an_event_ends_with_its_own_start", t_cunclear_a_post_without_an_event_ends_with_its_own_start},
+            {"a_post_without_an_event_may_go_after_its_own_time", t_cunclear_a_post_without_an_event_may_go_after_its_own_time},
             {"a_sending_planned_before_the_start_ends_with_it",
              t_cunclear_a_sending_planned_before_the_start_ends_with_it},
             {"a_time_after_the_start_is_kept", t_cunclear_a_time_after_the_start_is_kept},

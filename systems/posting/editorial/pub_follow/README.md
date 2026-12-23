@@ -41,7 +41,12 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   does not hold. `pub_follow_change_hold` is the same rule for every change, asked in the order channel, number, place, because a channel
   that cannot change anything gets a new post.
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
-  nothing. `posting_ask` carries it out.
+  nothing. `pub_follow_step_anew` is the same without the messages that are closed already, so that a second `withdraw` of a post with more
+  than 16 live revisions takes the rest. `posting_ask` carries it out.
+- `pub_follow_left_*` (`src/pub_follow_left.c`) answer the questions of `posting_ask` about one message that is still on its channel: does it
+  stand beside its newer text, does it wait for a person's hand, was the change to it refused, is its number unknown, and would a
+  `withdraw` take down an approved or newer text instead.
+  `src/pub_follow_left_words.c` puts the answers together from the sentences of `../resolve_words`.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
   would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
@@ -61,6 +66,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   post that a person was told about because it is online after all, as long as the new text was never sent as a post of its own. While
   another edit waits it asks for one more tick, unless the actions are full. The first tick after a start does the same, so a restart
   between the two loses nothing.
+- **One message has one live publication** (`src/pub_follow_quick.c`). A correction can be approved while an earlier one is still on its way;
+  both then change the same old publication. When the earlier one lands, every newer `EDIT` action of that post and channel that still
+  names the same old publication names the one that landed instead, so each landing closes exactly the one before it. When a correction is
+  found online after a newer one was applied (or its deletion was asked), `pub_follow_closed` `SUPERSEDED` names the late one itself. An
+  answer with the number of another message changes neither.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
@@ -89,6 +99,12 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   action) opens it again: the mark goes. When no newer send may be online (`pub_follow_newer_is_out`), an approved or planned new text gets
   `editorial.post_stale`, so nothing goes out beside it. In both cases `editorial.pub_follow_alert` tells a person, reason `CHANGED`
   (`PERSON` for a withdrawn post). `pub_follow_left_online` names such a publication to `posting_facts` and `posting_ask`.
+- `channels.gone` with `absent_count` of 3 or more (`CHANNELS_GONE_CERTAIN_CHECKS`) emits `editorial.pub_follow_closed`
+  reason `WITHDRAWN` when the publication is live, has no mark, its number was not typed by hand and its channel still
+  has the destination of the send. The reason means "no longer on the channel"; no person is named, and the views say
+  that the service no longer has the post. A `gone` with a smaller count closes nothing.
+  Only a number that the service answered to Simple's own send is closed, also after corrections of that message; a number
+  that a person typed or that a look found closes nothing.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED` for a deletion, `CHANGE_REFUSED` for an edit. Neither is

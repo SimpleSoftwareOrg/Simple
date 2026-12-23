@@ -156,6 +156,12 @@ static void t_ask_unc_withdraw_asks_for_the_look(ctest_t *test) {
     ask_unc_setup(test, &pub);
     ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
     CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
+    CHECK_EQ_STR(test, ask_unc_words, "Simple has deleted nothing: the number of this message is not known. Delete the message there by hand, then call"
+                                      " withdraw once more.");
+    pub.remote_id = "42";
+    ask_unc_setup(test, &pub);
+    ask_unc_channel(EDITORIAL_CHAN_CAN_DELETE);
+    CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_WITHDRAW, ASK_UNC_POST, ""), 0);
     CHECK_EQ_STR(test, ask_unc_words, "");
 }
 

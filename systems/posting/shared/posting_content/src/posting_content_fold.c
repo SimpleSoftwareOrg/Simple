@@ -159,7 +159,7 @@ static const posting_route_ids *place_of(const posting_content_state *state, con
                                          const posting_content_post *post) {
     const posting_content_pub *message = pub->due_utc == 0 ? posting_book_message_of(state->pubs, pub) : NULL;
     if (pub->due_utc != 0) return post == NULL ? NULL : pc_route_ids_for(state, post);
-    return message == NULL || (message->sent.known & POSTING_BOOK_SENT_PLACE) == 0 ? NULL : &message->sent.place;
+    return posting_book_sent_place(message);
 }
 
 static void note_sent(posting_content_state *state, posting_content_pub *pub, bool again) {
