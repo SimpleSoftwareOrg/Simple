@@ -2,6 +2,7 @@
 
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -10,7 +11,7 @@
 enum {
     GBP_PBENCH_STEP_BYTES = 131072,
     GBP_PBENCH_KINDS = 256,
-    GBP_PBENCH_REFS = 256,
+    GBP_PBENCH_REFS = 512,
     GBP_PBENCH_INSTANCES = 8,
     GBP_PBENCH_OUTS = 4,
     GBP_PBENCH_REC_MAX = 4096
@@ -26,6 +27,7 @@ static uint32_t pending_len;
 static gbp_request_scratch bench_scratch;
 static gbp_parse_state bench_state;
 static posting_content_state bench_pc_state;
+static chan_sends_state bench_sends_state;
 static evplan bench_plan;
 static evplan_kind bench_kinds[GBP_PBENCH_KINDS];
 static evplan_ref bench_refs[GBP_PBENCH_REFS];
@@ -37,6 +39,7 @@ static evtest_rc last_open_rc;
 
 static const ev_instance bench_instances[] = {
     {.module = &gbp_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &chan_sends_module, .state = &bench_sends_state, .state_bytes = sizeof bench_sends_state},
 };
 
 static const ev_instance bench_shared[] = {
@@ -45,7 +48,7 @@ static const ev_instance bench_shared[] = {
 
 static const ev_subsystem bench_subsystems[] = {
     {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
-    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 1},
+    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 2},
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -124,6 +127,7 @@ bool gbp_pbench_open(void) {
                                    bench_plan_insts, GBP_PBENCH_INSTANCES}};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_pc_state, 0, sizeof bench_pc_state);
+    memset(&bench_sends_state, 0, sizeof bench_sends_state);
     out_count = 0;
     slot_open = false;
     next_seq = 1u;
@@ -153,6 +157,17 @@ bool gbp_pbench_start(uint64_t starts) {
 }
 
 uint64_t gbp_pbench_fold_go(uint16_t service, uint16_t operation, uint32_t call) {
+    return gbp_pbench_fold_go_ref(service, operation, call, "");
+}
+
+static void bench_put_ref(channels_call_arg *arg, const char *ref) {
+    size_t ref_bytes = strlen(ref);
+    if (ref_bytes > CHANNELS_CALL_REF_MAX) return;
+    memcpy(&arg->ref_bytes, &ref_bytes, sizeof arg->ref_bytes);
+    memcpy(arg->ref, ref, ref_bytes);
+}
+
+uint64_t gbp_pbench_fold_go_ref(uint16_t service, uint16_t operation, uint32_t call, const char *ref) {
     outcall_go outgoing;
     channels_call_arg arg;
     ev_head head;
@@ -160,6 +175,7 @@ uint64_t gbp_pbench_fold_go(uint16_t service, uint16_t operation, uint32_t call)
     memset(&arg, 0, sizeof arg);
     arg.pub_id[0] = 0x47u;
     arg.channel = GBP_CHANNEL_SLOT;
+    bench_put_ref(&arg, ref);
     outgoing.service = service;
     outgoing.operation = operation;
     outgoing.call = call;
@@ -178,9 +194,25 @@ static void gbp_pbench_seed_event(const char *title) {
     if (title_raw <= CALENDAR_TEXT_MAX) memcpy(&title_len, &title_raw, sizeof title_len);
     event_row->used = 1u;
     event_row->has_name = 1u;
+    event_row->has_core = 1u;
     event_row->event_id[0] = 0x52u;
     event_row->name_len = title_len;
+    event_row->start_utc = GBP_PBENCH_EVENT_UTC;
+    event_row->end_utc = GBP_PBENCH_EVENT_UTC + 3600;
+    bench_pc_state.has_zone = 1u;
+    bench_pc_state.zone.std_offset_s = GBP_PBENCH_OFFSET_S;
+    bench_pc_state.zone.dst_offset_s = GBP_PBENCH_OFFSET_S;
     if (title_len > 0) memcpy(event_row->name, title, title_len);
+}
+
+void gbp_pbench_seed_start(int64_t from_utc) {
+    static const uint8_t pub_id[CHANNELS_ID_BYTES] = {0x47u};
+    memset(&bench_sends_state, 0, sizeof bench_sends_state);
+    if (from_utc > 0) chan_sends_kit_from(&bench_sends_state, pub_id, from_utc);
+}
+
+posting_content_state *gbp_pbench_content(void) {
+    return &bench_pc_state;
 }
 
 void gbp_pbench_seed_content(const char *title, uint8_t approved) {
@@ -196,40 +228,38 @@ void gbp_pbench_seed_content(const char *title, uint8_t approved) {
     pub->pub_id[0] = 0x47u;
     pub->post_id[0] = 0x51u;
     gbp_pbench_seed_event(title);
+    gbp_pbench_seed_start(1);
     (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
+bool gbp_pbench_seed_service(void) {
+    posting_content_channel *channel = &bench_pc_state.channels[GBP_CHANNEL_SLOT - 1u];
+    channel->has_desc = 1u;
+    channel->desc.channel = GBP_CHANNEL_SLOT;
+    channel->desc.service = GBP_SERVICE;
+    return posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+}
+
 evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t body) {
-    outcall_answered copy = *event;
-    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
-                             {&bench_state, bench_u32(sizeof bench_state), 0}};
-    ev_view evview = {.reads = reads, .read_count = 2,
-                      .tail = (const unsigned char *)body.ptr, .tail_bytes = bench_u32(body.len)};
-    ev_head head;
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
-    if (body.len > OUTCALL_ANSWERED_TAIL_MAX) return EVTEST_INVALID;
-    copy.body_bytes = bench_u32(body.len);
-    memcpy(answer_buf, &copy, sizeof copy);
-    if (body.len > 0) memcpy(answer_buf + sizeof copy, body.ptr, body.len);
-    head = (ev_head){.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof copy + body.len),
-                     .seq = next_seq, .time_us = 1000000};
-    next_seq += 1u;
-    out_count = 0;
-    slot_open = false;
-    gbp_module.handlers[1].handle(&evview, &head, answer_buf, &evout);
-    return EVTEST_OK;
+    return gbp_pbench_step_answered_declared(event, body, bench_u32(body.len));
+}
+
+static void bench_fill_reads(ev_view_read reads[3]) {
+    reads[0] = (ev_view_read){&bench_pc_state, bench_u32(sizeof bench_pc_state), 0};
+    reads[1] = (ev_view_read){&bench_state, bench_u32(sizeof bench_state), 0};
+    reads[2] = (ev_view_read){&bench_sends_state, bench_u32(sizeof bench_sends_state), 0};
 }
 
 evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_str_t tail,
                                             uint32_t declared_bytes) {
     outcall_answered copy = *event;
-    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
-                             {&bench_state, bench_u32(sizeof bench_state), 0}};
-    ev_view evview = {.reads = reads, .read_count = 2,
+    ev_view_read reads[3];
+    ev_view evview = {.reads = reads, .read_count = 3,
                       .tail = (const unsigned char *)tail.ptr, .tail_bytes = bench_u32(tail.len)};
     ev_head head;
     ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
     if (tail.len > OUTCALL_ANSWERED_TAIL_MAX) return EVTEST_INVALID;
+    bench_fill_reads(reads);
     copy.body_bytes = declared_bytes;
     memcpy(answer_buf, &copy, sizeof copy);
     if (tail.len > 0) memcpy(answer_buf + sizeof copy, tail.ptr, tail.len);

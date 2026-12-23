@@ -56,4 +56,5 @@ void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_
         return;
     }
     posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_UNKNOWN_GAVE_UP, event->pub_id);
 }

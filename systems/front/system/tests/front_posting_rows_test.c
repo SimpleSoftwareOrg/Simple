@@ -128,15 +128,23 @@ static void front_posting_rows_compose_follows_the_inbox(ctest_t *test) {
     CHECK_EQ_STR(test, action->tool, "posting_compose");
 }
 
-static void front_posting_rows_keys_is_the_last_row(ctest_t *test) {
+static void front_posting_rows_keys_follows_compose(ctest_t *test) {
     const declare_action *action = &front_table.actions[POSTING_KEYS_INDEX];
-    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 1u);
     CHECK_EQ_STR(test, front_table.actions[POSTING_KEYS_INDEX - 1u].tool, "posting_compose");
     CHECK_EQ_STR(test, action->family, "posting");
     CHECK_EQ_STR(test, action->name, "keys");
     CHECK_EQ_STR(test, action->summary,
                  "Show which outside-service keys are set and the page to enter them; never write a key in the chat.");
     CHECK_EQ_STR(test, action->tool, "posting_keys");
+}
+
+static void front_posting_rows_resolve_is_the_last_row(ctest_t *test) {
+    const declare_action *action = &front_table.actions[POSTING_KEYS_INDEX + 1u];
+    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 2u);
+    CHECK_EQ_STR(test, action->family, "posting");
+    CHECK_EQ_STR(test, action->name, "resolve");
+    CHECK_EQ_STR(test, action->tool, "posting_resolve");
+    CHECK_EQ_STR(test, action->summary, "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online.");
 }
 
 static void front_posting_rows_bind_pinned(ctest_t *test) {
@@ -150,7 +158,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 227);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 228);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }
@@ -159,6 +167,7 @@ CTEST_SUITE("front_posting_rows",
             {"family_pinned", front_posting_rows_family_pinned},
             {"actions_pinned", front_posting_rows_actions_pinned},
             {"compose_follows_the_inbox", front_posting_rows_compose_follows_the_inbox},
-            {"keys_is_the_last_row", front_posting_rows_keys_is_the_last_row},
+            {"keys_follows_compose", front_posting_rows_keys_follows_compose},
+            {"resolve_is_the_last_row", front_posting_rows_resolve_is_the_last_row},
             {"bind_pinned", front_posting_rows_bind_pinned},
             {"totals_pinned", front_posting_rows_totals_pinned})

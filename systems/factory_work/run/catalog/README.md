@@ -75,6 +75,9 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
 | 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
 | 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
+| 69 | `run.disk.free` | 32 bytes | text: the path, at most 64 bytes | nothing yet | nothing yet |
+| 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | nothing yet | nothing yet |
+| 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | nothing yet | nothing yet |
 
 ### `run.wanted`
 
@@ -215,10 +218,28 @@ not bounded, because the refusal is an answer to a person. A start in `run.asked
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
 because of a limit; limit 1 is the steps. The types are in `run_limit_events.h`.
 
+### The disk entries
+
+`run.disk.free {free, size, floor, path_bytes, root, state, level}` records free space for a root path. Its text tail
+holds the path (1 to 64 bytes). `root` is 0 to 7. `state` is 0 whole, 1 least by time, 2 unreadable, 3 least by depth,
+or 4 gone. `level` is 0 enough, 1 warning, or 2 below the floor. A record is written when free space moved by 1 GB or
+when its level or state changed.
+
+`run.disk.size {number, bytes, rebuild_bytes, entries, newest_us, run_id, took_ms, name_bytes, root, state, label,
+reason, hidden, cut}` records the size and state of one folder. Its text tail holds the name (0 to 48 bytes). `root` is
+0 to 7. `state` uses the same values as `run.disk.free`, plus 5 for found but not read yet. `label` is 0 unknown,
+1 garbage, 2 can be rebuilt, or 3 keep. `reason` has no bound so a later build may add values. `hidden` and `cut` are 0
+or 1. `newest_us` is the newest change below the folder in microseconds since 1970-01-01 UTC, `took_ms` milliseconds,
+`run_id` the run the folder belongs to or 0. Bytes and entries have no bound because they come from a program and the reader judges them. A record is written
+when the folder is new, gone, changed state or label, or moved by 5 % and at least 256 MB.
+
+`run.disk.same {records}` lists folders that were read again without meeting the rule for a new `run.disk.size` record.
+Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes). The types are in `run_disk_events.h`.
+
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these sixty-eight entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-two entries become permanent.
 
 `run.lock` is generated with:
 

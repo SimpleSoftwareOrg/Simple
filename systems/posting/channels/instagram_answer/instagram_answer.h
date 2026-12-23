@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_whose/chan_whose.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
 
@@ -89,7 +90,8 @@ typedef struct instagram_check_target {
     int64_t start_utc;
     uint8_t prefix_bytes;
     uint8_t has_target;
-    uint8_t reserved[6];
+    uint8_t by_name;
+    uint8_t reserved[5];
     char prefix[INSTAGRAM_CHECK_PREFIX_BYTES];
 } instagram_check_target;
 
@@ -142,6 +144,8 @@ typedef struct instagram_list_walk {
     uint8_t found;
     uint8_t expect;
     uint8_t reserved;
+    chan_whose_look look;
+    uint32_t rows;
 } instagram_list_walk;
 
 typedef struct instagram_parse_scratch {
@@ -165,6 +169,7 @@ typedef struct instagram_parse_work {
     instagram_list_verdict list_verdict;
     instagram_parse_outcome outcome;
     posting_content_view view_room;
+    chan_whose_look look;
 } instagram_parse_work;
 
 typedef struct instagram_status_verdict {

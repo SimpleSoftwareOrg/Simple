@@ -15,6 +15,19 @@ static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *e
                                entry->has_used_fields != 0 ? &entry->used_fields : NULL);
 }
 
+static void append_pub_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
+    const publications_record *rec = publications_by_id(facts->pubs, item->pub_id);
+    if (rec == NULL || !publications_unclear(rec)) return;
+    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+}
+
+static void append_pub_address(posting_view_buf *buf, const publications_channel_view *item) {
+    if (item->url.len == 0 || item->url.ptr == NULL) return;
+    posting_view_buf_cstr(buf, " address=");
+    posting_view_buf_plain(buf, item->url.ptr, item->url.len);
+}
+
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
                            const publications_channel_view *item) {
     posting_view_buf_cstr(buf, "pub ");
@@ -29,11 +42,9 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
+    append_pub_step(buf, facts, item);
     posting_view_put_follow(buf, facts, item);
-    if (item->url.len > 0 && item->url.ptr != NULL) {
-        posting_view_buf_cstr(buf, " address=");
-        posting_view_buf_plain(buf, item->url.ptr, item->url.len);
-    }
+    append_pub_address(buf, item);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 

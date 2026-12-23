@@ -51,6 +51,20 @@ bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, 
     return posting_missed_is_late(item->due_utc, now_utc, book->missed_limit_s);
 }
 
+int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *item, int64_t event_start_utc) {
+    int64_t until = INT64_MAX;
+    int64_t limit = posting_missed_limit(book->missed_limit_s);
+    if (item->due_utc > 0 && item->due_utc <= INT64_MAX - limit) until = item->due_utc + limit;
+    if (event_start_utc > 0 && event_start_utc < until) until = event_start_utc;
+    return until;
+}
+
+bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s) {
+    int64_t need = (int64_t)wait_s + CHAN_SYNC_PERSON_ROOM_S;
+    if (now_utc >= until_utc) return true;
+    return until_utc - need >= now_utc;
+}
+
 uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc) {
     uint32_t left = 0;
     int64_t gap = chan->min_gap_s;

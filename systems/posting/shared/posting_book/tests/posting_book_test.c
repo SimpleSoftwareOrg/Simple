@@ -152,6 +152,45 @@ static void t_book_a_number_replaces_the_whole_old_one(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + (uint64_t)(pub->remote_id[0] != 0), 0);
 }
 
+static void t_book_a_place_holds_until_an_approval_for_another(ctest_t *test) {
+    posting_book_post *post = &book_test_posts[6];
+    posting_book_pub *pub = &book_test_pubs[6];
+    book_test_fill();
+    pub->order = 50;
+    post->place_order = 49;
+    CHECK(test, posting_book_place_held(post, pub));
+    posting_book_start_revision(post, book_test_id_of(6));
+    CHECK_EQ_U64(test, post->place_order, 49);
+    memcpy(post->post_id, book_test_id_of(6), POSTING_BOOK_ID_BYTES);
+    CHECK(test, posting_book_place_held(post, pub));
+    post->place_order = 51;
+    CHECK(test, !posting_book_place_held(post, pub));
+    post->place_order = 49;
+    post->channel = 2;
+    CHECK(test, !posting_book_place_held(post, pub));
+    CHECK(test, !posting_book_place_held(&book_test_posts[7], pub));
+}
+
+static void t_book_a_send_by_a_worker_counts_while_it_is_held(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[6];
+    posting_book_send send = {.post_id = pub->post_id, .revision = 2, .with_answer = 1};
+    book_test_fill();
+    *pub = (posting_book_pub){.due_utc = 5, .revision = 1, .used = 1, .state = POSTING_BOOK_PUB_IN_FLIGHT, .mode = POSTING_BOOK_MODE_DESK};
+    memcpy(pub->post_id, book_test_id_of(6), POSTING_BOOK_ID_BYTES);
+    CHECK(test, posting_book_other_send(book_test_pubs, &send) == pub->pub_id);
+    CHECK(test, !posting_book_is_unclear(pub, false));
+    send.revision = 1;
+    CHECK(test, posting_book_other_send(book_test_pubs, &send) == NULL);
+    pub->mode = 1;
+    CHECK(test, !posting_book_is_unclear(pub, true));
+    pub->is_answered = 1;
+    CHECK(test, posting_book_is_unclear(pub, true));
+    pub->state = POSTING_BOOK_PUB_UNKNOWN;
+    CHECK(test, posting_book_is_unclear(pub, false));
+    pub->due_utc = 0;
+    CHECK(test, !posting_book_is_unclear(pub, true));
+}
+
 CTEST_SUITE("posting_book",
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
@@ -160,4 +199,6 @@ CTEST_SUITE("posting_book",
             {"finds_a_post_only_with_its_revision", t_book_finds_a_post_only_with_its_revision},
             {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},
             {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
-            {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one})
+            {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one},
+            {"a_place_holds_until_an_approval_for_another", t_book_a_place_holds_until_an_approval_for_another},
+            {"a_send_by_a_worker_counts_while_it_is_held", t_book_a_send_by_a_worker_counts_while_it_is_held})

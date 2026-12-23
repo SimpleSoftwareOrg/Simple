@@ -4,7 +4,8 @@
 checks the access values, runs the application's start check, wires the drivers (socket, HTTPS, blobs, console,
 clock, drop) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
 driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` grew from
-the block of section 4.12 of `plan/wave5/host.md`. `root_config` adds `bool local_access`, the app's own opt-in for
+the block of section 4.12 of `plan/wave5/host.md`. `root_config` adds `identifiers` and `identifier_count`, the names of
+the numbers that are no secrets (`lib/drv/https/README.md`, "Identifiers"), and `bool local_access`, the app's own opt-in for
 the local mode of `lib/edge/access/README.md`. The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
 issuer kind, the two selector names, the optional start check, the optional settings (T679a), and the optional driver

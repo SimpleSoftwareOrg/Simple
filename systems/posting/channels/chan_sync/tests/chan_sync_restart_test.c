@@ -36,25 +36,34 @@ static void t_restart_with_listing_in_flight_runs_check_first(ctest_t *test) {
     CHECK_EQ_U64(test, check_want.operation, 4);
 }
 
-static void t_restart_listing_check_absent_allows_repeat(ctest_t *test) {
-    outcall_want check_want;
-    outcall_want send_want;
+static void t_restart_listing_check_absent_looks_again_and_never_repeats(ctest_t *test) {
+    const uint32_t waits[5] = {60, 120, 240, 480, 900};
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
-    outcall_done done;
-    channels_check_result check_res;
+    channels_alert alert;
     (void)seed_in_flight_and_restart(test, 2, EDITORIAL_CLASS_LISTING, 0);
-    CHECK(test, bench_tick(0));
-    CHECK(test, bench_tick(59));
-    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &check_want, sizeof check_want));
-    CHECK_EQ_U64(test, check_want.operation, 4);
-    done = bench_make_done(check_want.call, 2, 4, OUTCALL_OUTCOME_OK);
-    done = bench_done_with_arg(&done, &arg);
-    CHECK(test, bench_answer(&done));
-    CHECK(test, bench_find_output(CHANNELS_CHECK_RESULT, 0, &check_res, sizeof check_res));
-    CHECK_EQ_U64(test, check_res.verdict, 2);
-    CHECK(test, bench_tick(0));
-    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &send_want, sizeof send_want));
-    CHECK_EQ_U64(test, send_want.operation, 1);
+    for (uint32_t idx = 0; idx < 5; idx++) {
+        outcall_want want;
+        outcall_done done;
+        channels_check_result check_res;
+        CHECK(test, bench_tick(0));
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+        CHECK(test, bench_tick(waits[idx] - 1));
+        CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+        CHECK_EQ_U64(test, want.operation, 4);
+        done = bench_make_done(want.call, 2, 4, OUTCALL_OUTCOME_OK);
+        done = bench_done_with_arg(&done, &arg);
+        CHECK(test, bench_answer(&done));
+        CHECK(test, bench_find_output(CHANNELS_CHECK_RESULT, 0, &check_res, sizeof check_res));
+        CHECK_EQ_U64(test, check_res.verdict, 2);
+        CHECK_EQ_U64(test, check_res.check_number, idx + 1u);
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
+    }
+    CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
+    CHECK_EQ_U64(test, alert.reason, 4);
+    CHECK_EQ_U64(test, alert.stopped, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK(test, bench_tick(3600));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
 
 static void t_restart_listing_check_present_ends_live(ctest_t *test) {
@@ -175,7 +184,8 @@ static void t_restart_two_step_step2_checks_step2_only(ctest_t *test) {
 
 CTEST_SUITE("chan_sync_restart",
             {"restart_with_listing_in_flight_runs_check_first", t_restart_with_listing_in_flight_runs_check_first},
-            {"restart_listing_check_absent_allows_repeat", t_restart_listing_check_absent_allows_repeat},
+            {"restart_listing_check_absent_looks_again_and_never_repeats",
+             t_restart_listing_check_absent_looks_again_and_never_repeats},
             {"restart_listing_check_present_ends_live", t_restart_listing_check_present_ends_live},
             {"restart_listing_exhausts_five_checks_then_alerts", t_restart_listing_exhausts_five_checks_then_alerts},
             {"restart_record_only_escalates_never_repeats", t_restart_record_only_escalates_never_repeats},

@@ -63,11 +63,14 @@ void posting_view_render_period(const posting_view_ctx *ctx) {
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, is_error);
 }
 
+static void put_answer_words(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    if (ctx->tail.len == 0u || ctx->tail.bytes == NULL) return;
+    posting_view_buf_plain(buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) {
-    if (ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
-        posting_view_buf_plain(buf, (const char *)ctx->tail.bytes, ctx->tail.len);
-        posting_view_buf_raw(buf, "\n", 1u);
-    }
+    put_answer_words(buf, ctx);
     if (posting_view_say_scheduled(buf, ctx)) return;
     answer_words_scheduled(buf, ctx->answer);
 }
@@ -80,6 +83,7 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
         posting_view_say_approved(buf, ctx, 0u, 1u);
     }
     posting_view_buf_raw(buf, "\n", 1u);
+    put_answer_words(buf, ctx);
 }
 
 void posting_view_render_simple(const posting_view_ctx *ctx) {
@@ -89,6 +93,8 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
         answer_words_edited(&reply, ctx->answer, ctx->tail);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);
+    } else if (action == POSTING_TOOL_RESOLVE) {
+        put_answer_words(&reply, ctx);
     } else if (action == POSTING_TOOL_CLEAR) {
         answer_words_cleared(&reply, ctx->answer);
     } else {

@@ -17,6 +17,7 @@
 #include "systems/posting/assist/manual_ask/manual_ask.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/chan_keys/chan_keys.h"
+#include "systems/posting/channels/chan_sends/chan_sends.h"
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
 #include "systems/posting/channels/chan_watch/chan_watch.h"
@@ -63,6 +64,7 @@ static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
 static chan_sync_state posting_chan_sync_state;
 static chan_watch_state posting_chan_watch_state;
+static chan_sends_state posting_chan_sends_state;
 static outcall_state posting_outcall_state;
 static telegram_state posting_telegram_state;
 static viber_state posting_viber_state;
@@ -194,6 +196,7 @@ static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] 
     {.module = &call_7_module, .state = &posting_channels_call_state, .state_bytes = sizeof posting_channels_call_state},
     {.module = &chan_keys_module, .state = &posting_channels_keys_state,
      .state_bytes = sizeof posting_channels_keys_state},
+    {.module = &chan_sends_module, .state = &posting_chan_sends_state, .state_bytes = sizeof posting_chan_sends_state},
 };
 
 static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {

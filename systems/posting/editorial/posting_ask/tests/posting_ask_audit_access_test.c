@@ -5,8 +5,8 @@
 
 static const uint16_t POSTING_ASK_AUDIT_READ_TOOLS[] = {0u, 1u, 8u, 19u, 20u};
 static const uint16_t POSTING_ASK_AUDIT_EDIT_TOOLS[] = {2u, 5u, 6u, 7u};
-static const uint16_t POSTING_ASK_AUDIT_APPROVE_TOOLS[] = {3u, 4u, 21u};
-static const uint16_t POSTING_ASK_AUDIT_ALL_TOOLS[] = {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 19u, 20u, 21u};
+static const uint16_t POSTING_ASK_AUDIT_APPROVE_TOOLS[] = {3u, 4u, 21u, 23u};
+static const uint16_t POSTING_ASK_AUDIT_ALL_TOOLS[] = {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 19u, 20u, 21u, 23u};
 
 typedef struct posting_ask_audit_access_case {
     const uint16_t *tools;
@@ -97,7 +97,7 @@ static void t_posting_ask_audit_editor_without_approver_refused(ctest_t *test) {
 }
 
 static void t_posting_ask_audit_unknown_tool_refused_once(ctest_t *test) {
-    static const uint16_t unknown_tools[] = {23u, 24u, 159u};
+    static const uint16_t unknown_tools[] = {24u, 25u, 159u};
     posting_ask_audit_call call = {.tool = 0u, .caller = CALL_CALLER_PERSON, .person = 5u, .args = "{}"};
     posting_ask_audit_open(test);
     posting_ask_audit_grant_editor(test, 5u, 2u);

@@ -21,7 +21,9 @@ The event's status is not in the hash. It is looked at when the approval is chec
 
 ## Why an approval does not hold
 
-`posting_approval_why` names the causes. `posting.content` finds them; the words are in `editorial/approval_words`.
+`posting_approval_why` names the causes. `EVENT_BEGUN` stops only a send that is repeated after a lost answer. `UNCLEAR` means
+that the answer to a send of another revision was lost: a send now could be a second message. `posting.content` finds them; the
+words are in `editorial/approval_words`.
 
 ## Pictures
 

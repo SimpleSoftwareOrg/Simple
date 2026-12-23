@@ -11,4 +11,6 @@ HTTP status, a desk run that ended without posting, a person's report, or that n
 | scheduled, and no rule sends this event to this channel any more | `withdraw` | withdraw; to post it all the same, compose |
 | any other | as `../lost_words` | as `../lost_words` |
 
+While the answer to a send of the post is lost, the step is `resolve`, as in `../lost_words`.
+
 The first step is `withdraw` because `edit` refuses a planned post, and a new time alone does not send the same revision again.

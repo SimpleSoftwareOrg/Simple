@@ -9,7 +9,7 @@
 #include "tools/e2e/app/src/new_lines.h"
 #include "tools/e2e/app/tests/newkit.h"
 
-enum { BODY_AT = 4, LINES_BYTES = 1048576, SERVED_BYTES = 1024, POSTING_TABLES = 3, POSTING_TOOLS_IN_ALL = 41 };
+enum { BODY_AT = 4, LINES_BYTES = 1048576, SERVED_BYTES = 1024, POSTING_TABLES = 3, POSTING_TOOLS_IN_ALL = 42 };
 
 static char lines_room[LINES_BYTES];
 static char joined_room[LINES_BYTES];

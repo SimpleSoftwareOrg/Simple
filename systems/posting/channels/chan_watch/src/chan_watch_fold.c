@@ -142,7 +142,7 @@ void chan_watch_book_on_pub_failed(chan_watch_book *book, const ev_head *head, c
 static bool withdrawn_matches(const uint8_t item_post[CHANNELS_ID_BYTES], uint32_t item_rev,
                               const editorial_post_withdrawn *event) {
     if (memcmp(item_post, event->post_id, CHANNELS_ID_BYTES) != 0) return false;
-    return event->revision == 0 || item_rev == 0 || item_rev == event->revision;
+    return event->revision == 0 || item_rev <= event->revision;
 }
 
 void chan_watch_book_on_post_withdrawn(chan_watch_book *book, const ev_head *head, const editorial_post_withdrawn *event) {

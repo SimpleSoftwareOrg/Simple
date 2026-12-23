@@ -120,7 +120,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
     req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
-                                    .reason = event->reason == 1u ? 7u : 8u};
+                                    .reason = event->reason == 1u ? POSTING_ALERT_REASON_NO_IMAGE : POSTING_ALERT_REASON_MANY_IMAGES};
     posting_alerts_raise(state, &req);
 }
 

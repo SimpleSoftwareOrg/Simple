@@ -133,17 +133,18 @@ core_str_t secrets_book_for_host(const secrets *store, const keybook_rule *rule,
     return secrets_rule_value(store, rule);
 }
 
-core_str_t secrets_book_at(const secrets *store, core_str_t host, uint32_t *left) {
+secrets_held secrets_book_at(const secrets *store, core_str_t host, uint32_t *left) {
     const secrets_keys *keys = &store->keys;
     for (size_t index = 0; secrets_book_in_use(keys) && index < keys->config.rule_count; index++) {
-        core_str_t value = secrets_book_for_host(store, &keys->config.rules[index], host);
+        const keybook_rule *rule = &keys->config.rules[index];
+        core_str_t value = secrets_book_for_host(store, rule, host);
         if (value.len == 0) {
             continue;
         }
         if (*left == 0) {
-            return value;
+            return (secrets_held){.name = core_str_from_cstr(rule->name), .value = value};
         }
         (*left)--;
     }
-    return secrets_none();
+    return (secrets_held){.name = secrets_none(), .value = secrets_none()};
 }

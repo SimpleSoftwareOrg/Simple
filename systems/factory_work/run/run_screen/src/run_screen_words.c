@@ -14,12 +14,12 @@ static const char *const run_screen_phases[] = {"", "Preparing", "Running", "Col
                                                 "Publishing", "Published", "Failed", "Discarding", "Discarded"};
 
 static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
-    "", "Crashed: the factory was restarted", "Stopped", "Crashed", "Ran out of time", "Ran out of quota",
+    "", "Crashed: the factory was restarted", "Stopped", "Crashed", "Ran out of time", "The model's limit is reached",
     "The agent failed", "Ended without changes", "The patch was refused",
 };
 
 static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
-    "", "factory was restarted", "agent was stopped", "agent crashed", "agent ran out of time", "agent ran out of quota", "agent failed", "", "",
+    "", "factory was restarted", "agent was stopped", "agent crashed", "agent ran out of time", "model's limit is reached", "agent failed", "", "",
 };
 
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";

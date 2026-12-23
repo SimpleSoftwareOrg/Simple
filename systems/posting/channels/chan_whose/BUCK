@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "chan_whose",
+    srcs = ["src/chan_whose.c"],
+    headers = ["chan_whose.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "chan_whose_test",
+    srcs = ["tests/chan_whose_test.c"],
+    deps = [":chan_whose"],
+)

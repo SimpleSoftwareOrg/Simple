@@ -93,6 +93,7 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 - `publications_by_post`: every publication for one `post_id` sorted by `(channel, revision)`.
   Because `editorial.pub_due` does not carry `event_id`, this selector is keyed by `post_id`.
 - `publications_waiting_person`: every publication in `waits_person`.
+- `publications_unclear`: whether the answer to this publication's call was lost, before or after a person was asked.
 - `publications_unknown_list`: every publication in `unknown` sorted by `next_check_utc` ascending.
 - `publications_channel_of`, `publications_outcome_class`: folded channel descriptor lookup.
 

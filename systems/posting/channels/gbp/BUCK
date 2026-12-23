@@ -48,6 +48,7 @@ c_library(
     srcs = [
         "src/gbp_parse_check.c",
         "src/gbp_parse_error.c",
+        "src/gbp_parse_event.c",
         "src/gbp_parse_json.c",
         "src/gbp_parse_verdict.c",
     ],
@@ -65,6 +66,7 @@ c_library(
         "//lib/fmt/jpull:jpull",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_whose:chan_whose",
     ],
     visibility = ["PUBLIC"],
 )
@@ -91,6 +93,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -102,6 +105,7 @@ c_library(
     headers = ["tests/gbp_request_bench.h"],
     deps = [
         "//lib/rt/evplan:evplan",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:kit",
@@ -126,6 +130,7 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
+        "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:kit",
@@ -230,4 +235,16 @@ c_fuzz(
     name = "gbp_parse_fuzz",
     srcs = ["tests/gbp_parse_fuzz.c"],
     deps = [":gbp", ":gbp_parse"],
+)
+
+c_test(
+    name = "gbp_parse_list_test",
+    srcs = ["tests/gbp_parse_list_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_request_named_test",
+    srcs = ["tests/gbp_request_named_test.c"],
+    deps = [":req_bench"],
 )

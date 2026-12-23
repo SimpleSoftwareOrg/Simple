@@ -18,7 +18,8 @@ enum {
     AGENT_FLAG_TYPE_PROVIDER = 2,
     AGENT_FLAG_TEXT_AUTH = 4,
     AGENT_FLAG_TEXT_QUOTA = 8,
-    AGENT_FLAG_TEXT_PROVIDER = 16
+    AGENT_FLAG_TEXT_PROVIDER = 16,
+    AGENT_FLAG_TYPE_QUOTA = 32
 };
 
 typedef struct agent_flag_text {
@@ -27,13 +28,15 @@ typedef struct agent_flag_text {
 } agent_flag_text;
 
 static const agent_flag_text agent_type_texts[] = {
-    {"provider.auth", AGENT_FLAG_TYPE_AUTH}, {"autherror", AGENT_FLAG_TYPE_AUTH}, {"provider.internal", AGENT_FLAG_TYPE_PROVIDER},
+    {"provider.auth", AGENT_FLAG_TYPE_AUTH}, {"autherror", AGENT_FLAG_TYPE_AUTH},
+    {"provider.quota", AGENT_FLAG_TYPE_QUOTA}, {"provider.internal", AGENT_FLAG_TYPE_PROVIDER},
 };
 
 static const agent_flag_text agent_message_texts[] = {
     {"invalid credential", AGENT_FLAG_TEXT_AUTH}, {"unauthorized", AGENT_FLAG_TEXT_AUTH},
     {"authentication_error", AGENT_FLAG_TEXT_AUTH}, {"quota", AGENT_FLAG_TEXT_QUOTA},
-    {"server_error", AGENT_FLAG_TEXT_PROVIDER}, {"network connection lost", AGENT_FLAG_TEXT_PROVIDER},
+    {"usage limit", AGENT_FLAG_TEXT_QUOTA}, {"server_error", AGENT_FLAG_TEXT_PROVIDER},
+    {"network connection lost", AGENT_FLAG_TEXT_PROVIDER},
 };
 
 static void agent_lower(agent_scan *scan) {
@@ -80,7 +83,7 @@ uint8_t agent_error_of(const agent_scan *scan) {
     uint8_t flags = scan->error_flags;
     if (by_status != AGENT_ERROR_NONE) return by_status;
     if ((flags & (AGENT_FLAG_TYPE_AUTH | AGENT_FLAG_TEXT_AUTH)) != 0u) return AGENT_ERROR_AUTH;
-    if ((flags & AGENT_FLAG_TEXT_QUOTA) != 0u) return AGENT_ERROR_QUOTA;
+    if ((flags & (AGENT_FLAG_TYPE_QUOTA | AGENT_FLAG_TEXT_QUOTA)) != 0u) return AGENT_ERROR_QUOTA;
     if ((flags & (AGENT_FLAG_TYPE_PROVIDER | AGENT_FLAG_TEXT_PROVIDER)) != 0u) return AGENT_ERROR_PROVIDER;
     return AGENT_ERROR_OTHER;
 }

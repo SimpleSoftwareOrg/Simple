@@ -31,6 +31,12 @@ c_test(
     deps = [":posting_request"],
 )
 
+c_test(
+    name = "posting_request_resolve_test",
+    srcs = ["tests/posting_request_resolve_test.c"],
+    deps = [":posting_request"],
+)
+
 c_fuzz(
     name = "posting_request_fuzz",
     srcs = ["tests/posting_request_fuzz.c"],

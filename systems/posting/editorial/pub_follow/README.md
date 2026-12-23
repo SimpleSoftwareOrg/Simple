@@ -29,16 +29,23 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   channel it emits `editorial.pub_due` for the new publication key, `editorial.pub_follow_op` operation `EDIT`
   carrying the old remote id, and `channels.address` with the old live url. Otherwise it emits
   `editorial.pub_follow_alert` reason `CHANGED`.
+  A publication whose deletion was asked is not such an old publication, whatever became of the deletion: it is not edited and nobody
+  is asked again to remove it by hand. The new revision goes out as a new post. A refused deletion raises `FAILED`, a deletion whose
+  answer was lost keeps its own alert.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
   blocking draft; `editorial.week_batch_released` or a later `editorial.clock.tick` emits one pending edit at a time.
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
-  emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`.
+  emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`. A deletion is asked once: a publication with a mark, with
+  a `DELETE` action, or already left to a person by a withdrawal is passed over. An edit never stops the deletion, whatever became of it,
+  and neither does the alert of a refused edit. When the publication holds no message id, the id of its edit is used.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal
-  was left to a person, the alert is given again for the edited publication.
-- A `DELETE` that worked also closes the publication of the edit that had changed the same message.
+  was left to a person, the alert is given again for the edited publication; when no deletion of the old publication is asked, runs or
+  worked, the edited one is deleted.
+- A `DELETE` that worked also closes the publication of the edit that had changed the same message, also when the edit's answer was
+  lost.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
@@ -65,4 +72,5 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   channel outcomes become `UNKNOWN` and are never retried.
 
 `tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed,
-`tests/pub_follow_withdraw_late_test.c` a withdrawn post on every kind of channel.
+`tests/pub_follow_withdraw_late_test.c` a withdrawn post on every kind of channel,
+`tests/pub_follow_withdraw_edited_test.c` the deletion of a message that was edited.

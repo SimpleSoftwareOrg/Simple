@@ -75,6 +75,30 @@ static uint8_t pc_edit_why(const posting_content_post *post, const posting_conte
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_CONTENT_CHANGED;
 }
 
+const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                           uint32_t revision) {
+    posting_book_send send = {.post_id = post_id, .revision = revision};
+    return state == NULL || post_id == NULL ? NULL : posting_book_other_send(state->pubs, &send);
+}
+
+bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    uint32_t pub = posting_book_find_pub(state->pubs, pub_id);
+    uint32_t post = pub == PC_NO_SLOT ? PC_NO_SLOT : posting_book_find_post(state->posts, state->pubs[pub].post_id);
+    return post != PC_NO_SLOT && posting_book_place_held(&state->posts[post], &state->pubs[pub]);
+}
+
+static bool pc_begun(const posting_content_state *state, const posting_content_approval *found) {
+    int64_t start_utc = found->event_start_utc != 0 ? found->event_start_utc : found->written_start_utc;
+    return start_utc != 0 && posting_event_times_now(&state->times) > start_utc;
+}
+
+static uint8_t pc_new_send_why(const posting_content_state *state, const posting_content_post *post,
+                               const posting_content_approval *found) {
+    if (post->sent_again != 0 && pc_begun(state, found)) return POSTING_APPROVAL_EVENT_BEGUN;
+    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
+    return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
+}
+
 static uint8_t pc_send_why(const posting_content_state *state, const posting_content_post *post,
                            const posting_content_approval *found) {
     if (found->edit_why == POSTING_APPROVAL_NOT_APPROVED || found->edit_why == POSTING_APPROVAL_OLD_FORM) {
@@ -83,9 +107,8 @@ static uint8_t pc_send_why(const posting_content_state *state, const posting_con
     if (found->event_why != POSTING_APPROVAL_OK) return found->event_why;
     if (found->edit_why != POSTING_APPROVAL_OK) return found->edit_why;
     if (post->approval_form != PC_FORM_SEND || pc_replaces_live(state, post)) return POSTING_APPROVAL_EDIT_ONLY;
-    if (post->is_live != 0) return POSTING_APPROVAL_OK;
-    if (found->route_why == POSTING_APPROVAL_NO_ROUTE) return POSTING_APPROVAL_NO_ROUTE;
-    return found->marks != 0 ? POSTING_APPROVAL_SETUP_CHANGED : POSTING_APPROVAL_OK;
+    if (posting_content_unclear_pub(state, post->post_id, post->revision) != NULL) return POSTING_APPROVAL_UNCLEAR;
+    return post->is_live != 0 ? POSTING_APPROVAL_OK : pc_new_send_why(state, post, found);
 }
 
 static void pc_judge_pictures(const posting_content_state *state, const posting_content_post *post,
@@ -178,6 +201,7 @@ void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t
     if (found.event_why != POSTING_APPROVAL_OK) post->approval_form = PC_FORM_EDIT_WITHOUT_EVENT;
     post->approved_button = found.current;
     post->button_known = 1;
+    if (found.place_moved != 0) post->place_order = pc_take_order(state);
     post->setup = (posting_route_setup){.route = found.route, .counts = pc_counts_of(state, post->channel)};
 }
 

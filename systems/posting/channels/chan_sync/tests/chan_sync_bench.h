@@ -23,6 +23,7 @@ enum {
 };
 
 bool chan_sync_bench_open(void);
+void bench_event_starts(const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t start_utc);
 const chan_sync_book *bench_book(void);
 void bench_set_time_s(int64_t time_s);
 void bench_set_unknown_time(void);

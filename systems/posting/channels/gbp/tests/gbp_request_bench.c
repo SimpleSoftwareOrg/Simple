@@ -4,13 +4,14 @@
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum {
     GBP_BENCH_STEP_BYTES = 131072,
     GBP_BENCH_KINDS = 256,
-    GBP_BENCH_REFS = 256,
+    GBP_BENCH_REFS = 512,
     GBP_BENCH_INSTANCES = 8,
     GBP_BENCH_OUTS = 4,
     GBP_BENCH_REC_MAX = 20480
@@ -44,6 +45,7 @@ static uint32_t pending_len;
 static gbp_request_scratch bench_scratch;
 static gbp_state bench_state;
 static posting_content_state bench_pc_state;
+static chan_sends_state bench_sends_state;
 static evplan bench_plan;
 static evplan_kind bench_kinds[GBP_BENCH_KINDS];
 static evplan_ref bench_refs[GBP_BENCH_REFS];
@@ -57,6 +59,7 @@ static const uint8_t bench_pub_id[CHANNELS_ID_BYTES] = {0x47u, 0x42u, 0x50u, 0x0
 
 static const ev_instance bench_instances[] = {
     {.module = &gbp_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &chan_sends_module, .state = &bench_sends_state, .state_bytes = sizeof bench_sends_state},
 };
 
 static const ev_instance bench_shared[] = {
@@ -65,7 +68,7 @@ static const ev_instance bench_shared[] = {
 
 static const ev_subsystem bench_subsystems[] = {
     {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
-    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 1},
+    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 2},
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -295,6 +298,14 @@ void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
     if (input->has_local_time != 0) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
 }
 
+void gbp_bench_known(const char *remote_id) {
+    posting_content_pub *pub = &bench_pc_state.pubs[0];
+    size_t length = strlen(remote_id);
+    if (length > sizeof pub->remote_id) return;
+    memcpy(&pub->remote_id_bytes, &length, sizeof pub->remote_id_bytes);
+    memcpy(pub->remote_id, remote_id, length);
+}
+
 void gbp_bench_fill_pub(outcall_go *outgoing) {
     channels_call_arg arg;
     memcpy(&arg, outgoing->arg, sizeof arg);
@@ -366,9 +377,10 @@ void gbp_bench_set_small_scratch(bool enabled) {
 }
 
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
-    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
-                             {&bench_state, bench_u32(sizeof bench_state), 0}};
-    ev_view evview = {.reads = reads, .read_count = 2};
+    ev_view_read reads[3] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
+                             {&bench_state, bench_u32(sizeof bench_state), 0},
+                             {&bench_sends_state, bench_u32(sizeof bench_sends_state), 0}};
+    ev_view evview = {.reads = reads, .read_count = 3};
     ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = bench_now_us};
     ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
     out_count = 0;

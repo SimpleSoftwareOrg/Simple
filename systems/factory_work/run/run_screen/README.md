@@ -85,11 +85,12 @@ and the reason, and the facts no longer ask for all parts to be opened.
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
 the page says "Part 1 of 3, 1 shown"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and the server does
 not check it on a press), and the page's hash and size are those of that run's ledger row, and that run can be published. It is the only
-button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
+button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 66 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
 and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of the frame's 8 KiB (`log_text_most` in JUI's
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
-2,048 bytes are left for all other words of the page and the log's own ("Jump to end", "N earlier lines dropped"): `run_room_test`. A window
-narrower than a row ends the row with "…". The count of opened parts belongs to the page, not to a window: a window opened later starts
+2,048 bytes are left for all other words of the page and the log's own ("Jump to end", "N earlier lines dropped"): `run_room_test`. In a window
+from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
+at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened.
 
 **The agent's page.** "Agent says", on the card and on the patch page, opens the rows of `../said_page` in the same place: the checks the

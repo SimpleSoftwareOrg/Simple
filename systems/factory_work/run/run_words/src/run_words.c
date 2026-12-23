@@ -75,11 +75,11 @@ static const char *const words_verdicts[] = {
     "the patch sets a strange file mode",
 };
 
-static const char *const words_outcomes[] = {"", "succeeded", "failed", "ran out of time", "ran out of quota", "crashed"};
+static const char *const words_outcomes[] = {"", "succeeded", "failed", "ran out of time", "stopped", "crashed"};
 
 static const char *const words_causes[] = {
     "", "the time limit", "stopped on request", "killed", "lost in a restart", "the container could not start",
-    "the model key was not accepted", "the model's quota is used up", "the model provider failed", "an error of the agent",
+    "the model key was not accepted", "the model's limit is reached", "the model provider failed", "an error of the agent",
     "ended by a signal", "a bad exit code", "no output", "it went silent",
 };
 

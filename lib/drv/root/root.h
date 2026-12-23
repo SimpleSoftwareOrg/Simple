@@ -48,6 +48,8 @@ typedef struct root_config {
     mserve_fate media_fate;
     exports_source exports;
     const root_key_page *key_page;
+    const char *const *identifiers;
+    uint16_t identifier_count;
     bool local_access;
 } root_config;
 

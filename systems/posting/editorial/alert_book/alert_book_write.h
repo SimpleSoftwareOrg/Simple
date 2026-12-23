@@ -36,6 +36,7 @@ void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
                                   const uint8_t subject[EDITORIAL_ID_BYTES]);
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void posting_alerts_close_online(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel);
 void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
                                       uint32_t person);

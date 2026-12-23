@@ -184,16 +184,29 @@ static void chan_watch_audit_t_post_withdrawn_mismatched_post_id_refused(ctest_t
 }
 
 static void chan_watch_audit_t_post_withdrawn_mismatched_revision_refused(ctest_t *test) {
-    editorial_post_withdrawn event = chan_watch_audit_make_withdrawn(2221, 2);
+    editorial_post_withdrawn event = chan_watch_audit_make_withdrawn(2221, 1);
     static chan_watch_book before;
     CHECK(test, chan_watch_bench_open());
     CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
-    CHECK(test, chan_watch_bench_pub_due(222, 2221, 1, 3));
+    CHECK(test, chan_watch_bench_pub_due(222, 2221, 2, 3));
     CHECK(test, chan_watch_bench_pub_live(222, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "x222"));
     chan_watch_audit_snapshot(&before);
     CHECK(test, chan_watch_audit_fold_withdrawn(&event));
     CHECK(test, chan_watch_audit_unchanged(&before));
     CHECK(test, chan_watch_audit_no_outputs());
+}
+
+static void chan_watch_audit_t_post_withdrawn_with_a_newer_draft_ends_the_watch(ctest_t *test) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    editorial_post_withdrawn event = chan_watch_audit_make_withdrawn(2231, 2);
+    chan_watch_bench_make_id(pub_id, 223);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_due(223, 2231, 1, 3));
+    CHECK(test, chan_watch_bench_pub_live(223, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "x223"));
+    CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_WAITING);
+    CHECK(test, chan_watch_audit_fold_withdrawn(&event));
+    CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_NONE);
 }
 
 static void chan_watch_audit_t_post_withdrawn_removes_matching_unwatched(ctest_t *test) {
@@ -234,5 +247,7 @@ CTEST_SUITE("chan_watch_audit_live",
              chan_watch_audit_t_post_withdrawn_mismatched_post_id_refused},
             {"post_withdrawn_mismatched_revision_refused",
              chan_watch_audit_t_post_withdrawn_mismatched_revision_refused},
+            {"post_withdrawn_with_a_newer_draft_ends_the_watch",
+             chan_watch_audit_t_post_withdrawn_with_a_newer_draft_ends_the_watch},
             {"post_withdrawn_removes_matching_unwatched",
              chan_watch_audit_t_post_withdrawn_removes_matching_unwatched})
