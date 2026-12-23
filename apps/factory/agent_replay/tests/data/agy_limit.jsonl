@@ -1,0 +1,3 @@
+{"event":"init","conversation_id":"conv_limit","init":{"model":"fake-model","cwd":"/work/repo","tools":["read_file"]}}
+{"event":"step_update","step_update":{"conversation_id":"conv_limit","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"result","result":{"conversation_id":"conv_limit","status":"ERROR","response":"","error":"Individual quota reached. Please upgrade. Resets in 1h2m3s."}}

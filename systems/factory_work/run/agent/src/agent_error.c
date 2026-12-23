@@ -34,9 +34,9 @@ static const agent_flag_text agent_type_texts[] = {
 
 static const agent_flag_text agent_message_texts[] = {
     {"invalid credential", AGENT_FLAG_TEXT_AUTH}, {"unauthorized", AGENT_FLAG_TEXT_AUTH},
-    {"authentication_error", AGENT_FLAG_TEXT_AUTH}, {"quota", AGENT_FLAG_TEXT_QUOTA},
-    {"usage limit", AGENT_FLAG_TEXT_QUOTA}, {"server_error", AGENT_FLAG_TEXT_PROVIDER},
-    {"network connection lost", AGENT_FLAG_TEXT_PROVIDER},
+    {"authentication_error", AGENT_FLAG_TEXT_AUTH}, {"authentication failed", AGENT_FLAG_TEXT_AUTH},
+    {"quota", AGENT_FLAG_TEXT_QUOTA}, {"usage limit", AGENT_FLAG_TEXT_QUOTA},
+    {"server_error", AGENT_FLAG_TEXT_PROVIDER}, {"network connection lost", AGENT_FLAG_TEXT_PROVIDER},
 };
 
 static void agent_lower(agent_scan *scan) {
