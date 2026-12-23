@@ -134,6 +134,15 @@ evtest_rc disk_bench_tick(uint32_t missed, uint32_t at_s) {
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 
+bool disk_bench_next_look(uint32_t at_s) {
+    for (uint32_t tries = 0u; tries < 3u; tries++) {
+        uint32_t need_s = run_disk_need(&bench_disk).seconds;
+        if (need_s == 0u || disk_bench_tick(need_s - 1u, at_s) != EVTEST_OK) return false;
+        if (disk_bench_kinds(RUN_WANTED) == 1u) return true;
+    }
+    return false;
+}
+
 evtest_rc disk_bench_output(uint64_t step_id, uint8_t stream, uint32_t index, core_str_t data) {
     proc_output_stored stored = {.run_id = step_id, .index = index, .stream = stream, .length = data.len & UINT32_MAX};
     if (bench_blob_count >= DISK_BENCH_BLOBS || data.len > DISK_BENCH_POOL_BYTES - bench_pool_used) return EVTEST_ARG;

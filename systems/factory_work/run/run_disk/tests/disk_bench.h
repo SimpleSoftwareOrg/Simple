@@ -32,6 +32,7 @@ bool disk_bench_open(void);
 void disk_bench_advance(uint64_t seconds);
 int64_t disk_bench_now(void);
 evtest_rc disk_bench_watch(uint8_t value);
+bool disk_bench_next_look(uint32_t at_s);
 evtest_rc disk_bench_tick(uint32_t missed, uint32_t at_s);
 evtest_rc disk_bench_output(uint64_t step_id, uint8_t stream, uint32_t index, core_str_t data);
 evtest_rc disk_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks);

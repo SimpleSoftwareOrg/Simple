@@ -18,7 +18,8 @@ It does no I/O, allocates nothing, holds no writable static data, and never recu
 - A look starts only when `watch` is 1 and no look is running.
 - The first look runs on the first tick after a start or after `watch` became 1, never in the start itself.
 - A look that ran when the factory stopped keeps its step id over the restart. `run.keep` reports its loss; until then no second look starts.
-- After a good end the next look runs on the next tick.
+- After a good learning look the next look runs on the next tick, at most 8 times in a row.
+- After a good normal look the module rests 60 seconds. The program normally lives 900 seconds; one that ends at once with 0 is then started about once a minute and not every second.
 - After a failure the wait is 1, 2, 4, 8, 16, then 30 minutes. A good look resets the count to 0.
 - The request uses step id `steps_id(tick_seq, STEPS_DISK)` (field 42), program `factory-disk-watch`, cwd `hooks`, wall limit 3,900,000 ms, both streams, and two arguments: the least life in seconds and the list.
 - **A normal look** has the life `900` and the list from `disk_look_write`.

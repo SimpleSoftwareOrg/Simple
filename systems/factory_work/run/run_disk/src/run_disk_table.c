@@ -62,10 +62,15 @@ uint32_t run_disk_fail_wait(uint8_t failures) {
     return waits[failures - 1u];
 }
 
+static uint32_t rest_after(const run_disk_look *look, bool good) {
+    if (!good) return run_disk_fail_wait(look->failures);
+    return look->learned != 0u ? 0u : RUN_DISK_REST_S;
+}
+
 void run_disk_end_look(run_disk_state *state, uint64_t step_id, bool good) {
     if (!run_disk_active_step(state, step_id)) return;
     state->look.step_run = 0u;
     if (good) state->look.failures = 0u;
     else if (state->look.failures < RUN_DISK_FAIL_CAP) state->look.failures++;
-    run_disk_rest(&state->look, good ? 0u : run_disk_fail_wait(state->look.failures));
+    run_disk_rest(&state->look, rest_after(&state->look, good));
 }

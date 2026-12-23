@@ -131,8 +131,36 @@ static void t_failure_waits_back_off_and_reset(ctest_t *test) {
     step_id = start_one_look(test, clock_s);
     CHECK_EQ_I64(test, disk_bench_exit(step_id, 0, 1u), EVTEST_OK);
     CHECK_EQ_U64(test, disk_bench_state()->look.failures, 0u);
-    clock_s++;
+    CHECK_EQ_I64(test, disk_bench_tick(0u, clock_s + 1u), EVTEST_OK);
+    CHECK_EQ_I64(test, disk_bench_tick(58u, clock_s + 60u), EVTEST_OK);
+    CHECK_EQ_U64(test, disk_bench_kinds(RUN_WANTED), 0u);
+    clock_s += 61u;
     check_fail_wait(test, 60u, &clock_s);
+    check_done(test);
+}
+
+static uint32_t looks_within(ctest_t *test, uint32_t seconds) {
+    uint32_t at_s = 0u;
+    uint32_t looks = 0u;
+    while (at_s < seconds && looks <= seconds / 60u + 9u) {
+        uint32_t need_s = run_disk_need(disk_bench_state()).seconds;
+        CHECK(test, need_s > 0u);
+        at_s += need_s;
+        CHECK_EQ_I64(test, disk_bench_tick(need_s - 1u, at_s), EVTEST_OK);
+        if (disk_bench_kinds(RUN_WANTED) == 0u) continue;
+        looks++;
+        CHECK_EQ_I64(test, disk_bench_exit(disk_bench_step_id(), 0, 0u), EVTEST_OK);
+    }
+    return looks;
+}
+
+static void t_a_program_that_always_ends_at_once_is_not_started_every_second(ctest_t *test) {
+    uint32_t looks;
+    CHECK(test, disk_bench_open());
+    CHECK_EQ_I64(test, disk_bench_watch(RUN_DISK_WATCH_ON), EVTEST_OK);
+    looks = looks_within(test, 3600u);
+    CHECK(test, looks <= 69u);
+    CHECK(test, looks >= 25u);
     check_done(test);
 }
 
@@ -141,5 +169,7 @@ CTEST_SUITE("run_disk_end",
             {"restart_mid_look_waits_for_its_loss", t_restart_mid_look_waits_for_its_loss},
             {"restart_mid_look_into_an_off_watch", t_restart_mid_look_into_an_off_watch},
             {"restart_between_looks_asks_on_the_next_tick", t_restart_between_looks_asks_on_the_next_tick},
+            {"a_program_that_always_ends_at_once_is_not_started_every_second",
+             t_a_program_that_always_ends_at_once_is_not_started_every_second},
             {"every_bad_ending_is_a_failure", t_every_bad_ending_is_a_failure},
             {"failure_waits_back_off_and_reset", t_failure_waits_back_off_and_reset})

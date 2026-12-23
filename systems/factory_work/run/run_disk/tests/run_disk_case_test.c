@@ -47,7 +47,7 @@ static void quiet_look(ctest_t *test, uint32_t at_s) {
     core_str_t life = {0};
     core_str_t list = {0};
     disk_bench_advance(CASE_LATER_S);
-    CHECK_EQ_I64(test, disk_bench_tick(0u, at_s), EVTEST_OK);
+    CHECK(test, disk_bench_next_look(at_s));
     CHECK(test, disk_bench_asked(&life, &list));
     CHECK_EQ_STR(test, list.ptr, "none");
     CHECK_EQ_STR(test, life.ptr, "900");
@@ -78,7 +78,8 @@ static void t_a_sudden_fall_is_explained_within_an_hour(ctest_t *test) {
     send_free(test, 2u, 77u);
     disk_bench_advance(120u);
     CHECK_EQ_I64(test, disk_bench_exit(disk_bench_step_id(), 0, 1u), EVTEST_OK);
-    CHECK_EQ_I64(test, disk_bench_tick(0u, CASE_LATER_S + 1000u), EVTEST_OK);
+    disk_bench_advance(60u);
+    CHECK(test, disk_bench_next_look(CASE_LATER_S + 1060u));
     CHECK(test, disk_bench_asked(&life, &list));
     CHECK_EQ_U64(test, disk_bench_items(list, "-now"), 8u);
     CHECK_EQ_U64(test, disk_bench_items(list, "3-0000000000000082-"), 1u);

@@ -97,7 +97,7 @@ static void t_a_day_without_a_reading_forces_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, disk_bench_items(list, "-now"), 0u);
     CHECK_EQ_I64(test, disk_bench_exit(disk_bench_step_id(), 0, 0u), EVTEST_OK);
     disk_bench_advance(TEST_SECONDS_DAY);
-    CHECK_EQ_I64(test, disk_bench_tick(0u, TEST_SECONDS_DAY + 10u), EVTEST_OK);
+    CHECK(test, disk_bench_next_look(TEST_SECONDS_DAY + 10u));
     CHECK(test, disk_bench_asked(&life, &list));
     CHECK_EQ_U64(test, disk_bench_items(list, "-now"), 6u);
     check_done(test);

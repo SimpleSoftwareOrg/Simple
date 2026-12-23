@@ -13,8 +13,7 @@ static void check_done(ctest_t *test) {
 }
 
 static uint64_t open_look(ctest_t *test, uint32_t at_s) {
-    CHECK_EQ_I64(test, disk_bench_tick(0u, at_s), EVTEST_OK);
-    CHECK_EQ_U64(test, disk_bench_kinds(RUN_WANTED), 1u);
+    CHECK(test, disk_bench_next_look(at_s));
     return disk_bench_step_id();
 }
 
