@@ -31,7 +31,7 @@ program, so its step stays small. Asking again is safe.
 | 5 exit | the step's program failed |
 | 6 ended | the step was killed, timed out, or was lost, as after a restart |
 
-`run.keep` lets ten runs live at a time, agents and steps together, which is more than the factory asks for at once. A step
+`run.keep` lets 13 runs live at a time, agents and steps together, which is more than the factory asks for at once. A step
 that finds no place is refused at once, and the discard ends with reason 4. The directories of the steps it did not reach stay; ask again later.
 
 State: the selector `run.discard` (96 bytes), four slots of 24 bytes. No scratch.
