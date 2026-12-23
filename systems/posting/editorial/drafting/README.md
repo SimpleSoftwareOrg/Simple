@@ -116,7 +116,9 @@ one event, and its drafts are still written in its own step.
 - A cancelled or removed event withdraws its posts, live ones too, also after a rejected correction; `pub_follow` then takes the
   message down. A hidden event withdraws only a post that has nothing online and no send under way. A live post stays online with one
   `editorial.pub_attention_needed`, also when a correction waits, is approved or is under way: a waiting correction stays a draft,
-  an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick.
+  an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick. A
+  correction that lands while the event is hidden is told on the next tick too: its landing closes the alert of the message it
+  replaced. Hiding and showing again ask anew each time (`asks_anew`), whatever this publication was told before.
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
   every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
   longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.

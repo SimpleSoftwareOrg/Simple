@@ -118,7 +118,7 @@ static void emit_withdraw(drafting_emit_ctx *ctx, const drafting_post *post, uin
 void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason) {
     editorial_pub_attention req = {.revision = pub->revision, .channel = pub->channel, .reason = reason};
     if (reason < 1u || reason > EDITORIAL_ATTENTION_ADDRESS_CHANGED || ctx->attentions >= DRAFTING_ACTION_BATCH_MAX) return;
-    if ((pub->attention_mask & DRAFTING_ATTENTION_BITS[reason]) != 0) return;
+    if (!ctx->asks_anew && (pub->attention_mask & DRAFTING_ATTENTION_BITS[reason]) != 0) return;
     memcpy(req.pub_id, pub->pub_id, EDITORIAL_ID_BYTES); memcpy(req.post_id, pub->post_id, EDITORIAL_ID_BYTES);
     if (drafting_emit_attn(ctx->out, &req)) ctx->attentions += 1u;
 }
@@ -275,10 +275,17 @@ static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[
     }
 }
 
+static bool is_shown_or_hidden(const drafting_event *held, const calendar_event_set *event) {
+    if (held->has_core == 0) return false;
+    if (held->core.status == DRAFTING_STATUS_HIDDEN) return event->status == DRAFTING_STATUS_PUBLISHED;
+    return held->core.status == DRAFTING_STATUS_PUBLISHED && event->status == DRAFTING_STATUS_HIDDEN;
+}
+
 void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
     drafting_emit_ctx ctx;
     init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_CORE})) return;
+    ctx.asks_anew = is_shown_or_hidden(&ctx.room->merged, event);
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
         if (drafting_ended_and_unknown(&ctx, event)) {

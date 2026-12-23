@@ -105,11 +105,21 @@ static bool is_desk(const drafting_emit_ctx *ctx, uint8_t channel) {
     return slot->mode == EDITORIAL_MODE_DESK || slot->desc.mode == EDITORIAL_MODE_DESK;
 }
 
+static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
+    const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
+    const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
+    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
+}
+
 static bool pub_is_overtaken(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    const bool is_told_hidden = (pub->attention_mask & DRAFTING_ATTENTION_BITS[EDITORIAL_ATTENTION_EVENT_HIDDEN]) != 0;
     const drafting_post *post;
-    if (pub->used == 0 || pub->attention_mask != DRAFTING_PUB_OVERTAKEN || is_desk(ctx, pub->channel)) return false;
+    if (pub->used == 0 || is_desk(ctx, pub->channel)) return false;
     post = drafting_post_find(ctx->state, pub->post_id);
-    return post != NULL && post->state != EDITORIAL_POST_WITHDRAWN_STATE;
+    if (post == NULL || post->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    if (pub->attention_mask == DRAFTING_PUB_OVERTAKEN) return true;
+    return !is_told_hidden && overtaken_reason(ctx, pub) == EDITORIAL_ATTENTION_EVENT_HIDDEN;
 }
 
 bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
@@ -130,13 +140,6 @@ bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *p
         if (send_is_open(pub)) return true;
     }
     return false;
-}
-
-static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
-    const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
-    const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
-    const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
-    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
 }
 
 void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
