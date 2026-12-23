@@ -64,6 +64,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
   From the start of the event on, the row says `action=none do=the event has begun, nothing to do`.
+  While the answer to a send of the post is outstanding, nothing says so: `show` and `where` have
+  `look whether this post is online and call resolve`, or, while Simple looks by itself, `nothing yet: Simple is still looking
+  whether the post is online`. The alert `approval_lost` then points to the alert that asks for the answer, as before the start.
   From the same moment its drafts, stale, held and unplanned posts are in none of the lists. Once the event is over, its missed and refused posts leave too
   (`../posting_facts/src/posting_facts_rows.c`
   decides for rows and counts alike). `show` then has the line `do: the event is over, nothing to do` and `where` ends the states with

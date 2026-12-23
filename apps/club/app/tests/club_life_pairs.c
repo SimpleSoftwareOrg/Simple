@@ -150,12 +150,32 @@ static bool pairs_wait(club_life_pairs_clock clock) {
     return club_life_begun_go_to(clock == CLUB_LIFE_PAIRS_ACROSS ? -PAIRS_LEAD_S : (int32_t)CLUB_LIFE_BEGUN_AFTER_S);
 }
 
+static bool pairs_is_left_alone(const char *row) {
+    return strstr(row, "othing to do") != NULL;
+}
+
+static bool pairs_nothing_is_true(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t alone = 0;
+    uint32_t steps = 0;
+    for (uint32_t index = 0; club_life_advice_row(index, row); index++) {
+        if (pairs_is_left_alone(row)) alone++;
+        else steps++;
+    }
+    if (alone == 0u) return true;
+    return steps == 0u && !(pairs_is_renamed && club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK));
+}
+
 static bool pairs_one_step(void) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
+    static char waits[CLUB_LIFE_ADVICE_BYTES];
+    waits[0] = '\0';
     for (uint32_t index = 0; club_life_advice_row(index, row); index++) {
+        if (pairs_is_left_alone(row)) continue;
         if (strstr(row, "kind=pub_wait ") == NULL) return club_life_advice_follow(row);
+        if (waits[0] == '\0') memcpy(waits, row, sizeof waits);
     }
-    return !club_life_advice_row(0, row) || club_life_advice_follow(row);
+    return waits[0] == '\0' || club_life_advice_follow(waits);
 }
 
 static bool pairs_second(const club_life_pairs_case *story, club_life_pairs_seen *seen) {
@@ -167,6 +187,7 @@ static bool pairs_second(const club_life_pairs_case *story, club_life_pairs_seen
     }
     club_life_advice_wants(pairs_online);
     if (!pairs_until_called(before) && club_life_advice_open() > 0u) {
+        if (!pairs_nothing_is_true()) pairs_said_no = true;
         if (!pairs_one_step()) pairs_said_no = true;
         (void)pairs_until_called(before);
     }
@@ -237,6 +258,7 @@ static uint32_t pairs_end(void) {
     if (!club_life_advice_follow_all(PAIRS_STEPS, false)) faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;
     if (!club_life_pass(PAIRS_LONG_S)) return faults | CLUB_LIFE_PAIRS_NOT_REACHED;
     if (club_life_advice_left() != 0u) faults |= CLUB_LIFE_PAIRS_STILL_OPEN;
+    if (!pairs_nothing_is_true()) faults |= CLUB_LIFE_PAIRS_ADVICE_FAILS;
     pairs_not_sent_in_time();
     if (club_life_twins_online(CLUB_LIFE_THIS_WEEK) != (pairs_online ? 1u : 0u)) faults |= CLUB_LIFE_PAIRS_WRONG_COUNT;
     return faults | pairs_judge();

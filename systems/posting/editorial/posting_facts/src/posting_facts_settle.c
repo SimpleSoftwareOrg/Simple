@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
@@ -23,6 +24,13 @@ static bool has_own_alert(const posting_alerts_state *alerts, const publications
         if (record->kind == POSTING_ALERT_PUB_WAIT || record->kind == POSTING_ALERT_UNKNOWN_GAVE_UP) return true;
     }
     return false;
+}
+
+const char *posting_facts_unclear_words(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint8_t *unclear = posting_content_unclear_pub(facts->content, post_id, 0u);
+    const publications_record *pub = unclear == NULL || facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, unclear);
+    if (unclear == NULL) return NULL;
+    return missed_words_unclear(pub != NULL && is_looked_for(pub));
 }
 
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,

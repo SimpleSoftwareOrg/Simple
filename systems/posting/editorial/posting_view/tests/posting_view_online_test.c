@@ -40,6 +40,18 @@ static posts_entry *online_open(uint8_t state, int64_t start_after_s) {
     return entry;
 }
 
+static const posts_entry *online_open_unclear(uint8_t pub_state, int64_t start_after_s) {
+    const posts_entry *entry = online_open(EDITORIAL_POST_DRAFT, start_after_s);
+    online_content.pubs[0].state = pub_state;
+    online_content.pubs[0].wait_reason = POSTING_BOOK_WAIT_UNKNOWN;
+    online_content.pubs[0].due_utc = ONLINE_NOW - ONLINE_DAY;
+    online_pubs.records[0].state = pub_state == POSTING_BOOK_PUB_UNKNOWN ? EDITORIAL_PUB_UNKNOWN_STATE : EDITORIAL_PUB_WAITS_PERSON_STATE;
+    online_pubs.records[0].mode = EDITORIAL_MODE_API;
+    online_pubs.records[0].reason = EDITORIAL_WAIT_UNKNOWN;
+    online_pubs.records[0].due_utc = ONLINE_NOW - ONLINE_DAY;
+    return entry;
+}
+
 static const posting_alert_record *online_alert(uint8_t kind, uint8_t reason) {
     posting_alert_record *record = &online_alerts.records[1];
     *record = (posting_alert_record){.post_id = {1u}, .subject = {5u}, .kind = kind, .reason = reason, .channel = ONLINE_CHANNEL, .active = 1u,
@@ -98,7 +110,22 @@ static void t_online_a_message_that_is_gone_is_told_once(ctest_t *test) {
     CHECK(test, online_shown(POSTING_ALERT_POST_GONE, 0u));
 }
 
+static void t_online_an_outstanding_answer_leaves_something_to_do(ctest_t *test) {
+    static const uint8_t STATES[] = {POSTING_BOOK_PUB_UNKNOWN, POSTING_BOOK_PUB_WAITS};
+    static const char *const WORDS[] = {"nothing yet: Simple is still looking whether the post is online",
+                                        "look whether this post is online and call resolve"};
+    static const int64_t STARTS[] = {ONLINE_HOUR, -ONLINE_HOUR, -2 * ONLINE_DAY};
+    for (size_t index = 0; index < sizeof STATES * (sizeof STARTS / sizeof STARTS[0]); index++) {
+        const int64_t start_s = STARTS[index % (sizeof STARTS / sizeof STARTS[0])];
+        const posts_entry *entry = online_open_unclear(STATES[index % sizeof STATES], start_s);
+        const char *words = posting_view_no_step(&online_facts, entry);
+        CHECK(test, posting_rows_no_step(&online_facts, online_alert(POSTING_ALERT_APPROVAL_LOST, 0u)) == NULL);
+        CHECK(test, start_s > 0 ? words == NULL : words != NULL && strcmp(words, WORDS[index % sizeof STATES]) == 0);
+    }
+}
+
 CTEST_SUITE("posting_view_online", {"a_draft_stays_open_until_the_event_is_over", t_online_a_draft_stays_open_until_the_event_is_over},
             {"a_late_correction_says_that_it_was_not_sent", t_online_a_late_correction_says_that_it_was_not_sent},
             {"alerts_about_the_text_end_with_the_event", t_online_alerts_about_the_text_end_with_the_event},
-            {"a_message_that_is_gone_is_told_once", t_online_a_message_that_is_gone_is_told_once})
+            {"a_message_that_is_gone_is_told_once", t_online_a_message_that_is_gone_is_told_once},
+            {"an_outstanding_answer_leaves_something_to_do", t_online_an_outstanding_answer_leaves_something_to_do})
