@@ -69,8 +69,8 @@ Retry and Discard do. A run with a good patch whose agent crashed, ran out of ti
 the agent crashed": it has no check mark, and Publish works but is not the blue button, because the work may be half done. An issue's title comes from outside: it is data, never a
 template. Bytes of a file name outside printable ASCII are shown as `?`.
 
-**The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the form, the lists and the run's card:
-the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
+**The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
+the run's card: the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
 rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
 publish sends, never of a work directory. Above the rows:
 
@@ -88,7 +88,8 @@ not check it on a press), and the page's hash and size are those of that run's l
 button that publishes: "Publish…" on the card and in the list of earlier runs opens this page. A part has at most 240 rows of 72 bytes and 8,000 bytes: `jui-linux` keeps 256 lines
 and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of the frame's 8 KiB (`log_text_most` in JUI's
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
-2,048 bytes are left for all other words of the page and the log's own ("Jump to end", "N earlier lines dropped"): `run_room_test`. A window
+2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
+line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`. A window
 narrower than a row ends the row with "…". The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened.
 
