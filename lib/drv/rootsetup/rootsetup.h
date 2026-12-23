@@ -12,10 +12,12 @@
 #include "lib/drv/exports/exports.h"
 #include "lib/drv/hookserve/hookserve.h"
 #include "lib/drv/https/https.h"
+#include "lib/drv/keyserve/keyserve.h"
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/rootsetup/rootdriver.h"
+#include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
@@ -45,7 +47,14 @@ enum {
     ROOT_MODE_LOG = 2
 };
 
-enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS, ROOT_PLACE_MEDIA, ROOT_PLACE_EXPORTS };
+enum {
+    ROOT_PLACE_DATA = 1,
+    ROOT_PLACE_BLOBS,
+    ROOT_PLACE_CREDENTIALS,
+    ROOT_PLACE_MEDIA,
+    ROOT_PLACE_EXPORTS,
+    ROOT_PLACE_KEYS
+};
 
 typedef struct root_words {
     int32_t count;
@@ -73,6 +82,7 @@ typedef struct root_said {
 typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
+    void (*close)(void *context, uint8_t place);
     void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
@@ -82,6 +92,7 @@ typedef struct root_world {
     plis_t *listener;
     plis_t *media_listener;
     plis_t *hooks_listener;
+    plis_t *keys_listener;
     root_exchanger transport;
 } root_world;
 
@@ -129,6 +140,27 @@ typedef struct root_hooks {
     uint8_t reserved[5];
 } root_hooks;
 
+typedef struct root_keys {
+    const root_key_page *page;
+    keyserve server;
+    ports_kfs_t files;
+    drv_inlet gone;
+    root_driver_spec table[DRVLOOP_DRIVERS];
+    core_str_t origin;
+    core_str_t audience;
+    uint16_t port;
+    uint8_t table_count;
+    bool book_wanted;
+    bool planned;
+    bool listening;
+    bool opened;
+    uint8_t reserved[1];
+    unsigned char gone_held[KEYSERVE_EVENT_BYTES];
+    char dir[ROOT_WORD_MAX + 1];
+    char origin_bytes[KEYSERVE_ADDRESS_BYTES];
+    char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
+} root_keys;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -148,6 +180,7 @@ typedef struct root_memory {
     blobs_windows windows;
     root_media media;
     root_hooks hooks;
+    root_keys keys;
     root_console console;
     root_crew crew;
     root_counter counter;

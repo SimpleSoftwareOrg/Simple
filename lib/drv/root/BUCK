@@ -4,6 +4,7 @@ c_library(
     name = "root",
     srcs = [
         "src/root_flock.c",
+        "src/root_keydir.c",
         "src/root_main.c",
         "src/root_run.c",
         "src/root_start.c",
@@ -18,7 +19,6 @@ c_library(
         "//lib/io/posix_clock:posix_clock",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
-        "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
     ],
     exported_deps = [
@@ -30,6 +30,7 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
+        "//lib/drv/rootkeys:rootkeys",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/drv/rootslots:rootslots",
@@ -38,6 +39,7 @@ c_library(
         "//lib/edge/access:access",
         "//lib/edge/tokencheck:tokencheck",
         "//lib/io/httpsx:httpsx",
+        "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_listen:posix_listen",
         "//lib/io/posix_net:posix_net",
         "//lib/mod/signin/catalog:catalog",
@@ -152,6 +154,14 @@ c_test(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
+    ],
+)
+c_test(
+    name = "root_keydir_test",
+    srcs = ["tests/root_keydir_test.c"],
+    deps = [
+        ":root",
+        "//lib/io/posix_rand:posix_rand",
     ],
 )
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])

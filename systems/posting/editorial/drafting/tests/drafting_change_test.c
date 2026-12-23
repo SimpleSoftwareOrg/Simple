@@ -201,7 +201,7 @@ static void t_changed_live_post_is_left_alone_and_counted(ctest_t *test) {
     CHECK_EQ_I64(test, drafting_bench_put_content(event.event_id, &content), EVTEST_OK);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0);
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0);
-    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state()), 1);
+    CHECK_EQ_U64(test, drafting_live_changed_count(drafting_bench_state(), drafting_bench_places()), 1);
 }
 
 static void seed_live_pub(const uint8_t post_id[16], uint8_t tag) {

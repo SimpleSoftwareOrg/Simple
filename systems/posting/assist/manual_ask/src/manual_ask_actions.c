@@ -83,7 +83,7 @@ static bool manual_ask_pack_content_ok(const manual_ask_run *run, const manual_p
     posting_content_view *content = &run->scratch->content;
     uint8_t check_hash[EDITORIAL_HASH_BYTES];
     if (!posting_content_lookup(run->facts.content, summary->pub_id, content)) return false;
-    if (content->approved == 0u || content->revision != summary->revision) return false;
+    if (content->approved == 0u || content->pictures_why != 0u || content->revision != summary->revision) return false;
     if (memcmp(content->post_id, summary->post_id, ASSIST_ID_BYTES) != 0) return false;
     if (!posting_content_post_hash(run->facts.content, summary->post_id, summary->revision, check_hash)) return false;
     if (memcmp(check_hash, summary->approval_hash, ASSIST_HASH_BYTES) != 0) return false;

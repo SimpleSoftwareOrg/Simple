@@ -46,7 +46,7 @@ static void posts_history_run(ctest_t *test, uint64_t seed) {
     }
 }
 
-static void t_posts_history_random_facts_end_as_the_newest_time_model(ctest_t *test) {
+static void t_posts_history_random_facts_end_as_the_highest_number_model(ctest_t *test) {
     for (uint64_t seed = 1; seed <= POSTS_HISTORY_SEEDS; seed++) {
         uint32_t held = 0;
         uint32_t used = 0;
@@ -58,20 +58,28 @@ static void t_posts_history_random_facts_end_as_the_newest_time_model(ctest_t *t
     }
 }
 
-static bool posts_history_remove(uint32_t number, int64_t time_s) {
+static bool posts_history_remove(uint32_t number, uint64_t source_seq) {
     calendar_event_set event = posts_rows_event(number, 0);
-    ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .len = 16, .seq = 1, .time_us = time_s * 1000000};
+    ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .len = 16, .seq = 1, .cause = source_seq};
+    head.time_us = (int64_t)POSTS_HISTORY_NOW_S * 1000000;
     return posts_fold(&test_state, &head, event.event_id);
+}
+
+static bool posts_history_image(uint32_t number, uint64_t source_seq) {
+    posts_rows_set_source(source_seq);
+    return posts_rows_image_at(number, POSTS_HISTORY_NOW_S);
 }
 
 static void t_posts_history_ended_events_push_out_nothing_known(ctest_t *test) {
     test_reset();
+    posts_rows_set_source(1000);
     for (uint32_t number = 1; number <= 64; number++) {
         CHECK(test, posts_rows_event_at(number, POSTS_HISTORY_NOW_S + 60, POSTS_HISTORY_NOW_S));
         CHECK(test, posts_rows_image_at(number, POSTS_HISTORY_NOW_S));
     }
     for (uint32_t number = 100; number <= 700; number++) {
         int64_t end_utc = POSTS_HISTORY_NOW_S - 1000000 + (int64_t)number;
+        posts_rows_set_source(number);
         CHECK(test, posts_rows_event_at(number, end_utc, end_utc - 100));
         CHECK(test, posts_rows_image_at(number, end_utc - 100));
     }
@@ -81,14 +89,14 @@ static void t_posts_history_ended_events_push_out_nothing_known(ctest_t *test) {
 
 static void t_posts_history_removal_forgets_what_is_older(ctest_t *test) {
     test_reset();
-    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S));
-    CHECK(test, posts_history_remove(1, POSTS_HISTORY_NOW_S - 1));
+    CHECK(test, posts_history_image(1, 100));
+    CHECK(test, posts_history_remove(1, 99));
     CHECK(test, posts_rows_find(1) != NULL);
-    CHECK(test, posts_history_remove(1, POSTS_HISTORY_NOW_S));
+    CHECK(test, posts_history_remove(1, 100));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S - 1));
+    CHECK(test, posts_history_image(1, 99));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S + 1));
+    CHECK(test, posts_history_image(1, 101));
     CHECK(test, posts_rows_find(1) != NULL);
 }
 
@@ -100,15 +108,15 @@ static void t_posts_history_removal_updates_the_hash_of_its_posts(ctest_t *test)
     CHECK(test, posts_rows_post(1, 1, POSTS_HISTORY_NOW_S + 60));
     test_make_id(post_id, 0xA0, 1);
     CHECK(test, posts_post_content_hash(&test_state, post_id, bare));
-    CHECK(test, posts_rows_image_at(1, POSTS_HISTORY_NOW_S));
-    CHECK(test, posts_history_remove(1, POSTS_HISTORY_NOW_S + 1));
+    CHECK(test, posts_history_image(1, 100));
+    CHECK(test, posts_history_remove(1, 101));
     CHECK(test, posts_post_content_hash(&test_state, post_id, after));
     CHECK_EQ_MEM(test, after, 32, bare, 32);
     CHECK_EQ_MEM(test, posts_find(&test_state, post_id)->content_hash, 32, bare, 32);
 }
 
 CTEST_SUITE("posts_history",
-            {"random_facts_end_as_the_newest_time_model", t_posts_history_random_facts_end_as_the_newest_time_model},
+            {"random_facts_end_as_the_highest_number_model", t_posts_history_random_facts_end_as_the_highest_number_model},
             {"ended_events_push_out_nothing_known", t_posts_history_ended_events_push_out_nothing_known},
             {"removal_forgets_what_is_older", t_posts_history_removal_forgets_what_is_older},
             {"removal_updates_the_hash_of_its_posts", t_posts_history_removal_updates_the_hash_of_its_posts})

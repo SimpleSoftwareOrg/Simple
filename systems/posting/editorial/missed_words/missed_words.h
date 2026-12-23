@@ -1,0 +1,26 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_MISSED_WORDS_MISSED_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_MISSED_WORDS_MISSED_WORDS_H
+
+#include <stdint.h>
+
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+typedef enum missed_words_cause {
+    MISSED_WORDS_SERVER_DOWN = 1,
+    MISSED_WORDS_LATE = 2,
+    MISSED_WORDS_CHANNEL_OFF = 3,
+    MISSED_WORDS_CHANNEL_STOPPED = 4
+} missed_words_cause;
+
+typedef struct missed_words_old {
+    uint32_t count;
+    uint32_t ahead;
+    uint8_t channel;
+    uint8_t reserved[7];
+} missed_words_old;
+
+void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s);
+void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old);
+const char *missed_words_over(uint8_t phase);
+
+#endif

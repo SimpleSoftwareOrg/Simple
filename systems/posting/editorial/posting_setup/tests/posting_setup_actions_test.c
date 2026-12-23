@@ -128,11 +128,11 @@ static void t_posting_setup_show_inline_and_blob(ctest_t *test) {
     CHECK_EQ_U64(test, setup_act_bench.has_blob, 0);
     CHECK(test, strstr(setup_act_bench.reply_text, "image_base=unset") != NULL);
     for (uint32_t idx = 0u; idx < 64u; idx++) {
-        content->routes[idx].used = 1u;
-        content->routes[idx].route_id = (uint16_t)(idx + 1u);
-        content->routes[idx].channel = 1u;
-        content->routes[idx].lang[0] = 'e';
-        content->routes[idx].lang[1] = 'n';
+        content->places.routes[idx].used = 1u;
+        content->places.routes[idx].route_id = (uint16_t)(idx + 1u);
+        content->places.routes[idx].channel = 1u;
+        content->places.routes[idx].lang[0] = 'e';
+        content->places.routes[idx].lang[1] = 'n';
     }
     CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
                                                &(posting_setup_bench_call){.tool = 9u, .caller = 1u, .person = 1u,
@@ -148,15 +148,15 @@ static void t_posting_setup_show_inline_and_blob(ctest_t *test) {
 static void t_posting_setup_show_routes_includes_story_flag(ctest_t *test) {
     posting_content_state *content = posting_setup_bench_content();
     posting_setup_act_open(test);
-    content->routes[0].used = 1u;
-    content->routes[0].route_id = 1u;
-    content->routes[0].channel = 1u;
-    content->routes[0].brand = 1u;
-    content->routes[0].kind_mask = 1u;
-    content->routes[0].enabled = 1u;
-    content->routes[0].lang[0] = 'e';
-    content->routes[0].lang[1] = 'n';
-    content->route_story[0] = 2u;
+    content->places.routes[0].used = 1u;
+    content->places.routes[0].route_id = 1u;
+    content->places.routes[0].channel = 1u;
+    content->places.routes[0].brand = 1u;
+    content->places.routes[0].kind_mask = 1u;
+    content->places.routes[0].enabled = 1u;
+    content->places.routes[0].lang[0] = 'e';
+    content->places.routes[0].lang[1] = 'n';
+    content->places.route_story[0] = 2u;
     CHECK_EQ_I64(test, posting_setup_act_ask(9u, "{\"section\":\"routes\"}"), EVTEST_OK);
     CHECK_EQ_I64(test, posting_setup_bench_run_show_handoff(&setup_act_bench), EVTEST_OK);
     CHECK(test, strstr(setup_act_bench.reply_text, "route=1") != NULL);

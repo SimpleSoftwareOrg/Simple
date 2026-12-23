@@ -89,7 +89,13 @@ static void t_posting_view_own_reasons_pinned_second(ctest_t *test) {
     CHECK_EQ_STR(test, posting_view_reason_text(49), "Refused: post event start is outside the requested period.");
     CHECK_EQ_STR(test, posting_view_reason_text(50), "Refused: desk cannot type this post.");
     CHECK_EQ_STR(test, posting_view_reason_text(51), "Refused: desk field object exceeds 8192 bytes.");
-    CHECK_EQ_STR(test, posting_view_reason_text(52), "Refused: unknown reason.");
+    CHECK_EQ_STR(test, posting_view_reason_text(52), "Refused: the post cannot go out at this time.");
+    CHECK_EQ_STR(test, posting_view_reason_text(53), "Refused: the post has fewer pictures than its channel needs.");
+    CHECK_EQ_STR(test, posting_view_reason_text(54),
+                 "Refused: the post may not go out as it was written. Call show for the cause.");
+    CHECK_EQ_STR(test, posting_view_reason_text(55),
+                 "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.");
+    CHECK_EQ_STR(test, posting_view_reason_text(56), "Refused: unknown reason.");
 }
 
 CTEST_SUITE("posting_view_reasons",

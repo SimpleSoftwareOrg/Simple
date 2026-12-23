@@ -198,6 +198,22 @@ its rounds.
   verdicts differ only in their row counter, and eleven records of Outside in a seq reference, both moved by one; the OPEN
   record holds the longer catalog. `small-prev.raw` is now the file before it (934,944 bytes, 4,921 records), which this
   build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the argument `at` of `posting_schedule` it was written again: 938,456 bytes and the same 4,940 records (4,939
+  folded), and the prefix holds 544. Only Posting's `declare.row` of `posting_schedule` (description and schema: 411 to 654
+  bytes) and Front's copy of it, Front's row of the action (summary: 154 to 175 bytes), their hashes in their two
+  `endpoints.verdict` and those verdicts' copies changed, and the places in the file that follow from the bytes more.
+  `small-prev.raw` is now the file before it (937,960 bytes, 4,940 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`.
+- The `posting_compose` row changed: its description names the picture, and its schema takes `post_id` and `image_url`.
+  938,456 to 938,616 bytes; records 4,940 and prefix 544 unchanged. 10 payloads changed: the row, its copy and 8 verdicts.
+  `small-prev.raw` is now the file before it (938,456 bytes, 4,940 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`.
+- With the kinds `route_form` and `image_form` of `posting_rule_set` it was written again: 939,840 bytes and the same 4,940
+  records (4,939 folded), and the prefix holds 544. Only Posting's `declare.row` of `posting_rule_set` (description and
+  schema: 1,691 to 2,281 bytes) and Front's copy of it, Front's row of the action (summary: 159 to 196 bytes), their
+  hashes in their two `endpoints.verdict` and those verdicts' copies changed, and the places in the file that follow from
+  the bytes more. `small-prev.raw` is now the file before it (938,616 bytes, 4,940 records), which this build folds
+  `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

@@ -30,6 +30,8 @@ static void posting_setup_emit_limits(posting_setup_run *run, const posting_setu
     if (req->has_window) {
         editorial_planning_window_set win_ev = {.days_before = req->window};
         if (!posting_setup_emit_planning_window_set(run->out, &win_ev)) return;
+        posting_setup_finish_ahead(run, &spec, (drafting_outlook){.window_days = req->window});
+        return;
     }
     posting_setup_finish(run, &spec);
 }

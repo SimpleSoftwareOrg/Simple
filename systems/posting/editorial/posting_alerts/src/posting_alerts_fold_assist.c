@@ -2,6 +2,8 @@
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 
+_Static_assert(POSTING_ALERT_DESK_STOP_MAX == ASSIST_STOP_IO, "the words cover every reason of a stopped desk run");
+
 static bool nonzero_assist_id(const uint8_t *value) {
     return !posting_alerts_zero(value, ASSIST_ID_BYTES);
 }

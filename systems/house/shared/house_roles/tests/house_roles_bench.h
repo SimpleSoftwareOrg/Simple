@@ -11,6 +11,7 @@
 bool roles_bench_open(void);
 const house_roles_book *roles_bench_book(void);
 void roles_bench_at(int64_t time_us);
+void roles_bench_source(uint64_t source_seq);
 evtest_rc roles_bench_fold(uint16_t kind, const void *bytes, uint32_t length);
 evtest_rc roles_bench_added(uint32_t person, const char *name, const char *email);
 evtest_rc roles_bench_named(uint32_t person, const char *name);

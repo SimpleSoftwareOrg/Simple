@@ -237,6 +237,26 @@ static void t_stop_wanted_stops_before_and_at_submit(ctest_t *test) {
     CHECK(test, run_bench_out_ended(3, 0, 2));
 }
 
+static void t_stop_for_a_post_not_sendable_stops_only_before_the_click(ctest_t *test) {
+    work_run_stop_wanted stop = {.run_id = 1u, .reason = WORK_STOP_REQ_NOT_SENDABLE};
+    run_step steps[2];
+    run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
+    run_bench_make_step(&steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(steps, 2, 1, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_gate_open(1, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_STOP_WANTED, &stop, sizeof stop), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(2, 0, 0));
+    CHECK(test, !run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
+    run_enter_wait_readback(test);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_STOP_WANTED, &stop, sizeof stop), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    CHECK(test, run_waiting_readback(run_bench_state()));
+    CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_LIVE, WORK_STOP_NONE, WORK_NEXT_NONE), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(1, 0, 0));
+}
+
 static void t_run_move_emits_move_wanted_not_click(ctest_t *test) {
     run_step step;
     run_bench_make_step(&step, WORK_STEP_MOVE, 0, 10);
@@ -311,6 +331,8 @@ CTEST_SUITE("run_modes",
             {"readback_wait_defaults_and_expires_unknown", t_readback_wait_defaults_and_expires_unknown},
             {"readback_wait_setting_bounds_and_custom_limit", t_readback_wait_setting_bounds_and_custom_limit},
             {"stop_wanted_stops_before_and_at_submit", t_stop_wanted_stops_before_and_at_submit},
+            {"stop_for_a_post_not_sendable_stops_only_before_the_click",
+             t_stop_for_a_post_not_sendable_stops_only_before_the_click},
             {"run_move_emits_move_wanted_not_click", t_run_move_emits_move_wanted_not_click},
             {"run_key_zero_and_submit_flag_stay_safe", t_run_key_zero_and_submit_flag_stay_safe},
             {"run_type_and_upload_reject_unlisted_refs", t_run_type_and_upload_reject_unlisted_refs})

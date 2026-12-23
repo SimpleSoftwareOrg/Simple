@@ -16,6 +16,5 @@ enum {
 extern const ev_module posting_compose_module;
 
 bool posting_compose_event_id(uint8_t brand, core_str_t key, uint8_t out[EDITORIAL_ID_BYTES]);
-bool posting_compose_utf16_units(core_str_t text, uint64_t *units);
 
 #endif

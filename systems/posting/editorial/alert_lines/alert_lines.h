@@ -1,0 +1,14 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_ALERT_LINES_ALERT_LINES_H
+#define SYSTEMS_POSTING_EDITORIAL_ALERT_LINES_ALERT_LINES_H
+
+#include <stdbool.h>
+
+#include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+bool posting_alerts_has_post(const posting_alert_record *record);
+void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record *record);
+void posting_alerts_put_times(posting_view_buf *buf, const posting_alert_record *record);
+void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record *record);
+
+#endif

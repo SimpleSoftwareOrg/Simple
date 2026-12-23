@@ -16,7 +16,9 @@ fixed fields plus its own container-id text tail, not through `channels.ended`.
 `posting_media_done_classify` maps one `outcall.done` input (`operation`, `step`, `attempts`, `outcome`, flags,
 HTTP status, retry-after, expiry, check verdict, and remote id) to the generic `channels.ended` result class,
 reason, wait, retryable flag, check verdict, image count, and remote id bytes. It keeps `channels.sync`'s
-classification out of the module and reads only the contract codes pinned in `channels_catalog.h`.
+classification out of the module and reads only the contract codes pinned in `channels_catalog.h`. A `DELETE` answered 404 is
+`LIVE` (already gone), except with outcome `UNAUTHORIZED` (the key was refused) or
+`BAD_ANSWER` (unreadable): then nobody said that the message is gone.
 
 ## Publishing limit wait
 

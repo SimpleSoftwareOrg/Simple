@@ -14,8 +14,10 @@ static const keyserve_kit_client *keyserve_fetch(ctest_t *test, const char *targ
 }
 
 static void keyserve_check_shield(ctest_t *test, const keyserve_kit_client *client) {
-    CHECK(test, keyserve_kit_says(client, "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "
-                                          "connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'\r\n"));
+    CHECK(test, keyserve_kit_says(client, "\r\nContent-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
+                                          "worker-src 'self'; connect-src 'self' blob:; "
+                                          "style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='; form-action 'none'; "
+                                          "frame-ancestors 'none'; base-uri 'none'\r\n"));
     CHECK(test, keyserve_kit_says(client, "Cache-Control: no-store\r\n"));
     CHECK(test, keyserve_kit_says(client, "Referrer-Policy: no-referrer\r\n"));
     CHECK(test, keyserve_kit_says(client, "X-Content-Type-Options: nosniff\r\n"));

@@ -44,14 +44,14 @@ enum { POSTING_SETUP_PERSON_BYTES = 88, POSTING_SETUP_STATE_BYTES = 15144, POSTI
 
 typedef struct posting_setup_person {
     uint32_t number; uint8_t active, email_bytes, held, pad;
-    int64_t email_us, active_us;
+    uint64_t email_seq, active_seq;
     char email[POSTING_SETUP_EMAIL_MAX];
 } posting_setup_person;
 
 typedef struct posting_setup_state {
     posting_setup_person people[POSTING_SETUP_PEOPLE_CAP];
     char owner_emails[POSTING_SETUP_OWNERS_CAP * POSTING_SETUP_EMAIL_MAX];
-    int64_t owners_us;
+    uint64_t owners_seq;
     uint8_t owner_bytes[POSTING_SETUP_OWNERS_CAP];
     uint32_t owner_count, owners_held, unapplied, audit_head, audit_count, audit_total, reserved;
     editorial_setup_audited audits[POSTING_SETUP_AUDIT_CAP];

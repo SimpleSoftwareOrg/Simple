@@ -11,7 +11,7 @@ of the merged catalog `lib/mod/outcall/catalog`.
 |---|---|
 | module name | `outcall.queue`; descriptor `outcall_module` |
 | handles | `outcall.want`, `outcall.result`, `clock.tick` (all through slots), `rt.started` |
-| emits | `outcall.done` (at most 1 per want or result, 16 per tick or start), `outcall.go` (at most 8 per tick), `clock.wake` (at most 1 per step) |
+| emits | `outcall.done` (at most 1 per want or result, 16 per tick or start), `outcall.go` (at most 5 per tick), `clock.wake` (at most 1 per step) |
 | folds | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `clock.tick`, `rt.started`, `clock.wake` into `outcall.calls`; `io.blob_stored` into `outcall.blobs` |
 | slots | 0 `outcall.want`, 1 `outcall.go`, 2 `outcall.result`, 3 `outcall.done`, 4 `clock.tick`, 5 `io.blob_stored` (fold only), 6 `clock.wake` |
 | state | `outcall_state` of 1,656 bytes: `outcall_calls` of 1,624 bytes (`outcall.h`, the block of `host.md` 3.8) and `outcall_blobs` of 32 bytes |
@@ -135,6 +135,15 @@ stores the new `starts`, which every later go carries.
 |---|---|---|
 | `OUTCALL_QUEUE_SLOTS` | 16 wants held, queued or in flight | `outcall.done {LIMITED}` at once |
 | `OUTCALL_QUEUE_SERVICES` | services 1 to 8 | `outcall.done {LIMITED}` at once |
+| `OUTCALL_QUEUE_TICK_GOS` | 5 gos in one tick | the call goes at the next tick, a second later |
+
+Why 5: a step must have room for everything its records can lead to. Every go can lead to the largest request, so each go more in a tick adds
+that much to the bound of the whole system. Posting, the system with the largest bound, has exactly five services and one call in flight for
+each, so nothing waits there. The inbox has six; when all six are ready in one tick, one call goes a second later.
+
+A tick sends the calls that have waited longest first, not the lowest service numbers. A service that was left out is therefore first in the
+next tick, and no service can starve (`six_services_that_always_have_a_call_all_go_within_two_ticks`). An older log with up to eight gos in
+one tick folds as before: the limit is in the handler, not in the fold.
 
 ## What a subsystem that uses the module must do itself
 

@@ -62,6 +62,14 @@ const char *desk_st_claim_outcome_name(uint8_t code) {
     return code < 6u ? names[code] : "none";
 }
 
+const char *desk_st_club_stop_name(uint8_t code) {
+    static const char *const names[13] = {
+        "none", "other", "withdrawn", "cancelled", "moved", "event_gone", "event_over",
+        "not_public", "not_approved", "changed", "channel_off", "closed", "not_known",
+    };
+    return code < 13u ? names[code] : "other";
+}
+
 const char *desk_st_report_outcome_name(uint8_t code) {
     static const char *const names[5] = {"none", "acked", "lease_lost", "job_unknown", "not_allowed"};
     return code < 5u ? names[code] : "none";

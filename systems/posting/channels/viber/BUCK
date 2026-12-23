@@ -19,6 +19,7 @@ c_library(
         "//lib/fmt/jw:jw",
         "//lib/fmt/url:url",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -38,6 +39,7 @@ c_library(
         "src/viber_glue_2.c",
         "src/viber_parse_body.c",
         "src/viber_parse_on.c",
+        "src/viber_parse_status.c",
     ],
     headers = [
         "src/viber_glue.h",
@@ -67,7 +69,7 @@ c_library(
     srcs = ["tests/viber_bench.c"],
     headers = ["tests/viber_bench.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":viber_parse",

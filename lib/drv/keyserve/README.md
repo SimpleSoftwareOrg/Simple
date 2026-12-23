@@ -17,6 +17,15 @@ Every address needs an owner who is signed in through Cloudflare Access for this
 - `POST /keys/<run>/<number>/<change>/back`: brings the previous value back. The body is empty.
 - `POST /keys/<run>/<number>/<change>/remove`: removes the key. The body is empty.
 
+- `GET /keys/screen`, `/keys/screen/again`: the key page as A2UI lines (`application/jsonl`), written by `config.screen`; `/again` sets `again`.
+- `GET /keys/shell.js`: the bytes of `config.shell`.
+
+The writer gets the caller, the run and, for each rule, the key's facts. It never gets a value.
+It runs on the driver's thread, keeps nothing after it returns, and writes into the connection's text room (32,767 bytes), wiped like the list's.
+Without a writer the screen addresses, and without a shell `shell.js`, answer 404.
+A writer that returns false, a text that does not fit, or a key book that cannot be read gives 503 with `{}`: no part of the text is sent.
+Reading has no rate limit; the limits count changes.
+
 A change is answered with the key's new row and `logged`. `"logged":false` means: changed, but not yet in the log.
 `PUT` and `POST` need `Content-Type: text/plain` and a `Content-Length`.
 
@@ -70,7 +79,8 @@ Then it tells the page's address if the log has another one. Until all this is d
   - The new book is there (only the last sync failed): the change is in force, also a removal, and is answered with 200.
   - Neither can be shown: 503 with `{"unknown":true}`. The key is out of use until the server starts again.
     The other keys stay in use; the list and every change give 503 until then.
-- The key book is damaged: the list and every change give 503. Move the file away and start again.
+- The key book is damaged: the list and every change give 503. To start a new book, move the file away, create the
+  empty file `keys.new` beside it (`lib/drv/rootkeys/README.md`) and start again.
 - The server stops between the book and the event: the next start tells it as `found at start`.
 - The host does not take a checked event after the book was written: 200 with `"logged":false`. The next start tells it.
 - The key book is lost: numbers start again at 0, and the new run refuses every request from before.

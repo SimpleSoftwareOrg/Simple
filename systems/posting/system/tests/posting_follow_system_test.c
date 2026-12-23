@@ -13,6 +13,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static posting_bench follow_bench;
 static unsigned char follow_buf[4096];
@@ -64,24 +65,13 @@ static evstep_rc follow_put_event(uint32_t num) {
 }
 
 static evstep_rc follow_approve(const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
-    const posts_state *posts = posting_bench_posts(&follow_bench);
-    const posts_entry *entry = posts_find(posts, post_id);
-    core_str_t text = posts_text_of(posts, post_id);
     editorial_approve_wanted req;
-    posts_content_ref ref;
-    if (entry == NULL) return EVSTEP_ARG;
     memset(&req, 0, sizeof req);
     memcpy(req.post_id, post_id, EDITORIAL_ID_BYTES);
     req.revision = revision;
     req.person = 9u;
     req.actor = 2u;
-    memset(&ref, 0, sizeof ref);
-    ref.text = text.ptr;
-    ref.text_bytes = (uint16_t)text.len;
-    ref.image_count = entry->image_count;
-    ref.images = entry->images;
-    memcpy(ref.lang, entry->lang, 2);
-    (void)posts_content_hash(&ref, req.content_hash);
+    if (!posting_bench_approval_hash(&follow_bench, post_id, req.content_hash)) return EVSTEP_ARG;
     return posting_bench_approve_ex(&follow_bench, &req);
 }
 
@@ -103,6 +93,7 @@ static void follow_setup_channel(ctest_t *test, uint16_t flags) {
     CHECK_EQ_I64(test, posting_bench_step(&follow_bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
     editorial_channel_set cset;
     CHECK_EQ_I64(test, e2e_set_channel(&follow_bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_plain_rule(&follow_bench, chan.channel, 0u), EVSTEP_DONE);
     memset(&cset, 0, sizeof cset);
     cset.channel = 1u; cset.mode = 1u; cset.enabled = 1u; cset.lang_count = 1u;
     cset.name_bytes = 3u; memcpy(follow_buf, &cset, sizeof cset);
@@ -186,6 +177,23 @@ static void t_live_change_approval_edits(ctest_t *test) {
     (void)publications_key(post_id, 2u, 1u, pub2);
     follow_check_live_where(test, post_id, pub2);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 2u);
+}
+
+static void t_edit_after_a_move_is_written_for_the_new_time(ctest_t *test) {
+    calendar_event_set moved = {.start_utc = POSTING_BENCH_START_UTC + 9000, .end_utc = POSTING_BENCH_START_UTC + 18000,
+                                .brand = 1, .status = 1};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    const posts_entry *edited;
+    follow_setup_channel(test, 3u);
+    follow_publish_initial(test, post_id);
+    posting_bench_id(moved.event_id, 0x20u, 1u);
+    CHECK_EQ_I64(test, posting_bench_routed(&follow_bench, POSTING_FOREIGN_CALENDAR_EVENT_SET, &moved, sizeof moved),
+                 EVSTEP_DONE);
+    edited = posts_find(posting_bench_posts(&follow_bench), post_id);
+    CHECK(test, edited != NULL);
+    if (edited == NULL) return;
+    CHECK_EQ_U64(test, edited->revision, 2);
+    CHECK_EQ_I64(test, edited->event_start_utc, POSTING_BENCH_START_UTC + 9000);
 }
 
 static bool follow_records_contain(const char *needle) {
@@ -287,7 +295,7 @@ static void t_story_change_alerts_without_follow_edit(ctest_t *test) {
     e2e_drain_editorial(&follow_bench, 3u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_PUB_ATTENTION_NEEDED), 1u);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_EDIT_WANTED), 0u);
-    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, 1u), 1u);
+    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_EVENT), 1u);
     CHECK_EQ_I64(test, e2e_tick_channels(&follow_bench, 1u), EVSTEP_DONE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
 }
@@ -468,6 +476,7 @@ static void t_edit_unknown_survives_restart(ctest_t *test) {
 
 CTEST_SUITE("posting_follow",
             {"live_change_approval_edits", t_live_change_approval_edits},
+            {"edit_after_a_move_is_written_for_the_new_time", t_edit_after_a_move_is_written_for_the_new_time},
             {"story_change_alerts_without_follow_edit", t_story_change_alerts_without_follow_edit},
             {"edit_unsupported_alerts_and_publishes_new", t_edit_unsupported_alerts_and_publishes_new},
             {"cancel_deletes_live_and_404_is_success", t_cancel_deletes_live_and_404_is_success},

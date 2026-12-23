@@ -31,6 +31,7 @@ typedef struct chan_setup_facts {
     const chan_sync_book *sync;
     const chan_watch_book *watch;
     const posting_content_state *content;
+    int64_t now_utc;
 } chan_setup_facts;
 
 typedef struct chan_setup_run {
@@ -103,5 +104,7 @@ void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
 void chan_setup_do_watch(chan_setup_run *run);
 void chan_setup_do_status(chan_setup_run *run);
+const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel);
+uint32_t chan_setup_missed_count(const chan_setup_facts *facts, uint8_t channel);
 
 #endif

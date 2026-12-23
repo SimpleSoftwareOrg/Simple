@@ -116,6 +116,19 @@ static void t_non_jpeg_picture_is_refused_before_any_call(ctest_t *test) {
     CHECK_EQ_U64(test, posting_viber_events_count_kind(CHANNELS_OUTCALL_RESULT), 1u);
 }
 
+static void t_a_missing_webhook_leaves_the_channel_open_for_the_next_post(ctest_t *test) {
+    CHECK(test, test_boot_channel(test));
+    posting_viber_app_answer(200u, "{\"status\":10,\"status_message\":\"webhookNotSet\"}");
+    CHECK(test, posting_viber_events_publish_text(5u, "Before the webhook", test_due_soon()));
+    CHECK_EQ_I64(test, posting_viber_app_run(POSTING_VIBER_TEST_RUN_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, posting_viber_app_seen()->calls, 1u);
+    posting_viber_app_answer(200u, "{\"status\":0,\"status_message\":\"ok\",\"message_token\":123}");
+    CHECK(test, posting_viber_events_publish_text(6u, "After the webhook", test_due_soon()));
+    CHECK_EQ_I64(test, posting_viber_app_run(POSTING_VIBER_TEST_RUN_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, posting_viber_app_seen()->calls, 2u);
+    CHECK_EQ_I64(test, posting_viber_app_stop(), ROOT_EXIT_OK);
+}
+
 static void t_unknown_outcome_is_not_retried_across_restart(ctest_t *test) {
     CHECK(test, test_boot_channel(test));
     posting_viber_app_answer(500u, "");
@@ -138,5 +151,7 @@ CTEST_SUITE("posting_viber_system",
              t_picture_post_reaches_twin_with_token_header_and_nothing_stored},
             {"non_jpeg_picture_is_refused_before_any_call",
              t_non_jpeg_picture_is_refused_before_any_call},
+            {"a_missing_webhook_leaves_the_channel_open_for_the_next_post",
+             t_a_missing_webhook_leaves_the_channel_open_for_the_next_post},
             {"unknown_outcome_is_not_retried_across_restart",
              t_unknown_outcome_is_not_retried_across_restart})

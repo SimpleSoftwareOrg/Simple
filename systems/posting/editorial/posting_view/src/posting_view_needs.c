@@ -1,48 +1,4 @@
-#include <string.h>
-
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
-
-typedef struct posting_view_need_cursor {
-    int64_t first_us;
-    uint16_t site_id;
-    uint8_t reason;
-    uint8_t active;
-} posting_view_need_cursor;
-
-static bool need_after(const posting_alert_record *record, const posting_view_need_cursor *cursor) {
-    if (cursor->active == 0) return true;
-    if (record->first_us != cursor->first_us) return record->first_us > cursor->first_us;
-    if (record->site_id != cursor->site_id) return record->site_id > cursor->site_id;
-    return record->reason > cursor->reason;
-}
-
-static bool need_before(const posting_alert_record *record, const posting_alert_record *best) {
-    if (best == NULL) return true;
-    if (record->first_us != best->first_us) return record->first_us < best->first_us;
-    if (record->site_id != best->site_id) return record->site_id < best->site_id;
-    return record->reason < best->reason;
-}
-
-static const posting_alert_record *next_need(const posting_alerts_state *state,
-                                             const posting_view_need_cursor *cursor,
-                                             posting_view_need_cursor *next) {
-    const posting_alert_record *best = NULL;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &state->records[slot];
-        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
-        if (!need_after(record, cursor)) continue;
-        if (need_before(record, best)) best = record;
-    }
-    if (best == NULL) {
-        next->active = 0;
-        return NULL;
-    }
-    next->first_us = best->first_us;
-    next->site_id = best->site_id;
-    next->reason = best->reason;
-    next->active = 1u;
-    return best;
-}
 
 static void format_need_row(posting_view_buf *buf, const posting_view_ctx *ctx,
                             const posting_alert_record *record) {
@@ -65,22 +21,13 @@ static void format_need_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static size_t count_needs(const posting_alerts_state *state) {
-    size_t total = 0;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &state->records[slot];
-        if (record->active != 0 && record->kind == POSTING_ALERT_DESK_STOPPED) total += 1u;
-    }
-    return total;
-}
-
 void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf) {
-    posting_view_need_cursor cursor = {0};
-    size_t total = count_needs(ctx->facts.alerts);
+    posting_alerts_need_cursor cursor = {0};
+    size_t total = posting_alerts_needs(ctx->facts.alerts);
     size_t shown = 0;
     while (shown < POSTING_VIEW_INLINE_MAX) {
-        posting_view_need_cursor next;
-        const posting_alert_record *record = next_need(ctx->facts.alerts, &cursor, &next);
+        posting_alerts_need_cursor next;
+        const posting_alert_record *record = posting_alerts_next_need(ctx->facts.alerts, &cursor, &next);
         if (record == NULL) break;
         format_need_row(buf, ctx, record);
         if (buf->overflow) return;

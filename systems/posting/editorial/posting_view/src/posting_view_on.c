@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static void fill_text_line(rows *builder, const void *subject) {
@@ -59,30 +60,46 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     ctx->scratch = ev_scratch(out, &scratch_bytes);
     ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
     read_view_facts(view, &ctx->facts);
+    ctx->facts.now_utc = posting_view_utc(ctx->now_us);
     ctx->facts.order = ctx->scratch == NULL ? NULL : &ctx->scratch->order;
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
     return view_facts_present(&ctx->facts);
 }
 
-static void send_refusal(const posting_view_ctx *ctx) {
+static bool carries_words(const posting_view_ctx *ctx) {
+    return ctx->answer->reason != POSTING_REASON_DESK_UNTYPEABLE && ctx->tail.len > 0u && ctx->tail.bytes != NULL;
+}
+
+static void send_words(const posting_view_ctx *ctx) {
+    posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
+    posting_view_buf_raw(&buf, "\n", 1u);
+    posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
+}
+
+static void send_table_refusal(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
     const char *stale = entry == NULL ? NULL : posts_stale_text(ctx->answer->action, entry->state, ctx->answer->reason);
     if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
-        const char *unit = ctx->answer->revision == 1u ? " character, first field " : " characters, first field ";
-        posting_view_buf_cstr(&buf, "Refused: desk cannot type this post (");
-        posting_view_buf_u64(&buf, ctx->answer->revision);
-        posting_view_buf_cstr(&buf, unit);
-        posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
-        posting_view_buf_cstr(&buf, ").\n");
+        posting_view_buf_cstr(&buf, "Refused: ");
+        answer_words_desk(&buf, ctx->answer->revision, (core_str_t){(const char *)ctx->tail.bytes, ctx->tail.len});
         posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
     posting_view_buf_cstr(&buf, stale != NULL ? stale : posting_view_reason_text(ctx->answer->reason));
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
+}
+
+static void send_refusal(const posting_view_ctx *ctx) {
+    if (carries_words(ctx)) {
+        send_words(ctx);
+        return;
+    }
+    send_table_refusal(ctx);
 }
 
 static void dispatch_ok(const posting_view_ctx *ctx) {

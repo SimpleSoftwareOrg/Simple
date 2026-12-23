@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/house/shared/house_roles/src/house_roles_glue.h"
 
 static void owner_lengths(const people_owners_seeded *event, uint8_t *lengths) {
@@ -55,8 +56,8 @@ void house_roles_book_on_owners_seeded(house_roles_book *state, const ev_head *h
         if (state->unapplied < UINT32_MAX) state->unapplied++;
         return;
     }
-    if (state->owners_held != 0u && head->time_us < state->owners_us) return;
+    if (state->owners_held != 0u && ev_source_seq(head) < state->owners_seq) return;
     state->owners_held = 1;
-    state->owners_us = head->time_us;
+    state->owners_seq = ev_source_seq(head);
     replace_owners(state, event, lengths, tail);
 }

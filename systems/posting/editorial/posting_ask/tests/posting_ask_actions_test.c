@@ -233,8 +233,7 @@ static void t_posting_ask_reject_withdraw_and_schedule(ctest_t *test) {
     posting_ask_act_ask(test, 7, ask_act_json, &ans);
     CHECK_EQ_U64(test, ans.reason, 6);
     slot = &posting_ask_bench_posts()->entries[0];
-    slot->state = EDITORIAL_POST_APPROVED_STATE;
-    memcpy(slot->approved_hash, slot->content_hash, 32);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
     slot->approver = 5u;
     posting_ask_act_ask(test, 7, ask_act_json, &ans);
     CHECK_EQ_U64(test, ans.outcome, 1);

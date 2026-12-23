@@ -4,11 +4,37 @@ c_embed(name = "media_page", src = "page/media.html", symbol = "clubd_media_page
 
 c_embed(name = "media_script", src = "page/media.js", symbol = "clubd_media_script", max_bytes = 16384)
 
+c_embed(name = "keys_page", src = "page/keys.html", symbol = "clubd_keys_page", max_bytes = 4096)
+
+c_embed(name = "keys_script", src = "page/keys.js", symbol = "clubd_keys_script", max_bytes = 24576)
+
+c_embed(name = "keys_style", src = "page/keys.css", symbol = "clubd_keys_style", max_bytes = 8192)
+
+c_library(
+    name = "keys",
+    srcs = ["clubd_keys.c"],
+    headers = ["clubd_keys.h"],
+    deps = [
+        ":keys_page",
+        ":keys_script",
+        ":keys_style",
+        "//apps/club/app:app",
+        "//lib/rt/evcat:evcat",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+)
+
 c_library(
     name = "root",
     srcs = ["clubd_root.c"],
     headers = ["clubd_root.h"],
     deps = [
+        ":keys",
         ":media_page",
         ":media_script",
         "//apps/club/app:app",
@@ -73,6 +99,31 @@ c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
 
 c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 
+c_test(
+    name = "keys_test",
+    srcs = ["tests/keys_test.c"],
+    deps = [
+        ":keys",
+        ":keys_page",
+        ":keys_script",
+        ":keys_style",
+        ":root",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "keys_kit",
+    srcs = ["tests/keys_kit.c"],
+    headers = ["tests/keys_kit.h"],
+    deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs"],
+    exported_deps = [":kit", "//lib/drv/keyserve:keyserve"],
+)
+
+c_test(name = "keys_flow_test", srcs = ["tests/keys_flow_test.c"], deps = [":keys_kit"])
+
+c_test(name = "keys_again_test", srcs = ["tests/keys_again_test.c"], deps = [":keys_kit"])
+
 c_test(name = "people_test", srcs = ["tests/people_test.c"], deps = [":kit"])
 
 c_test(
@@ -87,7 +138,20 @@ c_test(
 
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
 
-c_test(name = "page_test", srcs = ["tests/page_test.c"], deps = [":media_page", ":media_script", ":root"])
+c_test(
+    name = "page_test",
+    srcs = ["tests/page_test.c"],
+    deps = [
+        ":keys_page",
+        ":keys_script",
+        ":keys_style",
+        ":media_page",
+        ":media_script",
+        ":root",
+        "//lib/base/core:core",
+        "//lib/drv/keyserve:keyserve",
+    ],
+)
 
 c_test(
     name = "states_test",

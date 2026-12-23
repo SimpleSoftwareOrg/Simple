@@ -7,6 +7,7 @@
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
 #include "systems/venue/people/catalog/people_catalog.h"
+#include "systems/posting/system/tests/posting_bench_approval.h"
 
 static _Alignas(8) unsigned char bench_area[POSTING_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_scratch[POSTING_BENCH_SCRATCH_BYTES];
@@ -291,7 +292,7 @@ const posting_alerts_state *posting_bench_alerts(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
-const posting_view_state *posting_bench_view_messages(const posting_bench *bench) {
+const posting_facts_state *posting_bench_view_messages(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_view_messages");
     return evplan_state(&bench->plan, 0, sel, &bytes);
@@ -329,16 +330,6 @@ void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num
     out[13] = low_byte_of(num >> 16);
     out[14] = low_byte_of(num >> 8);
     out[15] = low_byte_of(num);
-}
-
-bool posting_bench_hash(const char *text, const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]) {
-    uint16_t text_len = 0;
-    posts_content_ref ref;
-    if (!u16_of(strlen(text), &text_len)) return false;
-    ref = (posts_content_ref){.text = text, .text_bytes = text_len};
-    ref.lang[0] = lang[0];
-    ref.lang[1] = lang[1];
-    return posts_content_hash(&ref, out);
 }
 
 static void fill_draft(editorial_draft_wanted *req, uint16_t text_len, const posting_bench_call *call) {
@@ -381,28 +372,14 @@ evstep_rc posting_bench_approve_ex(posting_bench *bench, const editorial_approve
     return posting_bench_step(bench, EDITORIAL_APPROVE_WANTED, req, sizeof *req);
 }
 
-static bool fill_approve_hash(const posts_state *posts, editorial_approve_wanted *req) {
-    core_str_t text = posts_text_of(posts, req->post_id);
-    uint16_t text_len = 0;
-    posts_content_ref ref;
-    if (text.ptr == NULL) return true;
-    if (!u16_of(text.len, &text_len)) return false;
-    ref = (posts_content_ref){.text = text.ptr, .text_bytes = text_len};
-    ref.lang[0] = 'e';
-    ref.lang[1] = 'n';
-    (void)posts_content_hash(&ref, req->content_hash);
-    return true;
-}
-
 evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call) {
     editorial_approve_wanted req;
-    const posts_state *posts = posting_bench_posts(bench);
     memset(&req, 0, sizeof req);
     posting_bench_id(req.post_id, 0x10u, call->num);
     req.revision = call->rev;
     req.person = call->person;
     req.actor = call->actor;
-    if (!fill_approve_hash(posts, &req)) return EVSTEP_ARG;
+    if (!posting_bench_approval_hash(bench, req.post_id, req.content_hash)) return EVSTEP_ARG;
     return posting_bench_approve_ex(bench, &req);
 }
 

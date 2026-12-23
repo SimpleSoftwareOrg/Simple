@@ -154,7 +154,7 @@ static void t_unauthorized_halts_only_that_channel_and_alerts(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 1);
     CHECK_EQ_U64(test, alert.stopped, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).halted, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).halted, 2);
     done = bench_make_done(other_want.call, 2, 1, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));

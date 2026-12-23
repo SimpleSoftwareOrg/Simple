@@ -93,6 +93,7 @@ static void t_edit_caption_builds_request_with_message_id(ctest_t *test) {
     built_req res;
     tg_bench_default_content(&test_content, test_text);
     tg_bench_set_photo(&test_content, tg_fx_photo_url);
+    test_content.live_picture = 1u;
     CHECK(test, build_and_fill(&test_content, &event, &res));
     CHECK(test, tg_bench_str_is(res.path, "/bot900000001:FAKE_BOT_TOKEN_FOR_TESTS_ONLY_XYZ/editMessageCaption"));
     CHECK(test, tg_bench_str_is(

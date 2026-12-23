@@ -84,6 +84,22 @@ static void t_the_merge_word_is_read(ctest_t *test) {
     }
 }
 
+static void t_a_cancelled_check_counts_as_failed(ctest_t *test) {
+    static const char running[] = "OPEN 4 2 1 MERGEABLE\n";
+    static const char settled[] = "OPEN 4 3 0 MERGEABLE\n";
+    static const char alone[] = "OPEN 2 0 0 MERGEABLE\n";
+    pull_state state;
+    CHECK(test, pull_read((const unsigned char *)running, sizeof running - 1u, &state));
+    CHECK_EQ_U64(test, state.failed, 1u);
+    CHECK_EQ_U64(test, state.pending, 1u);
+    CHECK(test, pull_read((const unsigned char *)settled, sizeof settled - 1u, &state));
+    CHECK_EQ_U64(test, state.failed, 1u);
+    CHECK_EQ_U64(test, state.pending, 0u);
+    CHECK(test, pull_read((const unsigned char *)alone, sizeof alone - 1u, &state));
+    CHECK_EQ_U64(test, state.failed, 2u);
+    CHECK_EQ_U64(test, state.passed, 0u);
+}
+
 static void t_same_compares_every_count(ctest_t *test) {
     pull_state one = {.total = 5u, .passed = 3u, .failed = 0u, .pending = 2u, .state = PULL_OPEN};
     pull_state two = one;
@@ -108,6 +124,7 @@ static void t_same_compares_every_count(ctest_t *test) {
 
 CTEST_SUITE("pull_read",
             {"read_accepts_whole_lines", t_read_accepts_whole_lines},
+            {"a_cancelled_check_counts_as_failed", t_a_cancelled_check_counts_as_failed},
             {"read_refuses_anything_else", t_read_refuses_anything_else},
             {"the_merge_word_is_read", t_the_merge_word_is_read},
             {"same_compares_every_count", t_same_compares_every_count})

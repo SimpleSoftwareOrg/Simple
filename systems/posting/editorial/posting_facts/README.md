@@ -1,0 +1,30 @@
+# editorial.posting_facts
+
+What the `posting` answers say about one post, one publication or one alert, for `systems/posting` subsystem `editorial`
+(scope 1). `../posting_view` reads the tables, hands them over in one `posting_view_facts`, and keeps the answers themselves:
+which rows, in which order, how many. This module does no I/O, reads no clock and emits nothing.
+
+| Part | Content |
+|---|---|
+| module name | `editorial.posting_facts`; descriptor `posting_facts_module` |
+| handles, emits, reads | nothing |
+| folds | `mail.waiting_for_posting` (posting foreign entry) into `editorial.posting_view_messages` |
+| state | `posting_facts_state` (16 B): last `mail.waiting_for_posting`; zero before the first summary |
+
+A summary with `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored; the previous one stays.
+The selector keeps the name it had while it belonged to `posting_view`.
+
+| File in `src/` | Content |
+|---|---|
+| `posting_facts_names.c` | channel name, event date and title at the end of a row, and the rank of a row by its event |
+| `posting_facts_state.c` | the state of a post and of a publication in words |
+| `posting_facts_missed.c` | posts that missed their time |
+| `posting_facts_rows.c` | rows whose event is over and need nobody, and the one line for posts that were not sent |
+| `posting_facts_stopped.c` | publications that wait because their channel is stopped or switched off, and refusals in words |
+| `posting_facts_lost.c` | reason and next step of an alert, and the plan a post lost |
+| `posting_facts_held.c` | posts held by the weekly batch |
+| `posting_facts_wait_row.c` | one row of `waiting` |
+| `posting_facts_messages.c` | the fold |
+
+A function belongs here when `posting_view_facts` is all it needs. One that needs the question, the reply or the scratch
+belongs in `posting_view`. The answers are tested in `../posting_view/tests`, the fold in `tests/`.

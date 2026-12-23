@@ -13,7 +13,7 @@ static rules_state posting_ask_audit_snap_rules;
 static editorial_posting_answered posting_ask_audit_saved_answer;
 static editorial_posting_audited posting_ask_audit_saved_audit;
 
-static const char *const POSTING_ASK_AUDIT_SENTENCES[52] = {
+static const char *const POSTING_ASK_AUDIT_SENTENCES[54] = {
     "",
     "posts list is full",
     "channel must be between 1 and 16",
@@ -65,7 +65,9 @@ static const char *const POSTING_ASK_AUDIT_SENTENCES[52] = {
     "Refused: every post in the period must be listed with its current content hash.",
     "Refused: post event start is outside the requested period.",
     "Refused: desk cannot type this post.",
-    "Refused: desk field object exceeds 8192 bytes."
+    "Refused: desk field object exceeds 8192 bytes.",
+    "Refused: the post cannot go out at this time.",
+    "Refused: the post has fewer pictures than its channel needs."
 };
 
 static bool posting_ask_audit_tool_known(uint16_t tool) {
@@ -150,7 +152,7 @@ posting_ask_bench *posting_ask_audit_bench_ref(void) {
 }
 
 const char *posting_ask_audit_reason_sentence(uint8_t reason) {
-    return reason <= POSTING_REASON_DESK_TOO_LONG ? POSTING_ASK_AUDIT_SENTENCES[reason] : "Refused: unknown reason.";
+    return reason <= POSTING_REASON_TOO_FEW_PICTURES ? POSTING_ASK_AUDIT_SENTENCES[reason] : "Refused: unknown reason.";
 }
 
 static void posting_ask_audit_expect_audit(ctest_t *test, const posting_ask_audit_call *call, uint8_t outcome,

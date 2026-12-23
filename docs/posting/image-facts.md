@@ -79,7 +79,7 @@
 - **What it is.** Approval collects alt text per image variant; measured facts come from a or b.
 - **What changes where.** Catalog: append an alt entry pair in `systems/venue/calendar/catalog` if alt belongs to the event
   image, or in `systems/posting/editorial/catalog` if it belongs to the post image; locked entries stay unchanged. Modules:
-  `posting_ask` edit/approve arguments (`systems/posting/editorial/posting_ask/src/posting_ask_edit.c`),
+  `posting_request` edit/approve arguments (`systems/posting/editorial/posting_request/src/posting_request_edit.c`),
   `posts_approve`, `posts_edit` and hash (`systems/posting/editorial/posts/README.md`), `drafting` source hash,
   `posting_view`, and `instagram` request body. `editorial.channel_desc` has no alt field (`docs/posting/channels.md`), so
   an alt limit needs an appended field or a code bound. Tools: posting `approve`, `edit`, `show`, and `get_event_content`

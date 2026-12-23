@@ -67,9 +67,9 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 
 | Start kind | Bound in bytes |
 |---|---|
-| `clock.tick` of `icash` | 680,648 |
-| `clock.tick` of `d1` | 816,576 (the largest) |
-| `clock.tick` of `viva` | 573,992 |
+| `clock.tick` of `icash` | 478,632 |
+| `clock.tick` of `d1` | 617,376 (the largest) |
+| `clock.tick` of `viva` | 375,176 |
 | `clock.tick` of `sync` | 263,032 |
 | `outcall.answered` of `icash`, `d1`, `viva` | 131,520, 341,216, 101,832 |
 | `io.blob_stored` (each) | 104 |
@@ -100,6 +100,7 @@ given mode.
 | `outside_wiring_test` | `the_system_builds_strict`, bench mode, Outside alone only in bench mode, each of 76 routes removed fails strict, every foreign kind routed but the two never emitted |
 | `outside_plan_test` | `declare_rows_own_address_matches_the_plan_for_sync`, `call.unwrap_3` slots, the `sync.run_wanted` binds, the outlets (the three requests emitted, none routed) |
 | `outside_bounds_test` | every bound above, the power of two, the inbox |
+| `outside_line_test` | for `icash`, `d1` and `viva`: a full `outcall.queue` of 16 waiting calls goes in order over a restart, none is lost or sent twice, while the source asks for its own calls |
 | `outside_front_test` | `signin.fetch_now` leaves `sync` with the entry of Front's `mcp` kind, `signin.fetch_status` comes back |
 
 Known gap, as T605f noted: strict wiring does not report a missing `declare.row` route, so the test of removed routes skips that

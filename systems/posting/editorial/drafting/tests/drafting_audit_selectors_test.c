@@ -3,11 +3,12 @@
 
 #include "ctest/ctest.h"
 #include "drafting_audit_helpers.h"
+#include "systems/posting/editorial/drafting/tests/drafting_bench.h"
 
 static drafting_state drafting_audit_selector_state;
-static char drafting_audit_selector_text[EDITORIAL_TEXT_MAX + 1];
-static char drafting_audit_selector_suffix[256];
 static drafting_event drafting_audit_selector_event;
+static draft_form_room selector_room;
+static draft_form_draft selector_draft;
 
 static void drafting_audit_selector_route(ctest_t *test, uint16_t route_id, uint8_t channel) {
     editorial_route_set event;
@@ -70,19 +71,21 @@ static void t_post_id_argument_refusals(ctest_t *test) {
 
 static void t_hash_and_assemble_argument_refusals(ctest_t *test) {
     uint8_t hash[32];
-    static char text[EDITORIAL_TEXT_MAX];
-    static char suffix[256];
+    const draft_form_aim english = drafting_bench_aim(1, "en");
     memset(&drafting_audit_selector_event, 0, sizeof drafting_audit_selector_event);
     memset(hash, 0xAA, sizeof hash);
-    CHECK(test, !drafting_source_hash(NULL, "en", hash));
-    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, NULL, hash));
-    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, "en", NULL));
-    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, "EN", hash));
+    CHECK(test, !drafting_source_hash(NULL, english, hash));
+    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, drafting_bench_aim(1, "\0"), hash));
+    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, english, NULL));
+    CHECK(test, !drafting_source_hash(&drafting_audit_selector_event, drafting_bench_aim(1, "EN"), hash));
     CHECK_EQ_U64(test, hash[0], 0xAAu);
-    CHECK_EQ_U64(test, drafting_assemble_text(NULL, "en", text, suffix), 0);
-    CHECK_EQ_U64(test, drafting_assemble_text(&drafting_audit_selector_event, NULL, text, suffix), 0);
-    CHECK_EQ_U64(test, drafting_assemble_text(&drafting_audit_selector_event, "en", NULL, suffix), 0);
-    CHECK_EQ_U64(test, drafting_assemble_text(&drafting_audit_selector_event, "en", text, NULL), 0);
+    CHECK_EQ_U64(test, drafting_build(NULL, english, &selector_room, &selector_draft), DRAFT_FORM_BAD_REQUEST);
+    CHECK_EQ_U64(test, drafting_build(NULL, english, NULL, NULL), DRAFT_FORM_BAD_REQUEST);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, drafting_bench_aim(1, "\0"), &selector_room,
+                                      &selector_draft), DRAFT_FORM_BAD_REQUEST);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, english, &selector_room, NULL),
+                 DRAFT_FORM_BAD_REQUEST);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, english, NULL, NULL), DRAFT_FORM_READY);
 }
 
 static void t_public_field_helpers_refusals(ctest_t *test) {
@@ -100,31 +103,27 @@ static void t_public_field_helpers_refusals(ctest_t *test) {
     event.has_tickets = 1;
     event.tickets_count = 1;
     CHECK(test, drafting_has_field_lengths(&event));
-    CHECK_EQ_U64(test, drafting_used_fields(NULL, "en", 1), 0);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, NULL, 1), 0);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "EN", 1), 0);
-    CHECK_EQ_U64(test, drafting_used_fields(&event, "e1", 1), 0);
+    CHECK_EQ_U64(test, drafting_used_fields(NULL, drafting_bench_aim(1, "en"), 1), 0);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "\0"), 1), 0);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "EN"), 1), 0);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "e1"), 1), 0);
 }
 
 static void t_select_images_refusals_and_null_zeroing(ctest_t *test) {
-    char out[EDITORIAL_IMAGES_BYTES];
-    uint8_t ordered[CALENDAR_IMAGES_MAX];
     memset(&drafting_audit_selector_event, 0, sizeof drafting_audit_selector_event);
-    memset(out, 0xAA, sizeof out);
-    memset(ordered, 0, sizeof ordered);
-    CHECK_EQ_U64(test, drafting_select_images(NULL, out, ordered), 0);
-    CHECK_EQ_U64(test, out[0], 0);
-    CHECK_EQ_U64(test, out[127], 0);
-    CHECK_EQ_U64(test, drafting_select_images(&drafting_audit_selector_event, NULL, ordered), 0);
-    CHECK_EQ_U64(test, drafting_select_images(&drafting_audit_selector_event, out, NULL), 0);
+    memset(&selector_draft, 0xAA, sizeof selector_draft);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, drafting_bench_aim(1, "en"), &selector_room,
+                                      &selector_draft), DRAFT_FORM_READY);
+    CHECK_EQ_U64(test, selector_draft.image_count, 0);
+    CHECK_EQ_U64(test, selector_draft.images[0], 0);
+    CHECK_EQ_U64(test, selector_draft.images[127], 0);
 }
 
 static void t_select_images_skips_invalid_variants_and_caps_four(ctest_t *test) {
     static const char *const names[6] = {"one", "two", "Bad", "three", "four", "five"};
     static const uint8_t lengths[6] = {3u, 3u, 3u, 5u, 4u, 4u};
     static const uint16_t orders[6] = {10u, 20u, 5u, 30u, 40u, 50u};
-    char out[EDITORIAL_IMAGES_BYTES];
-    uint8_t ordered[CALENDAR_IMAGES_MAX];
+    const char *out = selector_draft.images;
     memset(&drafting_audit_selector_event, 0, sizeof drafting_audit_selector_event);
     drafting_audit_selector_event.has_images = 1u;
     drafting_audit_selector_event.images_count = 6u;
@@ -133,7 +132,9 @@ static void t_select_images_skips_invalid_variants_and_caps_four(ctest_t *test) 
         drafting_audit_selector_event.images[index].var_len = lengths[index];
         drafting_audit_selector_event.images[index].order = orders[index];
     }
-    CHECK_EQ_U64(test, drafting_select_images(&drafting_audit_selector_event, out, ordered), 4);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, drafting_bench_aim(1, "en"), &selector_room,
+                                      &selector_draft), DRAFT_FORM_READY);
+    CHECK_EQ_U64(test, selector_draft.image_count, 4);
     CHECK_EQ_STR(test, out, "one");
     CHECK_EQ_STR(test, out + 32, "two");
     CHECK_EQ_STR(test, out + 64, "three");
@@ -155,7 +156,7 @@ static void t_selectors_expose_null_defaults(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_event_channels(NULL, event_id, event_channels, 4), 0);
     CHECK_EQ_U64(test, drafting_event_channels(&drafting_audit_selector_state, NULL, event_channels, 4), 0);
     CHECK_EQ_U64(test, drafting_waiting_count(NULL), 0);
-    CHECK_EQ_U64(test, drafting_live_changed_count(NULL), 0);
+    CHECK_EQ_U64(test, drafting_live_changed_count(NULL, NULL), 0);
     CHECK_EQ_U64(test, drafting_attention_count(NULL), 0);
     CHECK_EQ_U64(test, drafting_unapplied_count(NULL), 0);
     CHECK(test, drafting_event_find(NULL, event_id) == NULL);
@@ -190,7 +191,6 @@ static void t_selectors_route_channel_event_channel_caps(ctest_t *test) {
 }
 
 static void t_assemble_text_keeps_cut_suffix_at_utf8_boundary(ctest_t *test) {
-    uint16_t length;
     static const unsigned char cyrillic[2] = {0xD0u, 0xAFu};
     memset(&drafting_audit_selector_event, 0, sizeof drafting_audit_selector_event);
     drafting_audit_selector_event.has_content = 1u;
@@ -199,14 +199,13 @@ static void t_assemble_text_keeps_cut_suffix_at_utf8_boundary(ctest_t *test) {
     drafting_audit_selector_event.description_bg_bytes = 8180u;
     memset(drafting_audit_selector_event.description_bg, 'a', 8178);
     memcpy(drafting_audit_selector_event.description_bg + 8178, cyrillic, 2);
-    memset(drafting_audit_selector_text, 0, sizeof drafting_audit_selector_text);
-    memset(drafting_audit_selector_suffix, 0, sizeof drafting_audit_selector_suffix);
-    length = drafting_assemble_text(&drafting_audit_selector_event, "bg", drafting_audit_selector_text,
-                                    drafting_audit_selector_suffix);
-    CHECK_EQ_U64(test, length, 8191);
-    CHECK_EQ_STR(test, drafting_audit_selector_suffix, "Cut: images");
-    CHECK(test, strstr(drafting_audit_selector_text, "Cut: images") != NULL);
-    CHECK_EQ_U64(test, (unsigned char)drafting_audit_selector_text[8178], '\n');
+    memset(&selector_room, 0, sizeof selector_room);
+    CHECK_EQ_U64(test, drafting_build(&drafting_audit_selector_event, drafting_bench_aim(1, "bg"), &selector_room,
+                                      &selector_draft), DRAFT_FORM_READY);
+    CHECK_EQ_U64(test, selector_draft.text_bytes, 8191);
+    CHECK_EQ_STR(test, selector_room.suffix, "Cut: images");
+    CHECK(test, strstr(selector_room.text, "Cut: images") != NULL);
+    CHECK_EQ_U64(test, (unsigned char)selector_room.text[8178], '\n');
 }
 
 CTEST_SUITE("drafting_audit_selectors",

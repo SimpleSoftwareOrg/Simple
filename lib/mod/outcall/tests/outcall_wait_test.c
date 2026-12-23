@@ -69,7 +69,8 @@ static void t_every_call_in_flight_is_unknown_at_a_restart(ctest_t *test) {
         CHECK_EQ_I64(test, outcall_bench_want(20u + service, service), EVTEST_OK);
     }
     CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0, 0), EVTEST_OK);
-    CHECK_EQ_I64(test, outcall_bench_start(2, outcall_bench_t0 + second), EVTEST_OK);
+    CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + second, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, outcall_bench_start(2, outcall_bench_t0 + 2 * second), EVTEST_OK);
     CHECK_EQ_U64(test, outcall_bench_count(OUTCALL_BENCH_DONE), OUTCALL_QUEUE_SERVICES);
     for (uint32_t nth = 0; nth < OUTCALL_QUEUE_SERVICES; nth++) {
         CHECK_EQ_U64(test, outcall_bench_done_at(nth).call, 21u + nth);

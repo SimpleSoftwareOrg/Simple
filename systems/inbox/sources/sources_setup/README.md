@@ -19,8 +19,9 @@ Every handled call emits one metadata-only `sources.setup_viewed` audit entry an
 
 ## Limits and rules
 
-- Owner gate: `sources.setup_roles` folds `inbox.foreign` entries `2..6` (`people.*`) using the same newest-`time_us`
-  and tombstone rules as `mail.inbox_roles`. Only active owners (`CALL_CALLER_PERSON`) are allowed.
+- Owner gate: `sources.setup_roles` folds `inbox.foreign` entries `2..6` (`people.*`) using the same source-number
+  and tombstone rules as `mail.inbox_roles`: the fact with the highest source number; a tie goes to the later delivery;
+  time decides nothing. Only active owners (`CALL_CALLER_PERSON`) are allowed.
 - `source` enum: `telegram` (channel `1`), `reviews` (`2`), `hooks` (`3`), `submit` (`7`).
 - Switching a source on or off emits `sources.source_enabled_set` (appended entry `8229`).
   For `submit`, disabling also emits `sources.submit_settings` with `worker_count = 0` while keeping the last

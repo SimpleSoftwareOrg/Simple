@@ -95,6 +95,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":telegram",

@@ -40,6 +40,23 @@ bool inbox_bench_seed_owner(inbox_bench *bench, const char *email) {
     return inbox_bench_people_send(bench, INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, inbox_bench_people_buf, total);
 }
 
+bool inbox_bench_seed_owners(inbox_bench *bench, const char *first, const char *second) {
+    size_t first_len = strlen(first);
+    size_t second_len = strlen(second);
+    people_owners_seeded event = {.count = 2};
+    uint32_t total = 0;
+    if (first_len < 3 || first_len > 64 || second_len < 3 || second_len > 64) return false;
+    memcpy(&event.email_1_bytes, &first_len, 1U);
+    memcpy(&event.email_2_bytes, &second_len, 1U);
+    if (!inbox_bench_people_bytes_ok(sizeof event + first_len + second_len, sizeof inbox_bench_people_buf, &total)) {
+        return false;
+    }
+    memcpy(inbox_bench_people_buf, &event, sizeof event);
+    memcpy(inbox_bench_people_buf + sizeof event, first, first_len);
+    memcpy(inbox_bench_people_buf + sizeof event + first_len, second, second_len);
+    return inbox_bench_people_send(bench, INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, inbox_bench_people_buf, total);
+}
+
 bool inbox_bench_add_person(inbox_bench *bench, uint32_t person, const char *name, const char *email) {
     size_t name_len = strlen(name);
     size_t email_len = strlen(email);

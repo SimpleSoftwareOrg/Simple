@@ -20,6 +20,7 @@
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_inbox_stub.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
@@ -304,10 +305,9 @@ static void posting_setup_sys_event_draft(ctest_t *test, uint32_t num, const cha
 }
 
 static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t post_id[16], int64_t due_utc) {
-    const posts_state *posts = posting_setup_sys_state("editorial.posts");
     char hex_post[33], hex_hash[65];
     posting_setup_sys_hex(post_id, 16u, hex_post);
-    posting_setup_sys_hex(posts_find(posts, post_id)->content_hash, 32u, hex_hash);
+    CHECK(test, posting_content_kit_hex(posting_setup_sys_state("posting.content"), post_id, hex_hash));
     (void)snprintf(sys_json, sizeof sys_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_post, hex_hash);
     posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 3u, .caller = 1u,
                                                   .person = 3u, .args = sys_json});
@@ -484,10 +484,10 @@ static void t_posting_setup_sys_route_story_applies_and_replays(ctest_t *test) {
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_ROUTE_STORY_SET), 1u);
     content = posting_setup_sys_state("posting.content");
-    CHECK_EQ_U64(test, content->route_story[0], 2u);
+    CHECK_EQ_U64(test, content->places.route_story[0], 2u);
     posting_setup_sys_refold();
     content = posting_setup_sys_state("posting.content");
-    CHECK_EQ_U64(test, content->route_story[0], 2u);
+    CHECK_EQ_U64(test, content->places.route_story[0], 2u);
 }
 
 CTEST_SUITE("posting_setup_system", {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},

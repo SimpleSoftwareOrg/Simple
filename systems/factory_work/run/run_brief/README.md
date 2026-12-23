@@ -3,6 +3,7 @@
 The module `run.brief` (#300) writes a run's brief before its clone. It handles `run.brief.wanted {run_id, task_id,
 wall_limit_ms, issue}`, runs five steps and then asks `run.clone.wanted` with the commit the brief quotes. The pure
 work (the card reader, the Done-when list, the render) is `../brief`.
+The step limit the brief tells is the one `run.ledger` keeps for the run.
 
 | Step | Row | What |
 |---|---|---|

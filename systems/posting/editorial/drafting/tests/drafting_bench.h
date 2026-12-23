@@ -7,6 +7,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     DRAFTING_BENCH_SYSTEM = 7,
@@ -38,6 +39,8 @@ typedef struct drafting_bench_content {
 
 bool drafting_bench_open(void);
 void drafting_bench_set_time(int64_t utc_s);
+void drafting_bench_set_time_us(int64_t time_us);
+void drafting_bench_set_source(uint64_t source_seq);
 void drafting_bench_advance(int64_t seconds);
 void drafting_bench_forget(void);
 const drafting_state *drafting_bench_state(void);
@@ -53,6 +56,11 @@ evtest_rc drafting_bench_enable_channel(uint8_t channel, uint8_t enabled, const 
 evtest_rc drafting_bench_set_route(const drafting_bench_route *route);
 evtest_rc drafting_bench_set_route_story(uint16_t route_id, uint8_t channel, uint8_t story);
 evtest_rc drafting_bench_set_window(uint16_t days_before);
+evtest_rc drafting_bench_set_form(const editorial_route_form_set *form);
+evtest_rc drafting_bench_set_zone(void);
+evtest_rc drafting_bench_describe_channel(const editorial_channel_desc *desc);
+draft_form_aim drafting_bench_aim(uint8_t channel, const char lang[2]);
+const posting_content_state *drafting_bench_places(void);
 evtest_rc drafting_bench_put_event(const calendar_event_set *event);
 evtest_rc drafting_bench_put_name(const uint8_t event_id[16], const char *name);
 evtest_rc drafting_bench_put_slug(const uint8_t event_id[16], const char *slug);

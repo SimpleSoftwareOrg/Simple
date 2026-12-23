@@ -2,7 +2,8 @@
 
 The live-post follow event vocabulary of the `posting.editorial` catalog. It holds the constants and fixed
 record layouts for `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and `editorial.pub_follow_closed`.
-The catalog package defines the matching entries and lock; this package exposes only their types and limits.
+The catalog package defines the matching entries and lock; this package exposes their types and limits, and
+`editorial_pub_follow_op_valid`: the one check of an edit or deletion fact for its readers in `pub_follow` and `posting_content`.
 
 ## Limits
 

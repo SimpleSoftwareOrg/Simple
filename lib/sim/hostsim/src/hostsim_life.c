@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 typedef struct hostsim_watch {
@@ -29,7 +30,14 @@ static void files_init(hostsim *sim) {
     }
     (void)simfs_init(&sim->secret_fs, sim->secret_storage, sizeof sim->secret_storage, HOSTSIM_SECRET_FILES,
                      HOSTSIM_SECRET_BYTES);
+    (void)simfs_init(&sim->key_fs, sim->key_storage, sizeof sim->key_storage, HOSTSIM_KEY_FILES, HOSTSIM_KEY_BYTES);
     if (sim->config.data.ops == NULL) sim->config.data = simfs_port(&sim->data_fs);
+}
+
+static void listeners_init(hostsim *sim) {
+    sim->keys_port = 0;
+    (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
+    (void)plis_init(&sim->keys_listener, hostsim_keys_table(), sim);
 }
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config) {
@@ -40,7 +48,7 @@ bool hostsim_init(hostsim *sim, const hostsim_config *config) {
     simclock_wall_set(&sim->clock, config->wall_start != 0 ? config->wall_start : HOSTSIM_WALL_START, 0);
     simrng_seed(&sim->random, HOSTSIM_RANDOM_SEED);
     files_init(sim);
-    (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
+    listeners_init(sim);
     hostsim_world_init(sim);
     sim->job = (root_job){.world = &sim->world, .memory = &sim->memory, .config = config->root};
     sim->code = ROOT_EXIT_OK;
@@ -62,12 +70,14 @@ static void process_ended(hostsim *sim) {
 
 static int32_t finish(hostsim *sim, int32_t code) {
     root_memory *memory = &sim->memory;
+    root_crew crew = root_crew_of(&sim->job);
     process_ended(sim);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
     if (memory->listening) (void)plis_close(sim->world.listener);
+    root_keys_end(&crew);
     if (memory->locked) (void)sim->world.lock.ops->release(sim->world.lock.ctx);
     memory->listening = false;
     memory->locked = false;
@@ -107,7 +117,7 @@ int32_t hostsim_start(hostsim *sim) {
     if (sim == NULL || sim->config.root == NULL) return ROOT_EXIT_FAILED;
     if (sim->running) return HOSTSIM_RUNNING;
     hostsim_revive(sim);
-    (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
+    listeners_init(sim);
     sim->stop_asked = false;
     sim->starts++;
     code = begin(sim);
@@ -144,7 +154,7 @@ void hostsim_crash(hostsim *sim) {
     sim->lock_held = false;
     sim->running = false;
     sim->code = HOSTSIM_CRASHED;
-    (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
+    listeners_init(sim);
 }
 
 bool hostsim_running(const hostsim *sim) {

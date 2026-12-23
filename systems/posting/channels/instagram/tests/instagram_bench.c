@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 const char bench_fake_token[] = "fake-ig-token-not-real-0001";
 const char bench_fake_user_id[] = "17840000000000001";
@@ -83,23 +83,6 @@ void bench_set_user_id(posting_content_view *item, const char *user_id) {
     memcpy(item->route_ids.items[0].value, user_id, len);
 }
 
-static void ig_fill_hash(posting_content_post *post) {
-    uint8_t text_digest[SHA256_BYTES];
-    uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[69];
-    uint8_t raw_len[2];
-    (void)sha256_of(post->text, post->text_bytes, text_digest);
-    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
-    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
-    memcpy(joined, text_digest, SHA256_BYTES);
-    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = post->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
-    (void)sha256_of(joined, sizeof joined, post->approved_hash);
-}
-
 static const char *const ig_variants[POSTING_CONTENT_IMAGES_MAX] = {"poster", "wide", "square", "tall"};
 
 static void ig_seed_photo_row(posting_content_event *row, const posting_content_view *item, uint8_t index) {
@@ -139,7 +122,7 @@ static void ig_seed_pub(posting_content_state *dest, const posting_content_view 
     pub->post_id[0] = 0xBBu;
     pub->revision = item->revision;
     pub->channel = item->channel;
-    dest->channel_route_ids[4] = item->route_ids;
+    dest->places.channel_route_ids[4] = item->route_ids;
 }
 
 void bench_load_pc(posting_content_state *dest, const posting_content_view *item) {
@@ -156,8 +139,8 @@ void bench_load_pc(posting_content_state *dest, const posting_content_view *item
     post->text_bytes = text_len;
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     if (item->image_count > 0) ig_seed_photo(dest, item);
-    ig_fill_hash(post);
     ig_seed_pub(dest, item);
+    (void)posting_content_kit_approve_held(dest, post->post_id);
 }
 
 outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref) {

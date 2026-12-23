@@ -30,7 +30,7 @@ static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDI
     return best->active != 0;
 }
 
-static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry) {
+static void format_where_prefix(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "ch=");
     posting_view_buf_u64(buf, entry->channel);
     posting_view_buf_cstr(buf, " lang=");
@@ -39,7 +39,7 @@ static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry)
     posting_view_buf_cstr(buf, " rev=");
     posting_view_buf_u64(buf, entry->revision);
     posting_view_buf_cstr(buf, " post_state=");
-    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    posting_view_put_post_state(buf, facts, entry);
 }
 
 static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
@@ -114,15 +114,9 @@ static bool format_where_held(const posting_view_ctx *ctx, posting_view_buf *buf
         return false;
     }
     posting_view_buf_id(buf, " pub=", pub_id);
-    posting_view_buf_cstr(buf, " state=held ");
+    posting_view_buf_cstr(buf, " state=held reason=");
     posting_view_append_held_reason(buf, &counts);
     return true;
-}
-
-static const char *where_pub_state_name(const posting_view_ctx *ctx, const publications_channel_view *item) {
-    const pub_follow_mark *mark = pub_follow_mark_for(ctx->facts.follow, item->pub_id, item->channel);
-    if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
-    return posting_view_pub_state_name(item->state);
 }
 
 static const char *where_follow_status_name(uint8_t operation, uint8_t status) {
@@ -140,17 +134,16 @@ static const char *where_follow_status_name(uint8_t operation, uint8_t status) {
     return edit_names[status];
 }
 
-static void format_where_follow(const posting_view_ctx *ctx, posting_view_buf *buf,
-                                const publications_channel_view *item) {
-    const pub_follow_mark *mark = pub_follow_mark_for(ctx->facts.follow, item->pub_id, item->channel);
+void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
+    const pub_follow_mark *mark = pub_follow_mark_for(facts->follow, item->pub_id, item->channel);
     const pub_follow_action *action;
     const char *name;
     if (mark != NULL) {
         if (mark->state == PUB_FOLLOW_MARK_SUPERSEDED) posting_view_buf_cstr(buf, " superseded=1");
         return;
     }
-    action = pub_follow_action_for(ctx->facts.follow, item->pub_id, item->channel);
-    if (action == NULL) action = pub_follow_action_for_old(ctx->facts.follow, item->pub_id, item->channel);
+    action = pub_follow_action_for(facts->follow, item->pub_id, item->channel);
+    if (action == NULL) action = pub_follow_action_for_old(facts->follow, item->pub_id, item->channel);
     if (action == NULL) return;
     name = where_follow_status_name(action->operation, action->status);
     if (strcmp(name, "none") == 0) return;
@@ -168,10 +161,12 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
                                    const publications_channel_view *item) {
     posting_view_buf_id(buf, " pub=", item->pub_id);
     posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, where_pub_state_name(ctx, item));
+    if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
+        posting_view_buf_cstr(buf, posting_view_pub_word(&ctx->facts, item));
+    }
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
-    format_where_follow(ctx, buf, item);
+    posting_view_put_follow(buf, &ctx->facts, item);
     format_where_marks(ctx, buf, item, entry->post_id);
     format_where_address(buf, item);
 }
@@ -180,12 +175,13 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
                              const publications_channel_view *item) {
     size_t mark = buf->used;
     if (buf->overflow) return;
-    format_where_prefix(buf, entry);
+    format_where_prefix(buf, &ctx->facts, entry);
     if (item != NULL) {
         format_where_published(ctx, buf, entry, item);
     } else if (!format_where_held(ctx, buf, entry)) {
         posting_view_buf_cstr(buf, " pub=none state=none");
     }
+    posting_view_put_no_step(buf, " do=", posting_view_no_step(&ctx->facts, entry), "");
     posting_names_append_tail(buf, &ctx->facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
     if (buf->overflow) buf->used = mark;
@@ -240,6 +236,7 @@ static void send_where_blob(const posting_view_ctx *ctx, size_t total) {
     posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
     if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
+    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -252,5 +249,6 @@ void posting_view_render_where(const posting_view_ctx *ctx) {
     posting_view_buf_raw(&reply, "\n", 1u);
     total = collect_where_rows(ctx, &reply, POSTING_VIEW_INLINE_MAX, &truncated);
     if (total > POSTING_VIEW_INLINE_MAX || truncated) { send_where_blob(ctx, total); return; }
+    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

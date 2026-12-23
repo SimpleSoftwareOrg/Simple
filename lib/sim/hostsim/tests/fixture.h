@@ -69,6 +69,7 @@ extern hostsim fix_sim;
 extern root_config fix_root;
 extern root_binding fix_bindings[FIX_BINDINGS];
 extern const ev_application fix_application;
+extern const ev_application *fix_served;
 
 bool fix_init(void);
 bool fix_init_with(const hostsim_config *given);

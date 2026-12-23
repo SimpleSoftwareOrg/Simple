@@ -16,9 +16,15 @@ typedef struct order_case {
     run_asked want;
 } order_case;
 
+typedef struct start_case {
+    const char *args;
+    run_start_asked want;
+} start_case;
+
 static const char not_object[] = "the arguments must be a JSON object";
 static const char issue_wrong[] = "issue must be an integer from 1 to 99999999";
 static const char minutes_wrong[] = "minutes must be an integer from 1 to 60";
+static const char steps_wrong[] = "steps must be an integer from 1 to 500";
 static const char run_wrong[] = "run must be a run number, a positive integer; leave it out for the newest run";
 static const char named_wrong[] = "run must be a run number, a positive integer";
 static const char run_missing[] = "run is required: the number of the run, as in runs";
@@ -34,7 +40,10 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":0}", minutes_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":61}", minutes_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":1.5}", minutes_wrong},
-    {RUN_TOOLS_START, "{\"issue\":576,\"run\":1}", "unknown argument; the arguments are issue and minutes"},
+    {RUN_TOOLS_START, "{\"issue\":576,\"run\":1}", "unknown argument; the arguments are issue, minutes and steps"},
+    {RUN_TOOLS_START, "{\"issue\":576,\"steps\":0}", steps_wrong},
+    {RUN_TOOLS_START, "{\"issue\":576,\"steps\":501}", steps_wrong},
+    {RUN_TOOLS_START, "{\"issue\":576,\"steps\":\"9\"}", steps_wrong},
     {RUN_TOOLS_START, "[576]", not_object},
     {RUN_TOOLS_STOP, "{\"run\":0}", run_wrong},
     {RUN_TOOLS_STOP, "{\"run\":-1}", run_wrong},
@@ -62,14 +71,18 @@ static const args_case bad_cases[] = {
 };
 
 static const order_case good_cases[] = {
-    {RUN_TOOLS_START, "{\"issue\":576}", {.issue = 576, .verb = RUN_VERB_START}},
-    {RUN_TOOLS_START, "{\"minutes\":60,\"issue\":99999999}",
-     {.issue = 99999999, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .verb = RUN_VERB_START}},
     {RUN_TOOLS_STOP, "", {.verb = RUN_VERB_STOP}},
     {RUN_TOOLS_STOP, "{\"run\":1234}", {.run_id = 1234, .verb = RUN_VERB_STOP}},
     {RUN_TOOLS_PUBLISH, "{\"run\":7}", {.run_id = 7, .verb = RUN_VERB_PUBLISH}},
     {RUN_TOOLS_DISCARD, "{\"run\":9223372036854775807}", {.run_id = INT64_MAX, .verb = RUN_VERB_DISCARD}},
     {RUN_TOOLS_RETRY, "{\"run\":7}", {.run_id = 7, .verb = RUN_VERB_RETRY}},
+};
+
+static const start_case starts[] = {
+    {"{\"issue\":576}", {.issue = 576}},
+    {"{\"minutes\":60,\"issue\":99999999}", {.issue = 99999999, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .given = RUN_GIVEN_WALL}},
+    {"{\"issue\":576,\"steps\":1}", {.issue = 576, .steps = 1, .given = RUN_GIVEN_STEPS}},
+    {"{\"issue\":576,\"steps\":500,\"minutes\":1}", {.issue = 576, .wall_limit_ms = RUN_MINUTE_MS, .steps = RUN_STEPS_MAX, .given = RUN_GIVEN_ALL}},
 };
 
 static void t_bad_arguments_are_refused_in_words(ctest_t *test) {
@@ -98,6 +111,21 @@ static void t_good_arguments_become_one_order(ctest_t *test) {
     }
 }
 
+static void t_a_start_carries_only_the_limits_given(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof starts / sizeof starts[0]; index++) {
+        run_start_asked want = starts[index].want;
+        run_start_asked start = {.call_seq = 0};
+        CHECK(test, run_tools_bench_open(false));
+        want.source = RUN_SOURCE_TOOL;
+        want.call_seq = run_tools_bench_seq();
+        CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, index, starts[index].args), EVTEST_OK);
+        CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
+        CHECK(test, run_tools_bench_started(&start));
+        CHECK_EQ_MEM(test, &start, sizeof start, &want, sizeof want);
+        CHECK_EQ_U64(test, run_tools_bench_waits()->open[0].call_seq, want.call_seq);
+    }
+}
+
 static void t_the_table_is_well_formed(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&run_tools_table), DECLARE_FINE);
     CHECK_EQ_STR(test, run_tools_rows[RUN_TOOLS_ISSUES].name, "factory_issues");
@@ -114,4 +142,5 @@ static void t_the_table_is_well_formed(ctest_t *test) {
 CTEST_SUITE("run_tools_args",
             {"bad_arguments_are_refused_in_words", t_bad_arguments_are_refused_in_words},
             {"good_arguments_become_one_order", t_good_arguments_become_one_order},
+            {"a_start_carries_only_the_limits_given", t_a_start_carries_only_the_limits_given},
             {"the_table_is_well_formed", t_the_table_is_well_formed})

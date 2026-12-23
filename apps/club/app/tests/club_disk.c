@@ -12,14 +12,24 @@ uint64_t club_disk_bytes(const root_config *root) {
     return mark + CLUB_DISK_RUN_BYTES;
 }
 
-bool club_disk_ready(hostsim_config *config) {
+static bool open_disk(hostsim_config *config, uint64_t bytes) {
     size_t need;
-    disk_bytes = club_disk_bytes(config->root);
+    disk_bytes = bytes;
     need = simfs_storage_bytes(CLUB_DISK_FILES, (size_t)disk_bytes);
     if (disk_bytes == 0 || need == 0 || need > sizeof disk_store) return false;
     if (!simfs_init(&disk, disk_store, need, CLUB_DISK_FILES, (size_t)disk_bytes)) return false;
     config->data = simfs_port(&disk);
     return true;
+}
+
+bool club_disk_ready(hostsim_config *config) {
+    return open_disk(config, club_disk_bytes(config->root));
+}
+
+bool club_disk_ready_for(hostsim_config *config, uint64_t run_bytes) {
+    uint64_t mark = hostsim_push_mark(config->root);
+    if (mark == 0 || run_bytes > UINT64_MAX - mark) return false;
+    return open_disk(config, mark + run_bytes);
 }
 
 bool club_disk_fault(const simfs_fault_t *fault) {

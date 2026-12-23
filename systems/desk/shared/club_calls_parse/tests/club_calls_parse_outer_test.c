@@ -215,6 +215,37 @@ static void ccp_test_outer_classify_error_case_and_default(ctest_t *test) {
     CHECK_EQ_U64(test, club_calls_classify_error(core_str_from_cstr("")), 9u);
 }
 
+static void ccp_test_outer_post_that_may_not_go_out(ctest_t *test) {
+    static const ccp_test_outer_error_case cases[] = {
+        {"bad_content", 1u},
+        {"bad_content: something new", 1u},
+        {"bad_content: the post was withdrawn", 2u},
+        {"bad_content: the event was cancelled", 3u},
+        {"bad_content: the event moved", 4u},
+        {"bad_content: the event is gone", 5u},
+        {"bad_content: the event is over", 6u},
+        {"bad_content: the event is not public", 7u},
+        {"bad_content: nobody has approved this post", 8u},
+        {"bad_content: the post changed after the approval", 9u},
+        {"bad_content: the channel is switched off", 10u},
+        {"bad_content: the post is already closed", 11u},
+        {"bad_content: the post is not known here", 12u},
+    };
+    for (size_t index = 0u; index < sizeof cases / sizeof cases[0]; index++) {
+        core_str_t text = {cases[index].text, strlen(cases[index].text)};
+        CHECK_EQ_U64(test, club_calls_classify_error(text), 10u);
+        CHECK_EQ_U64(test, club_calls_refusal_why(text), cases[index].want);
+    }
+}
+
+static void ccp_test_outer_other_refusals_have_no_why(ctest_t *test) {
+    static const char *const texts[] = {"lease_lost", "withdrawn", "not_found: the event moved", ""};
+    for (size_t index = 0u; index < sizeof texts / sizeof texts[0]; index++) {
+        CHECK_EQ_U64(test, club_calls_refusal_why(core_str_from_cstr(texts[index])), 0u);
+    }
+    CHECK_EQ_U64(test, club_calls_refusal_why((core_str_t){NULL, 0}), 0u);
+}
+
 static void ccp_test_outer_narrowing_helpers_limits(ctest_t *test) {
     static const uint8_t zeros[4] = {0u, 0u, 0u, 0u};
     static const uint8_t mixed[4] = {0u, 0u, 1u, 0u};
@@ -245,4 +276,6 @@ CTEST_SUITE("club_calls_parse_outer",
             {"outer_text_room_capacity_checked", ccp_test_outer_text_room_capacity_checked},
             {"outer_classify_error_known_classes", ccp_test_outer_classify_error_known_classes},
             {"outer_classify_error_case_and_default", ccp_test_outer_classify_error_case_and_default},
+            {"outer_post_that_may_not_go_out", ccp_test_outer_post_that_may_not_go_out},
+            {"outer_other_refusals_have_no_why", ccp_test_outer_other_refusals_have_no_why},
             {"outer_narrowing_helpers_limits", ccp_test_outer_narrowing_helpers_limits})

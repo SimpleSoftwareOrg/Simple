@@ -5,11 +5,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/drv/webhead/webhead.h"
+#include "lib/fmt/keybook/keybook.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
@@ -84,6 +86,26 @@ typedef struct keyserve_text {
     size_t len;
 } keyserve_text;
 
+typedef struct keyserve_row {
+    const keybook_rule *rule;
+    keybook_fact fact;
+    bool found;
+} keyserve_row;
+
+typedef struct keyserve_view {
+    core_str_t email;
+    core_str_t run;
+    uint32_t person;
+    bool again;
+    const keyserve_row *rows;
+    size_t row_count;
+} keyserve_view;
+
+typedef struct keyserve_screen {
+    const void *context;
+    bool (*write)(const void *context, const keyserve_view *view, core_buf_t *text);
+} keyserve_screen;
+
 typedef struct keyserve_sink {
     void *context;
     void (*say)(void *context, bool error, core_str_t line);
@@ -105,6 +127,8 @@ typedef struct keyserve_config {
     keyserve_text page;
     keyserve_text script;
     keyserve_text style;
+    keyserve_screen screen;
+    keyserve_text shell;
 } keyserve_config;
 
 typedef enum keyserve_phase {
@@ -123,7 +147,10 @@ typedef enum keyserve_route {
     KEYSERVE_ROUTE_LIST = 4,
     KEYSERVE_ROUTE_SET = 5,
     KEYSERVE_ROUTE_BACK = 6,
-    KEYSERVE_ROUTE_REMOVE = 7
+    KEYSERVE_ROUTE_REMOVE = 7,
+    KEYSERVE_ROUTE_SCREEN = 8,
+    KEYSERVE_ROUTE_SCREEN_AGAIN = 9,
+    KEYSERVE_ROUTE_SHELL = 10
 } keyserve_route;
 
 typedef struct keyserve_address {
@@ -195,6 +222,7 @@ typedef struct keyserve {
     unsigned char event[KEYSERVE_EVENT_BYTES];
     keyserve_rate rates[KEYSERVE_PERSONS];
     keyserve_work work;
+    keyserve_row rows[KEYBOOK_KEYS];
     keyserve_slot slots[KEYSERVE_CONNECTIONS];
 } keyserve;
 

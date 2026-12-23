@@ -32,6 +32,7 @@ static const char *const run_screen_verbs[] = {"", "Start", "Stop", "Publish", "
 static const char *const run_screen_answers[] = {
     "", "", "another run is going", "that run is not in the list", "that run is not in a state for it any more",
     "the issue number must have 1 to 8 digits", "a value was not allowed",
+    "minutes go from 1 to 60 and steps from 1 to 500",
 };
 
 static const char *const run_screen_whys[] = {
@@ -41,7 +42,7 @@ static const char *const run_screen_whys[] = {
     "The agent has ended: its patch is being collected and checked.",
     "",
     "Wait: the pull request is being made.",
-    "This run has its pull request. Discard removes its local files only; the pull request stays.",
+    "This run has its pull request. Discard removes its local files only; the pull request and its branch stay.",
     "",
     "Wait: the files of the run are being removed.",
     "The files of the run are gone: only Retry is left.",
@@ -132,7 +133,8 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
     if (row == NULL) return;
     run_words_count(into, "Issue #", row->issue, ", ");
     put_tokens(into, row);
-    if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
+    if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
+    else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
 }
 
 static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
@@ -189,7 +191,7 @@ void run_screen_say_why(core_buf_t *into, const run_screen_sight *sight) {
 
 void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
-    if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_REFUSED) return;
+    if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_BAD_LIMIT) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
     run_words_put(into, run_screen_verbs[screen->verb]);
     run_words_put(into, " was refused: ");

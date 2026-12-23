@@ -1,0 +1,69 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_ALERT_WORDS_ALERT_WORDS_H
+#define SYSTEMS_POSTING_EDITORIAL_ALERT_WORDS_ALERT_WORDS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum {
+    POSTING_ALERT_DRAFT_WAIT = 1,
+    POSTING_ALERT_PUB_WAIT = 2,
+    POSTING_ALERT_UNKNOWN_GAVE_UP = 3,
+    POSTING_ALERT_CHANNEL_HALTED = 4,
+    POSTING_ALERT_REFRESH_FAILED = 5,
+    POSTING_ALERT_POST_GONE = 6,
+    POSTING_ALERT_REJECTED_AFTER = 7,
+    POSTING_ALERT_MANUAL_PACK = 8,
+    POSTING_ALERT_DESK_JOB = 9,
+    POSTING_ALERT_DESK_STOPPED = 10,
+    POSTING_ALERT_PUB_ATTENTION = 11,
+    POSTING_ALERT_WEEK_BATCH_INCOMPLETE = 12,
+    POSTING_ALERT_POST_MISSED = 13,
+    POSTING_ALERT_APPROVAL_LOST = 14,
+    POSTING_ALERT_POST_FAILED = 15,
+    POSTING_ALERT_MAX = 15
+};
+
+enum {
+    POSTING_ALERT_REASON_ADDRESS = 9,
+    POSTING_ALERT_REASON_EVENT = 10,
+    POSTING_ALERT_REASON_EVENT_REMOVED = 11,
+    POSTING_ALERT_REASON_EVENT_CANCELLED = 12,
+    POSTING_ALERT_REASON_EVENT_HIDDEN = 13
+};
+
+enum {
+    POSTING_ALERT_SEVERITY_INFO = 1,
+    POSTING_ALERT_SEVERITY_PERSON = 2
+};
+
+enum {
+    POSTING_ALERT_CLOSES_WITH_POST = 1,
+    POSTING_ALERT_CLOSES_WITH_PUB = 2,
+    POSTING_ALERT_CLOSES_WITH_CHANNEL = 4
+};
+
+enum { POSTING_ALERT_DESK_STOP_MAX = 11 };
+
+enum {
+    POSTING_ALERT_CHANNEL_UNKNOWN_GAVE_UP = 4,
+    POSTING_ALERT_CHANNEL_POST_GONE = 5,
+    POSTING_ALERT_CHANNEL_REJECTED_AFTER = 6
+};
+
+typedef struct posting_alert_action {
+    const char *name;
+    uint8_t arg;
+    uint8_t reserved[7];
+} posting_alert_action;
+
+const char *posting_alerts_kind_name(uint8_t kind);
+uint8_t posting_alerts_severity(uint8_t kind);
+bool posting_alerts_ends_with_event(uint8_t kind);
+bool posting_alerts_closes_with(uint8_t kind, uint8_t ended);
+uint8_t posting_alerts_stop_kind(uint8_t kind);
+const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+const char *posting_alerts_advice(uint8_t kind);
+const char *posting_alerts_stop_action_text(uint8_t reason);
+posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
+
+#endif

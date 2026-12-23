@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
 static void inbox_view_roles_bump(inbox_view_roles_book *state) {
@@ -18,10 +19,10 @@ static bool inbox_view_roles_tail_ok(ev_bytes tail, uint32_t first, uint32_t sec
     return tail.len == first + second;
 }
 
-static bool inbox_view_roles_newest(inbox_view_person *record, uint8_t part, int64_t *kept_us, int64_t time_us) {
-    if ((record->held & part) != 0U && time_us < *kept_us) return false;
+static bool inbox_view_roles_newest(inbox_view_person *record, uint8_t part, uint64_t *kept_seq, uint64_t seq) {
+    if ((record->held & part) != 0U && seq < *kept_seq) return false;
     record->held |= part;
-    *kept_us = time_us;
+    *kept_seq = seq;
     return true;
 }
 
@@ -33,14 +34,14 @@ static void inbox_view_roles_store(char *field, uint8_t *length, const unsigned 
     *length = count_u8;
 }
 
-static void inbox_view_roles_set_name(inbox_view_person *record, int64_t time_us, ev_bytes slice) {
-    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_NAME, &record->name_us, time_us)) {
+static void inbox_view_roles_set_name(inbox_view_person *record, uint64_t seq, ev_bytes slice) {
+    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_NAME, &record->name_seq, seq)) {
         inbox_view_roles_store(record->name, &record->name_bytes, slice.bytes, slice.len);
     }
 }
 
-static void inbox_view_roles_set_email(inbox_view_person *record, int64_t time_us, ev_bytes slice) {
-    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_EMAIL, &record->email_us, time_us)) {
+static void inbox_view_roles_set_email(inbox_view_person *record, uint64_t seq, ev_bytes slice) {
+    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_EMAIL, &record->email_seq, seq)) {
         inbox_view_roles_store(record->email, &record->email_bytes, slice.bytes, slice.len);
     }
 }
@@ -56,11 +57,11 @@ void inbox_view_roles_book_on_added(inbox_view_roles_book *state, const ev_head 
         return;
     }
     record = inbox_view_roles_slot(state, event->person);
-    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_ACTIVE, &record->active_us, head->time_us)) {
+    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_ACTIVE, &record->active_seq, ev_source_seq(head))) {
         record->active = 1U;
     }
-    inbox_view_roles_set_name(record, head->time_us, name_slice);
-    inbox_view_roles_set_email(record, head->time_us, email_slice);
+    inbox_view_roles_set_name(record, ev_source_seq(head), name_slice);
+    inbox_view_roles_set_email(record, ev_source_seq(head), email_slice);
 }
 
 void inbox_view_roles_book_on_named(inbox_view_roles_book *state, const ev_head *head,
@@ -73,7 +74,7 @@ void inbox_view_roles_book_on_named(inbox_view_roles_book *state, const ev_head 
         inbox_view_roles_bump(state);
         return;
     }
-    inbox_view_roles_set_name(inbox_view_roles_slot(state, event->person), head->time_us,
+    inbox_view_roles_set_name(inbox_view_roles_slot(state, event->person), ev_source_seq(head),
                               (ev_bytes){.bytes = tail.bytes, .len = event->name_bytes});
 }
 
@@ -87,7 +88,7 @@ void inbox_view_roles_book_on_email_set(inbox_view_roles_book *state, const ev_h
         inbox_view_roles_bump(state);
         return;
     }
-    inbox_view_roles_set_email(inbox_view_roles_slot(state, event->person), head->time_us,
+    inbox_view_roles_set_email(inbox_view_roles_slot(state, event->person), ev_source_seq(head),
                                (ev_bytes){.bytes = tail.bytes, .len = event->email_bytes});
 }
 
@@ -98,7 +99,7 @@ void inbox_view_roles_book_on_removed(inbox_view_roles_book *state, const ev_hea
         inbox_view_roles_bump(state);
         return;
     }
-    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_ACTIVE, &record->active_us, head->time_us)) {
+    if (inbox_view_roles_newest(record, INBOX_VIEW_HAS_ACTIVE, &record->active_seq, ev_source_seq(head))) {
         record->active = 0U;
     }
 }
@@ -142,9 +143,9 @@ void inbox_view_roles_book_on_owners_seeded(inbox_view_roles_book *state, const 
         inbox_view_roles_bump(state);
         return;
     }
-    if (state->owners_held != 0U && head->time_us < state->owners_us) return;
+    if (state->owners_held != 0U && ev_source_seq(head) < state->owners_seq) return;
     state->owners_held = 1U;
-    state->owners_us = head->time_us;
+    state->owners_seq = ev_source_seq(head);
     inbox_view_owners_replace(state, lengths, event->count, tail);
 }
 

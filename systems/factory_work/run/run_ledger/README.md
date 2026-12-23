@@ -9,7 +9,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `io.blob_close`, `run.answered`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
+| folds | `io.blob_close`, `run.answered`, `run.limits.set`, `run.limits.reached`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
 | state | `run_ledger_book`, 30,728 bytes: `used`, `evicted`, 64 rows of 480 bytes |
 | scratch | none |
 
@@ -36,6 +36,9 @@ folded. Every fold in a phase the row is not in changes nothing.
 | Kind | In phase | Effect |
 |---|---|---|
 | `run.answered` (40), taken, start or retry | id unknown | new last row: `run_id`, `issue`, phase 1, `asked_us = head->time_us` |
+| `run.limits.set` | 1 | `step_limit`; 0 in a run started before there was one |
+| `run.limits.reached`, steps | 1, 2 | `halt` 1, when it was 0 |
+| `run.answered` (40), taken, stop | 1, 2 | `halt` 2, when it was 0: the first one to stop a run is named |
 | `run.brief.wanted` | 1 | `wall_limit_ms` |
 | `run.clone.based` | 1 | `base` |
 | `run.brief.titled` | 1 | `title_bytes`, `title` |

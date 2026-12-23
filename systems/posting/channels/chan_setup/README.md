@@ -5,6 +5,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 ## Ownership and authorization
 
 - Reads `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` from `systems/posting/foreign`.
+- Each part of a person and the owner list keep the fact with the highest source number (`ev_source_seq`); a tie goes to
+  the later delivery; time decides nothing.
 - Allows only `caller == 1` (`CALL_CALLER_PERSON`), person 1..128, active, with case-insensitive email match in `people.owners_seeded`,
   except `status`, which also allows a posting reader or editor role.
 - Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
@@ -19,7 +21,13 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 - 2 `watch_set` (`posting_watch_set`): `{first_delay_s?: 60..86400, repeat_s?: 300..604800, watch_days?: 1..90, channel?: 1..16, pub_id?: 32-hex, until_utc?: >0}`.
 - 3 `status` (`posting_status`): `{channel?: 1..16}`. Read-only. Allowed for an active owner or a person with posting role
   `reader` (1) or higher. Shows per channel `ch`, `mode`, `switch`, `halted`, `why`, `ok_utc`, `ok_id`, `fail_utc`,
-  `fail_class`, `fail_reason`, and `fail_status`, in plain words. Never prints post text, tokens or secret lengths.
+  `fail_class`, `fail_reason`, and `fail_status`, in plain words; `fail_reason=never_sent` means that
+  Simple refused the post itself and nothing left. Never prints post text, tokens or secret lengths.
+  A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it (`held=N or more`
+  when the queue had no place for another one), and
+  `do=<step>, then switch the channel on again`. A channel that is switched off by hand and has posts waiting shows
+  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. `missed=N` counts the
+  channel's posts that missed their time and whose event is not over. `<why>` and `<step>` come from `shared/posting_halt`.
   Reply buffer is 8,192 bytes, enough for 16 channels with a 128-byte far-side id each. It is a separate action
   because `show` is owner-only while `status` also admits a posting reader, the role that may call `waiting`.
 - 4 `keys` (`posting_keys`): the row stands in this table; `chan_keys` answers it and this module stays silent.
@@ -33,6 +41,10 @@ Turning a channel switch ON is refused unless:
 - at least one enabled route targets the channel,
 - far-side destination ids are set on the channel or one of its enabled routes,
 - `old_publisher_stopped` is `true`.
+
+Turning the switch ON writes `channels.switch_set` also when it already reads on, and starts a stopped channel again. The
+answer is then `Channel N was stopped (<why>) and runs again now; it stops again with a new alert if the cause is still
+there.`
 
 Turning a channel switch OFF is always allowed for an active owner and stops sends on the next tick.
 
@@ -58,5 +70,6 @@ Credentials are never arguments to any action. Place API tokens and keys in the 
 - `tests/chan_setup_audit_switch_rules_test.c`: each switch-ready refusal alone, ids on channel or route, switch off allowed.
 - `tests/chan_setup_audit_gate_test.c`: owner gate refusals for all tools, status roles, and single audit per handled call.
 - `tests/chan_setup_audit_status_reply_test.c`: 8,192-byte reply with 16 channels and 128-byte far-side ids, safe words.
+- `tests/chan_setup_unhalt_test.c`: switching a stopped channel on for each reason, and the status of stopped channels.
 - `tests/chan_setup_audit_fold_test.c`, `tests/chan_setup_audit_fold_extra_test.c`: stored-event fold drops and owner checks.
 - `tests/chan_setup_fuzz.c`: fuzz target over envelopes, identities, channel states, watch links and argument shapes.

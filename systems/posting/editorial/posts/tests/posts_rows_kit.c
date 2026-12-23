@@ -3,9 +3,14 @@
 #include "systems/posting/editorial/posts/tests/posts_rows_kit.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
+static uint64_t posts_rows_source;
 static posts_draft_req posts_rows_draft;
 static calendar_image_row posts_rows_image;
 static unsigned char posts_rows_room[sizeof(calendar_event_images_set) + sizeof(calendar_image_row)];
+
+void posts_rows_set_source(uint64_t source_seq) {
+    posts_rows_source = source_seq;
+}
 
 calendar_event_set posts_rows_event(uint32_t number, int64_t end_utc) {
     calendar_event_set event = {.start_utc = end_utc, .end_utc = end_utc, .brand = 1, .status = 1};
@@ -15,7 +20,7 @@ calendar_event_set posts_rows_event(uint32_t number, int64_t end_utc) {
 
 bool posts_rows_fold_event(const calendar_event_set *event, int64_t now_utc) {
     ev_head head = {.len = sizeof *event, .kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .seq = 1,
-                    .time_us = now_utc * 1000000};
+                    .cause = posts_rows_source, .time_us = now_utc * 1000000};
     return posts_fold(&test_state, &head, event);
 }
 
@@ -28,7 +33,7 @@ bool posts_rows_image_at(uint32_t number, int64_t now_utc) {
     static const char url[] = "https://media.club.example/e/one.jpg";
     calendar_event_images_set event = {.count = 1};
     ev_head head = {.len = sizeof posts_rows_room, .kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .seq = 1,
-                    .time_us = now_utc * 1000000};
+                    .cause = posts_rows_source, .time_us = now_utc * 1000000};
     test_make_id(event.event_id, 0xE0, number);
     posts_rows_image = (calendar_image_row){.order = 1, .var_len = 6, .url_len = sizeof url - 1u};
     memcpy(posts_rows_image.variant, "square", 6);

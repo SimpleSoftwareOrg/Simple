@@ -1,0 +1,85 @@
+#include "systems/posting/shared/keys_look/src/keys_look_parts.h"
+
+static const keys_look_part KEYS_LOOK_TABLE[] = {
+    {"root", "Card", "child", "\"page\""},
+    {"page", "Column", "children", "[\"head\",\"who\",\"answers\",\"list\",\"ask\"]"},
+    {"head", "Row", "children", "[\"title\",\"reload\"]"},
+    {"head", "Row", "justify", "\"spaceBetween\""},
+    {"head", "Row", "align", "\"center\""},
+    {"title", "Text", "text", "\"Posting keys\""},
+    {"title", "Text", "weight", "1"},
+    {"reload", "Button", "child", "\"reload_t\""},
+    {"reload", "Button", "action", "{\"event\":{\"name\":\"reload\",\"context\":{}}}"},
+    {"reload_t", "Text", "text", "\"Read again\""},
+    {"who", "Text", "text", "{\"@path\":\"/who\"}"},
+    {"who", "Text", "variant", "\"caption\""},
+    {"answers", "Column", "children", "{\"path\":\"/answers\",\"componentId\":\"answer\"}"},
+    {"answer", "Card", "child", "\"answer_body\""},
+    {"answer_body", "Column", "children", "[\"answer_head\",\"answer_text\",\"answer_buttons\"]"},
+    {"answer_head", "Text", "text", "{\"@path\":\"head\"}"},
+    {"answer_text", "Text", "text", "{\"@path\":\"text\"}"},
+    {"answer_text", "Text", "variant", "\"caption\""},
+    {"answer_buttons", "Row", "children", "{\"path\":\"signin\",\"componentId\":\"signin\"}"},
+    {"signin", "Button", "child", "\"signin_t\""},
+    {"signin", "Button", "action", "{\"event\":{\"name\":\"signin\",\"context\":{}}}"},
+    {"signin_t", "Text", "text", "\"Sign in again\""},
+    {"list", "List", "weight", "1"},
+    {"list", "List", "children", "{\"path\":\"/keys\",\"componentId\":\"key\"}"},
+    {"key", "Card", "child", "\"key_body\""},
+    {"key_body", "Column", "children", "[\"key_head\",\"key_when\",\"key_use\",\"key_buttons\"]"},
+    {"key_head", "Row", "children", "[\"key_name\",\"key_state\"]"},
+    {"key_head", "Row", "justify", "\"spaceBetween\""},
+    {"key_name", "Text", "text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"${title}\"}}"},
+    {"key_name", "Text", "weight", "1"},
+    {"key_state", "Text", "text", "{\"@path\":\"state\"}"},
+    {"key_when", "Text", "text", "{\"@path\":\"when\"}"},
+    {"key_when", "Text", "variant", "\"caption\""},
+    {"key_use", "Column", "children", "{\"path\":\"use\",\"componentId\":\"use_line\"}"},
+    {"use_line", "Text", "text", "{\"@path\":\"text\"}"},
+    {"use_line", "Text", "variant", "\"caption\""},
+    {"key_buttons", "Column", "children", "[\"paste\",\"more\"]"},
+    {"more", "Row", "children", "[\"backs\",\"removes\"]"},
+    {"paste", "Button", "child", "\"paste_t\""},
+    {"paste", "Button", "action",
+     "{\"event\":{\"name\":\"paste\",\"context\":{\"run\":{\"@path\":\"/run\"},\"number\":{\"@path\":\"number\"},\"change\":{\"@path\":\"change\"},\"title"
+     "\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${title}\"}},\"form\":{\"@path\":\"form\"},\"note\":{\"@path\":\"note\"}}}}"},
+    {"paste", "Button", "variant", "\"primary\""},
+    {"paste", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${paste_verb}: ${title}\"}}}"},
+    {"paste_t", "Text", "text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"${paste_verb} key\"}}"},
+    {"backs", "Row", "children", "{\"path\":\"back\",\"componentId\":\"back\"}"},
+    {"removes", "Row", "children", "{\"path\":\"remove\",\"componentId\":\"remove\"}"},
+    {"back", "Button", "child", "\"back_t\""},
+    {"back", "Button", "action",
+     "{\"event\":{\"name\":\"show\",\"context\":{\"at\":\"/ask\",\"run\":{\"@path\":\"/run\"},\"number\":{\"@path\":\"number\"},\"change\":{\"@path\":\"ch"
+     "ange\"},\"deed\":\"back\",\"title\":\"Go back to the previous key?\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${title}: "
+     "the next post uses the previous key. If it no longer works, posts stop until a working key is set and the channel is switched on again.\"}},\"yes\":"
+     "\"Yes, use the previous key\"}}}"},
+    {"back", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Use previous: ${title}\"}}}"},
+    {"back_t", "Text", "text", "\"Use previous\""},
+    {"remove", "Button", "child", "\"remove_t\""},
+    {"remove", "Button", "action",
+     "{\"event\":{\"name\":\"show\",\"context\":{\"at\":\"/ask\",\"run\":{\"@path\":\"/run\"},\"number\":{\"@path\":\"number\"},\"change\":{\"@path\":\"ch"
+     "ange\"},\"deed\":\"remove\",\"title\":\"Remove this key?\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${title}. Posts stop"
+     " until a new key is set and the channel is switched on again in Claude. The previous value is removed too. This does not cancel the key at the servi"
+     "ce itself.\"}},\"yes\":\"Yes, remove the key\"}}}"},
+    {"remove", "Button", "@accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Remove: ${title}\"}}}"},
+    {"remove_t", "Text", "text", "\"Remove\""},
+    {"ask", "Dialog", "@catalogId", "\"io.github.simplesoftwareorg.jui.overlay.v1\""},
+    {"ask", "Dialog", "title", "{\"@path\":\"/ask/title\"}"},
+    {"ask", "Dialog", "open", "{\"@path\":\"/ask/open\"}"},
+    {"ask", "Dialog", "children", "[\"ask_text\",\"ask_no\",\"ask_yes\"]"},
+    {"ask_text", "Text", "text", "{\"@path\":\"/ask/text\"}"},
+    {"ask_no", "Button", "child", "\"ask_no_t\""},
+    {"ask_no", "Button", "action", "{\"event\":{\"name\":\"show\",\"context\":{\"at\":\"/ask\",\"open\":false}}}"},
+    {"ask_no_t", "Text", "text", "\"Keep the key as it is\""},
+    {"ask_yes", "Button", "child", "\"ask_yes_t\""},
+    {"ask_yes", "Button", "action",
+     "{\"event\":{\"name\":\"change\",\"context\":{\"run\":{\"@path\":\"/ask/run\"},\"deed\":{\"@path\":\"/ask/deed\"},\"number\":{\"@path\":\"/ask/number"
+     "\"},\"change\":{\"@path\":\"/ask/change\"}}}}"},
+    {"ask_yes", "Button", "variant", "\"primary\""},
+    {"ask_yes_t", "Text", "text", "{\"@path\":\"/ask/yes\"}"},
+};
+
+const keys_look_part *keys_look_part_at(size_t index) {
+    return index < sizeof KEYS_LOOK_TABLE / sizeof KEYS_LOOK_TABLE[0] ? &KEYS_LOOK_TABLE[index] : NULL;
+}

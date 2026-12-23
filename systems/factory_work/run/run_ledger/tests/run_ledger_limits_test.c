@@ -93,7 +93,58 @@ static void t_usage_cost_only_with_has_cost(ctest_t *test) {
     CHECK_EQ_MEM(test, row->tokens, sizeof row->tokens, tokens, sizeof tokens);
 }
 
+static evtest_rc limits_set(uint16_t steps) {
+    run_limits_set event = {.run_id = LEDGER_RUN, .wall_limit_ms = RUN_MINUTE_MS, .steps = steps};
+    return ledger_bench_fold(RUN_LIMITS_SET, &event, sizeof event, LEDGER_ASKED_US);
+}
+
+static evtest_rc limits_reached(void) {
+    run_limits_reached event = {.run_id = LEDGER_RUN, .most = 9u, .limit = RUN_LIMIT_STEPS};
+    return ledger_bench_fold(RUN_LIMITS_REACHED, &event, sizeof event, LEDGER_USAGE2_US);
+}
+
+static uint8_t halt_of(void) {
+    const run_ledger_row *row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    return row == NULL ? UINT8_MAX : row->halt;
+}
+
+static void t_the_step_limit_is_kept_from_the_start(ctest_t *test) {
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].step_limit, 0u);
+    CHECK_EQ_I64(test, limits_set(9u), EVTEST_OK);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].step_limit, 9u);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, limits_set(10u), EVTEST_OK);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].step_limit, 9u);
+}
+
+static void t_the_first_one_to_stop_a_run_is_named(ctest_t *test) {
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, limits_reached(), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_reply(LEDGER_RUN, RUN_VERB_STOP, RUN_ANSWER_TAKEN, LEDGER_USAGE2_US), EVTEST_OK);
+    CHECK_EQ_U64(test, halt_of(), RUN_HALT_STEPS);
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_reply(LEDGER_RUN, RUN_VERB_STOP, RUN_ANSWER_WRONG_STATE, LEDGER_USAGE1_US), EVTEST_OK);
+    CHECK_EQ_U64(test, halt_of(), RUN_HALT_NONE);
+    CHECK_EQ_I64(test, ledger_bench_reply(LEDGER_RUN, RUN_VERB_STOP, RUN_ANSWER_TAKEN, LEDGER_USAGE1_US), EVTEST_OK);
+    CHECK_EQ_I64(test, limits_reached(), EVTEST_OK);
+    CHECK_EQ_U64(test, halt_of(), RUN_HALT_PERSON);
+}
+
+static void t_a_limit_after_the_end_changes_nothing(ctest_t *test) {
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_ended(LEDGER_RUN, LEDGER_EXIT, RUN_AGENT_FAILED, LEDGER_END_US), EVTEST_OK);
+    CHECK_EQ_I64(test, limits_reached(), EVTEST_OK);
+    CHECK_EQ_U64(test, halt_of(), RUN_HALT_NONE);
+}
+
 CTEST_SUITE("run_ledger_limits",
+            {"the_step_limit_is_kept_from_the_start", t_the_step_limit_is_kept_from_the_start},
+            {"the_first_one_to_stop_a_run_is_named", t_the_first_one_to_stop_a_run_is_named},
+            {"a_limit_after_the_end_changes_nothing", t_a_limit_after_the_end_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},
             {"eviction_falls_back_to_oldest", t_eviction_falls_back_to_oldest},
             {"usage_saturates_tokens_and_cost", t_usage_saturates_tokens_and_cost},

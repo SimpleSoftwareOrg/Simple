@@ -1,0 +1,134 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/clubd/clubd_keys.h"
+#include "apps/club/clubd/clubd_root.h"
+#include "apps/club/clubd/keys_page.h"
+#include "apps/club/clubd/keys_script.h"
+#include "apps/club/clubd/keys_style.h"
+#include "ctest/ctest.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+
+enum { KEYS_ROOM = 320, KEYS_CHANGED = CHANNELS_KEY_CHANGED, KEYS_PAGE_KIND = CHANNELS_KEY_PAGE };
+
+static unsigned char room[KEYS_ROOM];
+
+static keyserve_news news_of(keyserve_action action) {
+    keyserve_news news = {.at_utc = 1800000000, .change = 3, .person = 7, .number = 1, .action = action, .is_set = true, .has_previous = true};
+    memset(news.fingerprint, 0xAB, sizeof news.fingerprint);
+    if (action == KEYSERVE_ACTION_REMOVED) {
+        news.is_set = false;
+        news.has_previous = false;
+        memset(news.fingerprint, 0, sizeof news.fingerprint);
+    }
+    if (action == KEYSERVE_ACTION_MISSING_AT_START) news = (keyserve_news){.at_utc = 1800000000, .number = 1, .action = action};
+    return news;
+}
+
+static void t_every_action_becomes_an_event_the_catalog_takes(ctest_t *test) {
+    static const keyserve_action actions[] = {KEYSERVE_ACTION_SET, KEYSERVE_ACTION_BACK, KEYSERVE_ACTION_REMOVED,
+                                              KEYSERVE_ACTION_FOUND_AT_START, KEYSERVE_ACTION_MISSING_AT_START};
+    static const uint8_t numbers[] = {1, 2, 3, 5, 6};
+    for (uint32_t index = 0; index < 5; index++) {
+        keyserve_news news = news_of(actions[index]);
+        channels_key_changed event;
+        CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
+        memcpy(&event, room, sizeof event);
+        CHECK_EQ_U64(test, event.action, numbers[index]);
+        CHECK_EQ_U64(test, event.key, 1);
+        CHECK_EQ_U64(test, event.change, news.change);
+        CHECK_EQ_U64(test, event.person, news.person);
+        CHECK_EQ_I64(test, event.at_utc, 1800000000);
+        CHECK(test, memcmp(event.fingerprint, news.fingerprint, 8) == 0);
+        CHECK(test, clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+    }
+}
+
+static void refused(ctest_t *test, const keyserve_news *news) {
+    CHECK_EQ_U64(test, clubd_key_page.events.changed(news, room, sizeof room), 0);
+}
+
+static void t_an_event_that_breaks_a_rule_is_not_written(ctest_t *test) {
+    keyserve_news news = news_of(KEYSERVE_ACTION_SET);
+    news.person = 0;
+    refused(test, &news);
+    news = news_of(KEYSERVE_ACTION_REMOVED);
+    news.is_set = true;
+    refused(test, &news);
+    news = news_of(KEYSERVE_ACTION_SET);
+    news.at_utc = 0;
+    refused(test, &news);
+    news = news_of(KEYSERVE_ACTION_SET);
+    news.action = (keyserve_action)7;
+    refused(test, &news);
+    news = news_of(KEYSERVE_ACTION_SET);
+    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, 31), 0);
+}
+
+static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
+    keyserve_news news = news_of(KEYSERVE_ACTION_SET);
+    const keybook_rule *rules;
+    size_t count = 0;
+    news.number = 0;
+    refused(test, &news);
+    news.number = 33;
+    refused(test, &news);
+    news.number = 257;
+    refused(test, &news);
+    news.number = 32;
+    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
+    rules = clubd_key_page.rules(&count);
+    CHECK_EQ_U64(test, count, 2);
+    for (size_t index = 0; index < count; index++) {
+        CHECK(test, rules[index].number >= 1 && rules[index].number <= 32);
+    }
+}
+
+static void t_an_address_becomes_an_event_and_so_does_none(ctest_t *test) {
+    static const char address[] = "https://keys.example.org/keys";
+    static char longest[258];
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(address), room, sizeof room), 8 + sizeof address - 1u);
+    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 8 + sizeof address - 1u));
+    CHECK(test, memcmp(room + 8, address, sizeof address - 1u) == 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(""), room, sizeof room), 8);
+    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 8));
+    memset(longest, 'a', 257);
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(longest), room, sizeof room), 0);
+    longest[256] = '\0';
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(longest), room, sizeof room), 264);
+    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 264));
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr("a b"), room, sizeof room), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(address), room, 8), 0);
+}
+
+static void t_bytes_the_catalog_refuses_are_not_valid(ctest_t *test) {
+    keyserve_news news = news_of(KEYSERVE_ACTION_SET);
+    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
+    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 31));
+    CHECK(test, !clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 32));
+    CHECK(test, !clubd_key_page.events.valid(0, room, 32));
+    room[24] = 33;
+    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+    room[24] = 1;
+    room[31] = 1;
+    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+}
+
+static void t_the_three_page_files_are_served_whole(ctest_t *test) {
+    CHECK(test, clubd_root_config.key_page == &clubd_key_page);
+    CHECK_EQ_U64(test, clubd_key_page.page.len, clubd_keys_page_len);
+    CHECK_EQ_U64(test, clubd_key_page.script.len, clubd_keys_script_len);
+    CHECK_EQ_U64(test, clubd_key_page.style.len, clubd_keys_style_len);
+    CHECK(test, clubd_key_page.page.bytes == clubd_keys_page);
+    CHECK(test, clubd_key_page.script.bytes == clubd_keys_script);
+    CHECK(test, clubd_key_page.style.bytes == clubd_keys_style);
+}
+
+CTEST_SUITE("clubd_keys",
+            {"every_action_becomes_an_event_the_catalog_takes", t_every_action_becomes_an_event_the_catalog_takes},
+            {"an_event_that_breaks_a_rule_is_not_written", t_an_event_that_breaks_a_rule_is_not_written},
+            {"a_key_number_fits_the_event_or_is_refused", t_a_key_number_fits_the_event_or_is_refused},
+            {"an_address_becomes_an_event_and_so_does_none", t_an_address_becomes_an_event_and_so_does_none},
+            {"bytes_the_catalog_refuses_are_not_valid", t_bytes_the_catalog_refuses_are_not_valid},
+            {"the_three_page_files_are_served_whole", t_the_three_page_files_are_served_whole})

@@ -1,0 +1,43 @@
+# keys_look: the look of the key page
+
+A pure function turns facts about keys into the A2UI lines that JUI draws. No state, no events, no keys: the input
+type has no field that can hold a value. `posting_key_screen` (in `posting/system`) joins the club's zone and calls it.
+
+## Call
+
+`keys_look_write(ask, room, text)` returns true when everything fitted. Nothing is appended when it returns false.
+It returns false for more than 32 keys, an unknown account or form, or text that does not fit.
+
+`ask`: e-mail, run, person of the reader, `again`, the club's zone (if set), and the keys. A key: number, change,
+service, title, hint, account, form, source (person or server), set, removed, person, seconds, fingerprint, previous,
+`used_by`.
+
+## Output
+
+Three lines: `createSurface` (surface `keys`, basic catalog), `updateDataModel` (the whole model), `updateComponents`.
+With `again` the first line is left out. 32 keys with 80 byte service, title and hint stay under 32,768 bytes.
+
+- Order: test keys, live keys, other keys; then by number.
+- Title: service and title, then `, test` or `, live`. The spoken names of buttons hold it: `Remove: <title>`.
+- Under the title: `Set by you on 23 Dec, 11:00. Mark 7c1e90ab`, or `by another owner`, or `Set on the server`;
+  a key that is not set shows its hint. Without a zone the time is UTC and says so.
+- `Used by: <text>` only when `used_by` is given. `posting_key_screen` gives none yet: channels do not say which key
+  they use, and the page never guesses.
+- Text from outside (e-mail, `used_by`) goes in as data, never into a `formatString` template. Control bytes and broken
+  UTF-8 become `?`.
+
+## Actions (names and context)
+
+| action | context |
+|---|---|
+| `paste` | `run`, `number`, `change`, `title`, `form`, `note` |
+| `show` | `at` (`/ask`), `run`, `number`, `change`, `deed` (`back` or `remove`), `title`, `text`, `yes`; "Keep the key" sends `at` and `open` false |
+| `change` | `run`, `number`, `change`, `deed`, read from `/ask` |
+| `reload`, `signin` | none |
+
+`form` is `bot_token`, `number`, `long_key` or `short_secret`. `/answers` starts empty: the page fills it.
+
+## Layout rules (from a trial in JUI)
+
+The list is the last visible child of the page: nothing stands below it. Questions and warnings that are the same for
+every key stand in the components. No component uses the variant `obscured`, and there is no text field.

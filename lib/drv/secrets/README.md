@@ -55,6 +55,8 @@ club needs the fixed 262,144 bytes and a file of at most 16,384 bytes (test `the
 | `secrets_for_host_at(store, host, position)` | The `position`-th secret held for `host` (T547b, ruling X2): first the configured secrets whose host line names `host`, in the file order of their own lines (not of their host lines), then the captured values `secrets_taken_for_host` can give for `host` (taken from `host`, and taken from its giving host under a name not also taken from `host`), in slot order. `{NULL, 0}` at the count and past it, for a NULL store, an empty or NULL host. The host is compared exactly as `secrets_for_host` and `secrets_taken` compare it (the next section); a secret without a host line is never visited |
 | `secrets_forget(store)` | Zeroes the whole store (`credfile_forget` for the index, then every byte). NULL does nothing |
 | `secrets_keys_open(store, config, why)` | Opens the key book; call it after `secrets_load`, which closes it. See "The key book" |
+| `secrets_keys_keep(store)` | Writes the open book as it is, also an empty one; false when no book is open or the write failed |
+| `secrets_keys_shut(store, rules, count)` | Closes the book for good: every name of the table answers nothing until the next `secrets_load`. False for a bad table |
 | `secrets_key_change(store, change, facts)` | Sets, brings back, removes or renews one key: on disk first, then in memory |
 | `secrets_key_change_if(store, change, gate, facts)` | The same, but `gate` sees the new facts before the file is written and can stop the change |
 | `secrets_key_facts(store, number, facts)` | What is known of a key, without its value |
@@ -125,10 +127,11 @@ hosts, form and number of each key, at most 32). The store keeps the ports, the 
 must live as long as the store.
 
 **Opening.** No file: an empty book in memory with a fresh random salt; nothing is written. A good file: its rows are used.
-A file that cannot be read or is damaged: `SECRETS_E_FILE`, `why` gets one text, no key is taken from it, and the
-credentials file answers for every name as if there were no book, **also for a key that was removed on the page**. The
-server can run on. Each later change first reads the file again: it is refused while the file is bad, and works once
-the file is gone or repaired. A bad file is never overwritten. Opening forgets the values taken from hosts of the table.
+A file that cannot be read or is damaged: `SECRETS_E_FILE`, `why` gets one text, and **every name of the table answers nothing**,
+also when the credentials file has a value for it: a key that was removed on the page must not come back. Names outside the table are
+answered as before. The server can run on. Each later change first reads the file again: it is refused while the file is bad, and works
+once the file is gone or repaired. A bad file is never overwritten. After `secrets_keys_shut` the file is not read again; the
+composition root uses it for every fault of the book, and decides itself whether an absent file may start a new book (`lib/drv/rootkeys`). Opening forgets the values taken from hosts of the table.
 
 **Lookups.** A name that is in the table and has a row in the book is answered from the book alone: `secrets_for_host` only for
 a host of its rule, `secrets_local` only when the rule has no host. A removed key keeps its row and answers nothing, even when
@@ -262,7 +265,8 @@ The root:
   exits 1 (the server fails closed without its file), and prints each short-secret line after `<program>: `;
 - gives `why` room for the longest refusal text and the short-secret lines (4 KiB is enough) and checks its overflow;
 - calls `secrets_forget` before it exits, on every path;
-- with a key book, calls `secrets_keys_open` after `secrets_load`, prints `why` and **runs on** when it is refused.
+- with a key book, calls `secrets_keys_open` after `secrets_load`, prints `why` and **runs on** when it is refused, and calls
+  `secrets_keys_shut` when it was told of a key book and cannot open it.
 
 The HTTPS driver:
 - looks up a value with `secrets_for_host` or `secrets_taken_for_host` for the request's own host, and with nothing
@@ -308,7 +312,7 @@ view across a `secrets_take`, `secrets_load` or `secrets_forget`.
   the rule's hosts gone after each kind of change and the others kept, 64 secrets for one host.
 - `secrets_book_disk_test`: every write failure and a crash at each step (`CRASH` and `DIE` 1 to 4) with and without an old book,
   memory equal to the file after a reopen; file mode and step count; missing, short, long, damaged, unreadable and
-  repaired files; no random bytes.
+  repaired files; no random bytes; a shut table; an empty book kept on purpose.
 - `secrets_book_wipe_test`: the whole store scanned after each change, refusal, reopen, load and forget.
 - `secrets_fuzz`: file bytes and a script of lookups, takes, forgets and reloads. After every load it checks the store
   against a model built by its own parser of the documented format (`tests/secrets_fuzz_model.c`): every lookup on

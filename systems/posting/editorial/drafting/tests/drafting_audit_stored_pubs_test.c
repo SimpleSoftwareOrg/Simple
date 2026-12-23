@@ -231,7 +231,7 @@ static void t_pub_attention_reason_padding_refusals(ctest_t *test) {
                         &(const drafting_audit_case){.kind = EDITORIAL_PUB_ATTENTION_NEEDED,
                                                     .len = sizeof event,
                                                     .payload = &event});
-    event.reason = 5;
+    event.reason = 6;
     drafting_audit_drop(test, &drafting_audit_pub_state,
                         &(const drafting_audit_case){.kind = EDITORIAL_PUB_ATTENTION_NEEDED,
                                                     .len = sizeof event,
@@ -247,7 +247,7 @@ static void t_pub_attention_reason_padding_refusals(ctest_t *test) {
 
 static void t_pub_attention_reasons_accepted_and_mask(ctest_t *test) {
     drafting_init(&drafting_audit_pub_state);
-    for (uint8_t reason = 1; reason <= 4; reason++) {
+    for (uint8_t reason = 1; reason <= 5; reason++) {
         editorial_pub_attention event = drafting_audit_pub_attn_fact(1, 1);
         event.reason = reason;
         drafting_audit_accept(test, &drafting_audit_pub_state,
@@ -256,7 +256,7 @@ static void t_pub_attention_reasons_accepted_and_mask(ctest_t *test) {
                                                           .payload = &event});
     }
     CHECK_EQ_U64(test, drafting_audit_pub_state.pub_count, 1);
-    CHECK_EQ_U64(test, drafting_audit_pub_state.pubs[0].attention_mask, 15);
+    CHECK_EQ_U64(test, drafting_audit_pub_state.pubs[0].attention_mask, 31);
     CHECK_EQ_U64(test, drafting_attention_count(&drafting_audit_pub_state), 1);
 }
 

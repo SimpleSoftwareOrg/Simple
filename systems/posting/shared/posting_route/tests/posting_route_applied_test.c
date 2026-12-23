@@ -1,0 +1,216 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_route/posting_route.h"
+
+enum { APPLIED_CHANNEL = 4, APPLIED_WHEN_US = 1800000000 };
+
+typedef struct applied_fact {
+    const char *what;
+    void (*set)(uint8_t second);
+    uint8_t marks;
+    uint8_t route_lost;
+    uint8_t reserved[6];
+} applied_fact;
+
+static posting_route_table applied_table;
+static posting_route_subject applied_post;
+
+static void applied_ids(posting_route_ids *ids, const char *value) {
+    posting_route_ids_input input = {.bytes = (const unsigned char *)value, .count = 1, .kinds = {1}};
+    size_t len = strlen(value);
+    memcpy(&input.len, &len, sizeof input.len);
+    memcpy(&input.lens[0], &len, 1);
+    (void)posting_route_read_ids(&input, ids);
+}
+
+static void applied_open(void) {
+    memset(&applied_table, 0, sizeof applied_table);
+    applied_table.routes[2] = (posting_route_row){.used = 1, .enabled = 1, .channel = APPLIED_CHANNEL, .brand = 2, .kind_mask = 1, .lang = "en"};
+    applied_table.routes[5] = (posting_route_row){.used = 1, .enabled = 1, .channel = APPLIED_CHANNEL, .brand = 6, .kind_mask = 3, .lang = "en",
+                                                  .flags = POSTING_ROUTE_EXTRA_BRANDS};
+    applied_ids(&applied_table.channel_route_ids[APPLIED_CHANNEL - 1], "main");
+    applied_ids(&applied_table.route_slot_ids[2], "second");
+    applied_ids(&applied_table.route_slot_ids[5], "sixth");
+    applied_post = (posting_route_subject){.channel = APPLIED_CHANNEL, .brand = 2, .is_named = 1, .lang = "en", .needs_route = 1};
+}
+
+static void set_channel_place(uint8_t second) {
+    memset(&applied_table.route_slot_ids[2], 0, sizeof applied_table.route_slot_ids[2]);
+    applied_ids(&applied_table.channel_route_ids[APPLIED_CHANNEL - 1], second != 0 ? "other" : "main");
+}
+
+static void set_route_place(uint8_t second) {
+    applied_ids(&applied_table.route_slot_ids[2], second != 0 ? "other" : "second");
+}
+
+static void set_route_kind_of_id(uint8_t second) {
+    applied_table.route_slot_ids[2].items[0].kind = second != 0 ? 2 : 1;
+}
+
+static void set_route_enabled(uint8_t second) {
+    applied_table.routes[2].enabled = second != 0 ? 0 : 1;
+}
+
+static void set_route_brand(uint8_t second) {
+    applied_table.routes[2].brand = second != 0 ? 3 : 2;
+}
+
+static void set_route_kinds(uint8_t second) {
+    applied_table.routes[2].kind_mask = second != 0 ? 2 : 1;
+}
+
+static void set_route_lang(uint8_t second) {
+    memcpy(applied_table.routes[2].lang, second != 0 ? "bg" : "en", 2);
+}
+
+static void set_route_name(uint8_t second) {
+    applied_post.is_named = 0;
+    applied_table.routes[2].flags = second != 0 ? POSTING_ROUTE_NEEDS_NAME : 0;
+}
+
+static void set_earlier_route(uint8_t second) {
+    applied_table.routes[0] = applied_table.routes[2];
+    applied_table.routes[0].enabled = second;
+    applied_ids(&applied_table.route_slot_ids[0], "first");
+}
+
+static void set_event_brand(uint8_t second) {
+    applied_post.brand = second != 0 ? 6 : 2;
+}
+
+static void set_event_extra_brand(uint8_t second) {
+    applied_table.routes[2].enabled = 0;
+    applied_post.extra_brands = second != 0 ? 0 : 32;
+}
+
+static void set_event_kind(uint8_t second) {
+    applied_post.brand = 6;
+    applied_post.kind = second != 0 ? 2 : 1;
+}
+
+static void set_channel_story(uint8_t second) {
+    applied_table.channel_story[APPLIED_CHANNEL - 1] = second != 0 ? 2 : 1;
+}
+
+static void set_route_story(uint8_t second) {
+    applied_table.route_story[2] = second != 0 ? 2 : 1;
+}
+
+static const applied_fact APPLIED_FACTS[] = {
+    {.what = "the channel's own place", .set = set_channel_place, .marks = POSTING_ROUTE_PLACE_CHANGED},
+    {.what = "the rule's place", .set = set_route_place, .marks = POSTING_ROUTE_PLACE_CHANGED},
+    {.what = "the kind of the rule's place", .set = set_route_kind_of_id, .marks = POSTING_ROUTE_PLACE_CHANGED},
+    {.what = "rule on or off", .set = set_route_enabled, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "the rule's brand", .set = set_route_brand, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "the rule's kinds", .set = set_route_kinds, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "the rule's language", .set = set_route_lang, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "the rule asks for a name", .set = set_route_name, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "an earlier rule with a place", .set = set_earlier_route, .marks = POSTING_ROUTE_PLACE_CHANGED},
+    {.what = "the event's brand", .set = set_event_brand, .marks = POSTING_ROUTE_PLACE_CHANGED},
+    {.what = "the event's extra brand", .set = set_event_extra_brand, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "the event's kind", .set = set_event_kind, .marks = POSTING_ROUTE_PLACE_CHANGED, .route_lost = 1},
+    {.what = "story or feed post of the channel", .set = set_channel_story, .marks = POSTING_ROUTE_FORM_CHANGED},
+    {.what = "story or feed post of the rule", .set = set_route_story, .marks = POSTING_ROUTE_FORM_CHANGED}
+};
+
+static uint8_t applied_note(posting_route_setup *setup, posting_route_applied *now) {
+    if (!posting_route_apply(&applied_table, &applied_post, now)) return 255;
+    posting_route_note(setup, now, APPLIED_WHEN_US);
+    return setup->marks;
+}
+
+static void t_every_fact_marks_once_and_the_same_value_never(ctest_t *test) {
+    for (size_t index = 0; index < sizeof APPLIED_FACTS / sizeof APPLIED_FACTS[0]; index++) {
+        const applied_fact *fact = &APPLIED_FACTS[index];
+        posting_route_setup setup = {0};
+        posting_route_applied now;
+        applied_open();
+        fact->set(0);
+        CHECK(test, posting_route_apply(&applied_table, &applied_post, &setup.route));
+        CHECK_EQ_U64(test, setup.route.has_route, 1);
+        fact->set(0);
+        CHECK_EQ_U64(test, applied_note(&setup, &now), 0);
+        fact->set(1);
+        CHECK_EQ_STR(test, applied_note(&setup, &now) == fact->marks ? fact->what : "another mark", fact->what);
+        CHECK_EQ_U64(test, now.has_route, fact->route_lost != 0 ? 0u : 1u);
+        fact->set(0);
+        CHECK_EQ_U64(test, applied_note(&setup, &now), fact->marks);
+    }
+}
+
+static void t_what_does_not_concern_the_post_marks_nothing(ctest_t *test) {
+    posting_route_setup setup = {0};
+    posting_route_applied now;
+    applied_open();
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &setup.route));
+    applied_ids(&applied_table.route_slot_ids[5], "other");
+    applied_ids(&applied_table.channel_route_ids[APPLIED_CHANNEL - 1], "other");
+    applied_ids(&applied_table.channel_route_ids[7], "other");
+    applied_table.route_slot_ids[2].count = 2;
+    applied_table.route_slot_ids[2].items[1] = (posting_route_id){.kind = 8, .len = 4, .value = "base"};
+    applied_table.routes[2].lead_s = 60;
+    applied_table.routes[5].enabled = 0;
+    CHECK_EQ_U64(test, applied_note(&setup, &now), 0);
+}
+
+static void t_the_first_change_of_a_place_gives_the_date(ctest_t *test) {
+    posting_route_setup setup = {0};
+    posting_route_applied now;
+    applied_open();
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &setup.route));
+    set_route_place(1);
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    posting_route_note(&setup, &now, 5000000);
+    posting_route_note(&setup, &now, 9000000);
+    CHECK_EQ_I64(test, setup.place_changed_us, 5000000);
+}
+
+static void t_a_post_says_where_it_goes(ctest_t *test) {
+    posting_route_applied now;
+    applied_open();
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    CHECK_EQ_U64(test, now.has_own, 1);
+    CHECK_EQ_U64(test, now.brand_has_place, 1);
+    CHECK_EQ_U64(test, now.other_brands, 0);
+    applied_post = (posting_route_subject){.channel = APPLIED_CHANNEL, .brand = 4, .is_named = 1, .lang = "en"};
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    CHECK_EQ_U64(test, now.has_route, 0);
+    CHECK_EQ_U64(test, now.has_own, 0);
+    CHECK_EQ_U64(test, now.has_place, 1);
+    CHECK_EQ_U64(test, now.other_brands, 34);
+    applied_table.routes[7] = (posting_route_row){.used = 1, .enabled = 1, .channel = APPLIED_CHANNEL, .kind_mask = 1, .lang = "bg"};
+    applied_ids(&applied_table.route_slot_ids[7], "all");
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    CHECK_EQ_U64(test, now.other_brands, 0);
+    CHECK_EQ_U64(test, now.brand_has_place, 1);
+    CHECK_EQ_U64(test, now.lang_has_place, 0);
+    memset(&applied_table, 0, sizeof applied_table);
+    CHECK(test, posting_route_apply(&applied_table, &applied_post, &now));
+    CHECK_EQ_U64(test, now.has_place, 0);
+}
+
+static void t_base_and_prefix_concern_posts_with_pictures(ctest_t *test) {
+    posting_route_setup setup = {.counts = {.base = 3, .zone = 5, .prefix = 7}};
+    posting_route_counts now = setup.counts;
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_CALENDAR), 0);
+    now.base = 4;
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_CALENDAR), POSTING_ROUTE_BASE_CHANGED);
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_OWN), POSTING_ROUTE_BASE_CHANGED);
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), 0);
+    now = (posting_route_counts){.base = 3, .zone = 5, .prefix = 8};
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_CALENDAR), POSTING_ROUTE_PREFIX_CHANGED);
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_OWN), 0);
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), 0);
+    now = (posting_route_counts){.base = 3, .zone = 6, .prefix = 7};
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), POSTING_ROUTE_ZONE_CHANGED);
+    setup.marks = POSTING_ROUTE_PLACE_CHANGED;
+    CHECK_EQ_U64(test, posting_route_marks(&setup, &now, POSTING_ROUTE_PICTURES_NONE), 9);
+}
+
+CTEST_SUITE("posting_route_applied",
+            {"every_fact_marks_once_and_the_same_value_never", t_every_fact_marks_once_and_the_same_value_never},
+            {"what_does_not_concern_the_post_marks_nothing", t_what_does_not_concern_the_post_marks_nothing},
+            {"the_first_change_of_a_place_gives_the_date", t_the_first_change_of_a_place_gives_the_date},
+            {"a_post_says_where_it_goes", t_a_post_says_where_it_goes},
+            {"base_and_prefix_concern_posts_with_pictures", t_base_and_prefix_concern_posts_with_pictures})

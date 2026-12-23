@@ -3,14 +3,20 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_content",
     srcs = [
+        "src/posting_content_approval.c",
         "src/posting_content_evict.c",
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
+        "src/posting_content_fold_route.c",
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_missed.c",
+        "src/posting_content_pictures.c",
         "src/posting_content_role.c",
+        "src/posting_content_route.c",
         "src/posting_content_select.c",
-        "src/posting_content_time.c",
+        "src/posting_content_text.c",
+        "src/posting_content_zone.c",
     ],
     headers = [
         "posting_content.h",
@@ -18,17 +24,22 @@ c_library(
         "src/posting_content_internal.h",
     ],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_event_texts:posting_event_texts",
+        "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//lib/base/core:core",
-        "//lib/fmt/post:post",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+        "//systems/posting/shared/posting_roles:posting_roles",
+        "//systems/posting/shared/posting_route:posting_route",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -42,10 +53,77 @@ _TEST_DEPS = [
     "//systems/venue/calendar/catalog:catalog",
 ]
 
+c_library(
+    name = "kit",
+    srcs = ["tests/posting_content_kit.c"],
+    headers = ["tests/posting_content_kit.h"],
+    deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    exported_deps = [":posting_content"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_content_form_test",
+    srcs = ["tests/posting_content_form_test.c"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
 c_test(
     name = "posting_content_test",
     srcs = ["tests/posting_content_test.c"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/assist/posting_content_desk:posting_content_desk",
+        "//systems/posting/editorial/posts_checks:posts_checks",
+    ],
+)
+
+c_test(
+    name = "posting_content_button_test",
+    srcs = ["tests/posting_content_button_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_complete_test",
+    srcs = ["tests/posting_content_complete_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_marks_test",
+    srcs = ["tests/posting_content_marks_test.c"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_content_judge_test",
+    srcs = ["tests/posting_content_judge_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_live_test",
+    srcs = ["tests/posting_content_live_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_place_test",
+    srcs = ["tests/posting_content_place_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_zone_test",
+    srcs = ["tests/posting_content_zone_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_zone:posting_zone"],
 )
 
 c_test(
@@ -74,6 +152,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_order_test",
+    srcs = ["tests/posting_content_order_test.c"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_event_times:order_kit"],
+)
+
+c_test(
     name = "posting_content_history_test",
     srcs = ["tests/posting_content_history_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/shared/posting_event_times:history_kit"],
@@ -88,5 +172,5 @@ c_test(
 c_fuzz(
     name = "posting_content_fuzz",
     srcs = ["tests/posting_content_fuzz.c"],
-    deps = _TEST_DEPS,
+    deps = _TEST_DEPS + ["//systems/posting/assist/posting_content_desk:posting_content_desk"],
 )

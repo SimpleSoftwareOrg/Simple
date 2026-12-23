@@ -92,7 +92,7 @@ static const ev_emit outcall_result_emits[] = {
 
 static const ev_emit outcall_tick_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = OUTCALL_QUEUE_SLOTS, .entry = &outcall_done_entry},
-    {.kind = OUTCALL_SLOT_GO, .most = OUTCALL_QUEUE_SERVICES, .entry = &outcall_go_entry},
+    {.kind = OUTCALL_SLOT_GO, .most = OUTCALL_QUEUE_TICK_GOS, .entry = &outcall_go_entry},
     {.kind = OUTCALL_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

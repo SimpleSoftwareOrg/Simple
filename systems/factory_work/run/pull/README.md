@@ -13,7 +13,7 @@ STATE TOTAL PASSED PENDING [MERGE]
 
 - `pull_read(bytes, len, into)`: true only for one line, with or without its trailing newline: the state word
   `OPEN`, `MERGED` or `CLOSED`, single spaces, then three decimal counts with no leading zero (except `0`),
-  each at most `PULL_COUNT_MAX` (9,999), and `passed + pending <= total`. `failed` is `total - passed - pending`. After one more space may stand GitHub's
+  each at most `PULL_COUNT_MAX` (9,999), and `passed + pending <= total`. `failed` is `total - passed - pending`, so a cancelled check counts as failed. After one more space may stand GitHub's
   word `MERGEABLE`, `CONFLICTING` or `UNKNOWN`; a line without it, as before it was asked for, leaves `merge` 0.
   On false `into` is all zero.
 - `pull_same(one, two)`: true when both are non-NULL and agree in state and all four counts; `merge` is told by an

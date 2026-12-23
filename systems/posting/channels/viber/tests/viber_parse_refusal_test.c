@@ -119,7 +119,7 @@ static void t_parse_answered_http_status_over_599_is_clamped_to_bad_answer(ctest
     CHECK_EQ_U64(test, done.flags, 1);
 }
 
-static void t_refused_status_without_message_emits_only_result(ctest_t *test) {
+static void t_refused_status_without_message_still_tells_the_person(ctest_t *test) {
     outcall_answered_headers answer;
     outcall_result result;
     channels_done_arg done;
@@ -134,10 +134,10 @@ static void t_refused_status_without_message_emits_only_result(ctest_t *test) {
     viber_bench_run_parse_raw(&answer, (core_str_t){body, body_len}, &parse_refusal_cap);
     memcpy(&result, parse_refusal_cap.bytes, sizeof result);
     memcpy(&done, result.done_arg, sizeof done);
-    CHECK_EQ_U64(test, parse_refusal_cap.count, 1);
-    CHECK_EQ_U64(test, parse_refusal_cap.first_kind, CHANNELS_OUTCALL_RESULT);
+    CHECK_EQ_U64(test, parse_refusal_cap.count, 2);
+    CHECK_EQ_U64(test, parse_refusal_cap.first_kind, CHANNELS_REFUSAL_TEXT);
     CHECK_EQ_U64(test, parse_refusal_cap.kind, CHANNELS_OUTCALL_RESULT);
-    CHECK_EQ_U64(test, parse_refusal_cap.refusal_len, 0);
+    CHECK(test, parse_refusal_cap.refusal_len > sizeof(channels_refusal_text));
     CHECK_EQ_U64(test, result.outcome, 1);
     CHECK_EQ_U64(test, result.exchanged, 1);
     CHECK_EQ_U64(test, result.http_status, 200);
@@ -180,7 +180,7 @@ CTEST_SUITE("viber_parse_refusal",
              t_parse_body_refuses_overlong_status_and_token_numbers},
             {"parse_answered_http_status_over_599_is_clamped_to_bad_answer",
              t_parse_answered_http_status_over_599_is_clamped_to_bad_answer},
-            {"refused_status_without_message_emits_only_result",
-             t_refused_status_without_message_emits_only_result},
+            {"refused_status_without_message_still_tells_the_person",
+             t_refused_status_without_message_still_tells_the_person},
             {"body_from_event_refuses_null_tail_with_nonzero_body_bytes",
              t_body_from_event_refuses_null_tail_with_nonzero_body_bytes})

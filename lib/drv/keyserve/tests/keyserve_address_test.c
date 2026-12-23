@@ -24,6 +24,9 @@ static void keyserve_every_address_of_the_page_is_read(ctest_t *test) {
                                            {"/keys/app.js", KEYSERVE_ROUTE_SCRIPT, 0, 0},
                                            {"/keys/app.css", KEYSERVE_ROUTE_STYLE, 0, 0},
                                            {"/keys/list", KEYSERVE_ROUTE_LIST, 0, 0},
+                                           {"/keys/screen", KEYSERVE_ROUTE_SCREEN, 0, 0},
+                                           {"/keys/screen/again", KEYSERVE_ROUTE_SCREEN_AGAIN, 0, 0},
+                                           {"/keys/shell.js", KEYSERVE_ROUTE_SHELL, 0, 0},
                                            {"/keys/0123456789abcdef0123456789abcdef/7/0", KEYSERVE_ROUTE_SET, 7, 0},
                                            {"/keys/0123456789abcdef0123456789abcdef/32/4294967295", KEYSERVE_ROUTE_SET, 32, 4294967295u},
                                            {"/keys/0123456789abcdef0123456789abcdef/1/12/back", KEYSERVE_ROUTE_BACK, 1, 12},
@@ -46,7 +49,9 @@ static void keyserve_check_no_address(ctest_t *test, const char *text) {
 }
 
 static void keyserve_every_other_address_is_no_address(ctest_t *test) {
-    static const char *const fixed[] = {"", "/", "/key", "/keys/", "/keys?", "/keys/list/", "/keys/list?all", "/Keys", "/keys/app.JS"};
+    static const char *const fixed[] = {"", "/", "/key", "/keys/", "/keys?", "/keys/list/", "/keys/list?all", "/Keys", "/keys/app.JS",
+                                        "/keys/screen/", "/keys/screen?again", "/keys/screen/again/", "/keys/screen/Again",
+                                        "/keys/shell.js/", "/keys/shell"};
     static const char *const ends[] = {"", "/", "/7", "/7/", "//1", "//7/1", "/7//back", "/07/1", "/7/01", "/7/1/", "/+7/1", "/7/-1",
                                        "/7/1/Back", "/7/1/back/", "/7/1/back?now", "/7/1back", "/7/1%2fback", "/7/4294967296",
                                        "/7/18446744073709551617", "/4294967296/1", "/7/99999999999999999999999999999999", "/a/1", "/7/ 1"};

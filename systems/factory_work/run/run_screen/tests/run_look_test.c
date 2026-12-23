@@ -86,8 +86,8 @@ static const char REFUSED_DATA[] =
 static const char PUBLISHED_DATA[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"active\":false,\"sto"
     "pping\":false,\"asking\":false,\"run\":\"1000\",\"phase\":\"Published\",\"time\":\"0 s\",\"facts\":\"Issue #576,"
-    " 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request stay"
-    "s.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the "
+    " 0 tokens\",\"why\":\"This run has its pull request. Discard removes its local files only; the pull request and "
+    "its branch stay.\",\"answer\":\"\",\"listing\":\"Open issues listed: 2.\",\"issues\":[{\"n\":\"576\",\"t\":\"README: name the "
     "licence\"},{\"n\":\"577\",\"t\":\"Say \\\"hello\\\"\"}],\"result\":\"3 files, +120 -4, patch check passed, with "
     "a report\",\"pull\":\"Pull request #812 open, 28 of 31 checks passed: https://github.com/SimpleSoftwareOrg/jui/p"
     "ull/812\",\"files\":[{\"t\":\"M +100 -2 README.md\"},{\"t\":\"A +20 -2 docs/b.md\"},{\"t\":\"(1 more)\"}],\"earl"
@@ -228,6 +228,9 @@ static void t_a_published_run_fills_the_page(ctest_t *test) {
 static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BAD_LIMIT;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("Start was refused: minutes go from 1 to 60 and steps from 1 to 500."));
     look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("[\"run_title\",\"run_form\",\"run_answer\",\"run_listing\",\"run_lists\"]"));

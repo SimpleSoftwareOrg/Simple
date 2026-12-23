@@ -66,16 +66,20 @@ static uint64_t screen_run_value(jpull_t *pull, size_t most) {
     return kind == JP_STRING || kind == JP_NUMBER ? screen_run_digits(token.text, most) : 0u;
 }
 
-static uint64_t screen_run_member(jpull_t *pull, const char *name, size_t most) {
+static bool screen_run_find(jpull_t *pull, const char *name) {
     jpull_tok_t token;
     uint32_t depth = 0;
     jpull_kind_t kind = jpull_next(pull, &token);
     while (!screen_run_ended(kind)) {
         depth = screen_run_deeper(depth, kind);
-        if (kind == JP_KEY && depth == 1u && screen_run_same(token.text.ptr, token.text.len, name)) return screen_run_value(pull, most);
+        if (kind == JP_KEY && depth == 1u && screen_run_same(token.text.ptr, token.text.len, name)) return true;
         kind = jpull_next(pull, &token);
     }
-    return 0;
+    return false;
+}
+
+static uint64_t screen_run_member(jpull_t *pull, const char *name, size_t most) {
+    return screen_run_find(pull, name) ? screen_run_value(pull, most) : 0u;
 }
 
 static bool screen_run_open(a2ui_scratch_t *scratch, core_str_t context) {
@@ -91,6 +95,17 @@ uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context) {
 
 uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context) {
     return screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "run", SCREEN_RUN_ID_DIGITS) : 0u;
+}
+
+static bool screen_run_limit(a2ui_scratch_t *scratch, core_str_t context, const char *name, uint32_t *value) {
+    jpull_tok_t token;
+    jpull_kind_t kind;
+    if (!screen_run_open(scratch, context) || !screen_run_find(&scratch->pull, name)) return false;
+    kind = jpull_next(&scratch->pull, &token);
+    if (kind == JP_STRING && core_str_trim(token.text).len == 0u) return false;
+    *value = 0;
+    if (kind == JP_STRING || kind == JP_NUMBER) *value = screen_run_digits(token.text, SCREEN_RUN_LIMIT_DIGITS) & UINT32_MAX;
+    return true;
 }
 
 static uint8_t screen_run_what(a2ui_scratch_t *scratch, core_str_t context) {
@@ -113,11 +128,24 @@ bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *as
     core_str_t context;
     if (!screen_run_decode(scratch, line)) return false;
     *asked = (run_asked){.verb = screen_run_verb(&scratch->event), .source = RUN_SOURCE_SCREEN};
-    if (asked->verb == SCREEN_RUN_NONE) return false;
+    if (asked->verb == SCREEN_RUN_NONE || asked->verb == RUN_VERB_START) return false;
     context = screen_run_context(&scratch->event.action, line);
     if (asked->verb == RUN_VERB_ISSUES || context.len == 0u) return true;
-    if (asked->verb == RUN_VERB_START) asked->issue = screen_run_issue(&scratch->wire, context);
-    else asked->run_id = screen_run_id(&scratch->wire, context);
+    asked->run_id = screen_run_id(&scratch->wire, context);
+    return true;
+}
+
+bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_start_asked *asked) {
+    core_str_t context;
+    uint32_t minutes = 0;
+    uint32_t steps = 0;
+    if (!screen_run_decode(scratch, line) || screen_run_verb(&scratch->event) != RUN_VERB_START) return false;
+    context = screen_run_context(&scratch->event.action, line);
+    *asked = (run_start_asked){.issue = screen_run_issue(&scratch->wire, context), .source = RUN_SOURCE_SCREEN};
+    if (screen_run_limit(&scratch->wire, context, "minutes", &minutes)) asked->given |= RUN_GIVEN_WALL;
+    if (screen_run_limit(&scratch->wire, context, "steps", &steps)) asked->given |= RUN_GIVEN_STEPS;
+    asked->wall_limit_ms = minutes * RUN_MINUTE_MS;
+    asked->steps = steps & UINT16_MAX;
     return true;
 }
 
@@ -142,9 +170,11 @@ void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_act
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     core_str_t line = {.ptr = (const char *)tail, .len = tail_bytes};
     run_asked asked;
+    run_start_asked start;
     run_show_asked show;
     (void)head;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail == NULL || tail_bytes != event->bytes) return;
     if (screen_run_read(scratch, line, &asked)) (void)screen_run_emit_asked(out, &asked);
+    else if (screen_run_read_start(scratch, line, &start)) (void)screen_run_emit_start(out, &start);
     else if (screen_run_read_show(scratch, line, &show)) (void)screen_run_emit_show(out, &show);
 }
