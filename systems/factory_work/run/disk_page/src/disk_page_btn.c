@@ -1,0 +1,63 @@
+#include "systems/factory_work/run/disk_page/disk_page.h"
+
+static uint8_t dpage_level_rank(uint8_t level) {
+    if (level == RUN_DISK_BELOW) return 2u;
+    if (level == RUN_DISK_WARNING) return 1u;
+    return 0u;
+}
+
+static uint8_t dpage_level_tone(uint8_t level) {
+    if (level == RUN_DISK_BELOW) return DISK_PAGE_TONE_ERROR;
+    if (level == RUN_DISK_WARNING) return DISK_PAGE_TONE_WARNING;
+    return DISK_PAGE_TONE_PLAIN;
+}
+
+static bool dpage_place_nearer(const disk_book_root *cand, const disk_book_root *best) {
+    uint8_t cand_rank = dpage_level_rank(cand->level);
+    uint8_t best_rank = dpage_level_rank(best->level);
+    uint64_t cand_above = cand->free > cand->floor ? cand->free - cand->floor : 0u;
+    uint64_t best_above = best->free > best->floor ? best->free - best->floor : 0u;
+    if (cand_rank != best_rank) return cand_rank > best_rank;
+    return cand_above < best_above;
+}
+
+static const disk_book_root *dpage_find_nearest(const disk_book *book) {
+    const disk_book_root *best = NULL;
+    for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
+        const disk_book_root *cand = &book->roots[root];
+        if (cand->state == RUN_DISK_STATE_GONE || cand->state == RUN_DISK_STATE_UNREADABLE) continue;
+        if (best == NULL || dpage_place_nearer(cand, best)) best = cand;
+    }
+    return best;
+}
+
+static void dpage_format_free(core_buf_t *text, uint64_t bytes) {
+    static const uint64_t one_gib = UINT64_C(1073741824);
+    static const uint64_t one_tib = UINT64_C(1099511627776);
+    static const uint64_t one_pib = UINT64_C(1125899906842624);
+    uint64_t gib = bytes / one_gib;
+    uint64_t tib = bytes / one_tib;
+    if (gib < UINT64_C(10000)) {
+        core_buf_put_u64(text, gib);
+        core_buf_put_str(text, core_str_from_cstr(" GiB free"));
+        return;
+    }
+    if (tib < UINT64_C(10000)) {
+        core_buf_put_u64(text, tib);
+        core_buf_put_str(text, core_str_from_cstr(" TiB free"));
+        return;
+    }
+    core_buf_put_u64(text, bytes / one_pib);
+    core_buf_put_str(text, core_str_from_cstr(" PiB free"));
+}
+
+uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view) {
+    const disk_book_root *best;
+    if (text == NULL) return DISK_PAGE_TONE_NONE;
+    core_buf_truncate(text, 0);
+    if (view == NULL || view->book == NULL || view->watch != RUN_DISK_WATCH_ON) return DISK_PAGE_TONE_NONE;
+    best = dpage_find_nearest(view->book);
+    if (best == NULL) return DISK_PAGE_TONE_NONE;
+    dpage_format_free(text, best->free);
+    return dpage_level_tone(best->level);
+}
