@@ -219,6 +219,21 @@ static void t_ask_num_a_change_without_a_known_number_takes_none(ctest_t *test) 
     ask_num_check(test, &(ask_num_row){"", "", "Its number is not known"});
 }
 
+static void t_ask_num_a_typed_number_is_corrected_only_after_a_refusal(ctest_t *test) {
+    ask_num_edited(test, "-1009998887777:42");
+    posting_ask_bench_pubs()->records[1].is_number_typed = 1u;
+    ask_num_check(test, &(ask_num_row){",\"message\":\"43\"", NULL, "not the one Simple knows."});
+    ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", "-1009998887777:42", "message 42"});
+}
+
+static void t_ask_num_a_new_send_does_not_take_the_number_of_the_old_one(ctest_t *test) {
+    ask_num_setup(test, CHANNELS_SERVICE_BOT, EDITORIAL_ROUTE_ID_CHAT, ASK_NUM_CHAT);
+    ask_num_unclear(test, 2u, ASK_NUM_DUE);
+    ask_num_seed(test, &(posting_ask_bench_pub_spec){.due_utc = 1, .num = 2u, .post = 1u, .revision = 1u, .channel = 1u,
+                                                      .state = EDITORIAL_PUB_LIVE_STATE, .remote_id = "-1009998887776:42"});
+    ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", NULL, "belongs to another post on this channel"});
+}
+
 CTEST_SUITE("posting_ask_number",
             {"a_link_to_another_chat_is_refused", t_ask_num_a_link_to_another_chat_is_refused},
             {"a_taken_number_counts_with_its_chat", t_ask_num_a_taken_number_counts_with_its_chat},
@@ -230,4 +245,6 @@ CTEST_SUITE("posting_ask_number",
             {"an_approval_for_the_same_chat_keeps_the_number", t_ask_num_an_approval_for_the_same_chat_keeps_the_number},
             {"each_service_has_its_form", t_ask_num_each_service_has_its_form},
             {"a_changed_message_keeps_the_known_number", t_ask_num_a_changed_message_keeps_the_known_number},
-            {"a_change_without_a_known_number_takes_none", t_ask_num_a_change_without_a_known_number_takes_none})
+            {"a_change_without_a_known_number_takes_none", t_ask_num_a_change_without_a_known_number_takes_none},
+            {"a_typed_number_is_corrected_only_after_a_refusal", t_ask_num_a_typed_number_is_corrected_only_after_a_refusal},
+            {"a_new_send_does_not_take_the_number_of_the_old_one", t_ask_num_a_new_send_does_not_take_the_number_of_the_old_one})

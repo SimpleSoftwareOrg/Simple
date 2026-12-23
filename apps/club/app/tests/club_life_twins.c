@@ -4,11 +4,12 @@
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_facebook.h"
+#include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_order_kit.h"
 
 enum {
     LIFE_TWINS_HAS = CLUB_LIFE_HAS_CALENDAR | CLUB_LIFE_HAS_PICTURES | CLUB_LIFE_HAS_GOOGLE | CLUB_LIFE_HAS_KEY |
-                     CLUB_LIFE_HAS_FACEBOOK,
+                     CLUB_LIFE_HAS_FACEBOOK | CLUB_LIFE_HAS_HANDS,
     LIFE_TWINS_GENERAL_CALLS = 14,
     LIFE_TWINS_FIRST_DAY = 5,
     LIFE_TWINS_WEEK_DAYS = 7,
@@ -73,6 +74,8 @@ static bool life_twins_start(void) {
 
 static bool life_twins_channel_setup(void) {
     if (life_twins_channel == CLUB_LIFE_TWINS_FACEBOOK) return club_life_facebook_setup();
+    if (life_twins_channel == CLUB_LIFE_TWINS_VIBER) return club_life_hands_viber();
+    if (life_twins_channel == CLUB_LIFE_TWINS_INSTAGRAM) return club_life_hands_instagram();
     return life_twins_channel == CLUB_LIFE_TWINS_GOOGLE ? life_twins_google() : life_twins_telegram();
 }
 
@@ -109,12 +112,17 @@ bool club_life_twins_now(uint32_t number) {
     return club_life_call("posting", life_twins_arguments);
 }
 
-bool club_life_twins_edit(uint32_t number, const char *text) {
+bool club_life_twins_draft(uint32_t number, const char *text) {
     char post[CLUB_LIFE_POST_CHARS];
     if (!life_twins_post(number, post)) return false;
     (void)snprintf(life_twins_arguments, sizeof life_twins_arguments,
                    "\"action\":\"edit\",\"post_id\":\"%s\",\"text\":\"%s\"", post, text);
-    return club_life_call("posting", life_twins_arguments) && club_life_approve(post);
+    return club_life_call("posting", life_twins_arguments);
+}
+
+bool club_life_twins_edit(uint32_t number, const char *text) {
+    char post[CLUB_LIFE_POST_CHARS];
+    return club_life_twins_draft(number, text) && life_twins_post(number, post) && club_life_approve(post);
 }
 
 bool club_life_twins_again(uint32_t number, const char *text) {
@@ -123,15 +131,36 @@ bool club_life_twins_again(uint32_t number, const char *text) {
     return club_life_pass(CLUB_LIFE_TWINS_MINUTE_S) && club_life_twins_edit(number, text) && club_life_twins_now(number);
 }
 
+bool club_life_twins_picture(uint32_t number, const char *picture) {
+    life_twins_words[number].picture = picture;
+    club_order_world_words(number, &life_twins_words[number]);
+    club_order_world_set(number, 0, "published");
+    return life_twins_sync();
+}
+
+bool club_life_twins_prefix(const char *prefix) {
+    (void)snprintf(life_twins_arguments, sizeof life_twins_arguments,
+                   "\"action\":\"rule_set\",\"kind\":\"image_form\",\"channel\":%u,\"prefix\":\"%s\"", (unsigned)life_twins_channel, prefix);
+    return club_life_call("posting", life_twins_arguments);
+}
+
 bool club_life_twins_cancel(uint32_t number) {
     club_order_world_set(number, 0, "cancelled");
     return life_twins_sync();
 }
 
-bool club_life_twins_move(uint32_t number) {
-    life_twins_words[number].start_utc += CLUB_LIFE_HOUR_S;
-    life_twins_words[number].end_utc += CLUB_LIFE_HOUR_S;
+bool club_life_twins_move_by(uint32_t number, uint32_t seconds) {
+    life_twins_words[number].start_utc += seconds;
+    life_twins_words[number].end_utc += seconds;
     return life_twins_sync();
+}
+
+bool club_life_twins_move(uint32_t number) {
+    return club_life_twins_move_by(number, CLUB_LIFE_HOUR_S);
+}
+
+int64_t club_life_twins_start(uint32_t number) {
+    return life_twins_words[number].start_utc;
 }
 
 bool club_life_twins_rename(uint32_t number) {

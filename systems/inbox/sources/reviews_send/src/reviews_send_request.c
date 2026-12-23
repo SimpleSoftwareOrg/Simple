@@ -20,14 +20,13 @@ static uint32_t reviews_send_u32(size_t value) {
     return result;
 }
 
-static bool reviews_send_build_path(reviews_send_req_work *work, uint32_t *out_place) {
+static bool reviews_send_build_path(const reviews_in_poll *reader, reviews_send_req_work *work,
+                                    uint32_t *out_place) {
+    reviews_shared_target target;
     memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->path, work->path_room, sizeof work->path_room)) return false;
     work->writer.out = &work->path;
-    cred_put_literal(&work->writer, core_str_from_cstr("/v4/accounts/"));
-    cred_put_name(&work->writer, CRED_IDENTITY, core_str_from_cstr("GMB_ACCOUNT_ID"));
-    cred_put_literal(&work->writer, core_str_from_cstr("/locations/"));
-    cred_put_name(&work->writer, CRED_IDENTITY, core_str_from_cstr("GMB_LOCATION_ID"));
+    if (!reviews_in_target(reader, &target) || !reviews_shared_put_target(&work->writer, target)) return false;
     cred_put_literal(&work->writer, core_str_from_cstr("/reviews/"));
     *out_place = reviews_send_u32(core_buf_len(&work->path));
     cred_put_literal(&work->writer, core_str_from_cstr("/reply"));
@@ -98,8 +97,8 @@ static void reviews_send_fill_tail(const reviews_send_req_work *work, unsigned c
     (void)place;
 }
 
-static void reviews_send_refuse_go(ev_out *out, uint64_t go_seq) {
-    reviews_send_done_arg done_arg = {.fail_reason = SOURCES_SEND_FAIL_NOT_SENT};
+static void reviews_send_refuse_go(ev_out *out, uint64_t go_seq, uint8_t fail_reason) {
+    reviews_send_done_arg done_arg = {.fail_reason = fail_reason};
     outcall_result result = {.go_seq = go_seq, .outcome = OUTCALL_OUTCOME_REFUSED, .exchanged = 0U};
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
     (void)reviews_send_emit_result(out, &result);
@@ -111,7 +110,7 @@ static const reviews_send_item *reviews_send_match_go(const reviews_send_book *b
     slot = reviews_send_find_slot_call(book, event->call);
     if (slot == REVIEWS_SEND_NO_SLOT) return NULL;
     if (book->items[slot].state != REVIEWS_SEND_SLOT_WANTED) return NULL;
-    if (!reviews_send_go_arg_matches(&book->items[slot], event)) return NULL;
+    if (!reviews_send_go_matches(&book->items[slot], event)) return NULL;
     return &book->items[slot];
 }
 
@@ -121,7 +120,7 @@ static void reviews_send_emit_built(reviews_send_req_work *work, const outcall_r
                                    fixed->type_bytes + fixed->auth_bytes + fixed->body_bytes);
     unsigned char *tail;
     if (tail_len > sizeof work->tail_room) {
-        reviews_send_refuse_go(out, fixed->go_seq);
+        reviews_send_refuse_go(out, fixed->go_seq, SOURCES_SEND_FAIL_NOT_SENT);
         return;
     }
     reviews_send_fill_tail(work, work->tail_room);
@@ -134,13 +133,14 @@ static void reviews_send_emit_built(reviews_send_req_work *work, const outcall_r
 static bool reviews_send_go_ready(const reviews_send_book *book, const ev_head *head,
                                   const outcall_go *event, const reviews_send_req_work *work) {
     if (book == NULL || head == NULL || event == NULL || work == NULL) return false;
-    return event->service == SOURCES_SERVICE_REVIEWS_SEND && event->operation == SOURCES_OP_REPLY_REVIEW;
+    return event->service == SOURCES_SERVICE_REVIEWS_SEND && reviews_send_operation_ok(event->operation);
 }
 
-static bool reviews_send_build_parts(reviews_send_req_work *work, outcall_request_blobs *fixed) {
+static bool reviews_send_build_parts(const reviews_in_poll *reader, reviews_send_req_work *work,
+                                     outcall_request_blobs *fixed) {
     uint32_t path_place = 0U;
     uint32_t body_place = 0U;
-    if (!reviews_send_build_path(work, &path_place)) return false;
+    if (!reviews_send_build_path(reader, work, &path_place)) return false;
     if (!reviews_send_build_auth(work)) return false;
     if (!reviews_send_build_body(work, &body_place)) return false;
     fixed->blob_place[0] = path_place;
@@ -157,11 +157,15 @@ void reviews_send_on_outcall_go(const ev_view *view, const ev_head *head,
     outcall_request_blobs fixed = {0};
     if (room_bytes < sizeof *work || !reviews_send_go_ready(book, head, event, work)) return;
     item = reviews_send_match_go(book, event);
-    if (item == NULL || !reviews_send_build_parts(work, &fixed)) {
-        reviews_send_refuse_go(out, head->seq);
-        return;
-    }
     fixed.go_seq = head->seq;
-    reviews_send_fill_fixed(work, item, event, &fixed);
-    reviews_send_emit_built(work, &fixed, out);
+    if (item == NULL) {
+        reviews_send_refuse_go(out, head->seq, SOURCES_SEND_FAIL_NOT_SENT);
+    } else if (event->operation == SOURCES_OP_REFRESH_TOKEN) {
+        reviews_send_emit_token_request(head, event, &work->token, out);
+    } else if (!reviews_send_build_parts(reviews_send_read_reader(view), work, &fixed)) {
+        reviews_send_refuse_go(out, head->seq, SOURCES_SEND_FAIL_BAD_CONFIG);
+    } else {
+        reviews_send_fill_fixed(work, item, event, &fixed);
+        reviews_send_emit_built(work, &fixed, out);
+    }
 }

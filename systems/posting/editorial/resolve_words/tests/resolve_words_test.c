@@ -100,10 +100,10 @@ static void t_resolve_words_online_of_a_withdrawn_post(ctest_t *test) {
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "delete the message by hand, then call withdraw once more.") != NULL);
     item.number = core_str_from_cstr("42");
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple does not delete a message whose number was typed by hand") != NULL);
-    CHECK(test, strstr(resolve_words_room, "delete it by hand, then call withdraw once more") != NULL);
+    CHECK(test, strstr(resolve_words_room, "Then delete it there by hand and call withdraw once more.") != NULL);
     CHECK(test, strstr(resolve_words_of_typed(), "Simple has deleted nothing: the number of this message was typed by hand") != NULL);
     item.can_delete = 0;
-    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple cannot delete on this channel: delete") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Simple cannot delete on this channel. Look first whether message 42 ") != NULL);
     item.is_edit = 1;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Noted: the changed text is online") != NULL);
     item.can_delete = 1;
@@ -177,8 +177,11 @@ static void t_resolve_words_a_refused_change_is_corrected_by_hand(ctest_t *test)
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask, &item),
                  "Simple has changed nothing, because the number of this message was typed by hand: the old text is still online, unless the"
                  " message is gone, on channel 2. Look first whether message 42 is this post; if it is not, leave that message alone and find"
-                 " this post there. Then either correct it there by hand, so that it is a post that begins \"Blue Party tonight\", then call"
-                 " resolve with pub_id=30000000000000000000000000000001 and outcome \"online\"; or call withdraw, then delete it there by hand.");
+                 " this post on the channel. Then either correct it there by hand, so that it is a post that begins \"Blue Party tonight\", then call"
+                 " resolve with pub_id=30000000000000000000000000000001 and outcome \"online\" (with its number as message, if it is another one);"
+                 " or call withdraw, then delete it there by hand.");
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_online, &item),
+                 "Noted: the text was corrected by hand on channel 2. Simple sends nothing. Simple has message 42 noted for it, a number typed by hand.");
 }
 
 static void t_resolve_words_a_repeated_deletion_says_what_to_do_when_it_fails(ctest_t *test) {
@@ -258,22 +261,39 @@ static void t_resolve_words_name_the_step_to_the_new_text(ctest_t *test) {
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Then change the message there by hand") == NULL);
     item.next = RESOLVE_WORDS_NEXT_APPROVE;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item),
-                        " Now approve the new text. Then change the message there by hand; `alerts` says") != NULL);
+                        " Now approve the new text. Look first whether message 42 is this post;") != NULL);
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_gone, &item),
                  "Noted, on your word: the old post is no longer online. Simple has not looked. If it is still there, there will be two"
                  " posts. Nothing is sent now. To post the new text, approve the new text and schedule it: it goes out as a new post.");
     item.next = RESOLVE_WORDS_NEXT_EDIT;
-    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), " Now call edit with the new text, then approve it. Then change") != NULL);
+    CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), " Now call edit with the new text, then approve it. Look first whether") != NULL);
+    CHECK(test, strstr(resolve_words_room, "Then change the message there by hand; `alerts` says") != NULL);
     CHECK(test, strstr(resolve_words_of(resolve_words_gone, &item), "call edit with the new text, then approve it and schedule it") != NULL);
     item.can_edit = 0;
     CHECK(test, strstr(resolve_words_of(resolve_words_online, &item), "Then change the message there by hand") == NULL);
+}
+
+static void t_resolve_words_a_taken_number_names_its_post(ctest_t *test) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {0x10};
+    posting_when_place owner = {.title = core_str_from_cstr("Winter Show"), .channel = 2};
+    posting_when_moment start = {.utc = 1800000000, .year = 2027, .month = 1, .day = 15, .hour = 10, .is_local = 1};
+    posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    resolve_words_taken(&buf, post_id, &owner, &start);
+    CHECK(test, strstr(resolve_words_room, "belongs to another post on this channel, the post for \"Winter Show\" that starts on ") != NULL);
+    CHECK(test, strstr(resolve_words_room, "(post_id=10000000000000000000000000000000). Look for this post's own message.") != NULL);
+    buf.used = 0;
+    memset(resolve_words_room, 0, sizeof resolve_words_room);
+    resolve_words_taken(&buf, post_id, &(posting_when_place){.channel = 2}, &(posting_when_moment){0});
+    CHECK_EQ_STR(test, resolve_words_room, "Refused: that message belongs to another post on this channel"
+                                           " (post_id=10000000000000000000000000000000). Look for this post's own message.");
 }
 
 static void t_resolve_words_two_online_name_the_step(ctest_t *test) {
     static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x30u};
     static char room[512];
     posting_view_buf buf = {.data = room, .cap = sizeof room - 1u};
-    resolve_words_two_online(&buf, pub_id);
+    resolve_words_two_online(&buf, pub_id, (core_str_t){NULL, 0});
     CHECK(test, strstr(room, "Two posts are online: this old one and the new one. Delete the old one by hand on the channel") != NULL);
     CHECK(test, strstr(room, "call resolve with pub_id=30000000000000000000000000000000 and outcome \"not_online\".") != NULL);
     memset(room, 0, sizeof room);
@@ -283,6 +303,7 @@ static void t_resolve_words_two_online_name_the_step(ctest_t *test) {
 }
 
 CTEST_SUITE("resolve_words",
+            {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},
             {"name_the_step_to_the_new_text", t_resolve_words_name_the_step_to_the_new_text},
             {"a_missing_number_names_both_ways", t_resolve_words_a_missing_number_names_both_ways},

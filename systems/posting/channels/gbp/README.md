@@ -1,6 +1,6 @@
 # Google Business Profile channel (`systems/posting/channels/gbp`)
 
-Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`gbp_common`),
+Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`../gbp_common`),
 and event module glue (`gbp`) for Google Business Profile local event posts (`service` 3, slot 3).
 Targets live in one depth-4 package because `tools/evborders.py` requires `systems/<system>/<subsystem>/<module>/`.
 
@@ -49,11 +49,20 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - `SEND` and `EDIT` of an event whose end is not after the step's time: `CONTENT_MISSING`.
 - The approval covers the button's address: after a change of the kind 8 id or the slug the post needs a new approval.
 - `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`.
+- `EDIT` and `DELETE` are refused with `BAD_ROUTE` when `posting_content_view.message_moved` is set: the message stands at another place
+  than the route names.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`. `arg.ref` holds 31 bytes; when it is
   the cut beginning of the stored id, the whole stored id is used. `CHECK` by name does the same.
 - Pre-call refusals emit `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT`, and a
   shared `CHANNELS_REFUSE_*` code: `UNSUPPORTED_OP` (1), `CONTENT_MISSING` (2), `OVER_LIMIT` (3), or `BAD_ROUTE` (4).
+
+## Picture formats
+
+JPEG and PNG, 10 KB to 5 MB, at least 250 x 250 (support.google.com/business/answer/6103862, read 2026-12-23, no date on the page). The
+API's own page for posts names no format.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
 
 ## Answers (`gbp_parse`)
 
@@ -159,8 +168,6 @@ stand in Google's pages as built here. Different or open:
 
 ## Tests and fuzz target
 
-- `gbp_common_test`: pinned limits, civil time and offset conversion, RFC 3339 parsing, UTF-8 count, post names and URLs.
-- `gbp_common_refusal_test`: null arguments, boundary values, unsafe characters and overlong names and URLs refused.
 - `gbp_request_build_test`: request wire shapes for send, edit, delete, check and token refresh.
 - `gbp_request_button_test`: the event button, the empty text, the edit mask, refused addresses and ended events.
 - `gbp_request_limit_test`: summary, title, media, schedule, language, service and operation refusals.

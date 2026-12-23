@@ -47,7 +47,7 @@ static bool close_on_word(const posting_ask_run *run, const publications_record 
 }
 
 static pub_follow_hold hold_of(const posting_ask_run *run, const publications_record *record) {
-    return pub_follow_deletion_hold(run->facts.follow, run->facts.pubs, run->facts.content, record);
+    return pub_follow_deletion_hold(run->facts.pubs, run->facts.content, record);
 }
 
 static bool take_step(const posting_ask_run *run, const publications_record *record, uint32_t step) {
@@ -71,7 +71,7 @@ static void walk(const posting_ask_run *run, const posts_entry *entry, uint32_t 
         const publications_record *record = publications_at(run->facts.pubs, index);
         uint32_t step = is_live_of_post(record, entry) ? pub_follow_step_of(&facts, entry, record) : PUB_FOLLOW_STEP_LEAVE;
         if (step < first || !take_step(run, record, step)) continue;
-        if (step == PUB_FOLLOW_STEP_MOVED || step == PUB_FOLLOW_STEP_LEFT) name_the_message(run, record, &tally->told);
+        if (step >= PUB_FOLLOW_STEP_MOVED) name_the_message(run, record, &tally->told);
         tally->done[step] = 1u;
         taken += 1u;
     }
@@ -102,9 +102,8 @@ static void tell_what_holds(const posting_ask_run *run, const publications_recor
     const pub_follow_hold hold = hold_of(run, record);
     if (hold == PUB_FOLLOW_HOLD_TYPED) told->is_typed = 1u;
     if (hold == PUB_FOLLOW_HOLD_CHANNEL) told->is_never = 1u;
-    if (hold != PUB_FOLLOW_HOLD_PLACE) return;
-    told->is_moved = 1u;
-    name_the_message(run, record, told);
+    if (hold == PUB_FOLLOW_HOLD_PLACE) told->is_moved = 1u;
+    if (hold == PUB_FOLLOW_HOLD_PLACE || hold == PUB_FOLLOW_HOLD_TYPED) name_the_message(run, record, told);
 }
 
 void posting_ask_tell_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {

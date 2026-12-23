@@ -9,7 +9,7 @@ static bool look_up(const approval_words_post *post, posting_content_approval *f
         return false;
     }
     if (found->edits_live == 0 && found->is_live == 0 && found->pictures_why == POSTING_APPROVAL_OK &&
-        approval_words_picture_refused(post->content, post->post_id) != NULL) {
+        approval_words_picture_form(post->content, post->post_id) != 0) {
         found->pictures_why = APPROVAL_WORDS_PICTURE_FORM;
     }
     return found->revision == post->revision;
@@ -76,7 +76,7 @@ static uint8_t post_why(const approval_words_post *post, const posting_content_a
 
 static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state,
-                                .is_typed = post->is_typed};
+                                .typed_number = post->typed_number};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
@@ -126,12 +126,13 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
 }
 
 static void put_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
-    if (post->is_typed == 0 || found->edits_live == 0 || found->without_number != 0) {
+    if (post->typed_number.len == 0 || found->edits_live == 0 || found->without_number != 0) {
         approval_words_place_line(buf, post->content, found);
         return;
     }
-    posting_view_buf_cstr(buf, "place: Simple changes nothing in the post that is live, its number was typed by hand; after the approval, change it"
-                               " there by hand\n");
+    posting_view_buf_cstr(buf, "place: Simple changes nothing in the post that is live; after the approval, ");
+    posting_view_put_look_first(buf, post->typed_number, POSTING_LINES_LOOK_STEP);
+    posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {

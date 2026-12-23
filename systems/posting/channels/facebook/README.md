@@ -69,11 +69,20 @@ and no refusal text, while unread keys may repeat.
 - `facebook_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
   and `channel`; `0` images posts to `/feed`, `1` image posts to `/photos`, and `> 1` images is refused with
   `CHANNELS_REFUSE_OVER_LIMIT`) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
+- `EDIT` and `DELETE` are refused with `CHANNELS_REFUSE_BAD_ROUTE` when the content is not known or `message_moved` is set: the message
+  stands on another page than the route names.
 - On `SEND` answers, `facebook_on_outcall_answered` derives `is_photo` from `"posting.content"`
   (`image_count == 1`) when `entry->is_photo` is `0`, so photo answers parse `post_id` instead of expecting a
   text-post `id`. (Adding an `outcall.request` fold is avoided to keep `posting_system` at `need->refs = 251`.)
 - On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
   via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
+
+## Picture formats
+
+JPEG, PNG, GIF, BMP and TIFF, at most 10 MB (developers.facebook.com/docs/graph-api/reference/page/photos, read 2026-12-23, v27.0). WebP is
+not listed.
+Another picture is named before the approval (`show`, `waiting`, `approve`), not by the service after it. `shared/posting_picture_form`
+holds the same formats, compared at build time. An address changed by the channel's picture prefix (`image_form`) is not judged.
 
 ## The look at a post
 

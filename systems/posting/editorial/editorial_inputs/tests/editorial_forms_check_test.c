@@ -149,6 +149,52 @@ static void t_forms_check_prefix_refuses_other_paths(ctest_t *test) {
     CHECK(test, !forms_check_prefix("a#b/"));
 }
 
+static bool forms_check_settable(const char *prefix) {
+    return editorial_image_prefix_settable(prefix, strlen(prefix));
+}
+
+static void t_forms_check_star_stands_for_the_path(ctest_t *test) {
+    static const char *const good[] = {"jpeg/*.jpeg", "jpeg/*.jpg", "a/b=1,c/*.jpeg"};
+    for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) {
+        CHECK(test, forms_check_prefix(good[index]));
+        CHECK(test, forms_check_settable(good[index]));
+    }
+    CHECK(test, forms_check_settable("as=jpeg/"));
+    CHECK(test, forms_check_settable(""));
+    CHECK(test, !editorial_image_prefix_settable(NULL, 1));
+}
+
+static void t_forms_check_every_other_star_is_refused(ctest_t *test) {
+    static const char after_a_slash[] = "/*.jpeg";
+    static const char *const bad[] = {"*", "*.jpeg", "/*.jpeg", "jpeg*.jpeg", "jpeg/*", "jpeg/*.", "jpeg/*.webp", "jpeg/*.JPEG",
+                                      "jpeg/*jpeg", "jpeg/**.jpeg", "*/*.jpeg", "jpeg/*.jpeg*", "jpeg/*.jpegs", "jpeg/*/one.jpeg",
+                                      "/jpeg/*.jpeg", "a/../*.jpeg", "a?b/*.jpeg", "a#b/*.jpeg", "a b/*.jpeg", "jpeg/.jpeg"};
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        CHECK(test, !forms_check_prefix(bad[index]));
+        CHECK(test, !forms_check_settable(bad[index]));
+    }
+    CHECK(test, !editorial_image_prefix_valid(after_a_slash + 1, 6));
+}
+
+static void t_forms_check_an_older_star_is_kept_and_not_set_again(ctest_t *test) {
+    static const char *const older[] = {"a*b/", "*/", "jpeg/*/", "jpeg/*.jpeg/", "**/"};
+    for (size_t index = 0; index < sizeof older / sizeof older[0]; index++) {
+        CHECK(test, forms_check_prefix(older[index]));
+        CHECK(test, !forms_check_settable(older[index]));
+    }
+}
+
+static void t_forms_check_a_star_form_has_160_bytes(ctest_t *test) {
+    char prefix[161];
+    memset(prefix, 'a', sizeof prefix);
+    memcpy(prefix + 153, "/*.jpeg", 7);
+    CHECK(test, editorial_image_prefix_settable(prefix, 160));
+    memset(prefix, 'a', sizeof prefix);
+    memcpy(prefix + 154, "/*.jpeg", 7);
+    CHECK(test, !editorial_image_prefix_settable(prefix, 161));
+    CHECK(test, !editorial_image_prefix_valid(prefix, 161));
+}
+
 static void t_forms_check_prefix_letters_and_length_at_the_edge(ctest_t *test) {
     char prefix[161];
     CHECK(test, forms_check_prefix("!~/"));
@@ -174,4 +220,8 @@ CTEST_SUITE("editorial_forms_check",
             {"removal_holds_no_language_or_variant", t_forms_check_removal_holds_no_language_or_variant},
             {"prefix_is_a_path_piece", t_forms_check_prefix_is_a_path_piece},
             {"prefix_refuses_other_paths", t_forms_check_prefix_refuses_other_paths},
+            {"star_stands_for_the_path", t_forms_check_star_stands_for_the_path},
+            {"every_other_star_is_refused", t_forms_check_every_other_star_is_refused},
+            {"an_older_star_is_kept_and_not_set_again", t_forms_check_an_older_star_is_kept_and_not_set_again},
+            {"a_star_form_has_160_bytes", t_forms_check_a_star_form_has_160_bytes},
             {"prefix_letters_and_length_at_the_edge", t_forms_check_prefix_letters_and_length_at_the_edge})

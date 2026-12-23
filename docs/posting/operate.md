@@ -116,14 +116,23 @@ Do steps 1 through 10 in order.
    Example: `{"missed_limit_s":3600,"planning_window_days":30}`.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
-   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`.
+   `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
+   `notices`.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
    Example form: `{"kind":"route_form","route_id":1,"channel":1,"parts":["title","date"],"date_style":"short","image_max":1,`
    `"variants":["square"]}`. `{"kind":"route_form","route_id":1,"channel":1,"enabled":false}` removes it.
    `image_form` sets the picture prefix of a channel: `{"kind":"image_form","channel":1,"prefix":"as=jpeg/"}`; `""` clears it.
-   Viber looks at the ending of the address, and a prefix does not change it: give Viber finished `.jpg` or `.jpeg` pictures.
+   Viber looks at the ending of the address. `jpeg/*.jpeg` changes it: `*` is the path of the picture, so `poster/one.webp` goes out as
+   `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
+   Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
+   `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
+   `notices` is about the messages that tell people of open alerts. **They are off, and nothing can switch them on yet: the
+   sending part does not exist.** `{"kind":"notices"}` shows the times, what is missing and the text the next message would
+   have. `{"kind":"notices","daily":"10:00","quiet_from":"23:00","quiet_to":"09:00"}` sets the times (local, each one alone is
+   fine). In the quiet hours nothing goes out, urgent alerts wait too; the same time twice means no quiet hours, and `daily`
+   must not lie in them.
    Example story: `{"kind":"route_story","route_id":1,"channel":1,"story":true}`; `route_id` belongs to this kind only.
    Set `zone` before `slot_set` (offsets `-64800..64800`; equal offsets with months `0/0` for a fixed zone).
    Example zone: `{"kind":"zone","std_offset_s":7200,"dst_offset_s":10800,"dst_start_month":3,"dst_start_hour_utc":1,`
@@ -179,7 +188,7 @@ Do steps 1 through 10 in order.
 Google (3) needs two more things. Each of its three keys has a host line `oauth2.googleapis.com`, and one line lets the fetched
 token pass on: `GBP_TAKEN_HOSTS=oauth2.googleapis.com,mybusiness.googleapis.com`. Without that line the token is fetched and no
 post leaves. An account or place number may stand in the credentials file as well as in the channel's addresses: a number is not taken
-for a leaked key. The keys for posts (`GBP_*`) and for reviews (`GMB_*`) must come from a Google account that may do both.
+for a leaked key. Posts and reviews use the same `GBP_*` keys; they must come from a Google account that may do both.
 
 The API demands a registered webhook. Simple serves none. The owner registers one once, by hand, at an HTTPS
 address outside Simple that the owner controls and that answers 200; nothing Simple needs arrives there.
@@ -484,17 +493,24 @@ the line `refused:` of `show` name the step.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
     whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Change it there by hand,
     then call `resolve` with
-    the `pub_id` of the alert and outcome `online`.
-  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`, and `show` says: delete it there by hand, then call withdraw
-    again. The second `withdraw` closes the alert on your word. Until then `edit` refuses a new text, because it would go out as a second
-    post beside the old one.
+    the `pub_id` of the alert and outcome `online`. If the post has another number than the one typed first, give it as `message`: Simple
+    notes that one from then on, and still neither changes nor deletes the message. A number that belongs to another post is refused,
+    and the answer names that post.
+  - Take it down: call `withdraw`. The answer says `Simple has deleted nothing`. A deleted message cannot be brought back, so look first
+    whether that number really is this post: if it is not, leave that message alone and find this post on the channel. Delete it there by
+    hand, then call `withdraw` again: that closes the alert on your word. The answer, the alert and `show` say the same steps with the
+    number. Until then `edit` refuses a new text, because it would go out as a second post beside the old one.
+  - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
+    `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
+    call `withdraw` only if the post is not there.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. For Viber they refuse a picture whose address does not end in
-`.jpg` or `.jpeg`, and `show` names it before the approval. A post never goes out with fewer pictures than approved.
+`.jpg` or `.jpeg` (with the form `jpeg/*.jpeg` it does); for Telegram, Google,
+Facebook and Instagram a format the service does not document, such as `.webp`, unless the channel has a picture prefix (`image_form`). `show` and `waiting` name it before the approval. A post never goes out with fewer pictures than approved.
 
 ### What a post needs from you
 
@@ -586,7 +602,8 @@ Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_
 `rejected`, `withdrawn`). After that it says what became of the message, in the words of the table below: `live`, `failed, ...`,
 `waiting, the channel is stopped: ...`. `gone, the message is no longer on the channel` means that somebody removed it there.
 A withdrawn post whose message was not deleted yet says `withdrawn, the message is still on the channel`; when its number was typed
-by hand, `: delete it there by hand, then call withdraw again` follows. Its publication line
+by hand, it says `withdrawn, as far as Simple knows the message is still on the channel`, whether the last look did not find it, and the
+steps: look first whether that message is this post, then delete it there by hand and call `withdraw` again. Its publication line
 says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_remove`), and `state=withdrawn` when it is done.
 When the answer to the deletion was lost, it says `withdrawn, it is not known whether the message is still on the channel`.
 
@@ -817,7 +834,10 @@ Configure sources with `inbox_source_set`, `inbox_caller_add`, `inbox_caller_rem
   `limit` (`1..64`, default `20`). Allowed chats: up to `64` 64-hex `chat_hash` digests.
   Host secret: `TELEGRAM_BOT_TOKEN`.
 - `reviews` (channel `2`): `enabled`, `period_s` (`60..86400`, default `3600`), `cold_start_days` (`0..90`, default `7`).
-  Host secrets/ids: `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`, `GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`.
+  `account_id` and `location_id` are the two numbers of the business profile, digits only, set together the first time. The
+  same two numbers stand in the route of the posts. Without them no review is read and no reply is sent.
+  `inbox_source_settings` shows `numbers_set` 1 when both are set. Host secrets: the `GBP_*` keys of the posts.
+  After a refused key, switch the source off and on again.
 - `hooks` (channels `3` page DM, `4` page comment, `5` IG DM, `6` IG comment): `enabled`, `dm_window_s` (`1..31536000`,
   default `86400`), `comment_window_s` (`1..31536000`, default `604800`).
   Own accounts: up to `8` `(product: 1|2, account_hash: 64-hex)` pairs. No public webhook endpoint exists yet.
@@ -956,7 +976,9 @@ HTTP answer and nothing is stored.
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |
 | `Refused: this address is not inside the picture folder; ...` | `image_url` elsewhere | Put the picture in the folder |
 | `Refused: image_url must ...` | Wrong scheme, length, ending or character | Give the plain address of the file |
-| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind; a prefix does not help | Give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: this channel takes only pictures whose address ends in .jpg or .jpeg, ...` | Viber, and the calendar picture is another kind | The owner sets `image_form` to `jpeg/*.jpeg` when the picture host answers there; or give the event a `.jpg` or `.jpeg` picture, or name another picture with `edit`; then approve |
+| `Not approved: Google does not take WebP pictures, ...` (also Telegram, Facebook, Instagram, and other formats) | The calendar picture has a format the service does not document, and the channel has no picture prefix | The owner sets `image_form` for the channel with a prefix that makes the picture host answer in JPEG |
+| `picture: the format of a picture could not be judged, ...` in `show` | The address ends in no known picture format; nothing is refused | Open the address and look, then approve |
 | `Not approved: this channel takes only JPEG pictures, and its setting media_formats leaves JPEG out.` | Viber with `media_formats` 2, 4 or 6 | The owner sets `media_formats` to 1 |
 | `Refused: this channel takes only .jpg or .jpeg pictures; ...` | `.png` for a JPEG-only channel | Save it as JPEG |
 | `Refused: the text has <n> characters; with a picture ...` | Caption too long | Shorten the text or leave out the picture |

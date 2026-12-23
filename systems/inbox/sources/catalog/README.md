@@ -59,7 +59,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 42 | 8234 | `sources.send_wanted` | 160 | Input: matches `mail.send_wanted` (forwarded from `mail.send_wanted`) |
 | 43 | 8235 | `sources.send_ended` | 64 | Outlet: matches `mail.send_ended` (forwarded to `mail.send_ended`) |
 | 44 | 8236 | `sources.send_cancel` | 24 | Input: matches `mail.send_cancel` (forwarded from `mail.send_cancel`) |
-| 45 | 8237 | `sources.reviews_target` | 72 | Input: configured `account` (`1..32` B), `location` (`1..32` B) for review name checks |
+| 45 | 8237 | `sources.reviews_target` | 72 | Configured `account` and `location` (`1..32` digits each) for review paths and name checks |
 | 46 | 8238 | `sources.recipient_blob_long` | 104 | Outlet: matches `mail.recipient_blob_long`; `blob_bytes` `1..128` |
 | 47 | 8239 | `sources.send_wanted_long` | 160 | Input: matches `mail.send_wanted_long`; `recipient_blob_bytes` `1..128` |
 | 48 | 8240 | `sources.send_wanted_page` | 168 | Input: matches `mail.send_wanted_page`; adds `window_closes_utc` |

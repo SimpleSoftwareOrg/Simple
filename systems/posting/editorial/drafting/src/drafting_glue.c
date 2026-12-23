@@ -71,6 +71,9 @@ static void drafting_state_thunk_pub_live(void *state, const ev_head *head, cons
     editorial_pub_live event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; drafting_state_on_pub_live(state, head, &event, tail);
 }
+static void drafting_state_thunk_pub_closed(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_closed event; memcpy(&event, payload, sizeof event); drafting_state_on_pub_closed(state, head, &event);
+}
 static void drafting_state_thunk_pub_attn(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_pub_attention event; memcpy(&event, payload, sizeof event); drafting_state_on_pub_attn(state, head, &event);
 }
@@ -268,6 +271,8 @@ static const ev_fold drafting_state_folds[] = {
      .entry = &editorial_pub_live_entry, .fold = drafting_state_thunk_pub_live},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .least = sizeof(editorial_pub_attention),
      .entry = &editorial_pub_attention_needed_entry, .fold = drafting_state_thunk_pub_attn},
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .least = sizeof(editorial_pub_follow_closed),
+     .entry = &editorial_pub_follow_closed_entry, .fold = drafting_state_thunk_pub_closed},
     {.kind = EDITORIAL_CLOCK_TICK, .least = sizeof(clock_tick),
      .entry = &clock_tick_entry, .fold = drafting_state_thunk_tick},
     {.kind = EDITORIAL_CLOCK_WAKE, .least = sizeof(clock_wake),

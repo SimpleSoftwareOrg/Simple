@@ -118,7 +118,7 @@ static bool fold_stale(posts_state *state, const ev_head *head, const unsigned c
     if (head->len != sizeof stale) return false;
     memcpy(&stale, payload, sizeof stale);
     if (!posts_is_zero(stale.reserved, sizeof stale.reserved)) return false;
-    if (stale.reason < EDITORIAL_STALE_EVENT_CHANGED || stale.reason > EDITORIAL_STALE_CHANNEL_DISABLED) return false;
+    if (stale.reason < EDITORIAL_STALE_EVENT_CHANGED || stale.reason > EDITORIAL_STALE_PERSON_EDITS) return false;
     slot = posts_find_slot(state, stale.post_id);
     if (!slot.found) return false;
     if (!posts_can_stale(state->entries[slot.index].state, POSTS_ACTOR_SYSTEM)) return false;

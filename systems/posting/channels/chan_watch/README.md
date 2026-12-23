@@ -81,6 +81,8 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
   for an older revision changes nothing. A rejected draft is no withdrawal: the live post stays online and watched.
   A post that goes live only after its withdrawal (its lost answer is settled late) is not watched either: Simple deletes it
   itself or a person does, so its absence is no news.
+- **Another number from a person:** when an `editorial.pub_live` of a person brings a number for a newer revision, an older revision of the
+  same post on the same channel with a different number is no longer watched: that number was mistyped, and it would be reported as gone.
 
 ## Unwatched channels
 

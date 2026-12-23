@@ -3,13 +3,14 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-static const char *const STALE_WORDS[EDITORIAL_STALE_CHANNEL_DISABLED + 1] = {
+static const char *const STALE_WORDS[EDITORIAL_STALE_PERSON_EDITS + 1] = {
     "the approval no longer counts.",
     "the event, a picture or a setting changed after the approval.",
     "the event is no longer in the calendar.",
     "the event was cancelled.",
     "a rule of the plan changed after the approval.",
-    "the channel was taken out of use."
+    "the channel was taken out of use.",
+    "a person writes a new text."
 };
 
 static bool words_known(const lost_words_plan *plan, posting_content_approval *found) {
@@ -27,7 +28,7 @@ void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan) {
         approval_words_put_why(buf, &item);
         return;
     }
-    posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_CHANNEL_DISABLED ? plan->stale_reason : 0]);
+    posting_view_buf_cstr(buf, STALE_WORDS[plan->stale_reason <= EDITORIAL_STALE_PERSON_EDITS ? plan->stale_reason : 0]);
 }
 
 static lost_words_step number_step(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

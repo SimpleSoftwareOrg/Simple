@@ -5,6 +5,7 @@
 #include "apps/club/app/club_posting.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
+#include "apps/club/clubd/keys_shell.h"
 #include "apps/club/clubd/keys_style.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/channels/catalog/channels_keys.h"
@@ -41,6 +42,27 @@ static uint32_t clubd_key_page_event(core_str_t address, unsigned char *bytes, u
     return (sizeof event + address.len) & UINT32_MAX;
 }
 
+static posting_key_row clubd_key_rows[POSTING_KEY_ROWS_MAX];
+
+static void clubd_key_row(const keyserve_row *served, posting_key_row *row) {
+    const keybook_rule *rule = served->rule;
+    const keybook_fact *fact = &served->fact;
+    *row = (posting_key_row){.service = core_str_from_cstr(rule->service), .title = core_str_from_cstr(rule->title),
+                             .hint = core_str_from_cstr(rule->hint), .number = rule->number, .account = rule->account,
+                             .form = rule->form, .change = fact->change, .person = fact->person, .seconds = fact->seconds,
+                             .source = fact->source, .set = fact->set, .removed = served->found && !fact->set,
+                             .has_previous = fact->has_previous};
+    memcpy(row->check_code, fact->fingerprint, sizeof row->check_code);
+}
+
+static bool clubd_key_screen(const void *context, const keyserve_view *view, core_buf_t *text) {
+    posting_key_ask ask = {.email = view->email, .run = view->run, .rows = clubd_key_rows, .row_count = view->row_count,
+                           .person = view->person, .again = view->again};
+    if (view->row_count > POSTING_KEY_ROWS_MAX) return false;
+    for (size_t index = 0; index < view->row_count; index++) clubd_key_row(&view->rows[index], &clubd_key_rows[index]);
+    return posting_key_screen(context, &ask, text);
+}
+
 static const ev_entry *clubd_key_entry(uint16_t kind) {
     if (kind == CHANNELS_KEY_CHANGED) return &channels_key_changed_entry;
     return kind == CHANNELS_KEY_PAGE ? &channels_key_page_entry : NULL;
@@ -64,4 +86,6 @@ const root_key_page clubd_key_page = {
     .page = {.bytes = clubd_keys_page, .len = CLUBD_KEYS_PAGE_BYTES},
     .script = {.bytes = clubd_keys_script, .len = CLUBD_KEYS_SCRIPT_BYTES},
     .style = {.bytes = clubd_keys_style, .len = CLUBD_KEYS_STYLE_BYTES},
+    .screen = {.context = NULL, .write = clubd_key_screen},
+    .shell = {.bytes = clubd_keys_shell, .len = CLUBD_KEYS_SHELL_BYTES},
 };

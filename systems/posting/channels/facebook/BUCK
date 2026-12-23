@@ -24,7 +24,9 @@ c_library(
         "facebook_request.h",
         "src/facebook_request_priv.h",
     ],
-    deps = [],
+    deps = [
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
     exported_deps = [
         ":facebook_common",
         "//lib/base/core:core",

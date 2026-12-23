@@ -56,12 +56,12 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   `ROOT_DRIVER_BLOBS` for `mail.io.blob_part` and `mail.io.blob_close` with reply `mail.io.blob_stored`; and 18 to
   `ROOT_DRIVER_DROP` for the other outlets.
 - Credential names: `TELEGRAM_BOT_TOKEN` (`CRED_SECRET`, host `api.telegram.org`) for `telegram_in` and
-  `telegram_send`; `GMB_ACCOUNT_ID` and `GMB_LOCATION_ID` (`CRED_IDENTITY`), `GMB_CLIENT_ID`,
-  `GMB_CLIENT_SECRET`, and `GMB_REFRESH_TOKEN` (`CRED_PERCENT(CRED_SECRET(...))`), with `GMB_TAKEN_HOSTS` from
+  `telegram_send`; `GBP_CLIENT_ID`,
+  `GBP_CLIENT_SECRET`, and `GBP_REFRESH_TOKEN` (`CRED_PERCENT(CRED_SECRET(...))`), with `GBP_TAKEN_HOSTS` from
   `oauth2.googleapis.com` to `mybusiness.googleapis.com` for `reviews_in` and `reviews_send`; `FACEBOOK_PAGE_TOKEN`
   and `IG_ACCESS_TOKEN` (bearer, host `graph.facebook.com`) for `hooks_send`.
-- `sources.reviews_target` has no producer in the tree; a host or application must provide the account and location
-  used by `reviews_in` name checks.
+- `sources_setup` emits `sources.reviews_target` when an owner sets the account and location numbers. `reviews_in`
+  keeps them; without them neither `reviews_in` nor `reviews_send` makes a call.
 - `mail.replies` retains the `approved_utc + 90 days` anchor for sent replies (the earlier safe bound kept by
   `replies_check.c` and pinned by `replies_retention_test.c`).
 - `outcall.queue` sits in `sources` with `blobs.system = 8`, 16 slots, and services 1..6; `sources_setup` and
@@ -88,8 +88,8 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   `1..128`, and `channel = 2`. Reviews whose name does not match the target or whose id is not a lawful path segment
   get no recipient blob; the thread is readable and a reply to it ends `failed` before any call.
 - `reviews_send` targets `PUT /v4/accounts/<account>/locations/<location>/reviews/<review id>/reply` with body
-  `{"comment":"<reply text>"}`, reference method `accounts.locations.reviews.updateReply`. Its fixed path uses
-  `GMB_ACCOUNT_ID`/`GMB_LOCATION_ID`; the review id is a path-segment blob and the text is a JSON-string blob. Reply
+  `{"comment":"<reply text>"}`, reference method `accounts.locations.reviews.updateReply`. Its fixed path holds
+  the two numbers of `sources.reviews_target`; the review id is a path-segment blob and the text is a JSON-string blob. Reply
   text over `4096` bytes fails with the too-long class before any call.
 - `hooks_in` emits `sources.recipient_blob_long` for each accepted Page or Instagram comment with a lawful comment id
   (`channel = 4` Page, `channel = 6` Instagram) and each accepted direct message with a lawful sender id

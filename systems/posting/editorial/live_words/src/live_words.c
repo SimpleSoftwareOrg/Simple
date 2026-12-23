@@ -25,14 +25,20 @@ static const char *new_version_step(uint8_t post_state, bool is_kept) {
                    : "look at it with show, call edit with the new text, then approve";
 }
 
+void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, const char *step) {
+    if (item->is_typed != 0) posting_view_put_look_first(buf, item->number, POSTING_LINES_LOOK_STEP);
+    posting_view_buf_cstr(buf, step);
+}
+
 static void put_version_step(posting_view_buf *buf, const live_words_case *item) {
-    if (item->is_typed != 0 && is_approved(item->post_state)) {
-        posting_view_buf_cstr(buf, "nothing yet; when the other posts of the week are approved, change the message there by hand");
-    } else {
+    if (item->is_typed == 0) {
         posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
-        if (item->is_typed != 0) posting_view_buf_cstr(buf, ", then change the message there by hand");
+        return;
     }
-    if (item->is_typed != 0) posting_view_buf_cstr(buf, ": its number was typed by hand, so Simple does not change it");
+    if (is_approved(item->post_state)) posting_view_buf_cstr(buf, "nothing yet; when the other posts of the week are approved");
+    else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
+    posting_view_buf_cstr(buf, ", ");
+    live_words_typed_step(buf, item, "change the message there by hand: Simple does not change it");
 }
 
 void live_words_typed_change(posting_view_buf *buf) {
@@ -40,41 +46,55 @@ void live_words_typed_change(posting_view_buf *buf) {
                                " message is gone");
 }
 
-void live_words_look_first(posting_view_buf *buf, core_str_t number) {
-    posting_view_buf_cstr(buf, "look first whether message ");
-    if (number.ptr != NULL) posting_view_buf_plain(buf, number.ptr, number.len);
-    posting_view_buf_cstr(buf, " is this post, because its number was typed by hand; if it is not, leave that message alone and find this post"
-                               " on the channel. Then ");
+void live_words_typed_left(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "the old post is still online, as far as Simple knows: Simple has deleted nothing, because the number of the message"
+                               " was typed by hand");
+}
+
+void live_words_typed_not_found(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "a look did not find the message whose number was typed by hand; the post may be online under another number");
+}
+
+static const char NEW_POST[] = ", then edit, approve and schedule it: it goes out as a new post";
+
+static bool simple_deletes(const live_words_case *item) {
+    return item->can_delete != 0 && item->is_typed == 0;
 }
 
 static void put_new_post_step(posting_view_buf *buf, const live_words_case *item) {
     posting_view_buf_cstr(buf, "this channel cannot change a post that is online; if its text is wrong, ");
-    if (item->can_delete != 0 && item->is_typed == 0) posting_view_buf_cstr(buf, "call withdraw to take it down");
-    else posting_view_buf_cstr(buf, "remove it by hand in the channel and call withdraw");
-    posting_view_buf_cstr(buf, ", then edit, approve and schedule it: it goes out as a new post");
+    if (simple_deletes(item)) posting_view_buf_cstr(buf, "call withdraw to take it down");
+    else live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw");
+    posting_view_buf_cstr(buf, NEW_POST);
 }
 
 static void put_refused_change_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, item->can_delete != 0 && item->is_typed == 0 ? "call withdraw to take it down" : "delete it there by hand and call withdraw");
-    posting_view_buf_cstr(buf, ", then edit, approve and schedule it: it goes out as a new post");
+    if (simple_deletes(item)) posting_view_buf_cstr(buf, "call withdraw to take it down");
+    else live_words_typed_step(buf, item, "delete it there by hand and call withdraw");
+    posting_view_buf_cstr(buf, NEW_POST);
 }
 
-void live_words_do(posting_view_buf *buf, const live_words_case *item) {
-    if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0) {
-        put_version_step(buf, item);
-    } else if (item->reason == POSTING_ALERT_REASON_EVENT) {
-        put_new_post_step(buf, item);
-    } else if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) {
-        put_refused_change_step(buf, item);
-    } else if (item->reason >= POSTING_ALERT_REASON_PLACE_MOVED) {
-        posting_view_buf_cstr(buf, "delete it there by hand, then call withdraw: that closes it");
-    } else if (item->is_typed != 0) {
-        posting_view_buf_cstr(buf, "its number was typed by hand, so Simple does not delete it; if it should not stay online, remove it by hand"
-                                   " in the channel and call withdraw");
+static void put_unwanted_step(posting_view_buf *buf, const live_words_case *item) {
+    if (item->is_typed != 0) {
+        posting_view_buf_cstr(buf, "Simple does not delete it; if it should not stay online, ");
+        live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw");
     } else if (item->can_delete != 0) {
         posting_view_buf_cstr(buf, "if it should not stay online, call withdraw to take it down");
     } else {
         posting_view_buf_cstr(buf, "this channel cannot delete a post; if it should not stay online, remove it by hand in the channel and call withdraw");
+    }
+}
+
+void live_words_do(posting_view_buf *buf, const live_words_case *item) {
+    if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0) put_version_step(buf, item);
+    else if (item->reason == POSTING_ALERT_REASON_EVENT) put_new_post_step(buf, item);
+    else if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) put_refused_change_step(buf, item);
+    else if (item->reason >= POSTING_ALERT_REASON_PLACE_MOVED) {
+        live_words_typed_step(buf, item, "delete it there by hand, then call withdraw: that closes it");
+    } else if (item->reason < POSTING_ALERT_REASON_DELETE_REFUSED) {
+        live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw: that closes it");
+    } else {
+        put_unwanted_step(buf, item);
     }
 }
 

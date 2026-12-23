@@ -11,13 +11,14 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
 | selector | `channels.sync` (`chan_sync_book`, 35,872 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set` |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set`, 5 `editorial.pub_follow_alert` |
 | handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 (slot 4 is only folded) |
 | emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `channels.refusal_text`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
-Its event folds for started, ended, carousel ready and switch set moved to the helper `systems/posting/channels/chan_sync_fold`.
+Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
+its public selectors in `systems/posting/channels/chan_sync_base`.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -139,6 +140,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   not while the channel is off or stopped. The tick then emits `channels.refusal_text` with the reason in words and
   `channels.ended(CONTENT_REFUSED)` with `call = 0`, and the item leaves the queue; at most one post per tick. An edit and a
   delete have no limit, so a cancelled event always comes down.
+- **What a person has does not leave:** `editorial.pub_follow_alert` takes a waiting edit or delete of that post, revision and
+  channel out of the queue (`due_utc` = 0, still `DUE`). A call in flight stays. A new `editorial.pub_follow_op` puts it in again.
+- **Lost right:** an edit or a delete is refused like a late post when the channel's descriptor no longer has `CAN_EDIT` or `CAN_DELETE` at the
+  moment the call would leave.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a
@@ -218,7 +223,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 
 | File | Content |
 |---|---|
-| `chan_sync.h` | constants, state structs, module descriptor, public selectors |
+| `chan_sync.h` | module descriptor, sizes of the state, wake; includes the state and the selectors of `chan_sync_base` |
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
@@ -229,7 +234,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
-| `src/chan_sync_select.c` | public selectors |
+| `../chan_sync_base/src/chan_sync_select.c` | public selectors |
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |

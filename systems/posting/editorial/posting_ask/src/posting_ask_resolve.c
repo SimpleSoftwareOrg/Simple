@@ -2,10 +2,12 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_ask/src/posting_ask_number.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
+
+_Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_CALL_REF_MAX, "a kept number fits into a call to the channel");
 
 typedef struct posting_ask_unclear {
     const publications_record *record;
@@ -14,6 +16,7 @@ typedef struct posting_ask_unclear {
     resolve_words_case words;
     posting_view_buf buf;
     message_number number;
+    const publications_record *owner;
     uint8_t service;
     uint8_t reserved[7];
 } posting_ask_unclear;
@@ -30,8 +33,18 @@ static void refuse_with_look(const posting_ask_run *run, posting_ask_unclear *it
     posting_ask_refuse_saying(run, item->record->post_id, reason, &item->buf);
 }
 
+static bool put_owner(const posting_ask_run *run, posting_ask_unclear *item) {
+    const posts_entry *entry = item->owner == NULL ? NULL : posts_find(run->facts.posts, item->owner->post_id);
+    if (entry == NULL) return false;
+    const approval_words_post post = posting_ask_words_post(run, entry);
+    const posting_when_place place = posting_ask_place_of(&run->facts, entry);
+    const posting_when_moment start = schedule_choice_moment(run->facts.rules, approval_words_start(&post));
+    resolve_words_taken(&item->buf, entry->post_id, &place, &start);
+    return true;
+}
+
 static void refuse_why(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no why, uint8_t reason) {
-    resolve_words_refuse(&item->buf, why);
+    if (why != RESOLVE_WORDS_NO_TAKEN || !put_owner(run, item)) resolve_words_refuse(&item->buf, why);
     refuse_with_look(run, item, reason);
 }
 
@@ -57,10 +70,28 @@ static void settle_left(const posting_ask_run *run, posting_ask_unclear *item) {
     answer_settled(run, item);
 }
 
+static message_number_service service_of(uint8_t service) {
+    if (service == CHANNELS_SERVICE_BOT) return MESSAGE_NUMBER_BOT;
+    if (service == CHANNELS_SERVICE_SOCIAL_FEED) return MESSAGE_NUMBER_FEED;
+    return service == CHANNELS_SERVICE_BUSINESS ? MESSAGE_NUMBER_BUSINESS : MESSAGE_NUMBER_NONE;
+}
+
+static resolve_words_no read_number(const posting_ask_run *run, posting_ask_unclear *item) {
+    const publications_record *record = item->record;
+    core_str_t known = {NULL, 0};
+    resolve_number_wish wish = {.given = {item->request.message, item->request.url}};
+    resolve_words_no why;
+    wish.is_corrected = item->words.is_refused & item->words.is_typed;
+    (void)sent_place_of(&(sent_place_source){.content = run->facts.content}, record, service_of(item->service), &wish.place);
+    if (item->words.is_edit != 0) known = pub_follow_number_before(run->facts.pubs, record);
+    why = item->words.is_edit != 0 ? resolve_number_of_edit(&wish, known, &item->number) : resolve_number_of_send(&wish, &item->number);
+    if (why != RESOLVE_WORDS_NO_CLEAR || message_number_same(message_number_text(&item->number), known, true)) return why;
+    item->owner = pub_follow_number_owner(run->facts.follow, run->facts.pubs, record, message_number_text(&item->number));
+    return item->owner == NULL ? why : RESOLVE_WORDS_NO_TAKEN;
+}
+
 static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_unclear *item) {
-    posting_ask_number_wish wish = {.record = item->record, .given = {item->request.message, item->request.url},
-                                    .service = item->service, .is_edit = item->words.is_edit};
-    resolve_words_no why = posting_ask_number_of(run, &wish, &item->number);
+    resolve_words_no why = read_number(run, item);
     item->words.number = message_number_shown(message_number_text(&item->number));
     item->words.is_moved = sent_place_holds(&(sent_place_source){.content = run->facts.content}, item->record) ? 0u : 1u;
     return why;
@@ -147,7 +178,8 @@ static void number_gone(const posting_ask_run *run, posting_ask_unclear *item) {
 
 static void settle_double(const posting_ask_run *run, posting_ask_unclear *item) {
     if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE) {
-        resolve_words_two_online(&item->buf, item->record->pub_id);
+        const core_str_t typed = pub_follow_typed_number_of(run->facts.pubs, item->record);
+        resolve_words_two_online(&item->buf, item->record->pub_id, typed);
         if (item->request.outcome == 0) answer_settled(run, item);
         else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
         return;
@@ -248,7 +280,7 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
     item->words.next = next_step(item->entry);
-    item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.follow, run->facts.pubs, record) ? 1u : 0u;
+    item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
     item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
     item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
 }
@@ -261,15 +293,21 @@ static bool is_refused_change(const posting_ask_run *run, const posting_ask_uncl
     return pub_follow_change_refused(run->facts.follow, item->record->pub_id, item->record->channel);
 }
 
+static void refuse_the_rest(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (item->words.is_typed != 0) resolve_words_typed_kept(&item->buf, item->words.number);
+    else resolve_words_refuse(&item->buf, RESOLVE_WORDS_NO_REFUSED);
+    refuse_with_look(run, item, POSTING_REASON_BAD_TRANSITION);
+}
+
 static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item) {
     posting_content_approval *found = &run->scratch->approval;
     item->words.is_refused = 1u;
     item->words.is_changed = posting_content_approval_of(run->facts.content, item->record->post_id, found) &&
                              found->edit_why == POSTING_APPROVAL_OK ? 0u : 1u;
-    if (item->words.is_typed != 0) (void)choose_number(run, item);
+    if (item->words.is_typed != 0) item->words.number = pub_follow_typed_number(run->facts.follow, run->facts.pubs, item->record->post_id);
     if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
     else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);
-    else refuse_why(run, item, item->words.is_typed != 0 ? RESOLVE_WORDS_NO_TYPED : RESOLVE_WORDS_NO_REFUSED, POSTING_REASON_BAD_TRANSITION);
+    else refuse_the_rest(run, item);
 }
 
 static void settle_unclear(const posting_ask_run *run, posting_ask_unclear *item) {

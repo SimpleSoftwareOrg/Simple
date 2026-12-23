@@ -1,0 +1,18 @@
+# pub_follow_book
+
+What Simple noted about every change and deletion of a message that is online: the actions, the marks, how they are read and changed.
+A helper: no events, no clock, no writable data. `../pub_follow` keeps one `pub_follow_state` as its selector and folds the log into it.
+
+- `pub_follow_book.h`: the state and the questions that need nothing else. `pub_follow.h` includes it, so a reader needs no second include.
+- `pub_follow_book_write.h`: a new action, a mark, the count of dropped ones. Only the folds of `pub_follow` use it.
+
+| File | Content |
+|---|---|
+| `src/pub_follow_book_find.c` | the action and the mark of a publication, the counts |
+| `src/pub_follow_book_open.c` | what is still open: a deletion refused, lost or waiting, a change refused, what was left to a person |
+| `src/pub_follow_book_words.c` | the word for `show` |
+| `src/pub_follow_book_write.c` | a new action, a mark, the count of dropped ones |
+
+A question that also reads the publications (the number of a message, whether it may be changed or deleted, what `withdraw` does) is in
+`../pub_follow`, because a helper reads no module. `tests/pub_follow_book_test.c` covers the lookups, the words and a full table; the rest is
+tested by `../pub_follow`.

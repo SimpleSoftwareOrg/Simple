@@ -19,9 +19,10 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems and shared instances in `posting_system`:
 - shared (1 instance) — `posting.content` shared selector (editorial facts/settings and mirrored calendar facts).
-- `editorial` (slot 1) — built: catalog (70 entries), 18 instances: `posts`, `publications`, `schedule`,
+- `editorial` (slot 1) — built: catalog (73 entries), 20 instances: `posts`, `publications`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`,
-  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_facts`; helpers `editorial_follow`,
+  `posting_setup`, `pub_marks`, `pub_follow`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_facts`,
+  `notices`, `notice_setup`; helpers `editorial_follow`,
   `editorial_inputs`, `posting_content_shape`.
 - `channels` (slot 2) — built: catalog (35 entries), 14 instances: `chan_sync`, `chan_watch`, `outcall.queue`,
   `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`,
@@ -48,9 +49,9 @@ Subsystems and shared instances in `posting_system`:
   helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`, `posts_book`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `draft_event`, `drafting_book`, `failed_words`, `kept_words`, `live_words`,
   `lost_words`, `message_number`, `missed_words`, `need_words`, `posting_groups`, `posting_order`, `posting_plans`, `posting_request`,
-  `pub_fields`, `resolve_words`, `sent_place`.
+  `pub_fields`, `pub_follow_book`, `resolve_number`, `resolve_words`, `sent_place`.
 - `channels` modules — `chan_sync`, `chan_sync_base`, `chan_sends`, `chan_whose`, `chan_watch`, `chan_setup`, `chan_keys`, `outcall.queue`, and codecs
-  `telegram`, `viber`, `gbp`, `facebook`, and `instagram`.
+  `telegram`, `viber`, `gbp`, `facebook`, and `instagram`, with the helper `gbp_common` of `gbp`.
 - `assist` modules — `desk_jobs`, `manual`, `manual_ask`, `desk_ask`, `desk_setup`, and helper `posting_content_desk`.
 - shared modules — `posting_approval`, `posting_book`, `posting_content`, `posting_desk_json`, `posting_halt`, `posting_media`,
   `posting_missed`, `posting_phase`, `posting_picture_form`, `posting_renew`, `posting_pictures`, `posting_pub_derive`, `posting_pub_rules`,

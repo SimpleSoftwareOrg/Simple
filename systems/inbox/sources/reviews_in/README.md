@@ -24,15 +24,15 @@ This module drives `reviews_answer_parse_begin` and `reviews_answer_parse_step` 
 
 - List reviews (`SOURCES_OP_LIST_REVIEWS = 2`):
   - Method: `GET`, host: `mybusiness.googleapis.com`, `to_blob = 1`, `answer_max = 1048576`.
-  - Path template: `/v4/accounts/<GMB_ACCOUNT_ID>/locations/<GMB_LOCATION_ID>/reviews?pageSize=50&orderBy=updateTime%20desc`
+  - Path template: `/v4/accounts/<account>/locations/<location>/reviews?pageSize=50&orderBy=updateTime%20desc`
     plus `&pageToken=<percent-encoded token>` for pages 2 and 3.
-  - `GMB_ACCOUNT_ID` and `GMB_LOCATION_ID` use `CRED_IDENTITY`.
+  - `<account>` and `<location>` are the digits of `sources.reviews_target`. Without them no call is made.
   - Authorization template: `Bearer ` + `CRED_TAKEN("access_token")`.
 - Refresh token (`SOURCES_OP_REFRESH_TOKEN = 3`):
   - Method: `POST`, host: `oauth2.googleapis.com`, path: `/token`, content type: `application/x-www-form-urlencoded`,
     `to_blob = 0`.
   - Body template: `grant_type=refresh_token&client_id=...&client_secret=...&refresh_token=...` with
-    `CRED_PERCENT(CRED_SECRET(...))` for `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, and `GMB_REFRESH_TOKEN`.
+    `CRED_PERCENT(CRED_SECRET(...))` for `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, and `GBP_REFRESH_TOKEN`, the keys of the Google posts.
   - Capture rules: `CRED_TAKEN("access_token")`, `CRED_PLAIN_NUMBER(86400, "expires_in")`,
     `CRED_PLAIN_TEXT(64, "error")`.
 
@@ -68,8 +68,10 @@ This module drives `reviews_answer_parse_begin` and `reviews_answer_parse_step` 
 
 ## Errors
 
-- `401`: triggers one refresh exchange and retries the same list page once. A second `401`, or a failed refresh
+- `401`, or no access token held (`HTTPS_NO_SECRET`, as after every restart): triggers one refresh exchange and retries
+  the same list page once. A second refusal, or a failed refresh
   (`400`, `401`, `403`, `404`, or `captured == 0`), emits `sources.reviews_stopped` with reason `2` (credential refused).
+- A stop ends when an owner switches the source off and on again.
 - `403`: stops polling with reason `3` (permission refused).
 - `404`: stops polling with reason `4` (location not found).
 - `429`: returns `OUTCALL_OUTCOME_LIMITED` with clamped `Retry-After` (`1..3600`, fallback `30` or period) and retries.
@@ -117,6 +119,7 @@ Replying to a review is handled by `sources.reviews_send`.
 ## Tests
 
 - `tests/reviews_in_parse_test.c` — answer staging, recipient, and empty review cases.
+- `tests/reviews_in_first_key_test.c` — the first token, the numbers in the path, and the end of a stop.
 - `tests/reviews_in_error_test.c` — HTTP error, refresh, retry, and bad shape cases.
 - `tests/reviews_in_poll_test.c` — polling, paging, cold start, and settings cases.
 - `tests/reviews_in_privacy_test.c` — no sensitive text in emitted events.

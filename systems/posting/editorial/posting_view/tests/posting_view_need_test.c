@@ -164,16 +164,11 @@ static void need_webp_for_viber(ctest_t *test) {
     event->images[0].url_len = sizeof address - 1u;
     memcpy(event->images[0].url, address, sizeof address - 1u);
     need_viber_with_a_rule(content);
-    CHECK(test, approval_words_picture_refused(content, post->post_id) != NULL);
+    CHECK(test, approval_words_picture_form(content, post->post_id) != 0);
 }
 
-static void t_view_need_a_refused_picture_is_told_everywhere_and_once(ctest_t *test) {
+static void need_told_everywhere_and_once(ctest_t *test, const char *why) {
     static const uint8_t actions[4] = {POSTING_TOOL_WAITING, POSTING_TOOL_WHERE, NEED_SHOW, POSTING_TOOL_ALERTS};
-    static const char why[] = "this channel takes only pictures whose address ends in .jpg";
-    need_open(test);
-    need_know_event(1u, NEED_DAY);
-    need_draft(1u, 1u, NEED_DAY);
-    need_webp_for_viber(test);
     for (uint32_t index = 0; index < 4u; index++) {
         const char *found;
         CHECK(test, need_says(test, actions[index], 1u, why));
@@ -182,6 +177,27 @@ static void t_view_need_a_refused_picture_is_told_everywhere_and_once(ctest_t *t
         CHECK(test, strstr(need_bench.rendered, "action=approve") == NULL);
     }
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=1 "));
+}
+
+static void t_view_need_a_refused_picture_is_told_everywhere_and_once(ctest_t *test) {
+    need_open(test);
+    need_know_event(1u, NEED_DAY);
+    need_draft(1u, 1u, NEED_DAY);
+    need_webp_for_viber(test);
+    need_told_everywhere_and_once(test, "this channel takes only pictures whose address ends in .jpg");
+}
+
+static void t_view_need_a_webp_without_a_picture_form_is_told(ctest_t *test) {
+    posting_content_state *content = posting_view_bench_content();
+    need_open(test);
+    need_know_event(1u, NEED_DAY);
+    need_draft(1u, 1u, NEED_DAY);
+    need_webp_for_viber(test);
+    content->channels[NEED_CHANNEL - 1].desc.service = 3u;
+    need_told_everywhere_and_once(test, "Google does not take WebP pictures");
+    CHECK(test, posting_route_take_prefix(&content->places, NEED_CHANNEL, core_str_from_cstr("as=jpeg/")));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
 static void t_view_need_a_post_without_an_event_is_sent_to_edit(ctest_t *test) {
@@ -315,6 +331,7 @@ CTEST_SUITE("posting_view_need",
             {"a_lost_answer_goes_before_a_missing_picture", t_view_need_a_lost_answer_goes_before_a_missing_picture},
             {"a_missing_picture_is_told_everywhere", t_view_need_a_missing_picture_is_told_everywhere},
             {"a_refused_picture_is_told_everywhere_and_once", t_view_need_a_refused_picture_is_told_everywhere_and_once},
+            {"a_webp_without_a_picture_form_is_told", t_view_need_a_webp_without_a_picture_form_is_told},
             {"a_post_without_an_event_is_sent_to_edit", t_view_need_a_post_without_an_event_is_sent_to_edit},
             {"every_waiting_row_is_in_one_group", t_view_need_every_waiting_row_is_in_one_group},
             {"many_drafts_are_one_alert", t_view_need_many_drafts_are_one_alert},

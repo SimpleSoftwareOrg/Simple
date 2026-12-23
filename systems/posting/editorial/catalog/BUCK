@@ -7,6 +7,7 @@ c_library(
         "editorial_channels.c",
         "editorial_follow.c",
         "editorial_forms.c",
+        "editorial_notices.c",
         "editorial_posting.c",
         "editorial_posts.c",
         "editorial_pubs.c",

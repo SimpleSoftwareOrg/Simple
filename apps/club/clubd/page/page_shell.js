@@ -1,0 +1,148 @@
+const DRAW_MS = 45000;
+const SLOW_MS = 8000;
+const READ_MS = 20000;
+const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
+const SLOW = "Still loading. Keep this page open.";
+
+const feeds = [];
+const waiting = new Map();
+let ui = null;
+let surface = "";
+let deeds = {};
+let field = null;
+let fed = false;
+let shown = false;
+let told = false;
+let tags = 0;
+let timer = 0;
+
+const byId = (name) => document.getElementById(name);
+
+export async function request(path, options, limit) {
+  try {
+    const answer = await fetch(path, {
+      credentials: "same-origin", redirect: "manual", cache: "no-store", referrerPolicy: "same-origin", signal: AbortSignal.timeout(limit), ...options,
+    });
+    if (answer.type === "opaqueredirect") return { status: "redirect", text: "" };
+    return { status: answer.status, text: await answer.text() };
+  } catch {
+    return { status: "none", text: "" };
+  }
+}
+
+function closeStage(closed) {
+  const stage = byId("stage");
+  stage.inert = closed;
+  if (closed) stage.setAttribute("aria-hidden", "true");
+  else stage.removeAttribute("aria-hidden");
+}
+
+function tell(words) {
+  told = true;
+  closeStage(true);
+  field.closest("dialog")?.close();
+  byId("notice").classList.remove("gone");
+  byId("notice-text").textContent = words;
+  byId("notice-link").hidden = false;
+}
+
+function cannot() {
+  if (!told) tell(CANNOT);
+}
+
+function slow() {
+  if (!shown && !told) byId("notice-text").textContent = SLOW;
+}
+
+function feed(lines) {
+  const tag = `f${++tags}`;
+  const url = URL.createObjectURL(new Blob([lines]));
+  return new Promise((resolve) => {
+    const finish = () => {
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    waiting.set(tag, finish);
+    feeds.push(() => ui.protocol.postMessage({ type: "stream", url, tag }));
+    if (feeds.length === 1) feeds[0]();
+  });
+}
+
+function streamed(tag) {
+  const finish = waiting.get(tag);
+  if (!finish) return;
+  waiting.delete(tag);
+  finish();
+  feeds.shift();
+  if (feeds.length > 0) feeds[0]();
+}
+
+export function set(path, value) {
+  return feed(`${JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path, value } })}\n`);
+}
+
+export function say(head, words, signIn) {
+  if (shown) return set("/answers", head ? [{ head, text: words, signin: signIn ? [{}] : [] }] : []);
+  if (head) tell(`${head} ${words}`.trim());
+  return null;
+}
+
+export async function read(path) {
+  const answer = await request(path, {}, READ_MS);
+  if (answer.status !== 200) return answer.status;
+  fed = true;
+  await feed(answer.text);
+  return 200;
+}
+
+export function reload() {
+  byId("notice-link").click();
+}
+
+function acted(line) {
+  const { action } = JSON.parse(line);
+  if (action && Object.hasOwn(deeds, action.name)) deeds[action.name](action.context);
+}
+
+function picture() {
+  if (shown || !fed || told || byId("stage").querySelector("[aria-busy=\"true\"]")) return;
+  shown = true;
+  clearTimeout(timer);
+  byId("notice").classList.add("gone");
+  closeStage(false);
+}
+
+function heard(source, message) {
+  if (message.type === "a11y") picture();
+  if (message.type === "streamed") streamed(message.tag);
+  if (message.type === "error") cannot();
+  if (message.type === "action") message.json.split("\n").filter(Boolean).forEach(acted);
+}
+
+function guard(event) {
+  if (event.target === field) return;
+  event.stopImmediatePropagation();
+  event.preventDefault();
+}
+
+export async function openShell(name, table, keeps) {
+  surface = name;
+  deeds = table;
+  field = keeps;
+  window.addEventListener("paste", guard, true);
+  window.addEventListener("drop", guard, true);
+  timer = setTimeout(cannot, DRAW_MS);
+  setTimeout(slow, SLOW_MS);
+  const base = document.querySelector("meta[name=\"jui\"]").content;
+  try {
+    const { startJui } = await import(`${base}js/main.js`);
+    ui = await startJui(byId("screen"), {
+      core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
+      shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant",
+      density: matchMedia("(pointer:coarse)").matches ? "touch" : "comfortable", onMessage: heard,
+    });
+  } catch (error) {
+    cannot();
+    throw error;
+  }
+}

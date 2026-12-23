@@ -5,7 +5,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 
-static char live_room[256];
+static char live_room[512];
 
 static const char *live_says(live_words_case item) {
     posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
@@ -49,13 +49,15 @@ static void t_live_words_leave_a_typed_number_to_the_hand(ctest_t *test) {
     live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_STALE_STATE, .can_delete = 1, .is_typed = 1};
     CHECK(test, strstr(live_says(item), "remove it by hand in the channel and call withdraw") != NULL);
     item.reason = POSTING_ALERT_REASON_EVENT_HIDDEN;
-    CHECK(test, strstr(live_says(item), "its number was typed by hand, so Simple does not delete it") != NULL);
+    CHECK(test, strstr(live_says(item), "Simple does not delete it; if it should not stay online, look first whether ") != NULL);
+    CHECK(test, strstr(live_room, "because its number was typed by hand") != NULL);
     CHECK(test, strstr(live_room, "remove it by hand in the channel and call withdraw") != NULL);
 }
 
 static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
     posting_view_buf buf = {.data = live_room, .cap = sizeof live_room - 1u};
-    live_words_look_first(&buf, core_str_from_cstr("42"));
+    live_words_case item = {.number = core_str_from_cstr("42"), .is_typed = 1};
+    live_words_typed_step(&buf, &item, "");
     live_room[buf.used] = '\0';
     CHECK_EQ_STR(test, live_room, "look first whether message 42 is this post, because its number was typed by hand; if it is not, leave that"
                                   " message alone and find this post on the channel. Then ");

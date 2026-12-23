@@ -688,7 +688,7 @@ case listed
  \\u000a- limits_set (posting_limits_set): Set the missed-window limit and or planning window days. Arguments: missed_limit_s, planning_window_days.
  \\u000a- editors_set (posting_editors_set): Grant or revoke reader or editor role for a person. Arguments: person (required), role (required).
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
- \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, local_day, term, event_id, due_utc.
+ \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, quiet_from, quiet_to, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
  \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
@@ -785,7 +785,7 @@ case listed
  "planning_window_days":{"type":"integer","minimum":1,"maximum":365,"description":"limits_set."},
  "person":{"type":"integer","minimum":1,"description":"editors_set, approvers_set, desk_caller_set."},
  "role":{"type":"integer","minimum":0,"maximum":2,"description":"editors_set."},
- "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form"],"description":"rule_set."},
+ "kind":{"type":"string","enum":["zone","cadence","quiet_date_add","quiet_date_remove","term_add","term_remove","slot_set","slot_remove","week_batch_add","week_batch_remove","route_story","route_form","image_form","notices"],"description":"rule_set."},
  "std_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_offset_s":{"type":"integer","minimum":-64800,"maximum":64800,"description":"rule_set."},
  "dst_start_month":{"type":"integer","minimum":0,"maximum":12,"description":"rule_set."},
@@ -806,6 +806,9 @@ case listed
  "variants":{"type":"array","maxItems":4,"items":{"type":"string","maxLength":32},
  "description":"rule_set."},
  "prefix":{"type":"string","maxLength":160,"description":"rule_set: image_form: empty clears."},
+ "daily":{"type":"string","maxLength":5,"description":"rule_set: notices: HH:MM; without times it only shows."},
+ "quiet_from":{"type":"string","maxLength":5,"description":"rule_set."},
+ "quiet_to":{"type":"string","maxLength":5,"description":"rule_set."},
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},
  "term":{"type":"string","minLength":1,"maxLength":64,"description":"rule_set."},
  "old_publisher_stopped":{"type":"boolean","description":"switch_set."},
@@ -850,7 +853,7 @@ case listed
  \\u000a- submit (inbox_submit): Submit one extracted notification mail message using digest values only. Arguments: site (required), message_id (required), time_utc (required), sender (required), thread (required), text_blob (required).
  \\u000a- known (inbox_known): Check which notification mail digests are already inside the dedup window. Arguments: site (required), message_ids (required).
  \\u000a- source_settings (inbox_source_settings): Show bounded inbox source settings, flags and counts (owners). No arguments.
- \\u000a- source_set (inbox_source_set): Switch one inbox source on or off and update its bounded settings (owners). Arguments: source (required), enabled, period_s, timeout_s, limit, cold_start_days, dm_window_s, comment_window_s, rate_per_hour, max_text_bytes.
+ \\u000a- source_set (inbox_source_set): Switch one inbox source on or off and update its bounded settings (owners). Arguments: source (required), enabled, period_s, timeout_s, limit, cold_start_days, account_id, location_id, dm_window_s, comment_window_s, rate_per_hour, max_text_bytes.
  \\u000a- caller_add (inbox_caller_add): Allow a submit worker or site, webhook account hash or Telegram chat hash (owners). Arguments: source (required), person, site, product, account_hash, chat_hash.
  \\u000a- caller_remove (inbox_caller_remove): Remove a submit worker or site, webhook account hash or Telegram chat hash (owners). Arguments: source (required), person, site, product, account_hash, chat_hash.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","get","seen","dismiss","reply_draft","reply_draft_model","reply_rewrite","reply_approve","reply_withdraw","reply_resolve","audit","settings","access_grant","access_revoke","window_set","retention_set","erase_thread","link_thread_person","unlink_thread_person","submit","known","source_settings","source_set","caller_add","caller_remove"],"description":"What to do: one of the actions in the tool description."},
@@ -891,6 +894,8 @@ case listed
  "timeout_s":{"type":"integer","minimum":0,"maximum":60,"description":"source_set."},
  "limit":{"type":"integer","minimum":1,"maximum":64,"description":"source_set."},
  "cold_start_days":{"type":"integer","minimum":0,"maximum":90,"description":"source_set."},
+ "account_id":{"type":"string","minLength":1,"maxLength":32,"pattern":"^[0-9]+$","description":"source_set."},
+ "location_id":{"type":"string","minLength":1,"maxLength":32,"pattern":"^[0-9]+$","description":"source_set."},
  "dm_window_s":{"type":"integer","minimum":1,"maximum":31536000,"description":"source_set."},
  "comment_window_s":{"type":"integer","minimum":1,"maximum":31536000,"description":"source_set."},
  "rate_per_hour":{"type":"integer","minimum":1,"maximum":256,"description":"source_set."},

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/draft_event/draft_event.h"
@@ -140,5 +141,7 @@ const drafting_post *drafting_post_find(const drafting_state *state,
                                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const drafting_pub *drafting_pub_find(const drafting_state *state,
                                       const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+core_str_t drafting_channel_name(const drafting_state *drafting, uint8_t channel);
+core_str_t drafting_event_title(const drafting_state *drafting, const uint8_t event_id[CALENDAR_ID_BYTES]);
 
 #endif

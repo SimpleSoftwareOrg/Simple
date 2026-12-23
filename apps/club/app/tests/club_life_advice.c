@@ -27,6 +27,7 @@ typedef struct advice_step {
     bool nothing;
     bool no_number;
     bool old_by_hand;
+    bool writes;
 } advice_step;
 
 typedef struct advice_way {
@@ -173,6 +174,7 @@ static bool advice_show(const advice_step *step) {
     if (!club_life_show(step->post)) return false;
     if (step->nothing) return true;
     if (step->old_by_hand) return club_life_twins_remove(step->message);
+    if (step->writes) return advice_edit(step);
     if (strstr(club_life_reply(), "\\u000achoose: ") != NULL) return advice_keep_the_text(step);
     return strstr(club_life_reply(), "\\u000astate: draft") == NULL || club_life_approve(step->post);
 }
@@ -286,6 +288,7 @@ static void advice_read(const char *row, advice_step *step) {
     advice_take(row, " message=", step->message);
     step->old_by_hand = strstr(row, "do=delete the old message there by hand") != NULL;
     step->by_hand = strstr(row, "by hand") != NULL;
+    step->writes = strstr(row, "show, call edit with the new text, then approve") != NULL;
     step->plan_again = strstr(row, "schedule it again") != NULL;
     step->nothing = strstr(row, "do=nothing") != NULL;
     step->no_number = strstr(row, "Simple does not know its number: call resolve") != NULL;

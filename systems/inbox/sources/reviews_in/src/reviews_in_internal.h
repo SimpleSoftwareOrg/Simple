@@ -13,30 +13,22 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/inbox/sources/reviews_answer/reviews_answer.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/reviews_shared/reviews_shared_token.h"
 
 enum {
     REVIEWS_IN_PATH_BYTES = 2048,
     REVIEWS_IN_AUTH_BYTES = 256,
-    REVIEWS_IN_BODY_BYTES = 512,
-    REVIEWS_IN_CAPTURE_BYTES = 256,
-    REVIEWS_IN_TAIL_BYTES = 4096,
     REVIEWS_IN_DEFAULT_PERIOD_S = SOURCES_REVIEWS_PERIOD_DEFAULT_S,
-    REVIEWS_IN_DEFAULT_COLD_DAYS = SOURCES_REVIEWS_COLD_DEFAULT_DAYS,
-    REVIEWS_IN_TOKEN_LIFE_MAX_S = 86400,
-    REVIEWS_IN_ERROR_TEXT_MAX = 64
+    REVIEWS_IN_DEFAULT_COLD_DAYS = SOURCES_REVIEWS_COLD_DEFAULT_DAYS
 };
 
 typedef struct reviews_in_request_work {
     core_buf_t path;
     core_buf_t auth;
-    core_buf_t body;
-    core_buf_t capture;
     cred_writer writer;
+    reviews_shared_token token;
     char path_room[REVIEWS_IN_PATH_BYTES];
     char auth_room[REVIEWS_IN_AUTH_BYTES];
-    char body_room[REVIEWS_IN_BODY_BYTES];
-    char capture_room[REVIEWS_IN_CAPTURE_BYTES];
-    unsigned char tail_room[REVIEWS_IN_TAIL_BYTES];
 } reviews_in_request_work;
 
 typedef struct reviews_in_parse_work {

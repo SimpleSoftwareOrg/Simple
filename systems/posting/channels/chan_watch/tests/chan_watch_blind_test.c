@@ -4,15 +4,17 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
 
-enum { BLIND_CHANNEL = 3, BLIND_FIRST = 21, BLIND_DAY_S = 86400, BLIND_HALF_DAY_S = 43200, BLIND_TICK_S = 300 };
+enum { BLIND_CHANNEL = 3, BLIND_FIRST = 21, BLIND_DAY_S = 86400, BLIND_HALF_DAY_S = 43200, BLIND_TICK_S = 900, BLIND_CLOSE_TICK_S = 300 };
 
 typedef struct blind_day {
     uint32_t looks;
     uint32_t alerts;
+    uint32_t told_at;
     uint32_t passed_s;
     uint8_t outcome;
     uint8_t verdict;
-    uint8_t reserved[2];
+    uint8_t is_close;
+    uint8_t reserved;
 } blind_day;
 
 static void blind_open(ctest_t *test, uint32_t posts) {
@@ -46,16 +48,18 @@ static void blind_answer(ctest_t *test, blind_day *day) {
     day->looks += 1u;
     if (chan_watch_bench_count_kind(CHANNELS_ALERT) == 0) return;
     day->alerts += 1u;
+    day->told_at = day->looks;
     blind_check_alert(test);
 }
 
 static void blind_pass(ctest_t *test, blind_day *day, uint32_t seconds) {
+    const uint32_t tick_s = day->is_close != 0 ? BLIND_CLOSE_TICK_S : BLIND_TICK_S;
     day->passed_s = 0;
     while (day->passed_s < seconds) {
         CHECK(test, chan_watch_bench_tick(0));
         blind_answer(test, day);
-        CHECK(test, chan_watch_bench_tick(BLIND_TICK_S - 1));
-        day->passed_s += BLIND_TICK_S;
+        CHECK(test, chan_watch_bench_tick(tick_s - 1u));
+        day->passed_s += tick_s;
         blind_answer(test, day);
     }
 }
@@ -67,13 +71,14 @@ static void t_blind_for_a_day_is_said_once(ctest_t *test) {
     CHECK_EQ_U64(test, day.alerts, 0);
     blind_pass(test, &day, 14400);
     CHECK_EQ_U64(test, day.alerts, 1);
+    CHECK_EQ_U64(test, day.told_at, CHAN_WATCH_BLIND_LOOKS);
     blind_pass(test, &day, 5 * BLIND_DAY_S);
     CHECK_EQ_U64(test, day.alerts, 1);
     CHECK(test, day.looks > CHAN_WATCH_BLIND_LOOKS + UINT8_MAX);
 }
 
 static void t_blind_for_many_posts_is_said_once(ctest_t *test) {
-    blind_day day = {.outcome = OUTCALL_OUTCOME_UNAUTHORIZED};
+    blind_day day = {.outcome = OUTCALL_OUTCOME_UNAUTHORIZED, .is_close = 1};
     blind_open(test, 2);
     blind_pass(test, &day, 3 * BLIND_DAY_S);
     CHECK_EQ_U64(test, day.alerts, 1);

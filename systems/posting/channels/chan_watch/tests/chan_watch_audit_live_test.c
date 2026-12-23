@@ -255,33 +255,44 @@ static void chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched(ctes
     CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_WAITING);
 }
 
+static uint32_t chan_watch_audit_watched_after(ctest_t *test, uint8_t actor, const char *number) {
+    editorial_pub_live event = chan_watch_audit_make_live(302, 3, 7, 0);
+    uint32_t watched = 0;
+    event.actor = actor;
+    CHECK(test, chan_watch_audit_setup_fold_channel());
+    CHECK(test, chan_watch_bench_pub_due(301, 310, 1, 3) && chan_watch_bench_pub_due(302, 310, 2, 3));
+    CHECK(test, chan_watch_bench_pub_due(303, 311, 1, 3));
+    CHECK(test, chan_watch_bench_pub_live(301, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "live0_9"));
+    CHECK(test, chan_watch_bench_pub_live(303, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "live0_8"));
+    CHECK(test, chan_watch_audit_fold_live(&event, number, 7));
+    for (uint32_t index = 0; index < CHAN_WATCH_CAP; index++) {
+        if (chan_watch_bench_book()->items[index].state != CHAN_WATCH_STATE_NONE) watched += 1u;
+    }
+    return watched;
+}
+
+static void chan_watch_audit_t_the_right_number_ends_the_watch_of_the_mistyped_one(ctest_t *test) {
+    CHECK_EQ_U64(test, chan_watch_audit_watched_after(test, EDITORIAL_PUB_ACTOR_PERSON, "live0_2"), 2);
+    CHECK_EQ_U64(test, chan_watch_audit_watched_after(test, EDITORIAL_PUB_ACTOR_PERSON, "live0_9"), 3);
+    CHECK_EQ_U64(test, chan_watch_audit_watched_after(test, EDITORIAL_PUB_ACTOR_SYSTEM, "live0_2"), 3);
+}
+
 CTEST_SUITE("chan_watch_audit_live",
-            {"post_withdrawn_before_it_is_live_is_not_watched",
-             chan_watch_audit_t_post_withdrawn_before_it_is_live_is_not_watched},
-            {"a_new_revision_after_a_withdrawal_is_watched",
-             chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched},
+            {"post_withdrawn_before_it_is_live_is_not_watched", chan_watch_audit_t_post_withdrawn_before_it_is_live_is_not_watched},
+            {"a_new_revision_after_a_withdrawal_is_watched", chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched},
             {"pub_live_channel_zero_refused", chan_watch_audit_t_pub_live_channel_zero_refused},
             {"pub_live_channel_17_refused", chan_watch_audit_t_pub_live_channel_17_refused},
             {"pub_live_zero_remote_id_ignores_tail", chan_watch_audit_t_pub_live_zero_remote_id_ignores_tail},
-            {"pub_live_remote_id_over_128_ignored",
-             chan_watch_audit_t_pub_live_remote_id_over_128_ignored},
+            {"pub_live_remote_id_over_128_ignored", chan_watch_audit_t_pub_live_remote_id_over_128_ignored},
             {"pub_live_url_over_512_ignored", chan_watch_audit_t_pub_live_url_over_512_ignored},
-            {"pub_live_tail_mismatch_refused_by_layout",
-             chan_watch_audit_t_pub_live_tail_mismatch_refused_by_layout},
+            {"pub_live_tail_mismatch_refused_by_layout", chan_watch_audit_t_pub_live_tail_mismatch_refused_by_layout},
             {"pub_live_remote_id_128_stored", chan_watch_audit_t_pub_live_remote_id_128_stored},
-            {"remote_id_128_check_ref_clamped_31",
-             chan_watch_audit_t_remote_id_128_check_ref_clamped_31},
-            {"pub_failed_removes_unwatched_entry",
-             chan_watch_audit_t_pub_failed_removes_unwatched_entry},
-            {"pub_failed_unknown_id_changes_nothing",
-             chan_watch_audit_t_pub_failed_unknown_id_changes_nothing},
-            {"post_withdrawn_zero_post_id_refused",
-             chan_watch_audit_t_post_withdrawn_zero_post_id_refused},
-            {"post_withdrawn_mismatched_post_id_refused",
-             chan_watch_audit_t_post_withdrawn_mismatched_post_id_refused},
-            {"post_withdrawn_mismatched_revision_refused",
-             chan_watch_audit_t_post_withdrawn_mismatched_revision_refused},
-            {"post_withdrawn_with_a_newer_draft_ends_the_watch",
-             chan_watch_audit_t_post_withdrawn_with_a_newer_draft_ends_the_watch},
-            {"post_withdrawn_removes_matching_unwatched",
-             chan_watch_audit_t_post_withdrawn_removes_matching_unwatched})
+            {"remote_id_128_check_ref_clamped_31", chan_watch_audit_t_remote_id_128_check_ref_clamped_31},
+            {"the_right_number_ends_the_watch_of_the_mistyped_one", chan_watch_audit_t_the_right_number_ends_the_watch_of_the_mistyped_one},
+            {"pub_failed_removes_unwatched_entry", chan_watch_audit_t_pub_failed_removes_unwatched_entry},
+            {"pub_failed_unknown_id_changes_nothing", chan_watch_audit_t_pub_failed_unknown_id_changes_nothing},
+            {"post_withdrawn_zero_post_id_refused", chan_watch_audit_t_post_withdrawn_zero_post_id_refused},
+            {"post_withdrawn_mismatched_post_id_refused", chan_watch_audit_t_post_withdrawn_mismatched_post_id_refused},
+            {"post_withdrawn_mismatched_revision_refused", chan_watch_audit_t_post_withdrawn_mismatched_revision_refused},
+            {"post_withdrawn_with_a_newer_draft_ends_the_watch", chan_watch_audit_t_post_withdrawn_with_a_newer_draft_ends_the_watch},
+            {"post_withdrawn_removes_matching_unwatched", chan_watch_audit_t_post_withdrawn_removes_matching_unwatched})

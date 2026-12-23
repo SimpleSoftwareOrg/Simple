@@ -9,7 +9,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/chan_whose/chan_whose.h"
-#include "systems/posting/channels/gbp/gbp_common.h"
+#include "systems/posting/channels/gbp_common/gbp_common.h"
 
 enum {
     GBP_PARSE_CALLS = 4,

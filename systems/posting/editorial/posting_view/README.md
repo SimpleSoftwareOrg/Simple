@@ -73,8 +73,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
-  number, `: delete it there by hand, then call withdraw again` follows, and a
-  gone mark does not count, because it only says that the typed number is not there), and
+  number: `, as far as Simple knows the message is still on the channel`, the look whether that number is this post, and the steps; a
+  gone mark only says that the typed number was not found, and the state says so for a live and for a withdrawn post), and
   `, it is not known whether the message is still on the channel` when the answer to its deletion was lost. The
   publication rows of `show` print `state=withdrawn` and `follow=<status>` like `where`.
   A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.
@@ -85,7 +85,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
   (`../posting_facts/src/posting_facts_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
   or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
-  `gone=1 gone_utc=<seconds>` and keeps its address. A publication with a `pub_follow` mark prints
+  `gone=1 gone_utc=<seconds>` (`not_found=1 not_found_utc=<seconds>` when a person typed its number) and keeps its address.
+  A publication with a `pub_follow` mark prints
   `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
   (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
   `delete_in_flight`, `delete_applied`, `delete_failed`, `delete_unknown`, `withdrawn`, `manual_remove`).

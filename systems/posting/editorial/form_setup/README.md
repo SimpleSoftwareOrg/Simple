@@ -9,7 +9,8 @@ It has its own handler on `call_asked` of tool 18; `posting_setup` leaves these 
   list is an empty text; a list with parts needs `title` or `date`), `date_style` `short` or `long`, `image_max` 0..4; optional `lang_two`, `text_max_chars` (0 = the channel's own limit, else 80..8192, with `lang_two` 167..8192), `variants` (at
   most 4 different names of `a-z`, `0-9`, `-`, 32 bytes each) and `enabled`.
 - `route_form` with `"enabled":false` removes the form and takes only `route_id` and `channel`.
-- `image_form`: `channel` 1..16 and `prefix`, at most 160 bytes; `""` clears it.
+- `image_form`: `channel` 1..16 and `prefix`, at most 160 bytes; `""` clears it. A folder such as `as=jpeg/` stands before the
+  picture's path; in `jpeg/*.jpeg` the `*` is that path. Any other `*` is refused.
 
 It writes `editorial.route_form_set` or `editorial.image_form_set`, one `editorial.setup_audited` (setting kind 18) and one reply. The reply
 says in words what the next draft will look like, and how many drafts are written in the next seconds (`form_setup_ahead_words`, counted

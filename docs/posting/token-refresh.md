@@ -60,10 +60,9 @@ enters an event, an answer handed to a module, a blob, or an operator log line.
   back into `CRED_TAKEN` or be overwritten by a captured rotation.
 - **In-memory lifetime.** Taken slots live only in memory (`lib/drv/secrets/README.md`). A restart clears them; the Google
   channel then fetches a new token before its next call.
-- **The review reader has no first token.** `reviews_in` refreshes only after a 401, and a missing token is not a 401. It works
-  while the Google channel holds a token.
-- **One Google sign-in for posts and reviews.** `GBP_*` and `GMB_*` keys capture `access_token` from the same host into one slot,
-  the newer over the older. Both sets must belong to a Google account that may do both.
+- **One Google sign-in for posts and reviews.** The Google channel, `reviews_in` and `reviews_send` name the same `GBP_*` keys and
+  capture `access_token` from the same host into one slot, the newer over the older. Each fetches its first token itself, so
+  none waits for another. The Google account must be one that may do both.
 - **No refresh-failure event in the driver.** `chan_sync` turns the answer into `channels.ended`, `posting_alerts` into the alert
   `refresh_failed`, which names the key that is wrong.
 

@@ -66,12 +66,6 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
-bool pub_follow_left_to_person(const pub_follow_action *action) {
-    if (action == NULL || action->status != PUB_FOLLOW_STATUS_MANUAL) return false;
-    return action->reason == EDITORIAL_FOLLOW_ALERT_PERSON || action->reason == EDITORIAL_FOLLOW_ALERT_REMOVED ||
-           action->reason == EDITORIAL_FOLLOW_ALERT_CANCELLED || action->reason >= EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
-}
-
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
@@ -88,7 +82,7 @@ static core_str_t pub_follow_edited_remote(const pub_follow_state *follow, const
 
 static pub_follow_hold pub_follow_hold_of(const ev_view *view, const pub_follow_message *message) {
     if (message->is_typed) return PUB_FOLLOW_HOLD_TYPED;
-    return pub_follow_deletion_hold(pub_follow_read_follow(view), pub_follow_read_publications(view), pub_follow_read_content(view),
+    return pub_follow_deletion_hold(pub_follow_read_publications(view), pub_follow_read_content(view),
                                     message->record);
 }
 
@@ -159,7 +153,7 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     if (message.record->channel != event->channel || message.record->state == EDITORIAL_PUB_LIVE_STATE) return;
     memcpy(withdrawn.post_id, post->post_id, EDITORIAL_ID_BYTES);
     message.remote = pub_follow_live_remote(view, event);
-    message.is_typed = message.record->due_utc != 0 && event->actor == EDITORIAL_PUB_ACTOR_PERSON && message.remote.len > 0;
+    message.is_typed = publications_typed_by(pub_follow_read_publications(view), message.record, event->actor, message.remote);
     if (pub_follow_left_to_person(before)) {
         pub_follow_emit_withdraw_alert(view, out, message.record, pub_follow_withdraw_alert_reason(&withdrawn));
     } else if (!pub_follow_deletion_holds(before)) {
@@ -190,9 +184,9 @@ void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const edit
 
 static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
     bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
-    bool is_there = !is_known || pub_follow_place_holds(view, action);
-    if (action->operation == CHANNELS_OP_DELETE) return is_there ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
-    return is_there ? EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED : EDITORIAL_FOLLOW_ALERT_CHANGED;
+    if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
+    if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
+    return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
 }
 
 static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const pub_follow_action *action,
@@ -232,6 +226,7 @@ static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_
         pub_follow_emit_ended_closed(out, action, event);
         if (pub_follow_edit_went_with_it(edit)) pub_follow_emit_ended_closed(out, edit, event);
     } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED && !pub_follow_is_settled(action)) {
+        if (pub_follow_is_replaced_or_withdrawn(view, action)) return;
         pub_follow_emit_failed_alert(view, out, action, event);
     }
 }

@@ -79,6 +79,10 @@ void answer_words_kept(posting_view_buf *buf) {
 }
 
 void answer_words_cause(posting_view_buf *buf, uint8_t stale_reason) {
+    if (stale_reason == EDITORIAL_STALE_PERSON_EDITS) {
+        posting_view_buf_cstr(buf, "a person writes a new text");
+        return;
+    }
     posting_view_buf_cstr(buf, stale_reason == EDITORIAL_STALE_RULE_CHANGED ? "the channel's form or the time zone"
                                                                              : "the event, a picture or a setting");
 }

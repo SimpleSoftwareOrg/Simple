@@ -1,0 +1,73 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_NOTICE_SETUP_SRC_NOTICE_SETUP_INTERNAL_H
+#define SYSTEMS_POSTING_EDITORIAL_NOTICE_SETUP_SRC_NOTICE_SETUP_INTERNAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/view/args/args.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/notice_setup/notice_setup.h"
+#include "systems/posting/editorial/notices/notices.h"
+#include "systems/posting/editorial/posting_setup/posting_setup.h"
+
+enum {
+    NOTICE_SETUP_ARENA_BYTES = 8192,
+    NOTICE_SETUP_TEXT_BYTES = 1024,
+    NOTICE_SETUP_REPLY_BYTES = 2048,
+    NOTICE_SETUP_SETTING_KIND = 18,
+    NOTICE_SETUP_REASON_OK = 0,
+    NOTICE_SETUP_REASON_NOT_OWNER = 2,
+    NOTICE_SETUP_REASON_BAD_ARGS = 3,
+    NOTICE_SETUP_REASON_OUT_OF_RANGE = 5
+};
+
+typedef struct notice_setup_scratch {
+    _Alignas(16) unsigned char arena[NOTICE_SETUP_ARENA_BYTES];
+    notice_words_list list;
+    notice_words_room room;
+    char text[NOTICE_SETUP_TEXT_BYTES];
+    char reply[NOTICE_SETUP_REPLY_BYTES];
+} notice_setup_scratch;
+
+typedef struct notice_setup_run {
+    const call_request *call;
+    ev_out *out;
+    notice_setup_scratch *scratch;
+    const posting_setup_state *owners;
+    notices_facts facts;
+    args_reader reader;
+    core_arena_t arena;
+    core_buf_t text;
+    posting_view_buf reply;
+} notice_setup_run;
+
+typedef struct notice_setup_end {
+    uint8_t outcome;
+    uint8_t reason;
+} notice_setup_end;
+
+const posting_alerts_state *notice_setup_read_alerts(const ev_view *view);
+const posting_content_state *notice_setup_read_content(const ev_view *view);
+const posts_state *notice_setup_read_posts(const ev_view *view);
+const publications_book *notice_setup_read_pubs(const ev_view *view);
+const drafting_state *notice_setup_read_drafting(const ev_view *view);
+const rules_state *notice_setup_read_rules(const ev_view *view);
+const pub_follow_state *notice_setup_read_follow(const ev_view *view);
+const pub_marks_state *notice_setup_read_marks(const ev_view *view);
+const posting_ask_access *notice_setup_read_access(const ev_view *view);
+const notices_state *notice_setup_read_notices(const ev_view *view);
+const posting_setup_state *notice_setup_read_owners(const ev_view *view);
+bool notice_setup_emit_notices_set(ev_out *out, const editorial_notices_set *event);
+bool notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
+unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+
+bool notice_setup_times(notice_setup_run *run, editorial_notices_set *settings);
+void notice_setup_show(notice_setup_run *run, const editorial_notices_set *settings);
+void notice_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+
+#endif

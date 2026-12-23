@@ -22,24 +22,29 @@ static void offer_action_again(ev_out *out, const pub_follow_action *action) {
     ev_commit(out);
 }
 
-static bool is_typed_message(const ev_view *view, const pub_follow_action *action) {
+static pub_follow_hold hold_of_waiting(const ev_view *view, const pub_follow_action *action) {
     const publications_book *book = pub_follow_read_publications(view);
     const publications_record *record = publications_by_id(book, action->old_pub_id);
-    if (record == NULL) return false;
-    return pub_follow_number_is_typed(pub_follow_read_follow(view), book, record);
+    if (record == NULL) return PUB_FOLLOW_HOLD_PLACE;
+    if (action->operation == CHANNELS_OP_EDIT)
+        return pub_follow_change_hold(book, pub_follow_read_content(view), record);
+    return pub_follow_deletion_hold(book, pub_follow_read_content(view), record);
 }
 
-static void fill_alert(const ev_view *view, const pub_follow_action *action, editorial_pub_follow_alert *alert) {
+uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold) {
+    if (operation == CHANNELS_OP_EDIT)
+        return hold == PUB_FOLLOW_HOLD_TYPED ? EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED : EDITORIAL_FOLLOW_ALERT_CHANGED;
+    if (hold == PUB_FOLLOW_HOLD_CHANNEL) return EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
+    return hold == PUB_FOLLOW_HOLD_TYPED ? EDITORIAL_FOLLOW_ALERT_PERSON : EDITORIAL_FOLLOW_ALERT_PLACE_MOVED;
+}
+
+bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action) {
     const posts_state *posts = pub_follow_read_posts(view);
     const posts_entry *post = posts == NULL ? NULL : posts_find(posts, action->post_id);
-    *alert = (editorial_pub_follow_alert){.revision = action->revision, .channel = action->channel, .reason = EDITORIAL_FOLLOW_ALERT_PLACE_MOVED};
-    if (action->operation == CHANNELS_OP_EDIT) alert->reason = EDITORIAL_FOLLOW_ALERT_CHANGED;
-    if (is_typed_message(view, action)) {
-        alert->reason = action->operation == CHANNELS_OP_EDIT ? EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED : EDITORIAL_FOLLOW_ALERT_PERSON;
-    }
-    memcpy(alert->pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
-    memcpy(alert->post_id, action->post_id, EDITORIAL_ID_BYTES);
-    if (post != NULL) memcpy(alert->event_id, post->event_id, EDITORIAL_ID_BYTES);
+    if (post == NULL || action->operation != CHANNELS_OP_EDIT) return false;
+    if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || post->state == EDITORIAL_POST_REJECTED_STATE) return true;
+    if (post->state == EDITORIAL_POST_STALE_STATE) return true;
+    return post->revision > action->revision;
 }
 
 static uint16_t pub_follow_words_bytes(const char *words) {
@@ -62,9 +67,13 @@ void pub_follow_give_up_change(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BY
     ev_commit(out);
 }
 
-static void leave_to_a_person(const ev_view *view, ev_out *out, const pub_follow_action *action) {
-    editorial_pub_follow_alert alert;
-    fill_alert(view, action, &alert);
+static void leave_to_a_person(const ev_view *view, ev_out *out, const pub_follow_action *action, pub_follow_hold hold) {
+    const posts_state *posts = pub_follow_read_posts(view);
+    const posts_entry *post = posts == NULL ? NULL : posts_find(posts, action->post_id);
+    editorial_pub_follow_alert alert = {.revision = action->revision, .channel = action->channel, .reason = pub_follow_reason_of(action->operation, hold)};
+    memcpy(alert.pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.post_id, action->post_id, EDITORIAL_ID_BYTES);
+    if (post != NULL) memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
@@ -73,9 +82,29 @@ bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action
     return sent_place_holds(&(sent_place_source){.content = pub_follow_read_content(view)}, record);
 }
 
-static const char *words_of_hold(const ev_view *view, const pub_follow_action *action) {
-    if (is_typed_message(view, action)) return "the number of the message was typed by hand";
+bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action) {
+    const uint16_t flag = action->operation == CHANNELS_OP_EDIT ? EDITORIAL_CHAN_CAN_EDIT : EDITORIAL_CHAN_CAN_DELETE;
+    return sent_place_channel_can(pub_follow_read_content(view), action->channel, flag);
+}
+
+static const char *words_of_hold(pub_follow_hold hold) {
+    if (hold == PUB_FOLLOW_HOLD_NONE) return "the post was withdrawn, lost its approval or has a newer text";
+    if (hold == PUB_FOLLOW_HOLD_TYPED) return "the number of the message was typed by hand";
+    if (hold == PUB_FOLLOW_HOLD_CHANNEL) return "this channel can no longer change a message";
     return "this channel has another destination since then";
+}
+
+static bool offer_or_leave(const ev_view *view, ev_out *out, const pub_follow_action *action, bool has_given_up) {
+    const pub_follow_hold hold = hold_of_waiting(view, action);
+    const bool is_dead = pub_follow_is_replaced_or_withdrawn(view, action);
+    if (hold == PUB_FOLLOW_HOLD_NONE && !is_dead) {
+        offer_action_again(out, action);
+        return has_given_up;
+    }
+    if (!is_dead) leave_to_a_person(view, out, action, hold);
+    if (action->operation != CHANNELS_OP_EDIT || has_given_up) return has_given_up;
+    pub_follow_give_up_change(out, action->pub_id, action->channel, words_of_hold(is_dead ? PUB_FOLLOW_HOLD_NONE : hold));
+    return true;
 }
 
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out) {
@@ -87,13 +116,6 @@ void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out) {
         const pub_follow_action *action = &follow->actions[index];
         if (action->channel != channel || action->status != PUB_FOLLOW_STATUS_PENDING) continue;
         offered++;
-        if (pub_follow_place_holds(view, action) && !is_typed_message(view, action)) {
-            offer_action_again(out, action);
-            continue;
-        }
-        leave_to_a_person(view, out, action);
-        if (action->operation != CHANNELS_OP_EDIT || has_given_up) continue;
-        pub_follow_give_up_change(out, action->pub_id, action->channel, words_of_hold(view, action));
-        has_given_up = true;
+        has_given_up = offer_or_leave(view, out, action, has_given_up);
     }
 }

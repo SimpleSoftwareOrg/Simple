@@ -24,11 +24,20 @@ static void copy_approve_wanted(editorial_approve_wanted *wanted, const editoria
     wanted->actor = POSTS_ACTOR_PERSON;
 }
 
+static uint16_t used_fields_of(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *has_used) {
+    draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    if (entry->has_used_fields != 0) {
+        *has_used = 1u;
+        return entry->used_fields;
+    }
+    return drafting_known_used_fields(drafting_event_find(facts->drafting, entry->event_id), aim, entry->image_count, has_used);
+}
+
 static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_request_pair *pair,
                                        const posts_entry *entry, editorial_approve_wanted *wanted) {
     uint8_t has_used = 0u;
-    uint16_t used = posting_ask_used_fields_of(&run->facts, entry, &has_used);
-    posts_approve_req req = {.cut_mask = posting_ask_cut_mask_of(&run->facts, entry),
+    uint16_t used = used_fields_of(&run->facts, entry, &has_used);
+    posts_approve_req req = {.cut_mask = drafting_known_cut_mask(drafting_event_find(run->facts.drafting, entry->event_id), entry->lang),
                              .used_fields = used, .has_used_fields = has_used,
                              .actor = POSTS_ACTOR_PERSON, .again = run->scratch->approval.approve_again};
     editorial_post_approved fact;

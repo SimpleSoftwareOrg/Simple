@@ -41,6 +41,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_alerts_replaced_test",
+    srcs = ["tests/posting_alerts_replaced_test.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
     name = "posting_alerts_missed_test",
     srcs = ["tests/posting_alerts_missed_test.c"],
     deps = [":posting_alerts"],
