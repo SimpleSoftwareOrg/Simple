@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 static const int64_t bench_time_us = (int64_t)1800000000 * 1000000;
 
@@ -194,20 +195,31 @@ static uint32_t bench_content_post(const uint8_t post_id[EDITORIAL_ID_BYTES], ui
     memcpy(content->posts[slot].post_id, post_id, EDITORIAL_ID_BYTES);
     content->posts[slot].channel = channel;
     content->posts[slot].used = 1u;
+    if (!posting_content_kit_rule(content, channel, content->posts[slot].lang)) return UINT32_MAX;
     if (!posting_content_approval_of(content, post_id, &found)) return UINT32_MAX;
     content->posts[slot].setup.route = found.route;
     return slot;
 }
 
+static const posting_route_ids *bench_channel_place(uint8_t channel) {
+    posting_route_ids *ids = &pub_follow_bench_content()->places.channel_route_ids[channel - 1u];
+    if (ids->present == 0) {
+        *ids = (posting_route_ids){.present = 1u, .count = 1u, .channel = channel, .items = {{.kind = 1u, .len = 2u, .value = "10"}}};
+    }
+    return ids;
+}
+
 static void seed_place(const publications_record *record) {
     posting_content_state *content = pub_follow_bench_content();
+    const posting_route_ids *ids = bench_channel_place(record->channel);
     uint32_t slot = 0;
     if (bench_content_post(record->post_id, record->channel) == UINT32_MAX) return;
     while (slot < POSTING_CONTENT_PUBS_CAP && content->pubs[slot].used != 0) slot++;
     if (slot == POSTING_CONTENT_PUBS_CAP) return;
     content->next_order += 1u;
     content->pubs[slot] = (posting_content_pub){.order = content->next_order, .revision = record->revision,
-                                                .channel = record->channel, .state = record->state, .used = 1u};
+                                                .channel = record->channel, .state = record->state, .used = 1u,
+                                                .sent = {.known = POSTING_BOOK_SENT_PLACE, .place = *ids}};
     memcpy(content->pubs[slot].pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(content->pubs[slot].post_id, record->post_id, EDITORIAL_ID_BYTES);
 }
@@ -235,8 +247,10 @@ static void seed_pub_values(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint
 
 void pub_follow_bench_move_place(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_state *content = pub_follow_bench_content();
-    uint32_t slot = posting_book_find_post(content->posts, post_id);
-    if (slot != UINT32_MAX) content->posts[slot].setup.route.place[0] ^= 1u;
+    for (uint32_t slot = 0; slot < POSTING_CONTENT_PUBS_CAP; slot++) {
+        posting_content_pub *pub = &content->pubs[slot];
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) pub->sent.place.items[0].value[0] = '9';
+    }
 }
 
 void pub_follow_bench_seed_pub(const uint8_t pub_id[EDITORIAL_ID_BYTES],

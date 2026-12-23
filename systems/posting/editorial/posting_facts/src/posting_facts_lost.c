@@ -52,8 +52,10 @@ static void put_event_changed(posting_view_buf *buf, const posting_view_facts *f
 static void note_rights(live_words_case *item, const posting_view_facts *facts, const posting_alert_record *record) {
     const publications_record *pub = publications_by_id(facts->pubs, record->subject);
     const bool can_edit = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_EDIT);
-    if (pub != NULL && !sent_place_holds(&(sent_place_source){.content = facts->content}, pub)) {
-        item->is_moved = can_edit ? 1u : 0u;
+    item->is_moved = 0u;
+    if (pub != NULL) item->is_moved = sent_place_stands(&(sent_place_source){.content = facts->content}, pub);
+    if (item->is_moved != 0) {
+        if (!can_edit) item->is_moved = 0u;
         return;
     }
     item->can_edit = can_edit ? 1u : 0u;

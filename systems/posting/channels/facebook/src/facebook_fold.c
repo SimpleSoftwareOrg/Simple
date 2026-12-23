@@ -270,7 +270,7 @@ static void fill_asked_page(const ev_view *evview, const facebook_book_entry *en
                             facebook_parse_input *input) {
     const posting_content_state *content = facebook_read_content(evview);
     if (!posting_content_lookup(content, entry->pub_id, &scratch->view_room)) return;
-    input->is_moved = scratch->view_room.place_moved != 0 || !posting_content_place_held(content, entry->pub_id);
+    input->is_moved = !posting_content_place_held(content, entry->pub_id);
     if (!input->is_moved) input->page = posting_content_find_route_id(&scratch->view_room, EDITORIAL_ROUTE_ID_PAGE);
 }
 

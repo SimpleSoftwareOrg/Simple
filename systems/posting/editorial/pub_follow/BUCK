@@ -36,6 +36,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/shared/posting_content:kit",
     ],
     exported_deps = [
         ":pub_follow",

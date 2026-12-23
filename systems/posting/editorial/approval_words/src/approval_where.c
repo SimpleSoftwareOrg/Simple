@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 static void put_brand_name(posting_view_buf *buf, uint8_t brand) {
     if (brand == 0) {
@@ -50,8 +51,9 @@ void approval_words_by_hand(posting_view_buf *buf, core_str_t number) {
     posting_view_buf_cstr(buf, "change it there by hand and call resolve as `alerts` says");
 }
 
-void approval_words_moved(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "this channel has another destination since then, so Simple cannot change the old post");
+void approval_words_moved(posting_view_buf *buf, const pub_follow_next *next) {
+    posting_view_buf_cstr(buf, sent_place_why(next->is_moved));
+    posting_view_buf_cstr(buf, ", so Simple cannot change the old post");
 }
 
 void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next) {
@@ -73,7 +75,7 @@ void approval_words_approved_for(posting_view_buf *buf, const approval_words_pos
     }
     if (found.edits_live != 0 && post->next.is_moved != 0) {
         posting_view_buf_cstr(buf, "; Simple has changed nothing: ");
-        approval_words_moved(buf);
+        approval_words_moved(buf, &post->next);
         return;
     }
     posting_view_buf_cstr(buf, "; it ");

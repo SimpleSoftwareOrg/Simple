@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 
 bool live_words_covers(uint8_t alert_kind, uint8_t reason) {
     return alert_kind == POSTING_ALERT_PUB_ATTENTION && reason >= POSTING_ALERT_REASON_EVENT &&
@@ -80,8 +81,8 @@ static void put_new_post_step(posting_view_buf *buf, const live_words_case *item
         live_words_typed_step(buf, item, "correct it there by hand");
         return;
     }
-    posting_view_buf_cstr(buf, item->is_moved != 0 ? "this channel has another destination since then, so Simple cannot change the old post"
-                                                    : "this channel cannot change a post that is online");
+    posting_view_buf_cstr(buf, item->is_moved != 0 ? sent_place_why(item->is_moved) : "this channel cannot change a post that is online");
+    if (item->is_moved != 0) posting_view_buf_cstr(buf, ", so Simple cannot change the old post");
     posting_view_buf_cstr(buf, "; if its text is wrong, ");
     if (simple_deletes(item)) posting_view_buf_cstr(buf, "call withdraw to take it down");
     else live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw");

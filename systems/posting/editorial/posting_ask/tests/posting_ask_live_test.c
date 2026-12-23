@@ -31,7 +31,6 @@ static void ask_live_setup(ctest_t *test, bool is_online, uint8_t state) {
     CHECK(test, posting_ask_bench_seed_post(&spec, NULL) && posting_ask_bench_mark_approved(0u));
     if (is_online) CHECK(test, posting_ask_bench_seed_pub(&pub));
     posting_ask_bench_content()->posts[0].is_live = is_online ? 1u : 0u;
-    if (is_online) posting_ask_bench_content()->pubs[0].order = posting_ask_bench_content()->posts[0].place_order + 1u;
     posting_ask_bench_posts()->entries[0].state = state;
     ask_live_channel(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
 }

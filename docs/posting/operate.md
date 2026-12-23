@@ -101,6 +101,9 @@ Do steps 1 through 10 in order.
    A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
    `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
    Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
+   person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
+   channels, pages or locations that the account manages, or the link of an old message.
 
    **Google event button (`gbp`, kind `8`).** An approval covers the button's address and `show` prints it. After a change
    of this id every approved post of the channel needs a new approval, and a live post gets an alert with both addresses.
@@ -465,7 +468,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 `waiting`, `waiting_all` and `show` name the action `resolve`, the first three with the `pub_id`. An approver does this:
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
-   post begins.
+   post begins. If the channel has another destination by now, it says to look at the destination the channel had when the message went
+   out, not at the one it has now, and when it was changed.
    When Simple has looked itself, the row in `alerts` says how often and when last: `Simple looked 5 times, last at ..., and could not settle it`.
 2. Look at the channel, then call `resolve` with one `outcome`:
 
@@ -520,7 +524,8 @@ the line `refused:` of `show` name the step.
 - **A message whose number is not known** cannot be deleted by Simple on any channel. `withdraw` says so, and `edit` does not promise that
   `withdraw` takes the message down. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
-  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first.
+  to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first:
+  then Simple can change and delete it as before. To find the old place, see step 4 of the setup, `posting_route_ids_set`.
   Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the

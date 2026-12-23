@@ -168,7 +168,7 @@ static uint8_t media_count_for(const ev_view *evview, const instagram_call_recor
 static uint8_t place_is_moved(const ev_view *evview, const instagram_call_record *row, instagram_parse_work *work) {
     const posting_content_state *content = instagram_read_content(evview);
     if (row->operation != CHANNELS_OP_CHECK || !posting_content_lookup(content, row->pub_id, &work->view_room)) return 0;
-    return work->view_room.place_moved != 0 || !posting_content_place_held(content, row->pub_id) ? 1u : 0u;
+    return posting_content_place_held(content, row->pub_id) ? 0u : 1u;
 }
 
 static void instagram_on_answered_answer(ev_out *evout, const instagram_call_record *row,

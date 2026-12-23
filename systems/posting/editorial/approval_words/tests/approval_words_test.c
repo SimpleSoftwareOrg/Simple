@@ -28,6 +28,18 @@ static bool words_are(uint8_t why, const posting_content_approval *found, const 
     return core_str_eq(words_of_case(why, found), core_str_from_cstr(expected));
 }
 
+static core_str_t words_moved(uint8_t is_moved) {
+    const pub_follow_next next = {.is_moved = is_moved};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room};
+    approval_words_moved(&buf, &next);
+    return (core_str_t){words_room, buf.used};
+}
+
+static void t_a_lost_place_is_not_called_a_change(ctest_t *test) {
+    CHECK(test, core_str_eq(words_moved(1), core_str_from_cstr("this channel has another destination since then, so Simple cannot change the old post")));
+    CHECK(test, core_str_eq(words_moved(2), core_str_from_cstr("Simple no longer knows where this message was sent, so Simple cannot change the old post")));
+}
+
 static void t_a_moved_event_names_both_times(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1800007200, .event_start_utc = 1800093600};
     memset(&words_content, 0, sizeof words_content);
@@ -204,6 +216,7 @@ static void t_the_button_line_says_why_there_is_none(ctest_t *test) {
 }
 
 CTEST_SUITE("approval_words",
+            {"a_lost_place_is_not_called_a_change", t_a_lost_place_is_not_called_a_change},
             {"a_moved_event_names_both_times", t_a_moved_event_names_both_times},
             {"a_changed_address_names_both_addresses", t_a_changed_address_names_both_addresses},
             {"cancelled_and_removed_read_differently", t_cancelled_and_removed_read_differently},

@@ -47,6 +47,7 @@ typedef struct resolve_words_case {
     const uint8_t *pub_id;
     posting_when_place place;
     posting_when_moment due;
+    posting_when_moment place_changed;
     const sent_words_event *event;
     core_str_t text;
     core_str_t number;

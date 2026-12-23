@@ -149,7 +149,7 @@ only says how to check. It emits a request that `publications` checks once more,
 
 - `online`: `pub_live_report` by the person, with the number of the message. The number is taken from `message`, else from the end of
   `url`, and for a change from the message that was changed. A number that another live post of the channel has is refused.
-  When the channel has another destination now, or an approval since then was for another one, the post is noted as online without a
+  When the channel has another destination now than the one the message went to, the post is noted as online without a
   number: Simple never changes or deletes a message there, and the answer says to do it by hand.
 - `send_again`: `pub_due_wanted` with the first `due_utc`. Refused for a change, a desk run, a withdrawn post, a newer text, an approval
   that does not hold, too few pictures, a time past the missed limit, after the event's start, and without a known time.

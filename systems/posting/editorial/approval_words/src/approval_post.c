@@ -138,7 +138,7 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
     }
     if (post->next.typed.len == 0) {
         posting_view_buf_cstr(buf, "place: ");
-        if (post->next.is_moved != 0) approval_words_moved(buf);
+        if (post->next.is_moved != 0) approval_words_moved(buf, &post->next);
         else approval_words_goes_to(buf, found);
         if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
         posting_view_buf_raw(buf, "\n", 1u);

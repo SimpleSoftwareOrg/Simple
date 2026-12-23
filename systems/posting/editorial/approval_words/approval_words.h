@@ -58,7 +58,7 @@ void approval_words_place_line(posting_view_buf *buf, const posting_content_stat
 void approval_words_approved_for(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number);
 void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next);
-void approval_words_moved(posting_view_buf *buf);
+void approval_words_moved(posting_view_buf *buf, const pub_follow_next *next);
 void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id);
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,

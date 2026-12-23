@@ -78,7 +78,7 @@ static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *b
 static void fill_gbp_asked(const ev_view *evview, const gbp_parse_book *book, posting_content_view *item, gbp_asked *asked) {
     const posting_content_state *content = gbp_read_content(evview);
     if (!posting_content_lookup(content, book->pub_id, item)) return;
-    asked->is_moved = item->place_moved != 0 || !posting_content_place_held(content, book->pub_id) ? 1u : 0u;
+    asked->is_moved = posting_content_place_held(content, book->pub_id) ? 0u : 1u;
     if (item->has_remote_id != 0) asked->number = item->remote_id;
     if (asked->is_moved == 0) asked->location = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_LOCATION);
 }

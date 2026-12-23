@@ -312,6 +312,7 @@ bool posting_ask_bench_seed_pub(const posting_ask_bench_pub_spec *spec) {
     ask_bench_hold_pub(spec, record, &ask_bench_content_state.pubs[slot]);
     memcpy(ask_bench_pubs_state.remote_ids[slot], remote, remote_bytes);
     ask_bench_pubs_state.count = slot + 1u;
+    posting_content_kit_sent_here(&ask_bench_content_state);
     return posting_pub_index_insert(ask_bench_pubs_state.index, record->pub_id, slot);
 }
 
