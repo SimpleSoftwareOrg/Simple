@@ -1,0 +1,24 @@
+#ifndef APPS_FACTORY_DISK_DISK_PACE_H
+#define APPS_FACTORY_DISK_DISK_PACE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct disk_pace_t {
+    uint64_t start_ms;
+    uint64_t limit_ms;
+    uint64_t work_start_ms;
+    uint64_t pressure_ms;
+    uint32_t pressure;
+    bool has_pressure;
+} disk_pace_t;
+
+uint32_t disk_pace_parse_pressure(const char *text, size_t len);
+void disk_pace_start(disk_pace_t *pace, uint64_t now_ms, uint64_t limit_ms);
+bool disk_pace_need_pressure(const disk_pace_t *pace, uint64_t now_ms);
+void disk_pace_set_pressure(disk_pace_t *pace, uint64_t now_ms, uint32_t pressure);
+uint64_t disk_pace_rest(const disk_pace_t *pace, uint64_t now_ms, bool *stop);
+void disk_pace_resume(disk_pace_t *pace, uint64_t now_ms);
+
+#endif
