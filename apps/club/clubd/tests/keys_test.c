@@ -12,7 +12,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
-enum { KEYS_ROOM = 320, KEYS_CHANGED = CHANNELS_KEY_CHANGED, KEYS_PAGE_KIND = CHANNELS_KEY_PAGE };
+enum { KEYS_ROOM = 320, KEYS_LONGEST = 32, KEYS_CHANGED = CHANNELS_KEY_CHANGED, KEYS_PAGE_KIND = CHANNELS_KEY_PAGE };
 
 static unsigned char room[KEYS_ROOM];
 
@@ -177,6 +177,42 @@ static void t_who_is_no_owner_gets_no_screen(ctest_t *test) {
     CHECK(test, clubd_kit_stopped());
 }
 
+static char longest_text[KEYBOOK_TEXT_MAX + 1];
+static char longest_email[EDGETOKEN_EMAIL_BYTES];
+static keybook_rule longest_rules[KEYS_LONGEST];
+static keyserve_row longest_rows[KEYS_LONGEST];
+static char longest_screen[KEYSERVE_TEXT_BYTES];
+
+static void longest_row(uint32_t index, bool set) {
+    longest_rules[index] = (keybook_rule){.number = UINT32_MAX - index, .form = KEYBOOK_FORM_SHORT_SECRET,
+                                          .account = KEYBOOK_ACCOUNT_LIVE, .service = longest_text, .title = longest_text,
+                                          .hint = longest_text};
+    longest_rows[index] = (keyserve_row){.rule = &longest_rules[index], .found = true};
+    longest_rows[index].fact = (keybook_fact){.change = UINT32_MAX, .person = UINT32_MAX,
+                                              .seconds = 1800000000u, .source = KEYBOOK_SOURCE_PERSON, .set = set,
+                                              .has_previous = set};
+}
+
+static size_t longest_length(ctest_t *test, bool set) {
+    keyserve_view view = {.email = {longest_email, sizeof longest_email - 1u},
+                          .run = core_str_from_cstr("00112233445566778899aabbccddeeff"), .person = 7u, .rows = longest_rows,
+                          .row_count = KEYS_LONGEST};
+    core_buf_t text;
+    memset(longest_text, 'w', KEYBOOK_TEXT_MAX);
+    memset(longest_email, 'm', sizeof longest_email - 1u);
+    for (uint32_t index = 0; index < KEYS_LONGEST; index++) longest_row(index, set);
+    CHECK(test, core_buf_init(&text, longest_screen, sizeof longest_screen));
+    CHECK(test, clubd_key_page.screen.write(clubd_key_page.screen.context, &view, &text));
+    return core_buf_len(&text);
+}
+
+static void t_the_longest_list_of_keys_fits_the_room_of_the_server(ctest_t *test) {
+    size_t all_set = longest_length(test, true);
+    size_t none_set = longest_length(test, false);
+    CHECK(test, all_set > 0 && all_set < KEYSERVE_TEXT_BYTES);
+    CHECK(test, none_set > 0 && none_set < KEYSERVE_TEXT_BYTES);
+}
+
 CTEST_SUITE("clubd_keys",
             {"every_action_becomes_an_event_the_catalog_takes", t_every_action_becomes_an_event_the_catalog_takes},
             {"an_event_that_breaks_a_rule_is_not_written", t_an_event_that_breaks_a_rule_is_not_written},
@@ -187,4 +223,5 @@ CTEST_SUITE("clubd_keys",
             {"an_owner_gets_the_screen_and_no_value_is_in_it", t_an_owner_gets_the_screen_and_no_value_is_in_it},
             {"the_screen_read_again_brings_data_alone", t_the_screen_read_again_brings_data_alone},
             {"the_page_files_come_with_the_content_policy", t_the_page_files_come_with_the_content_policy},
-            {"who_is_no_owner_gets_no_screen", t_who_is_no_owner_gets_no_screen})
+            {"who_is_no_owner_gets_no_screen", t_who_is_no_owner_gets_no_screen},
+            {"the_longest_list_of_keys_fits", t_the_longest_list_of_keys_fits_the_room_of_the_server})

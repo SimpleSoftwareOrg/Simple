@@ -30,11 +30,13 @@ typedef struct drafting_emit_ctx {
     posting_route_change change;
     bool by_setting;
     bool in_tick;
+    bool only_pictures;
 } drafting_emit_ctx;
 
 bool drafting_needs_stale(uint8_t state);
 bool drafting_is_refreshable(uint8_t state);
-bool drafting_tick_leaves(const posting_content_state *content, const drafting_route *route, const drafting_post *post);
+bool drafting_tick_leaves(const drafting_state *state, const posting_content_state *content, const drafting_route *route,
+                          const drafting_post *post);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);

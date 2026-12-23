@@ -42,7 +42,7 @@ static bool address_own(const ev_view *view, const call_request *event) {
 
 static bool facts_are_whole(const posting_ask_facts *facts) {
     if (facts->access == NULL || facts->posts == NULL || facts->pubs == NULL || facts->follow == NULL) return false;
-    if (facts->content == NULL || facts->schedule == NULL) return false;
+    if (facts->content == NULL || facts->schedule == NULL || facts->marks == NULL) return false;
     return facts->drafting != NULL && facts->rules != NULL && facts->week_batch != NULL;
 }
 
@@ -59,6 +59,7 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .schedule = posting_ask_read_schedule(view),
         .week_batch = posting_ask_read_week_batch(view),
         .follow = posting_ask_read_follow(view),
+        .marks = posting_ask_read_marks(view),
     };
     return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
 }
@@ -149,7 +150,7 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     if (!ticket_valid(event) || !address_own(view, event)) return;
     if (answered_elsewhere(event->ticket.tool)) return;
     if (tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
-    run = (posting_ask_run){.call = event, .now_us = head->time_us, .out = out, .action = action};
+    run = (posting_ask_run){.call = event, .now_us = head->time_us, .seq = head->seq, .out = out, .action = action};
     dispatch_call(view, &run, &work);
 }
 
@@ -209,6 +210,7 @@ static void build_edit_req(const posting_ask_run *run, const editorial_posting_e
     memcpy(req->fact.images, event->has_images != 0 ? event->images : entry->images, EDITORIAL_IMAGES_BYTES);
     req->text = text;
     req->actor = POSTS_ACTOR_PERSON;
+    req->corrects_live = posting_ask_online(run, entry) != NULL ? 1u : 0u;
 }
 
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
@@ -220,11 +222,19 @@ void posting_ask_pack_edit(editorial_draft_wanted *wanted, const editorial_post_
     wanted->actor = POSTS_ACTOR_PERSON;
 }
 
+static bool leave_approval(const posting_ask_run *run, const posts_entry *entry) {
+    editorial_post_stale stale = {.cause_event_seq = run->seq, .revision = entry->revision, .reason = EDITORIAL_STALE_PERSON_EDITS};
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return true;
+    memcpy(stale.post_id, entry->post_id, EDITORIAL_ID_BYTES);
+    return posting_ask_emit_post_stale(run->out, &stale);
+}
+
 static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                          const posts_entry *entry, const char *text) {
     editorial_draft_wanted wanted;
     unsigned char *tail;
     posting_ask_answer_spec spec;
+    if (!leave_approval(run, entry)) return;
     posting_ask_pack_edit(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
@@ -281,8 +291,8 @@ void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
     uint32_t blob_bytes = 0;
     const unsigned char *blob = NULL;
     uint8_t reason = POSTING_REASON_OK;
-    (void)head;
-    if (view == NULL || event == NULL || out == NULL) return;
+    if (view == NULL || head == NULL || event == NULL || out == NULL) return;
+    run.seq = head->seq;
     if (!load_facts(view, out, &run)) {
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_BROKEN, POSTING_REASON_UNAVAILABLE);
         return;

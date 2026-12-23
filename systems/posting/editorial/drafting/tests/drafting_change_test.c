@@ -221,6 +221,43 @@ static void seed_live_pub(const uint8_t post_id[16], uint8_t tag) {
     drafting_bench_fold(EDITORIAL_PUB_LIVE, &live, sizeof live, true);
 }
 
+static void t_a_picture_alone_leaves_a_live_post_alone(ctest_t *test) {
+    calendar_event_set event = {.start_utc = DRAFTING_BENCH_START_UTC + 86400,
+                                .end_utc = DRAFTING_BENCH_START_UTC + 96400,
+                                .brand = 1, .status = 1, .kind = 0};
+    static const char address[] = "https://img.example.test/blue.webp";
+    static calendar_image_row row = {.order = 1, .var_len = 4, .url_len = sizeof address - 1u, .variant = "main"};
+    drafting_bench_content content = {.description_en = "Changed after the picture"};
+    uint8_t post_id[16];
+    drafting_bench_event_id(event.event_id, 11);
+    memcpy(row.url, address, sizeof address - 1u);
+    CHECK(test, drafting_bench_open());
+    seed_published_draft(&event, post_id);
+    seed_live_pub(post_id, 0x79);
+    CHECK_EQ_I64(test, drafting_bench_put_images(event.event_id, &row, 1, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, drafting_bench_put_event(&event), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 0);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0);
+    CHECK_EQ_I64(test, drafting_bench_put_content(event.event_id, &content), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_PUB_ATTENTION_NEEDED), 1);
+}
+
+static void t_a_picture_alone_writes_a_waiting_draft_anew(ctest_t *test) {
+    calendar_event_set event = {.start_utc = DRAFTING_BENCH_START_UTC + 86400,
+                                .end_utc = DRAFTING_BENCH_START_UTC + 96400,
+                                .brand = 1, .status = 1, .kind = 0};
+    static const char address[] = "https://img.example.test/blue.webp";
+    static calendar_image_row row = {.order = 1, .var_len = 4, .url_len = sizeof address - 1u, .variant = "main"};
+    uint8_t post_id[16];
+    drafting_bench_event_id(event.event_id, 13);
+    memcpy(row.url, address, sizeof address - 1u);
+    CHECK(test, drafting_bench_open());
+    seed_published_draft(&event, post_id);
+    CHECK_EQ_I64(test, drafting_bench_put_images(event.event_id, &row, 1, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 1);
+}
+
 static void t_cancelled_event_withdraws_draft(ctest_t *test) {
     calendar_event_set event = {.start_utc = DRAFTING_BENCH_START_UTC + 86400,
                                 .end_utc = DRAFTING_BENCH_START_UTC + 96400,
@@ -271,6 +308,8 @@ CTEST_SUITE("drafting_change",
              t_changed_approved_and_scheduled_posts_get_stale_wanted},
             {"changed_live_post_is_left_alone_and_counted",
              t_changed_live_post_is_left_alone_and_counted},
+            {"a_picture_alone_leaves_a_live_post_alone", t_a_picture_alone_leaves_a_live_post_alone},
+            {"a_picture_alone_writes_a_waiting_draft_anew", t_a_picture_alone_writes_a_waiting_draft_anew},
             {"cancelled_event_withdraws_draft", t_cancelled_event_withdraws_draft},
             {"hidden_and_removed_flag_live_pubs_once_per_reason",
              t_hidden_and_removed_flag_live_pubs_once_per_reason},

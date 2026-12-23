@@ -21,7 +21,7 @@ static const halt_row halt_rows[HALT_ROWS] = {
     {"no right to post there",
      "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)"},
     {"the key, the channel's number or the right to post was refused",
-     "check the key, the channel's number and that the bot is an administrator of the channel"},
+     "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)"},
 };
 
 static const halt_row *halt_row_of(uint8_t reason, uint16_t http_status) {

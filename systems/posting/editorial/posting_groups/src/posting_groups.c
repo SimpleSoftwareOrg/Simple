@@ -54,5 +54,9 @@ void posting_groups_put_line(posting_view_buf *buf, int64_t now_us, const postin
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, desc->action);
     posting_groups_put_arg(buf, desc->arg, group);
+    if (group->others != 0) {
+        posting_view_buf_cstr(buf, group->others_label);
+        posting_view_buf_u64(buf, group->others);
+    }
     posting_view_buf_raw(buf, "\n", 1u);
 }

@@ -2,6 +2,7 @@
 
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 _Static_assert(POSTING_CONTENT_ROUTE_ID_BYTES == POSTING_BUTTON_BASE_MAX, "a button base is one route id");
@@ -176,6 +177,12 @@ static void pc_judge_parts(const posting_content_state *state, const posting_con
     pc_judge_text(state, post, found);
 }
 
+static void pc_judge_correction(const posting_content_state *state, const posting_content_post *post, posting_content_approval *found) {
+    if (!pc_replaces_live(state, post)) return;
+    found->route_why = found->is_live == 0 && found->phase == POSTING_PHASE_OVER ? POSTING_APPROVAL_EVENT_OVER : POSTING_APPROVAL_OK;
+    found->edits_live = 1;
+}
+
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post,
                        posting_content_approval *dest) {
     uint32_t slot = pc_find_event(state, post->event_id);
@@ -188,11 +195,11 @@ void pc_check_approval(const posting_content_state *state, const posting_content
     dest->has_hash = pc_current_hash(state, post, event, dest) ? 1u : 0u;
     dest->event_why = pc_event_why(state, post, event);
     pc_judge_route(state, post, dest);
-    if (pc_replaces_live(state, post)) {
-        dest->route_why = POSTING_APPROVAL_OK;
-        dest->edits_live = 1;
-    }
+    dest->phase = posting_phase_of(posting_book_start_of(dest), event != NULL && event->has_core != 0 ? event->end_utc : 0,
+                                   posting_event_times_now(&state->times));
+    pc_judge_correction(state, post, dest);
     dest->edit_why = posting_book_edit_why(post, dest);
+    if (dest->edit_why == POSTING_APPROVAL_OK && dest->edits_live != 0) dest->edit_why = dest->route_why;
     dest->send_why = pc_send_why(state, post, dest);
     pc_judge_parts(state, post, dest);
 }

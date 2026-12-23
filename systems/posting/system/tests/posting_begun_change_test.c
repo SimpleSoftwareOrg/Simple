@@ -1,8 +1,11 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { BEGUN_SOON = POSTING_BENCH_START_UTC + 50, BEGUN_MOVE_S = 3600, BEGUN_LONG_S = 7200, BEGUN_SERVICES = 4, BEGUN_PUBLISHED = 1,
+enum { BEGUN_SOON = POSTING_BENCH_START_UTC + 50, BEGUN_MOVE_S = 3600, BEGUN_LONG_S = 7200, BEGUN_SERVICES = 4, BEGUN_PUBLISHED = 1, BEGUN_HASH = 65,
        BEGUN_CANCELLED = 3, BEGUN_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 typedef struct begun_change {
@@ -101,6 +104,52 @@ static void t_begun_a_stopped_post_goes_out_after_a_new_approval(ctest_t *test) 
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "Summer Show, come and dance"));
 }
 
+static bool begun_show(ctest_t *test, char hash[BEGUN_HASH]) {
+    static const char label[] = "content_hash: ";
+    const char *found;
+    (void)approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");
+    found = strstr(approval_kit_reply(), label);
+    CHECK(test, found != NULL);
+    if (found == NULL) return false;
+    (void)snprintf(hash, BEGUN_HASH, "%.64s", found + strlen(label));
+    return true;
+}
+
+static bool begun_approve(ctest_t *test, const char *hash) {
+    char more[2 * BEGUN_HASH];
+    (void)snprintf(more, sizeof more, ",\"content_hash\":\"%s\"", hash);
+    return approval_kit_post_tool(test, POSTING_TOOL_APPROVE, more);
+}
+
+static void begun_draft(ctest_t *test, uint8_t channel, char hash[BEGUN_HASH]) {
+    approval_kit_open(test, channel, BEGUN_CAN_BOTH);
+    approval_kit_draft(test, channel);
+    CHECK(test, begun_show(test, hash));
+}
+
+static void t_begun_only_what_was_shown_is_approved(ctest_t *test) {
+    static void (*const changes[])(ctest_t *test) = {begun_rename, begun_lengthen, begun_move};
+    char hash[BEGUN_HASH] = "";
+    for (uint32_t index = 0; index < BEGUN_SERVICES * 3u; index++) {
+        begun_draft(test, begun_services[index % BEGUN_SERVICES], hash);
+        changes[index / BEGUN_SERVICES](test);
+        CHECK(test, !begun_approve(test, hash));
+        CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_DRAFT);
+    }
+}
+
+static void t_begun_shown_again_it_is_approved(ctest_t *test) {
+    char hash[BEGUN_HASH] = "";
+    for (uint32_t index = 0; index < BEGUN_SERVICES; index++) {
+        begun_draft(test, begun_services[index], hash);
+        begun_rename(test);
+        CHECK(test, !begun_approve(test, hash) && begun_show(test, hash) && approval_kit_says("Summer Show"));
+        approval_kit_restart(test);
+        CHECK(test, begun_approve(test, hash));
+        CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_APPROVED_STATE);
+    }
+}
+
 static void begun_change_waits(ctest_t *test, const begun_online *online) {
     begun_due(test, online->channel);
     approval_kit_run_to_call(test);
@@ -129,5 +178,7 @@ static void t_begun_a_changed_event_stops_a_waiting_correction(ctest_t *test) {
 CTEST_SUITE("posting_begun_change",
             {"a_changed_event_stops_the_call", t_begun_a_changed_event_stops_the_call},
             {"a_changed_event_stops_a_waiting_correction", t_begun_a_changed_event_stops_a_waiting_correction},
+            {"only_what_was_shown_is_approved", t_begun_only_what_was_shown_is_approved},
+            {"shown_again_it_is_approved", t_begun_shown_again_it_is_approved},
             {"the_same_name_again_stops_nothing", t_begun_the_same_name_again_stops_nothing},
             {"a_stopped_post_goes_out_after_a_new_approval", t_begun_a_stopped_post_goes_out_after_a_new_approval})

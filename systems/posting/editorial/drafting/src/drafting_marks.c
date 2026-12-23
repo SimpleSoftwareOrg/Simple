@@ -66,7 +66,7 @@ static bool text_is_behind(const drafting_emit_ctx *ctx, const drafting_post *po
     if (event == NULL || event->has_core == 0 || event->core.start_utc <= ctx->now_utc) return false;
     if (post->state != EDITORIAL_POST_DRAFT || drafting_post_has_live(ctx->state, post->post_id, post->revision)) return false;
     route = route_of(ctx->state, event, post);
-    if (route == NULL || !drafting_tick_leaves(ctx->content, route, post)) return false;
+    if (route == NULL || !drafting_tick_leaves(ctx->state, ctx->content, route, post)) return false;
     return drafting_source_hash(event, aim, hash) && memcmp(hash, post->source_hash, sizeof hash) != 0;
 }
 

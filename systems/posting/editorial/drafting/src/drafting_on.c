@@ -164,7 +164,9 @@ static void rewrite_draft(drafting_emit_ctx *ctx, const drafting_event *event, c
 static bool hash_before(const drafting_emit_ctx *ctx, const drafting_post *post, uint8_t out[EDITORIAL_HASH_BYTES]) {
     const drafting_event *held = drafting_event_find(ctx->state, post->event_id);
     draft_form_aim aim = {.content = ctx->content, .channel = post->channel, .lang = {post->lang[0], post->lang[1]}};
-    if ((post->touched & DRAFTING_TOUCH_EDITED) == 0 || held == NULL || held->has_core == 0) return false;
+    const bool is_live = drafting_post_has_live(ctx->state, post->post_id, post->revision);
+    if (!is_live && (post->touched & DRAFTING_TOUCH_EDITED) == 0) return false;
+    if (held == NULL || held->has_core == 0) return false;
     return drafting_source_hash(held, aim, out);
 }
 
@@ -184,6 +186,7 @@ static bool post_is_kept(const drafting_emit_ctx *ctx, const drafting_post *post
 static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route,
                              const drafting_post *post) {
     uint8_t reason = ctx->by_setting ? EDITORIAL_STALE_RULE_CHANGED : EDITORIAL_STALE_EVENT_CHANGED;
+    if (!ctx->by_setting) drafting_notify_live(ctx, post->post_id, EDITORIAL_ATTENTION_EVENT_CHANGED);
     if (drafting_needs_stale(post->state)) drafting_ask_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
     if (!drafting_is_refreshable(post->state)) return;
     if (!post_is_kept(ctx, post)) {
@@ -195,12 +198,14 @@ static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event
 
 static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
                                const drafting_route *route, const drafting_post *post) {
+    const bool is_live = drafting_post_has_live(ctx->state, post->post_id, post->revision);
     if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !source_changed(ctx, event, route, post)) return;
+    if (is_live && ctx->only_pictures) return;
     if (posting_content_route_story_of(ctx->content, route->route_id, route->channel) != 0u) {
         sync_story_change(ctx, post);
         return;
     }
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) {
+    if (is_live) {
         drafting_notify_live(ctx, post->post_id, EDITORIAL_ATTENTION_EVENT_CHANGED);
         return;
     }
@@ -314,6 +319,7 @@ void drafting_on_cal_img(const ev_view *view, const ev_head *head, const calenda
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES})) return;
     if (!drafting_apply_images(&ctx.room->merged, event, read_tail(view))) return;
+    ctx.only_pictures = true;
     sync_event_routes(&ctx, &ctx.room->merged, false);
     emit_check_step(&ctx, event->event_id);
 }
@@ -376,7 +382,7 @@ static void refresh_unsent(drafting_emit_ctx *ctx, const drafting_event *event, 
     if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
     post = drafting_post_find(ctx->state, post_id);
     if (post == NULL || drafting_post_has_live(ctx->state, post_id, post->revision)) return;
-    if (ctx->in_tick == drafting_tick_leaves(ctx->content, route, post)) return;
+    if (ctx->in_tick == drafting_tick_leaves(ctx->state, ctx->content, route, post)) return;
     sync_existing_post(ctx, event, route, post);
 }
 static void refresh_drafts(drafting_emit_ctx *ctx, uint8_t channel) {

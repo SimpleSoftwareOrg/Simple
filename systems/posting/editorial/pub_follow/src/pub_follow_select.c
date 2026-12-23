@@ -4,6 +4,14 @@
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
+uint8_t pub_follow_event_reason(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(pub_follow_read_content(view), post_id, &found)) return 0;
+    if (found.event_why == POSTING_APPROVAL_EVENT_CANCELLED) return EDITORIAL_FOLLOW_ALERT_CANCELLED;
+    if (found.event_why == POSTING_APPROVAL_EVENT_GONE) return EDITORIAL_FOLLOW_ALERT_REMOVED;
+    return found.event_why == POSTING_APPROVAL_EVENT_MOVED ? EDITORIAL_FOLLOW_ALERT_CHANGED : 0;
+}
+
 static bool stays_online(const pub_follow_state *state, const publications_record *record) {
     const pub_follow_action *action = pub_follow_action_for(state, record->pub_id, record->channel);
     if (pub_follow_mark_for(state, record->pub_id, record->channel) != NULL) return false;

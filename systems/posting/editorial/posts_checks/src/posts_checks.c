@@ -223,3 +223,37 @@ const char *posts_stale_text(uint8_t action, uint8_t state, uint8_t reason) {
     }
     return "Refused: this draft is stale; use edit to make a new revision, then approve that one.";
 }
+
+static const char *approve_of_closed(uint8_t state) {
+    if (state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE) {
+        return "Nothing was changed: this post is approved already. Call show to see where it stands.";
+    }
+    if (state == EDITORIAL_POST_WITHDRAWN_STATE) {
+        return "Not approved: this post was withdrawn. To use it after all, call edit, then approve the new revision.";
+    }
+    if (state != EDITORIAL_POST_REJECTED_STATE) return NULL;
+    return "Not approved: this post was rejected. To use it after all, call edit, then approve the new revision.";
+}
+
+static const char *reject_of_closed(uint8_t state) {
+    if (state == EDITORIAL_POST_STALE_STATE) {
+        return "Not rejected: this draft is stale, so it does not go out. If another text shall go out, call edit, then approve.";
+    }
+    if (state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE) {
+        return "Not rejected: this post is approved already. To take it back, call withdraw.";
+    }
+    if (state == EDITORIAL_POST_WITHDRAWN_STATE) return "Nothing was changed: this post is withdrawn already.";
+    return state == EDITORIAL_POST_REJECTED_STATE ? "Nothing was changed: this post is rejected already." : NULL;
+}
+
+static const char *withdraw_of_closed(uint8_t state) {
+    if (state == EDITORIAL_POST_WITHDRAWN_STATE) return "Nothing was changed: this post is withdrawn already.";
+    return state == EDITORIAL_POST_REJECTED_STATE ? "Nothing was changed: this post was rejected, so there is nothing to withdraw." : NULL;
+}
+
+const char *posts_closed_text(uint8_t action, uint8_t state, uint8_t reason) {
+    if (reason != EDITORIAL_REJECTED_BAD_TRANSITION) return NULL;
+    if (action == POSTING_TOOL_APPROVE) return approve_of_closed(state);
+    if (action == POSTING_TOOL_REJECT) return reject_of_closed(state);
+    return action == POSTING_TOOL_WITHDRAW ? withdraw_of_closed(state) : NULL;
+}

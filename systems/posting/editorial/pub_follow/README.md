@@ -46,7 +46,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
   would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
   `PERSON` or `PLACE_MOVED` alert (`posting_ask` gives up a waiting one in the same way), an edit by a `pub_failed_report` and an alert.
-  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision ends without an alert of its own: the post
+  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision, and one that still waits when the event is over
+  (`pub_follow_text_is_late`; it is not asked for anew either), ends without an alert of its own: the post
   itself says what to do. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
 - A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
@@ -74,6 +75,9 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   live publication of the post on that channel, passing over changes without a number. A number that comes with `editorial.pub_live` for a
   withdrawn post is judged by the same rule (`publications_typed_by`) before the deletion is asked.
   `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
+  `pub_follow_next_change` says what an approval does now: the number of the newest live message, as `typed` (a person has to change it) or
+  as `own` (Simple changes it), a typed one that is online `beside` an own one, and whether the channel has another destination since then.
+  Words about one message ask `pub_follow_typed_number_of` with its publication, never the post.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal

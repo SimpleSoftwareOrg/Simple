@@ -109,11 +109,21 @@ void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_delet
     put_message(buf, told);
 }
 
-void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number) {
+static void put_correct_there(posting_view_buf *buf, core_str_t number) {
     posting_view_buf_cstr(buf, "Not changed: this post is live, and the number of its message was typed by hand, so Simple does not change or"
                                " delete it. ");
     put_sentence_look(buf, number);
-    posting_view_buf_cstr(buf, "correct it there by hand. Or, for a new post, call withdraw, delete it there by hand and call withdraw once"
+    posting_view_buf_cstr(buf, "correct it there by hand.");
+}
+
+void resolve_words_typed_number_begun(posting_view_buf *buf, core_str_t number) {
+    put_correct_there(buf, number);
+    posting_view_buf_cstr(buf, " The event has begun, so no new post goes out.");
+}
+
+void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number) {
+    put_correct_there(buf, number);
+    posting_view_buf_cstr(buf, " Or, for a new post, call withdraw, delete it there by hand and call withdraw once"
                                " more. After that, edit, approve and schedule: it goes out as a new post.");
 }
 
@@ -183,7 +193,9 @@ static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " and outcome \"online\", with its message number or url if you have it");
     if (item->is_edit != 0) {
-        posting_view_buf_cstr(buf, "; or \"not_online\" when the old text is still there and may stay.");
+        posting_view_buf_cstr(buf, item->may_edit != 0 ? "; or \"not_online\" when the old text is still there: after that, edit and approve send the new text"
+                                                         " once more."
+                                                       : "; or \"not_online\" when the old text is still there and may stay.");
         return;
     }
     if (item->is_withdrawn == 0) posting_view_buf_cstr(buf, "; or \"send_again\" when it is not there and shall go out");
@@ -383,6 +395,7 @@ void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->is_edit != 0) {
         posting_view_buf_cstr(buf, item->is_withdrawn != 0 ? "Closed: the change is not online, and this post was withdrawn. Nothing is sent."
                                                            : "Closed: the message keeps its old text. Nothing is sent.");
+        if (item->may_edit != 0) posting_view_buf_cstr(buf, " To send the new text after all, call edit with it, then approve.");
         return;
     }
     posting_view_buf_cstr(buf, "Closed: this post is not online. Nothing is sent.");

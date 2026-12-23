@@ -17,9 +17,11 @@ their addresses, language.
 `posts` does not know the event, so it checks the first half with `posting_approval_covers_content`. An approval in an older
 form (the content hash itself, or the form before it) is never equal to one of version 3.
 
-On a channel that sends no event fields the hash that a person approves does not hold the title and the end. `posting_approval_around` gives the
-second half with them for every channel. `posting.content` notes it at the approval and compares it before a call, so that an event
-renamed after the approval stops the send everywhere. It is in no event and changes no stored hash.
+On a channel that sends no event fields the stored hash of an approval does not hold the title and the end. `posting_approval_around` gives the
+second half with them for every channel. `show` prints it as the second half of `content_hash` and `approve` takes no other
+(`approval_words`), so an event renamed after `show` needs a new `show`. `posting.content` notes it when the approval is stored and
+compares it before a call, so that an event renamed after the approval stops the send everywhere. It is in no event and changes no
+stored hash.
 
 The event's status is not in the hash. It is looked at when the approval is checked.
 

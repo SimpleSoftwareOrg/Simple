@@ -16,7 +16,8 @@ enum {
     POSTING_BOOK_LANG_BYTES = 2,
     POSTING_BOOK_IMAGES_BYTES = 128,
     POSTING_BOOK_TEXT_MAX = 8192,
-    POSTING_BOOK_REMOTE_ID_MAX = 128
+    POSTING_BOOK_REMOTE_ID_MAX = 128,
+    POSTING_BOOK_LIVE_KEPT = 2
 };
 
 typedef enum posting_book_state {
@@ -129,6 +130,34 @@ typedef struct posting_book_pub {
     posting_book_sent sent;
 } posting_book_pub;
 
+typedef struct posting_book_new_post {
+    const uint8_t *post_id;
+    const uint8_t *event_id;
+    const char *images;
+    const char *lang;
+    const unsigned char *text;
+    int64_t event_start_utc;
+    uint64_t order;
+    uint32_t revision;
+    uint16_t text_bytes;
+    uint8_t channel;
+    uint8_t brand;
+    uint8_t kind;
+    uint8_t image_count;
+    uint8_t reserved[6];
+} posting_book_new_post;
+
+typedef struct posting_book_new_pub {
+    const uint8_t *pub_id;
+    const uint8_t *post_id;
+    int64_t due_utc;
+    uint64_t order;
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t mode;
+    uint8_t reserved[2];
+} posting_book_new_pub;
+
 typedef struct posting_book_counts {
     uint32_t posts_used;
     uint32_t pubs_used;
@@ -153,5 +182,16 @@ void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[
 void posting_book_fill_sent(posting_book_sent *sent, const posting_book_words *words);
 void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);
 void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes);
+
+void posting_book_start_post(posting_book_post *post, const posting_book_new_post *draft);
+bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *send);
+void posting_book_note_again(posting_book_post *posts, const posting_book_pub *pub);
+void posting_book_end_live(posting_book_post *post, bool stays_online);
+void posting_book_take_offline(posting_book_post *posts, const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                               uint32_t revision);
+void posting_book_note_told_gone(posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+uint8_t posting_book_sends_picture(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
+uint8_t posting_book_picture_online(const posting_book_post *posts, const posting_book_pub *pubs,
+                                    const uint8_t old_pub_id[POSTING_BOOK_ID_BYTES], const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 
 #endif

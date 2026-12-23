@@ -15,21 +15,8 @@ _Static_assert(sizeof(posting_route_form) == sizeof(editorial_route_form_set), "
 _Static_assert(offsetof(posting_route_form, variants) == offsetof(editorial_route_form_set, variants), "both forms have one head");
 _Static_assert(POSTING_ROUTE_PREFIX_BYTES == EDITORIAL_IMAGE_PREFIX_MAX, "every valid prefix fits");
 
-static posting_route_subject pc_subject_of(const posting_content_state *state, const posting_content_post *post) {
-    uint32_t slot = pc_find_event(state, post->event_id);
-    posting_route_subject subject = {.channel = post->channel, .brand = post->brand, .kind = post->kind, .is_named = 1,
-                                     .lang = {post->lang[0], post->lang[1]}};
-    if (!posting_approval_has_no_event(post->event_id)) subject.needs_route = 1;
-    if (slot == PC_NO_SLOT || state->events[slot].has_core == 0) return subject;
-    subject.brand = state->events[slot].brand;
-    subject.extra_brands = state->events[slot].extra_brands;
-    subject.kind = state->events[slot].kind;
-    if (state->events[slot].has_name == 0 || state->events[slot].name_len == 0) subject.is_named = 0;
-    return subject;
-}
-
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post) {
-    posting_route_subject subject = pc_subject_of(state, post);
+    posting_route_subject subject = posting_event_book_subject(state->events, post);
     return posting_route_ids_for(&state->places, &subject);
 }
 
@@ -41,7 +28,7 @@ posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t ch
 
 void pc_judge_route(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
     posting_route_counts counts = pc_counts_of(state, post->channel);
-    dest->subject = pc_subject_of(state, post);
+    dest->subject = posting_event_book_subject(state->events, post);
     dest->approved_story = post->setup.route.is_story;
     dest->place_changed_us = post->setup.place_changed_us;
     dest->marks = posting_route_marks(&post->setup, &counts, posting_book_pictures_kind(post));
@@ -52,17 +39,12 @@ void pc_judge_route(const posting_content_state *state, const posting_content_po
     if ((dest->marks & POSTING_ROUTE_PLACE_CHANGED) != 0) dest->place_moved = 1;
 }
 
-static bool pc_has_its_event(const posting_content_state *state, const posting_content_post *post) {
-    uint32_t slot = pc_find_event(state, post->event_id);
-    return posting_approval_has_no_event(post->event_id) || (slot != PC_NO_SLOT && state->events[slot].has_core != 0);
-}
-
 void pc_note_changes(posting_content_state *state, int64_t time_us) {
     for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
         posting_content_post *post = &state->posts[index];
-        posting_route_subject subject = pc_subject_of(state, post);
+        posting_route_subject subject = posting_event_book_subject(state->events, post);
         posting_route_applied now;
-        if (!posting_book_waits_to_go(post) || !pc_has_its_event(state, post)) continue;
+        if (!posting_book_waits_to_go(post) || !posting_event_book_has_event_of(state->events, post)) continue;
         if (posting_route_apply(&state->places, &subject, &now)) posting_route_note(&post->setup, &now, time_us);
     }
 }
@@ -84,7 +66,7 @@ void pc_fill_place(const posting_content_state *state, const posting_content_pub
     dest->story = posting_route_story_of(&state->places, 0, pub->channel);
     dest->message_moved = 1;
     if (slot != PC_NO_SLOT && state->posts[slot].channel == pub->channel) {
-        subject = pc_subject_of(state, &state->posts[slot]);
+        subject = posting_event_book_subject(state->events, &state->posts[slot]);
         ids = posting_route_ids_for(&state->places, &subject);
         dest->story = posting_route_story_for(&state->places, &subject);
         pc_note_moves(state, &state->posts[slot], pub, dest);
@@ -99,7 +81,7 @@ uint8_t posting_content_post_story_of(const posting_content_state *state, const 
     if (state == NULL || post_id == NULL) return 0u;
     slot = pc_find_post(state, post_id);
     if (slot == PC_NO_SLOT) return 0u;
-    subject = pc_subject_of(state, &state->posts[slot]);
+    subject = posting_event_book_subject(state->events, &state->posts[slot]);
     if (subject.channel != channel) return posting_route_story_of(&state->places, 0, channel);
     return posting_route_story_for(&state->places, &subject);
 }
@@ -110,7 +92,7 @@ bool posting_content_post_form_of(const posting_content_state *state, const uint
     posting_route_subject subject;
     memset(dest, 0, sizeof *dest);
     if (slot == PC_NO_SLOT) return false;
-    subject = pc_subject_of(state, &state->posts[slot]);
+    subject = posting_event_book_subject(state->events, &state->posts[slot]);
     return posting_route_form_for(&state->places, &subject, NULL, dest);
 }
 

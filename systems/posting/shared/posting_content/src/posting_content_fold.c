@@ -60,6 +60,10 @@ uint32_t pc_alloc_pub(posting_content_state *state, const uint8_t pub_id[EDITORI
     return PC_NO_SLOT;
 }
 
+uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
+    return posting_event_book_find(state->events, event_id);
+}
+
 static bool draft_valid(const editorial_post_drafted *event, ev_bytes tail) {
     if (pc_all_zero(event->post_id, EDITORIAL_ID_BYTES) || event->revision == 0) return false;
     if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
@@ -68,35 +72,20 @@ static bool draft_valid(const editorial_post_drafted *event, ev_bytes tail) {
     return pc_all_zero(event->reserved, sizeof event->reserved);
 }
 
-static void fill_post_fields(posting_content_post *post, const editorial_post_drafted *event,
-                             ev_bytes tail, uint64_t order) {
-    posting_book_start_revision(post, event->post_id);
-    post->event_start_utc = event->event_start_utc;
-    memcpy(post->post_id, event->post_id, EDITORIAL_ID_BYTES);
-    memcpy(post->event_id, event->event_id, EDITORIAL_ID_BYTES);
-    post->order = order;
-    post->revision = event->revision;
-    post->text_bytes = event->text_bytes;
-    post->channel = event->channel;
-    post->brand = event->brand;
-    post->kind = event->kind;
-    post->image_count = event->image_count;
-    memcpy(post->lang, event->lang, EDITORIAL_LANG_BYTES);
-    post->state = EDITORIAL_POST_DRAFT;
-    memcpy(post->images, event->images, EDITORIAL_IMAGES_BYTES);
-    if (event->text_bytes > 0 && tail.bytes != NULL) memcpy(post->text, tail.bytes, event->text_bytes);
-    post->used = 1;
-}
-
 void posting_content_book_on_draft(void *raw, const ev_head *head, const editorial_post_drafted *event,
                                    ev_bytes tail) {
+    posting_book_new_post draft = {.post_id = event->post_id, .event_id = event->event_id, .images = event->images, .lang = event->lang,
+                                   .text = tail.bytes, .event_start_utc = event->event_start_utc, .revision = event->revision,
+                                   .text_bytes = event->text_bytes, .channel = event->channel, .brand = event->brand,
+                                   .kind = event->kind, .image_count = event->image_count};
     posting_content_state *state = raw;
     uint32_t slot;
     posting_event_times_see(&state->times, head->time_us);
     if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
     slot = pc_alloc_post(state, event->post_id);
     if (slot == PC_NO_SLOT) return;
-    fill_post_fields(&state->posts[slot], event, tail, pc_take_order(state));
+    draft.order = pc_take_order(state);
+    posting_book_start_post(&state->posts[slot], &draft);
 }
 
 static void mark_post_inactive(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -147,11 +136,8 @@ void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
 }
 
-static void end_live(const posting_content_state *state, posting_content_post *post) {
-    bool stays = pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT) &&
-                 !pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_DELETE);
-    post->older_live = stays && (post->is_live != 0 || post->older_live != 0) ? POSTING_CONTENT_LIVE_KEPT : 0;
-    post->is_live = 0;
+static bool stays_online(const posting_content_state *state, uint8_t channel) {
+    return pc_channel_has(state, channel, EDITORIAL_CHAN_CAN_EDIT) && !pc_channel_has(state, channel, EDITORIAL_CHAN_CAN_DELETE);
 }
 
 void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial_post_withdrawn *event,
@@ -166,17 +152,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     mark_post_inactive(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
-    end_live(state, &state->posts[slot]);
-}
-
-static uint8_t sends_picture(const posting_content_state *state, const editorial_pub_due *event) {
-    uint32_t slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
-    return slot != PC_NO_SLOT && state->posts[slot].image_count > 0 ? 1 : 0;
-}
-
-static void note_again(posting_content_state *state, const posting_content_pub *pub) {
-    uint32_t slot = pc_find_post(state, pub->post_id);
-    if (slot != PC_NO_SLOT && state->posts[slot].revision == pub->revision) state->posts[slot].sent_again = 1;
+    posting_book_end_live(&state->posts[slot], stays_online(state, state->posts[slot].channel));
 }
 
 static const posting_route_ids *place_of(const posting_content_state *state, const posting_content_pub *pub,
@@ -201,26 +177,9 @@ static void note_sent(posting_content_state *state, posting_content_pub *pub, bo
     posting_book_fill_sent(&pub->sent, &words);
 }
 
-static bool keeps_sent(const posting_content_pub *pub, const editorial_pub_due *event) {
-    if (memcmp(pub->pub_id, event->pub_id, EDITORIAL_ID_BYTES) != 0) return false;
-    return event->due_utc == 0 || posting_book_is_unclear(pub, true);
-}
-
-static void fill_pub_due(posting_content_pub *pub, const editorial_pub_due *event, uint64_t order) {
-    if (!keeps_sent(pub, event)) memset(&pub->sent, 0, sizeof pub->sent);
-    memset(pub, 0, offsetof(posting_content_pub, sent));
-    memcpy(pub->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(pub->post_id, event->post_id, EDITORIAL_ID_BYTES);
-    pub->due_utc = event->due_utc;
-    pub->order = order;
-    pub->revision = event->revision;
-    pub->channel = event->channel;
-    pub->mode = event->mode;
-    pub->state = EDITORIAL_PUB_DUE_STATE;
-    pub->used = 1;
-}
-
 void posting_content_book_on_pdue(void *raw, const ev_head *head, const editorial_pub_due *event) {
+    posting_book_new_pub send = {.pub_id = event->pub_id, .post_id = event->post_id, .due_utc = event->due_utc,
+                                 .revision = event->revision, .channel = event->channel, .mode = event->mode};
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
@@ -232,11 +191,11 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     }
     slot = pc_alloc_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
-    if (posting_book_is_unclear(&state->pubs[slot], false)) note_again(state, &state->pubs[slot]);
-    bool again = keeps_sent(&state->pubs[slot], event);
-    fill_pub_due(&state->pubs[slot], event, pc_take_order(state));
+    if (posting_book_is_unclear(&state->pubs[slot], false)) posting_book_note_again(state->posts, &state->pubs[slot]);
+    send.order = pc_take_order(state);
+    bool again = posting_book_start_pub(&state->pubs[slot], &send);
     note_sent(state, &state->pubs[slot], again);
-    state->pubs[slot].has_picture = sends_picture(state, event);
+    state->pubs[slot].has_picture = posting_book_sends_picture(state->posts, event->post_id, event->revision);
 }
 
 void posting_content_book_on_pflt(void *raw, const ev_head *head, const editorial_pub_in_flight *event) {

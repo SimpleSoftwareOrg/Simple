@@ -84,9 +84,21 @@ static void t_verdict_finds_the_post_that_names_an_event(ctest_t *test) {
     CHECK(test, !posting_book_event_is_pinned(verdict_test_posts, event_id));
 }
 
+static void t_verdict_shows_the_half_with_title_and_end(ctest_t *test) {
+    static posting_content_approval found;
+    uint8_t shown[POSTING_BOOK_HASH_BYTES] = {0};
+    memset(found.hash, 1, sizeof found.hash);
+    memset(found.around, 2, sizeof found.around);
+    posting_book_shown_hash(&found, shown);
+    for (uint32_t index = 0; index < POSTING_BOOK_HASH_BYTES; index++) {
+        CHECK_EQ_U64(test, shown[index], index < POSTING_BOOK_AROUND_BYTES ? 1 : 2);
+    }
+}
+
 CTEST_SUITE("posting_book_verdict",
             {"names_why_an_edit_may_not_go", t_verdict_names_why_an_edit_may_not_go},
             {"copies_what_the_row_knows", t_verdict_copies_what_the_row_knows},
             {"offers_a_stale_post_again_after_new_settings", t_verdict_offers_a_stale_post_again_after_new_settings},
             {"knows_what_waits_and_whose_pictures", t_verdict_knows_what_waits_and_whose_pictures},
+            {"shows_the_half_with_title_and_end", t_verdict_shows_the_half_with_title_and_end},
             {"finds_the_post_that_names_an_event", t_verdict_finds_the_post_that_names_an_event})

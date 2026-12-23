@@ -8,8 +8,19 @@ bool drafting_is_refreshable(uint8_t state) {
     return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE;
 }
 
-bool drafting_tick_leaves(const posting_content_state *content, const drafting_route *route, const drafting_post *post) {
-    if (post->touched != 0 || post->event_known == 0) return true;
+static bool corrects_a_live_post(const drafting_state *state, const drafting_post *post) {
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        const drafting_pub *pub = &state->pubs[index];
+        if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE || pub->revision >= post->revision) continue;
+        if (memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+bool drafting_tick_leaves(const drafting_state *state, const posting_content_state *content, const drafting_route *route,
+                          const drafting_post *post) {
+    if (post->event_known == 0 || (post->touched & DRAFTING_TOUCH_EDITED) != 0) return true;
+    if (post->touched != 0 && (post->state != EDITORIAL_POST_STALE_STATE || !corrects_a_live_post(state, post))) return true;
     return posting_content_route_story_of(content, route->route_id, route->channel) != 0u;
 }
 
@@ -42,7 +53,7 @@ static bool post_is_behind(const drafting_outlook *look, const drafting_event *e
     const posting_route_change change = {.route = look->route, .form = look->form};
     uint8_t hash[EDITORIAL_HASH_BYTES];
     if (!drafting_is_refreshable(post->state) || post->revision == UINT32_MAX) return false;
-    if (drafting_tick_leaves(look->content, route, post)) return false;
+    if (drafting_tick_leaves(look->state, look->content, route, post)) return false;
     if (drafting_post_has_live(look->state, post->post_id, post->revision)) return false;
     if (!drafting_source_hash(event, aim_ahead(look, &change, route), hash)) return false;
     return memcmp(hash, post->source_hash, sizeof hash) != 0;

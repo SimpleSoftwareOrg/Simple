@@ -187,7 +187,7 @@ static void t_an_edit_is_checked_again_before_each_call(ctest_t *test) {
 
 static void t_an_approval_of_an_older_address_is_not_taken(ctest_t *test) {
     editorial_approve_wanted wanted = {.revision = 1, .person = APPROVAL_KIT_PERSON, .actor = EDITORIAL_ORIGIN_PERSON};
-    posting_content_approval found;
+    static posting_content_approval found;
     approval_kit_open(test, APPROVAL_GOOGLE, 0);
     approval_kit_draft(test, APPROVAL_GOOGLE);
     memcpy(wanted.post_id, approval_kit_post()->post_id, sizeof wanted.post_id);

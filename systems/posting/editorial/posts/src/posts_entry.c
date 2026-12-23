@@ -62,7 +62,8 @@ bool posts_create(const posts_state *state, const posts_draft_req *request, edit
 }
 
 static bool check_edit_target(const posts_entry *entry, const posts_draft_req *request, uint8_t *reason) {
-    if (!posts_can_draft(entry->state, request->actor)) {
+    bool goes_stale = request->corrects_live != 0 && posts_can_stale(entry->state, POSTS_ACTOR_SYSTEM);
+    if (!posts_can_draft(goes_stale ? EDITORIAL_POST_STALE_STATE : entry->state, request->actor)) {
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;
         return false;
     }
