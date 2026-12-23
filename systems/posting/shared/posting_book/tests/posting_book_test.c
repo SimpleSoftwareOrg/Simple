@@ -97,8 +97,67 @@ static void t_book_a_new_revision_keeps_what_is_online(ctest_t *test) {
     CHECK_EQ_U64(test, post->older_live, 0);
 }
 
+static void t_book_finds_a_post_only_with_its_revision(ctest_t *test) {
+    book_test_fill();
+    book_test_posts[12].revision = 3;
+    CHECK_EQ_U64(test, posting_book_find_revision(book_test_posts, book_test_id_of(12), 3), 12);
+    CHECK(test, posting_book_find_revision(book_test_posts, book_test_id_of(12), 2) >= POSTING_BOOK_POSTS);
+    CHECK(test, posting_book_find_revision(book_test_posts, book_test_id_of(9999), 0) >= POSTING_BOOK_POSTS);
+}
+
+static void t_book_counts_what_is_used_and_final(ctest_t *test) {
+    posting_book_counts counts;
+    book_test_fill();
+    book_test_posts[1].used = 0;
+    book_test_pubs[1].used = 0;
+    book_test_pubs[2].is_final = 0;
+    counts = posting_book_count(book_test_posts, book_test_pubs);
+    CHECK_EQ_U64(test, counts.posts_used, 127);
+    CHECK_EQ_U64(test, counts.pubs_used, 127);
+    CHECK_EQ_U64(test, counts.pubs_final, 126);
+}
+
+static void t_book_notes_which_revision_is_online(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    book_test_fill();
+    book_test_posts[4].revision = 2;
+    pub->has_picture = 1;
+    pub->revision = 1;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].older_live, 1);
+    CHECK_EQ_U64(test, book_test_posts[4].is_live, 0);
+    CHECK_EQ_U64(test, book_test_posts[4].live_picture, 1);
+    pub->revision = 2;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].is_live, 1);
+    book_test_posts[4].older_live = 2;
+    pub->revision = 1;
+    posting_book_note_live(book_test_posts, pub);
+    CHECK_EQ_U64(test, book_test_posts[4].older_live, 2);
+}
+
+static void t_book_a_number_replaces_the_whole_old_one(ctest_t *test) {
+    posting_book_pub *pub = &book_test_pubs[4];
+    char number[POSTING_BOOK_REMOTE_ID_MAX + 1];
+    memset(number, '7', sizeof number);
+    book_test_fill();
+    posting_book_set_number(pub, number, POSTING_BOOK_REMOTE_ID_MAX);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, POSTING_BOOK_REMOTE_ID_MAX);
+    posting_book_set_number(pub, number, POSTING_BOOK_REMOTE_ID_MAX + 1u);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, POSTING_BOOK_REMOTE_ID_MAX);
+    posting_book_set_number(pub, "42", 2);
+    CHECK_EQ_U64(test, pub->remote_id_bytes, 2);
+    CHECK(test, memcmp(pub->remote_id, "42", 3) == 0);
+    posting_book_set_number(pub, NULL, 0);
+    CHECK_EQ_U64(test, (uint64_t)pub->remote_id_bytes + (uint64_t)(pub->remote_id[0] != 0), 0);
+}
+
 CTEST_SUITE("posting_book",
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"gives_the_oldest_ended_post_away_first", t_book_gives_the_oldest_ended_post_away_first},
             {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},
-            {"a_new_revision_keeps_what_is_online", t_book_a_new_revision_keeps_what_is_online})
+            {"a_new_revision_keeps_what_is_online", t_book_a_new_revision_keeps_what_is_online},
+            {"finds_a_post_only_with_its_revision", t_book_finds_a_post_only_with_its_revision},
+            {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},
+            {"notes_which_revision_is_online", t_book_notes_which_revision_is_online},
+            {"a_number_replaces_the_whole_old_one", t_book_a_number_replaces_the_whole_old_one})

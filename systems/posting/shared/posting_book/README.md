@@ -6,6 +6,10 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_post`, `posting_book_pub`: one row. The state numbers are those of the editorial catalog;
   `posting_content` checks at build time that every number and size here is the catalog's.
 - `posting_book_find_post`, `posting_book_find_pub`: the row of an id, else a number past the table.
+- `posting_book_find_revision`: the same, only when the row holds that revision.
+- `posting_book_count`: how many rows are used, and how many publications are final.
+- `posting_book_note_live` marks the post of a publication that is online: its text of now, or an older one.
+- `posting_book_set_number` replaces the number of the message; one that is too long changes nothing.
 - `posting_book_place_post`: the row of a known post, else a free row, else the oldest stale, rejected or withdrawn post,
   else the oldest post. A post with a publication that is not final keeps its row; past the table when every post has one.
 - `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest

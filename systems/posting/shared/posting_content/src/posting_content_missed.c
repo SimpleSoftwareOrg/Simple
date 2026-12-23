@@ -3,7 +3,7 @@
 
 void posting_content_book_on_missed(void *raw, const ev_head *head, const editorial_post_missed *event) {
     posting_content_state *state = raw;
-    uint32_t slot = pc_find_post(state, event->post_id);
+    uint32_t slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     (void)head;
-    if (slot != PC_NO_SLOT && state->posts[slot].revision == event->revision) state->posts[slot].missed = 1u;
+    if (slot != PC_NO_SLOT) state->posts[slot].missed = 1u;
 }

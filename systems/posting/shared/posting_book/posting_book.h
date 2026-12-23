@@ -75,11 +75,21 @@ typedef struct posting_book_pub {
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
 } posting_book_pub;
 
+typedef struct posting_book_counts {
+    uint32_t posts_used;
+    uint32_t pubs_used;
+    uint32_t pubs_final;
+} posting_book_counts;
+
 uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_place_post(const posting_book_post *posts, const posting_book_pub *pubs,
                                  const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
+uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
+posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs);
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
+void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub);
+void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes);
 
 #endif

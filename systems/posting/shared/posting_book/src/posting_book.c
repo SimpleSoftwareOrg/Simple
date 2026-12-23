@@ -22,6 +22,11 @@ uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t po
     return BOOK_NONE;
 }
 
+uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision) {
+    uint32_t slot = posting_book_find_post(posts, post_id);
+    return slot != BOOK_NONE && posts[slot].revision == revision ? slot : BOOK_NONE;
+}
+
 static bool post_is_over(const posting_book_post *post) {
     return post->state == POSTING_BOOK_POST_STALE || post->state == POSTING_BOOK_POST_REJECTED ||
            post->state == POSTING_BOOK_POST_WITHDRAWN;
@@ -97,4 +102,32 @@ void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[
     post->approved_button = approved;
     post->button_known = known;
     post->setup = setup;
+}
+
+posting_book_counts posting_book_count(const posting_book_post *posts, const posting_book_pub *pubs) {
+    posting_book_counts counts = {0};
+    for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
+        if (posts[slot].used != 0) counts.posts_used++;
+    }
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        if (pubs[slot].used == 0) continue;
+        counts.pubs_used++;
+        if (pubs[slot].is_final != 0) counts.pubs_final++;
+    }
+    return counts;
+}
+
+void posting_book_note_live(posting_book_post *posts, const posting_book_pub *pub) {
+    uint32_t slot = posting_book_find_post(posts, pub->post_id);
+    if (slot == BOOK_NONE) return;
+    posts[slot].live_picture = pub->has_picture;
+    if (pub->revision >= posts[slot].revision) posts[slot].is_live = 1;
+    else if (posts[slot].older_live == 0) posts[slot].older_live = 1;
+}
+
+void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t number_bytes) {
+    if (number_bytes > POSTING_BOOK_REMOTE_ID_MAX) return;
+    memset(pub->remote_id, 0, sizeof pub->remote_id);
+    pub->remote_id_bytes = number_bytes;
+    if (number_bytes > 0) memcpy(pub->remote_id, number, number_bytes);
 }

@@ -1,6 +1,5 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
@@ -23,9 +22,7 @@ void posting_content_book_on_follow(void *raw, const ev_head *head, const editor
         return;
     }
     slot = pc_find_pub(state, event->pub_id);
-    if (slot == PC_NO_SLOT || event->remote_id_bytes > EDITORIAL_REMOTE_ID_MAX) return;
+    if (slot == PC_NO_SLOT) return;
     if (event->operation == EDITORIAL_FOLLOW_OP_EDIT) state->pubs[slot].has_picture = picture_online(state, event);
-    memset(state->pubs[slot].remote_id, 0, sizeof state->pubs[slot].remote_id);
-    state->pubs[slot].remote_id_bytes = event->remote_id_bytes;
-    if (event->remote_id_bytes > 0) memcpy(state->pubs[slot].remote_id, tail.bytes, event->remote_id_bytes);
+    posting_book_set_number(&state->pubs[slot], tail.bytes, event->remote_id_bytes);
 }
