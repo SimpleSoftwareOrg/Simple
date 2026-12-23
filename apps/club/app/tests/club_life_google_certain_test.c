@@ -8,7 +8,7 @@
 enum {
     CERTAIN_HAS = CLUB_LIFE_HAS_CALENDAR | CLUB_LIFE_HAS_PICTURES | CLUB_LIFE_HAS_GOOGLE,
     CERTAIN_CALLS = 14,
-    CERTAIN_LEAD_S = 120,
+    CERTAIN_ROUND_S = 2 * 3600, CERTAIN_LEAD_S = 120,
     CERTAIN_STEP_S = 60,
     CERTAIN_STEPS = 1000
 };
@@ -28,6 +28,16 @@ static void certain_setup(ctest_t *test) {
     club_order_world_picture(1, "night.jpg");
     club_order_world_set(1, 0, "published");
     CHECK(test, club_life_call("sync", "\"action\":\"run\"") && club_life_pass(60));
+}
+
+static void certain_stays_gone(ctest_t *test) {
+    CHECK(test, club_life_told(certain_show, certain_words));
+    CHECK(test, !club_life_told(certain_show, "state=live"));
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "kind=post_gone"));
+    CHECK_EQ_U64(test, club_life_google.lists, 1);
+    CHECK_EQ_U64(test, club_life_google.posts, 1);
+    CHECK_EQ_U64(test, club_life_google.deletes, 0);
+    CHECK_EQ_U64(test, club_life_google.edits, 0);
 }
 
 static void certain_live(ctest_t *test) {
@@ -64,8 +74,8 @@ static void club_life_google_certain_a_changed_event_sends_nothing_by_itself(cte
     club_order_world_name(1, "Another name");
     club_order_world_set(1, 1, "published");
     CHECK(test, club_life_call("sync", "\"action\":\"run\""));
-    certain_ends(test, certain_words, 1);
-    CHECK(test, !club_life_told(certain_show, "state=live"));
+    CHECK(test, club_life_pass(CERTAIN_ROUND_S));
+    certain_stays_gone(test);
 }
 
 static void club_life_google_certain_a_restart_between_the_two_answers(ctest_t *test) {
