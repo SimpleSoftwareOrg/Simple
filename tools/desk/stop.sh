@@ -4,8 +4,9 @@ set -euo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 run=$DESK_HOME/run
 [ $# = 0 ] || { [ $# = 2 ] && [ "$1" = --run ] && run=$2; } || desk_fail "usage: stop.sh [--run FOLDER]"
-scope=$(desk_scope_of "$run" || true)
-ours() { [ -n "$scope" ] && desk_scope_runs "$scope"; }
+line=$(desk_scope || true)
+scope=${line%% *}
+ours() { [ -n "$scope" ] && [ "${line#* }" = "$(readlink -f "$run")" ] && desk_scope_runs "$scope"; }
 if ! desk_folder_ours "$run" || ! ours; then
   desk_running && desk_fail "a guest runs, but not one of $run; nothing was stopped"
   ! desk_folder_ours "$run" || desk_tidy "$run"

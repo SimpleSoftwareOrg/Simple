@@ -37,6 +37,7 @@ command -v bwrap > /dev/null || desk_fail "bwrap is missing; QEMU does not start
 
 exec 9> "$DESK_LOCK"
 flock -n 9 || desk_fail "a guest is running already"
+! desk_guest_left || desk_fail "a guest gave the desk's lock back and still runs; end it with stop.sh"
 desk_profile_opens "$profile" "$key" || desk_fail "the key does not open the profile disk; nothing was started"
 state=$(desk_profile_state "$profile")
 [ "$state" = none ] || [ "$state" = kept ] || desk_fail "the last run with this profile is not finished; run profile.sh good or back"
@@ -62,14 +63,18 @@ outside="socat -t 300 FD:0,,shut-down UNIX-CONNECT:$out"
 guest= inner= scope=desk-$$-$RANDOM.scope
 undo() {
   local code=$?
-  trap - EXIT INT TERM HUP
+  trap - EXIT
+  trap '' INT TERM HUP # a second Ctrl-C must not leave a guest behind
+  guest=${guest:-${!:-}}
   if [ -n "$guest" ]; then
     exec 9>&-
     desk_scope_kill "$scope" TERM || kill "$guest" 2> /dev/null || true
     for _ in {1..50}; do kill -0 "$guest" 2> /dev/null || desk_scope_runs "$scope" || break; sleep 0.1; done
-    kill -9 "$guest" 2> /dev/null || true # first the one that could still make the scope, then the scope
+    kill -9 "$guest" $inner 2> /dev/null || true # first the one that could still make the scope, then the scope
     wait "$guest" 2> /dev/null || true
     for _ in {1..50}; do desk_scope_kill "$scope" KILL || break; sleep 0.1; done
+    for _ in {1..20}; do desk_running || break; sleep 0.1; done
+    ! desk_running || echo "desk: something of the guest still runs in $scope; end it with stop.sh" >&2
     desk_tidy "$run"
   fi
   exit $code
@@ -94,7 +99,7 @@ wall=(bwrap --unshare-user --disable-userns --unshare-pid --unshare-net --unshar
   --bind "$run/console.log" "$run/console.log" --clearenv --setenv PATH /usr/bin)
 # Whoever calls this script can have a folder or a socket open, and that would go through the wall. Only the desk's lock does.
 close_the_rest() { local handle; for handle in /proc/$BASHPID/fd/*; do handle=${handle##*/}; case $handle in 0 | 1 | 2 | 9) ;; *) exec {handle}>&- ;; esac; done; }
-echo "$scope" > "$run/scope"
+echo "$scope $(readlink -f "$run")" > "$DESK_GUEST"
 ulimit -c 0
 ulimit -f 4194304
 (close_the_rest; umask 177; exec setsid systemd-run --user --scope --unit "$scope" --quiet --collect -p MemorySwapMax=0 -p MemoryMax=4G -p TasksMax=1024 \

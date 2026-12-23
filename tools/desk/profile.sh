@@ -84,7 +84,7 @@ case ${1:-} in
     [ $# = 2 ] || desk_fail "$usage"
     desk_plain_path "$2" && [ -f "$2" ] || desk_fail "no profile disk at $2"
     exec 9> "$DESK_LOCK"
-    flock -n 9 || desk_fail "a guest is running; stop it first"
+    flock -n 9 && ! desk_guest_left || desk_fail "a guest is running; stop it first"
     "$1" "$2"
     ;;
   *) desk_fail "$usage" ;;
