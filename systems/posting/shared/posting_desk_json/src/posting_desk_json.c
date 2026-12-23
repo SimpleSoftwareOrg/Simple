@@ -33,9 +33,17 @@ static void pdj_put_raw(pdj_writer *writer, const char *bytes, size_t len) {
     }
 }
 
+static bool pdj_is_control(uint32_t code_point) {
+    if (code_point == (uint32_t)'\n' || code_point == (uint32_t)'\t') return false;
+    return code_point < 0x20u || (code_point >= 0x7Fu && code_point <= 0x9Fu);
+}
+
+static bool pdj_turns_text(uint32_t code_point) {
+    return (code_point >= 0x202Au && code_point <= 0x202Eu) || (code_point >= 0x2066u && code_point <= 0x2069u);
+}
+
 static bool pdj_is_typeable(uint32_t code_point) {
-    if (code_point == (uint32_t)'\n' || code_point == (uint32_t)'\t') return true;
-    return code_point >= 0x20u && code_point <= 0x7Eu;
+    return !pdj_is_control(code_point) && !pdj_turns_text(code_point);
 }
 
 static bool pdj_cont_byte(unsigned char byte) {
@@ -99,7 +107,7 @@ static size_t pdj_advance(pdj_writer *writer, const char *ptr, size_t left) {
         if (writer->untypeable < UINT32_MAX) writer->untypeable += 1u;
         return step == 0u ? 1u : step;
     }
-    pdj_put_escaped(writer, chunk[0]);
+    for (uint32_t index = 0u; index < step; index++) pdj_put_escaped(writer, chunk[index]);
     return step;
 }
 

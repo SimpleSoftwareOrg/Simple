@@ -429,7 +429,7 @@ static void t_desk_sys_caller_isolation_both_directions(ctest_t *test) {
 }
 static void t_desk_sys_untypeable_and_too_long_refused(ctest_t *test) {
     desk_sys_job_ids ids; CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
-    desk_sys_due_job(test, 8u, "HiddenWord \xC3\xA9\xE2\x82\xAC", &ids); desk_sys_ask_desk(test, 0u, "{}");
+    desk_sys_due_job(test, 8u, "HiddenWord \xE2\x80\xAE\xE2\x81\xA6", &ids); desk_sys_ask_desk(test, 0u, "{}");
     CHECK_EQ_U64(test, desk_sys_state.reply_err, 1u);
     CHECK_EQ_STR(test, desk_sys_state.reply_text, "bad_content: text not typeable (2 characters)");
     CHECK(test, strstr(desk_sys_state.reply_text, "HiddenWord") == NULL);
@@ -478,7 +478,7 @@ static void desk_sys_check_desk_wait_quiet(ctest_t *test, const char *pub_hex, c
 static void t_desk_sys_old_approval_waits_once_and_not_claimed(ctest_t *test) {
     static desk_sys_job_ids bad_ids; static desk_sys_job_ids img_ids; static desk_sys_job_ids ok_ids; static char bad_hex[33];
     CHECK(test, desk_sys_open()); desk_sys_setup_desk(test);
-    desk_sys_due_job(test, 10u, "SecretWord \xC3\xA9", &bad_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
+    desk_sys_due_job(test, 10u, "SecretWord \xE2\x80\xAE", &bad_ids); desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
     CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 1u);
     desk_sys_check_wait_reason(test, bad_ids.pub_id, "desk cannot type post (1 character, first field body_text)");
     posting_args_kit_hex(bad_ids.pub_id, 16u, bad_hex); desk_sys_check_desk_wait_quiet(test, bad_hex, "SecretWord");

@@ -35,6 +35,11 @@ bool guest_gate_number_half_typed(const guest_gate_number *number) {
     return number->phase != GUEST_NUMBER_ESCAPING && !guest_gate_closing_escape_allowed(number);
 }
 
+bool guest_gate_file_key_allowed(uint16_t key_code) {
+    bool writes = key_code >= GUEST_KEY_A && key_code <= GUEST_KEY_SPACE;
+    return writes || key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_ALT_RIGHT;
+}
+
 uint16_t guest_gate_number_close_key(void) {
     return KEY_PLAN_NUMBER_CLOSE_KEY;
 }

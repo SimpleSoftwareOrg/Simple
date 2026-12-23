@@ -172,7 +172,7 @@ static void t_cbind_ascii_set_and_untypeable_count(ctest_t *test) {
     uint32_t key_events = 0u;
     uint32_t bad = 0u;
     const char good[] = "Hello, World! 09~`@#$%^&*()_+{}|:\"<>?-=[]\\;',./";
-    const unsigned char utf8_bad[] = {'H', 'i', ' ', 0xC3u, 0xA9u, ' ', 0xD0u, 0x90u, '\r', 0x7Fu, '\n', '\t'};
+    const unsigned char utf8_bad[] = {'H', 'i', ' ', 0xC3u, ' ', 0xE2u, 0x80u, 0xAEu, '\r', 0x7Fu, '\n', '\t'};
     CHECK(test, cbind_check_text((core_str_t){good, sizeof good - 1u}, &key_events, &bad));
     CHECK_EQ_U64(test, bad, 0u);
     CHECK_EQ_U64(test, key_events > 90u ? 1u : 0u, 1u);

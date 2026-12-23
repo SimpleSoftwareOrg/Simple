@@ -192,7 +192,7 @@ c_test(
 c_test(
     name = "desk_root_text_log_test",
     srcs = ["tests/desk_root_text_log_test.c"],
-    deps = _TEST_DEPS,
+    deps = _TEST_DEPS + ["//systems/desk/shared/key_plan:key_plan"],
 )
 
 c_test(
