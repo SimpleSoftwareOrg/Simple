@@ -68,6 +68,11 @@ bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_
     return action != NULL && (action->status == PUB_FOLLOW_STATUS_PENDING || action->status == PUB_FOLLOW_STATUS_IN_FLIGHT);
 }
 
+bool pub_follow_waits_to_leave(const pub_follow_action *action) {
+    if (action == NULL) return false;
+    return action->status == PUB_FOLLOW_STATUS_PENDING || (action->status == PUB_FOLLOW_STATUS_IN_FLIGHT && action->reason != 0);
+}
+
 bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     const pub_follow_action *action = pub_follow_action_for(state, pub_id, channel);
     const pub_follow_action *before;

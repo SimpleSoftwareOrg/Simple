@@ -60,6 +60,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
   changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
   A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
+  The message of a withdrawn post that Simple cannot delete now, because the channel is off, stopped or wants a pause, has its row too:
+  `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
+  correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless
+  another alert already names the message. Both rows are computed (`posting_view_alerts_more.c`): they end by themselves, and no staff notice goes out for them.
   A scheduled post with an open `post_missed` alert prints `state=missed, planned for <time>, not sent: <reason>` with
   `action=schedule` in `waiting` and the same state in `show`; `where` prints `post_state=missed`. A failed publication does
   not wait when its post missed its time, was planned again, changed or was withdrawn: the post's own row says what to do.
@@ -126,7 +130,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
 - `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 15 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
-  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`. `desk_runs` and
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
+  `changes_paused`. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group

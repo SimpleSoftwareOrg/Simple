@@ -27,6 +27,11 @@ enum {
 };
 
 enum {
+    PUB_FOLLOW_BACK = 1,
+    PUB_FOLLOW_BACK_FOR_A_PAUSE = 2
+};
+
+enum {
     PUB_FOLLOW_MARK_NONE = 0,
     PUB_FOLLOW_MARK_SUPERSEDED = 1,
     PUB_FOLLOW_MARK_WITHDRAWN = 2
@@ -97,6 +102,7 @@ bool pub_follow_deletion_refused(const pub_follow_state *state, const uint8_t pu
 bool pub_follow_may_ask_again(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 bool pub_follow_ends_deletion(uint8_t reason);
 bool pub_follow_deletion_waits(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool pub_follow_waits_to_leave(const pub_follow_action *action);
 bool pub_follow_change_refused(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 bool pub_follow_waits_for_a_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 const char *pub_follow_word(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);

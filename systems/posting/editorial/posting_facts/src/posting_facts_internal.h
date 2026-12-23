@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_FACTS_SRC_POSTING_FACTS_INTERNAL_H
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
@@ -22,6 +23,9 @@ bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_fa
 bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
+change_held_why posting_facts_held_deletion(const posting_view_facts *facts, const publications_record *rec);
+change_held_why posting_facts_held_edit(const posting_view_facts *facts, const publications_record *rec);
+void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);

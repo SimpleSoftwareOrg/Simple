@@ -72,6 +72,8 @@ typedef struct resolve_words_deletion {
     core_str_t number;
     core_str_t url;
     const uint8_t *gone_pub_id;
+    const char *held_by;
+    uint8_t is_paused;
     uint8_t is_running;
     uint8_t is_asked;
     uint8_t is_moved;

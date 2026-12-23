@@ -174,16 +174,34 @@ static void say_left(const posting_ask_run *run, posting_ask_unclear *item, cons
     else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
 }
 
+static void close_left(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_close_on_word(run, item->record)) return;
+    if (pub_follow_newer_is_out(run->facts.follow, run->facts.pubs, item->record)) resolve_words_old_gone(&item->buf);
+    else resolve_words_deleted(&item->buf);
+    answer_settled(run, item);
+}
+
+static void say_held(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, "Nothing changed.");
+    posting_ask_put_held(run, item->record, &item->buf);
+    if (item->request.outcome == 0) answer_settled(run, item);
+    else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
+}
+
+static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
+    if (!posting_ask_is_held(run, item->record)) return false;
+    if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) close_left(run, item);
+    else say_held(run, item);
+    return true;
+}
+
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
     const pub_follow_left left = left_of(run, item);
     if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || (!pub_follow_left_by_word(&left) && !pub_follow_left_spares_new(&left))) {
         say_left(run, item, &left);
         return;
     }
-    if (!posting_ask_close_on_word(run, item->record)) return;
-    if (pub_follow_newer_is_out(left.facts.follow, left.facts.pubs, left.record)) resolve_words_old_gone(&item->buf);
-    else resolve_words_deleted(&item->buf);
-    answer_settled(run, item);
+    close_left(run, item);
 }
 
 static void settle_number(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -332,6 +350,7 @@ static resolve_words_no why_not_unclear(const publications_record *record) {
 
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     fill_case(run, item);
+    if (settle_held(run, item)) return;
     const pub_follow_left left = left_of(run, item);
     const bool is_refused = pub_follow_left_unchanged(&left);
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);
