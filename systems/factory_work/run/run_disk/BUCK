@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/run_disk_fold.c",
         "src/run_disk_glue.c",
+        "src/run_disk_label.c",
         "src/run_disk_lines.c",
         "src/run_disk_on.c",
         "src/run_disk_send.c",
@@ -19,6 +20,8 @@ c_library(
         "//lib/fmt/diskline:diskline",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/disk_look:disk_look",
+        "//systems/factory_work/run/disk_rules:disk_rules",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_names:run_names",
         "//systems/factory_work/run/steps:steps",
     ],
@@ -47,7 +50,9 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/disk_book:disk_book",
         "//systems/factory_work/run/disk_look:disk_look",
+        "//systems/factory_work/run/disk_rules:disk_rules",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/steps:steps",
     ],
 )
@@ -73,5 +78,17 @@ c_test(
 c_test(
     name = "run_disk_case_test",
     srcs = ["tests/run_disk_case_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_disk_label_test",
+    srcs = ["tests/run_disk_label_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_disk_rename_test",
+    srcs = ["tests/run_disk_rename_test.c"],
     deps = [":bench"],
 )

@@ -53,6 +53,7 @@ Every time comes from `ev_head.time_us` or the caller's `now_us` parameter.
 - `disk_book_due` takes folders never read and folders read before in turn, so that many new short-lived ones cannot push the known ones aside. Within each kind the longest unread goes first.
 - Folders of a place that is gone or cannot be read are never due, so they cannot fill the list of the other places.
 - A mark is a value that was true at its time. After 60 minutes or more without a shift, the last recorded free space counts as true until 30 minutes ago, because no record means no move of 1 GiB. After a stop of the factory this may warn too early; that is the safe side.
+- A `run.disk.size` with state `FOUND` for a known row replaces `name`, `name_bytes`, `hidden`, `cut`, `label`, `reason`, and `run_id` from the record, and leaves all other fields (sizes, times, state, and base) as they are.
 - `run.disk.same` for a folder that was never read is odd and changes nothing.
 - Odd records increment `odd`; an odd size record naming an existing row sets its label to unknown with reason 0.
 - All arithmetic is safe up to `UINT64_MAX`.
