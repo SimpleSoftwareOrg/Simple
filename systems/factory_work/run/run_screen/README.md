@@ -91,7 +91,7 @@ and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of t
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
 line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`, which counts
-1,070. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
+1,130. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
@@ -122,6 +122,9 @@ only be a run that has nothing to publish either. The list still moves by itself
 that frees a run change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again
 (Retry) or remove the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A
 discard keeps the stored patch: "Patch" still shows it.
+
+**Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
+parts first every button with a check was there but off for a moment, and a press in it was lost.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.

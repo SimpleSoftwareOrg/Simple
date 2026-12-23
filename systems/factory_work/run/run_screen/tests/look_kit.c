@@ -4,7 +4,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536 };
+enum { OUT_BYTES = 65536, MARK_BYTES = 96 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -66,4 +66,39 @@ bool look_kit_emits(void) {
 
 bool look_kit_has(const char *part) {
     return strstr(core_buf_cstr(&out), part) != NULL;
+}
+
+static bool stands_before(const char *end, const char *head, core_str_t text, const char *tail) {
+    char mark[MARK_BYTES];
+    const char *place;
+    core_buf_t want;
+    (void)core_buf_init(&want, mark, sizeof mark);
+    core_buf_put_str(&want, core_str_from_cstr(head));
+    core_buf_put_str(&want, text);
+    core_buf_put_str(&want, core_str_from_cstr(tail));
+    place = strstr(core_buf_cstr(&out), core_buf_cstr(&want));
+    return place != NULL && place < end;
+}
+
+static bool is_known(core_str_t path, const char *end) {
+    size_t from = path.len;
+    while (from > 0u && path.ptr[from - 1u] != '/') from--;
+    if (stands_before(end, "\"", (core_str_t){path.ptr + from, path.len - from}, "\":")) return true;
+    return stands_before(end, "\"path\":\"", path, "\"");
+}
+
+bool look_kit_checks_known_values(bool paged) {
+    static const char check[] = "\"@checks\":[";
+    static const char path[] = "{\"@path\":\"";
+    const char *parts = strstr(core_buf_cstr(&out), "\"updateComponents\"");
+    const char *place = parts == NULL ? NULL : strstr(parts, check);
+    if (place == NULL) return false;
+    for (; place != NULL; place = strstr(place, check)) {
+        place = strstr(place, path);
+        if (place == NULL) return false;
+        place += sizeof path - 1u;
+        if (!paged && strncmp(place, "/patch/", strlen("/patch/")) == 0) continue;
+        if (!is_known((core_str_t){place, strcspn(place, "\"")}, parts)) return false;
+    }
+    return true;
 }

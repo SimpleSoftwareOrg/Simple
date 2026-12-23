@@ -32,6 +32,7 @@ a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw) {
     if (draw->surface != 0u) return A2UI_VIEW_OK;
     if (draw->state != NULL && draw->bytes != sizeof(run_screen_sight)) return A2UI_VIEW_BAD_ARG;
     step_rc = a2ui_view_set_meta(draw->out, run_screen_text("1.0"), run_screen_text("run"), run_screen_text(RUN_SCREEN_CATALOG));
+    a2ui_view_send_data_first(draw->out);
     for (uint32_t index = 0; step_rc == A2UI_VIEW_OK && run_screen_part_at(index) != NULL; index++) {
         step_rc = run_screen_put_part(draw, run_screen_part_at(index));
     }
