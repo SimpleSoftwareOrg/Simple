@@ -47,7 +47,7 @@ cp "$here/versions.txt" "$stage/out/versions.txt"
 (cd "$stage/out" && sha256sum system.qcow2 vmlinuz initrd.img > SHA256SUMS)
 mkdir -p "$DESK_IMAGE"
 exec 9> "$DESK_LOCK"
-flock -w 60 9 || desk_fail "a guest was started during the build; the old image stays"
+flock -w 60 9 && ! desk_guest_left || desk_fail "a guest was started during the build; the old image stays"
 mv "$stage"/out/* "$DESK_IMAGE/"
 echo "== done: $DESK_IMAGE"
 (cd "$DESK_IMAGE" && stat -c '%s bytes  %n' system.qcow2 vmlinuz initrd.img && cat SHA256SUMS)

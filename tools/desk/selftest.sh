@@ -19,7 +19,7 @@ finish() {
   if [ $code != 0 ] && [ -d "$run" ]; then
     desk_keep_evidence "$here" "$run" "$failure" "$work/site.log"
   fi
-  for folder in "$run" "$work/other"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
+  for folder in "$run" "$work/other" "$work/let-go"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
   [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
   for helper in $site $stranger $holder $starting; do kill "$helper" 2> /dev/null || true; done
   [ $code = 0 ] || "$here/filter/filter.sh" log selftest > "$failure/filter.log" 2> /dev/null || true
@@ -195,6 +195,26 @@ message=$(start "$work/key" "$other" 2>&1) && wrong "start.sh took a folder with
 [[ $message == *"holds other files"* ]] || wrong "unclear message: $message"
 passed "start.sh refuses a folder with other files"
 
+echo "== a guest that gives the lock back and runs on"
+let_go=$work/let-go
+mkdir "$let_go"
+touch "$let_go/$DESK_MARK" "$let_go/profile" "$let_go/read.sock"
+scope=desk-$$-$RANDOM.scope
+echo "$scope $let_go" > "$DESK_GUEST"
+(exec 9> "$DESK_LOCK"; flock 9; exec systemd-run --user --scope --unit "$scope" --quiet --collect bash -c 'trap "" TERM; flock -u 9; echo $$ > "$1"; exec sleep 300' _ "$let_go/pid") > /dev/null 2>&1 8>&- &
+for _ in {1..100}; do [ -s "$let_go/pid" ] && break; sleep 0.1; done
+[ -s "$let_go/pid" ] && flock -n "$DESK_LOCK" true || wrong "the stand-in did not give the lock back; this test proves nothing"
+message=$(start "$work/key" "$let_go" 2>&1) && wrong "a second guest started beside it"
+[[ $message == *"gave the desk's lock back and still runs"* ]] || wrong "unclear message: $message"
+message=$("$here/profile.sh" keep "$let_go/profile" 2>&1) && wrong "its profile was copied"
+[[ $message == *"a guest is running"* ]] || wrong "unclear message: $message"
+desk_tidy "$let_go"
+[ -e "$let_go/read.sock" ] || wrong "its sockets were deleted"
+passed "no start, no copy of the profile, no tidying beside it"
+message=$("$here/stop.sh" --run "$let_go" 2>&1) || wrong "stop.sh did not end it: $message"
+kill -0 "$(cat "$let_go/pid")" 2> /dev/null && wrong "stop.sh says \"$message\" and it runs on"
+passed "stop.sh ends it" "$message"
+
 echo "== a start that is broken off"
 "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > /dev/null 2>&1 &
 starting=$!
@@ -213,16 +233,19 @@ chmod +x "$work/late/bwrap"
 PATH="$work/late:$PATH" "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > "$work/late/said" 2>&1 & # not start(): kill would only end the shell around it
 starting=$!
 for _ in {1..1800}; do grep -aqs '^desk: ready' "$run/console.log" || ! kill -0 $starting 2> /dev/null && break; sleep 0.1; done
-scope=$(desk_scope_of "$run") && desk_scope_runs "$scope" || wrong "the guest without a number did not run: $(tail -n 2 "$work/late/said")"
+scope=$(desk_scope) && scope=${scope%% *} && desk_scope_runs "$scope" || wrong "the guest without a number did not run: $(tail -n 2 "$work/late/said")"
 sleep 2
 kill -0 $starting 2> /dev/null && [ ! -s "$work/late/said" ] || wrong "a start reports ready without the guest's number"
 [ ! -s "$run/qemu.pid" ] || wrong "the start knows the number after all; this test proves nothing"
 kill $starting
+sleep 0.05
+kill $starting 2> /dev/null || true # a second signal must not end the cleaning half-way
 wait $starting && wrong "a start that was broken off reports success"
 starting=
 for _ in {1..50}; do desk_running || break; sleep 0.1; done
 desk_running && wrong "the guest whose number nobody knew runs on"
 desk_scope_runs "$scope" && wrong "something of the guest is left in $scope"
+[ -z "$(ls -d "$run"/*.sock "$run/qemu" 2> /dev/null)" ] || wrong "the cleaning was ended half-way"
 passed "a guest whose number nobody knows is never reported ready, and ends too"
 
 echo "== first start"
@@ -236,7 +259,7 @@ ln -s "$work/theirs" "$run/config"
 mkdir -p "$run/shots"
 ln -sfn "$work/secret" "$run/shots/screen.png"
 shots=$(stat -c %i "$run/shots")
-for name in hosts console.log qemu.log qemu.pid scope; do ln -sfn "$work/secret" "$run/$name"; done
+for name in hosts console.log qemu.log qemu.pid; do ln -sfn "$work/secret" "$run/$name"; done
 for name in policy.json start.new start.html; do ln -s "$work/secret" "$work/theirs/$name"; done
 began=$(date +%s%N)
 start 47< "$work/theirs" | sed 's/^/  /'
@@ -264,6 +287,11 @@ awk -v run="$run" '$5 == run "/config" || $5 == run "/media" {found++; if ($6 !~
 passed "of the run folder QEMU may write its sockets, console.log and shots, nothing that the scripts write"
 for handle in /proc/"$guest"/fd/*; do [ "$(readlink "$handle")" != "$work/theirs" ] || wrong "a folder that the caller had open went through the wall"; done
 passed "a folder that the caller of start.sh has open does not reach QEMU"
+desk_guest_ours "$guest" "$run" || wrong "the guest is not known as the one that was started"
+echo "desk-1-1.scope $(readlink -f "$run")" > "$work/another.scope"
+(DESK_GUEST=$work/another.scope; desk_guest_ours "$guest" "$run") && wrong "a QEMU outside the noted scope was taken for the guest"
+desk_guest_ours $$ "$run" && wrong "this script was taken for the guest"
+passed "the guest is known by its program, folder, scope and lock, not by one of them"
 if grep -qaF -f "$work/key" /proc/[0-9]*/cmdline 2> /dev/null; then wrong "a process shows the key"; fi
 passed "no process shows the key"
 group=/sys/fs/cgroup$(cut -d: -f3- "/proc/$guest/cgroup")
