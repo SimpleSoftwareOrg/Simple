@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/catalog/run_result_events.h"
+#include "systems/factory_work/run/catalog_records/run_result_records.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
 static const int64_t TEST_BASE_TIME = 1767323045000000LL;

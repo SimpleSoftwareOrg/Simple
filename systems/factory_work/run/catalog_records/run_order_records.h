@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_ORDER_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_ORDER_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_ORDER_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_ORDER_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum {
     RUN_ASKED_BYTES = 32,
@@ -128,14 +126,5 @@ _Static_assert(sizeof(run_issues_listed) == RUN_ISSUES_LISTED_BYTES, "run.issues
 _Static_assert(offsetof(run_issues_listed, text_bytes) == 4, "run.issues.listed.text_bytes at 4");
 _Static_assert(sizeof(run_issues_failed) == RUN_ISSUES_FAILED_BYTES, "run.issues.failed is 8 bytes");
 _Static_assert(offsetof(run_issues_failed, reserved) == 1, "run.issues.failed.reserved at 1");
-
-extern const ev_entry run_asked_entry;
-extern const ev_entry run_answered_entry;
-extern const ev_entry run_discard_wanted_entry;
-extern const ev_entry run_discarded_entry;
-extern const ev_entry run_issues_wanted_entry;
-extern const ev_entry run_issues_listed_entry;
-extern const ev_entry run_issues_failed_entry;
-extern const ev_entry run_limit_entry;
 
 #endif

@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_SHOW_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_SHOW_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_SHOW_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_SHOW_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum {
     RUN_SHOW_ASKED_BYTES = 16,
@@ -64,9 +62,5 @@ _Static_assert(offsetof(run_show_read, what) == 57, "run.show.read.what at 57");
 _Static_assert(sizeof(run_show_part) == RUN_SHOW_PART_BYTES, "run.show.part is 96 bytes");
 _Static_assert(offsetof(run_show_part, text_bytes) == 60, "run.show.part.text_bytes at 60");
 _Static_assert(offsetof(run_show_part, what) == 89, "run.show.part.what at 89");
-
-extern const ev_entry run_show_asked_entry;
-extern const ev_entry run_show_read_entry;
-extern const ev_entry run_show_part_entry;
 
 #endif

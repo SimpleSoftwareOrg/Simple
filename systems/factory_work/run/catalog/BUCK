@@ -14,16 +14,7 @@ c_library(
         "run_said_entries.c",
         "run_show_entries.c",
     ],
-    headers = [
-        "run_brief_events.h",
-        "run_catalog.h",
-        "run_disk_events.h",
-        "run_limit_events.h",
-        "run_order_events.h",
-        "run_result_events.h",
-        "run_said_events.h",
-        "run_show_events.h",
-    ],
+    headers = ["run_catalog.h"],
     deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -31,7 +22,10 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog_records:catalog_records",
+    ],
     visibility = ["PUBLIC"],
 )
 
