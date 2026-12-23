@@ -42,13 +42,15 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, close, or
   nothing. `posting_ask` carries it out.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
-  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation of another place or of a typed number that would be offered again is
-  given up (`src/pub_follow_offer.c`): a deletion becomes `FAILED` by its `PLACE_MOVED` or `PERSON` alert (`posting_ask` gives up one that waits on a
-  channel that can no longer delete by `CANNOT_DELETE` in the same way), an edit by a
-  `pub_failed_report`. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
+  call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it
+  would be offered again (`src/pub_follow_offer.c`), and given up when one does not hold: a deletion becomes `FAILED` by its `CANNOT_DELETE`,
+  `PERSON` or `PLACE_MOVED` alert (`posting_ask` gives up a waiting one in the same way), an edit by a `pub_failed_report` and an alert.
+  An edit of a post that was withdrawn, was rejected, lost its approval or has a newer revision ends without an alert of its own: the post
+  itself says what to do. One edit is given up in a step, because that report is large; the others get their alert at once and are given up
   when the channel has room again.
-- A call that already waited in `chan_sync` when the route changed is refused by the codec, unsent. The alert then says `PLACE_MOVED` or
-  `CHANGED`, not that the channel refused it. A refusal that comes after the deletion was left to a person or closed changes nothing.
+- A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
+  the codec of the service. It ends unsent, and the alert says `CANNOT_DELETE`, `PLACE_MOVED` or `CHANGED`, not that the channel refused it.
+  An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit waits while the weekly batch rule holds that channel week by another
@@ -67,7 +69,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   `pub_failed_report` `CONTENT_REFUSED` and `pub_follow_alert` `CHANGE_REFUSED` with the new revision. The fold of that alert notes the
   failed `EDIT` when there is none, so `resolve` "online" closes it as corrected by hand. For a deletion the alert goes out as on a channel that cannot delete, also for every later edit of that message. The mark of
   the send decides (`due_utc` set, `is_number_typed` in its publication), never a comparison of numbers and never who spoke last: the
-  channel may name the same place in another way after an edit, and a look that finds the number does not make the message ours. A send that was taken down no longer counts.
+  channel may name the same place in another way after an edit, and a look that finds the number does not make the message ours. A send that was taken down no longer counts,
+  and neither does one that is older than a send whose number the service gave itself (`is_number_answered`), for an edit with exactly that number.
   `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book

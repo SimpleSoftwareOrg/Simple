@@ -168,6 +168,11 @@ static bool chan_ended_applies(const publications_book *book, const publications
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
     return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
 }
+static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;
+    if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE && !has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return;
+    book->records[publications_find_slot(book, event->pub_id)].is_number_answered = 1u;
+}
 void publications_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event, ev_bytes tail) {
     publications_book *book = state;
     const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
@@ -177,6 +182,7 @@ void publications_book_on_chan_ended(void *state, const ev_head *head, const cha
     slot = queue_chan_ended(book, event, tail);
     publications_offer_ended(book, event);
     if (slot == NULL) return;
+    note_answered_number(book, rec, event);
     slot->time_utc = utc_of_head(head); slot->call_seq = head->seq; slot->http_status = event->http_status;
     slot->channel = event->channel; slot->outcome = event->outcall_outcome; slot->actor = EDITORIAL_PUB_ACTOR_SYSTEM;
 }

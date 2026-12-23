@@ -81,6 +81,9 @@ void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const edit
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
 bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action);
+bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action);
+bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action);
+uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold);
 bool pub_follow_ends_deletion(uint8_t reason);
 bool pub_follow_is_settled(const pub_follow_action *action);
 bool pub_follow_left_to_person(const pub_follow_action *action);

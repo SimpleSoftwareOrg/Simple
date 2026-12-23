@@ -118,7 +118,7 @@ static const ev_bind posting_pub_binds[] = {
 
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
-    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET},
+    {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET}, {5, EDITORIAL_PUB_FOLLOW_ALERT},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -178,7 +178,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 5},
+     .binds = posting_sync_binds, .bind_count = 6},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,

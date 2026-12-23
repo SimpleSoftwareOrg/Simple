@@ -21,6 +21,8 @@ typedef struct right_report {
 
 static const char RIGHT_WRONG[] = ",\"outcome\":\"online\",\"message\":\"42\"";
 static const char RIGHT_OTHER[] = ",\"outcome\":\"online\",\"message\":\"43\"";
+static const char RIGHT_SOON[] = ",\"at\":\"now\"";
+static const char RIGHT_NEW[] = "{\"ok\":true,\"result\":{\"message_id\":77,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 static const char RIGHT_ELSEWHERE[] = ",\"outcome\":\"online\",\"url\":\"https://t.me/c/5556667778/43\"";
 
 static void right_wait(ctest_t *test) {
@@ -145,8 +147,39 @@ static void t_right_number_without_one_keeps_the_known(ctest_t *test) {
     right_nothing_left(test);
 }
 
+static void right_send_again(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A new post\"") && approval_kit_approve(test));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, RIGHT_SOON));
+    right_wait(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 2);
+    approval_kit_answer(test, RIGHT_NEW);
+    right_wait(test);
+    approval_kit_restart(test);
+}
+
+static void t_right_number_of_a_new_post_is_our_own(ctest_t *test) {
+    right_mistyped(test, RIGHT_CAN_BOTH);
+    CHECK(test, right_resolve(test, 2u, RIGHT_OTHER));
+    right_wait(test);
+    right_send_again(test);
+    approval_kit_event(test, APPROVAL_KIT_START + 2 * RIGHT_DAY_S, 1);
+    right_wait(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"A newer text\"") && approval_kit_approve(test));
+    right_wait(test);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));
+    approval_kit_answer(test, RIGHT_NEW);
+    right_wait(test);
+    approval_kit_restart(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !approval_kit_says("Simple has deleted nothing"));
+    right_wait(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 4);
+    CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/deleteMessage"));
+}
+
 CTEST_SUITE("posting_right_number",
             {"is_never_deleted", t_right_number_is_never_deleted},
             {"is_never_changed", t_right_number_is_never_changed},
+            {"of_a_new_post_is_our_own", t_right_number_of_a_new_post_is_our_own},
             {"must_be_in_the_same_place", t_right_number_must_be_in_the_same_place},
             {"without_one_keeps_the_known", t_right_number_without_one_keeps_the_known})

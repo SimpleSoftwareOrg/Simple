@@ -69,6 +69,8 @@ and no refusal text, while unread keys may repeat.
 - `facebook_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
   and `channel`; `0` images posts to `/feed`, `1` image posts to `/photos`, and `> 1` images is refused with
   `CHANNELS_REFUSE_OVER_LIMIT`) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
+- `EDIT` and `DELETE` are refused with `CHANNELS_REFUSE_BAD_ROUTE` when the content is not known or `message_moved` is set: the message
+  stands on another page than the route names.
 - On `SEND` answers, `facebook_on_outcall_answered` derives `is_photo` from `"posting.content"`
   (`image_count == 1`) when `entry->is_photo` is `0`, so photo answers parse `post_id` instead of expecting a
   text-post `id`. (Adding an `outcall.request` fold is avoided to keep `posting_system` at `need->refs = 251`.)

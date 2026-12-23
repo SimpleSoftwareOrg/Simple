@@ -11,7 +11,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
 | selector | `channels.sync` (`chan_sync_book`, 35,872 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set` |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op`, 4 `editorial.missed_limit_set`, 5 `editorial.pub_follow_alert` |
 | handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 (slot 4 is only folded) |
 | emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `channels.refusal_text`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
@@ -139,6 +139,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   not while the channel is off or stopped. The tick then emits `channels.refusal_text` with the reason in words and
   `channels.ended(CONTENT_REFUSED)` with `call = 0`, and the item leaves the queue; at most one post per tick. An edit and a
   delete have no limit, so a cancelled event always comes down.
+- **What a person has does not leave:** `editorial.pub_follow_alert` takes a waiting edit or delete of that post, revision and
+  channel out of the queue (`due_utc` = 0, still `DUE`). A call in flight stays. A new `editorial.pub_follow_op` puts it in again.
+- **Lost right:** an edit or a delete is refused like a late post when the channel's descriptor no longer has `CAN_EDIT` or `CAN_DELETE` at the
+  moment the call would leave.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a

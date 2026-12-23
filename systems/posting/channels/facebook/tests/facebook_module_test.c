@@ -72,11 +72,29 @@ static void t_module_builds_check_without_leaking_credentials(ctest_t *test) {
     CHECK(test, bench_str_is(filled.auth, FX_EXPECTED_AUTH));
 }
 
+static void t_module_leaves_a_message_of_another_place_alone(ctest_t *test) {
+    static const uint16_t operations[2] = {CHANNELS_OP_DELETE, CHANNELS_OP_EDIT};
+    for (uint32_t index = 0; index < 4u; index++) {
+        const bool is_moved = index % 2u != 0;
+        outcall_go change_go = make_go(4, operations[index / 2u], FX_POST_ID);
+        ev_head head;
+        const unsigned char *payload = NULL;
+        CHECK(test, bench_open());
+        load_send_view(FX_PAGE_ID, "Approved text", 1u);
+        if (is_moved) bench_content()->posts[0].place_order = 2000u;
+        CHECK(test, bench_step_go(&change_go, NULL));
+        CHECK_EQ_U64(test, bench_out_count(), 1);
+        CHECK(test, bench_out_at(0, &head, &payload));
+        CHECK_EQ_U64(test, head.kind, is_moved ? CHANNELS_OUTCALL_RESULT : CHANNELS_OUTCALL_REQUEST);
+    }
+}
+
 static void t_module_builds_delete_without_leaking_credentials(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_go delete_go = make_go(4, 3, FX_POST_ID);
     CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved text", 1u);
     CHECK(test, bench_step_go(&delete_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);
     CHECK(test, bench_out_at(0, &head, &payload));
@@ -303,6 +321,7 @@ static void t_facebook_module_answer_without_url_emits_no_address(ctest_t *test)
 CTEST_SUITE("facebook_module",
             {"module_builds_check_without_leaking_credentials",
              t_module_builds_check_without_leaking_credentials},
+            {"module_leaves_a_message_of_another_place_alone", t_module_leaves_a_message_of_another_place_alone},
             {"module_builds_delete_without_leaking_credentials",
              t_module_builds_delete_without_leaking_credentials},
             {"module_send_uses_posting_content_and_route_page_id",

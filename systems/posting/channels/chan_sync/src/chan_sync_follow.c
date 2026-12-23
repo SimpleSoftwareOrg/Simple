@@ -96,6 +96,16 @@ void chan_sync_book_on_pub_follow(chan_sync_book *book, const ev_head *head, con
     apply_follow_item(&book->items[index], event, tail);
 }
 
+void chan_sync_book_on_follow_alert(chan_sync_book *book, const ev_head *head, const editorial_pub_follow_alert *event) {
+    (void)head;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (item->phase != CHAN_PHASE_DUE || item->due_utc != 0 || item->channel != event->channel) continue;
+        if (item->revision != event->revision || memcmp(item->post_id, event->post_id, CHANNELS_ID_BYTES) != 0) continue;
+        memset(item, 0, sizeof *item);
+    }
+}
+
 void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const editorial_pub_follow_op *event,
                              ev_out *out) {
     chan_sync_after *after = chan_sync_begin(view, head, out);

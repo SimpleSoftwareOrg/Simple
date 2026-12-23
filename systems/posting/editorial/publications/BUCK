@@ -64,6 +64,12 @@ c_test(
 )
 
 c_test(
+    name = "publications_answered_test",
+    srcs = ["tests/publications_answered_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "publications_typed_test",
     srcs = ["tests/publications_typed_test.c"],
     deps = [":bench"],

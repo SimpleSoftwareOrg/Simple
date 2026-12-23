@@ -62,6 +62,7 @@ static void requeue_due_record(publications_book *book, uint32_t slot, const edi
     record->attempt = event->attempt; record->mode = event->mode;
     record->state = EDITORIAL_PUB_DUE_STATE; record->outcome = 0; record->retryable = 0;
     record->http_status = 0; record->reason = 0; record->text_bytes = 0; record->offer = PUBLICATIONS_OFFER_NONE;
+    record->is_number_answered = 0;
     memset(book->texts[slot], 0, EDITORIAL_ERROR_MAX);
 }
 
@@ -128,7 +129,10 @@ static void apply_live_data(publications_book *book, uint32_t slot, const editor
     ev_bytes remote = {.bytes = tail.bytes, .len = event->remote_id_bytes};
     ev_bytes url = {.bytes = tail.bytes != NULL ? tail.bytes + event->remote_id_bytes : NULL, .len = event->url_bytes};
     bool was_live = book->records[slot].state == EDITORIAL_PUB_LIVE_STATE;
-    if (brings_typed_number(book, slot, event, remote)) book->records[slot].is_number_typed = 1u;
+    if (brings_typed_number(book, slot, event, remote)) {
+        book->records[slot].is_number_typed = 1u;
+        book->records[slot].is_number_answered = 0;
+    }
     if (!was_live || event->remote_id_bytes != 0) store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
     if (!was_live || event->url_bytes != 0) store_text(book->urls[slot], EDITORIAL_URL_MAX, url, &book->records[slot].url_bytes);
     book->records[slot].live_utc = event->live_utc; book->records[slot].person = event->person;

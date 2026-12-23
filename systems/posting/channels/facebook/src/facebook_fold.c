@@ -130,6 +130,11 @@ static uint32_t check_send_view(const posting_content_view *item, const channels
     return CHANNELS_REFUSE_NONE;
 }
 
+static bool changes_elsewhere(const outcall_go *event, const posting_content_view *item) {
+    if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return false;
+    return item == NULL || item->message_moved != 0;
+}
+
 static uint32_t fill_go_input(const outcall_go *event, const channels_call_arg *arg,
                               const posting_content_view *item) {
     if (arg->step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
@@ -138,7 +143,7 @@ static uint32_t fill_go_input(const outcall_go *event, const channels_call_arg *
         (item == NULL || !content_matches(item, arg) || item->approved_edit == 0)) {
         return CHANNELS_REFUSE_CONTENT_MISSING;
     }
-    return CHANNELS_REFUSE_NONE;
+    return changes_elsewhere(event, item) ? CHANNELS_REFUSE_BAD_ROUTE : CHANNELS_REFUSE_NONE;
 }
 
 static void populate_request_input(const outcall_go *event, const channels_call_arg *arg,

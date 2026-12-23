@@ -170,6 +170,12 @@ static void chan_sync_book_thunk_missed_limit(void *state, const ev_head *head, 
     chan_sync_book_on_missed_limit(state, head, &event);
 }
 
+static void chan_sync_book_thunk_follow_alert(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_alert event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_follow_alert(state, head, &event);
+}
+
 static void chan_sync_book_thunk_outcall_done(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_done event;
     memcpy(&event, payload, sizeof event);
@@ -182,6 +188,7 @@ static const ev_entry *const chan_sync_slots[] = {
     &editorial_channel_set_entry,
     &editorial_pub_follow_op_entry,
     &editorial_missed_limit_set_entry,
+    &editorial_pub_follow_alert_entry,
 };
 
 static const ev_emit chan_sync_tick_emits[] = {
@@ -273,6 +280,8 @@ static const ev_fold chan_sync_book_folds[] = {
      .entry = &editorial_pub_follow_op_entry, .fold = chan_sync_book_thunk_pub_follow},
     {.kind = CHAN_SYNC_SLOT_MISSED_LIMIT, .least = sizeof(editorial_missed_limit_set),
      .entry = &editorial_missed_limit_set_entry, .fold = chan_sync_book_thunk_missed_limit},
+    {.kind = CHAN_SYNC_SLOT_FOLLOW_ALERT, .least = sizeof(editorial_pub_follow_alert),
+     .entry = &editorial_pub_follow_alert_entry, .fold = chan_sync_book_thunk_follow_alert},
 };
 
 static const ev_selector chan_sync_selectors[] = {

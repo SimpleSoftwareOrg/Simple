@@ -110,6 +110,28 @@ static void t_found_a_typed_number_ends_with_its_message(ctest_t *test) {
     CHECK(test, !found_is_typed(found_edit(3u, "43")));
 }
 
+static bool found_after_a_new_send(ctest_t *test, uint32_t revision, const char *number, uint8_t is_answered) {
+    publications_record *send;
+    CHECK(test, pub_follow_bench_open());
+    (void)found_typed(2u, "42");
+    (void)found_edit(3u, "42");
+    found_close(test, 2u, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, found_is_typed(&pub_follow_bench_pubs()->records[1]));
+    found_close(test, 3u, EDITORIAL_FOLLOW_CLOSED_WITHDRAWN);
+    send = found_pub(revision, "43");
+    send->is_number_answered = is_answered;
+    return found_is_typed(found_edit(6u, number));
+}
+
+static void t_found_a_typed_number_ends_with_an_answered_send(ctest_t *test) {
+    CHECK(test, !found_after_a_new_send(test, 5u, "43", 1u));
+    CHECK(test, found_after_a_new_send(test, 5u, "43", 0u));
+    CHECK(test, found_after_a_new_send(test, 5u, "42", 1u));
+    CHECK(test, found_after_a_new_send(test, 5u, NULL, 1u));
+    CHECK(test, found_after_a_new_send(test, 1u, "43", 1u));
+    CHECK(test, found_after_a_new_send(test, 7u, "43", 1u));
+}
+
 static void t_found_one_waiting_text_is_stopped(ctest_t *test) {
     static const uint8_t states[3] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_SCHEDULED_STATE};
     for (uint32_t index = 0; index < 3u; index++) {
@@ -186,6 +208,7 @@ CTEST_SUITE("pub_follow_found",
             {"the_flag_decides_not_the_number", t_found_the_flag_decides_not_the_number},
             {"a_number_simple_got_itself_is_not_typed", t_found_a_number_simple_got_itself_is_not_typed},
             {"a_typed_number_ends_with_its_message", t_found_a_typed_number_ends_with_its_message},
+            {"a_typed_number_ends_with_an_answered_send", t_found_a_typed_number_ends_with_an_answered_send},
             {"one_waiting_text_is_stopped", t_found_one_waiting_text_is_stopped},
             {"only_what_the_system_saw_counts", t_found_only_what_the_system_saw_counts},
             {"a_new_one_that_may_be_out_is_not_stopped", t_found_a_new_one_that_may_be_out_is_not_stopped})

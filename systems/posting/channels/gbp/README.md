@@ -49,6 +49,8 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 - `SEND` and `EDIT` of an event whose end is not after the step's time: `CONTENT_MISSING`.
 - The approval covers the button's address: after a change of the kind 8 id or the slug the post needs a new approval.
 - `SEND` needs `posting_content_view.approved`, `EDIT` needs `approved_edit`.
+- `EDIT` and `DELETE` are refused with `BAD_ROUTE` when `posting_content_view.message_moved` is set: the message stands at another place
+  than the route names.
 - Schedule: requires `has_event_time != 0` and `has_offsets != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
 - `EDIT` and `DELETE` read `arg.ref` first and fall back to `posting.content.remote_id`. `arg.ref` holds 31 bytes; when it is
   the cut beginning of the stored id, the whole stored id is used. `CHECK` by name does the same.

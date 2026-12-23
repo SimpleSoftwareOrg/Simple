@@ -116,7 +116,9 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 
 `publications_record.is_number_typed` says that a person typed the stored `remote_id`. The fold of `editorial.pub_live` sets it when
 the actor is a person and the event brings a number that Simple did not have yet. A look never clears it: it only says that a post
-with this number exists, not that it is ours. `actor` says who spoke last, so it cannot answer this question. The mark is in no
+with this number exists, not that it is ours. `is_number_answered` says that the number came from the service's own answer to a send of
+Simple's (`channels.ended` of a `SEND` in flight). A check, a look, a person, a restart and the answer to an edit never set it, another
+number from a person clears it. `pub_follow` lets an edit out of the mark of an older send only by such a number. `actor` says who spoke last, so it cannot answer this question. The mark is in no
 event: it follows from the events of the person, also in an old log.
 
 ## Desk content check design
