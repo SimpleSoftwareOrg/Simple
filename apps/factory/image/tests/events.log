@@ -4,3 +4,5 @@ agent: Done. The key is [key].
 step done (stop): 12 tokens in, 3 out
 error: bad request
 event: other
+event: unreadable
+event: unreadable
