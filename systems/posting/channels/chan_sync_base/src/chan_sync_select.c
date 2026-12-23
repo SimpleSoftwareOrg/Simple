@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
+#include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 
 const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel) {
     if (book == NULL || channel < 1 || channel > CHANNELS_CHANNELS_MAX) return NULL;
@@ -56,7 +56,7 @@ bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sy
 
 static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *item,
                            bool flying, chan_sync_waiting_info *info) {
-    if (chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API || chan->enabled == 0) {
+    if (chan->has_desc == 0 || chan->mode != CHAN_SYNC_MODE_API || chan->enabled == 0) {
         info->disabled++;
     } else if (chan->halted != 0) {
         info->halted++;
@@ -81,7 +81,7 @@ static chan_sync_wait_reason due_wait_reason(const chan_sync_waiting_info *info)
 static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
     if (info->total == 0) return CHAN_WAIT_NONE;
     if (chan->has_desc == 0) return CHAN_WAIT_NO_DESC;
-    if (chan->enabled == 0 || chan->mode != EDITORIAL_MODE_API) return CHAN_WAIT_DISABLED;
+    if (chan->enabled == 0 || chan->mode != CHAN_SYNC_MODE_API) return CHAN_WAIT_DISABLED;
     if (chan->halted != 0) return CHAN_WAIT_HALTED;
     if (info->checking > 0) return CHAN_WAIT_CHECKING;
     if (chan->switch_on == 0) return CHAN_WAIT_SWITCH_OFF;
@@ -117,13 +117,13 @@ chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t cha
 
 bool chan_sync_chan_usable(const chan_sync_channel *chan) {
     if (chan == NULL || chan->has_desc == 0) return false;
-    if (chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->mode != CHAN_SYNC_MODE_API) return false;
     if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
     return chan->enabled != 0 && chan->halted == 0;
 }
 
 bool chan_sync_refresh_due(const chan_sync_channel *chan) {
-    if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan == NULL || chan->has_desc == 0 || chan->mode != CHAN_SYNC_MODE_API) return false;
     if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
     return chan->halted != 0 && chan->refresh_pending == CHAN_SYNC_REFRESH_AFTER_STOP && chan->refresh_used == 0;
 }

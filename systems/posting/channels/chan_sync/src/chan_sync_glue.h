@@ -75,12 +75,6 @@ void chan_sync_on_channel_set(const ev_view *view, const ev_head *head, const ed
 void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const editorial_pub_follow_op *event,
                              ev_out *out);
 
-void chan_sync_book_on_quota_read(chan_sync_book *book, const ev_head *head, const channels_quota_read *event);
-void chan_sync_book_on_quota_failed(chan_sync_book *book, const ev_head *head, const channels_quota_failed *event);
-void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, const channels_check_wanted *event);
-void chan_sync_book_on_check_result(chan_sync_book *book, const ev_head *head, const channels_check_result *event,
-                                    ev_bytes tail);
-void chan_sync_book_on_alert(chan_sync_book *book, const ev_head *head, const channels_alert *event);
 void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, const clock_tick *event);
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event);
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event);

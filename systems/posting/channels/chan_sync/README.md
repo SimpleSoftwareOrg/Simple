@@ -17,7 +17,8 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
-Its event folds for started, ended, carousel ready and switch set moved to the helper `systems/posting/channels/chan_sync_fold`.
+Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
+its public selectors in `systems/posting/channels/chan_sync_base`.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -222,7 +223,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 
 | File | Content |
 |---|---|
-| `chan_sync.h` | constants, state structs, module descriptor, public selectors |
+| `chan_sync.h` | module descriptor, sizes of the state, wake; includes the state and the selectors of `chan_sync_base` |
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
@@ -233,7 +234,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |
-| `src/chan_sync_select.c` | public selectors |
+| `../chan_sync_base/src/chan_sync_select.c` | public selectors |
 | `tests/chan_sync_bench.h`, `tests/chan_sync_bench.c` | `evtest_kit` bench |
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |

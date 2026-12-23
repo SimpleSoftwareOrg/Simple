@@ -169,7 +169,30 @@ static void t_only_google_fetches_its_token(ctest_t *test) {
     }
 }
 
+static void t_only_an_api_channel_is_used(ctest_t *test) {
+    static chan_sync_book book;
+    chan_sync_channel *chan = &book.channels[0];
+    memset(&book, 0, sizeof book);
+    chan->has_desc = 1u;
+    chan->service = 1u;
+    chan->enabled = 1u;
+    chan->switch_on = 1u;
+    book.items[0].channel = 1u;
+    book.items[0].phase = CHAN_PHASE_DUE;
+    for (uint8_t mode = 1u; mode <= 3u; mode++) {
+        chan->mode = mode;
+        chan->halted = 0;
+        CHECK(test, chan_sync_chan_usable(chan) == (mode == 1u));
+        CHECK_EQ_U64(test, chan_sync_waiting(&book, 1u).ready, mode == 1u ? 1u : 0u);
+        CHECK_EQ_U64(test, chan_sync_waiting(&book, 1u).disabled, mode == 1u ? 0u : 1u);
+        chan->halted = 1u;
+        chan->refresh_pending = 1u;
+        CHECK(test, chan_sync_refresh_due(chan) == (mode == 1u));
+    }
+}
+
 CTEST_SUITE("chan_sync_select",
+            {"only_an_api_channel_is_used", t_only_an_api_channel_is_used},
             {"only_google_fetches_its_token", t_only_google_fetches_its_token},
             {"token_life_is_counted_with_a_margin", t_token_life_is_counted_with_a_margin},
             {"token_is_held_until_its_last_second", t_token_is_held_until_its_last_second},
