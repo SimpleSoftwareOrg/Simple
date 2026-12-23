@@ -4,43 +4,26 @@
 
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
 
-drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]) {
-    if (state == NULL || event_id == NULL) return (drafting_slot){0, false};
-    for (size_t index = 0; index < DRAFTING_EVENTS_CAP; index++) {
-        if (state->events[index].used != 0 && memcmp(state->events[index].event_id, event_id, CALENDAR_ID_BYTES) == 0)
-            return (drafting_slot){index, true};
-    }
-    return (drafting_slot){0, false};
-}
-
-drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    if (state == NULL || post_id == NULL) return (drafting_slot){0, false};
-    for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
-        if (state->posts[index].used != 0 && memcmp(state->posts[index].post_id, post_id, EDITORIAL_ID_BYTES) == 0)
-            return (drafting_slot){index, true};
-    }
-    return (drafting_slot){0, false};
-}
 static drafting_slot find_free_post(const drafting_state *state) {
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++)
         if (state->posts[index].used == 0) return (drafting_slot){index, true};
     return (drafting_slot){0, false};
 }
-drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    if (state == NULL || pub_id == NULL) return (drafting_slot){0, false};
-    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
-        if (state->pubs[index].used != 0 && memcmp(state->pubs[index].pub_id, pub_id, EDITORIAL_ID_BYTES) == 0)
-            return (drafting_slot){index, true};
-    }
-    return (drafting_slot){0, false};
-}
-bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
-    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
-        const drafting_pub *pub = &state->pubs[index];
-        if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE || pub->revision != revision) continue;
-        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
-    }
-    return false;
+
+void drafting_state_on_cal_drop(void *state, const ev_head *head, const calendar_drop_event *event) {
+    drafting_state *data = state;
+    posting_event_fact fact = {.kind = POSTING_EVENT_REMOVED};
+    drafting_slot slot;
+    bool late;
+    if (data == NULL || event == NULL) return;
+    fact.event_id = event->event_id;
+    fact = drafting_stamp_fact(head, fact);
+    late = posting_event_times_is_late(&data->times, fact.time_us);
+    if (!late) drafting_record_now(data, head);
+    slot = drafting_find_event_slot(data, event->event_id);
+    if (!slot.found && !late) drafting_bump_unapplied(data);
+    if (!posting_event_times_take(&data->times, &fact)) return;
+    if (slot.found) drafting_keep_newer_kinds(data, &data->events[slot.index]);
 }
 
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event) {

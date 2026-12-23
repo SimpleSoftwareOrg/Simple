@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/drafting_book/src/drafting_book_internal.h"
 
 void drafting_init(drafting_state *state) {
     if (state == NULL) return;

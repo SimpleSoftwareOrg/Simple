@@ -3,7 +3,8 @@
 Pure event-driven module that creates and refreshes post requests from mirrored Venue calendar events.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other system module.
 It reads Venue calendar facts through `systems/posting/foreign` (`posting.foreign`) and emits only request and
-attention events; `posts` decides every post transition.
+attention events; `posts` decides every post transition. The state and its selectors are in the helper
+[`../drafting_book`](../drafting_book/README.md); `drafting.h` includes them.
 
 Design sources: [docs/posting/content.md](../../../../docs/posting/content.md),
 [docs/posting/records.md](../../../../docs/posting/records.md), and

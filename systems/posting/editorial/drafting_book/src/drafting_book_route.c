@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clockwake.h"
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/drafting_book/src/drafting_book_internal.h"
 
 static bool safe_future_diff(int64_t now_utc, int64_t start_utc, int64_t *diff) {
     if (start_utc <= now_utc) return false;

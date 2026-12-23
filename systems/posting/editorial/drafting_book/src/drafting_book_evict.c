@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+#include "systems/posting/editorial/drafting_book/src/drafting_book_internal.h"
 
 static bool drafting_post_holds_event(const drafting_post *post) {
     if (post->used == 0) return false;

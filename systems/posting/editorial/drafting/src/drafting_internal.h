@@ -5,15 +5,11 @@
 #include "systems/posting/editorial/approval_watch/approval_watch.h"
 #include "systems/posting/editorial/draft_text/draft_event_checks.h"
 #include "systems/posting/editorial/draft_text/draft_text.h"
+#include "systems/posting/editorial/drafting_book/drafting_book_fold.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 static const uint8_t DRAFTING_ATTENTION_BITS[6] = {0u, 1u, 2u, 4u, 8u, 16u};
-
-typedef struct drafting_slot {
-    size_t index;
-    bool found;
-} drafting_slot;
 
 typedef struct drafting_emit_ctx {
     const drafting_state *state;
@@ -36,33 +32,12 @@ typedef struct drafting_emit_ctx {
     bool in_tick;
 } drafting_emit_ctx;
 
-void drafting_bump_unapplied(drafting_state *state);
 bool drafting_needs_stale(uint8_t state);
 bool drafting_is_refreshable(uint8_t state);
 bool drafting_tick_leaves(const posting_content_state *content, const drafting_route *route, const drafting_post *post);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
-
-drafting_slot drafting_find_event_slot(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
-drafting_slot drafting_find_slot_to_free(const drafting_state *state, const posting_event_fact *fact);
-void drafting_record_now(drafting_state *state, const ev_head *head);
-posting_event_fact drafting_stamp_fact(const ev_head *head, posting_event_fact fact);
-drafting_event *drafting_take_fact(drafting_state *data, const ev_head *head, posting_event_fact fact, bool valid);
-drafting_slot drafting_find_post_slot(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-drafting_slot drafting_find_pub_slot(const drafting_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool drafting_post_has_live(const drafting_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);
-
-bool drafting_route_matches_with(const drafting_state *state, const drafting_route *route,
-                                 const drafting_event *event, const drafting_channel *override_channel);
-bool drafting_in_window(int64_t now_utc, int64_t start_utc, uint16_t window_days);
-bool drafting_waiting_window(int64_t now_utc, int64_t start_utc, uint16_t window_days);
-size_t drafting_ordered_events(const drafting_state *state, drafting_event_order out[DRAFTING_EVENTS_CAP]);
-bool drafting_post_matches_any_route(const drafting_state *state, const drafting_post *post,
-                                     const drafting_route *override_route, const drafting_channel *override_channel);
-bool drafting_event_has_undrafted_route(const drafting_state *state, const drafting_event *event);
-bool drafting_any_route_on(const drafting_state *state);
-uint32_t drafting_next_window_wait(const drafting_state *state, int64_t now_utc);
 
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event);
 void drafting_state_on_cal_name(void *state, const ev_head *head, const calendar_put_name *event, ev_bytes tail);

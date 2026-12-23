@@ -19,6 +19,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/draft_event:draft_event",
         "//systems/posting/editorial/draft_form:draft_form",
+        "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_route:posting_route",
