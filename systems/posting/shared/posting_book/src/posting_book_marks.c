@@ -1,0 +1,84 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "systems/posting/shared/posting_book/posting_book.h"
+
+static const uint32_t MARKS_NONE = UINT32_MAX;
+
+void posting_book_start_post(posting_book_post *post, const posting_book_new_post *draft) {
+    posting_book_start_revision(post, draft->post_id);
+    post->event_start_utc = draft->event_start_utc;
+    memcpy(post->post_id, draft->post_id, POSTING_BOOK_ID_BYTES);
+    memcpy(post->event_id, draft->event_id, POSTING_BOOK_ID_BYTES);
+    post->order = draft->order;
+    post->revision = draft->revision;
+    post->text_bytes = draft->text_bytes;
+    post->channel = draft->channel;
+    post->brand = draft->brand;
+    post->kind = draft->kind;
+    post->image_count = draft->image_count;
+    memcpy(post->lang, draft->lang, POSTING_BOOK_LANG_BYTES);
+    post->state = POSTING_BOOK_POST_DRAFT;
+    memcpy(post->images, draft->images, POSTING_BOOK_IMAGES_BYTES);
+    if (draft->text_bytes > 0 && draft->text != NULL) memcpy(post->text, draft->text, draft->text_bytes);
+    post->used = 1;
+}
+
+static bool keeps_sent(const posting_book_pub *pub, const posting_book_new_pub *send) {
+    if (memcmp(pub->pub_id, send->pub_id, POSTING_BOOK_ID_BYTES) != 0) return false;
+    return send->due_utc == 0 || posting_book_is_unclear(pub, true);
+}
+
+bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *send) {
+    bool again = keeps_sent(pub, send);
+    if (!again) memset(&pub->sent, 0, sizeof pub->sent);
+    memset(pub, 0, offsetof(posting_book_pub, sent));
+    memcpy(pub->pub_id, send->pub_id, POSTING_BOOK_ID_BYTES);
+    memcpy(pub->post_id, send->post_id, POSTING_BOOK_ID_BYTES);
+    pub->due_utc = send->due_utc;
+    pub->order = send->order;
+    pub->revision = send->revision;
+    pub->channel = send->channel;
+    pub->mode = send->mode;
+    pub->state = POSTING_BOOK_PUB_DUE;
+    pub->used = 1;
+    return again;
+}
+
+void posting_book_note_again(posting_book_post *posts, const posting_book_pub *pub) {
+    uint32_t slot = posting_book_find_revision(posts, pub->post_id, pub->revision);
+    if (slot != MARKS_NONE) posts[slot].sent_again = 1;
+}
+
+void posting_book_end_live(posting_book_post *post, bool stays_online) {
+    post->older_live = stays_online && (post->is_live != 0 || post->older_live != 0) ? POSTING_BOOK_LIVE_KEPT : 0;
+    post->is_live = 0;
+}
+
+void posting_book_take_offline(posting_book_post *posts, const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES],
+                               uint32_t revision) {
+    const posting_book_pub *online = posting_book_online(pubs, post_id);
+    uint32_t slot = posting_book_find_post(posts, post_id);
+    if (slot == MARKS_NONE || (online != NULL && online->revision > revision)) return;
+    posts[slot].is_live = 0;
+    posts[slot].older_live = 0;
+}
+
+void posting_book_note_told_gone(posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    uint32_t slot = posting_book_find_post(posts, post_id);
+    if (slot == MARKS_NONE) return;
+    if (posts[slot].is_live != 0 || posts[slot].older_live != 0) posts[slot].sent_again = 1;
+}
+
+uint8_t posting_book_sends_picture(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision) {
+    uint32_t slot = posting_book_find_revision(posts, post_id, revision);
+    return slot != MARKS_NONE && posts[slot].image_count > 0 ? 1 : 0;
+}
+
+uint8_t posting_book_picture_online(const posting_book_post *posts, const posting_book_pub *pubs,
+                                    const uint8_t old_pub_id[POSTING_BOOK_ID_BYTES], const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    uint32_t slot = posting_book_find_pub(pubs, old_pub_id);
+    if (slot != MARKS_NONE) return pubs[slot].has_picture;
+    slot = posting_book_find_post(posts, post_id);
+    return slot == MARKS_NONE ? 0 : posts[slot].live_picture;
+}

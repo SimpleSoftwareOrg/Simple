@@ -52,7 +52,7 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
     CHECK(test, has("\"children\":[\"patch_card\"]"));
     CHECK(test, has("\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
     CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
-    CHECK(test, has("\"maxLines\":0,\"followTail\":false"));
+    CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":true"));
     CHECK(test, has("\"patch\":{\"run\":\"1000\",\"title\":\"Patch of run 1000, #576: Ready\","
                     "\"facts\":\"Patch 1a1a1a1a, 4096 bytes, 3 files, +120 -4. Part 2 of 3, 2 shown."
                     " Publish needs all.\",\"note\":\"\","
@@ -66,7 +66,7 @@ static void t_the_card_names_the_same_hash(ctest_t *test) {
     look_kit_patch(0, 1)->open = 0;
     CHECK(test, shows("\"result\":\"3 files, +120 -4, patch 1a1a1a1a check passed, without a report\""));
     CHECK(test, has("\"path\":\"/can/patch\",\"value\":true") && has("\"patch\":{}"));
-    CHECK(test, has("\"maxLines\":40,\"followTail\":true") && !has("[\"patch_card\"]") && has("\"run_title\","));
+    CHECK(test, has("\"maxLines\":40,\"followTail\":true,\"diff\":false") && !has("[\"patch_card\"]") && has("\"run_title\","));
 }
 
 static void t_a_run_without_a_stored_patch_has_none_to_show(ctest_t *test) {
@@ -205,6 +205,46 @@ static void t_a_run_refused_for_good_promises_no_publish(ctest_t *test) {
     CHECK(test, emits() && !has("Publish is off for good"));
 }
 
+static void t_a_failed_publish_is_named_and_still_possible(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    run_screen_patch *patch = look_kit_patch(0, 1);
+    row->stage = RUN_STAGE_PUBLISH;
+    row->reason = RUN_WHY_DIFFERENT;
+    CHECK(test, shows("\"note\":\"Publishing failed: the change does not equal the patch that was shown. Publish is still possible.\""));
+    CHECK(test, has("\"publish\":true,\"earlier\":false") && has("\"patch_facts\",\"patch_note\","));
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    CHECK(test, shows("Publish is still possible. 1 place looks like a key or a path of this machine: line 12\""));
+    patch->what = RUN_SHOW_SAID;
+    CHECK(test, emits() && !has("Publish is still possible"));
+    patch->open = 0;
+    CHECK(test, shows("\"why\":\"Publishing failed: the change does not equal the patch that was shown.\""));
+}
+
+static void t_the_failure_goes_with_the_next_try(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    row->stage = RUN_STAGE_PUBLISH;
+    row->reason = RUN_WHY_DIFFERENT;
+    row->phase = RUN_PHASE_PUBLISHING;
+    CHECK(test, emits() && !has("Publishing failed") && has("\"note\":\"\""));
+    row->phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, emits() && !has("Publishing failed") && has("\"note\":\"\""));
+}
+
+static void t_a_failed_publish_of_an_earlier_run_is_named(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    (void)look_kit_patch(0, 1);
+    row[1] = row[0];
+    row[0].run_id = OLDER_RUN;
+    row[0].stage = RUN_STAGE_PUBLISH;
+    row[0].reason = RUN_WHY_BRANCH;
+    look_kit_view.patch.run_id = OLDER_RUN;
+    look_kit_ledger.used = 2;
+    CHECK(test, shows("\"note\":\"Publishing failed: the branch on the server was moved or does not stand on the base of the run. "
+                      "Publish is still possible.\""));
+}
+
 static void t_the_agents_words_are_offered_when_there_are_some(ctest_t *test) {
     open_ready()->has_report = 1;
     look_kit_ledger.rows[0].said.status = RUN_SAID_UNREAD;
@@ -256,6 +296,24 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     CHECK(test, shows("[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]"));
 }
 
+static const char FULLEST_PAGE[] = "\"children\":[\"patch_title\",\"patch_name\",\"patch_facts\",\"patch_note\",\"patch_words\","
+                                   "\"run_answer\",\"patch_buttons\",\"run_log_area\",\"patch_end\"]";
+
+static void t_a_warning_and_a_refusal_leave_the_buttons(ctest_t *test) {
+    run_screen_patch *patch;
+    (void)open_ready();
+    patch = look_kit_patch(0, 1);
+    patch->marked = 1;
+    patch->lines[0] = 12;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    CHECK(test, emits());
+    CHECK(test, has(FULLEST_PAGE) && has(BOTH_ENDS));
+    look_kit_view.verb = RUN_VERB_DISCARD;
+    CHECK(test, shows(FULLEST_PAGE) && has(BOTH_ENDS));
+    CHECK(test, has("Discard was refused"));
+}
+
 static run_ledger_row *open_words(uint32_t part, uint32_t parts) {
     run_ledger_row *row = open_ready();
     row->said = (run_ledger_said){.bytes = 1, .commands = 62, .failed = 9, .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
@@ -274,6 +332,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
     CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"publish\":false,\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true}"));
+    CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
 }
 
 static void t_the_patch_page_leads_to_the_words(ctest_t *test) {
@@ -325,10 +384,14 @@ CTEST_SUITE("run_patch_look",
             {"publish_belongs_to_this_run_and_this_hash", t_publish_belongs_to_this_run_and_this_hash},
             {"an_earlier_run_is_published_from_its_own_page", t_an_earlier_run_is_published_from_its_own_page},
             {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
+            {"a_failed_publish_is_named_and_still_possible", t_a_failed_publish_is_named_and_still_possible},
+            {"the_failure_goes_with_the_next_try", t_the_failure_goes_with_the_next_try},
+            {"a_failed_publish_of_an_earlier_run_is_named", t_a_failed_publish_of_an_earlier_run_is_named},
             {"the_agents_words_are_offered_when_there_are_some", t_the_agents_words_are_offered_when_there_are_some},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
             {"publish_stands_below_the_patch_and_not_in_the_row_of_buttons", t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
+            {"a_warning_and_a_refusal_leave_the_buttons", t_a_warning_and_a_refusal_leave_the_buttons},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
             {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},
             {"claims_go_public_only_with_a_publish", t_claims_go_public_only_with_a_publish},

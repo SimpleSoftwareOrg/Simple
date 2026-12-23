@@ -39,6 +39,8 @@ c_embed(name = "agents", src = "tests/data/agents.txt", symbol = "brief_agents",
 
 c_embed(name = "golden_42", src = "tests/data/brief_42.txt", symbol = "brief_golden_42", max_bytes = 8192, visibility = ["PUBLIC"])
 
+c_embed(name = "golden_42_follow", src = "tests/data/brief_42_follow.txt", symbol = "brief_golden_42_follow", max_bytes = 8192, visibility = ["PUBLIC"])
+
 c_test(
     name = "brief_text_test",
     srcs = ["tests/brief_text_test.c"],
@@ -52,6 +54,17 @@ c_test(
         ":agents",
         ":brief",
         ":golden_42",
+        ":issue_42",
+    ],
+)
+
+c_test(
+    name = "brief_follow_test",
+    srcs = ["tests/brief_follow_test.c"],
+    deps = [
+        ":agents",
+        ":brief",
+        ":golden_42_follow",
         ":issue_42",
     ],
 )

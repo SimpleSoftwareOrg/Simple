@@ -23,6 +23,7 @@ typedef struct disk_watch_item_t {
     uint8_t root;
     uint32_t limit_sec;
     uint64_t number;
+    bool urgent;
 } disk_watch_item_t;
 
 typedef struct disk_watch_hidden_t {

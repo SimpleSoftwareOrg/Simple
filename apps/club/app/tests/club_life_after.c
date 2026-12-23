@@ -100,23 +100,12 @@ static bool after_bring(club_life_after_state state) {
     return after_live();
 }
 
-static bool after_the_named_way(void) {
-    bool named = strstr(club_life_reply(), "this post is live. To correct it, call withdraw") != NULL;
-    if (!named || !club_life_twins_again(CLUB_LIFE_THIS_WEEK, after_last_text)) {
-        (void)fprintf(stderr, "no way named, or it fails: %.300s\n", club_life_reply());
-        return false;
-    }
-    after_text = after_last_text;
-    return true;
-}
-
 static bool after_edit(club_life_after_state state) {
     if (!club_life_twins_edit(CLUB_LIFE_THIS_WEEK, after_last_text)) {
         (void)fprintf(stderr, "edit refused: %.300s\n", club_life_reply());
         after_was_refused = true;
         if (state == CLUB_LIFE_AFTER_UNCLEAR) return strstr(club_life_reply(), "call resolve with pub_id=") != NULL;
-        if (state == CLUB_LIFE_AFTER_LIVE || state == CLUB_LIFE_AFTER_CORRECTED) return after_the_named_way();
-        return state != CLUB_LIFE_AFTER_DELETING;
+        return state != CLUB_LIFE_AFTER_DELETING && state != CLUB_LIFE_AFTER_LIVE && state != CLUB_LIFE_AFTER_CORRECTED;
     }
     if (state == CLUB_LIFE_AFTER_UNCLEAR) return false;
     after_text = after_last_text;

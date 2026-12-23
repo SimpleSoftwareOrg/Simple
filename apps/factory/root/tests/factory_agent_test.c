@@ -25,6 +25,26 @@ static const char *refusal_of(const char *image, const char *key, const char *to
     return refusal_with(image, key, toolchains, image[0] == 0 ? "" : "/srv/bin/factory-scan");
 }
 
+static const char *agy_refusal(const char *login, const char *model) {
+    factory_agent_settings given = {.image = core_str_from_cstr(local_image),
+                                    .key = core_str_from_cstr("/data/secrets/model.key"),
+                                    .scan = core_str_from_cstr("/srv/bin/factory-scan"),
+                                    .engine = core_str_from_cstr("agy"), .login = core_str_from_cstr(login),
+                                    .out = core_str_from_cstr("/data/out/box"),
+                                    .model = core_str_from_cstr(model)};
+    return factory_agent_refusal(&agent, &given, &places);
+}
+
+static const char *engine_refusal(const char *engine, const char *model) {
+    factory_agent_settings given = {.image = core_str_from_cstr(local_image),
+                                    .key = core_str_from_cstr("/data/secrets/model.key"),
+                                    .scan = core_str_from_cstr("/srv/bin/factory-scan"),
+                                    .engine = core_str_from_cstr(engine), .login = core_str_from_cstr("/data/secrets/login"),
+                                    .out = core_str_from_cstr("/data/out/box"),
+                                    .model = core_str_from_cstr(model)};
+    return factory_agent_refusal(&agent, &given, &places);
+}
+
 static bool refused_for(const char *refusal, const char *word) {
     return refusal != NULL && strstr(refusal, word) != NULL;
 }
@@ -117,7 +137,111 @@ static void t_an_agent_without_a_scan_is_refused(ctest_t *test) {
     CHECK(test, refused_for(refusal_with("", "", "", "/srv/bin/factory-scan"), "need FACTORY_AGENT_IMAGE"));
 }
 
+static void t_agy_gets_its_login_in_place_of_the_key(ctest_t *test) {
+    container_spec spec;
+    CHECK(test, agy_refusal("/data/secrets/login", "") == NULL);
+    spec = factory_agent_spec(&agent);
+    CHECK_EQ_U64(test, spec.command_count, 3u);
+    CHECK_EQ_STR(test, spec.command[0], "factory-agent");
+    CHECK_EQ_STR(test, spec.command[1], "agy");
+    CHECK_EQ_STR(test, spec.command[2], "gemini-helium-high");
+    CHECK_EQ_U64(test, spec.mount_count, 6u);
+    CHECK(test, argument("--network=none") && !argument("--network=bridge"));
+    CHECK(test, argument("--volume=/data/out/box:/run/factory/out:ro"));
+    CHECK(test, argument("--volume=/data/out/box/hosts:/etc/hosts:ro"));
+    CHECK(test, argument("--volume=/data/secrets/login:/run/factory/agy-login:ro"));
+    CHECK(test, !argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
+    CHECK_EQ_STR(test, factory_agent_scan(&agent, "/blobs").key_file,
+                 "/data/secrets/login/antigravity-cli/antigravity-oauth-token-unified");
+    CHECK_EQ_STR(test, factory_agent_said(&agent, "/blobs").key_file, factory_agent_scan(&agent, "/blobs").key_file);
+}
+
+static void t_opencode_never_gets_the_login(ctest_t *test) {
+    static const char *const engines[] = {"", "opencode"};
+    for (size_t index = 0; index < sizeof engines / sizeof engines[0]; index++) {
+        CHECK(test, engine_refusal(engines[index], "") == NULL);
+        CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
+        CHECK(test, !argument("--volume=/data/secrets/login:/run/factory/agy-login:ro"));
+        CHECK(test, argument("--network=bridge") && !argument("--volume=/data/out/box:/run/factory/out:ro"));
+        CHECK_EQ_U64(test, factory_agent_spec(&agent).command_count, 2u);
+    }
+}
+
+static void t_the_engine_and_the_login_are_checked_by_name(ctest_t *test) {
+    CHECK(test, refused_for(engine_refusal("codex", ""), "FACTORY_ENGINE must be opencode or agy"));
+    CHECK(test, refused_for(engine_refusal("AGY", ""), "FACTORY_ENGINE must be opencode or agy"));
+    CHECK(test, refused_for(agy_refusal("", ""), "needs FACTORY_AGY_LOGIN_DIR"));
+    CHECK(test, refused_for(agy_refusal("secrets/login", ""), "needs FACTORY_AGY_LOGIN_DIR"));
+    CHECK(test, refused_for(agy_refusal("/data/../login", ""), "needs FACTORY_AGY_LOGIN_DIR"));
+    CHECK(test, refused_for(agy_refusal("/home/someone/.gemini", ""), "plain absolute paths"));
+}
+
+static void t_a_login_path_ends_at_its_room(ctest_t *test) {
+    size_t longest = CLONE_ROWS_PATH_MAX - strlen("/antigravity-cli/antigravity-oauth-token-unified");
+    memset(long_value, 'a', LONG_VALUE);
+    long_value[0] = '/';
+    long_value[longest] = 0;
+    CHECK(test, agy_refusal(long_value, "") == NULL);
+    CHECK_EQ_U64(test, strlen(agent.key), CLONE_ROWS_PATH_MAX);
+    long_value[longest] = 'a';
+    long_value[longest + 1u] = 0;
+    CHECK(test, refused_for(agy_refusal(long_value, ""), "needs FACTORY_AGY_LOGIN_DIR"));
+    memset(long_value, 'a', LONG_VALUE);
+}
+
+static const char *out_refusal(const char *out) {
+    factory_agent_settings given = {.image = core_str_from_cstr(local_image), .scan = core_str_from_cstr("/srv/bin/factory-scan"),
+                                    .engine = core_str_from_cstr("agy"), .login = core_str_from_cstr("/data/secrets/login"),
+                                    .out = core_str_from_cstr(out)};
+    return factory_agent_refusal(&agent, &given, &places);
+}
+
+static void t_agy_needs_its_way_out(ctest_t *test) {
+    size_t longest = CLONE_ROWS_PATH_MAX - strlen("/hosts");
+    CHECK(test, out_refusal("/data/out/box") == NULL);
+    CHECK(test, refused_for(out_refusal(""), "needs FACTORY_AGY_OUT_DIR"));
+    CHECK(test, refused_for(out_refusal("out/box"), "needs FACTORY_AGY_OUT_DIR"));
+    CHECK(test, refused_for(out_refusal("/data/../out"), "needs FACTORY_AGY_OUT_DIR"));
+    CHECK(test, refused_for(out_refusal("/run/out"), "plain absolute paths"));
+    memset(long_value, 'a', LONG_VALUE);
+    long_value[0] = '/';
+    long_value[longest] = 0;
+    CHECK(test, out_refusal(long_value) == NULL);
+    CHECK_EQ_U64(test, strlen(agent.hosts), CLONE_ROWS_PATH_MAX);
+    long_value[longest] = 'a';
+    long_value[longest + 1u] = 0;
+    CHECK(test, refused_for(out_refusal(long_value), "needs FACTORY_AGY_OUT_DIR"));
+    memset(long_value, 'a', LONG_VALUE);
+}
+
+static void t_a_model_belongs_to_its_engine(ctest_t *test) {
+    static char name[FACTORY_AGENT_MODEL_BYTES];
+    size_t longest = strlen("gemini-") + FACTORY_AGENT_NAME_MAX;
+    CHECK(test, engine_refusal("opencode", "opencode-go/other-1.5") == NULL);
+    CHECK_EQ_STR(test, factory_agent_spec(&agent).command[1], "opencode-go/other-1.5");
+    CHECK(test, agy_refusal("/data/secrets/login", "gemini-helium-low") == NULL);
+    CHECK_EQ_STR(test, factory_agent_spec(&agent).command[2], "gemini-helium-low");
+    CHECK(test, refused_for(engine_refusal("opencode", "gemini-helium-low"), "FACTORY_MODEL must"));
+    CHECK(test, refused_for(agy_refusal("/data/secrets/login", "opencode-go/other"), "FACTORY_MODEL must"));
+    CHECK(test, refused_for(agy_refusal("/data/secrets/login", "gemini-"), "FACTORY_MODEL must"));
+    CHECK(test, refused_for(agy_refusal("/data/secrets/login", "gemini-a b"), "FACTORY_MODEL must"));
+    CHECK(test, refused_for(agy_refusal("/data/secrets/login", "gemini-a/../b"), "FACTORY_MODEL must"));
+    memset(name, 'a', sizeof name - 1u);
+    memcpy(name, "gemini-", strlen("gemini-"));
+    name[longest] = 0;
+    CHECK(test, agy_refusal("/data/secrets/login", name) == NULL);
+    name[longest] = 'a';
+    name[longest + 1u] = 0;
+    CHECK(test, refused_for(agy_refusal("/data/secrets/login", name), "FACTORY_MODEL must"));
+}
+
 CTEST_SUITE("factory_agent",
+            {"agy_gets_its_login_in_place_of_the_key", t_agy_gets_its_login_in_place_of_the_key},
+            {"opencode_never_gets_the_login", t_opencode_never_gets_the_login},
+            {"the_engine_and_the_login_are_checked_by_name", t_the_engine_and_the_login_are_checked_by_name},
+            {"a_login_path_ends_at_its_room", t_a_login_path_ends_at_its_room},
+            {"a_model_belongs_to_its_engine", t_a_model_belongs_to_its_engine},
+            {"agy_needs_its_way_out", t_agy_needs_its_way_out},
             {"the_scan_gets_the_program_and_the_key_file", t_the_scan_gets_the_program_and_the_key_file},
             {"the_reader_of_the_last_words_is_beside_the_scan", t_the_reader_of_the_last_words_is_beside_the_scan},
             {"an_agent_without_a_scan_is_refused", t_an_agent_without_a_scan_is_refused},

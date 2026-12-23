@@ -215,7 +215,29 @@ static void t_follow_offer_of_a_change_nobody_wants_any_more_ends(ctest_t *test)
     }
 }
 
+static void t_follow_offer_of_a_change_after_the_end_of_the_event_ends(ctest_t *test) {
+    static const int64_t AFTER_START_S[] = {-60, 60, 200000};
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    editorial_pub_follow_op offered;
+    editorial_pub_failed_report report;
+    for (uint32_t row = 0; row < 6u; row++) {
+        posting_content_state *content = pub_follow_bench_content();
+        const uint32_t dead = row == 2u ? 1u : 0u;
+        CHECK(test, pub_follow_bench_open() && follow_offer_wait(1u, 1u));
+        pub_follow_bench_set_channel(1u, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+        if (row < 3u) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        content->posts[0].event_start_utc = 1800000000;
+        content->posts[0].older_live = 1u;
+        content->times.has_newest = 1u;
+        content->times.newest_us = (1800000000 + AFTER_START_S[row % 3u]) * 1000000;
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 1u - dead);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FAILED_REPORT, &report, sizeof report), dead);
+    }
+}
+
 CTEST_SUITE("pub_follow_offer",
+            {"of_a_change_after_the_end_of_the_event_ends", t_follow_offer_of_a_change_after_the_end_of_the_event_ends},
             {"room_brings_the_first_16_waiting", t_follow_offer_room_brings_the_first_16_waiting},
             {"of_a_typed_number_goes_to_a_person", t_follow_offer_of_a_typed_number_goes_to_a_person},
             {"of_a_lost_right_goes_to_a_person", t_follow_offer_of_a_lost_right_goes_to_a_person},

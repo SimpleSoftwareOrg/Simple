@@ -4,14 +4,15 @@
 #include <string.h>
 
 #include "apps/factory/clone_rows/clone_rows.h"
+#include "apps/factory/clone_rows/sparse_words.h"
 #include "ctest/ctest.h"
 
 static const clone_rows_spec spec = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
                                      .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror"};
 static const char copy_text[] = "/usr/bin/git\0clone\0--quiet\0--no-checkout\0--no-hardlinks\0--template=\0"
                                 "--config=core.hooksPath=/srv/factory/work/hooks\0--\0/srv/factory/work/mirror\0.";
-static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0*\0!AGENTS.md\0!CLAUDE.md\0"
-                                  "!opencode.json\0!opencode.jsonc\0!.opencode/\0!.claude/\0!.agents/";
+static const char sparse_text[] = "/usr/bin/git\0sparse-checkout\0set\0--no-cone\0/*\0!AGENTS.md\0!CLAUDE.md\0"
+                                  "!opencode.json\0!opencode.jsonc\0!.opencode\0!.claude\0!.agents";
 static const char switch_text[] = "/usr/bin/git\0switch\0--quiet\0--detach\0?";
 static const char unremote_text[] = "/usr/bin/git\0remote\0remove\0origin";
 static const char base_text[] = "/usr/bin/git\0rev-parse\0--verify\0HEAD";
@@ -57,6 +58,16 @@ static void t_each_step_has_its_words(ctest_t *test) {
     CHECK(test, built_as(CLONE_ROWS_GATE, gate_text, sizeof gate_text, 10u));
 }
 
+static void t_the_sparse_words_are_those_that_the_real_git_gets(ctest_t *test) {
+    CHECK(test, clone_rows_build(&spec, CLONE_ROWS_SPARSE, &list));
+    size_t program = strlen(list.pieces[0].text) + 1u;
+    size_t len = join_list();
+    for (size_t index = 0; index < len; index++) {
+        if (joined[index] == '\0') joined[index] = '\n';
+    }
+    CHECK_EQ_MEM(test, joined + program, len - program, (const char *)clone_rows_sparse_words, clone_rows_sparse_words_len);
+}
+
 static void t_a_bad_spec_or_step_builds_nothing(ctest_t *test) {
     clone_rows_spec bad = spec;
     bad.mirror = "relative/mirror";
@@ -85,5 +96,6 @@ static void t_the_longest_paths_fit(ctest_t *test) {
 CTEST_SUITE("clone_rows_build",
             {"the_copy_list_is_whole", t_the_copy_list_is_whole},
             {"each_step_has_its_words", t_each_step_has_its_words},
+            {"the_sparse_words_are_those_that_the_real_git_gets", t_the_sparse_words_are_those_that_the_real_git_gets},
             {"a_bad_spec_or_step_builds_nothing", t_a_bad_spec_or_step_builds_nothing},
             {"the_longest_paths_fit", t_the_longest_paths_fit})

@@ -76,12 +76,36 @@ static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, postin
     posting_groups_put_line(buf, ctx->now_us, group, &line);
 }
 
+static uint32_t drafts_without_text(const posting_view_facts *facts) {
+    uint32_t count = 0;
+    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
+        if (facts->order->post_waits[slot] != POSTING_VIEW_GROUP_DRAFTS) continue;
+        if (posting_view_lacks_part(facts, &facts->posts->entries[slot])) count += 1u;
+    }
+    return count;
+}
+
+static void name_drafts_step(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
+    const posts_entry *first = group->count == 0 ? NULL : posts_find(facts->posts, group->subject);
+    uint32_t without = drafts_without_text(facts);
+    if (first == NULL) return;
+    if (posting_view_lacks_part(facts, first)) {
+        line->action = "edit";
+        group->others = group->count - without;
+        group->others_label = " others_to_approve=";
+        return;
+    }
+    group->others = without;
+    group->others_label = " others_to_edit=";
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_view_group *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
+    if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     put_group(buf, ctx, &group, line);
 }
 

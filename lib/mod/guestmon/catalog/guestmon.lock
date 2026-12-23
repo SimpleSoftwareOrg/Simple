@@ -6,7 +6,7 @@ range field pos_y 0 32767
 range field button 1 3
 range field pressed 0 1
 2 guestmon.key cd7bf1d85913755672a98be79daf45df46b2c8a7cd303b28824ce4dd50bc083a
-range field key_code 1 64
+range field key_code 1 65
 range field pressed 0 1
 3 guestmon.screendump 1f7f1b89b3e60878c66469b3da2f16a40248e2351baf736f461385090f9cce89
 4 guestmon.done ffd7c8a5accf92171691b020bb04422b8938f5dc64c7567c94cc21def0db8e1e

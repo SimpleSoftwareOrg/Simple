@@ -70,7 +70,7 @@ static const run_screen_prop issue_text_props[] = {
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
     {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"id\"},"
+    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"listed\":true,\"issue\":{\"@path\":\"id\"},"
                "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {
@@ -160,6 +160,7 @@ static const run_screen_prop other_stops_props[] = {
 static const run_screen_prop other_stop_props[] = {
     {"child", "\"other_stop_label\""},
     {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
+    {"@checks", "[{\"condition\":{\"@path\":\"on\"},\"message\":\"Not now\"}]"},
 };
 static const run_screen_prop other_stop_label_props[] = {
     {"text", "{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop run ${id}\"}}"},
@@ -192,9 +193,12 @@ static const run_screen_prop run_why_props[] = {
 static const run_screen_prop run_answer_props[] = {
     {"text", "{\"@path\":\"/answer\"}"},
 };
+static const run_screen_prop run_buttons_props[] = {
+    {"children", "{\"path\":\"/card\",\"componentId\":\"run_acts\"}"},
+};
 static const run_screen_prop run_stop_props[] = {
     {"child", "\"run_stop_label\""},
-    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"juiBusy", "{\"@path\":\"/stopping\"}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"No run can be stopped now\"}]"},
 };
@@ -204,7 +208,7 @@ static const run_screen_prop run_stop_label_props[] = {
 static const run_screen_prop run_stopped_props[] = {
     {"child", "\"run_stopped_label\""},
     {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Stop, this run has ended\"}}}"},
-    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"stop\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/stop\"},\"message\":\"This run has ended\"}]"},
 };
 static const run_screen_prop run_stopped_label_props[] = {
@@ -212,7 +216,7 @@ static const run_screen_prop run_stopped_label_props[] = {
 };
 static const run_screen_prop run_publish_props[] = {
     {"child", "\"run_publish_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/publish\"},\"message\":\"Only a ready run with a good patch can be published\"}]"},
 };
 static const run_screen_prop run_publish_label_props[] = {
@@ -220,7 +224,7 @@ static const run_screen_prop run_publish_label_props[] = {
 };
 static const run_screen_prop run_discard_props[] = {
     {"child", "\"run_discard_label\""},
-    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/discard\"},\"message\":\"Only a run that has ended can be discarded\"}]"},
 };
 static const run_screen_prop run_discard_label_props[] = {
@@ -228,14 +232,14 @@ static const run_screen_prop run_discard_label_props[] = {
 };
 static const run_screen_prop run_drop_props[] = {
     {"child", "\"run_drop_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
 };
 static const run_screen_prop run_drop_label_props[] = {
     {"text", "\"Discard\xE2\x80\xA6\""},
 };
 static const run_screen_prop run_retry_props[] = {
     {"child", "\"run_retry_label\""},
-    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"retry\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/retry\"},\"message\":\"Only a run that has ended can be tried again\"}]"},
 };
 static const run_screen_prop run_retry_label_props[] = {
@@ -243,7 +247,7 @@ static const run_screen_prop run_retry_label_props[] = {
 };
 static const run_screen_prop run_show_props[] = {
     {"child", "\"run_show_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"}}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/patch\"},\"message\":\"This run has no patch\"}]"},
 };
 static const run_screen_prop run_show_label_props[] = {
@@ -251,7 +255,7 @@ static const run_screen_prop run_show_label_props[] = {
 };
 static const run_screen_prop run_said_props[] = {
     {"child", "\"run_said_label\""},
-    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/run\"},\"what\":3}}}"},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"},\"what\":3}}}"},
     {"@checks", "[{\"condition\":{\"@path\":\"/can/said\"},\"message\":\"Nothing the agent said is stored\"}]"},
 };
 static const run_screen_prop run_said_label_props[] = {
@@ -421,7 +425,8 @@ static const run_screen_part run_screen_parts[] = {
     {"run_pull", "Text", run_pull_props, sizeof run_pull_props / sizeof run_pull_props[0], RUN_SCREEN_FIXED},
     {"run_why", "Text", run_why_props, sizeof run_why_props / sizeof run_why_props[0], RUN_SCREEN_FIXED},
     {"run_answer", "Text", run_answer_props, sizeof run_answer_props / sizeof run_answer_props[0], RUN_SCREEN_FIXED},
-    {"run_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_BUTTONS},
+    {"run_buttons", "Row", run_buttons_props, sizeof run_buttons_props / sizeof run_buttons_props[0], RUN_SCREEN_FIXED},
+    {"run_acts", "Row", NULL, 0, RUN_SCREEN_LIVE_BUTTONS},
     {"run_stop", "Button", run_stop_props, sizeof run_stop_props / sizeof run_stop_props[0], RUN_SCREEN_FIXED},
     {"run_stop_label", "Text", run_stop_label_props, sizeof run_stop_label_props / sizeof run_stop_label_props[0], RUN_SCREEN_FIXED},
     {"run_stopped", "Button", run_stopped_props, sizeof run_stopped_props / sizeof run_stopped_props[0], RUN_SCREEN_FIXED},

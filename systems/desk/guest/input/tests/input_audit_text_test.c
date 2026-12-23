@@ -9,7 +9,6 @@ typedef struct input_audit_invalid_case {
     uint16_t reserved;
 } input_audit_invalid_case;
 
-static bench_trace audit_trace;
 static input_state audit_saved;
 static unsigned char audit_text[2064];
 
@@ -32,19 +31,6 @@ static const input_audit_invalid_case audit_invalid_cases[] = {
 static void input_audit_text_refused_unchanged(ctest_t *test, uint16_t detail) {
     CHECK(test, input_audit_single_refused(5, detail));
     CHECK(test, input_audit_state_equals(&audit_saved));
-}
-
-static void input_audit_text_expect_ascii_key(ctest_t *test, const unsigned char *bytes, uint16_t key_code) {
-    guest_input_key item;
-    memset(&audit_trace, 0, sizeof audit_trace);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_type(bytes, 1), EVTEST_OK);
-    CHECK(test, bench_drain_sent(&audit_trace));
-    CHECK_EQ_U64(test, audit_trace.count, 3);
-    CHECK_EQ_U64(test, audit_trace.items[0].kind, GUEST_INPUT_KEY);
-    memcpy(&item, audit_trace.items[0].bytes, sizeof item);
-    CHECK_EQ_U64(test, item.key_code, key_code);
-    CHECK_EQ_U64(test, item.pressed, 1);
 }
 
 static void input_audit_text_max_2048_accepted_2049_refused(ctest_t *test) {
@@ -113,22 +99,22 @@ static void input_audit_text_refuses_invalid_utf8_sequences(ctest_t *test) {
     }
 }
 
-static void input_audit_text_newline_and_tab_accepted(ctest_t *test) {
-    const unsigned char newline[] = {'\n'};
-    const unsigned char tab[] = {'\t'};
-    input_audit_text_expect_ascii_key(test, newline, GUEST_KEY_ENTER);
-    input_audit_text_expect_ascii_key(test, tab, GUEST_KEY_TAB);
+static void input_audit_text_newline_and_tab_refused(ctest_t *test) {
+    const unsigned char texts[2] = {'\n', '\t'};
+    for (uint32_t index = 0u; index < 2u; index++) {
+        CHECK(test, bench_open());
+        memcpy(&audit_saved, bench_state(), sizeof audit_saved);
+        CHECK_EQ_I64(test, bench_type(&texts[index], 1), EVTEST_OK);
+        input_audit_text_refused_unchanged(test, 1u);
+    }
 }
 
-static void input_audit_text_max_codepoint_accepted(ctest_t *test) {
+static void input_audit_text_max_codepoint_refused(ctest_t *test) {
     const unsigned char text[] = {0xF4, 0x8F, 0xBF, 0xBF};
-    memset(&audit_trace, 0, sizeof audit_trace);
     CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_set_seed(31), EVTEST_OK);
+    memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, bench_type(text, 4), EVTEST_OK);
-    CHECK(test, bench_drain_sent(&audit_trace));
-    CHECK_EQ_U64(test, audit_trace.count, 21);
-    CHECK_EQ_U64(test, audit_trace.items[20].kind, GUEST_INPUT_DONE);
+    input_audit_text_refused_unchanged(test, 4u);
 }
 
 CTEST_SUITE("input_audit_text",
@@ -137,5 +123,5 @@ CTEST_SUITE("input_audit_text",
             {"refuses_every_control_byte", input_audit_text_refuses_every_control_byte},
             {"refuses_each_invalid_utf8_byte", input_audit_text_refuses_each_invalid_utf8_byte},
             {"refuses_invalid_utf8_sequences", input_audit_text_refuses_invalid_utf8_sequences},
-            {"newline_and_tab_accepted", input_audit_text_newline_and_tab_accepted},
-            {"max_codepoint_accepted", input_audit_text_max_codepoint_accepted})
+            {"newline_and_tab_refused", input_audit_text_newline_and_tab_refused},
+            {"max_codepoint_refused", input_audit_text_max_codepoint_refused})

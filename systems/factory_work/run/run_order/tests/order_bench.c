@@ -7,6 +7,15 @@
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 1048576, BENCH_SECOND = 1000000, BENCH_HUNDRED = 100 };
 
+typedef struct bench_blob {
+    unsigned char hash[RUN_OUTPUT_HASH_BYTES];
+    const void *bytes;
+    uint32_t len;
+    uint32_t reserved;
+} bench_blob;
+
+_Static_assert(sizeof(bench_blob) == 48, "bench_blob is 48 bytes");
+
 static const int64_t bench_t0 = 1700000000000000;
 static evtest_kit bench_kit;
 static run_table bench_table;
@@ -17,6 +26,8 @@ static run_screen_state bench_screen;
 static run_ledger_book bench_book;
 static run_issues_book bench_list;
 static run_view bench_view;
+static bench_blob bench_blobs[ORDER_BENCH_BLOBS];
+static uint32_t bench_blob_count;
 static int64_t bench_now;
 static int64_t bench_step_us;
 static _Alignas(8) unsigned char bench_area[BENCH_AREA];
@@ -36,20 +47,36 @@ static const ev_subsystem bench_subsystem = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 6};
 
 static const ev_kind_ref bench_inputs[] = {
-    {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry},
-    {RUN_AGENT_READ, &run_agent_read_entry}};
+    {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_AGAIN_ASKED, &run_again_asked_entry},
+    {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}, {RUN_AGENT_READ, &run_agent_read_entry},
+    {RUN_LIMIT, &run_limit_entry}, {RUN_SHOW_ASKED, &run_show_asked_entry},
+    {RUN_SHOW_PART, &run_show_part_entry}, {RUN_ISSUES_LISTED, &run_issues_listed_entry}, {RUN_AGENT_USAGE, &run_agent_usage_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry}, {RUN_PATCH_FAILED, &run_patch_failed_entry}};
+
+static const unsigned char *bench_blob_of(void *context, const unsigned char *hash, uint32_t *bytes) {
+    (void)context;
+    *bytes = 0;
+    for (uint32_t index = 0; index < bench_blob_count; index++) {
+        if (memcmp(bench_blobs[index].hash, hash, RUN_OUTPUT_HASH_BYTES) != 0) continue;
+        *bytes = bench_blobs[index].len;
+        return bench_blobs[index].bytes;
+    }
+    return NULL;
+}
 
 bool order_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = BENCH_STEP, .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .step_bytes = BENCH_STEP, .inputs = bench_inputs,
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
     memset(&bench_table, 0, sizeof bench_table);
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_issues, 0, sizeof bench_issues);
     memset(&bench_outputs, 0, sizeof bench_outputs);
     memset(&bench_screen, 0, sizeof bench_screen);
+    bench_blob_count = 0;
     bench_now = bench_t0;
     bench_step_us = BENCH_SECOND;
     return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
@@ -115,6 +142,10 @@ static evtest_rc step_with(evtest_event event) {
     return evtest_kit_step(&bench_kit, &event);
 }
 
+evtest_rc order_bench_step(uint16_t kind, const void *payload, uint32_t len) {
+    return step_with((evtest_event){.kind = kind, .len = len, .payload = payload, .stored = false});
+}
+
 evtest_rc order_bench_ask(const run_asked *asked) {
     return step_with((evtest_event){.kind = RUN_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
 }
@@ -150,6 +181,46 @@ evtest_rc order_bench_discarded(uint64_t run_id, uint8_t reason) {
 evtest_rc order_bench_verb(uint8_t verb, uint64_t run_id, uint32_t issue) {
     run_asked asked = {.call_seq = ORDER_BENCH_CALL, .run_id = run_id, .issue = issue, .verb = verb, .source = RUN_SOURCE_TOOL};
     return order_bench_ask(&asked);
+}
+
+bool order_bench_store(const unsigned char *hash, const void *bytes, uint32_t len) {
+    if (bench_blob_count >= ORDER_BENCH_BLOBS) return false;
+    memcpy(bench_blobs[bench_blob_count].hash, hash, RUN_OUTPUT_HASH_BYTES);
+    bench_blobs[bench_blob_count].bytes = bytes;
+    bench_blobs[bench_blob_count].len = len;
+    bench_blob_count++;
+    return true;
+}
+
+bool order_bench_set_row(uint32_t row, const run_ledger_row *value) {
+    if (row >= RUN_LEDGER_ROWS) return false;
+    if (row >= bench_book.used) bench_book.used = row + 1u;
+    bench_book.rows[row] = *value;
+    return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
+evtest_rc order_bench_again(const run_again_asked *asked, const void *note, uint32_t note_bytes) {
+    static unsigned char payload[RUN_AGAIN_ASKED_BYTES + RUN_NOTE_MAX];
+    if (note_bytes > RUN_NOTE_MAX) return EVTEST_ARG;
+    memcpy(payload, asked, sizeof *asked);
+    if (note != NULL && note_bytes > 0u) memcpy(payload + sizeof *asked, note, note_bytes);
+    return step_with((evtest_event){.kind = RUN_AGAIN_ASKED, .len = (sizeof *asked + note_bytes) & UINT32_MAX,
+                                    .payload = payload, .stored = false});
+}
+
+uint16_t order_bench_kind_at(uint32_t index) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    return evtest_output(&bench_kit.bench, index, &head, &payload) ? head.kind : EV_NO_KIND;
+}
+
+const unsigned char *order_bench_sent_at(uint32_t index, uint16_t *kind, uint32_t *len) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!evtest_output(&bench_kit.bench, index, &head, &payload)) return NULL;
+    *kind = head.kind;
+    *len = head.len;
+    return payload;
 }
 
 const unsigned char *order_bench_sent(uint16_t kind, uint32_t *len) {

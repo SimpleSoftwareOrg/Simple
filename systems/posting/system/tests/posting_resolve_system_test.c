@@ -210,7 +210,7 @@ static void t_settle_a_lost_edit_that_is_not_online(ctest_t *test) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     settle_lose_edit(test, pub_id);
     settle_call(test, POSTING_TOOL_RESOLVE, pub_id, ",\"outcome\":\"not_online\"");
-    CHECK(test, settle_said("Closed: the message keeps its old text. Nothing is sent."));
+    CHECK(test, settle_said("Closed: the message keeps its old text. Nothing is sent. To send the new text after all, call edit with it, then approve."));
     e2e_drain_editorial(&settle_bench, 3u);
     CHECK_EQ_U64(test, settle_state(2u, pub_id), EDITORIAL_PUB_FAILED_STATE);
     CHECK_EQ_U64(test, settle_alerts(POSTING_ALERT_PUB_WAIT) + settle_alerts(POSTING_ALERT_POST_FAILED), 0);

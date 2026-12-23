@@ -6,6 +6,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/posting/system/tests/posting_bench_approval.h"
 
@@ -67,7 +68,7 @@ static void t_inline_edit_then_approve_with_new_hash(ctest_t *test) {
     CHECK_EQ_U64(test, entry->text_bytes, 14u);
     CHECK(test, memcmp(old_hash, entry->content_hash, sizeof old_hash) != 0);
     CHECK(test, posting_bench_approval_hash(&edit_system_bench, post_id, new_hash));
-    edit_system_hex(new_hash, EDITORIAL_HASH_BYTES, hash_hex);
+    CHECK(test, posting_content_kit_hex(posting_bench_content(&edit_system_bench), post_id, hash_hex));
     (void)snprintf(edit_system_args, sizeof edit_system_args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", post_hex, hash_hex);
     edit_system_tool(test, POSTING_TOOL_APPROVE, edit_system_args);
     CHECK_EQ_U64(test, entry->state, EDITORIAL_POST_APPROVED_STATE);

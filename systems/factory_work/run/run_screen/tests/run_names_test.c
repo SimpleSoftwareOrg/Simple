@@ -83,7 +83,8 @@ static void add_issues(const char *pattern) {
     const char *row = after(page, "\"issues\":[");
     while (row != NULL && strncmp(row, start, sizeof start - 1u) == 0) {
         add_name(pattern, row + sizeof start - 1u);
-        row = after(row, "\"},");
+        row = after(row, "\"}");
+        if (row != NULL) row += *row == ',' ? 1 : 0;
     }
 }
 

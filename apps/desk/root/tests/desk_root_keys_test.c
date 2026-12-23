@@ -179,7 +179,7 @@ static void t_desk_keys_shift_tab_exact_qmp_order(ctest_t *test) {
     CHECK(test, tab_down < tab_up);
     CHECK(test, tab_up < shift_up);
     CHECK(test, shift_up != SIZE_MAX);
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
 }
 
 static void t_desk_keys_all_seven_single_keys_exact_qmp(ctest_t *test) {
@@ -188,7 +188,7 @@ static void t_desk_keys_all_seven_single_keys_exact_qmp(ctest_t *test) {
     for (uint32_t idx = 0u; idx < 7u; idx++) {
         CHECK(test, desk_keys_run_one(names[idx], NULL));
         CHECK(test, desk_keys_check_qmp_pair(qcodes[idx]));
-        CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
+        CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
     }
 }
 
@@ -210,7 +210,7 @@ static bool desk_keys_press_chord(void) {
         if (desk_app_turn(&keys_kit.app) != DESK_APP_OK) return false;
         simclock_advance(&keys_kit.clock, 50u);
     }
-    return keys_kit.app.mon_keys_down != 0u;
+    return desk_app_keys_any(&keys_kit.app.mon_keys_down);
 }
 
 static void t_desk_keys_release_on_run_stop_before_next(ctest_t *test) {
@@ -225,7 +225,8 @@ static void t_desk_keys_release_on_run_stop_before_next(ctest_t *test) {
     for (uint32_t turn = 0u; turn < 12u; turn++) {
         CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
     }
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, UINT64_C(1) << 48);
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[0], UINT64_C(1) << 48);
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[1], 0u);
     tab_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"tab\"},\"down\":false");
     shift_up = desk_keys_find_after(tab_up, "{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false");
     ret_down = desk_keys_find_after(shift_up, "{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":true");
@@ -245,7 +246,7 @@ static void t_desk_keys_release_on_lock(ctest_t *test) {
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "input-send-event"), count_locked);
     keys_kit.lock_file_present = 0u;
     CHECK(test, desk_kit_run_turns(&keys_kit, 10u, 1000u));
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
 }
 
 static void desk_keys_check_shift_released_before_next(ctest_t *test) {
@@ -253,6 +254,77 @@ static void desk_keys_check_shift_released_before_next(ctest_t *test) {
     size_t ret_down = desk_keys_find_after(shift_up, "{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":true");
     CHECK(test, shift_up < ret_down);
     CHECK(test, ret_down != SIZE_MAX);
+}
+
+static void t_desk_keys_release_right_alt_on_lock(ctest_t *test) {
+    desk_app_mon_req alt_req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_ALT_RIGHT,
+                                .request_id = 30u};
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &alt_req));
+    CHECK(test, desk_kit_run_turns(&keys_kit, 4u, 50u));
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[0], 0u);
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[1], 1u);
+    keys_kit.lock_file_present = 1u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 4u, 1000u));
+    keys_kit.lock_file_present = 0u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 10u, 1000u));
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+    CHECK(test, desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"alt_r\"},\"down\":false") != SIZE_MAX);
+}
+
+static bool desk_keys_hold(uint16_t key_code, uint64_t request_id) {
+    desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = key_code,
+                            .request_id = request_id};
+    if (!desk_app_enqueue_mon(&keys_kit.app, &req)) return false;
+    if (!desk_kit_run_turns(&keys_kit, 4u, 50u)) return false;
+    return desk_app_keys_any(&keys_kit.app.mon_keys_down);
+}
+
+static bool desk_keys_type_w(uint64_t request_id) {
+    desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = GUEST_KEY_W,
+                            .request_id = request_id};
+    return desk_app_enqueue_mon(&keys_kit.app, &req) && desk_kit_run_turns(&keys_kit, 12u, 50u);
+}
+
+static bool desk_keys_ctrl_up_before_w(void) {
+    size_t w_down = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"w\"},\"down\":true");
+    size_t ctrl_up = desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"ctrl\"},\"down\":false");
+    return w_down != SIZE_MAX && ctrl_up != SIZE_MAX && ctrl_up < w_down;
+}
+
+static void t_desk_keys_release_a_letter_on_lock(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_hold(GUEST_KEY_A, 40u));
+    keys_kit.lock_file_present = 1u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 4u, 1000u));
+    keys_kit.lock_file_present = 0u;
+    CHECK(test, desk_kit_run_turns(&keys_kit, 10u, 1000u));
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+    CHECK(test, desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"a\"},\"down\":false") != SIZE_MAX);
+}
+
+static void t_desk_keys_a_refused_release_is_tried_again(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_hold(GUEST_KEY_CTRL, 41u));
+    keys_kit.qmp_refuse_ups = 1u;
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_keys_type_w(42u));
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down) ||
+                    keys_kit.app.mon_keys_down.words[0] == UINT64_C(1) << (GUEST_KEY_W - 1u));
+    CHECK(test, desk_keys_ctrl_up_before_w());
+}
+
+static void t_desk_keys_nothing_is_typed_while_a_key_is_stuck(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_hold(GUEST_KEY_CTRL, 43u));
+    keys_kit.qmp_refuse_ups = 1000u;
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_keys_type_w(44u));
+    CHECK(test, desk_app_keys_any(&keys_kit.app.mon_keys_down));
+    CHECK_EQ_U64(test, desk_keys_find_from(0u, "{\"type\":\"qcode\",\"data\":\"w\"}"), SIZE_MAX);
+    keys_kit.qmp_refuse_ups = 0u;
+    CHECK(test, desk_keys_type_w(45u));
+    CHECK(test, desk_keys_ctrl_up_before_w());
 }
 
 static void t_desk_keys_release_on_monitor_down(ctest_t *test) {
@@ -267,12 +339,13 @@ static void t_desk_keys_release_on_monitor_down(ctest_t *test) {
     CHECK(test, desk_keys_press_chord());
     CHECK(test, desk_app_handle_driver(&keys_kit.app, &down_in));
     CHECK(test, keys_kit.app.mon_release_pending != 0u);
-    CHECK(test, keys_kit.app.mon_keys_down != 0u);
+    CHECK(test, desk_app_keys_any(&keys_kit.app.mon_keys_down));
     CHECK(test, desk_app_enqueue_mon(&keys_kit.app, &next_req));
     for (uint32_t turn = 0u; turn < 12u; turn++) {
         CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
     }
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, UINT64_C(1) << 48);
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[0], UINT64_C(1) << 48);
+    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down.words[1], 0u);
     desk_keys_check_shift_released_before_next(test);
 }
 
@@ -290,7 +363,7 @@ static void t_desk_keys_release_on_driver_fail(ctest_t *test) {
     for (uint32_t turn = 0u; turn < 10u; turn++) {
         CHECK(test, desk_app_turn(&keys_kit.app) == DESK_APP_OK);
     }
-    CHECK_EQ_U64(test, keys_kit.app.mon_keys_down, 0u);
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
 }
 
 static void t_desk_keys_refused_at_load_for_forbidden_and_unmapped(ctest_t *test) {
@@ -321,7 +394,12 @@ CTEST_SUITE("desk_root_keys",
             {"desk_keys_shift_tab_exact_qmp_order", t_desk_keys_shift_tab_exact_qmp_order},
             {"desk_keys_all_seven_single_keys_exact_qmp", t_desk_keys_all_seven_single_keys_exact_qmp},
             {"desk_keys_release_on_run_stop_before_next", t_desk_keys_release_on_run_stop_before_next},
+            {"desk_keys_release_right_alt_on_lock", t_desk_keys_release_right_alt_on_lock},
             {"desk_keys_release_on_lock", t_desk_keys_release_on_lock},
+            {"desk_keys_release_a_letter_on_lock", t_desk_keys_release_a_letter_on_lock},
+            {"desk_keys_a_refused_release_is_tried_again", t_desk_keys_a_refused_release_is_tried_again},
+            {"desk_keys_nothing_is_typed_while_a_key_is_stuck",
+             t_desk_keys_nothing_is_typed_while_a_key_is_stuck},
             {"desk_keys_release_on_monitor_down", t_desk_keys_release_on_monitor_down},
             {"desk_keys_release_on_driver_fail", t_desk_keys_release_on_driver_fail},
             {"desk_keys_refused_at_load_for_forbidden_and_unmapped",

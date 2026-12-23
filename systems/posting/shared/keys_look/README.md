@@ -15,7 +15,9 @@ service, title, hint, account, form, source (person or server), set, removed, pe
 ## Output
 
 Three lines: `createSurface` (surface `keys`, basic catalog), `updateDataModel` (the whole model), `updateComponents`.
-With `again` the first line is left out. An empty list is left out of the data. 32 keys with 80 byte service, title and hint stay under 32,768 bytes.
+With `again` the first line is left out. An empty list is left out of the data. The server's room for one screen is 40,960 bytes (`lib/drv/keyserve`). 32 keys of the longest names, hints and e-mail are
+about 34,600 bytes; `apps/club/clubd`'s `keys_test` writes that list into the server's room, so a new word that does not fit is
+red there.
 
 - Order: test keys, live keys, other keys, the staff key; then by number.
 - Title: service and title, then `, test`, `, live` or `, staff group only`. The spoken names of buttons hold it: `Remove: <title>`.

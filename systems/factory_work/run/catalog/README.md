@@ -75,9 +75,13 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 66 | `run.limits.set` | 16 bytes | none | `run.order` | `run.ledger` keeps them |
 | 67 | `run.limits.reached` | 16 bytes | none | the module that counts the steps | `run.ledger` |
 | 68 | `run.limit` | 8 bytes | none | the program, from its settings file, when it differs from the ledger | `run.ledger` keeps it |
-| 69 | `run.disk.free` | 32 bytes | text: the path, at most 64 bytes | nothing yet | nothing yet |
-| 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | nothing yet | nothing yet |
-| 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | nothing yet | nothing yet |
+| 69 | `run.disk.free` | 32 bytes | text: the path, at most 64 bytes | `run.disk` | `run.disk` keeps it |
+| 70 | `run.disk.size` | 64 bytes | text: the name, at most 48 bytes | `run.disk` | `run.disk` keeps it |
+| 71 | `run.disk.same` | 8 bytes | up to 64 u64 records (512 bytes) | `run.disk` | `run.disk` keeps it |
+| 72 | `run.disk.watch` | 8 bytes | none | the program at a start, when it differs from what `run.disk` holds | `run.disk` keeps it |
+| 73 | `run.again.asked` | 56 bytes | text: the note, at most 2,048 bytes | an asker (run screen or run tools) | planned follow-up work |
+| 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | planned follow-up work | planned follow-up work |
+| 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 
 ### `run.wanted`
 
@@ -134,9 +138,9 @@ driver stores; modules read `proc.output_stored` instead. Both were appended as 
 `run.clone.wanted {run_id, task_id, wall_limit_ms, base}` asks for a run's own clone and then its container; `base`
 is 40 lower-case hex, or all zero for the mirror's `HEAD`. `run.clone.based {run_id, base}` and
 `run.clone.sized {run_id, bytes}` record the checked-out commit and the clone's disk use; the base is in the log
-before `run.container.wanted` is. `run.clone.failed {run_id, task_id, step, reason}` ends a clone; reasons 1 bad,
-2 taken, 3 full, 4 refused, 5 exit, 6 ended, 7 output, 8 mismatch, 9 stopped. They were appended as entries 23 to
-26.
+before `run.container.wanted` is. `run.clone.failed {run_id, task_id, step, reason}` ends a clone; steps 0 to 8 (last step is still 6 in the current
+clone flow); reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended, 7 output, 8 mismatch, 9 stopped, 10 store,
+11 content, 12 different, 13 pieces. They were appended as entries 23 to 26.
 
 ### The agent entries (#299)
 
@@ -157,7 +161,7 @@ out. `run.brief.compose {run_id, issue, card, rules, base}` is internal: the has
 `run.brief.failed {run_id, task_id, step, reason}` ends a brief: reasons 1 bad, 2 taken, 3 full, 4 refused, 5 exit,
 6 ended, 7 output, 8 issue, 9 no done, 10 rules, 11 store, 12 stopped, 13 outsider, 14 pull. `io.blob_part` and `io.blob_close` are the `io` library
 entries `run.brief` stores the brief with. They were appended as entries 32 to 38; the types are in
-`run_brief_events.h`.
+`run/catalog_records/run_brief_records.h`.
 
 ### The order entries (#302)
 
@@ -166,10 +170,10 @@ entries `run.brief` stores the brief with. They were appended as entries 32 to 3
 run. `wall_limit_ms` 0 is the default, 3,600,000, which is also the maximum. `call_seq` is the seq of the `call.asked`
 record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.answered` repeats the order with
 `answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused, 7 a limit out of range, 8 a publish from the screen while
-not every part of the patch counts as opened. `run.discard.wanted {run_id}` and
+not every part of the patch counts as opened, 9 three tries already, 10 the patch is not stored as it was. `run.discard.wanted {run_id}` and
 `run.discarded {run_id, reason}` remove a run's files; reason 0 is done. `run.issues.wanted {ask_seq}`,
 `run.issues.listed {count, text_bytes}` and `run.issues.failed {reason}` read the open issues. The types are in
-`run_order_events.h`.
+`run/catalog_records/run_order_records.h`.
 
 Every failure reason of entries 42, 45, 48 and 51 is one of: 1 bad, 2 taken, 3 full, 4 refused, 5 exit, 6 ended,
 7 output, 8 content, 9 store. Entry 45 has one more: 10 different, the commit is not the patch that was shown.
@@ -186,7 +190,7 @@ removed, which alone does not end the run: it is held and the removal is sent ag
 `run.publish.wanted {run_id, issue, patch_bytes, patch, report, base, title_bytes, has_report}` asks for a pull
 request; `run.published {run_id, issue, pull, head}` and `run.publish.failed {run_id, step, reason}` (steps 0 to 11)
 end it. `run.pull.seen {run_id, pull, total, passed, failed, pending, state}` is a look at its checks; states 1 open,
-2 merged, 3 closed. The types are in `run_result_events.h`.
+2 merged, 3 closed. The types are in `run/catalog_records/run_result_records.h`.
 
 Two entries are internal second steps, because a handler may open a blob window only for a hash named in its own record
 and a fold opens none. `run.patch.check {run_id, bytes, has_report, patch, report}` names the harvested patch once its
@@ -217,7 +221,7 @@ must be in its range (at most 3,600,000 ms, 1 to 500 steps), so a 0 is refused a
 not bounded, because the refusal is an answer to a person. A start in `run.asked` still works and has the default steps.
 `run.limits.set {run_id, wall_limit_ms, steps}` says what holds for a run, right before its brief is asked for. A log from
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
-because of a limit; limit 1 is the steps. The types are in `run_limit_events.h`.
+because of a limit; limit 1 is the steps. The types are in `run/catalog_records/run_limit_records.h`.
 
 ### The disk entries
 
@@ -235,15 +239,35 @@ or 1. `newest_us` is the newest change below the folder in microseconds since 19
 when the folder is new, gone, changed state or label, or moved by 5 % and at least 256 MB.
 
 `run.disk.same {records}` lists folders that were read again without meeting the rule for a new `run.disk.size` record.
-Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes). The types are in `run_disk_events.h`.
+Its tail holds 1 to 64 `run_disk_seen {number}` records (at most 512 bytes).
+
+`run.disk.watch {watch}` says at a start whether the disk watch can run. It is external and consumed like `run.limit`.
+Values today: 1 on, 2 off because the program is missing, 3 off because the work directory is too long.
+The field `watch` has no bound in the catalog so a later build may add values; only 1 means on, and every other value means off.
+A build from commit a2c86e4d6 (F500) on skips records of a kind it does not know; see `lib/rt/evhost/README.md`.
+The types are in `run/catalog_records/run_disk_records.h`.
 
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-two entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-six entries become permanent.
 
 `run.lock` is generated with:
 
 ```
 python3 -I -B tools/evlock.py write systems/factory_work/run/catalog > systems/factory_work/run/catalog/run.lock
 ```
+
+### The follow-up entries
+
+`run.again.asked {call_seq, run_id, note_bytes, source, patch}` asks to try again from an earlier run's patch with a
+note in its text tail (1 to 2,048 bytes). `source` is 1 screen or 2 tool; `patch` is the hash the asker was looking at.
+It is external and consumed, like `run.start.asked`.
+
+`run.follows {run_id, parent, patch_bytes, note_bytes, tries, base, patch}` records a follow-up run, its parent, the
+patch hash and size, the base commit, `tries` (1 to 3), and the note in its text tail (1 to 2,048 bytes). It is
+internal and consumed, like `run.limits.set`.
+
+`run.clone.check {run_id, patch_bytes, patch}` is an event that `run.clone` sends itself, because a handler may
+open a stored file only when its own event names the hash. It comes right before the patch is applied, as
+`run.patch.check` does for the harvest. The types are in `run/catalog_records/run_follow_records.h`.

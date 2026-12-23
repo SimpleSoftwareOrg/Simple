@@ -5,7 +5,9 @@
 #include "systems/factory_work/run/run_order/src/run_order_glue.h"
 
 _Static_assert(RUN_CLONE_HEX == RUN_RESULT_HEX, "a base is one sha1 in hex");
+_Static_assert(RUN_FOLLOW_HEX == RUN_CLONE_HEX, "a follow-up base is one sha1 in hex");
 _Static_assert(RUN_OUTPUT_HASH_BYTES == RUN_RESULT_HASH_BYTES, "a patch hash is one sha256");
+_Static_assert(RUN_FOLLOW_HASH_BYTES == RUN_OUTPUT_HASH_BYTES, "a follow-up patch hash is one sha256");
 _Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits the publish event");
 
 static void send_brief(ev_out *out, const run_order_choice *choice) {
@@ -50,11 +52,33 @@ static bool is_unread(const run_view *screen, const run_order_ask *ask, const ru
     return ask->verb == RUN_VERB_PUBLISH ? !run_screen_opened(screen, choice->row) : !run_screen_shows(screen, choice->row);
 }
 
+static bool is_still(int64_t moved_us, int64_t now_us) {
+    return moved_us == 0 || (now_us >= RUN_SCREEN_LOOK_US && moved_us <= now_us - RUN_SCREEN_LOOK_US);
+}
+
+static bool is_held_back(const run_order_ask *ask, const run_order_choice *choice, bool listed) {
+    if (ask->verb == RUN_VERB_RETRY) return true;
+    if (ask->verb == RUN_VERB_DISCARD) return !run_ledger_can(choice->row, RUN_VERB_PUBLISH);
+    return listed;
+}
+
+static bool is_moved(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
+    const run_view *screen = run_order_read_screen(view);
+    const run_issues_book *issues = run_order_read_issues(view);
+    bool listed = (ask->given & RUN_GIVEN_LISTED) != 0u;
+    if (choice->answer != RUN_ANSWER_TAKEN || ask->source != RUN_SOURCE_SCREEN || !is_held_back(ask, choice, listed)) return false;
+    if (!is_still(run_order_read_ledger(view)->moved_us, head->time_us)) return true;
+    if (screen != NULL && !is_still(screen->patch.shown_us, head->time_us)) return true;
+    return listed && issues != NULL && !is_still(issues->moved_us, head->time_us);
+}
+
 static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {
     run_order_choice choice = run_order_choose(run_order_read_ledger(view), ask, head->seq);
     run_answered answer = {.call_seq = ask->call_seq, .run_id = choice.run_id, .issue = choice.issue,
                            .verb = ask->verb, .source = ask->source, .answer = choice.answer};
-    if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us)) answer.answer = RUN_ANSWER_UNREAD;
+    if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us) || is_moved(view, head, ask, &choice)) {
+        answer.answer = RUN_ANSWER_UNREAD;
+    }
     if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
     if (ask->verb == RUN_VERB_START || ask->verb == RUN_VERB_RETRY) send_brief(out, &choice);
     else if (ask->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
@@ -69,6 +93,42 @@ void run_order_on_asked(const ev_view *view, const ev_head *head, const run_aske
 void run_order_on_start_asked(const ev_view *view, const ev_head *head, const run_start_asked *event, ev_out *out) {
     run_order_ask ask = run_order_of_start(event);
     answer_ask(view, head, &ask, out);
+}
+
+static bool patch_present(const ev_view *view, const run_again_asked *event, uint32_t want_bytes) {
+    uint32_t bytes = 0;
+    const unsigned char *found = ev_view_blob(view, event->patch, &bytes);
+    return found != NULL && bytes == want_bytes;
+}
+
+static bool send_follows(const ev_view *view, const run_order_choice *choice, ev_out *out) {
+    const run_ledger_row *row = choice->row;
+    uint32_t note_bytes = 0;
+    const unsigned char *note = ev_view_tail(view, &note_bytes);
+    unsigned char *tail;
+    run_follows follows = {.run_id = choice->run_id, .parent = row->run_id, .patch_bytes = row->patch_bytes,
+                           .tries = (row->tries + 1u) & UINT8_MAX};
+    if (note == NULL || note_bytes == 0u || note_bytes > RUN_NOTE_MAX) return false;
+    follows.note_bytes = note_bytes & UINT16_MAX;
+    memcpy(follows.base, row->base, sizeof follows.base);
+    memcpy(follows.patch, row->patch, sizeof follows.patch);
+    tail = run_order_emit_follows(out, &follows, note_bytes);
+    if (tail == NULL) return false;
+    memcpy(tail, note, note_bytes);
+    ev_commit(out);
+    return true;
+}
+
+void run_order_on_again_asked(const ev_view *view, const ev_head *head, const run_again_asked *event, ev_out *out) {
+    run_order_choice choice = run_order_choose_again(run_order_read_ledger(view), event, head->seq);
+    run_answered answer = {.call_seq = event->call_seq, .run_id = choice.run_id, .issue = choice.issue,
+                           .verb = RUN_VERB_RETRY, .source = event->source, .answer = choice.answer};
+    if (choice.answer == RUN_ANSWER_TAKEN && !patch_present(view, event, choice.row->patch_bytes)) {
+        answer.answer = RUN_ANSWER_GONE;
+        answer.run_id = event->run_id;
+    }
+    if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
+    if (send_follows(view, &choice, out)) send_brief(out, &choice);
 }
 
 void run_order_on_agent_read(const ev_view *view, const ev_head *head, const run_agent_read *event, ev_out *out) {

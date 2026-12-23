@@ -264,7 +264,7 @@ static void t_the_look_is_asked_only_of_a_press_on_a_patch(ctest_t *test) {
     static const uint8_t failed[] = {RUN_PHASE_FAILED};
     CHECK(test, tool_after(0, RUN_VERB_PUBLISH));
     CHECK(test, tool_after(0, RUN_VERB_DISCARD));
-    CHECK(test, order_bench_open() && order_bench_rows(failed, 1u) && order_bench_opened(0, 1u, 1u));
+    CHECK(test, order_bench_open() && order_bench_rows(failed, 1u));
     order_bench_every(0);
     CHECK(test, pressed(RUN_VERB_DISCARD, ROW, RUN_ANSWER_TAKEN));
 }

@@ -38,13 +38,15 @@ static uint32_t pack_disk_same(const run_disk_same *record, uint64_t fill_number
 
 static void t_the_disk_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 72u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 76u);
     CHECK_EQ_U64(test, RUN_DISK_FREE, 12357u);
     CHECK_EQ_U64(test, RUN_DISK_SIZE, 12358u);
     CHECK_EQ_U64(test, RUN_DISK_SAME, 12359u);
+    CHECK_EQ_U64(test, RUN_DISK_WATCH, 12360u);
     CHECK(test, factory_run_catalog.entries[RUN_DISK_FREE - base] == &run_disk_free_entry);
     CHECK(test, factory_run_catalog.entries[RUN_DISK_SIZE - base] == &run_disk_size_entry);
     CHECK(test, factory_run_catalog.entries[RUN_DISK_SAME - base] == &run_disk_same_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_DISK_WATCH - base] == &run_disk_watch_entry);
 }
 
 static void t_the_disk_entries_keep_their_shapes(ctest_t *test) {
@@ -189,6 +191,24 @@ static void t_disk_same_bounds_reserved_and_tail_hold(ctest_t *test) {
                  EVCAT_TAIL_MISMATCH);
 }
 
+static void t_disk_watch_has_no_bound_and_checks_reserved(ctest_t *test) {
+    static const uint8_t values[] = {0u, 1u, 2u, 3u, 4u, 255u};
+    run_disk_watch record = {0};
+    CHECK(test, run_disk_watch_entry.border == EV_EXTERNAL);
+    CHECK(test, run_disk_watch_entry.use == EV_CONSUMED);
+    CHECK_EQ_U64(test, run_disk_watch_entry.fixed_bytes, 8u);
+    CHECK_EQ_U64(test, run_disk_watch_entry.tail_max_bytes, 0u);
+    for (uint32_t idx = 0; idx < sizeof values; idx++) {
+        record = (run_disk_watch){.watch = values[idx]};
+        memcpy(disk_room, &record, sizeof record);
+        CHECK_EQ_I64(test, disk_layout_and_values(&run_disk_watch_entry, disk_room, sizeof record), EVCAT_VALID);
+    }
+    record = (run_disk_watch){.watch = RUN_DISK_WATCH_ON};
+    record.reserved[RUN_DISK_WATCH_RESERVED - 1u] = 1u;
+    memcpy(disk_room, &record, sizeof record);
+    CHECK_EQ_I64(test, disk_layout_and_values(&run_disk_watch_entry, disk_room, sizeof record), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("run_disk_entries",
             {"the_disk_entries_keep_their_kinds", t_the_disk_entries_keep_their_kinds},
             {"the_disk_entries_keep_their_shapes", t_the_disk_entries_keep_their_shapes},
@@ -196,4 +216,5 @@ CTEST_SUITE("run_disk_entries",
             {"disk_free_reserved_and_tail_hold", t_disk_free_reserved_and_tail_hold},
             {"disk_size_bounds_hold", t_disk_size_bounds_hold},
             {"disk_size_flags_reserved_and_tail_hold", t_disk_size_flags_reserved_and_tail_hold},
-            {"disk_same_bounds_reserved_and_tail_hold", t_disk_same_bounds_reserved_and_tail_hold})
+            {"disk_same_bounds_reserved_and_tail_hold", t_disk_same_bounds_reserved_and_tail_hold},
+            {"disk_watch_has_no_bound_and_checks_reserved", t_disk_watch_has_no_bound_and_checks_reserved})

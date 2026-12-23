@@ -125,6 +125,13 @@ void a2ui_view_reset(a2ui_view_surface_t *surface) {
     surface->text_used = 0u;
     surface->active_comp = 0u;
     surface->has_active_comp = false;
+    surface->data_first = false;
+}
+
+void a2ui_view_send_data_first(a2ui_view_surface_t *surface) {
+    if (surface != NULL) {
+        surface->data_first = true;
+    }
 }
 
 a2ui_view_rc_t a2ui_view_set_meta(

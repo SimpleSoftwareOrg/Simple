@@ -30,11 +30,19 @@ Names of folders directly below a root are stored in the factory's log for ever;
 `:!NAME` leaves a folder out, so the program never opens it, for example `/srv/disk:50:1:!private`.
 Only a folder directly below a root can be left out.
 
-One more name may be there:
+More names may be there:
 
 | Name | Value |
 |---|---|
 | `FACTORY_RUNS_AT_ONCE` | `1` (also when the line is absent) or `2`: how many runs are prepared or work at one time |
+| `FACTORY_ENGINE` | `opencode` (also when the line is absent) or `agy`; `agy` with two runs at once is refused: its way out has no limits and no socket per run yet |
+| `FACTORY_MODEL` | the engine's model, `opencode-go/NAME` or `gemini-NAME`; without the line the build's own choice |
+| `FACTORY_AGY_LOGIN_DIR` | for `agy`: the folder agy signed in with, mode 0700, its login file 0600; no `FACTORY_MODEL_KEY_FILE` is needed then |
+| `FACTORY_AGY_OUT_DIR` | for `agy`: the `box` folder of a running `apps/factory/out/factory-out` |
+
+With `agy`, `FACTORY_SCAN_FILE` must be the `factory-scan` of `apps/factory/leaks` (its README says what lies beside it). The launch starts the
+factory only if that scan finds made-up tokens and the way out answers; the factory itself compares the scan's files with its own build at the
+start and before every run.
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs

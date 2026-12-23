@@ -97,8 +97,9 @@ void run_screen_on_said_read(const ev_view *view, const ev_head *head, const run
 }
 
 void run_screen_view_on_show_asked(run_view *screen, const ev_head *head, const run_show_asked *event) {
-    (void)head;
-    if (event->what == RUN_SHOW_LOG) screen->patch.open = 0;
+    if (event->what != RUN_SHOW_LOG || screen->patch.open == 0u) return;
+    screen->patch.open = 0;
+    screen->patch.shown_us = head->time_us;
 }
 
 static run_screen_read read_after(const run_screen_patch *patch, const run_show_part *event) {

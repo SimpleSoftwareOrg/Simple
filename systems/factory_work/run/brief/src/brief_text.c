@@ -53,6 +53,17 @@ void brief_put_clean(brief_writer *writer, const char *bytes, size_t len) {
     while (index < len) index += put_character(writer, bytes + index, len - index);
 }
 
+bool brief_shows(const char *bytes, size_t len) {
+    size_t index = 0;
+    while (index < len) {
+        char one[BRIEF_CHARACTER_MAX];
+        brief_writer writer = {one, 0, sizeof one, false};
+        index += put_character(&writer, bytes + index, len - index);
+        if (brief_trimmed(one, writer.used) > 0u) return true;
+    }
+    return false;
+}
+
 void brief_put_number(brief_writer *writer, uint64_t number) {
     char digits[BRIEF_DIGITS_MAX];
     size_t spot = BRIEF_DIGITS_MAX - 1u;

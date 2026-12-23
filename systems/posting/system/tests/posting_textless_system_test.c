@@ -102,6 +102,49 @@ static void t_an_old_empty_form_gives_no_right_to_a_channel_without_event_fields
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_APPROVED), 0u);
 }
 
+static const char *textless_named(ctest_t *test, const char *start) {
+    static char args[128];
+    char post[2u * EDITORIAL_ID_BYTES + 1u] = "";
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}"));
+    const char *found = strstr(approval_kit_reply(), start);
+    CHECK(test, found != NULL);
+    if (found != NULL) memcpy(post, found + strlen(start), 2u * EDITORIAL_ID_BYTES);
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"text\":\"Words for the evening\"}", post);
+    return args;
+}
+
+static void t_the_drafts_line_of_waiting_all_names_a_step_that_works(ctest_t *test) {
+    textless_open(test);
+    approval_kit_name(test, "");
+    CHECK_EQ_I64(test, textless_tick(1u), EVSTEP_DONE);
+    const char *args = textless_named(test, " action=edit post_id=");
+    CHECK(test, !approval_kit_says("others_to_"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_EDIT, args));
+    CHECK(test, textless_says(test, POSTING_TOOL_WAITING_ALL, "\ndrafts count=1 "));
+    CHECK(test, approval_kit_says(" action=approve post_id=") && !approval_kit_says("others_to_"));
+    CHECK(test, place_kit_drafted_approve(test));
+}
+
+static void textless_two_drafts(ctest_t *test, const char *older, const char *newer) {
+    e2e_post_spec spec = {.num = APPROVAL_KIT_EVENT, .channel = 1u, .mode = 1u, .text = older, .has_image = 1, .image_count = 1u};
+    approval_kit_open(test, 1u, 0u);
+    CHECK_EQ_I64(test, e2e_send_draft(approval_kit_bench(), &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, textless_tick(60u), EVSTEP_DONE);
+    spec.num += 1u;
+    spec.event_num = APPROVAL_KIT_EVENT;
+    spec.text = newer;
+    CHECK_EQ_I64(test, e2e_send_draft(approval_kit_bench(), &spec), EVSTEP_DONE);
+}
+
+static void t_drafts_that_need_different_steps_are_counted(ctest_t *test) {
+    textless_two_drafts(test, "", "Come and dance");
+    CHECK(test, textless_says(test, POSTING_TOOL_WAITING_ALL, "\ndrafts count=2 "));
+    CHECK(test, approval_kit_says(" action=edit post_id=10000000000000000000000000000029 others_to_approve=1\n"));
+    textless_two_drafts(test, "Come and dance", "");
+    CHECK(test, textless_says(test, POSTING_TOOL_WAITING_ALL, "\ndrafts count=2 "));
+    CHECK(test, approval_kit_says(" action=approve post_id=10000000000000000000000000000029 others_to_edit=1\n"));
+}
+
 CTEST_SUITE("posting_textless_system",
             {"event_without_words_asks_for_text",
              t_event_without_words_asks_for_text},
@@ -112,4 +155,6 @@ CTEST_SUITE("posting_textless_system",
             {"google_post_without_text_says_what_goes_out",
              t_google_post_without_text_shows_what_goes_out},
             {"old_empty_form_gives_no_right_elsewhere",
-             t_an_old_empty_form_gives_no_right_to_a_channel_without_event_fields})
+             t_an_old_empty_form_gives_no_right_to_a_channel_without_event_fields},
+            {"the_drafts_line_names_a_step_that_works", t_the_drafts_line_of_waiting_all_names_a_step_that_works},
+            {"drafts_with_different_steps_are_counted", t_drafts_that_need_different_steps_are_counted})

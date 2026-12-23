@@ -153,7 +153,8 @@ static void t_posting_view_period_inline_and_blob(ctest_t *test) {
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, tail, ans.tail_bytes), EVTEST_OK);
     CHECK(test, strstr(view_ren_bench.rendered, "unlisted_in_period=2\n") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered,
-                       "content hash does not match the current revision; review and try again.") != NULL);
+                       "content hash does not match the current text, somebody may have changed it. Call show, read it,"
+                       " and approve with the hash it gives.") != NULL);
     for (uint32_t idx = 0; idx < 17u; idx++) {
         used += (size_t)snprintf(view_ren_big_tail + used, sizeof view_ren_big_tail - used,
                                  "100000000000000000000000000000%02u 1 0\n", idx + 1u);
@@ -191,8 +192,10 @@ static void t_posting_view_simple_refusal_and_broken(ctest_t *test) {
     CHECK_EQ_STR(test, view_ren_bench.rendered, "Failed: the posting tool is not available; nothing was changed.\n");
 }
 
-static void t_posting_view_approve_of_a_stale_draft_names_edit(ctest_t *test) {
+static void t_posting_view_stale_draft_names_edit_for_approve_and_reject(ctest_t *test) {
     static const char general[] = "transition is not allowed for the current post state\n";
+    static const char approved[] = "Nothing was changed: this post is approved already. Call show to see where it stands.\n";
+    static const char stale[] = "Not rejected: this draft is stale, so it does not go out. If another text shall go out, call edit, then approve.\n";
     editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
                                                .address = {.system = 1, .slot = 1}},
                                       .action = 3, .outcome = 2, .reason = 6};
@@ -206,11 +209,11 @@ static void t_posting_view_approve_of_a_stale_draft_names_edit(ctest_t *test) {
                  "Refused: this draft is stale; use edit to make a new revision, then approve that one.\n");
     ans.action = 5u;
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
-    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, stale);
     ans.action = 3u;
     memcpy(ans.post_id, posting_view_bench_posts()->entries[1].post_id, sizeof ans.post_id);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
-    CHECK_EQ_STR(test, view_ren_bench.rendered, general);
+    CHECK_EQ_STR(test, view_ren_bench.rendered, approved);
     memset(ans.post_id, 0x5A, sizeof ans.post_id);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
     CHECK_EQ_STR(test, view_ren_bench.rendered, general);
@@ -484,4 +487,4 @@ CTEST_SUITE("posting_view_render",
             {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups},
             {"alerts_show_desk_place_and_clear", t_posting_view_alerts_show_desk_place_and_clear},
             {"waiting_all_lists_needs_per_site", t_posting_view_waiting_all_lists_needs_per_site},
-            {"approve_of_a_stale_draft_names_edit", t_posting_view_approve_of_a_stale_draft_names_edit})
+            {"stale_draft_names_edit_for_approve_and_reject", t_posting_view_stale_draft_names_edit_for_approve_and_reject})

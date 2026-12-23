@@ -76,16 +76,24 @@ static bool dw_plan_emit(disk_watch_state_t *state, const diskline *line) {
     return true;
 }
 
+static void dw_plan_init_free(const disk_watch_root_t *root, uint8_t ridx, uint8_t new_state, diskline *line) {
+    memset(line, 0, sizeof *line);
+    line->kind = DISKLINE_FREE;
+    line->root = ridx;
+    line->state = new_state;
+    line->floor_bytes = root->floor_bytes;
+    if (root->path_len <= DISKLINE_PATH_MAX) {
+        line->path_len = root->path_len;
+        memcpy(line->path, root->path, root->path_len);
+    }
+}
+
 static void dw_plan_emit_free(disk_watch_state_t *state, uint8_t ridx, uint8_t new_state, const disk_watch_root_info_t *info) {
     disk_watch_root_state_t *root_st = &state->roots[ridx];
     diskline line;
-    memset(&line, 0, sizeof line);
-    line.kind = DISKLINE_FREE;
-    line.root = ridx;
-    line.state = new_state;
+    dw_plan_init_free(&state->args->roots[ridx], ridx, new_state, &line);
     line.free_bytes = new_state == DISKLINE_STATE_WHOLE ? info->free_bytes : 0u;
     line.size_bytes = new_state == DISKLINE_STATE_WHOLE ? info->size_bytes : 0u;
-    line.floor_bytes = state->args->roots[ridx].floor_bytes;
     if (dw_plan_emit(state, &line)) {
         root_st->has_sent_free = true;
         root_st->last_state = new_state;
@@ -279,10 +287,12 @@ static uint64_t dw_plan_run_measure(disk_watch_state_t *state, const disk_watch_
     state->has_active_root = true;
     state->active_root_bad = false;
     state->life_ended = false;
+    state->active_pressure_high = disk_watch_hold_pressure_for(item);
     uint64_t begin_ms = state->ops->now_ms(state->ctx);
     bool ran = budget_ms > 0u && state->ops->measure_folder(state->ctx, &req, res);
     uint64_t end_ms = state->ops->now_ms(state->ctx);
     state->has_active_root = false;
+    state->active_pressure_high = 0u;
     if (!ran) {
         return UINT64_MAX;
     }
@@ -377,6 +387,7 @@ static int32_t dw_plan_finish(disk_watch_state_t *state) {
     }
     memset(&line, 0, sizeof line);
     line.kind = DISKLINE_END;
+    line.root = (state->args->root_count - 1u) & UINT8_MAX;
     line.folders = state->folders_sent;
     line.done = state->all_answered && !state->byte_capped && !state->found_stopped ? 1u : 0u;
     (void)dw_plan_emit(state, &line);
@@ -395,18 +406,22 @@ static void dw_plan_init_state(disk_watch_state_t *state, const disk_watch_args_
     state->max_end_ms = state->start_ms + DISK_WATCH_LIFE_MS;
 }
 
-int32_t disk_watch_run(const disk_watch_args_t *args, const disk_watch_ops_t *ops, void *ctx, disk_watch_state_t *state) {
-    if (args == NULL || ops == NULL || state == NULL) {
+int32_t disk_watch_run_held(const disk_watch_cfg_t *cfg, disk_watch_state_t *state) {
+    if (cfg == NULL || cfg->args == NULL || cfg->ops == NULL || state == NULL) {
         return DISK_WATCH_EXIT_USAGE;
     }
-    dw_plan_init_state(state, args, ops, ctx);
+    dw_plan_init_state(state, cfg->args, cfg->ops, cfg->ctx);
+    state->pressure_fn = cfg->pressure;
     dw_plan_look(state, state->start_ms);
     if (!state->io_failed && !state->byte_capped) {
         dw_plan_run_found(state);
     }
-    for (uint32_t idx = 0u; idx < args->item_count && !state->io_failed && !state->byte_capped; idx++) {
-        dw_plan_handle_item(state, &args->items[idx]);
-    }
+    disk_watch_hold_run_items(state, dw_plan_look, dw_plan_handle_item);
     dw_plan_wait(state);
     return dw_plan_finish(state);
+}
+
+int32_t disk_watch_run(const disk_watch_args_t *args, const disk_watch_ops_t *ops, void *ctx, disk_watch_state_t *state) {
+    disk_watch_cfg_t cfg = {args, ops, ctx, NULL};
+    return disk_watch_run_held(&cfg, state);
 }

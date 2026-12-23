@@ -28,11 +28,17 @@ static bool is_held_up(const posting_content_approval *found) {
     return found->pictures_why != POSTING_APPROVAL_OK;
 }
 
+static bool is_as_shown(const posting_content_approval *found, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    posting_book_shown_hash(found, shown);
+    return found->has_hash != 0 && memcmp(shown, asked, sizeof shown) == 0;
+}
+
 uint8_t approval_words_check(const approval_words_post *post, const uint8_t asked[EDITORIAL_HASH_BYTES],
                              posting_content_approval *found) {
     if (!look_up(post, found) || blocked_by(post) != NULL || found->without_number != 0) return POSTING_REASON_APPROVAL_REFUSED;
     if (is_held_up(found) || found->route_why != POSTING_APPROVAL_OK) return POSTING_REASON_APPROVAL_REFUSED;
-    if (found->has_hash == 0 || memcmp(found->hash, asked, EDITORIAL_HASH_BYTES) != 0) return POSTING_REASON_STALE_HASH;
+    if (!is_as_shown(found, asked)) return POSTING_REASON_STALE_HASH;
     return POSTING_REASON_OK;
 }
 
@@ -76,7 +82,7 @@ static uint8_t post_why(const approval_words_post *post, const posting_content_a
 
 static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state,
-                                .typed_number = post->typed_number};
+                                .typed_number = post->next.typed};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
@@ -126,22 +132,32 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
 }
 
 static void put_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
-    if (post->typed_number.len == 0 || found->edits_live == 0 || found->without_number != 0) {
+    if (found->edits_live == 0 || found->without_number != 0) {
         approval_words_place_line(buf, post->content, found);
         return;
     }
+    if (post->next.typed.len == 0) {
+        posting_view_buf_cstr(buf, "place: ");
+        if (post->next.is_moved != 0) approval_words_moved(buf);
+        else approval_words_goes_to(buf, found);
+        if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
+        posting_view_buf_raw(buf, "\n", 1u);
+        return;
+    }
     posting_view_buf_cstr(buf, "place: Simple changes nothing in the post that is live; after the approval, ");
-    posting_view_put_look_first(buf, post->typed_number, POSTING_LINES_LOOK_STEP);
+    posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
     posting_view_buf_cstr(buf, "change it there by hand\n");
 }
 
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
+    uint8_t shown[EDITORIAL_HASH_BYTES];
     posting_view_buf_cstr(buf, "content_hash: ");
     if (!look_up(post, &found) || found.has_hash == 0) {
         posting_view_buf_cstr(buf, "none\n");
     } else {
-        posting_view_buf_hex(buf, found.hash, EDITORIAL_HASH_BYTES);
+        posting_book_shown_hash(&found, shown);
+        posting_view_buf_hex(buf, shown, sizeof shown);
         posting_view_buf_cstr(buf, "\nbutton: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);

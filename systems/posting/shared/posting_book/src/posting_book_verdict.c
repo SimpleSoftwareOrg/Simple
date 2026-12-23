@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+_Static_assert(POSTING_BOOK_HASH_BYTES == 2 * POSTING_BOOK_AROUND_BYTES, "a hash is the text's half and the half around it");
+
 static bool may_approve_again(const posting_book_post *post) {
     if (post->state != POSTING_BOOK_POST_STALE) return false;
     return post->lost_why == POSTING_APPROVAL_SETUP_CHANGED || post->lost_why == POSTING_APPROVAL_NO_ROUTE;
@@ -19,6 +21,11 @@ uint8_t posting_book_edit_why(const posting_book_post *post, const posting_conte
     if (memcmp(&found->approved, &found->current, sizeof found->current) != 0) return POSTING_APPROVAL_BUTTON_CHANGED;
     if (covers_what_is_now(post, found)) return POSTING_APPROVAL_OK;
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_CONTENT_CHANGED;
+}
+
+void posting_book_shown_hash(const posting_content_approval *found, uint8_t out[POSTING_BOOK_HASH_BYTES]) {
+    memcpy(out, found->hash, POSTING_BOOK_AROUND_BYTES);
+    memcpy(out + POSTING_BOOK_AROUND_BYTES, found->around, POSTING_BOOK_AROUND_BYTES);
 }
 
 int64_t posting_book_start_of(const posting_content_approval *found) {

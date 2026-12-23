@@ -21,6 +21,12 @@ c_test(
     deps = [":diskline"],
 )
 
+c_test(
+    name = "diskline_path_test",
+    srcs = ["tests/diskline_path_test.c"],
+    deps = [":diskline"],
+)
+
 c_fuzz(
     name = "diskline_fuzz",
     srcs = ["tests/diskline_fuzz.c"],

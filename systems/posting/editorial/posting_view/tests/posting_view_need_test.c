@@ -202,6 +202,31 @@ static void t_view_need_a_webp_without_a_picture_form_is_told(ctest_t *test) {
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
+static void need_asks_for_no_picture(ctest_t *test) {
+    static const uint8_t actions[4] = {POSTING_TOOL_WAITING, POSTING_TOOL_WHERE, NEED_SHOW, POSTING_TOOL_ALERTS};
+    for (uint32_t index = 0; index < 4u; index++) {
+        (void)need_read(test, actions[index], 1u);
+        CHECK(test, strstr(need_bench.rendered, "WebP") == NULL && strstr(need_bench.rendered, "a picture is missing") == NULL);
+    }
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
+}
+
+static void t_view_need_a_new_text_for_a_live_post_needs_no_picture(ctest_t *test) {
+    posting_content_state *content = posting_view_bench_content();
+    need_open(test);
+    need_know_event(1u, NEED_DAY);
+    need_draft(1u, 1u, NEED_DAY);
+    need_webp_for_viber(test);
+    content->channels[NEED_CHANNEL - 1].desc.service = 3u;
+    content->posts[0].older_live = 1u;
+    need_told_everywhere_and_once(test, "Google does not take WebP pictures");
+    content->channels[NEED_CHANNEL - 1].desc.flags = EDITORIAL_CHAN_CAN_EDIT;
+    need_asks_for_no_picture(test);
+    posting_view_bench_posts()->entries[0].image_count = 0u;
+    need_asks_for_no_picture(test);
+}
+
 static void t_view_need_a_post_without_an_event_is_sent_to_edit(ctest_t *test) {
     need_open(test);
     need_draft(1u, 0u, NEED_DAY);
@@ -323,10 +348,28 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
     need_alert(1u, POSTING_ALERT_POST_GONE);
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look; only if the post is really gone: withdraw it, call edit"));
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
+    CHECK(test, strstr(need_bench.rendered, "approve it and schedule it again") != NULL);
     need_alert(1u, POSTING_ALERT_REJECTED_AFTER);
+    CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "approve it and schedule it again; or only withdraw it"));
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look whether it is still online; then withdraw it, call edit"));
     CHECK(test, need_says(test, POSTING_TOOL_WHERE, 1u, " needs=the channel has rejected it and does not say whether an older "
                                                     "version is online do=open the channel"));
+}
+
+static void t_view_need_a_post_gone_after_the_start_is_not_sent_again(ctest_t *test) {
+    static const uint8_t kinds[2] = {POSTING_ALERT_POST_GONE, POSTING_ALERT_REJECTED_AFTER};
+    need_open(test);
+    need_post(1u, EDITORIAL_POST_SCHEDULED_STATE, -3600);
+    need_pub(1u, EDITORIAL_PUB_LIVE_STATE, 0u);
+    for (uint32_t index = 0; index < 2u; index++) {
+        need_alert(1u, kinds[index]);
+        CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look"));
+        CHECK(test, strstr(need_bench.rendered, "the event has begun, so it is not sent a second time") != NULL);
+        CHECK(test, strstr(need_bench.rendered, "schedule it again") == NULL);
+        CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
+        CHECK(test, strstr(need_bench.rendered, "the event has begun, so it is not sent a second time") != NULL);
+        CHECK(test, strstr(need_bench.rendered, "schedule it again") == NULL);
+    }
 }
 
 CTEST_SUITE("posting_view_need",
@@ -334,6 +377,7 @@ CTEST_SUITE("posting_view_need",
             {"a_missing_picture_is_told_everywhere", t_view_need_a_missing_picture_is_told_everywhere},
             {"a_refused_picture_is_told_everywhere_and_once", t_view_need_a_refused_picture_is_told_everywhere_and_once},
             {"a_webp_without_a_picture_form_is_told", t_view_need_a_webp_without_a_picture_form_is_told},
+            {"a_new_text_for_a_live_post_needs_no_picture", t_view_need_a_new_text_for_a_live_post_needs_no_picture},
             {"a_post_without_an_event_is_sent_to_edit", t_view_need_a_post_without_an_event_is_sent_to_edit},
             {"every_waiting_row_is_in_one_group", t_view_need_every_waiting_row_is_in_one_group},
             {"many_drafts_are_one_alert", t_view_need_many_drafts_are_one_alert},
@@ -341,4 +385,5 @@ CTEST_SUITE("posting_view_need",
             {"a_draft_names_the_time_that_approve_would_give", t_view_need_a_draft_names_the_time_that_approve_would_give},
             {"a_channel_without_a_batch_proposes_its_rhythm", t_view_need_a_channel_without_a_batch_proposes_its_rhythm},
             {"a_pack_of_an_event_that_is_over_can_be_closed", t_view_need_a_pack_of_an_event_that_is_over_can_be_closed},
-            {"a_post_gone_or_taken_down_names_the_way_back", t_view_need_a_post_gone_or_taken_down_names_the_way_back})
+            {"a_post_gone_or_taken_down_names_the_way_back", t_view_need_a_post_gone_or_taken_down_names_the_way_back},
+            {"a_post_gone_after_the_start_is_not_sent_again", t_view_need_a_post_gone_after_the_start_is_not_sent_again})

@@ -155,8 +155,8 @@ JSON-RPC envelope whose text content is:
 
 For each of the nine original cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing
 of `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
-run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
-seed without changing the outcome. The two `desk_e2e_local_same_bytes_cases_*` tests run local cases 9 to 12 twice
+run state, site state and request counts) is identical, and so are the listing and the QMP recording: the input pace is
+fixed and a seed changes nothing. The two `desk_e2e_local_same_bytes_cases_*` tests run local cases 9 to 12 twice
 with seed 42 and compare the same listing. The two `desk_e2e_local_control_same_bytes_cases_*` tests do the same for
 control cases 13 to 16, which must contain `data/events.raw`.
 

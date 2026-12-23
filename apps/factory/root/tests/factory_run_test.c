@@ -46,24 +46,24 @@ static const char START[] =
 static const char STOP[] =
     "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
     "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-    "\"context\":{\"run\":\"61\"}}}\n";
+    "\"context\":{\"run\":\"64\"}}}\n";
 static const char PUBLISH[] =
     "{\"version\":\"1.0\",\"action\":{\"name\":\"publish\",\"surfaceId\":\"run\","
     "\"sourceComponentId\":\"run_publish\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-    "\"context\":{\"run\":\"61\"}}}\n";
+    "\"context\":{\"run\":\"64\"}}}\n";
 static const char HIDDEN[] = "only for the harvest";
 
 static const char *const live_parts[] = {
-    look_golden_first, look_golden_second, look_golden_third, "\"phase\":\"\"", "\"path\":\"/active\",\"value\":true",
-    "\"path\":\"/can/stop\",\"value\":true", "\"path\":\"/run\",\"value\":\"61\"", "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
+    look_golden_open, "\"phase\":\"\"", look_golden_first, look_golden_second, look_golden_third, "\"path\":\"/active\",\"value\":true",
+    "\"path\":\"/can/stop\",\"value\":true", "\"path\":\"/run\",\"value\":\"64\"", "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
     "\"lines\":[\"one\"]}}\n", "\"lines\":[\"two\"]}}\n", "\"lines\":[\"three\"]}}\n",
     "\"path\":\"/stopping\",\"value\":true", "\"path\":\"/phase\",\"value\":\"Stopping\"", "stopped on request",
     "\"path\":\"/active\",\"value\":false", "\"path\":\"/can/retry\",\"value\":true",
     "\"path\":\"/phase\",\"value\":\"Stopped\"", "Publish is off: the patch is empty.",
     "Publish was refused: that run is not in a state for it any more."};
 static const char *const late_parts[] = {
-    "[\"run_card\",\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]", "\"active\":false", "\"phase\":\"Stopped\"",
-    "Publish was refused: that run is not in a state for it any more.",
+    "\"active\":false", "\"phase\":\"Stopped\"", "Publish was refused: that run is not in a state for it any more.",
+    "[\"run_card\",\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]",
     "\"componentId\":\"run_log\",\"lines\":[\"one\",\"two\",\"three\"]}}\n"};
 
 static const simproc_chunk docker_chunks[CHUNKS] = {

@@ -32,6 +32,10 @@ static bool is_refused(const run_screen_patch *patch, const run_ledger_row *row)
     return !is_said(patch) && row != NULL && row->refused != 0u;
 }
 
+static bool is_failed(const run_screen_patch *patch, const run_ledger_row *row) {
+    return !is_said(patch) && run_screen_unpublished(row);
+}
+
 static bool can_publish(const run_view *screen, const run_ledger_row *row) {
     return run_screen_opened(screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH);
 }
@@ -49,7 +53,8 @@ bool run_screen_patch_named(const run_screen_sight *sight) {
 bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;
-    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, run_ledger_find(sight->ledger, patch->run_id));
+    const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
+    return patch->marked > 0u || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row);
 }
 
 static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
@@ -108,6 +113,17 @@ static void say_refused(core_buf_t *into, const run_ledger_row *row) {
     run_words_put(into, ".");
 }
 
+static bool say_publish(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_refused(patch, row)) {
+        say_refused(into, row);
+        return true;
+    }
+    if (!is_failed(patch, row)) return false;
+    run_screen_say_unpublished(into, row);
+    run_words_put(into, " Publish is still possible.");
+    return true;
+}
+
 static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
     if (is_said(patch)) {
         if (!is_whole(patch)) run_words_put(into, "The stored text cannot be read, so it is not shown.");
@@ -119,8 +135,7 @@ static void say_note(core_buf_t *into, const run_screen_patch *patch, const run_
         run_words_put(into, "The stored patch is missing or does not match this hash, so its text is not shown and Publish is off.");
         return;
     }
-    if (is_refused(patch, row)) say_refused(into, row);
-    if (is_refused(patch, row) && patch->marked > 0u) core_buf_put_char(into, ' ');
+    if (say_publish(into, patch, row) && patch->marked > 0u) core_buf_put_char(into, ' ');
     if (patch->marked > 0u) run_tools_say_marked(into, patch->marked, patch->lines);
 }
 

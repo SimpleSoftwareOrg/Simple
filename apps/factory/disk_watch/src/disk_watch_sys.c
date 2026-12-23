@@ -30,7 +30,8 @@ enum {
     DW_SYS_RECLEN_AT = 16,
     DW_SYS_NAME_AT = 19,
     DW_SYS_DIRENT_MIN = 20,
-    DW_SYS_REST_CHUNK_MS = 1000
+    DW_SYS_REST_CHUNK_MS = 1000,
+    DW_SYS_PSI_BYTES = 256
 };
 
 typedef struct dw_sys_scan_t {
@@ -288,6 +289,25 @@ static void dw_sys_init_wrap(disk_watch_wrap_t *wrap, const disk_watch_measure_r
     wrap->walk_aborted = false;
 }
 
+uint32_t disk_watch_sys_pressure(void *ctx) {
+    char text[DW_SYS_PSI_BYTES];
+    (void)ctx;
+    int descriptor = open("/proc/pressure/io", O_RDONLY | DW_SYS_O_CLOEXEC);
+    if (descriptor < 0) {
+        return 0u;
+    }
+    ssize_t got = read(descriptor, text, sizeof text);
+    (void)close(descriptor);
+    if (got <= 0) {
+        return 0u;
+    }
+    return disk_pace_parse_pressure_avg60(text, (size_t)got);
+}
+
+disk_watch_pressure_fn disk_watch_sys_brake(uint32_t pressure_high) {
+    return pressure_high > 0u ? disk_watch_sys_pressure : disk_walk_sys_real.pressure;
+}
+
 static bool dw_sys_measure_folder(void *ctx, const disk_watch_measure_req_t *req, disk_result_t *result) {
     disk_watch_sys_ctx_t *sys = ctx;
     struct stat facts;
@@ -300,9 +320,10 @@ static bool dw_sys_measure_folder(void *ctx, const disk_watch_measure_req_t *req
         return false;
     }
     dw_sys_init_wrap(&sys->wrap, req);
-    disk_walk_sys_t walk_sys = {dw_sys_wrap_now, dw_sys_wrap_rest, disk_walk_sys_real.pressure};
+    uint32_t pressure_high = req->tick_ctx != NULL ? req->tick_ctx->active_pressure_high : 0u;
+    disk_walk_sys_t walk_sys = {dw_sys_wrap_now, dw_sys_wrap_rest, disk_watch_sys_brake(pressure_high)};
     disk_walk_cfg_t cfg = {sys->room, &walk_sys, &sys->wrap, req->limit_ms};
-    disk_walk_measure(&cfg, sys->path_buf, result);
+    disk_walk_measure_high(&cfg, sys->path_buf, result, pressure_high);
     return !sys->wrap.walk_aborted;
 }
 

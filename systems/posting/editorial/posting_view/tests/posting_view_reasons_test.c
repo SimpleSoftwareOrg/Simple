@@ -70,7 +70,8 @@ static void t_posting_view_own_reasons_pinned_first(ctest_t *test) {
     CHECK_EQ_STR(test, posting_view_reason_text(36), "Not found: no post with that id.");
     CHECK_EQ_STR(test, posting_view_reason_text(37), "Not found: no posts for that event.");
     CHECK_EQ_STR(test, posting_view_reason_text(38),
-                 "Refused: content hash does not match the current revision; review and try again.");
+                 "Refused: content hash does not match the current text, somebody may have changed it. Call show, read it,"
+                 " and approve with the hash it gives.");
     CHECK_EQ_STR(test, posting_view_reason_text(39), "Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.");
 }
 

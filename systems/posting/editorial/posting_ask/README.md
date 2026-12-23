@@ -17,7 +17,7 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20,
 |---:|---|---|---|---|
 | 0 | `posting_waiting` | `waiting` | reader (1+) | `posting_answered`, `posting_audited` |
 | 1 | `posting_show` | `show` | reader (1+) | `posting_answered`, `posting_audited` |
-| 2 | `posting_edit` | `edit` | editor (2) | `edit_wanted` (inline) or `posting_edit_blob` -> `edit_wanted`, `posting_answered`, `posting_audited` |
+| 2 | `posting_edit` | `edit` | editor (2) | `post_stale` for a post that is online and approved, then `edit_wanted` (inline) or `posting_edit_blob` -> `edit_wanted`, `posting_answered`, `posting_audited` |
 | 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
 | 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
 | 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
@@ -81,7 +81,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 3 | `posts` `TOO_LONG` | `text exceeds 8192 bytes` |
 | 4 | `posts` `TOO_MANY_IMAGES` | `too many images (max 4)` |
 | 5 | `posts` `CUT_FIELD` | `source event has a cut field and cannot be approved` |
-| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit`; `edit` of an approved or live post names the way to a new text |
+| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit`; `edit` of a post that is not online but approved, or online and not changeable, names the way to a new text (`editorial/correct_words`); `approve`, `reject` and `withdraw` of a post that somebody else has settled say what became of it |
 | 7 | `posts` `BAD_RULE` | `request violates an editorial rule` |
 | 8 | `publications` `PUB_REASON_BAD_ARG` | `invalid publication request` |
 | 9 | `publications` `PUB_REASON_BAD_ACTOR` | `actor is not allowed to perform this transition` |
@@ -113,7 +113,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 35 | `POSTING_REASON_BAD_ARGS` | `Refused: invalid argument.` |
 | 36 | `POSTING_REASON_POST_NOT_FOUND` | `Not found: no post with that id.` |
 | 37 | `POSTING_REASON_EVENT_NOT_FOUND` | `Not found: no posts for that event.` |
-| 38 | `POSTING_REASON_STALE_HASH` | `Refused: content hash does not match the current revision; review and try again.` |
+| 38 | `POSTING_REASON_STALE_HASH` | `Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.` |
 | 39 | `POSTING_REASON_NO_TEXT` | `Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.` |
 | 40 | `POSTING_REASON_BAD_BLOB` | `Refused: invalid blob reference.` |
 | 41 | `POSTING_REASON_BLOB_MISSING` | `Refused: text blob is not available or size does not match.` |
@@ -171,6 +171,9 @@ When the system finds that old message after all and a newer one is out too, the
 one, everything else only says what to do. `send_again` is refused: the old message may be online.
 
 A publication in `unknown` on an API channel is still being looked at and is refused until a person is needed.
+
+`edit` of a post that is online makes a draft until the event is over: `src/posting_ask_on.c` emits `post_stale` (reason 6, a person
+edits it, with the `seq` of the call) before `edit_wanted`, so the approval ends in the log before the new text comes.
 
 A withdrawn post whose message has a typed number refuses `edit` (`src/posting_ask_edit.c`) until the second `withdraw` says that the
 message was deleted by hand: a new text would go out as a second post.

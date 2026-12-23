@@ -33,7 +33,7 @@ static const ev_field run_answered_fields[] = {
     {.name = "source", .scalar = EV_U8, .offset = offsetof(run_answered, source), .count = 1, .bounded = true,
      .low = RUN_SOURCE_SCREEN, .high = RUN_SOURCE_TOOL},
     {.name = "answer", .scalar = EV_U8, .offset = offsetof(run_answered, answer), .count = 1, .bounded = true,
-     .low = RUN_ANSWER_TAKEN, .high = RUN_ANSWER_UNREAD},
+     .low = RUN_ANSWER_TAKEN, .high = RUN_ANSWER_GONE},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_answered, reserved),
      .count = 1},
 };

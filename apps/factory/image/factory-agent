@@ -1,26 +1,81 @@
 #!/usr/bin/env bash
 set -euo pipefail
+engine=opencode
 model="${1:-opencode-go/deepseek-v4.1-flash}"
 brief=/work/brief/brief.md
 keyfile=/run/factory/model.key
+login=/run/factory/agy-login
+out=/run/factory/out
+token=antigravity-cli/antigravity-oauth-token-unified
+prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
   echo "factory-agent: $2" >&2
   exit "$1"
 }
-[ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
+ended() {
+  [ "$1" = 69 ] || exit "$1"
+  echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2
+  exit 1
+}
+if [ "${1:-}" = agy ]; then
+  engine=agy
+  model="${2:-}"
+  [ "$#" = 2 ] && [[ "$model" =~ ^gemini-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent agy gemini-MODEL"
+else
+  [ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
+fi
 [ -r "$brief" ] || fail 66 "no brief at $brief"
-[ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
-secret=""
-IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
-secret="${secret#OPENCODE_API_KEY=}"
-[ -n "$secret" ] || fail 66 "the model key file is empty"
-mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
-chmod 700 /cache/buck2-client
-export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
-export OPENCODE_CONFIG=/etc/factory/opencode.json
-cd /work/repo
-set +e
-OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" \
-  "Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says." < /dev/null \
-  | OPENCODE_API_KEY="$secret" factory-log
-exit "${PIPESTATUS[0]}"
+places() {
+  mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
+  chmod 700 /cache/buck2-client
+  export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
+  cd /work/repo
+}
+with_opencode() {
+  local secret="" codes
+  [ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
+  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
+  secret="${secret#OPENCODE_API_KEY=}"
+  [ -n "$secret" ] || fail 66 "the model key file is empty"
+  places
+  export OPENCODE_CONFIG=/etc/factory/opencode.json
+  set +e
+  OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
+    | OPENCODE_API_KEY="$secret" factory-log
+  codes=("${PIPESTATUS[@]}")
+  ended "${codes[0]}"
+}
+bridge() {
+  local pid end=$((SECONDS + 10))
+  [ -S "$out/out.sock" ] && [ -r "$out/ca.crt" ] && [ -r "$out/bridge.cfg" ] || fail 69 "no way out at $out"
+  "$out/haproxy/ld-linux-x86-64.so.2" --library-path "$out/haproxy" "$out/haproxy/haproxy" -db -f "$out/bridge.cfg" > /dev/null 2>&1 &
+  pid=$!
+  until [ "$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check)" = 403 ]; do
+    kill -0 "$pid" 2> /dev/null || fail 69 "the way out does not start"
+    [ "$SECONDS" -lt "$end" ] || fail 69 "the way out does not answer"
+    sleep 0.2
+  done
+}
+with_agy() {
+  local codes place held=/tmp/factory-agy
+  [ -s "$login/$token" ] || fail 66 "no login at $login"
+  factory-log --agy-login "$login/$token" < /dev/null 2> /dev/null || fail 66 "the login holds no token that the log could hide"
+  places
+  (umask 077 && mkdir "$held" "$held/tmp") || fail 66 "no place for the login"
+  for place in "$HOME" "$held"; do
+    [ "$(stat -f -c %T "$place")" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
+  done
+  bridge
+  export TMPDIR="$held/tmp"
+  (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
+  chmod -R u+w "$HOME/.gemini"
+  set +e
+  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
+    --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
+  codes=("${PIPESTATUS[@]}")
+  [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
+  rm -rf "$HOME/.gemini"
+  [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
+  ended "${codes[0]}"
+}
+"with_$engine"

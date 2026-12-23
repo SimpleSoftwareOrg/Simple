@@ -37,6 +37,9 @@ static void t_resolve_words_ask_names_place_text_time_and_answers(ctest_t *test)
                  " begins \"Blue Party tonight\". Then call resolve with pub_id=30000000000000000000000000000001 and outcome"
                  " \"online\", with its message number or url if you have it; or \"not_online\" when the old text is still"
                  " there and may stay.");
+    item.may_edit = 1;
+    CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item),
+                       "\"not_online\" when the old text is still there: after that, edit and approve send the new text once more.") != NULL);
 }
 
 static void t_resolve_words_long_text_is_cut_between_letters(ctest_t *test) {
@@ -132,6 +135,9 @@ static void t_resolve_words_left_says_the_next_step(ctest_t *test) {
                  "Closed: the change is not online, and this post was withdrawn. Nothing is sent.");
     item.is_withdrawn = 0;
     CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item), "Closed: the message keeps its old text. Nothing is sent.");
+    item.may_edit = 1;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_left, &item),
+                 "Closed: the message keeps its old text. Nothing is sent. To send the new text after all, call edit with it, then approve.");
 }
 
 static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {

@@ -1,0 +1,62 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_DISK_TESTS_DISK_BENCH_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_DISK_TESTS_DISK_BENCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/fmt/diskline/diskline.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/disk_book/disk_book.h"
+#include "systems/factory_work/run/disk_look/disk_look.h"
+#include "systems/factory_work/run/disk_rules/disk_rules.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
+#include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
+#include "systems/factory_work/run/steps/steps.h"
+
+enum {
+    DISK_BENCH_BLOBS = 128,
+    DISK_BENCH_CHUNK_MAX = 60000,
+    DISK_BENCH_POOL_BYTES = 524288,
+    DISK_BENCH_GIB = 1073741824u,
+    DISK_BENCH_SEC_US = 1000000u,
+    DISK_BENCH_TAIL_MAX = 1280
+};
+
+extern const int64_t disk_bench_t0;
+
+bool disk_bench_open(void);
+void disk_bench_advance(uint64_t seconds);
+int64_t disk_bench_now(void);
+evtest_rc disk_bench_watch(uint8_t value);
+bool disk_bench_next_look(uint32_t at_s);
+evtest_rc disk_bench_tick(uint32_t missed, uint32_t at_s);
+evtest_rc disk_bench_output(uint64_t step_id, uint8_t stream, uint32_t index, core_str_t data);
+evtest_rc disk_bench_exit(uint64_t step_id, int32_t code, uint32_t chunks);
+evtest_rc disk_bench_end(uint16_t kind, uint64_t step_id);
+evtest_rc disk_bench_restart(void);
+evtest_rc disk_bench_other_run(uint64_t run_id);
+evtest_rc disk_bench_fold(uint16_t kind, const void *payload, uint32_t len);
+evtest_rc disk_bench_refold(void);
+uint32_t disk_bench_odd(void);
+const run_disk_state *disk_bench_state(void);
+uint64_t disk_bench_step_id(void);
+uint32_t disk_bench_kinds(uint16_t kind);
+uint32_t disk_bench_wakes(void);
+bool disk_bench_last_wanted(run_wanted *fixed, unsigned char *tail, uint32_t cap, uint32_t *tail_len);
+bool disk_bench_nth_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
+bool disk_bench_put_free(core_buf_t *buf, uint8_t root, uint64_t free_bytes, const char *path);
+bool disk_bench_put_size(core_buf_t *buf, uint64_t number, uint64_t bytes, const char *name);
+bool disk_bench_put_size_at(core_buf_t *buf, uint8_t root, uint64_t number, uint64_t bytes);
+bool disk_bench_put_found(core_buf_t *buf, uint64_t number, uint8_t hidden, const char *name);
+bool disk_bench_put_gone(core_buf_t *buf, uint8_t root, uint64_t number);
+bool disk_bench_put_end(core_buf_t *buf, uint8_t last_root, uint32_t folders);
+bool disk_bench_asked(core_str_t *life, core_str_t *list);
+uint32_t disk_bench_items(core_str_t list, const char *mark);
+
+#endif

@@ -13,6 +13,7 @@
 #include "systems/posting/shared/posting_approval/posting_button.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 #include "systems/posting/shared/posting_book/posting_book_verdict.h"
+#include "systems/posting/shared/posting_event_book/posting_event_book.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/posting/shared/posting_roles/posting_roles.h"
@@ -22,12 +23,12 @@
 enum {
     POSTING_CONTENT_POSTS_CAP = POSTING_BOOK_POSTS,
     POSTING_CONTENT_PUBS_CAP = POSTING_BOOK_PUBS,
-    POSTING_CONTENT_EVENTS_CAP = 64,
+    POSTING_CONTENT_EVENTS_CAP = POSTING_EVENT_BOOK_ROWS,
     POSTING_CONTENT_ROUTES_CAP = EDITORIAL_ROUTES_MAX,
     POSTING_CONTENT_CHANNELS_CAP = EDITORIAL_CHANNELS_MAX,
     POSTING_CONTENT_IMAGES_MAX = EDITORIAL_IMAGES_MAX,
     POSTING_CONTENT_ROUTE_IDS_MAX = EDITORIAL_ROUTE_IDS_MAX,
-    POSTING_CONTENT_LIVE_KEPT = 2,
+    POSTING_CONTENT_LIVE_KEPT = POSTING_BOOK_LIVE_KEPT,
     POSTING_CONTENT_ROUTE_ID_BYTES = EDITORIAL_ROUTE_ID_BYTES_MAX,
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
     POSTING_CONTENT_SLUG_BYTES = POSTING_BUTTON_SLUG_MAX,
@@ -55,47 +56,7 @@ typedef struct posting_content_channel {
 typedef posting_book_post posting_content_post;
 typedef posting_book_pub posting_content_pub;
 
-typedef struct posting_content_event {
-    uint8_t event_id[CALENDAR_ID_BYTES];
-    int64_t start_utc;
-    int64_t end_utc;
-    uint64_t order;
-    uint16_t djs_bytes;
-    uint16_t description_en_bytes;
-    uint16_t description_bg_bytes;
-    uint16_t short_description_en_bytes;
-    uint16_t short_description_bg_bytes;
-    uint16_t dress_code_bytes;
-    uint16_t dress_code_bg_bytes;
-    uint16_t cut_fields;
-    uint8_t name_len;
-    uint8_t status;
-    uint8_t has_core;
-    uint8_t has_name;
-    uint8_t has_content;
-    uint8_t has_tickets;
-    uint8_t has_images;
-    uint8_t tickets_count;
-    uint8_t tickets_cut;
-    uint8_t images_count;
-    uint8_t images_cut;
-    uint8_t used;
-    uint8_t slug_len;
-    uint8_t brand;
-    uint8_t extra_brands;
-    uint8_t kind;
-    char name[CALENDAR_TEXT_MAX];
-    char slug[POSTING_CONTENT_SLUG_BYTES];
-    char djs[CALENDAR_DJS_MAX];
-    char description_en[CALENDAR_DESCRIPTION_EN_MAX];
-    char description_bg[CALENDAR_DESCRIPTION_BG_MAX];
-    char short_description_en[CALENDAR_SHORT_DESCRIPTION_EN_MAX];
-    char short_description_bg[CALENDAR_SHORT_DESCRIPTION_BG_MAX];
-    char dress_code[CALENDAR_DRESS_CODE_MAX];
-    char dress_code_bg[CALENDAR_DRESS_CODE_BG_MAX];
-    calendar_ticket_row tickets[CALENDAR_TICKETS_MAX];
-    calendar_image_row images[CALENDAR_IMAGES_MAX];
-} posting_content_event;
+typedef posting_event_book_event posting_content_event;
 
 typedef struct posting_content_state {
     posting_content_post posts[POSTING_CONTENT_POSTS_CAP];

@@ -1,0 +1,11 @@
+POST oauth2.googleapis.com /token
+GET www.googleapis.com /oauth2/v2/userinfo
+POST daily-cloudcode-pa.googleapis.com /v1internal:loadCodeAssist
+POST daily-cloudcode-pa.googleapis.com /v1internal:retrieveUserQuotaSummary
+POST daily-cloudcode-pa.googleapis.com /v1internal:fetchAvailableModels
+POST daily-cloudcode-pa.googleapis.com /v1internal:fetchAdminControls
+POST daily-cloudcode-pa.googleapis.com /v1internal:fetchUserInfo
+POST daily-cloudcode-pa.googleapis.com /v1internal:listExperiments
+POST daily-cloudcode-pa.googleapis.com /v1internal:countTokens
+POST daily-cloudcode-pa.googleapis.com /v1internal:generateContent
+POST daily-cloudcode-pa.googleapis.com /v1internal:streamGenerateContent

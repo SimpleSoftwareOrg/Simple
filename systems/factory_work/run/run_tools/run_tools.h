@@ -20,7 +20,8 @@ enum {
     RUN_TOOLS_RETRY = 8,
     RUN_TOOLS_PATCH = 9,
     RUN_TOOLS_SAID = 10,
-    RUN_TOOLS_COUNT = 11
+    RUN_TOOLS_DISK = 11,
+    RUN_TOOLS_COUNT = 12
 };
 
 enum {

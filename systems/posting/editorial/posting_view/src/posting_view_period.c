@@ -76,11 +76,10 @@ static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) 
 }
 
 static void put_what_goes_out(posting_view_buf *buf, const posting_view_ctx *ctx) {
-    posting_content_approval found;
-    const bool is_change = posting_content_approval_of(ctx->facts.content, ctx->answer->post_id, &found) && found.edits_live != 0;
-    const core_str_t typed = posting_facts_typed_number(&ctx->facts, ctx->answer->post_id);
-    if (is_change && typed.len > 0u) approval_words_by_hand(buf, typed);
-    else approval_words_approved_for(buf, ctx->facts.content, ctx->answer->post_id);
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    approval_words_post post = {.content = ctx->facts.content, .post_id = ctx->answer->post_id};
+    if (entry != NULL) post.next = posting_facts_next_change(&ctx->facts, entry);
+    approval_words_approved_for(buf, &post);
 }
 
 static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) {

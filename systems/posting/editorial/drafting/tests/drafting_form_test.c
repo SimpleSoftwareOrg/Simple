@@ -83,10 +83,11 @@ static void form_approve(ctest_t *test) {
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_APPROVED, &approved, sizeof approved, true), EVTEST_OK);
 }
 
-static void form_edit_by_person(ctest_t *test, uint32_t revision) {
+static void form_write(ctest_t *test, uint32_t revision, uint8_t origin) {
     const drafting_post *post = drafting_post_find(drafting_bench_state(), form_post_id);
-    editorial_post_drafted edited = {.revision = revision, .editor = 7u, .channel = FORM_CHANNEL, .brand = 1u,
-                                     .lang = {'e', 'n'}, .origin = EDITORIAL_ORIGIN_PERSON,
+    editorial_post_drafted edited = {.revision = revision, .editor = origin == EDITORIAL_ORIGIN_PERSON ? 7u : 0u,
+                                     .channel = FORM_CHANNEL, .brand = 1u,
+                                     .lang = {'e', 'n'}, .origin = origin,
                                      .event_start_utc = DRAFTING_BENCH_START_UTC + 86400};
     CHECK(test, post != NULL);
     if (post == NULL) return;
@@ -94,6 +95,10 @@ static void form_edit_by_person(ctest_t *test, uint32_t revision) {
     memcpy(edited.event_id, form_event_id, sizeof edited.event_id);
     memcpy(edited.source_hash, post->source_hash, sizeof edited.source_hash);
     CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_DRAFTED, &edited, sizeof edited, true), EVTEST_OK);
+}
+
+static void form_edit_by_person(ctest_t *test, uint32_t revision) {
+    form_write(test, revision, EDITORIAL_ORIGIN_PERSON);
 }
 
 static void form_tick_open(ctest_t *test) {
@@ -372,6 +377,50 @@ static void t_an_approved_post_past_the_first_ticks_stays(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
 }
 
+static void form_approved_correction(ctest_t *test, uint8_t origin) {
+    editorial_post_approved approved = {.revision = 2u, .person = 7u};
+    form_open_drafted(test);
+    form_seed_live(test);
+    form_write(test, 2u, origin);
+    memcpy(approved.post_id, form_post_id, sizeof approved.post_id);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_APPROVED, &approved, sizeof approved, true), EVTEST_OK);
+}
+
+static void form_correction_goes_stale(ctest_t *test, uint8_t origin) {
+    editorial_post_stale stale = {.revision = 2u, .reason = EDITORIAL_STALE_EVENT_CHANGED};
+    form_approved_correction(test, origin);
+    memcpy(stale.post_id, form_post_id, sizeof stale.post_id);
+    CHECK_EQ_I64(test, drafting_bench_put_name(form_event_id, "The Long Night"), EVTEST_OK);
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_STALE, &stale, sizeof stale, true), EVTEST_OK);
+}
+
+static bool form_waits_for_a_tick(void) {
+    return drafting_is_behind(drafting_bench_state(), drafting_bench_places(), form_post_id);
+}
+
+static void t_a_stale_correction_of_a_live_post_is_written_anew(ctest_t *test) {
+    form_correction_goes_stale(test, EDITORIAL_ORIGIN_SYSTEM);
+    CHECK(test, form_waits_for_a_tick());
+    CHECK_EQ_U64(test, form_tick(test), 1u);
+    CHECK(test, drafting_bench_read_draft(EDITORIAL_EDIT_WANTED, 0, &form_view));
+    CHECK_EQ_U64(test, form_view.req.revision, 3u);
+    CHECK(test, !form_waits_for_a_tick());
+}
+
+static void t_a_stale_correction_written_by_a_person_stays(ctest_t *test) {
+    form_correction_goes_stale(test, EDITORIAL_ORIGIN_PERSON);
+    CHECK(test, !form_waits_for_a_tick());
+    CHECK_EQ_U64(test, form_tick(test), 0u);
+}
+
+static void t_an_approved_correction_asks_again_at_once(ctest_t *test) {
+    form_approved_correction(test, EDITORIAL_ORIGIN_SYSTEM);
+    form_send(test, FORM_TITLE);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_EDIT_WANTED), 0u);
+    CHECK_EQ_U64(test, drafting_bench_count(EDITORIAL_STALE_WANTED), 1u);
+}
+
 static void t_a_form_already_in_the_log_renews_drafts_only(ctest_t *test) {
     const editorial_route_form_set form = form_with(FORM_TITLE);
     uint32_t asked_before;
@@ -432,6 +481,9 @@ CTEST_SUITE("drafting_form",
             {"a_moved_clock_reaches_every_draft", t_a_moved_clock_reaches_every_draft},
             {"a_changed_event_keeps_the_text_of_a_person", t_a_changed_event_keeps_the_text_of_a_person},
             {"an_approved_post_past_the_first_ticks_stays", t_an_approved_post_past_the_first_ticks_stays},
+            {"a_stale_correction_of_a_live_post_is_written_anew", t_a_stale_correction_of_a_live_post_is_written_anew},
+            {"a_stale_correction_written_by_a_person_stays", t_a_stale_correction_written_by_a_person_stays},
+            {"an_approved_correction_asks_again_at_once", t_an_approved_correction_asks_again_at_once},
             {"a_tick_asks_at_most_four_times_and_goes_on", t_a_tick_asks_at_most_four_times_and_goes_on},
             {"a_tick_leaves_a_story_post", t_a_tick_leaves_a_story_post},
             {"a_form_already_in_the_log_renews_drafts_only", t_a_form_already_in_the_log_renews_drafts_only},

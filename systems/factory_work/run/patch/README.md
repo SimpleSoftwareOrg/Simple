@@ -30,7 +30,12 @@ For one file the first verdict that applies wins: `PATCH_MANY_FILES` when it wou
 when its path fails `patch_path_ok` (which includes a quoted `diff --git` path); `PATCH_DENIED` when
 `patch_path_denied` holds; `PATCH_LINK`, `PATCH_SUBMODULE` or `PATCH_BAD_MODE` for a mode line or the mode of
 an index line whose mode is `120000`, `160000`, or anything other than `100644` and `100755`; `PATCH_BINARY`
-for a header line `GIT binary patch` or starting `Binary files `; `PATCH_MALFORMED` for anything else that
+for a header line `GIT binary patch` or starting `Binary files `, and for an added line with bytes that are no text (no valid
+UTF-8; a control character other than tab, also U+0080 to U+009F; a carriage return anywhere but at the end of the line, because it
+hides text on a terminal; U+202A to U+202E and U+2066 to U+2069, which make a line read differently from what it does). Git calls a file
+binary only when it sees a NUL near its start. Removed and unchanged lines may hold such bytes, they are public already.
+A file that needs them, for example a fuzz seed with control bytes, goes in by hand. The patch is checked
+as a whole, never in pieces, so no letter is cut; `PATCH_MALFORMED` for anything else that
 does not fit the grammar, a NUL in a body line, or a body that ends early. Parsing stops at the first verdict;
 counts and rows already recorded stay in `sum`.
 

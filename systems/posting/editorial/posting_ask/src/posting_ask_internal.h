@@ -18,8 +18,10 @@
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/correct_words/correct_words.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -34,11 +36,13 @@ typedef struct posting_ask_facts {
     const schedule_state *schedule;
     const week_batch_state *week_batch;
     const pub_follow_state *follow;
+    const pub_marks_state *marks;
 } posting_ask_facts;
 
 typedef struct posting_ask_run {
     const call_request *call;
     int64_t now_us;
+    uint64_t seq;
     posting_ask_facts facts;
     args_reader *reader;
     posting_ask_scratch *scratch;
@@ -116,11 +120,17 @@ bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_en
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead, posting_view_buf *words);
+bool posting_ask_correction_is_lost(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_request_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
 uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 
+const publications_record *posting_ask_online(const posting_ask_run *run, const posts_entry *entry);
+correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+const pub_marks_state *posting_ask_read_marks(const ev_view *view);
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);
 
@@ -140,6 +150,7 @@ void posting_ask_do_resolve(const posting_ask_run *run);
 const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_deletion(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record);
 uint32_t posting_ask_settle(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 void posting_ask_tell_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 bool posting_ask_refuse_unclear(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);

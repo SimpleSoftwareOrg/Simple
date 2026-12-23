@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -98,6 +99,24 @@ static void t_need_a_rejected_post_names_the_way_back(ctest_t *test) {
     CHECK(test, strstr(need_why(&post), "does not say whether an older version is online") != NULL);
 }
 
+static void t_need_after_the_start_nothing_is_sent_again(ctest_t *test) {
+    static const uint8_t messages[2] = {NEED_WORDS_MESSAGE_GONE, NEED_WORDS_MESSAGE_REJECTED};
+    for (uint32_t index = 0; index < 2u; index++) {
+        need_words_post post = {.state = EDITORIAL_POST_SCHEDULED_STATE, .message = messages[index]};
+        uint8_t before = need_words_of(&post);
+        char words[256];
+        post.has_begun = 1u;
+        (void)snprintf(words, sizeof words, "%s", need_why(&post));
+        post.has_begun = 0u;
+        CHECK_EQ_STR(test, need_why(&post), words);
+        post.has_begun = 1u;
+        CHECK_EQ_U64(test, need_words_of(&post), index == 0u ? NEED_WORDS_GONE_BEGUN : NEED_WORDS_REJECTED_BEGUN);
+        CHECK(test, need_words_of(&post) != before && need_words_is_after_live(before) && need_words_is_after_live(need_words_of(&post)));
+        CHECK(test, strstr(need_words_do(need_words_of(&post)), "withdraw it; the event has begun, so it is not sent a second time") != NULL);
+        CHECK_EQ_STR(test, need_words_action(need_words_of(&post)), "show");
+    }
+}
+
 static void t_need_a_finished_post_needs_nothing(ctest_t *test) {
     need_words_post post = {.state = EDITORIAL_POST_WITHDRAWN_STATE, .message = NEED_WORDS_MESSAGE_GONE};
     CHECK_EQ_U64(test, need_words_of(&post), NEED_WORDS_NOTHING);
@@ -119,4 +138,5 @@ CTEST_SUITE("need_words",
             {"a_stale_post_needs_a_new_look", t_need_a_stale_post_needs_a_new_look},
             {"a_gone_post_is_looked_for_before_it_is_withdrawn", t_need_a_gone_post_is_looked_for_before_it_is_withdrawn},
             {"a_rejected_post_names_the_way_back", t_need_a_rejected_post_names_the_way_back},
+            {"after_the_start_nothing_is_sent_again", t_need_after_the_start_nothing_is_sent_again},
             {"a_finished_post_needs_nothing", t_need_a_finished_post_needs_nothing})

@@ -307,6 +307,10 @@ uint32_t chan_sync_bench_out_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
+uint32_t chan_sync_bench_wakes(void) {
+    return evtest_wake_count(&kit.bench);
+}
+
 uint32_t bench_count_kind(uint16_t kind) {
     uint32_t total = evtest_output_count(&kit.bench);
     uint32_t found = 0;

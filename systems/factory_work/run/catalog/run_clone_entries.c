@@ -27,9 +27,9 @@ static const ev_field run_clone_failed_fields[] = {
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_clone_failed, run_id), .count = 1},
     {.name = "task_id", .scalar = EV_U64, .offset = offsetof(run_clone_failed, task_id), .count = 1},
     {.name = "step", .scalar = EV_U8, .offset = offsetof(run_clone_failed, step), .count = 1, .bounded = true,
-     .low = 0, .high = RUN_CLONE_LAST_STEP},
+     .low = 0, .high = RUN_CLONE_STEP_HIGH},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(run_clone_failed, reason), .count = 1, .bounded = true,
-     .low = RUN_CLONE_WHY_BAD, .high = RUN_CLONE_WHY_STOPPED},
+     .low = RUN_CLONE_WHY_BAD, .high = RUN_CLONE_WHY_PIECES},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_clone_failed, reserved),
      .count = RUN_CLONE_FAILED_RESERVED},
 };

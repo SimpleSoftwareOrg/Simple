@@ -18,7 +18,8 @@ typedef struct posts_draft_req {
     editorial_post_drafted fact;
     const char *text;
     uint8_t actor;
-    uint8_t reserved[7];
+    uint8_t corrects_live;
+    uint8_t reserved[6];
 } posts_draft_req;
 
 typedef struct posts_approve_req {

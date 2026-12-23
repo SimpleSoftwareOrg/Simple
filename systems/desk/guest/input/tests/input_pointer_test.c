@@ -11,17 +11,13 @@ typedef struct pointer_summary {
     uint32_t releases;
     uint32_t last_x;
     uint32_t last_y;
-    uint32_t first_delay;
-    bool varied_delay;
 } pointer_summary;
 
 static void check_pointer_move(ctest_t *test, const bench_record *item, pointer_summary *sum) {
     guest_input_pointer_move move;
     memcpy(&move, item->bytes, sizeof move);
     CHECK(test, move.pos_x < 1280 && move.pos_y < 800);
-    CHECK(test, move.delay_us >= 4000 && move.delay_us <= 18000);
-    if (sum->moves == 0) sum->first_delay = move.delay_us;
-    else if (move.delay_us != sum->first_delay) sum->varied_delay = true;
+    CHECK_EQ_U64(test, move.delay_us, 20000);
     sum->last_x = move.pos_x;
     sum->last_y = move.pos_y;
     sum->moves += 1u;
@@ -31,7 +27,7 @@ static void check_pointer_button(ctest_t *test, const bench_record *item, pointe
     guest_input_button button;
     memcpy(&button, item->bytes, sizeof button);
     CHECK_EQ_U64(test, button.button, 1);
-    CHECK(test, button.delay_us >= 25000 && button.delay_us <= 90000);
+    CHECK_EQ_U64(test, button.delay_us, 40000);
     if (button.pressed == 1) sum->presses += 1u;
     else sum->releases += 1u;
 }
@@ -41,7 +37,7 @@ static void check_pointer_item(ctest_t *test, const bench_record *item, pointer_
     else if (item->kind == GUEST_INPUT_BUTTON) check_pointer_button(test, item, sum);
 }
 
-static void t_pointer_moves_along_bounded_path_then_clicks(ctest_t *test) {
+static void t_pointer_moves_in_one_step_then_clicks(ctest_t *test) {
     pointer_summary sum = {0};
     memset(&pointer_trace, 0, sizeof pointer_trace);
     CHECK(test, bench_open());
@@ -52,8 +48,7 @@ static void t_pointer_moves_along_bounded_path_then_clicks(ctest_t *test) {
     for (uint32_t index = 0; index < pointer_trace.count; index++) {
         check_pointer_item(test, &pointer_trace.items[index], &sum);
     }
-    CHECK(test, sum.moves >= 2 && sum.moves <= 16);
-    CHECK(test, sum.varied_delay);
+    CHECK_EQ_U64(test, sum.moves, 1);
     CHECK_EQ_U64(test, sum.last_x, 900);
     CHECK_EQ_U64(test, sum.last_y, 600);
     CHECK_EQ_U64(test, sum.presses, 1);
@@ -74,8 +69,8 @@ static void t_pointer_starts_from_last_known_position(ctest_t *test) {
     CHECK_EQ_I64(test, bench_click(540, 420, 1, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_POINTER_MOVE);
     memcpy(&move, bench_out_payload(0), sizeof move);
-    CHECK(test, move.pos_x >= 500 && move.pos_x <= 540);
-    CHECK(test, move.pos_y >= 400 && move.pos_y <= 440);
+    CHECK_EQ_U64(test, move.pos_x, 540);
+    CHECK_EQ_U64(test, move.pos_y, 420);
     CHECK(test, bench_drain_sent(&pointer_trace));
     CHECK_EQ_U64(test, bench_state()->last_x, 540);
     CHECK_EQ_U64(test, bench_state()->last_y, 420);
@@ -128,7 +123,7 @@ static void t_driver_failure_ends_intent_and_emits_nothing_further(ctest_t *test
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_POINTER_MOVE);
 }
 
-static void t_pointer_curve_limits_pinned(ctest_t *test) {
+static void t_pointer_far_click_is_one_move(ctest_t *test) {
     uint32_t moves = 0;
     memset(&pointer_trace, 0, sizeof pointer_trace);
     CHECK(test, bench_open());
@@ -139,10 +134,9 @@ static void t_pointer_curve_limits_pinned(ctest_t *test) {
     for (uint32_t index = 0; index < pointer_trace.count; index++) {
         if (pointer_trace.items[index].kind == GUEST_INPUT_POINTER_MOVE) moves += 1u;
     }
-    CHECK_EQ_U64(test, moves, 16);
-    CHECK_EQ_U64(test, INPUT_PATH_MAX_POINTS, 16);
+    CHECK_EQ_U64(test, moves, 1);
     CHECK_EQ_U64(test, INPUT_SITES_MAX, 32);
-    CHECK_EQ_U64(test, INPUT_QUEUE_MAX, 20);
+    CHECK_EQ_U64(test, INPUT_QUEUE_MAX, KEY_PLAN_STEPS_MAX);
 }
 
 static void t_input_move_moves_without_button(ctest_t *test) {
@@ -162,8 +156,7 @@ static void t_input_move_moves_without_button(ctest_t *test) {
             check_pointer_move(test, &pointer_trace.items[index], &sum);
         }
     }
-    CHECK(test, sum.moves >= 2 && sum.moves <= 16);
-    CHECK(test, sum.varied_delay);
+    CHECK_EQ_U64(test, sum.moves, 1);
     CHECK_EQ_U64(test, sum.last_x, 900);
     CHECK_EQ_U64(test, sum.last_y, 600);
     CHECK_EQ_U64(test, bench_state()->last_x, 900);
@@ -211,13 +204,13 @@ static void t_input_done_emitted_only_on_final_sent(ctest_t *test) {
 }
 
 CTEST_SUITE("input_pointer",
-            {"pointer_moves_along_bounded_path_then_clicks", t_pointer_moves_along_bounded_path_then_clicks},
+            {"pointer_moves_in_one_step_then_clicks", t_pointer_moves_in_one_step_then_clicks},
             {"pointer_starts_from_last_known_position", t_pointer_starts_from_last_known_position},
             {"pointer_refuses_missing_frame_and_out_of_bounds", t_pointer_refuses_missing_frame_and_out_of_bounds},
             {"second_intent_while_busy_is_refused", t_second_intent_while_busy_is_refused},
             {"driver_failure_ends_intent_and_emits_nothing_further",
              t_driver_failure_ends_intent_and_emits_nothing_further},
-            {"pointer_curve_limits_pinned", t_pointer_curve_limits_pinned},
+            {"pointer_far_click_is_one_move", t_pointer_far_click_is_one_move},
             {"input_move_moves_without_button", t_input_move_moves_without_button},
             {"input_move_refuses_frame_bounds_busy_and_failure",
              t_input_move_refuses_frame_bounds_busy_and_failure},

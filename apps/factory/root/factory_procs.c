@@ -35,6 +35,7 @@ typedef struct factory_procs_room {
     char label[LIST_ROWS_LABEL_MAX + 1];
     char disk_roots[DISK_ROWS_ROOTS_MAX + 1];
     disk_rows disk_check;
+    uint8_t disk_watch;
     char work_root[ROOT_PATH_BYTES];
     char login[ROOT_PATH_BYTES];
     char login_said[ROOT_PATH_BYTES + FACTORY_LOGIN_WORDS];
@@ -101,11 +102,13 @@ void factory_procs_use(const factory_procs_ports *ports) {
 static void factory_procs_ports_of(void) {
     factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
                                         .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
+                                        .login = factory_procs.agent.agy, .scan = factory_procs.agent.scan,
                                         .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
     factory_procs.ports = (factory_procs_ports){
         .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = pproc_scan_libc,
-        .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs}};
+        .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs},
+        .program_sys = &factory_program_sys_libc, .program_ctx = NULL};
 }
 
 static procd_kinds factory_procs_kinds(void) {
@@ -164,9 +167,21 @@ static bool factory_procs_label(const root_crew *crew) {
     return list_rows_label_ok(factory_procs.label) || factory_procs_refuse(crew, FACTORY_LABEL_REFUSED);
 }
 
+static uint8_t factory_procs_disk_mode(void) {
+    const factory_procs_ports *ports = &factory_procs.ports;
+    if (factory_procs.disk_check.row.template_count <= DISK_ROWS_FIXED_HEAD) return RUN_DISK_WATCH_WORK_LONG;
+    bool there = factory_program_runnable(ports->program_sys, ports->program_ctx, factory_procs.disk_check.row.path);
+    return there ? RUN_DISK_WATCH_ON : RUN_DISK_WATCH_NO_PROGRAM;
+}
+
+uint8_t factory_procs_disk_watch(void) {
+    return factory_procs.disk_watch;
+}
+
 static bool factory_procs_disk(const root_crew *crew) {
     core_str_t value = factory_procs_setting(crew, FACTORY_DISK_SETTING);
     disk_rows_spec spec;
+    factory_procs.disk_watch = 0u;
     if (value.len > DISK_ROWS_ROOTS_MAX) {
         return factory_procs_refuse(crew, disk_rows_refusal_text(DISK_ROWS_ERR_ROOTS_LEN));
     }
@@ -176,7 +191,10 @@ static bool factory_procs_disk(const root_crew *crew) {
     if (value.len > 0u) memcpy(factory_procs.disk_roots, value.ptr, value.len);
     factory_procs.disk_roots[value.len] = 0;
     spec = factory_agent_disk(&factory_procs.agent, factory_procs.work_root, factory_procs.disk_roots);
-    if (disk_rows_build(&spec, &factory_procs.disk_check)) return true;
+    if (disk_rows_build(&spec, &factory_procs.disk_check)) {
+        factory_procs.disk_watch = factory_procs_disk_mode();
+        return true;
+    }
     return factory_procs_refuse(crew, disk_rows_refusal_text(factory_procs.disk_check.err));
 }
 
@@ -184,7 +202,11 @@ static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
                                     .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting),
-                                    .scan = factory_procs_setting(crew, factory_agent_scan_setting)};
+                                    .scan = factory_procs_setting(crew, factory_agent_scan_setting),
+                                    .engine = factory_procs_setting(crew, factory_agent_engine_setting),
+                                    .login = factory_procs_setting(crew, factory_agent_login_setting),
+                                    .out = factory_procs_setting(crew, factory_agent_out_setting),
+                                    .model = factory_procs_setting(crew, factory_agent_model_setting)};
     factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
                                    .caches = factory_procs.places[FACTORY_PLACE_CACHES],
                                    .briefs = factory_procs.places[FACTORY_PLACE_BRIEFS]};

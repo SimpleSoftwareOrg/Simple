@@ -55,6 +55,12 @@ static const ev_field run_disk_same_fields[] = {
      .count = RUN_DISK_SAME_RESERVED},
 };
 
+static const ev_field run_disk_watch_fields[] = {
+    {.name = "watch", .scalar = EV_U8, .offset = offsetof(run_disk_watch, watch), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_disk_watch, reserved),
+     .count = RUN_DISK_WATCH_RESERVED},
+};
+
 const ev_entry run_disk_free_entry = {
     .name = "run.disk.free", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_disk_free),
     .fields = run_disk_free_fields, .field_count = sizeof run_disk_free_fields / sizeof run_disk_free_fields[0],
@@ -70,3 +76,7 @@ const ev_entry run_disk_same_entry = {
     .fields = run_disk_same_fields, .field_count = sizeof run_disk_same_fields / sizeof run_disk_same_fields[0],
     .tail = EV_TAIL_RECORDS, .tail_max_bytes = RUN_DISK_SAME_TAIL_MAX, .tail_record_bytes = sizeof(run_disk_seen),
     .tail_fields = run_disk_seen_fields, .tail_field_count = sizeof run_disk_seen_fields / sizeof run_disk_seen_fields[0]};
+
+const ev_entry run_disk_watch_entry = {
+    .name = "run.disk.watch", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(run_disk_watch),
+    .fields = run_disk_watch_fields, .field_count = sizeof run_disk_watch_fields / sizeof run_disk_watch_fields[0]};

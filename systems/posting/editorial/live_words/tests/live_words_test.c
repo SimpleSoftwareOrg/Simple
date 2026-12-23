@@ -70,7 +70,10 @@ static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     item.post_state = EDITORIAL_POST_SCHEDULED_STATE;
     CHECK_EQ_STR(test, live_left_says(item), "nothing, the new version is approved and replaces the old text by itself");
     item.can_edit = 0;
-    CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online") != NULL);
+    CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online; if its text is wrong, ") != NULL);
+    item.is_moved = 1;
+    CHECK(test, strstr(live_left_says(item), "this channel has another destination since then, so Simple cannot change the old post; if its") != NULL);
+    CHECK(test, strstr(live_room, "this channel cannot change a post") == NULL);
     CHECK_EQ_STR(test, live_words_left(true), "two posts are online: this old one and the new one");
     CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");
 }
@@ -87,7 +90,7 @@ static void t_live_words_cover_only_a_changed_event(ctest_t *test) {
 }
 
 static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
-    live_words_case item = {.reason = POSTING_ALERT_REASON_CHANGE_REFUSED, .can_edit = 1, .can_delete = 1};
+    live_words_case item = {.reason = POSTING_ALERT_REASON_CHANGE_REFUSED, .can_delete = 1};
     live_words_case moved = {.reason = POSTING_ALERT_REASON_PLACE_MOVED, .can_edit = 1, .can_delete = 1};
     CHECK_EQ_STR(test, live_words_action(&moved), "withdraw");
     CHECK_EQ_STR(test, live_says(moved), "delete it there by hand, then call withdraw: that closes it");
@@ -95,6 +98,21 @@ static void t_live_words_a_refused_change_leads_to_a_new_post(ctest_t *test) {
     CHECK_EQ_STR(test, live_says(item), "call withdraw to take it down, then edit, approve and schedule it: it goes out as a new post");
     item.can_delete = 0;
     CHECK(test, strstr(live_says(item), "delete it there by hand and call withdraw, then edit, approve and schedule it") != NULL);
+    item.is_begun = 1;
+    CHECK_EQ_STR(test, live_says(item), "Simple cannot change this post; if its text is wrong, correct it there by hand");
+}
+
+static void t_live_words_a_refused_change_is_tried_again_in_place(ctest_t *test) {
+    static const uint8_t STATES[] = {EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_POST_STALE_STATE};
+    live_words_case item = {.reason = POSTING_ALERT_REASON_CHANGE_REFUSED, .can_edit = 1, .can_delete = 1};
+    for (size_t index = 0; index < sizeof STATES / sizeof STATES[0]; index++) {
+        item.post_state = STATES[index];
+        item.is_begun = index % 2u == 0u ? 1u : 0u;
+        CHECK_EQ_STR(test, live_words_action(&item), "show");
+        CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
+    }
+    item.post_state = EDITORIAL_POST_DRAFT;
+    CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
 }
 
 CTEST_SUITE("live_words",
@@ -104,4 +122,5 @@ CTEST_SUITE("live_words",
             {"look_first_whether_the_number_is_right", t_live_words_look_first_whether_the_number_is_right},
             {"of_an_old_post_that_stayed", t_live_words_of_an_old_post_that_stayed},
             {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
-            {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post})
+            {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post},
+            {"a_refused_change_is_tried_again_in_place", t_live_words_a_refused_change_is_tried_again_in_place})

@@ -12,9 +12,9 @@ import zlib
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 sys.dont_write_bytecode = True
-from desk import KNOWN, Input, Reader, Stop, centre, named, on_screen, reached, start_page  # noqa: E402
+from desk import KNOWN, Input, NotTaken, Reader, Stop, centre, named, on_screen, pass_warning, reached, settled, start_page, taken  # noqa: E402
 
-SITE = "http://form.test.example"
+SITE = "https://form.test.example"
 TITLE = "Дъжд над града: Чай & Мармалад"
 BODY = ("Здравей, Пролет! „Чай и мармалад“ – час от 22:00 ч.\nPaint code: жёлтое, no brush 🌳 € 25\n"
         "Второ изречение с дълъг текст, за да видим скоростта.\n\n" * 6).strip()
@@ -26,7 +26,7 @@ mode, folder = sys.argv[1], sys.argv[2]
 run = folder + "/run"
 hand, reader = Input(run), Reader(run)
 reader.secrets |= SECRETS
-hand.move(640, 700)  # the first press shall not come together with the pointer's first way into the window
+hand.move(640, 700)
 
 
 def passed(name, note=""):
@@ -43,7 +43,7 @@ def follow_blind(path):
     """The same without the reader: the link has the same place on every start page."""
     subprocess.run([here + "/../page.sh", SITE + path, run], check=True)
     hand.keys("alt", "home")
-    time.sleep(1.5)
+    time.sleep(3)  # nobody can ask here whether the page stands still
     hand.click(60, 89)
     limit = time.monotonic() + 10
     while not any(row.get("get") == path for row in site_log()):
@@ -55,7 +55,20 @@ def follow_blind(path):
 
 def open_page(path, what, test):
     follow_link(path)
+    taken(reader, f"the click on the link to {path}, {what}", test)
+    settled(reader)
     return reader.wait(what, test)
+
+
+def unknown_certificate():
+    subprocess.run([here + "/../page.sh", SITE + "/other", run], check=True)
+    pass_warning(reader, hand, SITE + "/other")
+    passed("a certificate that nobody signed: Chrome warns")
+
+
+def painted():
+    """How often the page /login has said that its first picture was there."""
+    return sum(row.get("get") == "/painted" for row in site_log())
 
 
 def current(role, name):
@@ -64,14 +77,14 @@ def current(role, name):
 
 def fill(name, text):
     hand.click(*centre(current("entry", name)))
-    reader.wait(f"{name} with focus and empty", lambda _, rows: (row := named(rows, "entry", name)) and row.get("focused") and row["text"].strip("\n") == "")
+    taken(reader, f"the click into {name}, which must have the focus and be empty", lambda _, rows: (row := named(rows, "entry", name)) and row.get("focused") and row["text"].strip("\n") == "")
     began = time.monotonic()
     hand.type(text)
     try:
-        reader.wait(f"the text in {name}", lambda _, rows: same(named(rows, "entry", name)["text"], text), 5)
-    except Stop:
+        taken(reader, f"the text in {name}", lambda _, rows: same(named(rows, "entry", name)["text"], text), 5)
+    except NotTaken:
         got = current("entry", name)["text"]
-        raise Stop(f"{name}: wrote {text!r}, read {got!r}") from None
+        raise NotTaken(f"{name}: wrote {text!r}, read {got!r}") from None
     passed(f"{name}: exact", f"{len(text)} characters in {time.monotonic() - began:.1f} s")
 
 
@@ -107,10 +120,10 @@ def form():
     time.sleep(0.4)
     hand.type("Ga")
     hand.keys("ret")
-    reader.wait("the value of the drop-down", lambda _, rows: named(rows, "combo", "Category")["text"] == "Garden")
+    taken(reader, "the choice in the drop-down", lambda _, rows: named(rows, "combo", "Category")["text"] == "Garden")
     passed("drop-down: value read back")
     hand.click(*centre(current("check", "From 12 years")))
-    reader.wait("the ticked box", lambda _, rows: named(rows, "check", "From 12 years")["checked"])
+    taken(reader, "the click on the check box", lambda _, rows: named(rows, "check", "From 12 years")["checked"])
     passed("check box: state read back")
     fill("Description", BODY)
     fill("Notes (rich editor)", RICH)
@@ -125,7 +138,7 @@ def choose_picture():
     hand.type("/media/picture.png")
     time.sleep(0.5)
     hand.keys("ret")
-    reader.wait("the picture's name", lambda _, rows: chooser(rows, "picture.png"))
+    taken(reader, "the choice of the picture", lambda _, rows: chooser(rows, "picture.png"))
     passed("picture: chosen in the file window")
 
 
@@ -141,7 +154,7 @@ def publish(sha256):
     time.sleep(0.4)
     passed("scrolling: button reached", f"{turns} turns of the wheel")
     hand.click(*centre(current("button", "Publish")))
-    reader.wait("the live page", lambda url, rows: url == SITE + "/event/1" and named(rows, "heading", TITLE) and named(rows, "text", "Your event is live"))
+    taken(reader, "the click on Publish", lambda url, rows: url == SITE + "/event/1" and named(rows, "heading", TITLE) and named(rows, "text", "Your event is live"))
     passed("live page: address and title")
     got = next(row["submitted"] for row in site_log() if "submitted" in row)
     for name, want in WANT.items():
@@ -192,8 +205,12 @@ def sign_in_pages(password):
 
     # A person's turn: nobody asks the reader until the password stands there as plain text.
     for why, button in (('"show password" before the first question', show), ("a new plain field before the first question", swap)):
+        before, limit = painted(), time.monotonic() + 30
         follow_link("/login")
-        time.sleep(2)
+        while painted() == before:
+            if time.monotonic() > limit:
+                raise Stop("the page /login did not show")
+            time.sleep(0.1)
         type_both()
         shown = sum(row.get("get", "").startswith("/shown/") for row in site_log())
         hand.click(*button)
@@ -306,6 +323,16 @@ def own_windows():
     passed("windows of the browser cover the page while they are open", "list, date picker, tool tip")
 
 
+def held():
+    """A page whose first picture comes 5 s late: a click or a key before it is lost, so both must wait for it."""
+    open_page("/held", "the page whose picture comes late", lambda _, rows: named(rows, "text", "0 clicks, 0 keys"))
+    hand.click(640, 500)
+    taken(reader, "the first click on the page", lambda _, rows: named(rows, "text", "1 clicks, 0 keys"))
+    hand.keys("a")
+    taken(reader, "the first key on the page", lambda _, rows: named(rows, "text", "1 clicks, 1 keys"))
+    passed("a page whose first picture comes late: the first click and the first key arrive")
+
+
 def current_rows():
     return reader.wait("the page", lambda _, rows: rows)
 
@@ -363,7 +390,7 @@ def questions():
     open_page("/questions", "an empty date", lambda _, rows: parts(rows) == ["", "", ""])
     current("link", "Logo")
     hand.click(*centre(current("button", "Fill")))
-    reader.wait("the date", lambda _, rows: parts(rows) == ["01", "16", "2027"])
+    taken(reader, "the click on Fill", lambda _, rows: parts(rows) == ["01", "16", "2027"])
     passed("date field: empty and filled")
 
     def asked(name):
@@ -386,13 +413,13 @@ def refused_host():
     time.sleep(2)
     if any("refused.test.example" in str(row) for row in site_log()):
         raise Stop("a refused host reached the site")
-    with open(run + "/proxy.log", encoding="utf-8") as log:
-        lines = log.read().split("\n")
-    if not any(" refused.test.example refused" in text for text in lines):
-        raise Stop("the proxy did not refuse the other host")
-    if any(text.endswith(" allowed") and " form.test.example " not in text for text in lines):
-        raise Stop("the proxy allowed another host")
-    passed("refused host: not reached", f"{sum(text.endswith(' refused') for text in lines)} connections refused in all")
+    said = subprocess.run([here + "/../filter/filter.sh", "log", "selftest"], stdout=subprocess.PIPE, text=True, check=True).stdout
+    lines = [text.split(" ") for text in said.split("\n") if text and text.split(" ")[1] != "-"]
+    if not any(text[1] == "refused.test.example" and text[-1] == "not-listed" for text in lines):
+        raise Stop("the filter did not refuse the other host")
+    if any(text[-1] == "-" and text[1] != "form.test.example" for text in lines):
+        raise Stop("the filter let another host through")
+    passed("refused host: not reached", f"{sum(text[-1] != '-' for text in lines)} connections refused in all")
 
 
 def sizes():
@@ -400,9 +427,7 @@ def sizes():
     open_page("/rows/900", "900 buttons", lambda _, rows: named(rows, "button", "Row 899"))
     rows = reader.ask()[1]
     passed("large page", f"{len(rows)} items, slowest answer {reader.slowest:.1f} s")
-    subprocess.run([here + "/../page.sh", SITE + "/rows/2100", run], check=True)
-    hand.keys("alt", "home")
-    hand.click(*centre(reader.wait("the start page", lambda url, rows: named(rows, "link", "Open the job page"))))
+    follow_link("/rows/2100")
     time.sleep(3)
     began = time.monotonic()
     if reader.ask() is not None or time.monotonic() - began > 5:
@@ -413,11 +438,13 @@ def sizes():
 def first():
     with open(folder + "/password") as file:
         password = file.read()
+    unknown_certificate()
     form()
     sha256 = picture()
     choose_picture()
     publish(sha256)
     sign_in_pages(password)
+    held()
     values()
     links()
     cover()

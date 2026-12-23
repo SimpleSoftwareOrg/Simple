@@ -105,6 +105,17 @@ static bool desk_cfg_on_frame_or_size(desk_ctl_span key, desk_ctl_span rest, des
     return false;
 }
 
+static bool desk_cfg_on_guest(desk_ctl_span key, desk_ctl_span rest, desk_cfg_ctx *ctx) {
+    desk_ctl_span tok;
+    const char *reason = "bad_value";
+    if (desk_ctl_take_token(&rest, &tok) && rest.len == 0u) {
+        reason = guest_cfg_take(&ctx->out->guest, (core_str_t){key.ptr, key.len},
+                                (core_str_t){tok.ptr, tok.len});
+    }
+    if (reason != NULL) desk_cfg_set_key_err(ctx->err, ctx->line_num, key, reason);
+    return reason == NULL;
+}
+
 bool desk_cfg_on_console_and_guest(desk_ctl_span key, desk_ctl_span rest, desk_cfg_ctx *ctx) {
     if (desk_cfg_key_eq(key, "console_settings")) return desk_cfg_on_console_settings(rest, ctx);
     if (desk_cfg_key_eq(key, "console_landmark")) return desk_cfg_on_landmark(rest, ctx);
@@ -112,7 +123,7 @@ bool desk_cfg_on_console_and_guest(desk_ctl_span key, desk_ctl_span rest, desk_c
     if (desk_cfg_key_eq(key, "input_frame") || desk_cfg_key_eq(key, "screen_size")) {
         return desk_cfg_on_frame_or_size(key, rest, ctx);
     }
-    if (desk_cfg_guest_key(key)) return desk_cfg_on_guest_const(key, rest, ctx);
+    if (guest_cfg_key_known((core_str_t){key.ptr, key.len})) return desk_cfg_on_guest(key, rest, ctx);
     desk_ctl_set_err(ctx->err, ctx->line_num, "unknown_setting");
     return false;
 }

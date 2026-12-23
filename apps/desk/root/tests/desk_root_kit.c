@@ -337,9 +337,10 @@ void desk_kit_answer_pending(desk_root_kit *kit) {
         (void)desk_app_push_input(&kit->app, GUEST_CONSOLE_LANDMARK_CHECKED, &checked, sizeof checked);
     }
     if (kit->auto_answer_preview != 0u && desk_app_pending_preview(&kit->app, &wait)) {
-        desk_kit_answer_verify_item(kit, &wait, WORK_VERIFY_YES);
+        desk_kit_answer_verify_item(kit, &wait, kit->auto_preview_no != 0u ? WORK_VERIFY_NO : WORK_VERIFY_YES);
     }
     if (desk_app_pending_verify(&kit->app, &wait)) desk_kit_answer_verify(kit, &wait);
+    if (kit->word_silent == 0u) (void)desk_app_word_answer(&kit->app, desk_app_word_waiting(&kit->app), kit->word_no == 0u);
 }
 
 bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms) {

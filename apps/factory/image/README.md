@@ -19,6 +19,8 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/cache` | the run's cache: temporary files, OpenCode's data, Buck2's client copy |
 | `/work/brief/brief.md` | the run's brief, read-only; line 3 names the base commit (40 hex) |
 | `/run/factory/model.key` | the model key, read-only, for `factory-agent` only: the bare key, or one `OPENCODE_API_KEY=KEY` line |
+| `/run/factory/agy-login` | in place of the key, for `factory-agent agy` only: the folder with agy's login, read-only |
+| `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` only: the way out and the names that lead to it, read-only |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
 
 ## Chrome for web tests
@@ -30,7 +32,7 @@ JUI's web tests look there for the bundled SwiftShader driver.
 ## factory-agent [opencode-go/MODEL]
 
 Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
-otherwise OpenCode's exit code.
+otherwise OpenCode's exit code, but 1 when that is 69 (see below).
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
@@ -39,9 +41,37 @@ otherwise OpenCode's exit code.
 
 The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.
 
+## factory-agent agy gemini-MODEL
+
+Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
+login; 69: no way out; 70: the event stream could not be read; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69, that is passed on as 1 and the log has the true one.
+
+- **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
+  written. The start is refused when `$HOME` or `/tmp/factory-agy` is not on a memory disk, and agy's temporary files go there too
+  (`TMPDIR`), so they count against the 1 GiB of `/tmp`. The copy is removed after the run, and it is gone with the container in any case.
+- **The way out.** The container has no network. `/run/factory/out` is the folder of `apps/factory/out`: the start opens port 443 of the loopback
+  address as its inner end and asks for an address that is not listed until the refusal (403) comes, for up to 10 seconds. An open port
+  alone says nothing: the inner end opens it also when nobody is behind it. agy trusts that way's own certificate (`SSL_CERT_FILE`).
+- **stdout and stderr.** `factory-log --agy-login FILE` writes `[login]` in place of every token, in the events and in the readable lines.
+  FILE is the mounted original, never the copy that agy rewrites. Every text of 16 or more characters in FILE counts as a token, whatever its
+  field is called, so an address or a date in it is hidden too. When none of them can be a token, the run does not start.
+  Tokens that agy got later are known by their form: `ya29.`, `1//0` and `eyJ` with two parts. Slashes may be escaped.
+- **A token in two events.** While the agent's text ends like the beginning of a token, its events wait for the next one. After 16,384
+  characters the waiting text and the rest of that step become one `[login]`.
+- So for agy the events are not always the ones agy wrote; an event without a token is passed on unchanged.
+- **agy's own error output is held back**, because without a valid login it prints a sign-in address there. One fixed line says that there
+  was something. The reason of a failed login is in the events: "authentication failed".
+- **agy.json** denies `git push` and `gh`. That list prevents accidents. It is no protection: the agent has a shell.
+
+What is not prevented: the login must be readable for agy, so it is readable for the agent and for every command it runs, in the copy and in the
+read-only mount. An agent that changes a token before it prints it is not noticed by `factory-log`; a line break inside it is enough. agy's web search
+runs at the provider and is not stopped here, and neither is a program that the agent writes itself. What the container may reach is decided by
+whoever starts it.
+
 ## factory-harvest
 
-Run after the agent, in the same image with the same mounts and without the key.
+Run after the agent, in the same image with the same mounts and without the key or the login.
 
 - stdout: the diff of the clone against the base, new files included, binary, without renames, at most 262,145 bytes (one over the
   limit of 262,144, so that the reader sees that it was cut). Files that the sparse checkout hides are included when they were

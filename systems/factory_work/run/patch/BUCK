@@ -7,12 +7,14 @@ c_library(
         "src/patch_parse.c",
         "src/patch_path.c",
         "src/patch_rows.c",
+        "src/patch_text.c",
     ],
     headers = [
         "patch.h",
         "src/patch_internal.h",
     ],
     visibility = ["PUBLIC"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
 )
 
 c_test(name = "patch_check_test", srcs = ["tests/patch_check_test.c"], deps = [":patch"])

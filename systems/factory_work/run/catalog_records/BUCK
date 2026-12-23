@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "catalog_records",
+    srcs = [],
+    headers = [
+        "catalog_records.h",
+        "run_agent_records.h",
+        "run_brief_records.h",
+        "run_disk_records.h",
+        "run_follow_records.h",
+        "run_limit_records.h",
+        "run_order_records.h",
+        "run_result_records.h",
+        "run_said_records.h",
+        "run_show_records.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "run_records_test",
+    srcs = ["tests/run_records_test.c"],
+    deps = [":catalog_records"],
+)

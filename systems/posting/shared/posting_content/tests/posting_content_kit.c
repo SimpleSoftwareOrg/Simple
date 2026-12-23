@@ -40,8 +40,11 @@ editorial_approve_wanted posting_content_kit_approve_wanted(const posting_conten
 
 bool posting_content_kit_hex(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                              char out_hex[65]) {
+    static posting_content_approval found;
     uint8_t hash[EDITORIAL_HASH_BYTES];
-    bool held = posting_content_kit_hash(state, post_id, hash);
+    bool held = posting_content_approval_of(state, post_id, &found) && found.has_hash != 0;
+    if (!held) memset(&found, 0, sizeof found);
+    posting_book_shown_hash(&found, hash);
     for (size_t index = 0; index < sizeof hash; index++) {
         (void)snprintf(out_hex + index * 2u, 3, "%02x", hash[index]);
     }

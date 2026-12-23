@@ -35,8 +35,8 @@ The issue text and the author relation come from one `gh api` answer. `brief_ren
 ## The brief
 
 `brief_render` writes, in order: the task line, the clone and its commit, the issue quoted as data (title, labels,
-body), the Done-when items, `AGENTS.md` quoted, how to work, the checks and the result file. `tests/data/brief_42.txt`
-is a whole brief.
+body), the Done-when items, `AGENTS.md` quoted, the follow-up note when present, how to work, the checks and the result
+file. `tests/data/brief_42.txt` is a whole brief and `tests/data/brief_42_follow.txt` is a follow-up brief.
 
 "How to work" ends with the run's own step limit (no line for 0) and wall limit in whole minutes (no line under one minute; over 20 minutes the agent
 is also asked to run `date` and to keep the last 10 for the checks and the result) and forbids stress and endurance
@@ -58,4 +58,8 @@ passed for the wrong reason. Code changes only for a cause that was seen, becaus
   list under the line `Done when:`, up to a blank line after it or a line starting with `#`. Its items are the lines
   `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.
 - Rules over 16,384 bytes: `BRIEF_BAD_RULES`.
+- A follow-up run sets `note` and `note_len` on `brief_input` (`note` NULL and `note_len` 0 means no follow-up run).
+  The section `## What to do now` stands between the repository's rules and `## How to work`, with the note quoted
+  through `brief_quote`. A note over 2,048 bytes (`BRIEF_NOTE_MAX`), a note that shows nothing (only blanks and hidden characters), or a length without a
+  pointer returns `BRIEF_BAD_ISSUE` and writes nothing. A note is never cut.
 - A brief over 49,152 bytes cuts the issue body (never inside a UTF-8 sequence) and says how many bytes were cut.

@@ -8,22 +8,14 @@ c_library(
         "run_brief_entries.c",
         "run_clone_entries.c",
         "run_disk_entries.c",
+        "run_follow_entries.c",
         "run_limit_entries.c",
         "run_order_entries.c",
         "run_result_entries.c",
         "run_said_entries.c",
         "run_show_entries.c",
     ],
-    headers = [
-        "run_brief_events.h",
-        "run_catalog.h",
-        "run_disk_events.h",
-        "run_limit_events.h",
-        "run_order_events.h",
-        "run_result_events.h",
-        "run_said_events.h",
-        "run_show_events.h",
-    ],
+    headers = ["run_catalog.h"],
     deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -31,7 +23,10 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/run/catalog_records:catalog_records",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -55,6 +50,15 @@ c_test(
 c_test(
     name = "run_disk_entries_test",
     srcs = ["tests/run_disk_entries_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "run_follow_entries_test",
+    srcs = ["tests/run_follow_entries_test.c"],
     deps = [
         ":catalog",
         "//lib/rt/evcat:evcat",

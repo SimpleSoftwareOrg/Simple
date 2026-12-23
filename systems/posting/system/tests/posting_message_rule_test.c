@@ -89,7 +89,7 @@ static void rule_change(ctest_t *test, const rule_row *row, bool is_changed) {
     if (!row->same_place) approval_kit_move_place(test);
     CHECK_EQ_U64(test, approval_kit_post()->revision, 2);
     CHECK(test, approval_kit_approve(test));
-    CHECK(test, approval_kit_says("Simple has changed nothing") == (row->is_typed && (row->flags & EDITORIAL_CHAN_CAN_EDIT) != 0));
+    CHECK(test, approval_kit_says("Simple has changed nothing") == ((row->is_typed || !row->same_place) && (row->flags & EDITORIAL_CHAN_CAN_EDIT) != 0));
     approval_kit_run_to_call(test);
     approval_kit_restart(test);
     approval_kit_run_to_call(test);

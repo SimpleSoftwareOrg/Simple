@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "correct_words",
+    srcs = ["src/correct_words.c"],
+    headers = ["correct_words.h"],
+    deps = [
+        "//systems/posting/editorial/resolve_words:resolve_words",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "correct_words_test",
+    srcs = ["tests/correct_words_test.c"],
+    deps = [":correct_words"],
+)

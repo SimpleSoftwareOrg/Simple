@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "apps/desk/guest_cfg/guest_cfg.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/playbook/playbook.h"
@@ -100,31 +101,6 @@ typedef struct desk_ctl_parse_err {
     char reason[DESK_CTL_REASON_MAX];
 } desk_ctl_parse_err;
 
-typedef struct desk_ctl_guest_settings {
-    uint8_t has_image_path;
-    uint8_t has_memory_mib;
-    uint8_t has_cpu_count;
-    uint8_t has_monitor_socket_path;
-    uint8_t has_console_socket_path;
-    uint8_t has_tap_name;
-    uint8_t has_shared_folder_path;
-    uint8_t has_guest_name;
-    uint16_t image_path_len;
-    uint16_t monitor_socket_path_len;
-    uint16_t console_socket_path_len;
-    uint16_t shared_folder_path_len;
-    uint16_t tap_name_len;
-    uint16_t guest_name_len;
-    uint32_t memory_mib;
-    uint32_t cpu_count;
-    char image_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
-    char monitor_socket_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
-    char console_socket_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
-    char shared_folder_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
-    char guest_name[GUEST_LAUNCH_GUEST_NAME_BYTES_MAX + 1u];
-    char tap_name[GUEST_LAUNCH_TAP_NAME_BYTES_MAX + 1u];
-} desk_ctl_guest_settings;
-
 typedef struct desk_ctl_crop_blob {
     uint8_t hash[WORK_HASH_BYTES];
     uint32_t length;
@@ -155,7 +131,7 @@ typedef struct desk_ctl_parsed {
     uint8_t guest_media_dir_len;
     uint8_t reserved_pad;
     char guest_media_dir[WORK_MEDIA_DIR_MAX + 1u];
-    desk_ctl_guest_settings guest;
+    guest_cfg guest;
     uint32_t site_count;
     uint32_t landmark_count;
     uint32_t class_count;
@@ -234,7 +210,5 @@ bool desk_pb_parse_readback_file(core_str_t text, const uint8_t expected_hash[WO
                                  desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_ctl_parse_settings(core_str_t text, core_str_t verifier_secret,
                              desk_ctl_parsed *out, desk_ctl_parse_err *err);
-const char *desk_ctl_guest_reason(uint32_t status);
-const char *desk_ctl_guest_status_key(const guest_launch_settings *settings, uint32_t status);
 
 #endif

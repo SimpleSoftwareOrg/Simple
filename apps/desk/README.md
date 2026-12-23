@@ -9,6 +9,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
   driver loop wiring, external input gate, replay).
 - `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
+- `apps/desk/guest_cfg`: the guest's settings, from the settings file to the guest launch settings.
 - `apps/desk/ctl_status`: status text and name helpers, status file reader, and net counter status renderer.
 - `apps/desk/ctl_spool`: control request codec, spool clear processor, and shared desk control state types.
 - `apps/desk/ctl`: settings applier, status file renderer/reader, and observer.
@@ -91,7 +92,18 @@ Divergent codes mapped by `desk_app_key_map`: `BACKSPACE` (`51->52`), `ESCAPE` (
 closed key list of `docs/posting/playbooks.md`.
 The playbook and read-back loaders check `desk_app_map_key` at load time so unmapped keys fail load whole.
 The app tracks pressed monitor keys (`mon_keys_down`) and releases non-modifiers before modifiers on run stop,
-driver failure, monitor reconnect, and after console unlock (zero input is sent while locked).
+driver failure, monitor reconnect, and after console unlock (zero input is sent while locked). A release that the
+monitor refuses is tried 3 times for each new request; while a key is still held nothing else is typed, the request
+is refused (`DESK_APP_ERR_STUCK_KEY`), and the run stops for a person.
+
+A stop between the `u` and the closing key of a Ctrl+Shift+U number leaves the number open in the guest, and it takes
+the next letters. The desk then releases every key, sends one Escape and releases it, only if nothing else is
+possible to have closed or changed the number: the console was not locked or held since, the monitor did not go down,
+and the closing key was not sent. A refused Escape is not tried again. When no Escape is sent, `status` says
+`half_typed=a half-typed character is open, press Escape once` until the next run starts.
+
+Going back to a build from before the key plan needs a fresh desk log: a log written by this build keeps `guest.input`
+busy there.
 
 ## Text the keys cannot type
 
@@ -181,3 +193,16 @@ See [root/README.md](root/README.md) for step-by-step operation.
 - Verifier client (HTTP/local model).
 - Guest VM start/stop lifecycle management.
 - Club-side image answer for `desk_blob` and image blob size above `1048576` bytes in `lib/drv/blobs`.
+
+**Enter, line breaks and focus.** A number is closed with space. The desk presses a plain Enter only for a step
+that asks for the Enter key, never while a text is typed; the key gate refuses it otherwise. A line break is
+Shift+Enter and is typed only when the request says that the field has several lines. Nothing says so yet, so a
+text with a line break is refused before the first key, and so is a tab. The app keeps what is known about the
+focus in `mon_focus`; "elsewhere" stops before the first key and before every number. Nothing reads the focus
+from the page yet, that comes with the page reader.
+
+**A space waits for the word.** While a text is typed, every space is a waiting point. `desk_app_word_waiting`
+gives its number; the caller answers it with `desk_app_word_answer` when the field shows the word and still has
+the focus. "No", or no answer within 5 seconds, stops the run for a person, and a late answer is not taken.
+Nothing answers yet, that comes with the page reader, so outside the tests no text with a space gets through.
+Characters that need the Ctrl+Shift+U number are refused before the first key.

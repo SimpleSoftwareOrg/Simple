@@ -21,9 +21,13 @@ static bool pub_never_left(const posting_view_facts *facts, const publications_r
            posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s);
 }
 
+static bool can_be_corrected(const posting_view_facts *facts, const posts_entry *entry) {
+    return phase_of(facts, entry) == POSTING_PHASE_BEGUN && posting_facts_is_online(facts, entry->post_id);
+}
+
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec) {
     uint8_t phase = phase_of(facts, entry);
-    if (phase == POSTING_PHASE_AHEAD) return false;
+    if (phase == POSTING_PHASE_AHEAD || can_be_corrected(facts, entry)) return false;
     if (rec != NULL) return phase == POSTING_PHASE_OVER && pub_never_left(facts, rec);
     if (posting_alerts_missed_of(facts->alerts, entry->post_id) != NULL) return phase == POSTING_PHASE_OVER;
     return entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE ||
@@ -31,8 +35,10 @@ bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *ent
 }
 
 static bool ends_now(const posting_view_facts *facts, const posting_alert_record *record) {
-    uint8_t phase = phase_of(facts, posts_find(facts->posts, record->post_id));
-    if (record->kind == POSTING_ALERT_DRAFT_WAIT) return phase != POSTING_PHASE_AHEAD;
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    uint8_t phase = phase_of(facts, entry);
+    if (record->kind == POSTING_ALERT_DRAFT_WAIT) return phase != POSTING_PHASE_AHEAD && !can_be_corrected(facts, entry);
+    if (posting_facts_text_ends(facts, record, phase)) return true;
     return posting_alerts_ends_with_event(record->kind) && phase == POSTING_PHASE_OVER;
 }
 
@@ -80,12 +86,14 @@ bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_ale
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
     if (record->kind == POSTING_ALERT_PUB_ATTENTION && record->reason == POSTING_ALERT_REASON_EVENT && event_is_back(facts, record)) return false;
     if (record->kind == POSTING_ALERT_APPROVAL_LOST && told_as_left_online(facts, record)) return false;
-    return !ends_now(facts, record);
+    return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }
 
 const char *posting_rows_no_step(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (!posting_alerts_ends_with_event(record->kind)) return NULL;
-    return missed_words_over(phase_of(facts, posts_find(facts->posts, record->post_id)));
+    if (record->kind == POSTING_ALERT_DRAFT_WAIT && can_be_corrected(facts, entry)) return NULL;
+    return missed_words_over(phase_of(facts, entry));
 }
 
 bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

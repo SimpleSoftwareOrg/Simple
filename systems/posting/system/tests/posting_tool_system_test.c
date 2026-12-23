@@ -374,7 +374,8 @@ static void posting_tool_check_period_refusals(ctest_t *test, const uint8_t p_on
     (void)snprintf(tool_json, sizeof tool_json, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", hex_two, h_two);
     posting_tool_ask(test, &(posting_tool_ask_spec){.tool = 3, .caller = 1, .person = 30, .args = tool_json});
     CHECK_EQ_STR(test, tool_env.reply_text,
-                 "Refused: content hash does not match the current revision; review and try again.\n");
+                 "Refused: content hash does not match the current text, somebody may have changed it. Call show, read it,"
+                 " and approve with the hash it gives.\n");
     (void)snprintf(tool_json, sizeof tool_json,
                    "{\"from_utc\":%d,\"to_utc\":%d,\"items\":[{\"post_id\":\"%s\",\"content_hash\":\"%s\"},"
                    "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}]}",

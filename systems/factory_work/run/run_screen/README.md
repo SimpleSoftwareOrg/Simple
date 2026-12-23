@@ -56,9 +56,9 @@ runs work as the setting allows): then the form and the issue list are gone, one
 | Issue list, a Start button per row; its accessible name has the number ("Start 584") | `/listing` (how many, or why not), `/issues` (`{"id", "t"}`) |
 | The run: its state as a coloured heading, its time, issue with its title (at most 80 bytes; 40 in "Earlier runs") and tokens | `/phase`, `/time`, `/facts` |
 | Why a button is off, the last refused press | `/why`, `/answer` |
-| A second run at work (the run that works and is not the card's): one row above the card, in a Column so that no scroll bar lies over its button, with its state, time and its own Stop, "Stop run N"; its log is not shown. The row stays, without its Stop, until a new run is the card's, so the card does not move under the pointer; once that run has ended it also stands in "Earlier runs", which has its buttons. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id"}]}`, `/stop` |
+| A second run at work (the run that works and is not the card's): one row above the card, there while that run is preparing, running or collecting, in a Column so that no scroll bar lies over its button, with its state, time and one Stop, "Stop run N", grey when it cannot be pressed; a run whose container cannot be removed says that instead of its state and time, in the card's words; its log is not shown. A Start refused because of that run says "run N's container is stuck". Publishing and discarding stay in "Earlier runs": a run is in the row or in the list, never both and never neither. While both work the card's button says "Stop run N" too | `/other`: `{"id", "t", "stop": [{"id", "on"}]}`, `/stop` |
 | Stop, Publish, Patch, Agent says, Retry, Discard: only those that can be pressed now (and a grey Stop, see Buttons), and no row without one | `/can/stop`, `/can/publish`, `/can/discard`, `/can/retry`, `/stopping` |
-| Earlier runs: 5 of the runs other than the newest and other than a second one at work, first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
+| Earlier runs: 5 of the runs other than the newest and other than a second one at work (a run that is being published or discarded always has one of the 5), first those that can be published, then the rest, the newest first in both, and a last line that says how many more can be published; each a line and its buttons, whose accessible names have the run ("Publish 990") | `/earlier`: `{"t", "publish", "discard", "retry"}`, each of the last three an array with the run or empty |
 | Patch, on the card | `/can/patch` |
 | Agent says, on the card | `/can/said` |
 | The patch page and the agent's page, see below | `/patch`: `{"run", "title", "facts", "note", "back", "next", "words", "what", "name", "publish", "earlier", "later", "said", "patch"}`, or `{}` |
@@ -75,16 +75,21 @@ template. Bytes of a file name outside printable ASCII are shown as `?`.
 
 **The patch page.** A person who publishes sees what goes out. `Patch` puts a page in place of the heading (its room is needed), the form, the lists and
 the run's card: the run and its state, the first 8 digits of the patch's hash (the card says the same ones), the size, which part this is, and the
-rows of `../patch_page` in the same `LogView`, here without a line limit and from the top. The bytes are those of the stored blob that a
-publish sends, never of a work directory. Above the rows:
+rows of `../patch_page` in the same `LogView`, here without a line limit, from the top, and with added and removed lines in colour (`diff`; a window that
+does not know it shows one colour). The bytes are those of the stored blob that a publish sends, never of a work directory. Above the rows:
 
 - the title the pull request will get, by the same function and from the same issue list as a publish;
 - how many places of the patch look like a key or a path of this machine, and in which lines: nothing on this page is hidden by stars,
   because it becomes public;
 - or that the stored patch is missing or does not match the hash: then there is no text, and Publish is off.
 
+A run whose agent ended with exit code 69 and an empty patch says what to do: the agent's way out does not answer. `factory-agent` ends with 69 only
+for that. The sentence names `mvp.sh start`, the script of our installation that starts the server, the window and the way out; what already runs is
+left alone, so another run goes on.
+
 A run whose publish was refused for good keeps its patch page. The line below the facts then starts with "Publish is off for good:"
-and the reason, and the facts no longer ask for all parts to be opened.
+and the reason, and the facts no longer ask for all parts to be opened. After a publish that failed and can be tried again, the same line
+says what the card says, "Publishing failed:" and the reason, and "Publish is still possible.", for an earlier run too. It goes with the next try.
 
 Publish on this page names the page's run. It is on only when every part has been opened, first to last (`read` counts them; until then
 the page says "Part 1 of 3, 1 shown"; nobody knows whether an open part was read, the count belongs to the module, so all windows share it, and
@@ -94,7 +99,7 @@ and 8,192 bytes of one log. Its log view draws rows for at most 6,144 bytes of t
 `packages/log/src/parts.h`; a row it has to cut counts twice), and fewer rows if there is no more room; every row stays reachable. So
 2,048 bytes are left for all other words of the page and the log's own "Jump to end" (a part has fewer lines and bytes than a log keeps, so no
 line is dropped or counted as dropped), with every field at its limit and a title of 200 bytes: `run_room_test`, which counts
-1,070. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
+1,130. It counts every word once, as the window does (measured in `jui-linux` before "Discard for good" was there: 794 bytes), and a button's label three times. In a window
 from 684 pixels wide on, every row of this page and of the agent's page is drawn to its end (measured in `jui-linux` at scale 1, both themes: 68 columns
 at 700 pixels; a row of 66 bytes has at most 66 columns). A narrower window ends a long row with "…", and what is missing is not on the page. The count of opened parts belongs to the page, not to a window: a window opened later starts
 with what was already opened. It ends with the program: where a part ends depends on the build, so after a start (`rt.started`) no part counts as
@@ -121,12 +126,32 @@ the grey Stop is a button of its own (`run_stopped`), or the focus would go from
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
 `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays where it is, without the button.
-While its files are being removed that row has no button at all and is as low as its text, so the rows below stand 10 pixels higher for that
-time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the button of the next row, which can
-only be a run that has nothing to publish either. The list still moves by itself: a run that starts or ends, a publish that ends and a merge
-that frees a run change the rows while somebody points at one. Then a press can open the patch page of another run, start another issue again
-(Retry) or remove the files of another run that has nothing to publish. No press on the list can take a patch that could be published. A
-discard keeps the stored patch: "Patch" still shows it.
+A discard keeps the stored patch: "Patch" still shows it.
+
+**A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
+`run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
+(`run_screen_looked`'s second) after one of these, with "... was refused: the page had just changed. Press again.":
+
+- a patch page or the agent's page was opened or closed;
+- the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
+  a run changed (all of these come from the ledger: `run_ledger_places` sums what decides the places, and `moved_us` is the time of the event
+  that changed it);
+- for a Start button of the list only: the numbers of the issue list changed their order or number (`moved_us` of `run.issues`).
+
+The seconds of a running run, its log and its tokens change nothing, so a run at work holds no button. The refusal's own sentence is not one
+of these: a second press more than a second after the first gets through. Stop is never held, a tool names its run and is never held, Start in
+the form is not held (its number is typed), and Publish and "Discard for good" keep their rule above. A title or a sentence that wraps into a
+second line moves what stands below it and starts no second: the server does not know where the window breaks a line.
+
+**Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
+parts first every button with a check was there but off for a moment, and a press in it was lost. Between
+two messages of a change the old buttons already carry the new values, so a press in that moment can hit the run that has just come to the page:
+stop it. It cannot start its issue again or discard it (the second above), and cannot publish or discard a patch that
+could be published: `run.order` asks for that run's open patch page, and for the second after it.
+
+**The card's buttons belong to its run.** They come from a list of one item that carries the run (`/card`), so when the card changes to
+another run the old buttons are gone, with the focus and a held mouse button: a press or a key reaches only the run the button named. While the
+same run stays on the card, the focus stays through its changes of state.
 
 **Row ids.** Every item of a list has an `id`: the issue's number, or the run's id, in "Earlier runs" and in its lists of one button. A window
 that knows ids keeps focus and press with the item, and both are gone with it; one that does not goes by the place.
@@ -137,19 +162,20 @@ whose patch was refused, says why in the words of `run.tools`. The list is besid
 
 **Room on the page.** JUI keeps the text of one frame in 8 KiB. `run_room_test` counts what the fullest pages need beside the log and holds it
 under 6,144. It counts what is drawn: of a list's data only the texts of its rows, an id or an issue number where a button's name says it, and
-"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts, light and dark the same:
+"Earlier runs" once. The label of a button counts three times; the windows measured here keep it once. Measured in `jui-linux` (JUI e2fc4c49) with the longest numbers and texts:
 
 | Page | Counted | 1024x720 | 1600x900 | 2560x3200, everything in view |
 |---|---|---|---|---|
-| a run that failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
-| earlier runs, 12 issues | 4,814 | 2,067 | 3,017 | 3,887 |
-| a second run whose result is collected | 4,911 | 2,064 | 2,943 | 3,984 |
-| a second run at work | 4,897 | 2,078 | 2,957 | 3,998 |
-| the patch page, of 2,048 | 1,059 | 768 | 768 | 787 |
+| a run whose publish failed, 20 issues | 4,463 | 1,652 | 2,222 | 3,713 |
+| earlier runs, 12 issues | 4,814 | 2,067 | 3,012 | 3,887 |
+| a second run whose result is collected | 4,911 | 2,099 | 2,973 | 4,019 |
+| a second run at work | 4,897 | 2,078 | 2,952 | 3,998 |
+| a second run whose container is stuck, and a refused Start | 4,888 | 2,118 | 2,998 | 4,044 |
+| the patch page, of 2,048 | 1,187 | 912 | 912 | 931 |
 
-The count is never below the window: the smallest distance is 750 bytes on the overview and 272 on the patch page.
+The count is never below the window: the smallest distance is 750 bytes on the overview and 256 on the patch page.
 An accessible name counts in the window, also of a row that is out of view. A text that is drawn and announced counts once, the same
-text at two places twice, and a text that is cut only as far as it is shown. A later JUI (305200f8) keeps much less, at most 2,146 bytes.
+text at two places twice, and a text that is cut only as far as it is shown.
 
 Text that finds no room is left out, level by level from the top of the tree, so labels inside list rows and buttons go first. Therefore:
 
@@ -157,6 +183,10 @@ Text that finds no room is left out, level by level from the top of the tree, so
   a letter); any other issue is started by its number, and `/listing` says so;
 - the issue list is empty while no further run may start (`run_screen_full`), and `/listing` says so;
 - 8 files are listed, with the last 48 bytes of a path;
+- a list of children on this screen holds nine (`RUN_SCREEN_CHILDREN_MAX`): the patch page is the longest, with its title, the pull
+  request's title, facts, note, the agent's words, the refused press, the row of buttons, the log and the row of Publish and Discard.
+  Every child counts, also one that is not wanted now. One too many makes the whole page fail to render, in every state, so each test
+  of that page sees it and no line goes missing without a word;
 - the log sits three columns deep, so it is the last to get room: in a very large window full of text, log lines go missing, never
   a button's label.
 

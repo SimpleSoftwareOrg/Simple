@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 enum { ONLINE_START = 1800007200, ONLINE_CHANNEL = 3 };
 
@@ -219,7 +220,33 @@ static void t_only_a_find_by_the_system_opens_a_closed_message_again(ctest_t *te
     CHECK(test, online_look() && online_found.without_number == 1);
 }
 
+static bool online_at(int64_t now_utc) {
+    online_state.times.has_newest = 1;
+    online_state.times.newest_us = now_utc * 1000000;
+    return online_look();
+}
+
+static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    online_draft(2, 0);
+    CHECK(test, online_at(ONLINE_START - 1));
+    CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_AHEAD);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_at(ONLINE_START - 1));
+    CHECK_EQ_U64(test, online_found.edit_why, POSTING_APPROVAL_OK);
+    CHECK(test, online_at(ONLINE_START + 1));
+    CHECK_EQ_U64(test, online_found.edit_why, POSTING_APPROVAL_OK);
+    CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_BEGUN);
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_EDIT_ONLY);
+    CHECK(test, online_at(ONLINE_START + 2 * POSTING_PHASE_UNKNOWN_END_S));
+    CHECK_EQ_U64(test, online_found.phase, POSTING_PHASE_OVER);
+    CHECK_EQ_U64(test, online_found.route_why, POSTING_APPROVAL_EVENT_OVER);
+    CHECK_EQ_U64(test, online_found.edit_why, POSTING_APPROVAL_EVENT_OVER);
+    online_publish(2, 2);
+    CHECK(test, online_look() && online_found.route_why != POSTING_APPROVAL_EVENT_OVER);
+}
+
 CTEST_SUITE("posting_content_live",
+            {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},
             {"only_a_find_by_the_system_opens_a_closed_message_again", t_only_a_find_by_the_system_opens_a_closed_message_again},
             {"only_a_channel_that_can_edit_asks_for_the_number", t_only_a_channel_that_can_edit_asks_for_the_number},
             {"a_newer_message_stays_online_when_the_old_one_is_removed", t_a_newer_message_stays_online_when_the_old_one_is_removed},

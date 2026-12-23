@@ -152,7 +152,8 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
 
-The rows of posts and publications, and which one a new post gets, are in `shared/posting_book`.
+The rows of posts and publications, their marks, and which one a new post gets, are in `shared/posting_book`. The rows of events are in
+`shared/posting_event_book`.
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the
