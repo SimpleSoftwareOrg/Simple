@@ -23,5 +23,6 @@ bool posting_facts_put_answer_reason(posting_view_buf *buf, const posting_view_f
 bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
+lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

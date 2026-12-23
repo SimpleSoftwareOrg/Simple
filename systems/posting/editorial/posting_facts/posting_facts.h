@@ -8,6 +8,7 @@
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
@@ -74,6 +75,11 @@ typedef struct posting_view_facts {
     int64_t now_utc;
 } posting_view_facts;
 
+typedef struct posting_facts_missing {
+    const uint8_t *post_id;
+    lost_words_step step;
+} posting_facts_missing;
+
 typedef struct posting_view_labels {
     const char *why;
     const char *step;
@@ -97,6 +103,7 @@ bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *ent
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record);
 const char *posting_rows_no_step(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+posting_facts_missing posting_facts_missing_beside(const posting_view_facts *facts, const posts_entry *held);
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts);
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
