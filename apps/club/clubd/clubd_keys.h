@@ -6,7 +6,7 @@
 
 #include "lib/drv/rootsetup/rootkeypage.h"
 
-enum { CLUBD_KEYS_PAGE_BYTES = 926, CLUBD_KEYS_SCRIPT_BYTES = 18560, CLUBD_KEYS_STYLE_BYTES = 3618 };
+enum { CLUBD_KEYS_PAGE_BYTES = 1280, CLUBD_KEYS_SCRIPT_BYTES = 12816, CLUBD_KEYS_STYLE_BYTES = 1938, CLUBD_KEYS_SHELL_BYTES = 3938 };
 
 extern const root_key_page clubd_key_page;
 

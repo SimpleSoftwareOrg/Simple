@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["posting_system.c", "src/posting_system_tables.c"],
-    headers = ["posting_system.h", "src/posting_system_tables.h"],
+    srcs = ["posting_system.c", "src/posting_key_rows.c", "src/posting_system_tables.c"],
+    headers = ["posting_system.h", "src/posting_key_rows.h", "src/posting_system_tables.h"],
     deps = [
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
@@ -47,6 +47,7 @@ c_library(
         "//systems/posting/editorial/form_setup:form_setup",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/keys_look:keys_look",
         "//systems/posting/shared/posting_keys:posting_keys",
     ],
     exported_deps = [
@@ -54,7 +55,6 @@ c_library(
         "//lib/fmt/keybook:keybook",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
-        "//systems/posting/shared/keys_look:keys_look",
     ],
     visibility = ["PUBLIC"],
 )
@@ -836,6 +836,15 @@ c_test(
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/shared/posting_content:kit",
         "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_key_rows_test",
+    srcs = ["tests/posting_key_rows_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/fmt/keybook:keybook",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )
 

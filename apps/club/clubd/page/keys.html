@@ -2,26 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="jui" content="/ui/fdd6de178044/">
 <title>Posting keys</title>
 <link rel="stylesheet" href="/keys/app.css">
-<script src="/keys/app.js" defer></script>
+<script type="module" src="/keys/app.js"></script>
 </head>
 <body>
-<main>
-<h1>Posting keys</h1>
-<p class="soft">A saved key can never be read again, here or in Claude.</p>
-<p class="soft" id="who"></p>
-<noscript><p class="answer">This page needs JavaScript.</p></noscript>
-<div id="answer" role="status" tabindex="-1"></div>
-<p id="signin" hidden><a class="button" href="/keys">Sign in again</a></p>
-<section id="summary" aria-labelledby="summary-title" hidden>
-<h2 id="summary-title"></h2>
-<ul id="missing"></ul>
-<p class="soft">This page does not check a key with the service.</p>
+<main id="stage"><canvas id="screen" tabindex="0"></canvas></main>
+<section id="notice" role="status">
+<p id="notice-text">Loading…</p>
+<p><a id="notice-link" href="/keys" hidden>Load this page again</a></p>
 </section>
-<div id="list"></div>
-<p><button type="button" id="again" class="quiet" hidden>Read the list again</button></p>
-</main>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<dialog id="sheet" aria-labelledby="sheet-title">
+<form method="dialog" id="paste" autocomplete="off">
+<h2 id="sheet-title"></h2>
+<p id="sheet-note"></p>
+<label for="value">Paste the key here</label>
+<input id="value" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="hint keeper">
+<p id="hint" aria-live="polite"></p>
+<p id="keeper">If your browser offers to save it, say no.</p>
+<div class="buttons"><button type="button" id="cancel">Cancel</button><button type="submit" id="save">Save key</button></div>
+</form>
+</dialog>
 </body>
 </html>
