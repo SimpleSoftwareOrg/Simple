@@ -235,6 +235,21 @@ static void t_publish_failure_allows_second_publish(ctest_t *test) {
     CHECK_EQ_U64(test, row->pull, LEDGER_BENCH_PULL);
 }
 
+static void t_an_old_publish_of_a_cut_off_run_replays(ctest_t *test) {
+    static const run_agent_ended lost = {.run_id = LEDGER_RUN, .task_id = LEDGER_BENCH_TASK, .outcome = RUN_AGENT_CRASHED,
+                                         .cause = RUN_AGENT_CAUSE_LOST};
+    const run_ledger_row *row;
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_fold(RUN_AGENT_ENDED, &lost, sizeof lost, LEDGER_END_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_patch_ready(LEDGER_RUN, LEDGER_PATCH_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_publish_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_published(LEDGER_RUN, LEDGER_BENCH_PULL, LEDGER_PUBLISHED_US), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_refold(), EVTEST_OK);
+    row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
+    CHECK_EQ_U64(test, row == NULL ? 0u : row->phase, RUN_PHASE_PUBLISHED);
+    CHECK_EQ_U64(test, row == NULL ? 0u : row->pull, LEDGER_BENCH_PULL);
+}
+
 static void discard_fails(ctest_t *test) {
     CHECK_EQ_I64(test, ledger_bench_discard_wanted(LEDGER_RUN, LEDGER_PUBLISH_US), EVTEST_OK);
     CHECK_EQ_I64(test, ledger_bench_discarded(LEDGER_RUN, RUN_WHY_STORE, LEDGER_PUBLISH_US), EVTEST_OK);
@@ -451,6 +466,7 @@ CTEST_SUITE("run_ledger",
             {"a_kept_container_leaves_the_run_collecting", t_a_kept_container_leaves_the_run_collecting},
             {"the_row_keeps_the_title_of_the_brief", t_the_row_keeps_the_title_of_the_brief},
             {"sizes_and_no_handler", t_sizes_and_no_handler},
+            {"an_old_publish_of_a_cut_off_run_replays", t_an_old_publish_of_a_cut_off_run_replays},
             {"whole_life_identity", t_whole_life_identity},
             {"whole_life_patch", t_whole_life_patch},
             {"whole_life_hashes", t_whole_life_hashes},

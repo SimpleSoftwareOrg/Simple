@@ -113,7 +113,7 @@ static const run_screen_prop earlier_publish_label_props[] = {
     {"text", "\"Publish\xE2\x80\xA6\""},
 };
 static const run_screen_prop earlier_drops_props[] = {
-    {"children", "{\"path\":\"publish\",\"componentId\":\"earlier_drop\"}"},
+    {"children", "{\"path\":\"drop\",\"componentId\":\"earlier_drop\"}"},
 };
 static const run_screen_prop earlier_drop_props[] = {
     {"child", "\"earlier_drop_label\""},

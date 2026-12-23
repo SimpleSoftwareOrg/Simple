@@ -30,6 +30,12 @@ void run_ledger_book_on_limits_set(run_ledger_book *book, const ev_head *head, c
     stamp(book, places, head);
 }
 
+void run_ledger_book_on_place_set(run_ledger_book *book, const ev_head *head, const run_place_set *event) {
+    uint64_t places = run_ledger_places(book);
+    run_ledger_apply_place_set(book, head, event);
+    stamp(book, places, head);
+}
+
 void run_ledger_book_on_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event) {
     uint64_t places = run_ledger_places(book);
     run_ledger_apply_limits_reached(book, head, event);

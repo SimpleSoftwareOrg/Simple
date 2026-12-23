@@ -103,6 +103,11 @@ static evtest_rc limits_reached(void) {
     return ledger_bench_fold(RUN_LIMITS_REACHED, &event, sizeof event, LEDGER_USAGE2_US);
 }
 
+static evtest_rc place_set(void) {
+    run_place_set event = {.run_id = LEDGER_RUN, .place = RUN_PLACE_SECOND};
+    return ledger_bench_fold(RUN_PLACE_SET, &event, sizeof event, LEDGER_ASKED_US);
+}
+
 static uint8_t halt_of(void) {
     const run_ledger_row *row = run_ledger_find(ledger_bench_book(), LEDGER_RUN);
     return row == NULL ? UINT8_MAX : row->halt;
@@ -116,6 +121,17 @@ static void t_the_step_limit_is_kept_from_the_start(ctest_t *test) {
     CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
     CHECK_EQ_I64(test, limits_set(10u), EVTEST_OK);
     CHECK_EQ_U64(test, ledger_bench_book()->rows[0].step_limit, 9u);
+}
+
+static void t_the_place_is_kept_only_while_a_run_is_being_prepared(ctest_t *test) {
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].place, 0u);
+    CHECK_EQ_I64(test, place_set(), EVTEST_OK);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].place, RUN_PLACE_SECOND);
+    open_and_answer(test, LEDGER_RUN);
+    CHECK_EQ_I64(test, ledger_bench_proc_started(LEDGER_RUN, LEDGER_START_US), EVTEST_OK);
+    CHECK_EQ_I64(test, place_set(), EVTEST_OK);
+    CHECK_EQ_U64(test, ledger_bench_book()->rows[0].place, 0u);
 }
 
 static void t_the_first_one_to_stop_a_run_is_named(ctest_t *test) {
@@ -143,6 +159,7 @@ static void t_a_limit_after_the_end_changes_nothing(ctest_t *test) {
 
 CTEST_SUITE("run_ledger_limits",
             {"the_step_limit_is_kept_from_the_start", t_the_step_limit_is_kept_from_the_start},
+            {"the_place_is_kept_only_while_a_run_is_being_prepared", t_the_place_is_kept_only_while_a_run_is_being_prepared},
             {"the_first_one_to_stop_a_run_is_named", t_the_first_one_to_stop_a_run_is_named},
             {"a_limit_after_the_end_changes_nothing", t_a_limit_after_the_end_changes_nothing},
             {"eviction_skips_live_and_keeps_order", t_eviction_skips_live_and_keeps_order},

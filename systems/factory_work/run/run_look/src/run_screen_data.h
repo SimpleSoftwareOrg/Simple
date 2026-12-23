@@ -13,6 +13,7 @@
 const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
 bool run_screen_patch_publish(const run_screen_sight *sight);
 bool run_screen_patch_named(const run_screen_sight *sight);
+bool run_screen_patch_kept(const run_screen_sight *sight);
 bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_shown_disk(const run_screen_sight *sight);
 disk_page_parts run_screen_disk_parts(const run_screen_sight *sight);

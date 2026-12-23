@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -211,12 +212,49 @@ static void t_the_step_after_the_last_one_is_over(ctest_t *test) {
     }
 }
 
+typedef struct agent_end {
+    uint8_t cause;
+    int32_t exit_code;
+} agent_end;
+
+static uint8_t publish_after_end(agent_end end) {
+    one_row(RUN_PHASE_READY, true);
+    book.rows[0].verdict = RUN_PATCH_GOOD;
+    book.rows[0].cause = end.cause;
+    book.rows[0].exit_code = end.exit_code;
+    return answer_of(RUN_VERB_PUBLISH, ROW, 0);
+}
+
+static void t_a_run_whose_agent_was_cut_off_is_not_published(ctest_t *test) {
+    static const agent_end cut[] = {{RUN_AGENT_CAUSE_LOST, 0}, {RUN_AGENT_CAUSE_KILLED, 0}, {RUN_AGENT_CAUSE_SIGNAL, 0},
+                                    {RUN_AGENT_CAUSE_EXIT, 129}, {RUN_AGENT_CAUSE_EXIT, 137}, {RUN_AGENT_CAUSE_EXIT, 192}};
+    for (size_t index = 0; index < sizeof cut / sizeof cut[0]; index++) {
+        CHECK_EQ_U64(test, publish_after_end(cut[index]), RUN_ANSWER_WRONG_STATE);
+        CHECK_EQ_U64(test, answer_of(RUN_VERB_DISCARD, ROW, 0), RUN_ANSWER_TAKEN);
+        CHECK_EQ_U64(test, answer_of(RUN_VERB_RETRY, ROW, 0), RUN_ANSWER_TAKEN);
+        book.rows[0].patch_bytes = 1;
+        book.rows[0].patch[0] = 1;
+        CHECK(test, run_ledger_may_follow(&book.rows[0]));
+    }
+}
+
+static void t_a_run_whose_agent_stopped_on_its_own_terms_is_published(ctest_t *test) {
+    static const agent_end whole[] = {{RUN_AGENT_CAUSE_NONE, 0}, {RUN_AGENT_CAUSE_WALL, 0}, {RUN_AGENT_CAUSE_STOPPED, 137},
+                                      {RUN_AGENT_CAUSE_QUOTA, 0}, {RUN_AGENT_CAUSE_ERROR, 0}, {RUN_AGENT_CAUSE_SILENT, 0},
+                                      {RUN_AGENT_CAUSE_EXIT, 1}, {RUN_AGENT_CAUSE_EXIT, 128}, {RUN_AGENT_CAUSE_EXIT, 193}};
+    for (size_t index = 0; index < sizeof whole / sizeof whole[0]; index++) {
+        CHECK_EQ_U64(test, publish_after_end(whole[index]), RUN_ANSWER_TAKEN);
+    }
+}
+
 CTEST_SUITE("run_order_rules",
             {"a_retry_keeps_the_limits_of_the_old_run", t_a_retry_keeps_the_limits_of_the_old_run},
             {"the_step_after_the_last_one_is_over", t_the_step_after_the_last_one_is_over},
             {"a_limit_left_out_is_the_default", t_a_limit_left_out_is_the_default},
             {"a_given_limit_must_be_in_range", t_a_given_limit_must_be_in_range},
             {"every_verb_in_every_phase", t_every_verb_in_every_phase},
+            {"a_run_whose_agent_was_cut_off_is_not_published", t_a_run_whose_agent_was_cut_off_is_not_published},
+            {"a_run_whose_agent_stopped_on_its_own_terms_is_published", t_a_run_whose_agent_stopped_on_its_own_terms_is_published},
             {"a_start_checks_issue_wall_and_live_run", t_a_start_checks_issue_wall_and_live_run},
             {"the_newest_or_the_named_run_is_taken", t_the_newest_or_the_named_run_is_taken},
             {"two_runs_start_when_two_may", t_two_runs_start_when_two_may},

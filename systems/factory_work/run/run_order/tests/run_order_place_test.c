@@ -1,0 +1,109 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_order/tests/order_bench.h"
+
+enum { FIRST_ISSUE = 576, SECOND_ISSUE = 577, THIRD_ISSUE = 578, OLDER = 100 };
+
+static bool two_at_once(void) {
+    run_limit limit = {.runs = RUN_RUNS_MAX};
+    return order_bench_step(RUN_LIMIT, &limit, sizeof limit) == EVTEST_OK;
+}
+
+static bool started(uint32_t issue) {
+    return order_bench_verb(RUN_VERB_START, 0, issue) == EVTEST_OK;
+}
+
+static uint8_t sent_place(void) {
+    run_place_set place = {.place = 0};
+    run_answered answer = {.run_id = 0};
+    uint32_t len = 0;
+    const unsigned char *payload = order_bench_sent(RUN_PLACE_SET, &len);
+    if (payload == NULL || len != sizeof place || !order_bench_answer(&answer)) return 0;
+    memcpy(&place, payload, sizeof place);
+    return place.run_id == answer.run_id ? place.place : 0;
+}
+
+static uint8_t row_place(uint32_t row) {
+    return order_bench_ledger()->rows[row].place;
+}
+
+static void t_the_first_start_says_no_place_and_the_second_says_two(ctest_t *test) {
+    CHECK(test, order_bench_open() && two_at_once() && started(FIRST_ISSUE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 3u);
+    CHECK(test, started(SECOND_ISSUE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 4u);
+    CHECK_EQ_U64(test, order_bench_kind_at(2u), RUN_PLACE_SET);
+    CHECK_EQ_U64(test, sent_place(), RUN_PLACE_SECOND);
+    CHECK_EQ_U64(test, row_place(0u), 0u);
+    CHECK_EQ_U64(test, row_place(1u), RUN_PLACE_SECOND);
+}
+
+static bool beside(uint8_t phase, uint8_t place) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.run_id = OLDER, .issue = FIRST_ISSUE, .phase = phase, .place = place};
+    return order_bench_open() && order_bench_set_row(0u, &row) && two_at_once() && started(SECOND_ISSUE);
+}
+
+static void t_a_working_run_holds_its_place_until_its_patch_is_in(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING};
+    for (uint32_t index = 0; index < sizeof phases / sizeof phases[0]; index++) {
+        CHECK(test, beside(phases[index], 0u));
+        CHECK_EQ_U64(test, sent_place(), RUN_PLACE_SECOND);
+    }
+}
+
+static void t_place_one_is_taken_when_it_is_free(ctest_t *test) {
+    CHECK(test, beside(RUN_PHASE_RUNNING, RUN_PLACE_SECOND));
+    CHECK_EQ_U64(test, order_bench_outputs(), 3u);
+    CHECK(test, beside(RUN_PHASE_READY, 0u));
+    CHECK_EQ_U64(test, order_bench_outputs(), 3u);
+}
+
+static void t_a_retry_beside_a_working_run_gets_place_two(ctest_t *test) {
+    static run_ledger_row failed;
+    static run_ledger_row working;
+    failed = (run_ledger_row){.run_id = OLDER, .issue = FIRST_ISSUE, .phase = RUN_PHASE_FAILED};
+    working = (run_ledger_row){.run_id = OLDER + OLDER, .issue = SECOND_ISSUE, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, order_bench_open() && order_bench_set_row(0u, &failed) && order_bench_set_row(1u, &working) && two_at_once());
+    CHECK_EQ_I64(test, order_bench_verb(RUN_VERB_RETRY, OLDER, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, sent_place(), RUN_PLACE_SECOND);
+    CHECK_EQ_U64(test, row_place(2u), RUN_PLACE_SECOND);
+}
+
+static const char patch_data[] = "diff --1\n";
+
+static bool followed_beside(void) {
+    static run_ledger_row ready;
+    static run_ledger_row working;
+    run_again_asked asked = {.call_seq = ORDER_BENCH_CALL, .run_id = OLDER, .note_bytes = 1u, .source = RUN_SOURCE_TOOL};
+    ready = (run_ledger_row){.run_id = OLDER, .issue = FIRST_ISSUE, .phase = RUN_PHASE_READY, .verdict = RUN_PATCH_GOOD,
+                             .patch_bytes = sizeof patch_data - 1u};
+    working = (run_ledger_row){.run_id = OLDER + OLDER, .issue = SECOND_ISSUE, .phase = RUN_PHASE_RUNNING};
+    memset(ready.patch, 'p', sizeof ready.patch);
+    memset(asked.patch, 'p', sizeof asked.patch);
+    return order_bench_open() && order_bench_set_row(0u, &ready) && order_bench_set_row(1u, &working) && two_at_once() &&
+           order_bench_store(ready.patch, patch_data, sizeof patch_data - 1u) && order_bench_again(&asked, "n", 1u) == EVTEST_OK;
+}
+
+static void t_a_follow_up_beside_a_working_run_gets_place_two(ctest_t *test) {
+    CHECK(test, followed_beside());
+    CHECK_EQ_U64(test, sent_place(), RUN_PLACE_SECOND);
+    CHECK_EQ_U64(test, row_place(2u), RUN_PLACE_SECOND);
+}
+
+static void t_a_third_start_is_busy_and_says_no_place(ctest_t *test) {
+    CHECK(test, order_bench_open() && two_at_once() && started(FIRST_ISSUE) && started(SECOND_ISSUE));
+    CHECK(test, started(THIRD_ISSUE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+}
+
+CTEST_SUITE("run_order_place",
+            {"the_first_start_says_no_place_and_the_second_says_two", t_the_first_start_says_no_place_and_the_second_says_two},
+            {"a_working_run_holds_its_place_until_its_patch_is_in", t_a_working_run_holds_its_place_until_its_patch_is_in},
+            {"place_one_is_taken_when_it_is_free", t_place_one_is_taken_when_it_is_free},
+            {"a_retry_beside_a_working_run_gets_place_two", t_a_retry_beside_a_working_run_gets_place_two},
+            {"a_follow_up_beside_a_working_run_gets_place_two", t_a_follow_up_beside_a_working_run_gets_place_two},
+            {"a_third_start_is_busy_and_says_no_place", t_a_third_start_is_busy_and_says_no_place})
