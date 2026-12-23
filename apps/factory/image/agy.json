@@ -1,0 +1,13 @@
+{
+  "agentMode": "auto",
+  "trustedWorkspaces": [
+    "/work/repo"
+  ],
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "command(git push)",
+      "command(gh)"
+    ]
+  }
+}

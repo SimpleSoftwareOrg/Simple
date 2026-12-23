@@ -64,6 +64,42 @@ for keyfile in key raw-key; do
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
 
+mkdir -p "$work/login/antigravity-cli/cache"
+chmod 700 "$work/login" "$work/login/antigravity-cli"
+made_access="ya29.made-up-access-token-for-tests"
+made_refresh="made-up-refresh-token-of-another-form"
+token="$work/login/antigravity-cli/antigravity-oauth-token-unified"
+printf '{"token":{"access_token":"%s","refresh_token":"%s","token_type":"Bearer"}}\n' "$made_access" "$made_refresh" > "$token"
+printf '{}\n' > "$work/login/antigravity-cli/cache/onboarding.json"
+chmod 600 "$token"
+cp "$here/stub_agy.sh" "$work/agy"
+chmod 755 "$work/agy"
+login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
+with_login=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro")
+
+check "agy without a model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy)"
+check "agy with another kind of model is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy other/model)"
+check "a third argument is refused" 64 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test more)"
+check "agy without a login is refused" 66 "$(status inside "$tag" factory-agent agy gemini-test)"
+check "the model key is no login" 66 "$(status inside --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent agy gemini-test)"
+mkdir -p "$work/empty/login/antigravity-cli"
+: > "$work/empty/login/antigravity-cli/antigravity-oauth-token-unified"
+check "an empty login is refused" 66 "$(status inside --volume="$work/empty/login:/run/factory/agy-login:ro" "$tag" factory-agent agy gemini-test)"
+before="$(login_state)"
+check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
+check "the original login is unchanged" "$before" "$(login_state)"
+check "the last message is in the log" 1 "$(grep -c '^agent: Said\.$' "$work/err")"
+check "the event stream is whole" 2 "$(jq -c .event "$work/out" | grep -c .)"
+check "no token is in the stream or the log" 0 "$(cat "$work/out" "$work/err" | grep -c 'made-up\|renewed' || true)"
+check "the tokens' places are marked" 1 "$(grep -c '^run_command DONE: cat \[login\] \[login\] \[login\] \[login\]$' "$work/err")"
+check "no sign-in address is shown" 0 "$(cat "$work/out" "$work/err" | grep -c 'accounts\.invalid\|https:' || true)"
+check "but that there was something is said" 1 "$(grep -c '^factory-agent: agy wrote to its error output' "$work/err")"
+check "nothing of the login is in the cache or the clone" "" "$(grep -rl 'made-up\|renewed' "$work/cache" "$work/repo" || true)"
+check "the copy is removed after the run" "7 gone" "$(inside "${with_login[@]}" "$tag" \
+  bash -c 'code=0; factory-agent agy gemini-test > /dev/null 2>&1 || code=$?; [ -e "$HOME/.gemini" ] || echo "$code gone"')"
+printf 'no document\n' > "$token"
+check "a login that is no document is no success" 1 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test | grep -vc '^0$')"
+
 check "factory-log handles agy events" 0 "$(status inside --volume="$here/agy.jsonl:/work/agy.jsonl:ro" \
   "$tag" env OPENCODE_API_KEY=fake-key-for-tests bash -c 'factory-log < /work/agy.jsonl')"
 check "stdout is the agy event stream, untouched" "$(cat "$here/agy.jsonl")" "$(cat "$work/out")"

@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec jq -Rr --unbuffered '
+login=/dev/null
+if [ "$#" != 0 ]; then
+  [ "$#" = 2 ] && [ "$1" = --agy-login ] && [ -r "$2" ] || { echo "usage: factory-log [--agy-login FILE]" >&2; exit 64; }
+  login="$2"
+fi
+exec jq -Rr --unbuffered --slurpfile login "$login" '
+def tokens: [$login[] | .. | objects | .access_token?, .refresh_token?, .id_token?, .accessToken?, .refreshToken?, .idToken?
+  | strings | select(length >= 16)] | unique;
+tokens as $tokens
+| ($login | length > 0) as $agy
+| def shaped(start; rest): split(start)
+  | (.[0] // "") + ([.[1:][] | if test(rest) then sub(rest; "[login]") else start + . end] | join(""));
 def secret: env.OPENCODE_API_KEY // "";
-def hidden: if secret == "" then . else split(secret) | join("[key]") end;
+def hidden: if secret == "" then . else split(secret) | join("[key]") end
+  | if $agy then reduce $tokens[] as $one (.; split($one) | join("[login]"))
+      | shaped("ya29."; "^[A-Za-z0-9_.-]{16,}") | shaped("1//0"; "^[A-Za-z0-9_-]{24,}") else . end;
 def short: tostring | gsub("[\u0000-\u001f\u007f]+"; " ") | hidden | .[0:200];
 def subject: .part.state.input
   | if type == "object" then (.command // .path // .filePath // .pattern // .description // tojson) else . // "" end;
@@ -35,5 +48,5 @@ def line:
   elif .type == "step_start" then empty
   else "event: \(.type // "?")" end;
 . as $raw
-| (fromjson? | objects | (try line catch "event: unreadable") | short + "\n" | stderr | empty), $raw
+| (fromjson? | objects | (try line catch "event: unreadable") | short + "\n" | stderr | empty), (if $agy then $raw | hidden else $raw end)
 '
