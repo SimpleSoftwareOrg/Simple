@@ -6,6 +6,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tree="$1"
 work="$(mktemp -d)"
 dir="$work/out"
+log="$dir/private/requests.log"
+turns=0
 far="" out="" bridge=""
 trap 'kill $far $out $bridge 2> /dev/null; rm -rf "$work"' EXIT
 sign=oauth2.googleapis.com
@@ -15,7 +17,7 @@ export no_proxy='*'
 
 fail() {
   echo "out_test: $*" >&2
-  tail -n 5 "$work/log" >&2 || true
+  tail -n 5 "$work/said-by-out" "$log" >&2 || true
   exit 1
 }
 check() {
@@ -41,7 +43,7 @@ far_side() {
 }
 way_out() {
   rm -f "$dir/box/out.sock"
-  "$here/factory-out" --dir "$dir" --haproxy "$tree" --to 127.0.0.1:9443 --roots "$work/real.crt" "$@" > "$work/log" 2>&1 &
+  "$here/factory-out" --dir "$dir" --haproxy "$tree" --to 127.0.0.1:9443 --roots "$work/real.crt" "$@" >> "$work/said-by-out" 2>&1 &
   out=$!
   wait_for test -S "$dir/box/out.sock"
 }
@@ -57,6 +59,14 @@ ask() {
 raw() {
   printf '%b' "$1" | timeout 5 openssl s_client -quiet -connect 127.0.0.1:443 -servername "${2:-$sign}" -CAfile "$dir/box/ca.crt" 2> /dev/null \
     | head -n 1 | cut -d' ' -f2 || true
+}
+sum_of() {
+  printf '%s' "$1" | sha256sum | head -c 16 | tr a-f A-F
+}
+settled() {
+  turns=$((turns + 1))
+  ask "$sign" "/settled-$turns" > /dev/null
+  wait_for grep -q "^refused 403 not listed $(sum_of "GET $sign /settled-$turns") " "$log"
 }
 arrived() {
   wc -l < "$work/arrived"
@@ -80,7 +90,8 @@ wait_for bash -c ': < /dev/tcp/127.0.0.1/443'
 check "a listed request comes through" 200 "$(ask "$sign" /token -d a=b)"
 check "to the right name" "$sign" "$(jq -r .name "$work/arrived" | tail -n 1)"
 check "a query goes along" 200 "$(ask "$sign" '/token?with=made-up-query' -d a=b -H 'Authorization: made-up-header')"
-check "and is not in the log, nor is a header" 0 "$(grep -c made-up "$work/log" || true)"
+settled
+check "and is not in the log, nor is a header" 0 "$(grep -c made-up "$log" || true)"
 refused "another path" 403 "$(ask "$sign" /other -d a=b)"
 refused "another method" 403 "$(ask "$sign" /token)"
 refused "the path of another name" 403 "$(ask "$sign" /oauth2/v2/userinfo)"
@@ -120,7 +131,8 @@ refused "another protocol asked for" 400 "$(raw "${switch}Connection: Upgrade\r\
 refused "websocket asked for" 400 "$(raw "${switch}Connection: Upgrade\r\nUpgrade: websocket\r\n\r\n$behind" "$web")"
 check "the server changes the protocol unasked" 502 "$(raw "$switch\r\n$behind" "$web")"
 check "what comes behind it does not arrive" 0 "$(grep -c secret "$work/arrived" || true)"
-check "the log names the reason of what could not be read" "0 yes" "$(grep -c Success "$work/log" || true) $(grep -q '^refused unread .* no-valid-request' "$work/log" && echo yes)"
+settled
+check "the log names the reason of what could not be read" "0 yes" "$(grep -c Success "$log" || true) $(grep -q '^refused unread .* no-valid-request' "$log" && echo yes)"
 refused "a tunnel" 403 "$(raw "CONNECT $other:443 HTTP/1.1\r\nHost: $other:443\r\n\r\n")"
 
 second_version() {
@@ -172,9 +184,10 @@ check "an answer after 60 s of silence comes through" 200 "$(ask "$model" /v1int
 ask "$sign" "/made-up-token-as-a-path" -X MADE-UP-METHOD > /dev/null
 ask made-up-token-as-a-name /token > /dev/null
 ask "$sign" /token -H "Host: made-up-token-as-a-host" > /dev/null
-check "the log says no text that is not on the list" 0 "$(grep -c -i -e made-up -e secret -e telemetry -e uploadMedia "$work/log" || true)"
-known="$(printf 'POST %s /v1internal:uploadMedia' "$model" | sha256sum | head -c 16 | tr a-f A-F)"
-check "but its sum, to compare" 1 "$(grep -c "^refused 403 not listed $known " "$work/log")"
+settled
+check "the log says no text that is not on the list" 0 "$(grep -c -i -e made-up -e secret -e telemetry -e uploadMedia "$log" || true)"
+known="$(sum_of "POST $model /v1internal:uploadMedia")"
+check "but its sum, to compare" 1 "$(grep -c "^refused 403 not listed $known " "$log")"
 check "3 MB come through" 200 "$(ask "$model" /v1internal:generateContent --data-binary "@$work/large")"
 check "whole" 3000000 "$(tail -n 1 "$work/arrived" | jq .size)"
 seen=0
@@ -215,17 +228,20 @@ check "a second start keeps the certificate" "$sum" "$(sha256sum < "$dir/box/ca.
 codes=""
 for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
 check "the limit of requests" "200 200 200 429 429 " "$codes"
-check "is in the log" 2 "$(grep -c '^refused 429 POST' "$work/log")"
+settled
+check "is in the log" 2 "$(grep -c '^refused 429 POST' "$log")"
 stop "$out"
 stop "$far"
 way_out
 check "the real server is away" 503 "$(ask "$sign" /token -d a=b)"
 check "what we ask before a start is refused" 403 "$(ask "$sign" /own-check)"
-check "and the log calls it our own" 1 "$(grep -c '^refused 403 own-check ' "$work/log" || true)"
+settled
+check "and the log calls it our own" 1 "$(grep -c '^refused 403 own-check ' "$log" || true)"
 check "a request that only looks like it" 403 "$(ask "$model" /own-check)"
 check "with another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "with more behind it" 403 "$(ask "$sign" /own-check/more)"
-check "is not called our own" 1 "$(grep -c 'own-check' "$work/log" || true)"
+settled
+check "is not called our own" 1 "$(grep -c 'own-check' "$log" || true)"
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"
@@ -237,4 +253,42 @@ way_out
 before="$(arrived)"
 check "a server with another name's certificate" 503 "$(ask "$sign" /token -d a=b)"
 check "gets nothing" "$before" "$(arrived)"
+
+settled
+unread="$(grep -c '^refused unread ' "$log" || true)"
+first="$(head -n 1 "$log")"
+lines="$(wc -l < "$log")"
+for signal in TERM KILL KILL; do
+  for _ in 1 2 3 4; do ask "$sign" /kept > /dev/null; done
+  kill "-$signal" "$out"
+  wait "$out" 2> /dev/null || true
+  way_out
+done
+settled
+check "three more starts on one log: every request is in it, whole" 12 "$(grep -cE "^refused 403 not listed $(sum_of "GET $sign /kept") [0-9]+$" "$log")"
+check "with everything from before" "$first $((lines + 13))" "$(head -n 1 "$log") $(wc -l < "$log")"
+stop "$out"
+way_out
+python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 3000 700
+lines_of() {
+  grep -c "^refused $1 " "$log" || true
+}
+sum="$(sum_of "GET $sign /flood")"
+wait_for grep -q "^refused unread" "$log"
+sleep 1
+check "3,000 refused requests on one connection: 1,200 lines" 1200 "$(lines_of "403 not listed $sum")"
+check "700 connections at once: 600 are taken" 599 "$(($(lines_of unread) - unread))"
+stop "$out"
+truncate -s 33554432 "$log"
+way_out
+settled
+check "a log of 32 MiB is written on" 1 "$(find "$dir/private" -name 'requests.log*' | wc -l)"
+for turn in 1 2; do
+  stop "$out"
+  truncate -s 33554440 "$log"
+  way_out
+  settled
+  check "a larger one is moved aside, turn $turn" "33554440 1 2" \
+    "$(stat -c %s "$log.old") $(wc -l < "$log") $(find "$dir/private" -name 'requests.log*' | wc -l)"
+done
 echo "out_test: ok"

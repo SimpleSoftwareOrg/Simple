@@ -5,7 +5,7 @@ HAProxy on the host and opens a Unix socket in a folder; the container gets that
 its loopback address to the socket. `hosts` in the same folder sends the listed names there.
 
 ```sh
-apps/factory/out/factory-out --dir DIR --haproxy TREE [--requests PER_HOUR]   # stays in the foreground; its log is the list of requests
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--requests PER_HOUR]   # stays in the foreground
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
@@ -42,6 +42,16 @@ certificate is made again when it has under 30 days left or the names change. A 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
 agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. More of them than starts are not ours: an
 agent can ask it too.
+
+`DIR/private/requests.log` is the list of requests, and the only record of what left a container. It goes on over restarts, a hard kill included.
+HAProxy writes it through `cat`: given the file itself, HAProxy switches off that lines are added at its end, and a restart then writes over the
+beginning. A start moves a log of over 32 MiB aside to `requests.log.old` and replaces the one that was there; nothing
+else trims it. Between two starts it grows by at most PER_HOUR passed requests, PER_HOUR + 200 refused ones and 36,000 broken connections in an hour,
+about 4 MB, and by far less in use. The limits are there because an agent that asked without pause wrote 3.4 MB in a second, and lines were lost on the way:
+
+- **Refused requests** are logged until PER_HOUR + 200 requests were asked in the last hour. Requests that pass are always logged.
+- **New connections:** 600 in a minute, over all runs. The next ones are closed without a line until the minute is quieter; a start in that time can end with
+  "its way out does not answer".
 
 The log line is verdict, status, method, name, path and bytes. A query, a header or a body is never in it. The agent chooses method, name and path,
 so they are printed only when they are on the list. Otherwise the line says `not listed` and a sum, which tells whether it was a name one already
