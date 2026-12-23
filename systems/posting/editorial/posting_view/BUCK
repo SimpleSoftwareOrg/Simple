@@ -189,3 +189,9 @@ c_test(
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )
+
+c_test(
+    name = "posting_view_plan_test",
+    srcs = ["tests/posting_view_plan_test.c"],
+    deps = [":posting_view", "//systems/posting/editorial/schedule:choice_bench"],
+)

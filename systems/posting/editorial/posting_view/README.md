@@ -90,7 +90,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A route that matches the event and can give it no draft prints `ch=<n> lang=<xx> post=none, no draft: <reason>`: the
   venue's time zone is not set, or the name and date do not fit the text limit.
 - What a post needs from a person comes from `../need_words` (`../posting_facts/src/posting_facts_need.c`), and the proposed time of a draft from
-  `posting_ask_proposal_of`, which asks the functions behind `approve` and `schedule`.
+  `posting_view_plan_for`, which asks the functions behind `approve` and `schedule`.
 - `alerts`: two or more drafts of a channel that are not near share one `drafts_wait` line; a near or single draft keeps its own row.
   Open alerts ordered by event (see "Long lists"), then newest first, with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and

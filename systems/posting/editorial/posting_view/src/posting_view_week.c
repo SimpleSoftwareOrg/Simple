@@ -1,12 +1,12 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_ask/posting_ask_proposal.h"
+#include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static void put_outlook(posting_view_buf *buf, const rules_state *rules, const week_batch_outlook *outlook) {
-    posting_when_plan plan = posting_ask_plan_of(rules, outlook);
+    posting_when_plan plan = posting_view_plan_of(rules, outlook);
     posting_when_put_plan(buf, &plan);
 }
 
@@ -42,10 +42,10 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
 
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;
-    posting_ask_proposal_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs,
+    posting_view_plan_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs,
                                         .schedule = facts->schedule, .week_batch = facts->week_batch,
                                         .room = &ctx->scratch->plan_room, .week_ids = ctx->scratch->approved_ids, .now_us = ctx->now_us};
-    return posting_ask_proposal_of(&asked, entry);
+    return posting_view_plan_for(&asked, entry);
 }
 
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
