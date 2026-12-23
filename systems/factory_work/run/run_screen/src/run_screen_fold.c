@@ -43,7 +43,7 @@ void run_screen_view_on_wake(run_view *screen, const ev_head *head, const clock_
 }
 
 void run_screen_view_on_boot(run_view *screen, const ev_head *head, const ev_started *event) {
-    (void)head;
     (void)event;
     screen->wake_s = 0;
+    screen->now_us = head->time_us;
 }

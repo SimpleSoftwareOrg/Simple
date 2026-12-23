@@ -116,7 +116,7 @@ void run_screen_put_member(json_writer_t *writer, const char *key, core_str_t va
     json_w_string(writer, value);
 }
 
-static void put_issue(json_writer_t *writer, const listing_row *row, size_t most, core_buf_t *words) {
+static void put_issue(json_writer_t *writer, const listing_row *row, core_buf_t *words) {
     char digits[RUN_SCREEN_DIGITS];
     core_buf_t number;
     (void)core_buf_init(&number, digits, sizeof digits);
@@ -124,7 +124,7 @@ static void put_issue(json_writer_t *writer, const listing_row *row, size_t most
     json_w_begin_object(writer);
     run_screen_put_member(writer, "n", core_buf_str(&number));
     core_buf_truncate(words, 0);
-    run_screen_say_title(words, row->title, most);
+    run_screen_say_title(words, row->title);
     run_screen_put_member(writer, "t", core_buf_str(words));
     json_w_end_object(writer);
 }
@@ -140,7 +140,7 @@ static a2ui_view_rc_t data_issues(const uiscreens_draw *draw, const run_screen_s
     for (uint32_t shown = 0; shown < run_screen_issues_shown(sight) && from < text.len; shown++) {
         from = listing_next(text, from, &row);
         if (from == 0u) break;
-        put_issue(writer, &row, run_screen_title_most(sight), words);
+        put_issue(writer, &row, words);
     }
     json_w_end_array(writer);
     return json_close(draw, "/issues", &json);

@@ -54,6 +54,7 @@ typedef struct run_agent_end {
 
 _Static_assert(sizeof(agent_scan) == RUN_AGENT_SCAN_WORDS * sizeof(run_agent_word), "the scan is the read tail");
 _Static_assert(RUN_AGENT_TOKEN_KINDS == AGENT_TOKEN_KINDS, "five token counts");
+_Static_assert(RUN_AGENT_TOKEN_CACHED == AGENT_TOKEN_CACHE_READ, "the cached tokens have the same place");
 _Static_assert(RUN_AGENT_NAME_BYTES == AGENT_TOOL_BYTES, "a tool name is 40 bytes");
 _Static_assert(RUN_AGENT_LAST_ERROR == AGENT_ERROR_OTHER, "four error kinds");
 _Static_assert(RUN_AGENT_LAST_STATE == AGENT_TOOL_OTHER, "three tool states");

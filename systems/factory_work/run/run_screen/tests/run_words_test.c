@@ -1,13 +1,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { SHORT_TITLE = 50 };
+static const char LETTERS[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
 
 enum { SECONDS = 95, TOKENS = 45678, PULL = 812, TOTAL = 31, PASSED = 28 };
 
@@ -35,8 +36,8 @@ static void t_the_status(ctest_t *test) {
     row = look_kit_open(RUN_PHASE_RUNNING);
     look_kit_view.now_us = (int64_t)SECONDS * LOOK_KIT_SECOND;
     row->tokens[0] = TOKENS;
-    CHECK(test, said(run_screen_say_phase, "Running") && said(run_screen_say_time, "94 s"));
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens"));
+    CHECK(test, said(run_screen_say_phase, "Running") && said(run_screen_say_time, "1 min 34 s"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens"));
     look_kit_view.stopping = 1;
     CHECK(test, said(run_screen_say_phase, "Stopping"));
     row->phase = RUN_PHASE_HARVESTING;
@@ -59,10 +60,10 @@ static void t_how_the_agent_ended(ctest_t *test) {
     row->tokens[0] = TOKENS;
     row->outcome = RUN_AGENT_FAILED;
     row->cause = RUN_AGENT_CAUSE_STOPPED;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the agent failed (stopped on request)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent failed (stopped on request)"));
     row->outcome = UINT8_MAX;
     row->cause = UINT8_MAX;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the agent an unknown reason (an unknown reason)"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the agent an unknown reason (an unknown reason)"));
 }
 
 static void t_a_reached_step_limit_is_said(ctest_t *test) {
@@ -72,9 +73,9 @@ static void t_a_reached_step_limit_is_said(ctest_t *test) {
     row->cause = RUN_AGENT_CAUSE_STOPPED;
     row->step_limit = 150;
     row->halt = RUN_HALT_STEPS;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the limit of 150 steps was reached"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
     row->phase = RUN_PHASE_READY;
-    CHECK(test, said(run_screen_say_facts, "Issue #576, 45678 tokens, the limit of 150 steps was reached"));
+    CHECK(test, said(run_screen_say_facts, "Issue #576, 46 k tokens, the limit of 150 steps was reached"));
     row->halt = RUN_HALT_PERSON;
     CHECK(test, !says_part(run_screen_say_facts, "was reached"));
 }
@@ -192,6 +193,22 @@ static void t_the_issue_list_says_its_state(ctest_t *test) {
     CHECK(test, said(run_screen_say_listing, "The open issues come back here when the run has ended."));
 }
 
+static bool aged(int64_t seconds, const char *want) {
+    char line[128];
+    look_kit_issues.at_us = LOOK_KIT_SECOND;
+    look_kit_view.now_us = LOOK_KIT_SECOND + seconds * LOOK_KIT_SECOND;
+    (void)snprintf(line, sizeof line, "Open issues listed: 1. Read %s.", want);
+    return said(run_screen_say_listing, line);
+}
+
+static void t_the_issue_list_says_its_age(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_READY);
+    look_kit_list("576\tREADME\n", 1u);
+    CHECK(test, aged(-5, "just now") && aged(59, "just now") && aged(60, "more than a minute ago"));
+    CHECK(test, aged(300, "more than 5 minutes ago") && aged(900, "more than 15 minutes ago"));
+    CHECK(test, aged(3599, "more than 15 minutes ago") && aged(3600, "more than an hour ago"));
+}
+
 static void t_the_result_and_the_pull_request(ctest_t *test) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
     CHECK(test, said(run_screen_say_result, "") && said(run_screen_say_pull, ""));
@@ -295,30 +312,30 @@ static void t_a_file_row(ctest_t *test) {
     CHECK(test, file_is("M 1 1 \x1b[2J\xff", "M +1 -1 ?[2J?"));
 }
 
-static bool title_is(const char *title, size_t most, const char *want) {
+static bool title_is(uint32_t letters, const char *end, uint32_t kept, const char *dots) {
+    static char title[LISTING_TITLE_MAX + 1];
+    static char want[LISTING_TITLE_MAX + 1];
     core_buf_t text;
+    (void)snprintf(title, sizeof title, "%.*s%s", (int)letters, LETTERS, end);
+    (void)snprintf(want, sizeof want, "%.*s%s", (int)kept, LETTERS, dots);
     (void)core_buf_init(&text, room, sizeof room);
-    run_screen_say_title(&text, core_str_from_cstr(title), most);
+    run_screen_say_title(&text, core_str_from_cstr(title));
     return strcmp(core_buf_cstr(&text), want) == 0;
 }
 
 static void t_a_long_title_is_cut_between_letters(ctest_t *test) {
-    static const char LONG[] = "Factory screen: say why a button is off, in plain words";
-    CHECK(test, title_is(LONG, RUN_SCREEN_TITLES_BYTES, LONG) && title_is(LONG, 55u, LONG));
-    CHECK(test, title_is(LONG, SHORT_TITLE, "Factory screen: say why a button is off, in pla..."));
-    CHECK(test, title_is("Factory screen: say why a button is off, in pl\xd0\xb9\xd0\xb9\xd0\xb9", SHORT_TITLE,
-                         "Factory screen: say why a button is off, in pl..."));
+    CHECK(test, title_is(80, "", 80, "") && title_is(81, "", 77, "..."));
+    CHECK(test, title_is(78, "\xd0\xb9", 78, "\xd0\xb9") && title_is(76, "\xd0\xb9\xd0\xb9\xd0\xb9", 76, "..."));
+    CHECK(test, title_is(75, "\xd0\xb9\xd0\xb9\xd0\xb9", 75, "\xd0\xb9..."));
 }
 
 static void t_fewer_issues_beside_earlier_runs(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_PUBLISHED);
     look_kit_list("576\tREADME\n", LISTING_ROWS_MAX);
     CHECK_EQ_U64(test, run_screen_issues_shown(&look_kit_sight), RUN_SCREEN_ISSUES_MAX);
-    CHECK_EQ_U64(test, run_screen_title_most(&look_kit_sight), SHORT_TITLE);
     look_kit_ledger.rows[1] = look_kit_ledger.rows[0];
     look_kit_ledger.used = 2;
     CHECK_EQ_U64(test, run_screen_issues_shown(&look_kit_sight), RUN_SCREEN_ISSUES_FEW);
-    CHECK_EQ_U64(test, run_screen_title_most(&look_kit_sight), SHORT_TITLE);
     CHECK(test, said(run_screen_say_listing, "Open issues listed: 12, and 28 more. To start one of those, type its number."));
 }
 
@@ -397,6 +414,7 @@ CTEST_SUITE("run_words",
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
+            {"the_issue_list_says_its_age", t_the_issue_list_says_its_age},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},
             {"the_result_and_the_pull_request", t_the_result_and_the_pull_request},
             {"the_answers_stand_beside_the_patch", t_the_answers_stand_beside_the_patch},
