@@ -16,6 +16,14 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
+static void check_number(const char *row) {
+    size_t place = 1;
+    require(row[place] == ' ');
+    while (row[place] == ' ') place++;
+    while (row[place] >= '0' && row[place] <= '9') place++;
+    require(place > 2u);
+}
+
 static void check_rows(core_str_t text, uint32_t rows, uint32_t width) {
     size_t from = 0;
     uint32_t seen = 0;
@@ -23,6 +31,7 @@ static void check_rows(core_str_t text, uint32_t rows, uint32_t width) {
         const char *end = memchr(text.ptr + from, '\n', text.len - from);
         require(end != NULL && end > text.ptr + from);
         require(strchr("+- #", text.ptr[from]) != NULL);
+        check_number(text.ptr + from);
         require((size_t)(end - (text.ptr + from)) <= width);
         from = (size_t)(end - text.ptr) + 1u;
         seen++;

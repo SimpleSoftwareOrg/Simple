@@ -21,6 +21,7 @@ typedef struct page_got {
     uint32_t rows;
     uint32_t marked;
     uint32_t lines[PAGE_ROWS_LINES_MAX];
+    uint32_t places[PAGE_ROWS_LINES_MAX];
 } page_got;
 
 typedef struct page_rows {
@@ -31,11 +32,15 @@ typedef struct page_rows {
     uint32_t rows;
     uint32_t bytes;
     uint32_t used;
+    uint32_t digits;
+    uint32_t number;
+    uint32_t start;
     char mark;
 } page_rows;
 
 bool page_rows_telling(core_str_t text);
 bool page_rows_ask_ok(const page_ask *ask);
+uint32_t page_rows_digits(uint32_t number);
 void page_rows_put(page_rows *pen, char mark, core_str_t text);
 void page_rows_quote(page_rows *pen, char mark, core_str_t text);
 void page_rows_mark(page_rows *pen, uint32_t line);

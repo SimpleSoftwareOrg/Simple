@@ -9,7 +9,11 @@
 
 enum { TEXT_MAX = 65536, WIDE = 200, NARROW = 24, MANY = 1000, SMALL_BYTES = 400, SMALL_ROWS = 5, LONG_LINE = 400, EXACT_BYTES = 99, EXACT_ROWS = 3 };
 
+enum { TENS = 10, PAGE_WIDTH = 72, PAGE_BYTES = 8000, PAGE_LINES = 240, FAR = 400, NEAR = 100 };
+
 static char room[TEXT_MAX];
+static char bare[TEXT_MAX];
+static uint32_t last_line;
 static char patch[TEXT_MAX];
 static patch_page got;
 static patch_sum sum;
@@ -41,10 +45,45 @@ static const char *shown(uint32_t part, uint32_t width, uint32_t bytes, uint32_t
     return core_buf_overflow(&text) ? "overflow" : core_buf_cstr(&text);
 }
 
+static size_t gutter_of(void) {
+    uint32_t lines = 0;
+    size_t digits = 1;
+    for (const char *place = patch; *place != '\0'; place++) lines += *place == '\n' ? 1u : 0u;
+    for (; lines >= TENS; lines /= TENS) digits++;
+    return digits + 3u;
+}
+
+static bool is_next(const char *row, size_t gutter) {
+    size_t place = 1;
+    uint32_t number = 0;
+    while (place < gutter && row[place] == ' ') place++;
+    for (; row[place] >= '0' && row[place] <= '9' && place < gutter; place++) number = number * TENS + (uint32_t)row[place] - '0';
+    if (place != gutter || row[gutter] != ' ') return false;
+    if (number == 0u) return true;
+    last_line++;
+    return number == last_line;
+}
+
+static const char *without_numbers(const char *text) {
+    size_t gutter = gutter_of();
+    core_buf_t into;
+    (void)core_buf_init(&into, bare, sizeof bare);
+    while (*text != '\0') {
+        const char *end = strchr(text, '\n');
+        if (end == NULL || !is_next(text, gutter - 1u)) return "a row without its number";
+        core_buf_put_char(&into, text[0]);
+        if (text[0] == '#' && text[gutter] != '\xE2') core_buf_put_char(&into, ' ');
+        core_buf_put(&into, text + gutter, (size_t)(end + 1 - text) - gutter);
+        text = end + 1;
+    }
+    return core_buf_cstr(&into);
+}
+
 static bool body_is(const char *hunk, const char *want) {
     const char *text;
     fill(hunk);
-    text = shown(0, WIDE, TEXT_MAX, MANY);
+    last_line = 0;
+    text = without_numbers(shown(0, WIDE, TEXT_MAX, MANY));
     if (strncmp(text, HEAD_SHOWN, sizeof HEAD_SHOWN - 1u) != 0) return false;
     return strcmp(text + sizeof HEAD_SHOWN - 1u, want) == 0;
 }
@@ -108,8 +147,8 @@ static void t_a_long_line_keeps_its_mark(ctest_t *test) {
     fill("@@ -0,0 +1,2 @@\n+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbb\n"
          "+\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\n");
     CHECK(test, strstr(shown(0, NARROW, TEXT_MAX, MANY),
-                       "\n+aaaaaaaaaaaaaaaaaaaaaaa\n+\xE2\x80\xA6" "aaaaaaa-bbbb\n+\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96"
-                       "\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\n+\xE2\x80\xA6\xD0\x96\n") != NULL);
+                       "\n+ 6 aaaaaaaaaaaaaaaaaaaa\n+   \xE2\x80\xA6" "aaaaaaaaaa-bbbb\n+ 7 \xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96"
+                       "\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\n+   \xE2\x80\xA6\xD0\x96\xD0\x96\n") != NULL);
 }
 
 static void t_the_parts_together_are_the_whole(ctest_t *test) {
@@ -143,11 +182,66 @@ static void t_the_bytes_end_a_part_too(ctest_t *test) {
     for (uint32_t part = 0; part < parts; part++) {
         size_t len = strlen(shown(part, NARROW, EXACT_BYTES, MANY));
         CHECK(test, len > 0u && len <= EXACT_BYTES);
-        CHECK(test, strncmp(room, "+\xE2\x80\xA6", 4u) != 0 || part + 1u == got.parts || got.rows == EXACT_ROWS);
+        CHECK(test, strncmp(room, "+   \xE2\x80\xA6", 7u) != 0 || part + 1u == got.parts || got.rows == EXACT_ROWS);
         rows += got.rows;
     }
     (void)shown(0, NARROW, TEXT_MAX, MANY);
     CHECK_EQ_U64(test, rows, got.rows);
+}
+
+static void t_the_number_is_the_line_of_the_patch(ctest_t *test) {
+    fill("@@ -1,3 +1,5 @@\n six\n-seven\n+7\n+/home/me/x\n ten\n+kkkkkkkkkkkkkkkkkkkkkkkkk\n");
+    CHECK(test, strstr(shown(0, NARROW, TEXT_MAX, MANY),
+                       "#  5 @@ -1,3 +1,5 @@\n   6 six\n-  7 seven\n+  8 7\n+  9 /home/me/x\n#    ^ line 9 looks like\n") != NULL);
+    CHECK(test, strstr(room, "\n  10 ten\n+ 11 kkkkkkkkkkkkkkkkkkk\n+    \xE2\x80\xA6kkkkkk\n") != NULL);
+}
+
+static uint32_t fill_many(uint32_t telling) {
+    core_buf_t text;
+    (void)core_buf_init(&text, patch, sizeof patch);
+    core_buf_put_str(&text, core_str_from_cstr("@@ -0,0 +1,1000 @@\n"));
+    for (uint32_t line = 2; line <= MANY + 1u; line++) {
+        core_buf_put_str(&text, core_str_from_cstr(line % telling == 0u ? "+/srv/" : "+"));
+        core_buf_put_u64(&text, line);
+        core_buf_put_char(&text, '\n');
+    }
+    return MANY + 1u;
+}
+
+static void t_a_thousand_short_lines_are_whole(ctest_t *test) {
+    uint32_t lines = fill_many(TEXT_MAX);
+    uint32_t parts = 1;
+    static char joined[TEXT_MAX];
+    joined[0] = '\0';
+    last_line = 0;
+    for (uint32_t part = 0; part < parts; part++) {
+        const char *text = shown(part, PAGE_WIDTH, PAGE_BYTES, PAGE_LINES);
+        parts = got.parts;
+        CHECK(test, got.rows > 0u && got.rows <= PAGE_LINES && strlen(text) <= PAGE_BYTES);
+        (void)strcat(joined, without_numbers(text));
+    }
+    CHECK(test, parts == 5u && last_line == lines);
+    CHECK(test, strncmp(joined, "# ", 2u) == 0 && strcmp(joined + 2, patch) == 0);
+}
+
+static void t_a_place_has_its_part(ctest_t *test) {
+    static const char want[] = "#      Lines to look at: 400 in part 2, 800 in part 4\n";
+    (void)fill_many(FAR);
+    for (uint32_t part = 0; part < 5u; part++) {
+        const char *text = shown(part, PAGE_WIDTH, PAGE_BYTES, PAGE_LINES);
+        CHECK(test, got.parts == 5u && got.rows <= PAGE_LINES && strncmp(text, want, sizeof want - 1u) == 0);
+        CHECK(test, (strstr(text, "\n+  400 /srv/400\n") != NULL) == (part == 1u));
+        CHECK(test, (strstr(text, "\n+  800 /srv/800\n") != NULL) == (part == 3u));
+    }
+    CHECK_EQ_STR(test, shown(5, PAGE_WIDTH, PAGE_BYTES, PAGE_LINES), "");
+    CHECK(test, strstr(shown(0, PAGE_WIDTH, TEXT_MAX, TEXT_MAX), "Lines to look at") == NULL && got.parts == 1u);
+}
+
+static void t_more_places_than_named_are_said(ctest_t *test) {
+    (void)fill_many(NEAR);
+    CHECK(test, strncmp(shown(4, PAGE_WIDTH, PAGE_BYTES, PAGE_LINES),
+                        "#      Lines to look at: 100 in part 1, 200 in part 1, 300 in part 2,\n"
+                        "#      400 in part 2, 500 in part 3, 600 in part 3, and more\n+", 132u) == 0);
 }
 
 static void t_nothing_to_show_has_no_part(ctest_t *test) {
@@ -172,4 +266,8 @@ CTEST_SUITE("patch_page",
             {"a_long_line_keeps_its_mark", t_a_long_line_keeps_its_mark},
             {"the_parts_together_are_the_whole", t_the_parts_together_are_the_whole},
             {"the_bytes_end_a_part_too", t_the_bytes_end_a_part_too},
+            {"the_number_is_the_line_of_the_patch", t_the_number_is_the_line_of_the_patch},
+            {"a_thousand_short_lines_are_whole", t_a_thousand_short_lines_are_whole},
+            {"a_place_has_its_part", t_a_place_has_its_part},
+            {"more_places_than_named_are_said", t_more_places_than_named_are_said},
             {"nothing_to_show_has_no_part", t_nothing_to_show_has_no_part})
