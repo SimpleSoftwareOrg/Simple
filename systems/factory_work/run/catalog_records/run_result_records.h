@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_RESULT_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_RESULT_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_RESULT_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_RESULT_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum {
     RUN_PATCH_READY_BYTES = 96,
@@ -162,16 +160,5 @@ _Static_assert(sizeof(run_patch_check) == RUN_PATCH_CHECK_BYTES, "run.patch.chec
 _Static_assert(offsetof(run_patch_check, report) == 48, "run.patch.check.report at 48");
 _Static_assert(sizeof(run_publish_found) == RUN_PUBLISH_FOUND_BYTES, "run.publish.found is 56 bytes");
 _Static_assert(offsetof(run_publish_found, head) == 16, "run.publish.found.head at 16");
-
-extern const ev_entry run_patch_ready_entry;
-extern const ev_entry run_patch_failed_entry;
-extern const ev_entry run_publish_wanted_entry;
-extern const ev_entry run_published_entry;
-extern const ev_entry run_publish_failed_entry;
-extern const ev_entry run_pull_seen_entry;
-extern const ev_entry run_pull_merge_entry;
-extern const ev_entry run_report_read_entry;
-extern const ev_entry run_patch_check_entry;
-extern const ev_entry run_publish_found_entry;
 
 #endif

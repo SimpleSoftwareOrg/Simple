@@ -10,7 +10,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/eutime:eutime",
-        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/catalog_records:catalog_records",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -23,7 +23,7 @@ c_test(
     srcs = ["tests/disk_rules_test.c"],
     deps = [
         ":disk_rules",
-        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/catalog_records:catalog_records",
     ],
 )
 

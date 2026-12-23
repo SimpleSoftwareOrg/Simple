@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_BRIEF_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_BRIEF_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_BRIEF_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_BRIEF_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum {
     RUN_BRIEF_WANTED_BYTES = 24,
@@ -94,12 +92,5 @@ _Static_assert(offsetof(run_brief_ready, hash) == 24, "run.brief.ready.hash at 2
 _Static_assert(sizeof(run_brief_failed) == RUN_BRIEF_FAILED_BYTES, "run.brief.failed is 24 bytes");
 
 _Static_assert(sizeof(run_brief_titled) == RUN_BRIEF_TITLED_BYTES, "run.brief.titled is 16 bytes");
-
-extern const ev_entry run_brief_wanted_entry;
-extern const ev_entry run_brief_based_entry;
-extern const ev_entry run_brief_compose_entry;
-extern const ev_entry run_brief_ready_entry;
-extern const ev_entry run_brief_failed_entry;
-extern const ev_entry run_brief_titled_entry;
 
 #endif

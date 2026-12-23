@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_DISK_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_DISK_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_DISK_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_DISK_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum {
     RUN_DISK_FREE_BYTES = 32,
@@ -129,10 +127,5 @@ _Static_assert(sizeof(run_disk_watch) == RUN_DISK_WATCH_BYTES, "run.disk.watch i
 _Static_assert(offsetof(run_disk_watch, watch) == 0, "run.disk.watch.watch at 0");
 _Static_assert(offsetof(run_disk_watch, reserved) == 1, "run.disk.watch.reserved at 1");
 _Static_assert(RUN_DISK_SAME_MAX * sizeof(run_disk_seen) == RUN_DISK_SAME_TAIL_MAX, "same tail is at most 512 bytes");
-
-extern const ev_entry run_disk_free_entry;
-extern const ev_entry run_disk_size_entry;
-extern const ev_entry run_disk_same_entry;
-extern const ev_entry run_disk_watch_entry;
 
 #endif

@@ -1,10 +1,8 @@
-#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_SAID_EVENTS_H
-#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RUN_SAID_EVENTS_H
+#ifndef SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_SAID_RECORDS_H
+#define SYSTEMS_FACTORY_WORK_RUN_CATALOG_RECORDS_RUN_SAID_RECORDS_H
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "lib/rt/evdecl/evdecl.h"
 
 enum { RUN_SAID_READY_BYTES = 64, RUN_SAID_HASH_BYTES = 32, RUN_SAID_READY_RESERVED = 6, RUN_SAID_READ_BYTES = 96, RUN_SAID_READ_RESERVED = 5 };
 
@@ -45,8 +43,5 @@ _Static_assert(offsetof(run_said_read, claims) == 90, "run.said.read.claims at 9
 _Static_assert(sizeof(run_said_ready) == RUN_SAID_READY_BYTES, "run.said.ready is 64 bytes");
 _Static_assert(offsetof(run_said_ready, status) == 24, "run.said.ready.status at 24");
 _Static_assert(offsetof(run_said_ready, hash) == 32, "run.said.ready.hash at 32");
-
-extern const ev_entry run_said_ready_entry;
-extern const ev_entry run_said_read_entry;
 
 #endif
