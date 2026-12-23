@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
+#include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
@@ -21,12 +22,7 @@ void posting_alerts_put_reason(posting_view_buf *buf, const posting_alert_record
         posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
         return;
     }
-    if (record->reason == POSTING_ALERT_MISSED_SERVER_DOWN) {
-        posting_view_buf_cstr(buf, "the server was not running; ");
-    }
-    posting_view_buf_cstr(buf, "it was more than ");
-    posting_view_buf_length(buf, record->limit_s);
-    posting_view_buf_cstr(buf, " late");
+    missed_words_why(buf, record->reason, record->limit_s);
 }
 
 void posting_alerts_put_times(posting_view_buf *buf, const posting_alert_record *record) {

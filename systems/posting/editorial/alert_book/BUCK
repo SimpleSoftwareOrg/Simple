@@ -4,10 +4,15 @@ c_library(
     name = "alert_book",
     srcs = glob(["src/*.c"]),
     headers = ["alert_book.h", "alert_book_write.h"],
+    deps = [
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
     exported_deps = [
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_plans:posting_plans",
+        "//systems/posting/shared/posting_stops:posting_stops",
     ],
     visibility = ["PUBLIC"],
 )

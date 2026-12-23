@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "missed_words",
+    srcs = ["src/missed_words.c"],
+    headers = ["missed_words.h"],
+    deps = ["//systems/posting/shared/posting_phase:posting_phase"],
+    exported_deps = ["//systems/posting/editorial/posting_lines:posting_lines"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "missed_words_test",
+    srcs = ["tests/missed_words_test.c"],
+    deps = [
+        ":missed_words",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+)

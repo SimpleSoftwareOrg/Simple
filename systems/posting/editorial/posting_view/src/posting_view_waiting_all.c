@@ -10,11 +10,11 @@ typedef struct posting_view_alert_group {
     uint8_t reserved[7];
 } posting_view_alert_group;
 
-static void scan_drafts(const posts_state *posts, posting_group *group) {
+static void scan_drafts(const posting_view_facts *facts, posting_group *group) {
     memset(group, 0, sizeof *group);
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
-        const posts_entry *entry = &posts->entries[slot];
-        if (entry->state != EDITORIAL_POST_DRAFT) continue;
+        const posts_entry *entry = &facts->posts->entries[slot];
+        if (entry->state != EDITORIAL_POST_DRAFT || posting_rows_over(facts, entry)) continue;
         posting_groups_note(group, entry->created_us, entry->post_id);
     }
 }
@@ -30,11 +30,12 @@ static void scan_pubs(const publications_book *pubs, uint8_t wanted_state, posti
     }
 }
 
-static void scan_alerts(const posting_alerts_state *alerts, uint8_t kind, posting_group *group) {
+static void scan_alerts(const posting_view_facts *facts, uint8_t kind, posting_group *group) {
     memset(group, 0, sizeof *group);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &alerts->records[slot];
+        const posting_alert_record *record = &facts->alerts->records[slot];
         if (record->active == 0 || posting_alerts_stop_kind(record->kind) != kind) continue;
+        if (posting_rows_no_step(facts, record) != NULL) continue;
         posting_groups_note(group, record->first_us, record->subject);
         group->channel = record->channel;
         group->reason = record->reason;
@@ -47,7 +48,7 @@ static void scan_held_posts(const posting_view_facts *facts, posting_group *grou
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         week_batch_counts counts;
-        if (!posting_view_facts_post_held(facts, entry, &counts)) continue;
+        if (!posting_view_facts_post_held(facts, entry, &counts) || posting_rows_over(facts, entry)) continue;
         posting_groups_note(group, entry->updated_us, entry->post_id);
     }
 }
@@ -74,7 +75,7 @@ static const posting_view_alert_group ALERT_GROUPS[] = {
 
 static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx) {
     posting_group group;
-    scan_drafts(ctx->facts.posts, &group);
+    scan_drafts(&ctx->facts, &group);
     posting_groups_put_line(buf, ctx->now_us, &group, &DRAFTS_LINE);
     scan_held_posts(&ctx->facts, &group);
     posting_groups_put_line(buf, ctx->now_us, &group, &HELD_LINE);
@@ -83,7 +84,7 @@ static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ct
     scan_pubs(ctx->facts.pubs, EDITORIAL_PUB_UNKNOWN_STATE, &group);
     posting_groups_put_line(buf, ctx->now_us, &group, &UNKNOWN_LINE);
     for (size_t index = 0; index < sizeof ALERT_GROUPS / sizeof ALERT_GROUPS[0]; index++) {
-        scan_alerts(ctx->facts.alerts, ALERT_GROUPS[index].kind, &group);
+        scan_alerts(&ctx->facts, ALERT_GROUPS[index].kind, &group);
         posting_groups_put_line(buf, ctx->now_us, &group, &ALERT_GROUPS[index].line);
     }
 }

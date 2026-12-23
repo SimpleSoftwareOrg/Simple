@@ -35,7 +35,9 @@ static void missed_alert_miss(ctest_t *test, int64_t utc) {
 }
 
 static void missed_alert_open(ctest_t *test, int64_t started_utc) {
+    channels_switch_set switched = {.person = 7u, .channel = MISSED_ALERT_CHANNEL, .enabled = 1u};
     posting_alerts_init(&missed_alert_state);
+    missed_alert_fold(test, missed_alert_head(CHANNELS_SWITCH_SET, sizeof switched, MISSED_ALERT_DUE - 90000), &switched);
     missed_alert_start(test, started_utc);
 }
 

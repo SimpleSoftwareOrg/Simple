@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
@@ -48,6 +49,12 @@ int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *e
     event = posting_lines_event(facts->content, entry->event_id);
     end = event != NULL && event->has_core != 0 ? event->end_utc : start;
     return end >= now_utc ? start : POSTING_VIEW_RANK_ENDED - start;
+}
+
+uint8_t posting_names_phase(const posting_view_facts *facts, const posts_entry *entry) {
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
+    if (event == NULL || event->has_core == 0) return posting_phase_of(entry->event_start_utc, 0, facts->now_utc);
+    return posting_phase_of(event->start_utc, event->end_utc, facts->now_utc);
 }
 
 static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {

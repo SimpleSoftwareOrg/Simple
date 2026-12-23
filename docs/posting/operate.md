@@ -363,12 +363,26 @@ down or its clock was wrong at that time, nor when it waited too long in a stopp
 so it can go out later, once. Until a person acts:
 
 - `alerts` has one `post_missed` row: the post, `planned=<date and time>`, the channel, and the reason, `it was more than 6 h
-  late`, with `the server was not running; ` before it when Simple was started later than the limit after that time.
+  late`. Before it stands what held at the last second the post could still go: `the channel was switched off; `, else
+  `the channel had stopped after a failure; `, else `the server was not running; `. A later key, restart or switch-on does not
+  change it. A channel that was never switched on counts as switched off.
 - `show` says `state: missed, planned for ..., not sent: <reason>`, `where` says `post_state=missed`, `waiting` lists it with
   `action=schedule`, `waiting_all` counts it under `posts_missed`, and `posting_status` shows `missed=N` for its channel.
 
 What to do: call `schedule` with `post_id` and `at` (`"now"` or a new time), or call `withdraw`. The approval stays valid. To
 change the text first, call `withdraw`, `edit`, `approve` and `schedule`.
+
+**Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
+row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
+posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
+Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
+
+**When the event has begun or is over:** a post cannot be scheduled after the start of its event. From the start on, the row of a
+missed or refused post says `action=none do=the event has begun, nothing to do`. When the event is over, its drafts and its
+posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
+over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.
+When the event is moved to a later day, the rows come back. A post that may have left (`unknown`), waits for a person or is live
+stays in the lists.
 
 **A planned post that lost its approval:** when the event moves, a picture or a setting changes, or an update of Simple no longer
 accepts the approval, the planned post does not go out. `alerts` then has one `approval_lost` row at once: the post, the channel,
@@ -397,7 +411,7 @@ post with a picture that has no address under the picture base. A post never goe
 
 `waiting` and `alerts` answer with the rows from `offset` that fit (at most `limit`, 16 rows and 4,096 B). When rows are
 left, the answer ends with `more=<n> offset=<next>` and has a `list_blob: <sha256> bytes=<len>` line; ask again with that
-offset. Order: events that have not ended, nearest first; then rows without an event date; then ended events, latest
+offset. Order, also for posts held for the week's batch: events that have not ended, nearest first; then rows without an event date; then ended events, latest
 first; within one date `waiting` is oldest first and `alerts` newest first.
 
 `where` and `approve_period` take no offset: above 16 rows or 4,096 B they answer with the `list_blob` line alone.
