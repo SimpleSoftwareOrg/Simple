@@ -35,6 +35,7 @@ typedef struct keys_look_key {
     bool set;
     bool removed;
     bool has_previous;
+    bool used_stopped;
 } keys_look_key;
 
 typedef struct keys_look_ask {

@@ -121,7 +121,34 @@ static void t_missed_alert_follows_the_switch(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_active(&missed_alert_state), 0u);
 }
 
+static void missed_alert_put(uint32_t slot, uint8_t kind, int64_t last_us) {
+    posting_alert_record *record = &missed_alert_state.records[slot];
+    *record = (posting_alert_record){.last_us = last_us, .channel = MISSED_ALERT_CHANNEL, .kind = kind, .active = 1u};
+    memcpy(record->post_id, missed_alert_post, EDITORIAL_ID_BYTES);
+}
+
+static void t_missed_alert_finds_what_a_view_asks_for(ctest_t *test) {
+    uint8_t other[EDITORIAL_ID_BYTES] = {9u};
+    memset(&missed_alert_state, 0, sizeof missed_alert_state);
+    CHECK(test, posting_alerts_after_live(&missed_alert_state, missed_alert_post) == NULL);
+    missed_alert_put(1u, POSTING_ALERT_REJECTED_AFTER, 1);
+    CHECK(test, posting_alerts_after_live(&missed_alert_state, missed_alert_post) == &missed_alert_state.records[1]);
+    missed_alert_put(2u, POSTING_ALERT_POST_GONE, 1);
+    CHECK(test, posting_alerts_after_live(&missed_alert_state, missed_alert_post) == &missed_alert_state.records[2]);
+    CHECK(test, posting_alerts_desk_of(&missed_alert_state, missed_alert_post) == NULL);
+    missed_alert_put(3u, POSTING_ALERT_DESK_STOPPED, 5);
+    missed_alert_put(4u, POSTING_ALERT_DESK_STOPPED, 7);
+    missed_alert_put(5u, POSTING_ALERT_DESK_STOPPED, 6);
+    CHECK(test, posting_alerts_desk_of(&missed_alert_state, missed_alert_post) == &missed_alert_state.records[4]);
+    CHECK(test, posting_alerts_desk_of(&missed_alert_state, other) == NULL);
+    CHECK(test, posting_alerts_stop_of(&missed_alert_state, MISSED_ALERT_CHANNEL) == NULL);
+    missed_alert_put(6u, POSTING_ALERT_REFRESH_FAILED, 1);
+    CHECK(test, posting_alerts_stop_of(&missed_alert_state, MISSED_ALERT_CHANNEL) == &missed_alert_state.records[6]);
+    CHECK(test, posting_alerts_stop_of(&missed_alert_state, MISSED_ALERT_CHANNEL + 1u) == NULL);
+}
+
 CTEST_SUITE("posting_alerts_missed",
+            {"finds_what_a_view_asks_for", t_missed_alert_finds_what_a_view_asks_for},
             {"says_why", t_missed_alert_says_why},
             {"names_the_limit_that_is_set", t_missed_alert_names_the_limit_that_is_set},
             {"ends_when_a_person_acts", t_missed_alert_ends_when_a_person_acts},

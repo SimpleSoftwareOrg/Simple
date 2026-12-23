@@ -188,7 +188,7 @@ static void run_big_seeds(void) {
         big_room[used + 1u] = (char)('A' + index % 26u);
         big_room[used + 2u] = (char)('A' + index / 26u);
         big_room[used + 3u] = '=';
-        used += 340u;
+        used += 170u;
         big_room[used - 1u] = '\n';
     }
     big_room[used] = '#';

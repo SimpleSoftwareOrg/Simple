@@ -148,16 +148,19 @@ static void paging_seed_dated(ctest_t *test, uint32_t begun, uint32_t upcoming) 
     CHECK(test, posting_view_bench_open(&paging_bench));
     for (uint32_t num = 1u; num <= begun + upcoming; num++) {
         int64_t half_hours = num <= begun ? -(int64_t)num : (int64_t)(num - begun) * 48;
-        posting_view_bench_post_spec spec = {.num = num, .channel = 1u, .state = EDITORIAL_POST_DRAFT, .text = "Post",
-                                             .stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)(100u - num),
+        int64_t stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)(100u - num);
+        posting_view_bench_pub_spec pub = {.num = num, .channel = 1u, .state = EDITORIAL_PUB_UNKNOWN_STATE, .stamp_us = stamp_us};
+        posting_view_bench_post_spec spec = {.num = num, .channel = 1u, .state = EDITORIAL_POST_SCHEDULED_STATE, .text = "Post",
+                                             .stamp_us = stamp_us,
                                              .event_start_utc = PAGING_NOW_UTC + half_hours * 1800};
         posting_view_bench_seed_post(&spec);
+        posting_view_bench_seed_pub(&pub);
         paging_seed_alert(num);
     }
 }
 
 static void paging_expect_order(ctest_t *test, uint8_t action, const uint32_t *nums, size_t count) {
-    const char *label = action == POSTING_TOOL_WAITING ? "\npost " : " post_id=";
+    const char *label = action == POSTING_TOOL_WAITING ? "\npub " : " post_id=";
     const char *cursor;
     paging_page(test, action, 0u);
     cursor = paging_bench.rendered;
@@ -175,7 +178,7 @@ static void t_upcoming_events_come_before_ended_ones(ctest_t *test) {
     paging_seed_dated(test, 40u, 5u);
     paging_expect_order(test, POSTING_TOOL_WAITING, FIRST, 7u);
     paging_expect_order(test, POSTING_TOOL_ALERTS, FIRST, 7u);
-    paging_walk(test, POSTING_TOOL_WAITING, "\npost ", 45u);
+    paging_walk(test, POSTING_TOOL_WAITING, "\npub ", 45u);
     paging_walk(test, POSTING_TOOL_ALERTS, " post_id=", 45u);
 }
 

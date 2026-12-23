@@ -27,6 +27,33 @@ const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state 
     return open_of_post(state, POSTING_ALERT_POST_FAILED, post_id);
 }
 
+const posting_alert_record *posting_alerts_after_live(const posting_alerts_state *state,
+                                                      const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *gone = open_of_post(state, POSTING_ALERT_POST_GONE, post_id);
+    return gone != NULL ? gone : open_of_post(state, POSTING_ALERT_REJECTED_AFTER, post_id);
+}
+
+const posting_alert_record *posting_alerts_desk_of(const posting_alerts_state *state,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *best = NULL;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (best == NULL || record->last_us > best->last_us) best = record;
+    }
+    return best;
+}
+
+const posting_alert_record *posting_alerts_stop_of(const posting_alerts_state *state, uint8_t channel) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &state->records[slot];
+        if (record->active == 0 || posting_alerts_stop_kind(record->kind) != POSTING_ALERT_CHANNEL_HALTED) continue;
+        if (record->channel == channel) return record;
+    }
+    return NULL;
+}
+
 uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel) {
     uint16_t site_id;
     if (state == NULL || channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return 0;

@@ -152,7 +152,12 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
     chan_setup_buf_raw(buf, "\n", 1u);
 }
 
+void chan_setup_put_no_channel(chan_setup_buf *buf) {
+    chan_setup_buf_cstr(buf, "No channel is set up yet. An owner starts with posting_channel_set, then posting_channel_desc_set.\n");
+}
+
 static void chan_setup_status_all(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
+    size_t before = buf->used;
     if (filter > 0u) {
         chan_setup_status_one(buf, facts, filter, true);
         return;
@@ -160,6 +165,7 @@ static void chan_setup_status_all(chan_setup_buf *buf, const chan_setup_facts *f
     for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
         chan_setup_status_one(buf, facts, channel, false);
     }
+    if (buf->used == before) chan_setup_put_no_channel(buf);
 }
 
 void chan_setup_do_status(chan_setup_run *run) {

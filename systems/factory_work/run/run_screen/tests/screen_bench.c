@@ -12,6 +12,7 @@ static evtest_kit bench_kit;
 static run_table bench_table;
 static run_ledger_state bench_ledger;
 static run_output_state bench_outputs;
+static run_issues_state bench_issues;
 static run_screen_state bench_screen;
 static core_str_t bench_blobs[SCREEN_BENCH_BLOBS];
 static uint32_t bench_blob_count;
@@ -25,14 +26,16 @@ static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
     {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_output_module, .state = &bench_outputs, .state_bytes = sizeof bench_outputs},
+    {.module = &run_issues_module, .state = &bench_issues, .state_bytes = sizeof bench_issues},
     {.module = &run_screen_module, .state = &bench_screen, .state_bytes = sizeof bench_screen},
 };
 
 static const ev_subsystem bench_subsystem = {
-    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 4};
+    .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 5};
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_ANSWERED, &run_answered_entry},
+    {RUN_ISSUES_LISTED, &run_issues_listed_entry},
     {RUN_BRIEF_WANTED, &run_brief_wanted_entry},
     {RUN_BRIEF_FAILED, &run_brief_failed_entry},
     {RUN_CLONE_BASED, &run_clone_based_entry},
@@ -65,6 +68,7 @@ static const ev_kind_ref bench_inputs[] = {
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
     clockwake_need need = run_screen_need(&bench_screen.view, &bench_outputs.index, &bench_ledger.book);
+    need = clockwake_least(need, run_screen_age_need(bench_screen.view.now_us, &bench_issues.book));
     (void)bench;
     (void)context;
     (void)time_known;
@@ -93,7 +97,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     return NULL;
 }
 
-bool screen_bench_open(void) {
+static bool bench_ready(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.screen",
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
@@ -104,12 +108,12 @@ bool screen_bench_open(void) {
     memset(&bench_table, 0, sizeof bench_table);
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_outputs, 0, sizeof bench_outputs);
+    memset(&bench_issues, 0, sizeof bench_issues);
     memset(&bench_screen, 0, sizeof bench_screen);
     bench_blob_count = 0;
     bench_starts = 1;
     bench_now = bench_t0;
-    if (evtest_kit_open(&bench_kit, &config, &extra, NULL) != EVTEST_OK) return false;
-    return evtest_kit_start(&bench_kit, bench_starts, bench_now) == EVTEST_OK;
+    return evtest_kit_open(&bench_kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
 static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
@@ -118,12 +122,37 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return evtest_kit_step(&bench_kit, &event);
 }
 
+bool screen_bench_open(void) {
+    proc_start_refused refused = {.reason = PROC_REFUSED_BAD_CWD};
+    if (!bench_ready() || evtest_kit_start(&bench_kit, bench_starts, bench_now) != EVTEST_OK) return false;
+    refused.run_id = bench_issues.book.step_id;
+    if (bench_step(RUN_PROC_START_REFUSED, &refused, sizeof refused) != EVTEST_OK) return false;
+    return screen_bench_tick() == EVTEST_OK && screen_bench_wakes() == 0u;
+}
+
 evtest_rc screen_bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return bench_step(kind, payload, len);
 }
 
 evtest_rc screen_bench_reply(const run_answered *event) {
     return bench_step(RUN_ANSWERED, event, sizeof *event);
+}
+
+evtest_rc screen_bench_listed(void) {
+    static const char row[] = "576\tREADME\n";
+    run_issues_listed listed = {.count = 1u, .text_bytes = sizeof row - 1u};
+    unsigned char payload[sizeof listed + sizeof row - 1u];
+    memcpy(payload, &listed, sizeof listed);
+    memcpy(payload + sizeof listed, row, sizeof row - 1u);
+    return bench_step(RUN_ISSUES_LISTED, payload, sizeof payload);
+}
+
+void screen_bench_wait(uint32_t seconds) {
+    bench_now += (int64_t)seconds * BENCH_SECOND;
+}
+
+const run_issues_book *screen_bench_issues(void) {
+    return &bench_issues.book;
 }
 
 evtest_rc screen_bench_run(uint64_t run_id) {
@@ -208,6 +237,11 @@ evtest_rc screen_bench_refold(void) {
 
 uint32_t screen_bench_wakes(void) {
     return evtest_wake_count(&bench_kit.bench);
+}
+
+bool screen_bench_wakes_after(uint32_t seconds) {
+    evtest_wake_record wake = {0};
+    return screen_bench_wakes() == 1u && evtest_wake(&bench_kit.bench, 0u, &wake) && wake.after_s == seconds;
 }
 
 evtest_rc screen_bench_restart(void) {

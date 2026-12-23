@@ -1,0 +1,86 @@
+#include <stddef.h>
+
+#include "systems/posting/editorial/need_words/need_words.h"
+
+static const char *const ACTIONS[NEED_WORDS_MAX + 1] = {"none", "show", "approve", "edit",
+                                                          "show", "show", "edit", "show"};
+
+static const char *const STEPS[NEED_WORDS_MAX + 1] = {
+    "",
+    "put the picture into the event's page in the calendar; the draft follows by itself, then approve it",
+    "look at it with show, then approve it, or reject it",
+    "look at it with show, then call edit and approve the new revision",
+    "open the channel and look; only if the post is really gone: withdraw it, call edit, approve it and schedule it again",
+    "withdraw it, call edit, approve it and schedule it again; or only withdraw it",
+    "add a picture with edit, then approve it",
+    "call show, it names the step that repairs this; then approve it"
+};
+
+static uint8_t need_of_draft(const need_words_post *post) {
+    if (post->pictures < post->pictures_least) return post->no_event != 0 ? NEED_WORDS_PICTURE_BY_EDIT : NEED_WORDS_PICTURE;
+    return post->picture_refused != NULL ? NEED_WORDS_PICTURE_REFUSED : NEED_WORDS_APPROVAL;
+}
+
+static bool may_be_online(uint8_t state) {
+    return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+uint8_t need_words_of(const need_words_post *post) {
+    if (post->state == EDITORIAL_POST_DRAFT) return need_of_draft(post);
+    if (post->state == EDITORIAL_POST_STALE_STATE) return NEED_WORDS_NEW_LOOK;
+    if (!may_be_online(post->state)) return NEED_WORDS_NOTHING;
+    if (post->message == NEED_WORDS_MESSAGE_GONE) return NEED_WORDS_GONE;
+    return post->message == NEED_WORDS_MESSAGE_REJECTED ? NEED_WORDS_REJECTED : NEED_WORDS_NOTHING;
+}
+
+const char *need_words_action(uint8_t need) {
+    return ACTIONS[need <= NEED_WORDS_MAX ? need : NEED_WORDS_NOTHING];
+}
+
+const char *need_words_do(uint8_t need) {
+    return STEPS[need <= NEED_WORDS_MAX ? need : NEED_WORDS_NOTHING];
+}
+
+static void put_pictures(posting_view_buf *buf, const need_words_post *post) {
+    posting_view_buf_cstr(buf, post->pictures_least == 1u ? "a picture is missing: this channel needs one, the post has none"
+                                                          : "a picture is missing: this channel needs at least ");
+    if (post->pictures_least == 1u) return;
+    posting_view_buf_u64(buf, post->pictures_least);
+    posting_view_buf_cstr(buf, ", the post has ");
+    posting_view_buf_u64(buf, post->pictures);
+}
+
+void need_words_put_why(posting_view_buf *buf, const need_words_post *post) {
+    uint8_t need = need_words_of(post);
+    if (need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT) put_pictures(buf, post);
+    if (need == NEED_WORDS_PICTURE_REFUSED) posting_view_buf_cstr(buf, post->picture_refused);
+    if (need == NEED_WORDS_APPROVAL) posting_view_buf_cstr(buf, "it waits for approval");
+    if (need == NEED_WORDS_NEW_LOOK) posting_view_buf_cstr(buf, "it needs a new look: something changed after it was written");
+    if (need == NEED_WORDS_GONE) posting_view_buf_cstr(buf, "a later look did not find it on the channel");
+    if (need == NEED_WORDS_REJECTED) posting_view_buf_cstr(buf, "the channel took it down after it was online");
+}
+
+bool need_words_lacks_picture(uint8_t need) {
+    return need == NEED_WORDS_PICTURE || need == NEED_WORDS_PICTURE_BY_EDIT || need == NEED_WORDS_PICTURE_REFUSED;
+}
+
+const char *need_words_pack(bool event_ahead) {
+    if (event_ahead) return "post it by hand, manual_pack shows it; then call manual_posted, or manual_skip if it will not be posted";
+    return "the event has begun or is over: call manual_posted if it was posted, else manual_skip";
+}
+
+void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts) {
+    posting_view_buf_cstr(buf, "alert kind=drafts_wait channel=");
+    posting_view_buf_u64(buf, drafts->channel);
+    posting_view_buf_cstr(buf, " severity=person count=");
+    posting_view_buf_u64(buf, drafts->count);
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_u64(buf, drafts->count);
+    posting_view_buf_cstr(buf, " drafts wait for approval");
+    if (drafts->no_picture != 0) {
+        posting_view_buf_cstr(buf, ", a picture is missing for ");
+        posting_view_buf_u64(buf, drafts->no_picture);
+        posting_view_buf_cstr(buf, " of them");
+    }
+    posting_view_buf_cstr(buf, " action=waiting do=look at waiting and approve them there; the first of them:");
+}

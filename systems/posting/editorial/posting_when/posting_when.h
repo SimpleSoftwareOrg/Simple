@@ -36,6 +36,14 @@ enum {
     POSTING_WHEN_CLOSED_SENT = 1
 };
 
+enum {
+    POSTING_WHEN_PLAN_NONE = 0,
+    POSTING_WHEN_PLAN_HELD = 1,
+    POSTING_WHEN_PLAN_TIME = 2,
+    POSTING_WHEN_PLAN_NO_TIME = 3,
+    POSTING_WHEN_PLAN_RHYTHM = 4
+};
+
 typedef struct posting_when_moment {
     int64_t utc;
     uint16_t year;
@@ -62,6 +70,16 @@ typedef struct posting_when_answer {
     uint8_t reserved[6];
 } posting_when_answer;
 
+typedef struct posting_when_plan {
+    posting_when_moment leaves;
+    posting_when_moment whole_week;
+    uint16_t approved;
+    uint16_t total;
+    uint8_t kind;
+    uint8_t has_whole_week;
+    uint8_t reserved[2];
+} posting_when_plan;
+
 typedef struct posting_when_place {
     core_str_t title;
     core_str_t channel_name;
@@ -72,6 +90,10 @@ typedef struct posting_when_place {
 
 bool posting_when_read(core_str_t text, posting_when_moment *out);
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment);
+void posting_when_put_held(posting_view_buf *buf, uint32_t approved, uint32_t total);
+void posting_when_put_plan(posting_view_buf *buf, const posting_when_plan *plan);
+void posting_when_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
+void posting_when_put_row(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_channel(posting_view_buf *buf, const posting_when_place *place);
 void posting_when_say(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer);
 bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);

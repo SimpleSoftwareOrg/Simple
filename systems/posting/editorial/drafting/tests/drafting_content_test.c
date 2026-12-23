@@ -158,7 +158,28 @@ static void t_used_fields_follows_language_tickets_and_images(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_used_fields(&event, drafting_bench_aim(1, "bg"), 2), 449);
 }
 
+static void t_shown_cuts_are_the_cut_fields_of_the_text(ctest_t *test) {
+    static drafting_event event;
+    static const uint16_t stored = 1u;
+    draft_form_aim aim = drafting_bench_aim(1, "en");
+    memset(&event, 0, sizeof event);
+    event.has_content = 1u;
+    event.has_images = 1u;
+    event.images_cut = 1u;
+    event.cut_fields = 5u;
+    CHECK_EQ_U64(test, drafting_shown_cuts(NULL, aim, 1u, NULL), 0);
+    CHECK_EQ_U64(test, drafting_shown_cuts(&event, aim, 1u, &stored), 1);
+    CHECK_EQ_U64(test, drafting_shown_cuts(&event, aim, 1u, NULL),
+                 drafting_has_field_lengths(&event) ? drafting_event_cut_mask(&event) & drafting_used_fields(&event, aim, 1u)
+                                                    : drafting_cut_mask_for_lang(&event, "en"));
+    event.djs_bytes = 4u;
+    CHECK(test, drafting_has_field_lengths(&event));
+    CHECK_EQ_U64(test, drafting_shown_cuts(&event, aim, 1u, NULL), 257);
+    CHECK_EQ_U64(test, drafting_shown_cuts(&event, aim, 0u, NULL), 1);
+}
+
 CTEST_SUITE("drafting_content",
+            {"shown_cuts_are_the_cut_fields_of_the_text", t_shown_cuts_are_the_cut_fields_of_the_text},
             {"text_assembles_fields_per_language_and_omits_image_urls",
              t_text_assembles_fields_per_language_and_omits_image_urls},
             {"cut_marks_preserved_even_past_8192_bytes", t_cut_marks_preserved_even_past_8192_bytes},

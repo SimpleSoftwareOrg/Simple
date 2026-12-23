@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "systems/posting/editorial/alert_words/alert_words.h"
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
@@ -33,10 +34,10 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .action = "refresh_auth", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_CHANNEL},
     [POSTING_ALERT_POST_GONE] = {.name = "post_gone", .reason = "post gone",
-        .action = "withdraw", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_REJECTED_AFTER] = {.name = "rejected_after", .reason = "rejected after live",
-        .action = "withdraw", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_MANUAL_PACK] = {.name = "manual_pack", .reason = "manual pack to post",
         .action = "manual_posted", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
@@ -151,6 +152,8 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
 }
 
 const char *posting_alerts_advice(uint8_t kind) {
+    if (kind == POSTING_ALERT_POST_GONE) return need_words_do(NEED_WORDS_GONE);
+    if (kind == POSTING_ALERT_REJECTED_AFTER) return need_words_do(NEED_WORDS_REJECTED);
     return kind <= POSTING_ALERT_MAX ? KINDS[kind].advice : NULL;
 }
 

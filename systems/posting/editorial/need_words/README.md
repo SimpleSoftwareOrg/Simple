@@ -1,0 +1,17 @@
+# need_words
+
+What a post needs from a person: one answer for `waiting`, `show`, `where`, `waiting_all` and `alerts`. Values only: no state, no
+events, and no module is read, so the caller fills `need_words_post` (state, pictures, the channel's least number, the message).
+
+| Need | When | Action | Step |
+|---|---|---|---|
+| picture | a draft with fewer pictures than its channel needs | `show` | put the picture into the event's page in the calendar |
+| picture by edit | the same, but the post has no event | `edit` | add a picture with `edit` |
+| picture refused | the channel cannot take the picture's address; the caller hands over the sentence | `show` | call `show`: `../approval_words` names the step for each cause |
+| approval | any other draft | `approve` | look at it, then approve or reject |
+| new look | the post is stale | `edit` | edit, then approve the new revision |
+| gone | a later look did not find the message | `show` | open the channel and look first; withdraw only if it is really gone |
+| rejected | the channel took the message down | `show` | withdraw, edit, approve, schedule |
+
+The missing picture comes before the approval, because `approve` refuses such a draft. `need_words_pack` is the step for a pack that a person posts by hand, before and
+after the start of its event, and `need_words_put_drafts` is the one line of `alerts` for all waiting drafts of a channel.

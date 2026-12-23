@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 
-enum { BURST = 60, BURST_KEPT = 48, BURST_FIRST = 12, LINE = 4, TENS = 10, RUN = 1000, NEXT = 2000 };
+enum { BURST = 60, BURST_KEPT = 48, BURST_FIRST = 12, LINE = 4, TENS = 10, RUN = 1000, NEXT = 2000, MINUTE = 60 };
 
 static char burst[BURST * LINE + 1];
 
@@ -163,7 +163,44 @@ static void t_a_restart_keeps_the_log(ctest_t *test) {
     CHECK_EQ_U64(test, screen_bench_view()->log_count, 1u);
 }
 
+static bool grows_to(uint32_t wait_s, uint32_t age) {
+    screen_bench_wait(wait_s);
+    if (screen_bench_tick() != EVTEST_OK) return false;
+    return run_screen_age(screen_bench_view()->now_us, screen_bench_issues()) == age;
+}
+
+static void t_a_list_grows_old_in_four_wakes(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_U64(test, run_screen_age(screen_bench_view()->now_us, screen_bench_issues()), RUN_SCREEN_AGES);
+    CHECK_EQ_I64(test, screen_bench_listed(), EVTEST_OK);
+    CHECK(test, screen_bench_wakes_after(MINUTE));
+    CHECK(test, grows_to(MINUTE - 1u, RUN_SCREEN_AGE_MINUTE) && screen_bench_wakes_after(4u * MINUTE));
+    CHECK(test, grows_to(4u * MINUTE - 1u, RUN_SCREEN_AGE_FIVE) && screen_bench_wakes_after(10u * MINUTE));
+    CHECK(test, grows_to(10u * MINUTE - 1u, RUN_SCREEN_AGE_QUARTER) && screen_bench_wakes_after(45u * MINUTE));
+    CHECK(test, grows_to(45u * MINUTE - 1u, RUN_SCREEN_AGE_HOUR));
+    CHECK_EQ_U64(test, screen_bench_wakes(), 0u);
+    CHECK_EQ_I64(test, screen_bench_refold(), EVTEST_OK);
+}
+
+static void t_a_second_too_early_is_still_young(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_listed(), EVTEST_OK);
+    CHECK(test, grows_to(MINUTE - 2u, RUN_SCREEN_AGE_NOW) && screen_bench_wakes_after(1u));
+}
+
+static void t_a_restart_knows_the_age(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_listed(), EVTEST_OK);
+    screen_bench_wait(5u * MINUTE);
+    CHECK_EQ_I64(test, screen_bench_restart(), EVTEST_OK);
+    CHECK_EQ_U64(test, run_screen_age(screen_bench_view()->now_us, screen_bench_issues()), RUN_SCREEN_AGE_FIVE);
+    CHECK(test, screen_bench_wakes_after(10u * MINUTE - 1u));
+}
+
 CTEST_SUITE("run_screen",
+            {"a_list_grows_old_in_four_wakes", t_a_list_grows_old_in_four_wakes},
+            {"a_second_too_early_is_still_young", t_a_second_too_early_is_still_young},
+            {"a_restart_knows_the_age", t_a_restart_knows_the_age},
             {"a_taken_start_opens_the_run", t_a_taken_start_opens_the_run},
             {"only_answers_to_the_screen_are_shown", t_only_answers_to_the_screen_are_shown},
             {"a_live_run_ticks_until_the_agent_ends", t_a_live_run_ticks_until_the_agent_ends},

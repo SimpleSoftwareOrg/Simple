@@ -25,7 +25,7 @@ old parser is deleted. The only additions are the host lines and, among them, th
 | `credfile_put_unreadable(why)` | Appends `cannot read the credentials file`, for the driver when the file cannot be read |
 | `credfile_put_too_large(why)` | Appends `the credentials file is larger than 16384 bytes`, for the driver when the read says the file is too big |
 
-`credfile` holds the caller's byte pointer and up to 48 entries `{key_at, value_at, value_len, line, key_len, kind}`
+`credfile` holds the caller's byte pointer and up to 96 entries `{key_at, value_at, value_len, line, key_len, kind}`
 (offsets into the bytes, the 1-based line, `CREDFILE_SECRET`, `CREDFILE_HOST_LINE` or `CREDFILE_PASSAGE`): 592 bytes, kept in static
 storage by the caller. The bytes must stay unchanged while the index is used. The text is appended to `why` with
 `core_buf`'s all-or-nothing appends in the old order (the lead, the line number, the detail, the key, the tail), so a
@@ -42,7 +42,7 @@ short `why` keeps exactly the pieces the old code kept.
 | `<NAME>_HOSTS=<host>[,<host>]` | a host line: binds the secret `<NAME>` to 1 to 4 hosts; not itself a secret |
 | anything else | refuses the file |
 
-Limits: 16,384 bytes, 48 keys (host lines count, they are keys of the file), keys of 64 bytes, values of 4,096 bytes,
+Limits: 16,384 bytes, 96 keys (host lines count, they are keys of the file), keys of 64 bytes, values of 4,096 bytes,
 4 hosts per secret, hosts of 253 bytes. Names are matched byte for byte.
 
 ## Refusal texts
@@ -59,7 +59,7 @@ the first refused line wins; within a line the rules apply in the order of this 
 | value over 4,096 bytes | `... at line N: the value of KEY is longer than 4096 bytes` |
 | NUL in the value | `... at line N: the value of KEY holds a NUL byte` |
 | a key given before | `... at line N: the key KEY is given twice` |
-| a 49th key | `... at line N: it has more than 48 keys` |
+| a 97th key | `... at line N: it has more than 96 keys` |
 | a host line with more than 4 hosts | `... at line N: KEY names more than 4 hosts` |
 | an empty host | `... at line N: KEY names an empty host` |
 | a host outside the host rule | `... at line N: KEY names a host that is not 1 to 253 bytes of a-z, 0-9, . and - with no . or - at either end` |
@@ -76,7 +76,7 @@ the first refused line wins; within a line the rules apply in the order of this 
   without `_HOSTS`. A secret therefore cannot have a name that ends in `_HOSTS`; such a line is checked as a host line
   and refused unless it binds a secret. `HOSTS` and `XHOSTS` are ordinary secrets.
 - **The old rules come first.** A host line is a `KEY=VALUE` line: an empty value, a value over 4,096 bytes, a NUL, a
-  repeated key (two host lines for one secret) and the 49th key give the old texts.
+  repeated key (two host lines for one secret) and the 97th key give the old texts.
 - **Then the hosts**, split at every `,`: more than 4 pieces refuses the line (counted before any piece is checked, so
   `a,b,c,d,` is "more than 4"); then, piece by piece from the left, an empty piece, a piece outside the host rule, and
   a piece equal to an earlier one each refuse the line.
@@ -99,7 +99,7 @@ the first refused line wins; within a line the rules apply in the order of this 
 - **When `<LABEL>_TAKEN` is a secret, the line binds it**, as before: every file accepted before passages existed is
   accepted with the same index. Every other host line without its secret is refused as before.
 - A passage obeys every host line rule first (value rules, 4 hosts, the host rule, a host given twice: so a passage
-  cannot name its taking host again). It counts toward the 48 keys. A one-host passage is accepted and passes nothing.
+  cannot name its taking host again). It counts toward the 96 keys. A one-host passage is accepted and passes nothing.
 - **No two passages share a taking host, and no host is passed to by two passages**, so a host has at most one giving
   host. Checked in the same pass as the bindings, in file order, each passage against the earlier ones (the taking
   host first, then the further hosts); the first refused line in file order gives its text, whatever its kind.
@@ -114,7 +114,7 @@ the first refused line wins; within a line the rules apply in the order of this 
 - `credfile_hosts_test`: every host line case above.
 - `credfile_passage_test`: a passage and its kind; `<LABEL>_TAKEN` with its secret binding as before; other unbound
   lines still refused; the two A1 refusals with their texts and line numbers, values and hosts hidden; a passage naming
-  its taking host again; one host; chains and opposite passages; file order of refusals; the host line rules; the 48
+  its taking host again; one host; chains and opposite passages; file order of refusals; the host line rules; the 96
   keys; views into the bytes; nothing past the end, without a file or with a corrupt count.
 - `credfile_lookup_test`: views, odd value bytes, byte-for-byte names, a corrupt count.
 - `credfile_fuzz`: parse and both lookups on any bytes, with the edge cases above and files of 16,384 and 16,385
