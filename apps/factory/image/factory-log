@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 login=/dev/null
+agy=false
 if [ "$#" != 0 ]; then
   [ "$#" = 2 ] && [ "$1" = --agy-login ] && [ -r "$2" ] || { echo "usage: factory-log [--agy-login FILE]" >&2; exit 64; }
   login="$2"
+  agy=true
 fi
-exec jq -Rr --unbuffered --slurpfile login "$login" '
-def tokens: [$login[] | .. | objects | .access_token?, .refresh_token?, .id_token?, .accessToken?, .refreshToken?, .idToken?
-  | strings | select(length >= 16)] | unique;
-tokens as $tokens
-| ($login | length > 0) as $agy
-| def shaped(start; rest): split(start)
-  | (.[0] // "") + ([.[1:][] | if test(rest) then sub(rest; "[login]") else start + . end] | join(""));
+exec jq -nRr --unbuffered --slurpfile login "$login" --argjson agy "$agy" '
+def texts: .. | strings | ., (fromjson? | select(type == "object" or type == "array") | texts);
+def secret_like: length >= 16 and (test("\\s|://|@|^[0-9]{4}-[0-9]{2}-") | not);
+([$login[] | texts | select(length >= 16)] | unique | sort_by(-length)) as $tokens
+| 16384 as $most
+| def shapes: gsub("ya29\\.[A-Za-z0-9_.-]{8,}"; "[login]") | gsub("1//0[A-Za-z0-9_-]{8,}"; "[login]")
+  | gsub("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{4,}(\\.[A-Za-z0-9_-]*)?"; "[login]");
+def known: reduce $tokens[] as $one (.; split($one) | join("[login]")) | shapes;
+def slashes: gsub("\\\\+(/|u002[fF])"; "/");
+def unlogged: known as $plain | slashes as $bare | ($bare | known) as $clean
+  | if $clean == $bare then $plain else $clean end;
 def secret: env.OPENCODE_API_KEY // "";
-def hidden: if secret == "" then . else split(secret) | join("[key]") end
-  | if $agy then reduce $tokens[] as $one (.; split($one) | join("[login]"))
-      | shaped("ya29."; "^[A-Za-z0-9_.-]{16,}") | shaped("1//0"; "^[A-Za-z0-9_-]{24,}") else . end;
+def hidden: if secret == "" then . else split(secret) | join("[key]") end | if $agy then unlogged else . end;
+def scrubbed: if type == "string" then hidden elif type == "array" then map(scrubbed)
+  elif type == "object" then with_entries(.key |= hidden | .value |= scrubbed) else . end;
+def begun: . as $text | test("(y|ya|ya2|ya29|1|1/|1//|e|ey)$|(ya29\\.|1//0|eyJ)[A-Za-z0-9_.-]*$|\\\\+(u|u0|u00|u002)?$")
+  or any($tokens[]; . as $one | any(range(1; [($one | length), ($text | length) + 1] | min); . as $size | $text | endswith($one[:$size])));
 def short: tostring | gsub("[\u0000-\u001f\u007f]+"; " ") | hidden | .[0:200];
 def subject: .part.state.input
   | if type == "object" then (.command // .path // .filePath // .pattern // .description // tojson) else . // "" end;
@@ -47,6 +55,32 @@ def line:
   elif .type == "error" then "error: \(.error.data.message? // .error.message? // .error // "unknown")"
   elif .type == "step_start" then empty
   else "event: \(.type // "?")" end;
-. as $raw
-| (fromjson? | objects | (try line catch "event: unreadable") | short + "\n" | stderr | empty), (if $agy then $raw | hidden else $raw end)
+def told: (try line catch "event: unreadable") | short + "\n" | stderr | empty;
+def shown: . as $raw | (fromjson? | objects) as $event
+  | ($event | scrubbed) as $clean | ($clean | told), if $clean == $event and ($raw | hidden) == $raw then $raw else ($clean | tojson) end;
+def cleaned: . as $raw | [shown] | if length > 0 then .[0] else ($raw | hidden) end;
+def delta: (fromjson? | objects | .step_update? | objects | select(.step_type == "agent_response")
+  | select(.text_delta | type == "string")) // null;
+def joined: map(delta.text_delta) | add // "";
+def released: . as $held | ($held | joined) as $text | ($text | hidden) as $clean
+  | if ($held | length) < 2 or $clean == $text then $held[] | cleaned
+    else ($held | to_entries[] | .key as $index | .value | fromjson
+      | .step_update.text_delta = (if $index == 0 then $clean else "" end) | tojson | cleaned) end;
+def silenced($text): fromjson | .step_update.text_delta = $text | tojson;
+def step($next): ($next | if . == null then null else delta end) as $delta
+  | if $delta == null or (.index != null and .index != $delta.step_index) then
+      .out = .held | .held = [] | .mute = false | .index = null else .out = [] end
+  | .last = null
+  | if $next == null then .
+    elif $delta == null then .last = $next
+    elif .mute then .index = $delta.step_index | .last = ($next | silenced(""))
+    else .index = $delta.step_index | .held += [$next] | (.held | joined) as $text
+      | if ($text | begun | not) then .ready = .held | .held = []
+        elif ($text | length) > $most then .last = ($next | silenced("[login]")) | .held = [] | .mute = true
+        else . end end;
+if $agy | not then inputs | . as $raw | (fromjson? | objects | told), $raw
+elif any($login[] | texts; secret_like) | not then "factory-log: no token is known in the login\n" | halt_error(65)
+else foreach (inputs, null) as $next ({held: [], index: null, mute: false}; .ready = [] | step($next);
+  (.out | if length > 0 then released else empty end), (.ready | if length > 0 then released else empty end),
+  (.last | if . == null then empty else cleaned end)) end
 '

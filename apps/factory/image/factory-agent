@@ -40,14 +40,20 @@ with_opencode() {
   exit "${codes[0]}"
 }
 with_agy() {
-  local codes held=/tmp/factory-agy
+  local codes place held=/tmp/factory-agy
   [ -s "$login/$token" ] || fail 66 "no login at $login"
+  factory-log --agy-login "$login/$token" < /dev/null 2> /dev/null || fail 66 "the login holds no token that the log could hide"
   places
-  (umask 077 && mkdir "$held" && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
+  (umask 077 && mkdir "$held" "$held/tmp") || fail 66 "no place for the login"
+  for place in "$HOME" "$held"; do
+    [ "$(stat -f -c %T "$place")" = tmpfs ] || fail 66 "the login is copied only into memory, and $place is not"
+  done
+  export TMPDIR="$held/tmp"
+  (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e
   AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
-    --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$HOME/.gemini/$token"
+    --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
   codes=("${PIPESTATUS[@]}")
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
   rm -rf "$HOME/.gemini"

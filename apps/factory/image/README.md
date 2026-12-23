@@ -45,17 +45,22 @@ The key is in OpenCode's environment, so the agent's own shell commands can read
 Runs agy once on the same brief. Nothing starts it yet: the factory has no setting for it. Exit 64: bad arguments; 66: no brief or no
 login; 70: the event stream could not be read; otherwise agy's exit code.
 
-- **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`, which lies in `/tmp`,
-  a memory disk. The original is never written. The copy is removed after the run, and it is gone with the container in any case.
-- **stdout and stderr.** `factory-log --agy-login FILE` writes `[login]` in place of each token of FILE, in the events and in the readable
-  lines. A token that agy renewed later is not in FILE; it is known by its fixed beginning (`ya29.`, `1//0`). So for agy the events are not
-  always unchanged.
+- **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
+  written. The start is refused when `$HOME` or `/tmp/factory-agy` is not on a memory disk, and agy's temporary files go there too
+  (`TMPDIR`), so they count against the 1 GiB of `/tmp`. The copy is removed after the run, and it is gone with the container in any case.
+- **stdout and stderr.** `factory-log --agy-login FILE` writes `[login]` in place of every token, in the events and in the readable lines.
+  FILE is the mounted original, never the copy that agy rewrites. Every text of 16 or more characters in FILE counts as a token, whatever its
+  field is called, so an address or a date in it is hidden too. When none of them can be a token, the run does not start.
+  Tokens that agy got later are known by their form: `ya29.`, `1//0` and `eyJ` with two parts. Slashes may be escaped.
+- **A token in two events.** While the agent's text ends like the beginning of a token, its events wait for the next one. After 16,384
+  characters the waiting text and the rest of that step become one `[login]`.
+- So for agy the events are not always the ones agy wrote; an event without a token is passed on unchanged.
 - **agy's own error output is held back**, because without a valid login it prints a sign-in address there. One fixed line says that there
   was something. The reason of a failed login is in the events: "authentication failed".
 - **agy.json** denies `git push` and `gh`. That list prevents accidents. It is no protection: the agent has a shell.
 
 What is not prevented: the login must be readable for agy, so it is readable for the agent and for every command it runs, in the copy and
-in the read-only mount. An agent that changes a token before it prints it is not noticed by `factory-log`. agy's web search runs at the
+in the read-only mount. An agent that changes a token before it prints it is not noticed by `factory-log`; a line break inside it is enough. agy's web search runs at the
 provider and is not stopped here, and neither is a program that the agent writes itself. What the container may reach is decided by whoever starts it.
 
 ## factory-harvest
