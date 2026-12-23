@@ -14,6 +14,9 @@ step ids and the output parsers; a test checks that the names here are the same)
 - `tests/sparse_test.sh` gives the words in `tests/data/sparse.txt` to the real git, on a repository made for it, and looks at
   what is in the clone. The `checks` job of `.github/workflows/ci.yml` runs it on the hosted runner, because the image of the
   C tests has no git. `clone_rows_build_test` holds the file to the built row, so the two are the same.
+- The sparse step hides the files and folders from which coding programs take instructions. The patch check refuses the same names
+  (`patch_agent_names` in `systems/factory_work/run/patch`). That package is private to its system, so the names stand in both places,
+  and `clone_rows_follow_test` holds the two lists together, name by name and in the same order.
 - `clone_rows_programs`: the row names `git-clone`, `git-sparse`, `git-switch`, `git-unremote`, `git-base`,
   `du-size`, `git-gate`, `git-follow`, `git-follow-diff`.
 - `clone_rows_environment`: the five pairs every row runs with: `LC_ALL=C`, `PATH=/usr/bin:/bin`,

@@ -92,6 +92,8 @@ static void t_the_harvest_has_its_own_smaller_memory(ctest_t *test) {
     CHECK(test, harvest_rows_build(&spec, &rows));
     len = render();
     CHECK(test, holds(len, "--memory=2147483648"));
+    CHECK(test, holds(len, "--memory-swap=2147483648"));
+    CHECK(test, holds(len, "--ulimit=core=0"));
     CHECK(test, !holds(len, "--memory=4294967296"));
     CHECK(test, holds(len, "--cpus=2.000"));
 }
