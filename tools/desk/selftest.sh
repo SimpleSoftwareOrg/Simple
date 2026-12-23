@@ -17,9 +17,7 @@ finish() {
   local code=$?
   trap - EXIT INT TERM
   if [ $code != 0 ] && [ -d "$run" ]; then
-    mkdir -p -m 700 "$failure"
-    cp "$run"/*.log "$failure/" 2> /dev/null || true
-    echo "== FAILED. Logs are in $failure"
+    desk_keep_evidence "$here" "$run" "$failure" "$work/site.log"
   fi
   for folder in "$run" "$work/other"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
   [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
@@ -36,7 +34,6 @@ rm -rf "$work" "$failure"
 umask 077
 ulimit -Sc "$(ulimit -Hc)"  # start.sh must forbid core dumps itself
 mkdir -p "$work" "$failure"
-export DESK_FAILURE=$failure
 
 passed() { echo "  ok  $*" | tee -a "$work/checks"; }
 wrong() { echo "  FAILED  $*"; exit 1; }

@@ -162,3 +162,11 @@ desk_checks() {
   "$@" | tee -a "$notes"
   [ "$(grep -c '^  ok ' "$notes" || true)" -gt "$before" ] || desk_fail "no check ran in ${1##*/}"
 }
+
+# When a test stops: a picture of the screen, what the reader says of the windows, and the logs. Only ever made-up pages. The guest must still run.
+desk_keep_evidence() {
+  mkdir -p -m 700 "$3"
+  ! desk_running || timeout 60 "$1/test/stopped.py" "$2" "$3" || true
+  cp "$2"/*.log "$4" "$3/" 2> /dev/null || true
+  echo "== FAILED. What is known is in $3: $(ls "$3" | tr '\n' ' ')"
+}
