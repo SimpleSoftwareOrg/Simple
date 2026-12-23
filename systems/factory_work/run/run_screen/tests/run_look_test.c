@@ -228,6 +228,9 @@ static void t_a_published_run_fills_the_page(ctest_t *test) {
 static void t_a_refused_start_shows_without_a_run(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BAD_LIMIT;
+    CHECK(test, emits(&look_kit_sight));
+    CHECK(test, has("Start was refused: minutes go from 1 to 60 and steps from 1 to 500."));
     look_kit_view.answer = RUN_ANSWER_BAD_ISSUE;
     CHECK(test, emits(&look_kit_sight));
     CHECK(test, has("[\"run_title\",\"run_form\",\"run_answer\",\"run_listing\",\"run_lists\"]"));

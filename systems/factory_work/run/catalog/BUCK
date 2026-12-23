@@ -7,6 +7,7 @@ c_library(
         "run_agent_entries.c",
         "run_brief_entries.c",
         "run_clone_entries.c",
+        "run_limit_entries.c",
         "run_order_entries.c",
         "run_result_entries.c",
         "run_said_entries.c",
@@ -15,6 +16,7 @@ c_library(
     headers = [
         "run_brief_events.h",
         "run_catalog.h",
+        "run_limit_events.h",
         "run_order_events.h",
         "run_result_events.h",
         "run_said_events.h",

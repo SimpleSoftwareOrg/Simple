@@ -52,12 +52,20 @@ static bool open_arguments(tools_turn *turn, run_tools_scratch *scratch) {
     return args_open(&turn->reader, &turn->arena, object, &turn->text);
 }
 
+static bool has_place(const tools_turn *turn) {
+    if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) != NULL) return true;
+    refuse(turn, "busy, ask again");
+    return false;
+}
+
 static void send_order(tools_turn *turn) {
-    if (run_tools_wait_of(run_tools_read_waits(turn->view), 0) == NULL) {
-        refuse(turn, "busy, ask again");
-        return;
-    }
-    (void)run_tools_emit_asked(turn->out, &turn->order);
+    if (has_place(turn)) (void)run_tools_emit_asked(turn->out, &turn->order);
+}
+
+static void send_start(tools_turn *turn) {
+    run_start_asked start = {.call_seq = turn->head->seq};
+    if (!run_tools_read_start(&turn->reader, &start)) refuse(turn, core_buf_cstr(&turn->text));
+    else if (has_place(turn)) (void)run_tools_emit_start(turn->out, &start);
 }
 
 static void refresh_issues(tools_turn *turn) {
@@ -121,6 +129,15 @@ static void answer_part(tools_turn *turn) {
     else answer_said(turn, row, asked.part);
 }
 
+static bool reads_its_own(uint16_t tool) {
+    return tool == RUN_TOOLS_START || tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID;
+}
+
+static void answer_own(tools_turn *turn) {
+    if (turn->call->ticket.tool == RUN_TOOLS_START) send_start(turn);
+    else answer_part(turn);
+}
+
 static uint8_t say_run(tools_turn *turn) {
     run_tools_row_view shown = {.row = row_of(turn, turn->order.run_id), .patch = run_tools_read_patch(turn->view),
                                 .now_us = turn->head->time_us};
@@ -164,7 +181,7 @@ void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const cal
     if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
     else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
     else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");
-    else if (tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID) answer_part(&turn);
+    else if (reads_its_own(tool)) answer_own(&turn);
     else if (!run_tools_read_order(&turn.reader, tool, &turn.order)) refuse(&turn, core_buf_cstr(&turn.text));
     else if (run_tools_is_order(tool)) send_order(&turn);
     else answer_reading(&turn);

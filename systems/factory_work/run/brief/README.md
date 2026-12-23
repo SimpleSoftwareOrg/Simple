@@ -29,7 +29,7 @@ bytes, body 65,536, depth 4.
 body), the Done-when items, `AGENTS.md` quoted, how to work, the checks and the result file. `tests/data/brief_42.txt`
 is a whole brief.
 
-"How to work" ends with the run's own wall limit in whole minutes (no line under one minute; over 20 minutes the agent
+"How to work" ends with the run's own step limit (no line for 0) and wall limit in whole minutes (no line under one minute; over 20 minutes the agent
 is also asked to run `date` and to keep the last 10 for the checks and the result) and forbids stress and endurance
 runs. The result file is asked for early, after the first check that passed, so that a run stopped at its limit still
 has a report.
