@@ -65,3 +65,15 @@ bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uin
     else table->route_story[route_id - 1u] = value;
     return true;
 }
+
+bool posting_route_take_account(posting_route_table *table, uint8_t channel, uint8_t account) {
+    if (!names_a_slot(0, channel)) return false;
+    if (account != POSTING_ROUTE_ACCOUNT_TEST && account != POSTING_ROUTE_ACCOUNT_LIVE) return false;
+    table->channel_account[channel - 1u] = account;
+    return true;
+}
+
+uint8_t posting_route_account_of(const posting_route_table *table, uint8_t channel) {
+    if (!names_a_slot(0, channel)) return 0;
+    return table->channel_account[channel - 1u] == POSTING_ROUTE_ACCOUNT_TEST ? POSTING_ROUTE_ACCOUNT_TEST : POSTING_ROUTE_ACCOUNT_LIVE;
+}

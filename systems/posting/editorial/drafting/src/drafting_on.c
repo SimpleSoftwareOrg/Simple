@@ -164,7 +164,9 @@ static void rewrite_draft(drafting_emit_ctx *ctx, const drafting_event *event, c
 static bool hash_before(const drafting_emit_ctx *ctx, const drafting_post *post, uint8_t out[EDITORIAL_HASH_BYTES]) {
     const drafting_event *held = drafting_event_find(ctx->state, post->event_id);
     draft_form_aim aim = {.content = ctx->content, .channel = post->channel, .lang = {post->lang[0], post->lang[1]}};
-    if ((post->touched & DRAFTING_TOUCH_EDITED) == 0 || held == NULL || held->has_core == 0) return false;
+    const bool is_live = drafting_post_has_live(ctx->state, post->post_id, post->revision);
+    if (!is_live && (post->touched & DRAFTING_TOUCH_EDITED) == 0) return false;
+    if (held == NULL || held->has_core == 0) return false;
     return drafting_source_hash(held, aim, out);
 }
 
@@ -195,12 +197,14 @@ static void sync_unsent_post(drafting_emit_ctx *ctx, const drafting_event *event
 
 static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
                                const drafting_route *route, const drafting_post *post) {
+    const bool is_live = drafting_post_has_live(ctx->state, post->post_id, post->revision);
     if (post->state == EDITORIAL_POST_WITHDRAWN_STATE || !source_changed(ctx, event, route, post)) return;
+    if (is_live && ctx->only_pictures) return;
     if (posting_content_route_story_of(ctx->content, route->route_id, route->channel) != 0u) {
         sync_story_change(ctx, post);
         return;
     }
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) {
+    if (is_live) {
         drafting_notify_live(ctx, post->post_id, EDITORIAL_ATTENTION_EVENT_CHANGED);
         return;
     }
@@ -314,6 +318,7 @@ void drafting_on_cal_img(const ev_view *view, const ev_head *head, const calenda
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES})) return;
     if (!drafting_apply_images(&ctx.room->merged, event, read_tail(view))) return;
+    ctx.only_pictures = true;
     sync_event_routes(&ctx, &ctx.room->merged, false);
     emit_check_step(&ctx, event->event_id);
 }
@@ -419,6 +424,9 @@ static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *o
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
 }
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
+    if (event != NULL) look_after_setup(view, head, out);
+}
+void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out) {
     if (event != NULL) look_after_setup(view, head, out);
 }
 static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {

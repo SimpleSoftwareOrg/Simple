@@ -304,7 +304,7 @@ static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item
     item->words.is_refused = 1u;
     item->words.is_changed = posting_content_approval_of(run->facts.content, item->record->post_id, found) &&
                              found->edit_why == POSTING_APPROVAL_OK ? 0u : 1u;
-    if (item->words.is_typed != 0) item->words.number = pub_follow_typed_number(run->facts.follow, run->facts.pubs, item->record->post_id);
+    if (item->words.is_typed != 0) item->words.number = pub_follow_typed_number_of(run->facts.pubs, item->record);
     if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
     else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);
     else refuse_the_rest(run, item);

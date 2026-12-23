@@ -127,7 +127,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`
   lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
-  sentence, then `needs_person_more=<n>` when more are open. `drafts_later` follows the groups when published events
+  sentence, then `needs_person_more=<n>` when more are open. The `drafts` line names `approve`, or `edit` when its first draft has no text yet; `others_to_approve=<n>` or `others_to_edit=<n>` then
+  counts the drafts of the group that need the other step. `drafts_later` follows the groups when published events
   wait for the planning window; it needs nobody. It never emits a blob whatever the counts are.
 - `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain

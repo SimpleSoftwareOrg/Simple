@@ -25,6 +25,7 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
   stand where the route points now, or nobody knows. A codec asks `message_moved` right before an edit or a deletion; it means nothing for a send
   - `posting_route` decides which route fits, for the event as it is now: its brand, extra brands, kind and whether it has a name.
     Only when the event is not held do the brand and kind written in the post decide.
+- `account`: 1 when the channel works with its test account, 2 with its live account. The codec takes the key of that account and never the other
 - `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_slug`: the newest `calendar.event_slugged` text (at most 56 bytes), empty until one is folded
@@ -152,7 +153,8 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
 
-The rows of posts and publications, and which one a new post gets, are in `shared/posting_book`.
+The rows of posts and publications, their marks, and which one a new post gets, are in `shared/posting_book`. The rows of events are in
+`shared/posting_event_book`.
 
 A full event table makes room for an unknown event in this order.
 1. The ended event with the earliest `end_utc`, ties by lowest event id. An event without its core facts counts as the
@@ -177,6 +179,11 @@ longer matches, and an unknown event does not hold, so `approved` is 0 and chann
 override (`route_id` 1..64) or channel default (`0`). `posting_content_route_story_of` returns 1 for a story setting
 with route precedence over channel default, 0 for explicit false or unset/out-of-range, and invalid events bump
 `unapplied`.
+
+`editorial.channel_account` (8 B: `channel` 1..16, `account` 1 test or 2 live, zero `reserved[6]`) says which account of the service the
+channel works with. A channel without it works with its live account, as every channel did before the entry existed. The test account is
+part of the place of `posting_route`. So a post approved for one account does not go to the other (`place_moved`, a new approval is
+needed), and a message of one account is neither edited nor deleted with the other's key (`message_moved`).
 
 ## Limits and failure cases
 

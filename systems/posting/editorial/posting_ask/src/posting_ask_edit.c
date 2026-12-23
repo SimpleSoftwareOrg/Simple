@@ -19,8 +19,8 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
 static void refuse_closed_post(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     approval_words_post post = posting_ask_words_post(run, entry);
-    if (post.typed_number.len > 0u) {
-        resolve_words_typed_number_edit(&words, post.typed_number);
+    if (post.next.typed.len > 0u) {
+        resolve_words_typed_number_edit(&words, post.next.typed);
         posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
         return;
     }

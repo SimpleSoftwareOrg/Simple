@@ -3,7 +3,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 
 static const char *const ACTIONS[NEED_WORDS_MAX + 1] = {"none", "show", "approve", "edit",
-                                                          "show", "show", "edit", "show", "edit"};
+                                                          "show", "show", "edit", "show", "edit", "show", "show"};
 
 static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "",
@@ -14,15 +14,22 @@ static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "open the channel and look whether it is still online; then withdraw it, call edit, approve it and schedule it again; or only withdraw it",
     "add a picture with edit, then approve it",
     "call show, it names the step that repairs this; then approve it",
-    "write its text with edit, then approve it"
+    "write its text with edit, then approve it",
+    "open the channel and look; only if the post is really gone: withdraw it; the event has begun, so it is not sent a second time",
+    "open the channel and look whether it is still online; then withdraw it; the event has begun, so it is not sent a second time"
 };
+
+static const char WHY_GONE[] = "a later look did not find it on the channel";
+static const char WHY_REJECTED[] = "the channel has rejected it and does not say whether an older version is online";
 
 static const char *const REASONS[NEED_WORDS_MAX + 1] = {
     [NEED_WORDS_APPROVAL] = "it waits for approval",
     [NEED_WORDS_NEW_LOOK] = "it needs a new look: something changed after it was written",
-    [NEED_WORDS_GONE] = "a later look did not find it on the channel",
-    [NEED_WORDS_REJECTED] = "the channel has rejected it and does not say whether an older version is online",
+    [NEED_WORDS_GONE] = WHY_GONE,
+    [NEED_WORDS_REJECTED] = WHY_REJECTED,
     [NEED_WORDS_TEXT] = "it has no text yet",
+    [NEED_WORDS_GONE_BEGUN] = WHY_GONE,
+    [NEED_WORDS_REJECTED_BEGUN] = WHY_REJECTED,
 };
 
 static uint8_t need_of_draft(const need_words_post *post) {
@@ -35,12 +42,21 @@ static bool may_be_online(uint8_t state) {
     return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
+uint8_t need_words_after_live(bool is_gone, bool has_begun) {
+    if (is_gone) return has_begun ? NEED_WORDS_GONE_BEGUN : NEED_WORDS_GONE;
+    return has_begun ? NEED_WORDS_REJECTED_BEGUN : NEED_WORDS_REJECTED;
+}
+
+bool need_words_is_after_live(uint8_t need) {
+    return need == NEED_WORDS_GONE || need == NEED_WORDS_REJECTED || need == NEED_WORDS_GONE_BEGUN || need == NEED_WORDS_REJECTED_BEGUN;
+}
+
 uint8_t need_words_of(const need_words_post *post) {
     if (post->state == EDITORIAL_POST_DRAFT) return need_of_draft(post);
     if (post->state == EDITORIAL_POST_STALE_STATE) return NEED_WORDS_NEW_LOOK;
     if (!may_be_online(post->state)) return NEED_WORDS_NOTHING;
-    if (post->message == NEED_WORDS_MESSAGE_GONE) return NEED_WORDS_GONE;
-    return post->message == NEED_WORDS_MESSAGE_REJECTED ? NEED_WORDS_REJECTED : NEED_WORDS_NOTHING;
+    if (post->message == NEED_WORDS_MESSAGE_FINE) return NEED_WORDS_NOTHING;
+    return need_words_after_live(post->message == NEED_WORDS_MESSAGE_GONE, post->has_begun != 0);
 }
 
 const char *need_words_action(uint8_t need) {

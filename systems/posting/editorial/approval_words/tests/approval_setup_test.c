@@ -122,6 +122,17 @@ static void t_the_place_is_named_without_its_id(ctest_t *test) {
     CHECK(test, setup_goes("is online already"));
 }
 
+static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
+    setup_open(true);
+    setup_found.subject.brand = 2;
+    setup_found.route = (posting_route_applied){.has_place = 1, .has_own = 1, .is_test = 1};
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
+    setup_found.route.is_story = 1;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.is_live = 1;
+    CHECK(test, setup_goes("is online already"));
+}
+
 static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
     setup_open(true);
@@ -223,6 +234,7 @@ CTEST_SUITE("approval_setup",
             {"a_brand_without_a_place_is_named", t_a_brand_without_a_place_is_named},
             {"an_event_posting_does_not_hold_gets_no_wrong_advice", t_an_event_posting_does_not_hold_gets_no_wrong_advice},
             {"the_place_is_named_without_its_id", t_the_place_is_named_without_its_id},
+            {"the_test_bot_is_named_after_the_place", t_the_test_bot_is_named_after_the_place},
             {"the_place_line_says_when_the_place_was_changed", t_the_place_line_says_when_the_place_was_changed},
             {"a_live_post_asks_for_nothing", t_a_live_post_asks_for_nothing},
             {"a_channel_that_cannot_take_down_gets_another_way", t_a_channel_that_cannot_take_down_gets_another_way},

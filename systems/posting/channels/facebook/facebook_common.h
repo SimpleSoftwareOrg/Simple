@@ -38,16 +38,24 @@ enum {
 enum {
     FACEBOOK_ERR_API_UNKNOWN_1 = 1,
     FACEBOOK_ERR_API_UNKNOWN_2 = 2,
+    FACEBOOK_ERR_CAPABILITY = 3,
     FACEBOOK_ERR_RATE_APP = 4,
     FACEBOOK_ERR_PERMISSION = 10,
     FACEBOOK_ERR_RATE_USER = 17,
     FACEBOOK_ERR_RATE_PAGE = 32,
     FACEBOOK_ERR_PARAM = 100,
+    FACEBOOK_ERR_SESSION = 102,
+    FACEBOOK_ERR_SIGNATURE = 104,
     FACEBOOK_ERR_TOKEN = 190,
     FACEBOOK_ERR_PERM_FIRST = 200,
     FACEBOOK_ERR_PERM_LAST = 299,
+    FACEBOOK_ERR_IMAGE = 324,
     FACEBOOK_ERR_POLICY = 368,
-    FACEBOOK_ERR_RATE_CUSTOM = 613
+    FACEBOOK_ERR_DUPLICATE = 506,
+    FACEBOOK_ERR_RATE_CUSTOM = 613,
+    FACEBOOK_ERR_RATE_PAGE_CALLS = 80001,
+    FACEBOOK_ERR_LINK = 1609005,
+    FACEBOOK_SUBCODE_NO_PAGE_RIGHT = 2853006
 };
 
 enum {
@@ -66,6 +74,7 @@ enum {
 bool facebook_is_digits(core_str_t text);
 bool facebook_is_post_id(core_str_t text);
 bool facebook_is_compound_post_id(core_str_t text);
+bool facebook_is_post_of(core_str_t post_id, core_str_t page_id);
 bool facebook_is_https_url(core_str_t text, size_t max_bytes);
 bool facebook_count_utf8_chars(core_str_t text, size_t *char_count);
 size_t facebook_utf8_cut_len(core_str_t text, size_t max_bytes);

@@ -17,39 +17,11 @@ static uint16_t pub_follow_u16(size_t value) {
     return out;
 }
 
-static bool pub_follow_is_going_down(const pub_follow_state *follow, const publications_record *record) {
-    const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
-    return action != NULL && action->operation == CHANNELS_OP_DELETE;
-}
-
-static bool pub_follow_record_blocked(const pub_follow_state *follow, const publications_record *record) {
-    const pub_follow_mark *mark;
-    if (follow == NULL || record == NULL) return false;
-    if (pub_follow_is_going_down(follow, record)) return true;
-    mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
-    return mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE;
-}
-
-static bool pub_follow_record_matches(const publications_record *record, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                      uint8_t channel) {
-    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->channel != channel) return false;
-    return memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0;
-}
-
 static const publications_record *pub_follow_pick_live_old(const ev_view *view,
                                                            const uint8_t post_id[EDITORIAL_ID_BYTES],
                                                            uint8_t channel, uint32_t before_revision) {
-    const publications_book *book = pub_follow_read_publications(view);
-    const pub_follow_state *follow = pub_follow_read_follow(view);
-    const publications_record *best = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *record = publications_at(book, index);
-        if (record == NULL || !pub_follow_record_matches(record, post_id, channel)) continue;
-        if (record->revision >= before_revision || pub_follow_record_blocked(follow, record)) continue;
-        if (best == NULL || record->revision > best->revision) best = record;
-    }
-    return best;
+    return pub_follow_live_before(pub_follow_read_follow(view), pub_follow_read_publications(view), post_id,
+                                  (pub_follow_before){.revision = before_revision, .channel = channel});
 }
 
 static pub_follow_scratch *pub_follow_scratch_of(ev_out *out) {

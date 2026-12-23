@@ -819,6 +819,18 @@ c_test(
 )
 
 c_test(
+    name = "posting_moved_look_system_test",
+    srcs = [
+        "tests/posting_moved_look_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_moved_system_test",
     srcs = [
         "tests/posting_moved_system_test.c",
@@ -839,6 +851,20 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_test_bot_system_test",
+    srcs = [
+        "tests/posting_test_bot_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
     ],
 )
 

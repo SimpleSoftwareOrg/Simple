@@ -95,6 +95,20 @@ static void t_valid_post_name_and_short_id(ctest_t *test) {
     CHECK(test, !gbp_valid_post_name(core_str_from_cstr("accounts/1/locations/2/localPosts/")));
 }
 
+static void t_location_is_read_from_the_name(ctest_t *test) {
+    core_str_t good = core_str_from_cstr("accounts/100001/locations/200002/localPosts/9");
+    CHECK(test, core_str_eq(gbp_post_location(good), core_str_from_cstr("200002")));
+    CHECK_EQ_U64(test, gbp_post_location(core_str_from_cstr("9")).len, 0);
+    CHECK_EQ_U64(test, gbp_post_location(core_str_from_cstr("accounts/1/localPosts/9/locations/2")).len, 0);
+}
+
+static void t_place_id_holds_only_letters_digits_and_dashes(ctest_t *test) {
+    static const char *const bad[] = {"", ".", "..", "1.2", "1/2", "1?2", "1%2e", "1 2", "1\n"};
+    CHECK(test, gbp_valid_place_id(core_str_from_cstr("aZ-09_")));
+    CHECK(test, !gbp_valid_place_id((core_str_t){NULL, 1}));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !gbp_valid_place_id(core_str_from_cstr(bad[index])));
+}
+
 static void t_valid_https_url_checks_scheme_and_bytes(ctest_t *test) {
     CHECK(test, gbp_valid_https_url(core_str_from_cstr("https://media.example/poster.jpg")));
     CHECK(test, !gbp_valid_https_url(core_str_from_cstr("http://media.example/poster.jpg")));
@@ -112,4 +126,6 @@ CTEST_SUITE("gbp_common",
             {"rfc3339_rejects_bad_dates_and_trailing_bytes", t_rfc3339_rejects_bad_dates_and_trailing_bytes},
             {"utf8_count_handles_cyrillic_and_rejects_bad_bytes", t_utf8_count_handles_cyrillic_and_rejects_bad_bytes},
             {"valid_post_name_and_short_id", t_valid_post_name_and_short_id},
+            {"location_is_read_from_the_name", t_location_is_read_from_the_name},
+            {"place_id_holds_only_letters_digits_and_dashes", t_place_id_holds_only_letters_digits_and_dashes},
             {"valid_https_url_checks_scheme_and_bytes", t_valid_https_url_checks_scheme_and_bytes})

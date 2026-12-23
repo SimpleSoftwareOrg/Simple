@@ -56,6 +56,7 @@ typedef struct bench_tail_buf {
 } bench_tail_buf;
 
 uint32_t chan_sync_bench_out_count(void);
+uint32_t chan_sync_bench_wakes(void);
 uint32_t bench_count_kind(uint16_t kind);
 bool bench_find_output(uint16_t kind, uint32_t nth, void *out, uint32_t len);
 bool bench_find_output_tail(uint16_t kind, uint32_t nth, const bench_tail_buf *buf);

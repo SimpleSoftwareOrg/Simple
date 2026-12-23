@@ -38,6 +38,11 @@ static void t_answer_words_of_a_period_line(ctest_t *test) {
     CHECK_EQ_STR(test, words_line("05000000000000000000000000000000 1 0"), "05000000000000000000000000000000 approved");
     CHECK_EQ_STR(test, words_line("06000000000000000000000000000000 0 50 2 title"),
                  "06000000000000000000000000000000 refused: desk cannot type this post (2 characters, first field title).\n");
+    CHECK_EQ_STR(test, words_line("06000000000000000000000000000000 0 6"),
+                 "06000000000000000000000000000000 refused: it is not a draft any more: it was approved, withdrawn or rejected, or it is"
+                 " stale; call show to see which\n");
+    CHECK_EQ_STR(test, words_line("06000000000000000000000000000000 0 53 1 2"),
+                 "06000000000000000000000000000000 refused: the post has 1 picture, but its channel needs at least 2.\n");
     CHECK_EQ_STR(test, words_line("too short"), "");
 }
 

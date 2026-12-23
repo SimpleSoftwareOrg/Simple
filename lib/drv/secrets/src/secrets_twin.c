@@ -26,25 +26,41 @@ static secrets_rules secrets_known_rules(const secrets *store) {
     return (secrets_rules){.rule = store->apart, .count = store->apart_count};
 }
 
-bool secrets_twin(const secrets *store, const keybook *book, const keybook_rule *rule) {
+static uint32_t secrets_rank(const keybook_rule *rule) {
+    if (rule->account == KEYBOOK_ACCOUNT_LIVE) {
+        return 3;
+    }
+    if (rule->account == KEYBOOK_ACCOUNT_TEST) {
+        return 2;
+    }
+    return rule->account == KEYBOOK_ACCOUNT_STAFF ? 1 : 0;
+}
+
+static bool secrets_meets(const secrets *store, const keybook *book, const keybook_rule *rule, uint32_t above) {
     const secrets_rules rules = secrets_known_rules(store);
     core_str_t bot = secrets_bot(store, book, rule);
     for (size_t index = 0; bot.len > 0 && index < rules.count; index++) {
         const keybook_rule *other = &rules.rule[index];
-        bool apart = (rule->account == KEYBOOK_ACCOUNT_STAFF) != (other->account == KEYBOOK_ACCOUNT_STAFF);
-        if (apart && core_str_eq(bot, secrets_bot(store, book, other))) {
+        if (other->account == rule->account || secrets_rank(other) <= above) {
+            continue;
+        }
+        if (core_str_eq(bot, secrets_bot(store, book, other))) {
             return true;
         }
     }
     return false;
 }
 
+bool secrets_twin(const secrets *store, const keybook *book, const keybook_rule *rule) {
+    return secrets_meets(store, book, rule, 0);
+}
+
 bool secrets_withheld(const secrets *store, core_str_t name) {
     const secrets_rules rules = secrets_known_rules(store);
     for (size_t index = 0; index < rules.count; index++) {
         const keybook_rule *rule = &rules.rule[index];
-        if (rule->account == KEYBOOK_ACCOUNT_STAFF && core_str_eq(core_str_from_cstr(rule->name), name)) {
-            return secrets_twin(store, &store->keys.book, rule);
+        if (core_str_eq(core_str_from_cstr(rule->name), name)) {
+            return secrets_meets(store, &store->keys.book, rule, secrets_rank(rule));
         }
     }
     return false;

@@ -62,7 +62,9 @@ static bool simple_deletes(const live_words_case *item) {
 }
 
 static void put_new_post_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, "this channel cannot change a post that is online; if its text is wrong, ");
+    posting_view_buf_cstr(buf, item->is_moved != 0 ? "this channel has another destination since then, so Simple cannot change the old post"
+                                                    : "this channel cannot change a post that is online");
+    posting_view_buf_cstr(buf, "; if its text is wrong, ");
     if (simple_deletes(item)) posting_view_buf_cstr(buf, "call withdraw to take it down");
     else live_words_typed_step(buf, item, "remove it by hand in the channel and call withdraw");
     posting_view_buf_cstr(buf, NEW_POST);

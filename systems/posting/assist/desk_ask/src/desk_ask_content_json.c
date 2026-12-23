@@ -9,7 +9,7 @@ static void desk_ask_cj_put_tickets(posting_desk_json_writer *writer, const post
     if (facts->tickets == NULL || count == 0u || count > CALENDAR_TICKETS_MAX) return;
     posting_desk_json_open_tickets(writer);
     for (uint8_t idx = 0u; idx < count; idx++) {
-        const calendar_ticket_row *row = &facts->tickets[idx];
+        const posting_event_ticket *row = &facts->tickets[idx];
         const char *label = facts->use_bg != 0u ? row->name_bg : row->name_en;
         uint8_t raw_len = facts->use_bg != 0u ? row->bg_len : row->en_len;
         uint8_t max_len = facts->use_bg != 0u ? CALENDAR_TICKET_NAME_BG_MAX : CALENDAR_TICKET_NAME_EN_MAX;

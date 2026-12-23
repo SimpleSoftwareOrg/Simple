@@ -291,6 +291,17 @@ static void seed_message(void) {
     memcpy(pub->remote_id, "live1", 5);
 }
 
+void gbp_bench_place_id(uint8_t kind, const char *value) {
+    posting_content_route_ids *ids = &bench_pc_state.places.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    size_t len = strlen(value);
+    if (len > POSTING_CONTENT_ROUTE_ID_BYTES) return;
+    for (uint32_t index = 0; index < ids->count; index++) {
+        if (ids->items[index].kind != kind) continue;
+        ids->items[index].len = bench_u8(len);
+        memcpy(ids->items[index].value, value, len);
+    }
+}
+
 void gbp_bench_move_place(void) {
     bench_pc_state.posts[0].place_order = 2000u;
 }
@@ -344,7 +355,7 @@ void gbp_bench_pictures(uint8_t count, const char *url) {
     memcpy(post->images + EDITORIAL_IMAGE_NAME_BYTES, "poster", 6);
     item->has_images = 1u;
     item->images_count = 1u;
-    item->images[0] = (calendar_image_row){.var_len = 6u, .url_len = bench_u16(url_len), .variant = "poster"};
+    item->images[0] = (posting_pictures_image){.var_len = 6u, .url_len = bench_u16(url_len), .variant = "poster"};
     memcpy(item->images[0].url, url, url_len);
     bench_pc_state.has_image_base = 1u;
     bench_pc_state.image_base_bytes = sizeof base - 1u;

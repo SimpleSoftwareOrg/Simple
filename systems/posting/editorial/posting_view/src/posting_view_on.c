@@ -83,6 +83,7 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
     const char *stale = entry == NULL ? NULL : posts_stale_text(ctx->answer->action, entry->state, ctx->answer->reason);
+    if (stale == NULL && entry != NULL) stale = posts_closed_text(ctx->answer->action, entry->state, ctx->answer->reason);
     if (ctx->answer->reason == POSTING_REASON_DESK_UNTYPEABLE && ctx->answer->revision > 0u &&
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
         posting_view_buf_cstr(&buf, "Refused: ");

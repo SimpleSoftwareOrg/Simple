@@ -29,7 +29,7 @@ Editorial catalog entries (`posting.editorial`):
 - `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
 - `editorial.channel_desc` (heard, not kept: the limits of a channel are part of a draft made with a form)
 - `editorial.route_form_set`, `editorial.rule_zone_set`, `editorial.route_ids_set`, `editorial.route_story_set`,
-  `editorial.image_base_set`, `editorial.image_form_set` (heard, not kept: `posting.content` keeps them)
+  `editorial.image_base_set`, `editorial.image_form_set`, `editorial.channel_account` (heard, not kept: `posting.content` keeps them)
 - `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
   `editorial.post_rejected`, `editorial.post_withdrawn`
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
@@ -108,6 +108,9 @@ one event, and its drafts are still written in its own step.
 - `changed` says which facts of the event changed since a person wrote the text (`draft_event_changed_bit`).
 - With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
   form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
+- A change of the pictures alone says nothing about a live post: no channel gets a new picture for a live message, so there is no
+  `editorial.pub_attention_needed` and no new draft. For a live post every calendar fact is judged by what this fact changes, so the
+  old picture is not told later by a fact that does not concern the post.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).

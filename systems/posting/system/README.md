@@ -11,7 +11,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7`, `chan_keys` (14 instances; catalog `posting.channels`, 35 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (55) | 35 `editorial.*` (including `post_images_set`, `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
+| inputs (58) | 38 `editorial.*` (including `post_images_set`, `route_story_set`, `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `rule_week_batch_set`, `io.blob_stored`), 9 `channels.*` (including `key_changed` and `key_page`, pushed by a driver), 11 `assist.*` |
 | outlets (9) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.outcall.request_headers`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
@@ -120,6 +120,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
 - `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`
   and `waiting_all`, planned again by a person over restarts with exactly one message, withdrawn, and a channel switched off.
+- `tests/posting_moved_look_system_test.c` — Google, Facebook and Instagram after the route got another destination: a look at the new place
+  proves nothing, waiting calls stay, and an answer from another place or about another post is unclear.
 - `tests/posting_moved_system_test.c` — a live message whose channel got another destination, or can no longer delete: no call goes out and
   the alert leads a person to the end.
 - `tests/posting_message_rule_test.c` — two tables of eight rows, for the deletion and for the change of a live message: can the channel do

@@ -17,6 +17,7 @@ c_library(
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",

@@ -170,7 +170,7 @@ static void pcshape_fuzz_setup_tickets(pcshape_fuzz_ctx *ctx) {
     event->tickets_cut = pcshape_fuzz_byte(ctx);
     count = event->tickets_count <= CALENDAR_TICKETS_MAX ? event->tickets_count : 0;
     for (uint8_t idx = 0; idx < count; idx++) {
-        calendar_ticket_row *row = &event->tickets[idx];
+        posting_event_ticket *row = &event->tickets[idx];
         row->price = pcshape_fuzz_i64(ctx);
         row->per_couple = pcshape_fuzz_byte(ctx);
         row->en_len = pcshape_fuzz_byte(ctx);
@@ -187,7 +187,7 @@ static void pcshape_fuzz_setup_images(pcshape_fuzz_ctx *ctx) {
     event->images_cut = pcshape_fuzz_byte(ctx);
     count = event->images_count <= CALENDAR_IMAGES_MAX ? event->images_count : 0;
     for (uint8_t idx = 0; idx < count; idx++) {
-        calendar_image_row *row = &event->images[idx];
+        posting_pictures_image *row = &event->images[idx];
         row->order = pcshape_fuzz_u16(ctx);
         row->var_len = pcshape_fuzz_byte(ctx);
         row->url_len = pcshape_fuzz_u16(ctx);

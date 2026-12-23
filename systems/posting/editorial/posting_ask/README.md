@@ -81,7 +81,7 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 3 | `posts` `TOO_LONG` | `text exceeds 8192 bytes` |
 | 4 | `posts` `TOO_MANY_IMAGES` | `too many images (max 4)` |
 | 5 | `posts` `CUT_FIELD` | `source event has a cut field and cannot be approved` |
-| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit`; `edit` of an approved or live post names the way to a new text |
+| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state`; `approve` of a stale post names `edit`; `edit` of an approved or live post names the way to a new text; `approve`, `reject` and `withdraw` of a post that somebody else has settled say what became of it |
 | 7 | `posts` `BAD_RULE` | `request violates an editorial rule` |
 | 8 | `publications` `PUB_REASON_BAD_ARG` | `invalid publication request` |
 | 9 | `publications` `PUB_REASON_BAD_ACTOR` | `actor is not allowed to perform this transition` |

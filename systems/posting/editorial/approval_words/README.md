@@ -12,7 +12,7 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |
 | `approval_words_put_why` | The cause alone, without the next step. |
 | `approval_words_show` | The lines `content_hash:`, `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. |
-| `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. |
+| `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. It ends in `, with the TEST bot` where that is so. |
 | `approval_words_picture_stays` | The line `picture:` of a post whose approval changes a live one: the picture online stays. |
 | `approval_words_no_new_picture` | True and a refusal when a person gives pictures for such a post. |
 | `approval_words_closed_for_edit` | Why `edit` does not change an approved or live post, and the way to a new text on this channel. |
@@ -32,8 +32,9 @@ When the number of the post that is online is not known, on a channel that can e
 
 A post without a text is cause 22, `POSTING_APPROVAL_NO_TEXT`: `approve` is refused, and `show` and the refusal name `edit`.
 
-When a person typed the number of the message online (`typed_number`), Simple does not change it: `show` says so before the approval, and
+When a person typed the number of the message online (`next.typed`), Simple does not change it: `show` says so before the approval, and
 `approval_words_by_hand` adds to the answer of `approve` that Simple has changed nothing, that the number has to be looked at first, and the step.
+When Simple's own message is the newest and a typed one is online beside it, `approval_words_beside` names both. When the destination changed (`next.is_moved`), both say that Simple cannot change the old post.
 
 A place is named by brand and language, never by its id. A changed setting (`posting_route_marks`) names every setting that changed;
 such a post needs `approve` and `schedule`, no `edit`. For a live post the cause begins with `online:`, and the text says that nothing has

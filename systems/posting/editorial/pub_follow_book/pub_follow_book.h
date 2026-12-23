@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
 enum {
@@ -65,6 +66,14 @@ typedef struct pub_follow_state {
     uint32_t dropped;
     uint32_t reserved;
 } pub_follow_state;
+
+typedef struct pub_follow_next {
+    core_str_t typed;
+    core_str_t own;
+    core_str_t beside;
+    uint8_t is_moved;
+    uint8_t reserved[7];
+} pub_follow_next;
 
 _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");
 _Static_assert(sizeof(pub_follow_mark) == PUB_FOLLOW_MARK_BYTES, "a mark is 32 bytes");

@@ -435,7 +435,26 @@ static void t_posts_checks_edit_of_a_planned_post_names_the_step_before(ctest_t 
     CHECK(test, posts_stale_text(POSTING_TOOL_EDIT, EDITORIAL_POST_SCHEDULED_STATE, EDITORIAL_REJECTED_BAD_RULE) == NULL);
 }
 
+static void t_posts_checks_a_closed_post_says_what_became_of_it(ctest_t *test) {
+    static const char *const words[3][7] = {
+        {NULL, NULL, NULL, "approved already", "approved already", "was rejected", "was withdrawn"},
+        {NULL, NULL, "is stale", "approved already", "approved already", "rejected already", "withdrawn already"},
+        {NULL, NULL, NULL, NULL, NULL, "was rejected", "withdrawn already"}};
+    static const uint8_t actions[3] = {POSTING_TOOL_APPROVE, POSTING_TOOL_REJECT, POSTING_TOOL_WITHDRAW};
+    for (uint32_t cell = 0; cell < 21u; cell++) {
+        const uint8_t action = actions[cell / 7u];
+        const uint8_t state = (uint8_t)(cell % 7u);
+        const char *said = posts_closed_text(action, state, EDITORIAL_REJECTED_BAD_TRANSITION);
+        const char *wanted = words[cell / 7u][state];
+        CHECK_EQ_U64(test, said != NULL, wanted != NULL);
+        CHECK(test, said == NULL || wanted == NULL || strstr(said, wanted) != NULL);
+        CHECK(test, posts_closed_text(action, state, EDITORIAL_REJECTED_BAD_RULE) == NULL);
+        CHECK(test, posts_closed_text(POSTING_TOOL_SCHEDULE, state, EDITORIAL_REJECTED_BAD_TRANSITION) == NULL);
+    }
+}
+
 CTEST_SUITE("posts_checks",
+            {"a_closed_post_says_what_became_of_it", t_posts_checks_a_closed_post_says_what_became_of_it},
             {"edit_of_a_planned_post_names_the_step_before", t_posts_checks_edit_of_a_planned_post_names_the_step_before},
             {"is_zero", t_posts_checks_is_zero},
             {"valid_state", t_posts_checks_valid_state},

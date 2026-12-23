@@ -15,7 +15,7 @@ static void t_the_step_belongs_to_the_word(ctest_t *test) {
     CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 403u),
                  "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)");
     CHECK_EQ_STR(test, posting_halt_step(POSTING_HALT_KEY_REFUSED, 400u),
-                 "check the key, the channel's number and that the bot is an administrator of the channel");
+                 "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)");
 }
 
 static void t_other_reasons_do_not_look_at_the_answer(ctest_t *test) {
@@ -28,7 +28,18 @@ static void t_other_reasons_do_not_look_at_the_answer(ctest_t *test) {
     CHECK_EQ_STR(test, posting_halt_step(255u, 403u), "");
 }
 
+static void t_the_key_of_the_test_bot_is_named(ctest_t *test) {
+    static const char named[] = " (this channel posts with the test bot, key TELEGRAM_BOT_TOKEN_TEST)";
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_NOT_CONFIGURED, true), named);
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_KEY_REFUSED, true), named);
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_NOT_CONFIGURED, false), "");
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_KEY_REFUSED, false), "");
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_REPEATED_FAILURE, true), "");
+    CHECK_EQ_STR(test, posting_halt_bot(POSTING_HALT_NONE, true), "");
+}
+
 CTEST_SUITE("posting_halt",
+            {"the_key_of_the_test_bot_is_named", t_the_key_of_the_test_bot_is_named},
             {"a_refused_key_is_named_by_the_answer", t_a_refused_key_is_named_by_the_answer},
             {"the_step_belongs_to_the_word", t_the_step_belongs_to_the_word},
             {"other_reasons_do_not_look_at_the_answer", t_other_reasons_do_not_look_at_the_answer})

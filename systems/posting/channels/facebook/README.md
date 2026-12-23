@@ -39,12 +39,12 @@ struct members trigger `debtcheck`.
 | 2xx `EDIT` / `DELETE` `{"success":true}` | `OK` (0) | `EXCHANGED` | `{"success":false}` or string is `BAD_ANSWER` |
 | 2xx `CHECK` `{"data":[...]}` | `OK` (0) | `EXCHANGED` | `PRESENT`, `ABSENT` or `UNSURE`, see "The look at a post" |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s (clamped to 360..3600 s) |
-| Error code `190` | `UNAUTHORIZED` (6) | `EXCHANGED` | Token expired or invalid |
-| Error codes `4`, `17`, `32`, `613` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
-| Error codes `10`, `200..299` on `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this post is refused; the channel goes on |
-| Error codes `10`, `200..299`, all others | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
-| Error codes `100`, `368` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
-| Error codes `1`, `2`, other 4xx code, HTTP 5xx | `UNKNOWN` (9) | `EXCHANGED` | Post may exist; never reported as clean failure |
+| Error codes `102`, `104`, `190` | `UNAUTHORIZED` (6) | `EXCHANGED` | Token expired or invalid |
+| Error codes `4`, `17`, `32`, `613`, `80001` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
+| Error codes `3`, `10`, `200..299`, `1` with subcode `2853006` on `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this post is refused; the channel goes on |
+| The same codes on other calls | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
+| Error codes `100`, `324`, `368`, `506`, `1609005` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
+| Any other code in a 4xx answer, and every HTTP 5xx | `UNKNOWN` (9) | `EXCHANGED` | Post may exist; never reported as clean failure |
 | Non-JSON or undocumented 2xx / 4xx body | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown by `chan_sync` |
 | Driver `UNREACHABLE` / `TLS` (not exchanged) | `UNREACHABLE` (2) | `NOT_SENT` | Retryable |
 | Driver `UNREACHABLE` / `TLS` / `TOO_LARGE` / `NO_ROOM` (exchanged) | `UNKNOWN` (9) | `EXCHANGED` | Ambiguous post state |
@@ -52,8 +52,39 @@ struct members trigger `debtcheck`.
 | Driver `AGAIN` / unknown | `UNKNOWN` (9) | `EXCHANGED` | Fail closed |
 
 Every key the parser reads in a success object, error object or listing row (`id`, `post_id`, `success`, `data`, `error`,
-`code`, `message`, `created_time`) must not repeat in the same object; a duplicate is `BAD_ANSWER` (4) with `EXCHANGED`
+`code`, `error_subcode`, `message`, `created_time`) must not repeat in the same object; a duplicate is `BAD_ANSWER` (4) with `EXCHANGED`
 and no refusal text, while unread keys may repeat.
+
+## Which errors are a clear no
+
+Only an error of this list says that nothing was made or changed. Every other code stays `UNKNOWN`: the post may be online, and it is not
+sent again. The list comes from Facebook's pages, read on 2026-12-23; they name no version for the error codes themselves.
+
+| Code | What Facebook means | Class | Page |
+|---|---|---|---|
+| `3` | the app lacks the capability or the permission | missing right | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `10`, `200..299` | a permission was not given or was taken back | missing right | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `1` with subcode `2853006` | no right on this Page | missing right | [Pages API errors](https://developers.facebook.com/documentation/pages-api/error-codes) |
+| `102`, `190` | the session or the token is no longer good | token | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `104` | the call needs a valid signature | token | [Page post](https://developers.facebook.com/docs/graph-api/reference/pagepost/) |
+| `100` | a parameter is wrong | refused | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/) |
+| `324` | the picture is missing or not usable | refused | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/) |
+| `368` | blocked for now because of the rules | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `506` | the same post twice in a row | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `1609005` | the link could not be read | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `4`, `17` | too many calls | limited | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `32`, `613`, `80001` | too many calls | limited | [rate limits](https://developers.facebook.com/docs/graph-api/overview/rate-limiting/) |
+
+Not on the list on purpose: `1` and `2` (a fault at Facebook, the call may have worked), `341` (Facebook names downtime as one cause) and `459`
+(listed only for reading). An HTTP 5xx is unclear whatever code it carries.
+
+## An answer about another page
+
+- `SEND`: a post id that does not begin with the page of the route is `BAD_ANSWER`, and no number is taken.
+- `CHECK`: a found row of another page is `UNSURE`. While the route has another page than at the send, every look is `UNSURE`: the new page
+  says nothing about a post on the old one.
+- `EDIT` and `DELETE`: a stored `<other page>_<post>` is refused with `BAD_ROUTE` before the call.
+- A route without a page is not compared: the default page is known only where the token is.
 
 ## Limits and failure cases
 
@@ -131,4 +162,6 @@ holds an address and neither this README nor the posting notes states an address
 - `facebook_parse_refusal_test`: driver and status refusals, malformed error bodies, duplicate error keys, wait clamps and
   check verdicts.
 - `facebook_module_refusal_test`: module refusals for step, content, image URL, edit, delete, answer guards and scratch.
+- `facebook_place_test`: answers and stored numbers of another page, a look after a move, a redirect, and every error code of the list above
+  with its neighbours.
 - `facebook_parse_fuzz`: arbitrary answer bytes and driver values never crash or return `OK` outside 2xx answered.

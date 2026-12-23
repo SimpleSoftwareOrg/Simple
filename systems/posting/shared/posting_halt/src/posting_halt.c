@@ -21,7 +21,7 @@ static const halt_row halt_rows[HALT_ROWS] = {
     {"no right to post there",
      "give the bot or the account the right to post (on Telegram: make the bot an administrator of the channel)"},
     {"the key, the channel's number or the right to post was refused",
-     "check the key, the channel's number and that the bot is an administrator of the channel"},
+     "check the key, the channel's number and the right to post (on Telegram: the bot is an administrator of the channel)"},
 };
 
 static const halt_row *halt_row_of(uint8_t reason, uint16_t http_status) {
@@ -38,4 +38,9 @@ const char *posting_halt_word(uint8_t reason, uint16_t http_status) {
 
 const char *posting_halt_step(uint8_t reason, uint16_t http_status) {
     return halt_row_of(reason, http_status)->step;
+}
+
+const char *posting_halt_bot(uint8_t reason, bool is_test) {
+    if (!is_test || (reason != POSTING_HALT_KEY_REFUSED && reason != POSTING_HALT_NOT_CONFIGURED)) return "";
+    return " (this channel posts with the test bot, key TELEGRAM_BOT_TOKEN_TEST)";
 }

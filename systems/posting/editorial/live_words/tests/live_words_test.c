@@ -70,7 +70,10 @@ static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     item.post_state = EDITORIAL_POST_SCHEDULED_STATE;
     CHECK_EQ_STR(test, live_left_says(item), "nothing, the new version is approved and replaces the old text by itself");
     item.can_edit = 0;
-    CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online") != NULL);
+    CHECK(test, strstr(live_left_says(item), "this channel cannot change a post that is online; if its text is wrong, ") != NULL);
+    item.is_moved = 1;
+    CHECK(test, strstr(live_left_says(item), "this channel has another destination since then, so Simple cannot change the old post; if its") != NULL);
+    CHECK(test, strstr(live_room, "this channel cannot change a post") == NULL);
     CHECK_EQ_STR(test, live_words_left(true), "two posts are online: this old one and the new one");
     CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");
 }

@@ -98,7 +98,9 @@ Do steps 1 through 10 in order.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
-   Refusal: `Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
+   A page (kind `2`) must be its number. An account, a location and a user (kinds `3`, `4`, `7`) may hold only letters, digits,
+   `-` and `_`: give the bare number, without `accounts/` or `locations/` before it.
+   Refusal: `Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.`.
 
    **Google event button (`gbp`, kind `8`).** An approval covers the button's address and `show` prints it. After a change
    of this id every approved post of the channel needs a new approval, and a live post gets an alert with both addresses.
@@ -117,7 +119,7 @@ Do steps 1 through 10 in order.
    Refusal: `Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).`.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
    `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
-   `notices`.
+   `test_account`, `notices`.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
@@ -128,6 +130,17 @@ Do steps 1 through 10 in order.
    `jpeg/poster/one.webp.jpeg`. First make sure that the picture host answers there with a JPEG; Simple does not look. Any other `*` is refused.
    Without a prefix, Telegram and Google take only `.jpg`, `.jpeg` and `.png`, Facebook also `.gif`, `.bmp` and `.tiff`, and Instagram only
    `.jpg` and `.jpeg`: a `.webp` is refused before the approval. An address without a known ending passes, and `show` says so.
+   `test_account` says which bot a Telegram channel posts with: `{"kind":"test_account","channel":1,"enabled":true}` is the test bot
+   (`TELEGRAM_BOT_TOKEN_TEST`), `false` the live bot (`TELEGRAM_BOT_TOKEN`). Without this setting it is the live bot. A missing key is never
+   replaced by the other one: nothing goes out, and the channel stops as `not configured`. `setup_show` has `account=TEST`, `waiting` and
+   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named.
+   Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
+   channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
+   `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
+   sent, have a lost answer, or are online before their event: one bot cannot change or delete the messages of another. The answer names
+   the first of these posts; withdraw it, or wait until the event has begun. A post approved for one bot needs a new approval for the other. The live
+   bot, the test bot and the staff bot must be three bots: the key page refuses the same bot twice, and of two equal ones in the
+   credentials file only the first of live, test, staff gets its key.
    `notices` is about the messages that tell people of open alerts in a private Telegram group of the staff. **They are off until
    an owner switches them on.** First make a bot of its own, add it to the group and enter its key as `TELEGRAM_STAFF_BOT_TOKEN`;
    then `{"kind":"notices","chat":"-1001234567890","enabled":true}` with the number of the group. A group in which posts go out is
@@ -189,7 +202,7 @@ Do steps 1 through 10 in order.
 
 | Channel (`service`) | Secret names (`CRED_SECRET`) | Identity fallbacks (`CRED_IDENTITY`) | Permission note in README |
 |---|---|---|---|
-| `telegram` (1) | `TELEGRAM_BOT_TOKEN` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
+| `telegram` (1) | `TELEGRAM_BOT_TOKEN`; with the test bot `TELEGRAM_BOT_TOKEN_TEST` | none (uses route id kind `1`) | Not named; must call send/edit/delete |
 | `viber` (2) | `VIBER_AUTH_TOKEN` | none (uses route id kind `5`) | Super-admin `member_id`; JPEG only; `.jpg`/`.jpeg` URL; image size not checked |
 | `gbp` (3) | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN` | `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID` | Not named; must call localPosts + refresh |
 | `facebook` (4) | `FACEBOOK_PAGE_TOKEN` | `FACEBOOK_PAGE_ID` | Not named; Page token for feed/photos/delete |
@@ -238,7 +251,7 @@ posts wait.
    | `not configured` | none, no key is stored | Put the key in place |
    | `the key is wrong or has expired` | 401; on Telegram also 404 | Put the right key in place |
    | `no right to post there` | 403 | Give the bot or the account the right to post; on Telegram: administrator of the channel |
-   | `the key, the channel's number or the right to post was refused` | 400 | Check all three |
+   | `the key, the channel's number or the right to post was refused` | 400 | Check all three; the right to post is, on Telegram, that the bot is an administrator of the channel |
    | `repeated failure` | five failures in a row | Look at the last failure in `posting_status` |
 
 2. Withdraw the waiting posts that should no longer go out.
@@ -271,8 +284,8 @@ Post text and event text are always treated as data and never parsed as commands
 | `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves the exact hash `show` prints; checks the event, cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
-| `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
-| `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
+| `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
+| `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
 | `resolve` (`posting_resolve`) | approver | `pub_id` (32 hex), `outcome?` (`online`, `send_again`, `not_online`), `message?`, `url?` | Settles a post whose answer from the channel was lost (see "When the channel's answer was lost"), or a refused correction made by hand |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `at?` or `due_utc?` | Plans an approved post or moves a planned one (see "When a post goes out") |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
@@ -346,7 +359,7 @@ One case goes out without a text, by the owner's choice: a channel that sends th
 fields (Google event posts) whose route's form has an empty `parts` list. `show` says so. `route_form` takes an empty list only
 for such a channel.
 
-`reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
+`reject` `reason_code`: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` `reason_code`: `1` person, `2` removed, `3` cancelled, `4` superseded.
 After `withdraw` of a live Telegram post, `show` still says `state=live` on its publication line: look at the channel.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 `waiting`, `where` and `alerts` rows of a post end with its channel, event date and event title.
@@ -504,6 +517,7 @@ the line `refused:` of `show` name the step.
   still on the channel. Delete it there by hand and call `withdraw` again.
 - **Another destination** since the message went out: Simple changes and deletes nothing there, because the number of the message belongs
   to the old place. The alert says so. Delete the message there by hand and call `withdraw`, or set the old destination again first.
+  Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
@@ -522,6 +536,9 @@ the line `refused:` of `show` name the step.
   - A look that does not find that number says nothing about the post, because the number may be wrong. `show` then says
     `live, but a look did not find message ...` instead of `gone`, and `where` says `not_found=1` instead of `gone=1`. Look on the channel;
     call `withdraw` only if the post is not there.
+  - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
+    and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
+    `resolve` as `alerts` says.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
@@ -542,8 +559,8 @@ Facebook and Instagram a format the service does not document, such as `.webp`, 
 | `this channel takes only pictures ...` | The channel cannot take this picture: `show` names the step |
 | `state=stale` | `show` says what changed; call `edit`, then approve the new revision |
 | `action=schedule` | The post is approved and has no time, or it missed its time: call `schedule` |
-| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule` |
-| the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule` |
+| `the channel has rejected it and does not say whether an older version is online` | Open the channel and look whether the post is still online. Then `withdraw`, `edit`, `approve` and `schedule`. After the start of the event only `withdraw` |
+| the post is gone from its channel | Open the channel and look first. Only if the post is really gone: `withdraw`, `edit`, `approve` and `schedule`. After the start of the event only `withdraw`: it is not sent a second time |
 | `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
 
 An approved or planned post cannot be edited. Call `withdraw` first, then `edit`, `approve` and `schedule`.
@@ -603,7 +620,8 @@ destination, or the publish switch off and on, needs no new approval. Setting th
   only for that. Saving the event again without a change does not bring it back.
 
 **A live post and its picture.** `show` says `online: ...`: what is online stays as it is, and nothing has to be done unless the text
-online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture:
+online is wrong. Then call `edit` and `approve`. Telegram, Google and Facebook change the text of a live post, not its picture, so a new picture in the
+calendar alone gives no alert and no draft, and a new text for a live post never waits for a picture:
 `edit` with `images` is refused, and `show` says that the pictures named are not sent. To replace the picture, withdraw the post and
 send it as a new one. On a channel that can edit but not delete, a withdrawn post stays online; its next approval changes it,
 and `schedule` says so.
@@ -984,6 +1002,8 @@ HTTP answer and nothing is stored.
 | `Refused: channel must be enabled before turning the publish switch on.` | Channel disabled | Enable via `posting_channel_set` / descriptor |
 | `Refused: channel needs an enabled route before turning the publish switch on.` | No enabled route for channel | Add enabled route via `posting_route_set` |
 | `Refused: channel needs far-side ids before turning the publish switch on.` | No route ids set | Call `posting_route_ids_set` |
+| `Refused: the page (kind 2) must be its number, digits only.` | A name or a link was given | `posting_route_ids_set` with the number |
+| `Refused: the account (kind 3) may hold only letters, digits, - and _.` | Also for `location (kind 4)` and `user (kind 7)` | `posting_route_ids_set` with the bare id |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
 | `Refused: this draft is stale; use edit to make a new revision, then approve that one.` | The event, a route or a channel changed | Call `posting_edit`, then `posting_show` and `posting_approve` |
 | `Refused: content hash does not match the current revision; review and try again.` | Draft changed or stale hash | Call `posting_show`, review, re-approve |

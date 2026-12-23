@@ -112,7 +112,7 @@ void pcshape_test_add_post_variant(uint8_t index, const char *variant) {
 
 void pcshape_test_add_image_row(uint8_t index, uint16_t order, const char *variant, const char *url) {
     posting_content_event *event = &pcshape_test_state.events[0];
-    calendar_image_row *row = &event->images[index];
+    posting_pictures_image *row = &event->images[index];
     memset(row, 0, sizeof *row);
     row->order = order;
     row->var_len = (uint8_t)strlen(variant);
@@ -124,7 +124,7 @@ void pcshape_test_add_image_row(uint8_t index, uint16_t order, const char *varia
 
 void pcshape_test_add_ticket(uint8_t index, int64_t price, uint8_t per_couple, const char *name) {
     posting_content_event *event = &pcshape_test_state.events[0];
-    calendar_ticket_row *row = &event->tickets[index];
+    posting_event_ticket *row = &event->tickets[index];
     size_t len = strlen(name);
     memset(row, 0, sizeof *row);
     row->price = price;

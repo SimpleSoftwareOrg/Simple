@@ -24,6 +24,8 @@ enum {
     POSTING_ROUTE_ADDRESS_BYTES = 256,
     POSTING_ROUTE_PLACE_KINDS = 7,
     POSTING_ROUTE_PLACE_BYTES = 16,
+    POSTING_ROUTE_ACCOUNT_TEST = 1,
+    POSTING_ROUTE_ACCOUNT_LIVE = 2,
     POSTING_ROUTE_PLACE_CHANGED = 1,
     POSTING_ROUTE_FORM_CHANGED = 2,
     POSTING_ROUTE_BASE_CHANGED = 4,
@@ -96,6 +98,7 @@ typedef struct posting_route_table {
     posting_route_ids route_slot_ids[POSTING_ROUTE_ROUTES];
     uint8_t route_story[POSTING_ROUTE_ROUTES];
     uint8_t channel_story[POSTING_ROUTE_CHANNELS];
+    uint8_t channel_account[POSTING_ROUTE_CHANNELS];
     posting_route_form forms[POSTING_ROUTE_ROUTES];
     posting_route_prefix prefixes[POSTING_ROUTE_CHANNELS];
 } posting_route_table;
@@ -134,7 +137,7 @@ typedef struct posting_route_applied {
     uint8_t brand_has_place;
     uint8_t other_brands;
     uint8_t lang_has_place;
-    uint8_t reserved;
+    uint8_t is_test;
 } posting_route_applied;
 
 typedef enum posting_route_pictures {
@@ -174,6 +177,8 @@ bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_
 
 bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids);
 bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story);
+bool posting_route_take_account(posting_route_table *table, uint8_t channel, uint8_t account);
+uint8_t posting_route_account_of(const posting_route_table *table, uint8_t channel);
 bool posting_route_take_form(posting_route_table *table, const posting_route_form *form);
 bool posting_route_form_of(const posting_route_table *table, uint16_t route_id, uint8_t channel, posting_route_form *dest);
 bool posting_route_form_for(const posting_route_table *table, const posting_route_subject *subject,

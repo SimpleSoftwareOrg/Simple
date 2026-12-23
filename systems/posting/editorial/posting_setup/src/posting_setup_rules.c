@@ -263,6 +263,13 @@ static bool posting_setup_dispatch_rule_b(posting_setup_run *run, core_str_t kin
     return false;
 }
 
+static bool posting_setup_is_kind_of_others(core_str_t kind) {
+    return core_str_eq(kind, core_str_from_cstr("week_batch_add")) || core_str_eq(kind, core_str_from_cstr("week_batch_remove")) ||
+           core_str_eq(kind, core_str_from_cstr("route_story")) || core_str_eq(kind, core_str_from_cstr("route_form")) ||
+           core_str_eq(kind, core_str_from_cstr("image_form")) || core_str_eq(kind, core_str_from_cstr("test_account")) ||
+           core_str_eq(kind, core_str_from_cstr("notices"));
+}
+
 void posting_setup_do_rule(posting_setup_run *run) {
     core_str_t kind = {0};
     if (args_string(run->reader, &FIELD_KIND, &kind) != ARGS_GIVEN) {
@@ -270,14 +277,7 @@ void posting_setup_do_rule(posting_setup_run *run) {
                                   "Refused: rule kind is required.\n");
         return;
     }
-    if (core_str_eq(kind, core_str_from_cstr("week_batch_add")) ||
-        core_str_eq(kind, core_str_from_cstr("week_batch_remove")) ||
-        core_str_eq(kind, core_str_from_cstr("route_story")) ||
-        core_str_eq(kind, core_str_from_cstr("route_form")) ||
-        core_str_eq(kind, core_str_from_cstr("image_form")) ||
-        core_str_eq(kind, core_str_from_cstr("notices"))) {
-        return;
-    }
+    if (posting_setup_is_kind_of_others(kind)) return;
     if (posting_setup_dispatch_rule_a(run, kind) || posting_setup_dispatch_rule_b(run, kind)) return;
     posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                               "Refused: unknown rule kind.\n");
