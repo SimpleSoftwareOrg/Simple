@@ -23,6 +23,8 @@ typedef struct advice_way {
     bool (*follow)(const advice_step *step);
 } advice_way;
 
+static bool advice_wants;
+static bool advice_reads;
 static const char advice_start[] = "\\u000aalert kind=";
 
 bool club_life_advice_row(uint32_t index, char row[CLUB_LIFE_ADVICE_BYTES]) {
@@ -178,10 +180,32 @@ static bool advice_send_anew(const advice_step *step) {
     return advice_resolve_as(step, ",\"outcome\":\"not_online\"");
 }
 
+static bool advice_sees_the_text(void) {
+    static const char before[] = "that begins \\\"";
+    const char *place = strstr(club_life_reply(), before);
+    const char *end = place == NULL ? NULL : strstr(place + strlen(before), "\\\"");
+    char words[ADVICE_KEPT] = "";
+    size_t length = end == NULL ? 0 : (size_t)(end - place) - strlen(before);
+    if (length == 0u || length >= sizeof words) return false;
+    memcpy(words, place + strlen(before), length);
+    if (strstr(words, "  ") != NULL) *strstr(words, "  ") = '\0';
+    return club_life_twins_text(words) > 0u;
+}
+
+static bool advice_resolve_by_text(const advice_step *step) {
+    bool again;
+    if (!advice_resolve_as(step, "")) return strstr(club_life_reply(), "Simple is still looking") != NULL;
+    if (advice_sees_the_text()) return false;
+    if (strstr(club_life_reply(), "that begins ") == NULL && club_life_twins_online(step->number) > 0u) return false;
+    again = advice_wants && strstr(club_life_reply(), "send_again") != NULL;
+    return advice_resolve_as(step, again ? ",\"outcome\":\"send_again\"" : ",\"outcome\":\"not_online\"");
+}
+
 static bool advice_resolve(const advice_step *step) {
     uint32_t message = club_life_twins_message(step->number);
     char more[ADVICE_WORD * 2] = ",\"outcome\":\"online\"";
     if (step->number == 0u) return false;
+    if (advice_reads && advice_resolve_by_text(step)) return true;
     if (step->no_number && message == 0u) return advice_send_anew(step);
     if (club_life_twins_online(step->number) == 0u) return advice_resolve_as(step, ",\"outcome\":\"not_online\"");
     if (message != 0u) (void)snprintf(more, sizeof more, ",\"outcome\":\"online\",\"message\":\"%u\"", (unsigned)message);
@@ -244,6 +268,11 @@ bool club_life_advice_follow(const char *row) {
     }
     (void)fprintf(stderr, "no such call: %s\n", row);
     return false;
+}
+
+void club_life_advice_wants(bool online) {
+    advice_wants = online;
+    advice_reads = true;
 }
 
 uint32_t club_life_advice_open(void) {

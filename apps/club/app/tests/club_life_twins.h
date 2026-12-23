@@ -35,6 +35,7 @@ bool club_life_twins_id(uint32_t number, char post[CLUB_LIFE_POST_CHARS]);
 bool club_life_twins_restart(void);
 bool club_life_twins_switch(bool enabled);
 bool club_life_twins_quiet(uint32_t seconds);
+uint32_t club_life_twins_looks(void);
 uint32_t club_life_twins_online(uint32_t number);
 void club_life_twins_by_hand(uint32_t number);
 uint32_t club_life_twins_message(uint32_t number);

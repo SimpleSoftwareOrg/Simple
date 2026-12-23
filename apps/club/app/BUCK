@@ -589,22 +589,28 @@ c_library(
         "tests/club_life_before.c",
         "tests/club_life_day.c",
         "tests/club_life_google.c",
-        "tests/club_life_twins.c",
-        "tests/club_life_advice.c",
-        "tests/club_life_facebook.c",
         "tests/club_life_kit.c",
+        "tests/club_life_pairs.c",
         "tests/club_life_posts.c",
         "tests/club_life_shadow.c",
+        "tests/club_life_twins.c",
+        "tests/club_life_advice.c",
+        "tests/club_life_after.c",
+        "tests/club_life_change.c",
+        "tests/club_life_facebook.c",
     ],
     headers = [
         "tests/club_life_before.h",
         "tests/club_life_day.h",
         "tests/club_life_google.h",
+        "tests/club_life_kit.h",
+        "tests/club_life_pairs.h",
+        "tests/club_life_shadow.h",
         "tests/club_life_twins.h",
         "tests/club_life_advice.h",
+        "tests/club_life_after.h",
+        "tests/club_life_change.h",
         "tests/club_life_facebook.h",
-        "tests/club_life_kit.h",
-        "tests/club_life_shadow.h",
     ],
     deps = [
         ":order_kit",
@@ -773,6 +779,114 @@ c_test(
     deps = [
         ":life_kit",
         ":order_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_after_telegram_test",
+    srcs = ["tests/club_life_after_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_after_facebook_test",
+    srcs = ["tests/club_life_after_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_refused_test",
+    srcs = ["tests/club_life_refused_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_lost_facebook_test",
+    srcs = ["tests/club_life_lost_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_lost_google_test",
+    srcs = ["tests/club_life_lost_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_lost_telegram_test",
+    srcs = ["tests/club_life_lost_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_after_google_test",
+    srcs = ["tests/club_life_after_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_after_number_test",
+    srcs = ["tests/club_life_after_number_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_google_after_test",
+    srcs = ["tests/club_life_google_after_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_google_look_test",
+    srcs = ["tests/club_life_google_look_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_google_no_test",
+    srcs = ["tests/club_life_google_no_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_telegram_no_test",
+    srcs = ["tests/club_life_telegram_no_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
         ":sim_kit",
     ],
 )
@@ -1339,8 +1453,213 @@ c_test(
 )
 
 c_test(
+    name = "club_life_given_test",
+    srcs = ["tests/club_life_given_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_typed_test",
+    srcs = ["tests/club_life_typed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_renamed_test",
+    srcs = ["tests/club_life_renamed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_look_again_test",
     srcs = ["tests/club_life_look_again_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_moved_dated_test",
+    srcs = ["tests/club_life_moved_dated_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_reported_test",
+    srcs = ["tests/club_life_reported_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":sim_kit",
+        "//lib/base/core:core",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_live_telegram_test",
+    srcs = ["tests/club_life_pairs_live_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_corrected_telegram_test",
+    srcs = ["tests/club_life_pairs_corrected_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_draft_telegram_test",
+    srcs = ["tests/club_life_pairs_draft_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_telegram_test",
+    srcs = ["tests/club_life_pairs_typed_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_looked_telegram_test",
+    srcs = ["tests/club_life_pairs_typed_looked_telegram_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_live_google_test",
+    srcs = ["tests/club_life_pairs_live_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_corrected_google_test",
+    srcs = ["tests/club_life_pairs_corrected_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_draft_google_test",
+    srcs = ["tests/club_life_pairs_draft_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_unclear_google_test",
+    srcs = ["tests/club_life_pairs_unclear_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_google_test",
+    srcs = ["tests/club_life_pairs_typed_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_looked_google_test",
+    srcs = ["tests/club_life_pairs_typed_looked_google_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_live_facebook_test",
+    srcs = ["tests/club_life_pairs_live_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_corrected_facebook_test",
+    srcs = ["tests/club_life_pairs_corrected_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_draft_facebook_test",
+    srcs = ["tests/club_life_pairs_draft_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_unclear_facebook_test",
+    srcs = ["tests/club_life_pairs_unclear_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_facebook_test",
+    srcs = ["tests/club_life_pairs_typed_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_pairs_typed_looked_facebook_test",
+    srcs = ["tests/club_life_pairs_typed_looked_facebook_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
         ":life_kit",
         ":sim_kit",

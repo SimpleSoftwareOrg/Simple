@@ -180,6 +180,10 @@ void club_life_twins_by_hand(uint32_t number) {
     else club_life_google_by_hand(life_twins_bands[number]);
 }
 
+uint32_t club_life_twins_looks(void) {
+    return club_life_google.others + club_life_facebook.looks;
+}
+
 uint32_t club_life_twins_online(uint32_t number) {
     if (number > CLUB_LIFE_THIS_WEEK) return LIFE_TWINS_NONE;
     return club_life_twins_text(life_twins_bands[number]);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/tests/club_life_change.h"
 #include "apps/club/app/tests/club_life_facebook.h"
 #include "apps/club/app/tests/club_life_google.h"
 #include "apps/club/app/tests/club_order_kit.h"
@@ -178,13 +179,23 @@ static https_outcome life_telegram(club_life_far *far, const https_exchange *cal
     return HTTPS_UNREACHABLE;
 }
 
-static https_outcome life_serve(void *context, const https_exchange *call, https_reply *reply) {
-    if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
+static https_outcome life_serve_host(club_life_far *far, const https_exchange *call, https_reply *reply) {
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) return club_order_world_answer(call, reply);
     if (club_life_google_serves(call)) return club_life_google_answer(call, reply);
     if (club_life_facebook_serves(call)) return club_life_facebook_answer(call, reply);
-    if (core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return life_telegram(context, call, reply);
+    if (core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return life_telegram(far, call, reply);
     return HTTPS_UNREACHABLE;
+}
+
+static https_outcome life_serve(void *context, const https_exchange *call, https_reply *reply) {
+    club_life_change_answer answer;
+    https_outcome outcome;
+    if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
+    answer = club_life_change_take(call);
+    if (answer == CLUB_LIFE_CHANGE_REFUSED) return club_life_change_refuse(call, reply);
+    if (answer == CLUB_LIFE_CHANGE_SILENT) return club_life_change_lose(reply);
+    outcome = life_serve_host(context, call, reply);
+    return answer == CLUB_LIFE_CHANGE_LOST ? club_life_change_lose(reply) : outcome;
 }
 
 static const char *life_picture_line(uint32_t has) {
@@ -228,6 +239,7 @@ bool club_life_start_on(const club_life_log *log, uint32_t has) {
     memset(&club_life_telegram, 0, sizeof club_life_telegram);
     memset(&club_life_google, 0, sizeof club_life_google);
     memset(&club_life_facebook, 0, sizeof club_life_facebook);
+    memset(&club_life_change, 0, sizeof club_life_change);
     if (!club_disk_ready_for(&given, LIFE_DISK_BYTES) || !life_put_log(&given, log)) return false;
     if (!hostsim_init(&club_sim_host, &given)) return false;
     return life_credentials(has) && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
