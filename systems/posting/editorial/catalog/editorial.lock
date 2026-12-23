@@ -8,7 +8,7 @@ range field kind 0 3
 range field image_count 0 4
 range field origin 1 2
 1 editorial.post_stale 06b9563d6f53e70e9cf64a243a05797fd833b79dfcad20357a8aaa967999b09d
-range field reason 1 5
+range field reason 1 6
 2 editorial.post_approved 88685b82065a901f6a5bf0ff3ad61ee629506d17e83762cadc7e4f6e17ebb48a
 range field person 1 4294967295
 3 editorial.post_scheduled 309e81439a6c94f741cf5dfe48e8f1959fbebffe82973aa0f36efe2db3a75829
