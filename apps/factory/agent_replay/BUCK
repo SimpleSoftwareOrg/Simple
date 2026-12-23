@@ -12,10 +12,16 @@ c_embed(name = "timeout", src = "tests/data/timeout.jsonl", symbol = "agent_repl
 
 c_embed(name = "crashed", src = "tests/data/crashed.jsonl", symbol = "agent_replay_crashed", max_bytes = 4096)
 
+c_embed(name = "agy", src = "tests/data/agy.jsonl", symbol = "agent_replay_agy", max_bytes = 4096)
+
+c_embed(name = "agy_limit", src = "tests/data/agy_limit.jsonl", symbol = "agent_replay_agy_limit", max_bytes = 4096)
+
 c_test(
     name = "agent_replay_test",
     srcs = ["tests/agent_replay_test.c"],
     deps = [
+        ":agy",
+        ":agy_limit",
         ":auth",
         ":crashed",
         ":failed",

@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/factory/agent_replay/agy.h"
+#include "apps/factory/agent_replay/agy_limit.h"
 #include "apps/factory/agent_replay/auth.h"
 #include "apps/factory/agent_replay/crashed.h"
 #include "apps/factory/agent_replay/failed.h"
@@ -23,6 +25,9 @@ static const uint64_t usage_tokens[USAGES][RUN_AGENT_TOKEN_KINDS] = {
     {1132u, 71u, 114u, 12032u, 0u},  {1339u, 142u, 1350u, 13056u, 0u}, {1607u, 74u, 264u, 14336u, 0u},
 };
 static const uint64_t token_totals[RUN_AGENT_TOKEN_KINDS] = {11361u, 2574u, 2055u, 65024u, 0u};
+static const uint64_t agy_totals[RUN_AGENT_TOKEN_KINDS] = {600u, 90u, 40u, 70u, 0u};
+static const uint64_t agy_usages[3] = {100u, 200u, 300u};
+static agent_scan agy_replay_scan;
 
 static run_agent_ended ended_of(uint64_t run_id) {
     run_agent_ended ended;
@@ -157,9 +162,88 @@ static void t_a_timeout_fixture_times_out(ctest_t *test) {
     CHECK_EQ_U64(test, ended.tally.steps, 1u);
 }
 
+static bool agy_replay_once(uint32_t size) {
+    uint32_t total = (uint32_t)agent_replay_agy_len;
+    uint32_t chunk = 0;
+    if (!agent_bench_open() || agent_bench_want(RUN) != EVTEST_OK) return false;
+    for (uint32_t start = 0; start < total; start += size) {
+        uint32_t len = total - start < size ? total - start : size;
+        if (agent_bench_chunk(RUN, chunk, (const char *)agent_replay_agy + start, len) != EVTEST_OK) return false;
+        chunk++;
+    }
+    return agent_bench_exit(RUN, 0, PROC_TERM_EXITED, chunk) == EVTEST_OK;
+}
+
+static bool agy_extras_hold(const run_agent_tally *tally) {
+    if (tally->unknown != 1u || tally->malformed != 0u || tally->errors != 0u) return false;
+    if (tally->has_cost != 0u || tally->cost_micro != 0u) return false;
+    return memcmp(tally->tokens, agy_totals, sizeof agy_totals) == 0;
+}
+
+static bool agy_counts_hold(const run_agent_tally *tally) {
+    if (tally->lines != 14u || tally->steps != 3u || tally->tools != 2u || tally->tool_errors != 1u) return false;
+    if (tally->usages != 3u || tally->texts != 3u) return false;
+    return agy_extras_hold(tally);
+}
+
+static bool agy_events_hold(void) {
+    for (uint32_t index = 0; index < 3u; index++) {
+        run_agent_step step;
+        run_agent_usage usage;
+        if (!agent_bench_output(RUN_AGENT_STEP, index, &step, sizeof step)) return false;
+        if (!agent_bench_output(RUN_AGENT_USAGE, index, &usage, sizeof usage)) return false;
+        if (step.step != index + 1u || usage.step != index + 1u || usage.has_cost != 0u) return false;
+        if (usage.tokens[AGENT_TOKEN_INPUT] != agy_usages[index]) return false;
+    }
+    return agent_bench_kinds(RUN_AGENT_STEP) == 3u && agent_bench_kinds(RUN_AGENT_USAGE) == 3u;
+}
+
+static bool agy_split_holds(uint32_t size) {
+    run_agent_ended ended;
+    if (!agy_replay_once(size) || !ended_is(RUN, RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE)) return false;
+    ended = ended_of(RUN);
+    return agy_counts_hold(&ended.tally) && agy_events_hold();
+}
+
+static bool agy_bytes_hold(void) {
+    run_agent_tally tally;
+    run_agent_end end;
+    agent_line line;
+    memset(&tally, 0, sizeof tally);
+    memset(&end, 0, sizeof end);
+    end.kind = RUN_PROC_EXITED;
+    end.term_kind = PROC_TERM_EXITED;
+    agent_begin(&agy_replay_scan);
+    for (size_t index = 0; index < agent_replay_agy_len; index++) {
+        agent_input input = {.bytes = agent_replay_agy + index, .len = 1u, .chunk = 0u, .offset = (uint32_t)index};
+        if (agent_feed(&agy_replay_scan, &input, &line) != 1u) return false;
+        if (line.kind != AGENT_LINE_NONE) run_agent_count(&tally, &line);
+    }
+    if (agent_finish(&agy_replay_scan, &line)) run_agent_count(&tally, &line);
+    return agy_counts_hold(&tally) && run_agent_outcome(run_agent_cause(&end, &tally)) == RUN_AGENT_SUCCESS;
+}
+
+static void t_the_agy_fixture_replays_whole_and_by_byte(ctest_t *test) {
+    CHECK(test, agy_split_holds(4096u));
+    CHECK(test, agy_split_holds(64u));
+    CHECK(test, agy_bytes_hold());
+}
+
+static void t_the_agy_limit_fixture_hits_quota(ctest_t *test) {
+    run_agent_ended ended;
+    CHECK(test, agent_bench_open());
+    CHECK(test, fixture_runs(RUN, agent_replay_agy_limit, agent_replay_agy_limit_len, 1));
+    ended = ended_of(RUN);
+    CHECK_EQ_U64(test, ended.outcome, RUN_AGENT_QUOTA);
+    CHECK_EQ_U64(test, ended.cause, RUN_AGENT_CAUSE_QUOTA);
+    CHECK_EQ_U64(test, ended.tally.first_error, AGENT_ERROR_QUOTA);
+}
+
 CTEST_SUITE("agent_replay",
             {"the_recording_replays_the_same_at_any_split", t_the_recording_replays_the_same_at_any_split},
             {"the_recording_holds_no_secret_or_host_path", t_the_recording_holds_no_secret_or_host_path},
             {"each_class_has_its_fixture", t_each_class_has_its_fixture},
             {"a_cut_line_and_the_recording_have_their_class", t_a_cut_line_and_the_recording_have_their_class},
-            {"a_timeout_fixture_times_out", t_a_timeout_fixture_times_out})
+            {"a_timeout_fixture_times_out", t_a_timeout_fixture_times_out},
+            {"the_agy_fixture_replays_whole_and_by_byte", t_the_agy_fixture_replays_whole_and_by_byte},
+            {"the_agy_limit_fixture_hits_quota", t_the_agy_limit_fixture_hits_quota})
