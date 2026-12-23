@@ -416,6 +416,24 @@ static void t_hardlink_inside_and_outside_gets_half(ctest_t *test) {
     (void)rmdir(tag_root);
 }
 
+static void t_closed_folder_below_a_tag_counts(ctest_t *test) {
+    tag_clock_t clock = {0u, 0u};
+    disk_result_t res;
+    CHECK(test, tag_make_root(tag_root, sizeof tag_root) && tag_write_valid(tag_root, tag_path_a));
+    CHECK(test, tag_make_dir(tag_path_b, tag_root, "closed"));
+    CHECK(test, tag_make_many_files(tag_path_b, TAG_MANY_FILES) && chmod(tag_path_b, (mode_t)0000) == 0);
+    tag_run_walk(tag_root, 60000u, &clock, &res);
+    CHECK_EQ_U64(test, res.entries, 3u);
+    CHECK(test, res.state == DISK_LEAST_UNREADABLE || geteuid() == 0);
+    CHECK(test, res.bytes > 0u);
+    CHECK_EQ_U64(test, res.rebuild, res.bytes);
+    CHECK(test, chmod(tag_path_b, (mode_t)0700) == 0);
+    tag_remove_many_files(tag_path_b, TAG_MANY_FILES);
+    (void)rmdir(tag_path_b);
+    (void)unlink(tag_path_a);
+    (void)rmdir(tag_root);
+}
+
 static void t_time_limit_inside_tagged_folder(ctest_t *test) {
     tag_clock_t clock = {0u, TAG_SLOW_STEP_MS};
     disk_result_t res;
@@ -459,5 +477,6 @@ CTEST_SUITE("disk_tag_real",
             {"not_a_tag_bad_contents", t_not_a_tag_bad_contents},
             {"not_a_tag_special_files_and_names", t_not_a_tag_special_files_and_names},
             {"hardlink_inside_and_outside_gets_half", t_hardlink_inside_and_outside_gets_half},
+            {"closed_folder_below_a_tag_counts", t_closed_folder_below_a_tag_counts},
             {"time_limit_inside_tagged_folder", t_time_limit_inside_tagged_folder},
             {"tag_walk_open_descriptors_unchanged", t_tag_walk_open_descriptors_unchanged})
