@@ -197,17 +197,16 @@ static void check_patch(const ev_view *view, const run_clone_slot *slot, const r
     patch_sum *sum;
     uint32_t len = 0;
     uint32_t room = 0;
-    if (event->patch_bytes == 0u) {
-        send_failed(out, slot, CLONE_STEP_APPLY, RUN_CLONE_WHY_STORE);
-        return;
-    }
     bytes = ev_view_blob(view, event->patch, &len);
-    if (bytes == NULL || len != event->patch_bytes) {
+    if (event->patch_bytes == 0u || bytes == NULL || len != event->patch_bytes) {
         send_failed(out, slot, CLONE_STEP_APPLY, RUN_CLONE_WHY_STORE);
         return;
     }
     sum = ev_scratch(out, &room);
-    if (sum == NULL || room < sizeof *sum) return;
+    if (sum == NULL || room < sizeof *sum) {
+        send_failed(out, slot, CLONE_STEP_APPLY, RUN_CLONE_WHY_STORE);
+        return;
+    }
     if (patch_check(bytes, len, sum) != PATCH_GOOD) send_failed(out, slot, CLONE_STEP_APPLY, RUN_CLONE_WHY_CONTENT);
     else send_step(out, slot, CLONE_STEP_APPLY, event->patch);
 }

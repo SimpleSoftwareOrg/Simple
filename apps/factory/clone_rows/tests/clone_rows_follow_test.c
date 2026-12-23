@@ -56,13 +56,10 @@ static bool word_denied(const char *raw) {
     static char clean[PATCH_PATH_MAX + 1];
     static char inside[PATCH_PATH_MAX + 4];
     size_t len;
-    bool folder = false;
+    bool folder;
     if (raw[0] == '!') raw++;
+    folder = raw[0] == '.';
     len = strlen(raw);
-    while (len > 0u && raw[len - 1u] == '/') {
-        folder = true;
-        len--;
-    }
     if (len == 0u || len >= PATCH_PATH_MAX) return false;
     memcpy(clean, raw, len);
     clean[len] = '\0';
@@ -75,7 +72,7 @@ static bool word_denied(const char *raw) {
 static void t_every_sparse_word_is_denied_by_patch_path(ctest_t *test) {
     uint32_t start;
     CHECK(test, clone_rows_build(&clone_spec, CLONE_ROWS_SPARSE, &list));
-    start = find_clone_word("*");
+    start = find_clone_word("/*");
     CHECK(test, start < list.count && start + 1u < list.count);
     for (uint32_t index = start + 1u; index < list.count; index++) {
         CHECK(test, list.pieces[index].text != NULL);

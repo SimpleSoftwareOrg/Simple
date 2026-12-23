@@ -11,6 +11,9 @@ step ids and the output parsers; a test checks that the names here are the same)
 - `clone_rows_build(spec, step, list)`: piece 0 is the program path, the rest are the row's templates. The switch
   and follow-diff steps have a revision slot (`CLONE_ROWS_REVISION`, no text). The follow-apply step's last piece is
   the hash slot (`CLONE_ROWS_HASH`, prefix `<blobs>/`). The lists are in `run/run_clone/README.md`.
+- `tests/sparse_test.sh` gives the words in `tests/data/sparse.txt` to the real git, on a repository made for it, and looks at
+  what is in the clone. The `checks` job of `.github/workflows/ci.yml` runs it on the hosted runner, because the image of the
+  C tests has no git. `clone_rows_build_test` holds the file to the built row, so the two are the same.
 - `clone_rows_programs`: the row names `git-clone`, `git-sparse`, `git-switch`, `git-unremote`, `git-base`,
   `du-size`, `git-gate`, `git-follow`, `git-follow-diff`.
 - `clone_rows_environment`: the five pairs every row runs with: `LC_ALL=C`, `PATH=/usr/bin:/bin`,

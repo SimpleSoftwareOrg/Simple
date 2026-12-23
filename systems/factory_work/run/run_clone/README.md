@@ -8,7 +8,7 @@ are the helper `run/clone`'s):
 | Step | Row | Runs |
 |---|---|---|
 | 0 | `git-clone` | `git clone --quiet --no-checkout --no-hardlinks --template= --config=core.hooksPath=<hooks> -- <mirror> .` |
-| 1 | `git-sparse` | `git sparse-checkout set --no-cone * !AGENTS.md !CLAUDE.md !opencode.json !opencode.jsonc` + `!.opencode/ !.claude/ !.agents/` |
+| 1 | `git-sparse` | `git sparse-checkout set --no-cone /* !AGENTS.md !CLAUDE.md !opencode.json !opencode.jsonc` + `!.opencode !.claude !.agents` |
 | 2 | `git-switch` | `git switch --quiet --detach <base>` (`HEAD` when no base was asked) |
 | 3 | `git-unremote` | `git remote remove origin` |
 | 4 | `git-base` | `git rev-parse --verify HEAD`; its stdout is the base |
@@ -52,6 +52,8 @@ only, so the clone keeps no path of it. A repository without that submodule fail
 The mirror (`<work root>/mirror`) is made once by the operator (`git clone --mirror <url> mirror` in the work
 root) and refreshed with `git -C mirror fetch --prune`; the factory only reads it. The hooks directory
 (`<work root>/hooks`) is made empty at start. The clone has no remote and no credential, and no system or user git
-setting applies. Agent and OpenCode files are hidden by the sparse checkout; they stay in the index, so `git diff`
+setting applies. Agent and OpenCode files are hidden by the sparse checkout, at every depth, whether a name
+is a file, a folder or a link. The list starts with `/*` and not with `*`: a `*` matches each file inside a hidden folder
+again and brings it back. The hidden files stay in the index, so `git diff`
 against the base does not show them, and the repository's agent rules are read from the mirror at the base
 instead (#300). A start patch for a continued run is #305; removing clones is #309.
