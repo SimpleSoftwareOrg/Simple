@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_words.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
@@ -174,16 +173,6 @@ static void t_a_refused_press_is_explained(ctest_t *test) {
     CHECK(test, said(run_screen_say_answer, "Publish was refused: that run is not in a state for it any more."));
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Publish was refused: the patch was only just opened, or a part of it was not. Look at it and press again."));
-}
-
-static void t_the_refused_run_is_kept_from_the_answer(ctest_t *test) {
-    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
-    row->verdict = RUN_PATCH_GOOD;
-    ev_head head = {0};
-    run_answered answered = {.run_id = row->run_id, .verb = RUN_VERB_DISCARD, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_UNREAD};
-    run_screen_view_on_answered(&look_kit_view, &head, &answered);
-    CHECK(test, said(run_screen_say_answer, "Discard was refused: its patch can still be published and was only just opened, or is not open. "
-                                         "Look at it and press again."));
 }
 
 static void t_a_press_on_a_moved_page_is_explained(ctest_t *test) {
@@ -489,7 +478,6 @@ CTEST_SUITE("run_words",
             {"the_scan_and_the_hash_in_words", t_the_scan_and_the_hash_in_words},
             {"the_scan_before_the_push_in_words", t_the_scan_before_the_push_in_words},
             {"a_refused_press_is_explained", t_a_refused_press_is_explained},
-            {"the_refused_run_is_kept_from_the_answer", t_the_refused_run_is_kept_from_the_answer},
             {"a_press_on_a_moved_page_is_explained", t_a_press_on_a_moved_page_is_explained},
             {"the_issue_list_says_its_age", t_the_issue_list_says_its_age},
             {"the_issue_list_says_its_state", t_the_issue_list_says_its_state},

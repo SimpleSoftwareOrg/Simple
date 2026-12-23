@@ -340,6 +340,15 @@ static void t_a_start_refused_because_of_a_held_run_names_it(ctest_t *test) {
     CHECK(test, draw() && holds(value_of("/answer"), "Start was refused: issue #576 is being worked on already."));
 }
 
+static void t_the_refused_run_is_kept_from_the_answer(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    row->verdict = RUN_PATCH_GOOD;
+    ev_head head = {0};
+    run_answered answered = {.run_id = row->run_id, .verb = RUN_VERB_DISCARD, .source = RUN_SOURCE_SCREEN, .answer = RUN_ANSWER_UNREAD};
+    run_screen_view_on_answered(&look_kit_view, &head, &answered);
+    CHECK(test, draw() && holds(value_of("/answer"), "its patch can still be published and was only just opened"));
+}
+
 static void t_stopping_lasts_as_long_as_the_run(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     look_kit_ledger.rows[0].halt = RUN_HALT_PERSON;
@@ -384,5 +393,6 @@ CTEST_SUITE("run_two",
             {"a_held_neighbour_says_why", t_a_held_neighbour_says_why},
             {"a_held_card_names_a_full_factory_only_when_it_is", t_a_held_card_names_a_full_factory_only_when_it_is},
             {"a_start_refused_because_of_a_held_run_names_it", t_a_start_refused_because_of_a_held_run_names_it},
+            {"the_refused_run_is_kept_from_the_answer", t_the_refused_run_is_kept_from_the_answer},
             {"stopping_lasts_as_long_as_the_run", t_stopping_lasts_as_long_as_the_run},
             {"the_buttons_of_the_card_belong_to_its_run", t_the_buttons_of_the_card_belong_to_its_run})
