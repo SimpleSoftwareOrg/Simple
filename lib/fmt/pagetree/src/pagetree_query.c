@@ -39,6 +39,8 @@ bool pagetree_item_info_get(const pagetree_doc *doc, uint32_t index, pagetree_it
     info_out->host_len = item->host_len;
     info_out->has_text = item->has_text;
     info_out->has_host = item->has_host;
+    info_out->to_len = item->to_len;
+    info_out->has_to = item->has_to;
     return true;
 }
 

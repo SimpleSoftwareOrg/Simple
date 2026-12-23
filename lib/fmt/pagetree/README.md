@@ -20,6 +20,7 @@ summed line bytes in `pagetree_feed_line`).
    - Optional booleans: `focused`, `editable`, `enabled`, `checked`, `selected`.
    - Optional string: `text`.
    - Optional string on `frame` only: `host` (stored only when valid lowercase DNS host `<= 253` bytes).
+   - Optional string on `link` only: `to`, where the link says it leads (below).
    - Roles (15): `entry`, `password`, `button`, `link`, `check`, `radio`, `combo`, `option`, `heading`, `text`,
      `image`, `frame`, `alert`, `other`, `dialog`.
    - `box`: four strict `int32_t` integers `[left, top, width, height]`. Zero-size, negative-size, oversized, and
@@ -27,7 +28,7 @@ summed line bytes in `pagetree_feed_line`).
 3. End line: `{"end":3}` (count must equal `items` and the number of items seen), or `{"cut":true}` (makes the whole
    answer unusable with `PAGETREE_E_CUT`).
 
-Unknown members, duplicate members, missing members, `host` on a non-`frame` item, missing header, missing end,
+Unknown members, duplicate members, missing members, `host` on a non-`frame` item, a bad `to`, missing header, missing end,
 trailing lines after end, second `page` object, malformed numbers (fraction, exponent, leading zero, `-0`), and
 invalid UTF-8 make the whole answer unusable and clear parsed state.
 
@@ -42,9 +43,28 @@ invalid UTF-8 make the whole answer unusable and clear parsed state.
 | Item name stored | `256` bytes (longer: `PAGETREE_NAME_OVERLONG`, never matches in `find`, still scanned for blockers) |
 | Host name | `253` bytes (labels `1..63`) |
 | Frame allow-list hosts | `8` entries |
-| Total field text | `262144` bytes |
+| Total field text and link addresses | `262144` bytes |
+| Path of a link address | `2000` bytes |
 | Screen | `1280` by `800` |
 | JSON nesting depth | `2` |
+
+## Links
+
+`"to"` is `http://` or `https://`, a lowercase DNS host (as `host`), then nothing or a path: printable ASCII `0x21..0x7E`,
+at most `2000` bytes, with no `?`, `#` or `\`. `@` may stand in the path, not before its first `/`, where it would hide
+another host. A port, a user name, a space, another scheme, anything longer, or
+`to` on another role makes the whole answer unusable (`PAGETREE_E_BAD_LINK`); nothing is cut off silently. An answer
+without `to` means what it meant before.
+
+`pagetree_link_leads(doc, index, hosts, path)` says whether a link may be followed: `YES`, `NO_ADDRESS`, `OTHER_HOST` or
+`OTHER_PATH`. The host is compared exactly with the list (at most `8`), the path as in `pagetree_path_starts`.
+`NO_ADDRESS` also covers an item without `to` and an address that is never followed: plain http outside `.test.example`,
+or a path with `.`, `..`, `%2e`, `%2f`, `%5c`, `%00` or a malformed escape.
+
+For the caller: no address means do not click. The address is where the link says it leads; a script or the site can
+still send the browser elsewhere, so check the new page's address after the click.
+
+No result, error or log holds the address: a path can hold a token.
 
 ## Folding
 
@@ -145,3 +165,4 @@ two alphabets in one word).
 | `PAGETREE_E_BAD_URL` | 26 | Header URL empty or holds control/space bytes |
 | `PAGETREE_E_BAD_CUT` | 27 | `cut` value is not `true` |
 | `PAGETREE_E_CUT` | 28 | Reader ended with `{"cut":true}` |
+| `PAGETREE_E_BAD_LINK` | 29 | `to` is not a usable address, or stands on another role than `link` |

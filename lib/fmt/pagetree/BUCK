@@ -47,6 +47,15 @@ c_test(
 )
 
 c_test(
+    name = "pagetree_link_test",
+    srcs = ["tests/pagetree_link_test.c"],
+    deps = [
+        ":pagetree",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
     name = "pagetree_url_test",
     srcs = ["tests/pagetree_url_test.c"],
     deps = [
