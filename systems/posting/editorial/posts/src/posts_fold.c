@@ -5,11 +5,6 @@
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-void posts_init(posts_state *state) {
-    if (state == NULL) return;
-    memset(state, 0, sizeof *state);
-}
-
 static void note_unapplied(posts_state *state) {
     if (state->unapplied < UINT32_MAX) state->unapplied += 1;
 }

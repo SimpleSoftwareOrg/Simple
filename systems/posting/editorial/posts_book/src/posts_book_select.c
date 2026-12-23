@@ -2,7 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/editorial/posts_book/src/posts_book_internal.h"
+
+void posts_init(posts_state *state) {
+    if (state == NULL) return;
+    memset(state, 0, sizeof *state);
+}
 
 posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posts_slot result = {0, false};

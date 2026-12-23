@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/editorial/posts_book/src/posts_book_internal.h"
 
 typedef enum posts_row_use {
     POSTS_ROW_WITHOUT_POSTS = 0,

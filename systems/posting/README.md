@@ -45,7 +45,7 @@ Subsystems and shared instances in `posting_system`:
   file, and tests.
 - `editorial` modules — `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`, `editorial_rules`,
   `drafting`, `week_batch`, `week_rule_setup`, `form_setup`, `posting_ask`, `posting_view`, `posting_facts`, `posting_alerts`, `posting_setup`, and
-  helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`,
+  helpers `approval_watch`, `approval_words`, `editorial_follow`, `editorial_inputs`, `posting_content_shape`, `posts_book`,
   `alert_book`, `alert_lines`, `alert_words`, `answer_words`, `draft_event`, `drafting_book`, `failed_words`, `kept_words`, `live_words`,
   `lost_words`, `message_number`, `missed_words`, `need_words`, `posting_groups`, `posting_order`, `posting_plans`, `posting_request`,
   `pub_fields`, `resolve_words`, `sent_place`.
