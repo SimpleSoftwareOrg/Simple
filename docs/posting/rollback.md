@@ -12,8 +12,9 @@ an older build while any channel is on.
    (exit 0: it does). Where no commit is named, look for the value or name in the source of the older commit.
 3. If a rule below applies and the older build does not contain the change, do not go back. Repair forward: a new build
    with the fault fixed.
-4. If going back cannot be avoided, first switch every API channel off (`posting_switch_set` with `"enabled":false`), and
-   read the rule's own text: switching off does not make every rule safe.
+4. If going back cannot be avoided, first read the "Before going back" line of every rule that applies: some need the channel
+   on. Then switch every API channel off (`posting_switch_set` with `"enabled":false`), and read the rule's own text: switching
+   off does not make every rule safe.
 
 ## Never go back below these
 
@@ -53,7 +54,13 @@ an older build while any channel is on.
 - **What happens:** when the build changes in either direction while the answer to a deletion is outstanding, after a
   correction and a new text for the same post, a later `withdraw` can close the alert without deleting anything and without saying so.
   The message stays online. The older build also asks again about a lost correction whose message is already gone.
-- **Before going back:** read `posting_alerts` and `posting_waiting`, and wait until every withdrawal has its answer.
+- **Before going back:** do this before step 4 above, while the channel is still on, because a channel that is off deletes nothing.
+  1. Stop approving, editing and withdrawing.
+  2. Call `posting_show` for every post that was withdrawn. Do not rely on `posting_alerts` and `posting_waiting`: they may not
+     list a deletion that is still on its way.
+  3. Wait until no line under `publications:` says `follow=delete_pending`, `follow=delete_in_flight` or `follow=edit_in_flight`,
+     and settle every alert about a withdrawn post.
+  4. Switch the channel off. `posting_status` must show no `held=` for it.
 - **Check afterwards:** for every post that was withdrawn, look on the channel and delete by hand what is still there.
 
 ### The mark of the test bot (from the change that adds the setting `test_account`)
@@ -63,6 +70,8 @@ an older build while any channel is on.
 - **What happens:** the older build does not know the mark and posts with the live bot (`TELEGRAM_BOT_TOKEN`) into the
   chat of that channel. A post approved for the test bot then goes out through the live one.
 - **Instead:** before the older build starts, switch every channel with `account=TEST` off (`posting_switch_set` with
-  `"enabled":false`), wait until none of its publications is still on its way, and keep it off while the older build runs.
+  `"enabled":false`), wait until `posting_show` says `in_flight` for none of its posts, withdraw what still waits, and keep it
+  off while the older build runs. A withdrawn post that never went out then says `never sent, the post was withdrawn or
+  changed`; `held=` in `posting_status` still counts it until the channel is on again.
 - **Check afterwards:** read `account=TEST` again on the newer build before such a channel is switched on, and look in
   its chat for messages of the live bot.

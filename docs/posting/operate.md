@@ -89,7 +89,8 @@ Do steps 1 through 10 in order.
    **The first real channel is switched on this way:** every route of the channel has `kind_mask` 0, and only `compose` posts
    that name no event go out. Posts of events that move, change their name or are hidden still have open tasks, so no route of a
    real channel gets another `kind_mask` before these are done. `posting_setup_show` with `{"section":"all"}` must say `mask=0`
-   for each route of the channel.
+   for each route of the channel. Example: `{"route_id":1,"channel":1,"brand":0,"kind_mask":0,"enabled":true,"lang":"en"}`.
+   Set the destination in step 4 with `route_id` 0: a route with `kind_mask` 0 matches no post, so ids set on it are never used.
    The answer says what follows: `23 new drafts are written in the next seconds.` The setting itself writes none, so
    `waiting` may still say `drafts_soon count=23`; ask again after a few seconds. A form, a time zone, a channel and the
    planning window answer in the same way, for example `23 drafts are written anew in the next seconds.`
@@ -98,7 +99,11 @@ Do steps 1 through 10 in order.
    Arguments: `route_id` (`0` for channel default, or `1..64`), `channel` (`1..16`),
    `destinations` (`0..4` objects of `kind` `1..8` and printable ASCII `value` `1..64` B).
    Kinds: `1` chat, `2` page, `3` account, `4` location, `5` member, `6` channel, `7` user, `8` other.
-   Example: `{"route_id":1,"channel":1,"destinations":[{"kind":1,"value":"-1001234567890"}]}`.
+   Example: `{"route_id":0,"channel":1,"destinations":[{"kind":1,"value":"-1001234567890"}]}`. This is the channel's main place, and
+   every `compose` post goes there, unless a route with the same brand and language, whose `kind_mask` contains the value 1, has its
+   own ids. Give a route its own ids only when its events shall go to another place.
+   **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
+   says `goes to nowhere yet`, do not approve the post: it would never go out. Set the ids with `route_id` 0 first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
    `https://t.me/c/<number>/<message>`: the id is `-100` followed by `<number>`. No token is needed for this.
@@ -248,6 +253,11 @@ Active owners may always switch off.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
 counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
 A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
+The switch holds back everything that has not started: new posts, corrections and deletions. So a message that is withdrawn while the
+channel is off stays online until the channel is on again; until then `posting_show` says `follow=delete_pending`, and `held=` counts
+it. If it must go at once, delete it by hand. A new post that is withdrawn while the channel is off is not sent later either; `held=`
+counts it until the channel is on again, and then it ends as `failed`.
+Use this switch to stop a channel. Do not make it a manual channel for that: what already waits could still go out afterwards.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
