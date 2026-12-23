@@ -165,7 +165,8 @@ entries `run.brief` stores the brief with. They were appended as entries 32 to 3
 4 discard, 5 retry, 6 issues; source 1 screen, 2 tool. Start uses `issue`, the others `run_id`, where 0 is the newest
 run. `wall_limit_ms` 0 is the default, 3,600,000, which is also the maximum. `call_seq` is the seq of the `call.asked`
 record, 0 from the screen. A new run's id is the seq of its `run.asked`. `run.answered` repeats the order with
-`answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused, 7 a limit out of range. `run.discard.wanted {run_id}` and
+`answer`: 1 taken, 2 busy, 3 unknown run, 4 wrong state, 5 bad issue, 6 refused, 7 a limit out of range, 8 a publish from the screen while
+not every part of the patch counts as opened. `run.discard.wanted {run_id}` and
 `run.discarded {run_id, reason}` remove a run's files; reason 0 is done. `run.issues.wanted {ask_seq}`,
 `run.issues.listed {count, text_bytes}` and `run.issues.failed {reason}` read the open issues. The types are in
 `run_order_events.h`.
