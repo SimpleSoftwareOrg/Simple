@@ -48,5 +48,5 @@ c_test(
 c_fuzz(
     name = "guest_values_fuzz",
     srcs = ["tests/guest_values_fuzz.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )

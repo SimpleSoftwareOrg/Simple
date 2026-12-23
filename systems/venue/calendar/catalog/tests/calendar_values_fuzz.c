@@ -5,9 +5,10 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { OWN_ENTRIES = 20, PAYLOAD_CAP = 4300, HEADER_BYTES = 2, SPAN_MAX = 2, RANGE_ROWS = 29 };
+enum { OWN_ENTRIES = 20, PAYLOAD_CAP = 4300, HEADER_BYTES = 2, SPAN_MAX = 2, MODEL_ROWS_MAX = 64, RANGE_ROWS = 29 };
 
 typedef struct span {
     uint8_t offset;
@@ -113,12 +114,26 @@ static void shape_payload(const shape *model, uint32_t *length) {
     }
 }
 
+static model_row catalog_rows[MODEL_ROWS_MAX];
+
+static void require_model_rows(uint8_t entry) {
+    const ev_entry *catalog = calendar_catalog.entries[entry];
+    size_t used = 0;
+    for (size_t index = 0; index < RANGE_ROWS; index++) {
+        if (ranges[index].entry != entry) continue;
+        require(used < MODEL_ROWS_MAX);
+        catalog_rows[used++] = (model_row){ranges[index].offset, ranges[index].bytes, 1u, ranges[index].low, ranges[index].high};
+    }
+    require(model_rows_equal(&(model_part){catalog->name, catalog->fields, catalog->field_count, catalog_rows, used}));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t entry;
     uint32_t length;
     evcat_validity layout;
     if (size < HEADER_BYTES) return 0;
     entry = data[0] % OWN_ENTRIES;
+    require_model_rows(entry);
     length = (uint32_t)(size - HEADER_BYTES > PAYLOAD_CAP ? PAYLOAD_CAP : size - HEADER_BYTES);
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);
