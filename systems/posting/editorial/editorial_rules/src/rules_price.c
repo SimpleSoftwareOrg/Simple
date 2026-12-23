@@ -4,7 +4,7 @@ enum {
     EURO_SIGN_CP = 0x20AC
 };
 
-static size_t skip_spaces(rules_span text, size_t offset) {
+size_t rules_skip_spaces(rules_span text, size_t offset) {
     size_t cursor = offset;
     while (cursor < text.length) {
         uint32_t codepoint = 0;
@@ -46,7 +46,7 @@ static size_t match_number(rules_span text, size_t offset) {
     return int_end;
 }
 
-static bool match_folded_seq(rules_span text, size_t offset, rules_span seq, size_t *out_end) {
+bool rules_match_folded(rules_span text, size_t offset, rules_span seq, size_t *out_end) {
     size_t cursor = offset;
     for (size_t index = 0; index < seq.length; index++) {
         uint32_t codepoint = 0;
@@ -66,10 +66,15 @@ static bool match_folded_seq(rules_span text, size_t offset, rules_span seq, siz
 static size_t match_lev_word(rules_span text, size_t offset, bool allow_dot) {
     static const uint8_t lev_lat[2] = {'l', 'v'};
     static const uint8_t lev_cyr[4] = {0xD0, 0xBB, 0xD0, 0xB2};
+    static const uint8_t leva_cyr[8] = {0xD0, 0xBB, 0xD0, 0xB5, 0xD0, 0xB2, 0xD0, 0xB0};
     rules_span lat = {.bytes = lev_lat, .length = sizeof lev_lat};
     rules_span cyr = {.bytes = lev_cyr, .length = sizeof lev_cyr};
+    rules_span leva = {.bytes = leva_cyr, .length = sizeof leva_cyr};
     size_t end_off = 0;
-    if (!match_folded_seq(text, offset, lat, &end_off) && !match_folded_seq(text, offset, cyr, &end_off)) {
+    if (rules_match_folded(text, offset, leva, &end_off)) {
+        return end_off;
+    }
+    if (!rules_match_folded(text, offset, lat, &end_off) && !rules_match_folded(text, offset, cyr, &end_off)) {
         return 0;
     }
     if (allow_dot && end_off < text.length && text.bytes[end_off] == '.') {
@@ -84,10 +89,10 @@ static size_t match_currency_word(rules_span text, size_t offset, bool allow_dot
     rules_span eur = {.bytes = eur_seq, .length = sizeof eur_seq};
     rules_span bgn = {.bytes = bgn_seq, .length = sizeof bgn_seq};
     size_t end_off = 0;
-    if (match_folded_seq(text, offset, eur, &end_off)) {
+    if (rules_match_folded(text, offset, eur, &end_off)) {
         return end_off;
     }
-    if (match_folded_seq(text, offset, bgn, &end_off)) {
+    if (rules_match_folded(text, offset, bgn, &end_off)) {
         return end_off;
     }
     return match_lev_word(text, offset, allow_dot);
@@ -107,17 +112,6 @@ static size_t match_currency(rules_span text, size_t offset, bool allow_dot, boo
     return match_currency_word(text, offset, allow_dot);
 }
 
-static bool boundary_after_ok(rules_span text, size_t end_off) {
-    uint32_t next_cp = 0;
-    if (end_off >= text.length) {
-        return true;
-    }
-    if (rules_utf8_next(text.bytes, text.length, end_off, &next_cp) == 0) {
-        return false;
-    }
-    return !rules_is_word_cp(next_cp);
-}
-
 static bool price_num_first(rules_span text, size_t offset, size_t *out_end) {
     size_t num_end = match_number(text, offset);
     size_t cur_start = 0;
@@ -126,9 +120,9 @@ static bool price_num_first(rules_span text, size_t offset, size_t *out_end) {
     if (num_end == 0) {
         return false;
     }
-    cur_start = skip_spaces(text, num_end);
+    cur_start = rules_skip_spaces(text, num_end);
     cur_end = match_currency(text, cur_start, true, &is_symbol);
-    if (cur_end == 0 || (!is_symbol && !boundary_after_ok(text, cur_end))) {
+    if (cur_end == 0 || (!is_symbol && !rules_ends_word(text, cur_end))) {
         return false;
     }
     *out_end = cur_end;
@@ -143,12 +137,22 @@ static bool price_cur_first(rules_span text, size_t offset, size_t *out_end) {
     if (cur_end == 0) {
         return false;
     }
-    num_start = skip_spaces(text, cur_end);
+    num_start = rules_skip_spaces(text, cur_end);
     num_end = match_number(text, num_start);
-    if (num_end == 0 || !boundary_after_ok(text, num_end)) {
+    if (num_end == 0 || !rules_ends_word(text, num_end)) {
         return false;
     }
     *out_end = num_end;
+    return true;
+}
+
+static bool price_amount_at(rules_span text, size_t offset, rules_match_pos *pos) {
+    size_t end_off = 0;
+    if (rules_prev_is_word(text.bytes, offset) ||
+        (!price_num_first(text, offset, &end_off) && !price_cur_first(text, offset, &end_off))) {
+        return false;
+    }
+    *pos = (rules_match_pos){rules_size_to_u32(offset), rules_size_to_u32(end_off - offset), 0};
     return true;
 }
 
@@ -157,15 +161,14 @@ void rules_scan_prices(rules_span text, rules_text_answer *out) {
     while (offset < text.length) {
         uint32_t codepoint = 0;
         size_t width = rules_utf8_next(text.bytes, text.length, offset, &codepoint);
-        size_t end_off = 0;
+        rules_match_pos pos = {0, 0, 0};
         if (width == 0) {
             rules_answer_refuse(out, RULES_REFUSE_INVALID_UTF8, rules_size_to_u32(offset), 0);
             return;
         }
-        if (!rules_prev_is_word(text.bytes, offset) &&
-            (price_num_first(text, offset, &end_off) || price_cur_first(text, offset, &end_off))) {
-            rules_answer_refuse(out, RULES_REFUSE_PRICE, rules_size_to_u32(offset),
-                                rules_size_to_u32(end_off - offset));
+        if (rules_entry_line_at(text, offset, &pos) || rules_free_entry_at(text, offset, &pos) ||
+            price_amount_at(text, offset, &pos)) {
+            rules_answer_refuse(out, RULES_REFUSE_PRICE, pos.offset, pos.length);
             return;
         }
         offset += width;

@@ -215,8 +215,21 @@ static void t_posting_compose_checks_the_channel_rules(ctest_t *test) {
     memcpy(compose_sent_text, "Entry 15 EUR", sizeof "Entry 15 EUR");
     CHECK_EQ_U64(test, rules_apply_cadence(posting_compose_bench_rules(), &cadence), RULES_OK);
     posting_compose_test_send_text(test, "price");
-    posting_compose_test_refused(test, 2, 46, "Refused: post text contains a forbidden price.\n");
+    posting_compose_test_refused(test, 2, 46, "Refused: post text contains a forbidden price: \"15 EUR\".\n");
     CHECK_EQ_U64(test, posting_compose_bench_posts()->count, 0);
+}
+
+static void t_posting_compose_quotes_at_most_eighty_bytes_of_a_price(ctest_t *test) {
+    rules_cadence_set cadence = {.max_per_day = 1, .channel = 1, .forbid_prices = 1};
+    static const char words[] =
+        "Entry: from the lantern table for every guest who walks with us on the long way home 7";
+    static char expected[160];
+    CHECK(test, posting_compose_bench_open());
+    CHECK_EQ_U64(test, rules_apply_cadence(posting_compose_bench_rules(), &cadence), RULES_OK);
+    memcpy(compose_sent_text, words, sizeof words);
+    (void)snprintf(expected, sizeof expected, "Refused: post text contains a forbidden price: \"%.80s\".\n", words);
+    posting_compose_test_send_text(test, "long-price");
+    posting_compose_test_refused(test, 2, 46, expected);
 }
 
 static void t_posting_compose_counts_utf16_units(ctest_t *test) {
@@ -254,5 +267,6 @@ CTEST_SUITE("posting_compose",
             {"ignores_other_tools", t_posting_compose_ignores_other_tools},
             {"channel_must_be_set_and_enabled", t_posting_compose_channel_must_be_set_and_enabled},
             {"checks_the_channel_rules", t_posting_compose_checks_the_channel_rules},
+            {"quotes_at_most_eighty_bytes_of_a_price", t_posting_compose_quotes_at_most_eighty_bytes_of_a_price},
             {"counts_utf16_units", t_posting_compose_counts_utf16_units},
             {"refuses_a_full_list", t_posting_compose_refuses_a_full_list})

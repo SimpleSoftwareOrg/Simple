@@ -25,7 +25,8 @@ enum {
     POSTING_COMPOSE_WORDS_BYTES = 256,
     POSTING_COMPOSE_HEX_BYTES = 32,
     POSTING_COMPOSE_NAME_BYTES = 6,
-    POSTING_COMPOSE_LISTED = 16
+    POSTING_COMPOSE_LISTED = 16,
+    POSTING_COMPOSE_FOUND_MAX = 80
 };
 
 typedef struct posting_compose_line {
@@ -85,6 +86,7 @@ typedef struct posting_compose_input {
 
 typedef struct posting_compose_answer {
     core_str_t words;
+    core_str_t found_price;
     core_str_t picture;
     core_str_t next;
     const posting_compose_shared *shared;

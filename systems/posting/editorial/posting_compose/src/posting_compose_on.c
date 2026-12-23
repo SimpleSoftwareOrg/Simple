@@ -54,6 +54,22 @@ static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel
     return false;
 }
 
+static size_t shown_bytes(const char *words, size_t length) {
+    size_t shown = length;
+    if (shown <= POSTING_COMPOSE_FOUND_MAX) return shown;
+    shown = POSTING_COMPOSE_FOUND_MAX;
+    while (shown > 0 && ((uint8_t)words[shown] & 0xC0u) == 0x80u) shown -= 1u;
+    return shown;
+}
+
+static void refuse_price(const posting_compose_run *run, const posting_compose_input *input,
+                         const rules_text_answer *found) {
+    const char *words = input->text.ptr + found->match_offset;
+    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_FORBIDDEN_PRICE,
+                                     .found_price = {.ptr = words, .len = shown_bytes(words, found->match_len)}};
+    posting_compose_answer_call(run, &answer);
+}
+
 static bool rules_allow_text(const posting_compose_run *run, const posting_compose_input *input) {
     rules_text_answer *answer = &run->scratch->text_answer;
     rules_post_text_req req = {.bytes = (const uint8_t *)input->text.ptr, .length = input->text.len,
@@ -64,8 +80,7 @@ static bool rules_allow_text(const posting_compose_run *run, const posting_compo
         posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_RESTRICTED_TERM,
                                "Refused: post text contains a restricted term.\n");
     } else if (answer->reason == RULES_REFUSE_PRICE) {
-        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_FORBIDDEN_PRICE,
-                               "Refused: post text contains a forbidden price.\n");
+        refuse_price(run, input, answer);
     } else {
         posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_INVALID_UTF8,
                                "Refused: post text is not valid UTF-8.\n");

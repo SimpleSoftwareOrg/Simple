@@ -60,6 +60,69 @@ static void t_ordinary_words_and_numbers_are_allowed(ctest_t *test) {
     CHECK_EQ_U64(test, answer.allowed, 1);
 }
 
+typedef struct refused_price {
+    const char *text;
+    const char *found;
+} refused_price;
+
+static const refused_price REFUSED_PRICES[] = {
+    {"5 \xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0", "5 \xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0"},
+    {"\xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0 5", "\xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0 5"},
+    {"Tickets 20 \xd0\x9b\xd0\x95\xd0\x92\xd0\x90 at the door", "20 \xd0\x9b\xd0\x95\xd0\x92\xd0\x90"},
+    {"Entry: 20", "Entry: 20"},
+    {"Entry: doors at 22:00, ticket 10", "Entry: doors at 22"},
+    {"\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: 15", "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: 15"},
+    {"Lantern walk\n  \xd0\x92\xd0\xa5\xd0\x9e\xd0\x94 : \xd1\x81\xd0\xbb\xd0\xb5\xd0\xb4 9\nBring shoes",
+     "\xd0\x92\xd0\xa5\xd0\x9e\xd0\x94 : \xd1\x81\xd0\xbb\xd0\xb5\xd0\xb4 9"},
+    {"A walk, free entry, all night", "free entry"},
+    {"FREE   Entry", "FREE   Entry"},
+    {"\xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4 \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb1\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbd",
+     "\xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4 \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb1\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbd"},
+    {"\xd0\x92\xd0\xa5\xd0\x9e\xd0\x94 \xd0\xa1\xd0\x92\xd0\x9e\xd0\x91\xd0\x9e\xd0\x94\xd0\x95\xd0\x9d",
+     "\xd0\x92\xd0\xa5\xd0\x9e\xd0\x94 \xd0\xa1\xd0\x92\xd0\x9e\xd0\x91\xd0\x9e\xd0\x94\xd0\x95\xd0\x9d"},
+    {"\xd0\x91\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xbb\xd0\xb0\xd1\x82\xd0\xb5\xd0\xbd \xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4"
+     " \xd0\xb7\xd0\xb0 \xd0\xb2\xd1\x81\xd0\xb8\xd1\x87\xd0\xba\xd0\xb8",
+     "\xd0\x91\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xbb\xd0\xb0\xd1\x82\xd0\xb5\xd0\xbd \xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4"},
+};
+
+static const char *const ALLOWED_TEXTS[] = {
+    "22:00",
+    "3.12",
+    "Entry: free",
+    "Doors open at 22:00",
+    "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: \xd1\x81\xd0\xbb\xd0\xb5\xd0\xb4"
+    " \xd1\x80\xd0\xb5\xd0\xb3\xd0\xb8\xd1\x81\xd1\x82\xd1\x80\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f",
+    "Entry from 22:00",
+    "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 \xd0\xbe\xd1\x82 22:00",
+    "Lantern Street 15, entry at the back: door 2",
+    "Entry:\n10 lanterns",
+    "5 \xd0\xbb\xd0\xb5\xd0\xb2\xd0\xb0\xd0\xba\xd0\xb0",
+    "carefree entry",
+    "free entryway",
+    "freeentry",
+    "\xd0\xb1\xd0\xb5\xd0\xb7\xd0\xbf\xd0\xbb\xd0\xb0\xd1\x82\xd0\xb5\xd0\xbd"
+    " \xd0\xb2\xd1\x85\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbd \xd0\xb1\xd0\xb8\xd0\xbb\xd0\xb5\xd1\x82",
+};
+
+static void t_written_out_prices_and_entry_words_are_refused(ctest_t *test) {
+    rules_text_answer answer;
+    for (size_t index = 0; index < sizeof REFUSED_PRICES / sizeof REFUSED_PRICES[0]; index++) {
+        const refused_price *row = &REFUSED_PRICES[index];
+        check_price(row->text, &answer);
+        CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_PRICE);
+        CHECK_EQ_U64(test, answer.match_len, strlen(row->found));
+        CHECK(test, strncmp(row->text + answer.match_offset, row->found, answer.match_len) == 0);
+    }
+}
+
+static void t_times_dates_and_street_numbers_are_allowed(ctest_t *test) {
+    rules_text_answer answer;
+    for (size_t index = 0; index < sizeof ALLOWED_TEXTS / sizeof ALLOWED_TEXTS[0]; index++) {
+        check_price(ALLOWED_TEXTS[index], &answer);
+        CHECK_EQ_U64(test, answer.allowed, 1);
+    }
+}
+
 static void t_channel_price_flag_controls_check(ctest_t *test) {
     rules_cadence_set allow_prices = {.channel = 1, .max_per_day = 2, .forbid_prices = 0};
     rules_cadence_set block_prices = {.channel = 2, .max_per_day = 2, .forbid_prices = 1};
@@ -90,5 +153,7 @@ CTEST_SUITE("rules_price",
             {"eur_and_bgn_match_both_sides_case_insensitive", t_eur_and_bgn_match_both_sides_case_insensitive},
             {"lev_latin_and_cyrillic_match", t_lev_latin_and_cyrillic_match},
             {"ordinary_words_and_numbers_are_allowed", t_ordinary_words_and_numbers_are_allowed},
+            {"written_out_prices_and_entry_words_are_refused", t_written_out_prices_and_entry_words_are_refused},
+            {"times_dates_and_street_numbers_are_allowed", t_times_dates_and_street_numbers_are_allowed},
             {"channel_price_flag_controls_check", t_channel_price_flag_controls_check},
             {"invalid_utf8_refused_in_price_check", t_invalid_utf8_refused_in_price_check})

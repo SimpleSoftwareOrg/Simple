@@ -63,10 +63,14 @@ When a day is quiet or full and no earlier free day exists, the first refusal re
   `U+0401`/`U+0451`) are compared unchanged.
 - `rules_check_text` scans left-to-right and reports the first matching position (longest term on ties at the
   same offset), copying the stored term bytes into `rules_text_answer.term`.
-- `rules_check_prices` detects digits (`[0-9]+([.,][0-9]+)?`) preceded or followed (with optional space, tab,
-  or NBSP) by a currency token from: euro sign (`€`), `EUR`, `BGN`, `lv`/`lv.`, or Cyrillic `лв`/`лв.`
-  (case-insensitive, whole-token boundaries). `rules_check_post_text` enforces the price check only when the
-  channel has `forbid_prices == 1`.
+- `rules_check_prices` refuses three things, in any letter case, and gives where the found words are
+  (`match_offset`, `match_len`):
+  - digits (`[0-9]+([.,][0-9]+)?`) preceded or followed (with optional space, tab, or NBSP) by the euro sign
+    (`€`), `EUR`, `BGN`, `lv`/`lv.`, `лв`/`лв.` or `лева` (whole-token boundaries);
+  - a line that starts with `Entry:` or `Вход:` and has a number later on that line;
+  - the phrases "free entry", "вход свободен" and "безплатен вход".
+  Times, dates such as `3.12`, street numbers and `Entry from 22:00` are allowed.
+  `rules_check_post_text` enforces the price check only when the channel has `forbid_prices == 1`.
 
 ## Weekly batch rule
 

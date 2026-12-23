@@ -77,10 +77,17 @@ static void put_shared(rows *builder, const posting_compose_shared *shared) {
     rows_literal(builder, " more posts with this key\n");
 }
 
+static void put_found_price(rows *builder, core_str_t found) {
+    rows_literal(builder, "Refused: post text contains a forbidden price: \"");
+    rows_text(builder, 0, found);
+    rows_literal(builder, "\".\n");
+}
+
 static void fill_answer(rows *builder, const void *subject) {
     const posting_compose_answer *answer = subject;
     rows_begin(builder, 0);
     if (answer->limit > 0) put_limit(builder, answer);
+    if (answer->found_price.len > 0) put_found_price(builder, answer->found_price);
     if (answer->words.len > 0) rows_text(builder, 0, answer->words);
     if (answer->shared != NULL) put_shared(builder, answer->shared);
     if (answer->post_id != NULL) put_post(builder, answer->post_id);

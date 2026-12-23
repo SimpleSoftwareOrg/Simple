@@ -16,6 +16,17 @@ void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t off
     answer->match_len = length;
 }
 
+bool rules_ends_word(rules_span text, size_t end_off) {
+    uint32_t next_cp = 0;
+    if (end_off >= text.length) {
+        return true;
+    }
+    if (rules_utf8_next(text.bytes, text.length, end_off, &next_cp) == 0) {
+        return false;
+    }
+    return !rules_is_word_cp(next_cp);
+}
+
 static bool match_term_at(rules_span text, size_t start, rules_span term, size_t *out_end) {
     size_t text_off = start;
     size_t term_off = 0;
@@ -34,17 +45,6 @@ static bool match_term_at(rules_span text, size_t start, rules_span term, size_t
     return true;
 }
 
-static bool right_boundary_ok(rules_span text, size_t end_off) {
-    uint32_t next_cp = 0;
-    if (end_off >= text.length) {
-        return true;
-    }
-    if (rules_utf8_next(text.bytes, text.length, end_off, &next_cp) == 0) {
-        return false;
-    }
-    return !rules_is_word_cp(next_cp);
-}
-
 static bool find_best_at(const rules_state *state, rules_span text, size_t offset, rules_match_pos *pos) {
     bool found = false;
     for (uint32_t slot = 0; slot < RULES_TERMS_MAX; slot++) {
@@ -54,7 +54,7 @@ static bool find_best_at(const rules_state *state, rules_span text, size_t offse
         if (entry->used != 1u || entry->length == 0 || entry->length > RULES_TERM_BYTES_MAX) {
             continue;
         }
-        if (!match_term_at(text, offset, term, &end_off) || !right_boundary_ok(text, end_off)) {
+        if (!match_term_at(text, offset, term, &end_off) || !rules_ends_word(text, end_off)) {
             continue;
         }
         if (!found || (end_off - offset) > pos->length) {

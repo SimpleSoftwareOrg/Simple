@@ -43,6 +43,11 @@ void rules_answer_clear(rules_text_answer *answer);
 void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t offset, uint32_t length);
 void rules_scan_terms(const rules_state *state, rules_span text, rules_text_answer *answer);
 void rules_scan_prices(rules_span text, rules_text_answer *answer);
+bool rules_ends_word(rules_span text, size_t end_off);
+size_t rules_skip_spaces(rules_span text, size_t offset);
+bool rules_match_folded(rules_span text, size_t offset, rules_span seq, size_t *out_end);
+bool rules_entry_line_at(rules_span text, size_t offset, rules_match_pos *pos);
+bool rules_free_entry_at(rules_span text, size_t offset, rules_match_pos *pos);
 
 void editorial_rules_rules_on_zone_set(void *raw_state, const ev_head *head, const editorial_rule_zone_set *event);
 void editorial_rules_rules_on_cadence_set(void *raw_state, const ev_head *head,
