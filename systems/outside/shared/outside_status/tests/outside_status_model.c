@@ -59,13 +59,17 @@ static bool model_change_failed(uint16_t operation, uint8_t verdict) {
     return true;
 }
 
+static bool model_d1_read(uint16_t operation) {
+    return (operation >= 1 && operation <= 5) || operation == 8;
+}
+
 static model_verdict model_d1_answer(const d1_ended *ended) {
     d1_done_page done;
     uint8_t verdict = ended->done[0];
     uint16_t operation = ended->operation;
     model_verdict result = {.outcome = 4};
     memcpy(&done, ended->done, sizeof done);
-    if (operation < 1 || operation > 5) {
+    if (!model_d1_read(operation)) {
         result.failed = model_change_failed(operation, verdict);
         return result;
     }
@@ -76,7 +80,7 @@ static model_verdict model_d1_answer(const d1_ended *ended) {
 }
 
 static model_verdict model_d1(const d1_ended *ended) {
-    bool read = ended->operation >= 1 && ended->operation <= 5;
+    bool read = model_d1_read(ended->operation);
     if (ended->outcome == 0) return model_d1_answer(ended);
     if (ended->outcome == 1 && ended->http_status == 0) {
         return (model_verdict){.failed = read, .outcome = 8};
