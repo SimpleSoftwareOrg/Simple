@@ -134,16 +134,23 @@ static void say_hidden(posting_view_buf *buf, const approval_words_post *post, c
     posting_view_buf_cstr(buf, ".\n");
 }
 
+static bool say_rejected(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
+    if (!is_rejected_change(post, found)) return false;
+    posting_view_buf_cstr(buf, "online: this post is live and stays online as it is. The new text was rejected and does not go out."
+                               " To take the post down, call withdraw.\n");
+    return true;
+}
+
+static bool only_says_online(const approval_words_case *item, const approval_words_post *post, const posting_content_approval *found) {
+    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) return approval_words_hidden_online(post, found);
+    return item->why == POSTING_APPROVAL_OK && item->online != 0 && post->state == EDITORIAL_POST_DRAFT;
+}
+
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
-    const bool is_hidden = item.why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && approval_words_hidden_online(post, found);
-    if (is_rejected_change(post, found)) {
-        posting_view_buf_cstr(buf, "online: this post is live and stays online as it is. The new text was rejected and does not go out."
-                                   " To take the post down, call withdraw.\n");
-        return;
-    }
+    if (say_rejected(buf, post, found)) return;
     item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
-    if (is_hidden || (item.why == POSTING_APPROVAL_OK && item.online != 0 && post->state == EDITORIAL_POST_DRAFT)) {
+    if (only_says_online(&item, post, found)) {
         say_online(buf, &item);
         return;
     }
