@@ -54,7 +54,7 @@ static const char PUBLISH[] =
 static const char HIDDEN[] = "only for the harvest";
 
 static const char *const live_parts[] = {
-    look_golden_open, "\"phase\":\"\"", look_golden_first, look_golden_second, look_golden_third, "\"path\":\"/active\",\"value\":true",
+    look_golden_first, look_golden_second, look_golden_third, "\"phase\":\"\"", "\"path\":\"/active\",\"value\":true",
     "\"path\":\"/can/stop\",\"value\":true", "\"path\":\"/run\",\"value\":\"61\"", "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
     "\"lines\":[\"one\"]}}\n", "\"lines\":[\"two\"]}}\n", "\"lines\":[\"three\"]}}\n",
     "\"path\":\"/stopping\",\"value\":true", "\"path\":\"/phase\",\"value\":\"Stopping\"", "stopped on request",
@@ -62,8 +62,8 @@ static const char *const live_parts[] = {
     "\"path\":\"/phase\",\"value\":\"Stopped\"", "Publish is off: the patch is empty.",
     "Publish was refused: that run is not in a state for it any more."};
 static const char *const late_parts[] = {
-    "\"active\":false", "\"phase\":\"Stopped\"", "Publish was refused: that run is not in a state for it any more.",
-    "[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_card\"]",
+    "[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_card\"]", "\"active\":false", "\"phase\":\"Stopped\"",
+    "Publish was refused: that run is not in a state for it any more.",
     "\"componentId\":\"run_log\",\"lines\":[\"one\",\"two\",\"three\"]}}\n"};
 
 static const simproc_chunk docker_chunks[CHUNKS] = {

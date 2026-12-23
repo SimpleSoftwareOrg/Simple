@@ -130,16 +130,10 @@ static bool emits(const run_screen_sight *sight) {
     return a2ui_view_emit_full(&before, &scratch, &out) == A2UI_VIEW_OK;
 }
 
-static const char PARTS[] = "{\"version\":\"1.0\",\"updateComponents\":";
-
 static const char *data_text(void) {
-    static char data[OUT_BYTES];
-    const char *from = strchr(core_buf_cstr(&out), '\n');
-    const char *parts = strstr(core_buf_cstr(&out), PARTS);
-    size_t bytes = from == NULL || parts == NULL || parts < from ? 0u : (size_t)(parts - from) - 1u;
-    if (bytes > 0u) memcpy(data, from + 1, bytes);
-    data[bytes] = '\0';
-    return data;
+    const char *line = strchr(core_buf_cstr(&out), '\n');
+    line = line == NULL ? NULL : strchr(line + 1, '\n');
+    return line == NULL ? "" : line + 1;
 }
 
 static void shows(ctest_t *test, const run_screen_sight *sight, const char *data) {
@@ -170,16 +164,13 @@ static run_ledger_row *open_result(uint8_t phase) {
 
 static void components_are_pinned(ctest_t *test) {
     static const char *const parts[] = {look_golden_first, look_golden_second, look_golden_third};
-    const char *place = strstr(out_room, PARTS);
-    CHECK_EQ_MEM(test, out_room, strlen(look_golden_open), look_golden_open, strlen(look_golden_open));
-    CHECK(test, place != NULL && place == out_room + strlen(look_golden_open) + strlen(data_text()));
-    if (place == NULL) return;
+    const char *place = out_room;
     for (size_t part = 0; part < sizeof parts / sizeof parts[0]; part++) {
         size_t len = strlen(parts[part]);
         CHECK_EQ_MEM(test, place, len, parts[part], len);
         place += len;
     }
-    CHECK_EQ_U64(test, *place, 0u);
+    CHECK(test, place == data_text());
 }
 
 static void t_no_run_is_pinned(ctest_t *test) {
