@@ -117,6 +117,28 @@ bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[E
     return slot.found && pub_is_overtaken(ctx, &ctx->state->pubs[slot.index]);
 }
 
+static bool send_is_open(const posting_book_pub *pub) {
+    if (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT) return true;
+    return posting_book_is_unclear(pub, true) || (pub->state == POSTING_BOOK_PUB_LIVE && pub->is_closed == 0);
+}
+
+bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post) {
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return true;
+    for (size_t index = 0; ctx->content != NULL && index < POSTING_BOOK_PUBS; index++) {
+        const posting_book_pub *pub = &ctx->content->pubs[index];
+        if (pub->used == 0 || memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (send_is_open(pub)) return true;
+    }
+    return false;
+}
+
+static uint8_t overtaken_reason(const drafting_emit_ctx *ctx, const drafting_pub *pub) {
+    const drafting_post *post = drafting_post_find(ctx->state, pub->post_id);
+    const drafting_event *event = post == NULL ? NULL : drafting_event_find(ctx->state, post->event_id);
+    const bool is_hidden = event != NULL && event->has_core != 0 && event->core.status == DRAFTING_STATUS_HIDDEN;
+    return is_hidden ? EDITORIAL_ATTENTION_EVENT_HIDDEN : EDITORIAL_ATTENTION_EVENT_CHANGED;
+}
+
 void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
     for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
         const drafting_pub *pub = &ctx->state->pubs[index];
@@ -125,6 +147,6 @@ void drafting_tell_overtaken(drafting_emit_ctx *ctx) {
             ctx->need_wake = true;
             return;
         }
-        drafting_ask_attention(ctx, pub, EDITORIAL_ATTENTION_EVENT_CHANGED);
+        drafting_ask_attention(ctx, pub, overtaken_reason(ctx, pub));
     }
 }
