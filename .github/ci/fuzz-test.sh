@@ -113,6 +113,7 @@ seeds_() { # seeds_ WANT TARGET...: the seeds of a selection, one word
 seeds_ a5b5 a b
 seeds_ a5c1 a c
 seeds_ d1 d
+FUZZ_EXTRA=25 seeds_ a4b4 a b
 have="$("$here/fuzz-seeds.sh" "$work/all" "$work/all" 5 "$work/times" 2> /dev/null | cut -f2 | sort -u)"
 [ "$have" = 1 ] || { echo "fuzz-test: a run of all targets has '$have' seeds, want 1"; fail=1; }
 echo a > "$work/just-a"
