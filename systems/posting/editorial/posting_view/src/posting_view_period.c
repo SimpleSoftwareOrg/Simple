@@ -97,7 +97,9 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     uint8_t action = ctx->answer->action;
     if (action == POSTING_TOOL_EDIT) {
+        reply = (posting_view_buf){.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
         answer_words_edited(&reply, ctx->answer, ctx->tail);
+        posting_view_put_replaced(&reply, ctx);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);
     } else if (action == POSTING_TOOL_RESOLVE) {

@@ -311,6 +311,10 @@ channel makes an unapproved draft stale when no enabled route fits it. `waiting`
 and `show` as `state: stale`. `approve` refuses it and names `edit`; `edit` with the text makes it a draft again. An approved or
 scheduled post stays as it is, unless it would now go to another place (see "What an approval covers").
 
+A second `edit` replaces the text a person wrote before it. Its answer gives that text back under `old text:`, with the person's
+number and when they wrote it, so nobody's words are lost unseen; to keep them, call `edit` with them again. The time is left out
+when the text was approved, rejected or withdrawn since. `show` prints `written: by person <n> on <date and time>` for a waiting text of a person.
+
 ### The weekly post with a picture
 
 Put the finished poster in the picture folder (the `image_base` of `posting_setup`) under a new file name. A picture never changes
