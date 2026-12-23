@@ -10,13 +10,6 @@
 
 static const uint32_t PC_NO_SLOT = 0xFFFFFFFFu;
 
-enum {
-    PC_FORM_OLD = 0,
-    PC_FORM_SEND = 1,
-    PC_FORM_EDIT = 2,
-    PC_FORM_EDIT_WITHOUT_EVENT = 3
-};
-
 void pc_bump_unapplied(posting_content_state *state);
 uint64_t pc_take_order(posting_content_state *state);
 bool pc_all_zero(const void *bytes, size_t count);
