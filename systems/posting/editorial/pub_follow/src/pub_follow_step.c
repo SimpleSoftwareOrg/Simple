@@ -12,7 +12,7 @@ static bool wants_asking(const pub_follow_facts *facts, const posts_entry *entry
 }
 
 static pub_follow_hold hold_of(const pub_follow_facts *facts, const publications_record *record) {
-    return pub_follow_deletion_hold(facts->follow, facts->pubs, facts->content, record);
+    return pub_follow_deletion_hold(facts->pubs, facts->content, record);
 }
 
 static uint32_t step_of_waiting(const pub_follow_facts *facts, const publications_record *record) {

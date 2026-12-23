@@ -178,7 +178,7 @@ static void number_gone(const posting_ask_run *run, posting_ask_unclear *item) {
 
 static void settle_double(const posting_ask_run *run, posting_ask_unclear *item) {
     if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE) {
-        const core_str_t typed = pub_follow_typed_number_of(run->facts.follow, run->facts.pubs, item->record);
+        const core_str_t typed = pub_follow_typed_number_of(run->facts.pubs, item->record);
         resolve_words_two_online(&item->buf, item->record->pub_id, typed);
         if (item->request.outcome == 0) answer_settled(run, item);
         else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
@@ -280,7 +280,7 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
     item->words.next = next_step(item->entry);
-    item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.follow, run->facts.pubs, record) ? 1u : 0u;
+    item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
     item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
     item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
 }

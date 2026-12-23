@@ -94,6 +94,7 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 - `publications_by_post`: every publication for one `post_id` sorted by `(channel, revision)`.
   Because `editorial.pub_due` does not carry `event_id`, this selector is keyed by `post_id`.
 - `publications_waiting_person`: every publication in `waits_person`.
+- `publications_typed_by`: whether a number from this actor would count as given by a person.
 - `publications_unclear`: whether the answer to this publication's call was lost, before or after a person was asked.
 - `publications_unknown_list`: every publication in `unknown` sorted by `next_check_utc` ascending.
 - `publications_channel_of`, `publications_outcome_class`: folded channel descriptor lookup.
@@ -114,12 +115,25 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 
 ### Who gave the number
 
-`publications_record.is_number_typed` says that a person typed the stored `remote_id`. The fold of `editorial.pub_live` sets it when
-the actor is a person and the event brings a number that Simple did not have yet. A look never clears it: it only says that a post
-with this number exists, not that it is ours. `is_number_answered` says that the number came from the service's own answer to a send of
-Simple's (`channels.ended` of a `SEND` in flight). A check, a look, a person, a restart and the answer to an edit never set it, another
-number from a person clears it. `pub_follow` lets an edit out of the mark of an older send only by such a number. `actor` says who spoke last, so it cannot answer this question. The mark is in no
-event: it follows from the events of the person, also in an old log.
+`publications_record.is_number_typed` says whether a person gave the stored `remote_id`. It is written in one place, where the number is
+stored: `publications_note_number`, called by the fold of `editorial.pub_live`. `publications_typed_by` holds the rule and stores nothing;
+`pub_follow` asks it about a number that the book does not hold yet. The rows are read from the top, the first that fits decides:
+
+| The number comes from | Mark |
+|---|---|
+| nobody: the event has none, or it is the one stored already | stays as it is |
+| the service's own answer to a send of Simple's (`is_number_answered`) | own |
+| the system, for a record whose number a person gave | typed: a look says that a post with this number exists, not that it is ours |
+| a person, for a send | typed |
+| an earlier publication of the same post and channel, the newest with this number | the mark of that publication |
+| a person, for a change | typed |
+| a look, for a send | own |
+| the system, for a change whose number is new in its form | the mark of the newest earlier publication with a number |
+
+So a number that a person gave stays typed in every later change that takes it over, and Simple's own number stays its own when a person
+only confirms it. `is_number_answered` is set by `channels.ended` of a `SEND` in flight. A check, a look, a person, a restart and the
+answer to an edit never set it, another number from a person clears it. `actor` says who spoke last, so it cannot answer this question.
+Both marks are in no event: they follow from the events, also in an old log.
 
 ## Desk content check design
 
@@ -169,6 +183,7 @@ actor, wait, and rejected constants plus the derive constants against `editorial
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
 | `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation; pins the shared capacities |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
+| `src/publications_number.c` | who gave the number of a publication |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
 | `src/publications_select.c` | bounded selectors and view lookups |

@@ -9,7 +9,7 @@ static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uin
 }
 
 static bool is_typed(const posting_view_facts *facts, const publications_record *rec) {
-    return facts->follow != NULL && pub_follow_number_is_typed(facts->follow, facts->pubs, rec);
+    return pub_follow_number_is_typed(facts->pubs, rec);
 }
 
 static bool was_not_found(const posting_view_facts *facts, const publications_record *rec) {

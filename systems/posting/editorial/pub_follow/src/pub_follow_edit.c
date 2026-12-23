@@ -250,7 +250,7 @@ static pub_follow_hold hold_of_change(const ev_view *view, const publications_re
     const publications_book *book = pub_follow_read_publications(view);
     core_str_t remote = publications_remote_id(book, old);
     if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
-    return pub_follow_change_hold(pub_follow_read_follow(view), book, pub_follow_read_content(view), old);
+    return pub_follow_change_hold(book, pub_follow_read_content(view), old);
 }
 
 static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {

@@ -82,7 +82,7 @@ static core_str_t pub_follow_edited_remote(const pub_follow_state *follow, const
 
 static pub_follow_hold pub_follow_hold_of(const ev_view *view, const pub_follow_message *message) {
     if (message->is_typed) return PUB_FOLLOW_HOLD_TYPED;
-    return pub_follow_deletion_hold(pub_follow_read_follow(view), pub_follow_read_publications(view), pub_follow_read_content(view),
+    return pub_follow_deletion_hold(pub_follow_read_publications(view), pub_follow_read_content(view),
                                     message->record);
 }
 
@@ -153,7 +153,7 @@ void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     if (message.record->channel != event->channel || message.record->state == EDITORIAL_PUB_LIVE_STATE) return;
     memcpy(withdrawn.post_id, post->post_id, EDITORIAL_ID_BYTES);
     message.remote = pub_follow_live_remote(view, event);
-    message.is_typed = message.record->due_utc != 0 && event->actor == EDITORIAL_PUB_ACTOR_PERSON && message.remote.len > 0;
+    message.is_typed = publications_typed_by(pub_follow_read_publications(view), message.record, event->actor, message.remote);
     if (pub_follow_left_to_person(before)) {
         pub_follow_emit_withdraw_alert(view, out, message.record, pub_follow_withdraw_alert_reason(&withdrawn));
     } else if (!pub_follow_deletion_holds(before)) {

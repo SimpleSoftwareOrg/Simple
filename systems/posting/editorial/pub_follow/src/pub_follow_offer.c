@@ -27,8 +27,8 @@ static pub_follow_hold hold_of_waiting(const ev_view *view, const pub_follow_act
     const publications_record *record = publications_by_id(book, action->old_pub_id);
     if (record == NULL) return PUB_FOLLOW_HOLD_PLACE;
     if (action->operation == CHANNELS_OP_EDIT)
-        return pub_follow_change_hold(pub_follow_read_follow(view), book, pub_follow_read_content(view), record);
-    return pub_follow_deletion_hold(pub_follow_read_follow(view), book, pub_follow_read_content(view), record);
+        return pub_follow_change_hold(book, pub_follow_read_content(view), record);
+    return pub_follow_deletion_hold(book, pub_follow_read_content(view), record);
 }
 
 uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold) {

@@ -47,11 +47,11 @@ static void t_a_number_typed_on_another_channel_says_nothing_here(ctest_t *test)
     CHECK(test, pub_follow_bench_open());
     typed = left_send(1u, "42");
     typed->is_number_typed = 1u;
-    edit = left_send(2u, "42");
+    edit = left_send(2u, NULL);
     edit->due_utc = 0;
-    CHECK(test, pub_follow_number_is_typed(pub_follow_bench_follow(), pub_follow_bench_pubs(), edit));
+    CHECK(test, pub_follow_number_is_typed(pub_follow_bench_pubs(), edit));
     typed->channel = LEFT_OTHER_CHANNEL;
-    CHECK(test, !pub_follow_number_is_typed(pub_follow_bench_follow(), pub_follow_bench_pubs(), edit));
+    CHECK(test, !pub_follow_number_is_typed(pub_follow_bench_pubs(), edit));
 }
 
 static void t_a_closed_message_has_no_typed_number_to_show(ctest_t *test) {

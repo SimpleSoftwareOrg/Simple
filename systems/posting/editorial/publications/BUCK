@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/pub_fields:pub_fields",
     ],
     exported_deps = [
@@ -73,6 +74,12 @@ c_test(
     name = "publications_typed_test",
     srcs = ["tests/publications_typed_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "publications_number_test",
+    srcs = ["tests/publications_number_test.c"],
+    deps = [":bench", "//systems/posting/channels/catalog:catalog"],
 )
 
 c_test(

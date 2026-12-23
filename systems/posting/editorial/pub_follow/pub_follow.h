@@ -54,16 +54,16 @@ const publications_record *pub_follow_open_loss(const pub_follow_state *state, c
                                                 const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const publications_record *pub_follow_open_refusal(const pub_follow_state *state, const publications_book *book,
                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
-pub_follow_hold pub_follow_deletion_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+pub_follow_hold pub_follow_deletion_hold(const publications_book *book, const posting_content_state *content,
                                          const publications_record *record);
-pub_follow_hold pub_follow_change_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+pub_follow_hold pub_follow_change_hold(const publications_book *book, const posting_content_state *content,
                                        const publications_record *record);
 uint32_t pub_follow_step_of(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record);
-bool pub_follow_number_is_typed(const pub_follow_state *state, const publications_book *book, const publications_record *record);
+bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record);
 bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old);
 const publications_record *pub_follow_left_online(const pub_follow_state *state, const publications_book *book,
                                                   const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-core_str_t pub_follow_typed_number_of(const pub_follow_state *state, const publications_book *book, const publications_record *record);
+core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record);
 core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const publications_record *pub_follow_number_owner(const pub_follow_state *state, const publications_book *book,
                                                    const publications_record *record, core_str_t number);

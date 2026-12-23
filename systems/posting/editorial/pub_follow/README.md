@@ -69,9 +69,10 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   number is right, and it may be a message of somebody else. An approved change becomes a refused one without a call: `pub_due`,
   `pub_failed_report` `CONTENT_REFUSED` and `pub_follow_alert` `CHANGE_REFUSED` with the new revision. The fold of that alert notes the
   failed `EDIT` when there is none, so `resolve` "online" closes it as corrected by hand. For a deletion the alert goes out as on a channel that cannot delete, also for every later edit of that message. The mark of
-  the send decides (`due_utc` set, `is_number_typed` in its publication), never a comparison of numbers and never who spoke last: the
-  channel may name the same place in another way after an edit, and a look that finds the number does not make the message ours. A send that was taken down no longer counts,
-  and neither does one that is older than a send whose number the service gave itself (`is_number_answered`), for an edit with exactly that number.
+  the publication itself decides (`is_number_typed`, written by `publications` where it stores the number), never a comparison of numbers
+  here and never who spoke last. A change that has no number yet, such as a refused one, asks the message that it changes: the newest earlier
+  live publication of the post on that channel, passing over changes without a number. A number that comes with `editorial.pub_live` for a
+  withdrawn post is judged by the same rule (`publications_typed_by`) before the deletion is asked.
   `pub_follow_typed_number` gives `posting_ask` and `posting_facts` the number of such a message that is still online, or nothing.
 - `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
   when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book

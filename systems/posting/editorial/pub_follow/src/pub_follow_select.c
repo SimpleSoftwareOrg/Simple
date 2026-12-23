@@ -36,17 +36,17 @@ const publications_record *pub_follow_open_refusal(const pub_follow_state *state
     return only_message_left(state, book, post_id, PUB_FOLLOW_STATUS_FAILED);
 }
 
-pub_follow_hold pub_follow_deletion_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+pub_follow_hold pub_follow_deletion_hold(const publications_book *book, const posting_content_state *content,
                                          const publications_record *record) {
-    if (pub_follow_number_is_typed(state, book, record)) return PUB_FOLLOW_HOLD_TYPED;
+    if (pub_follow_number_is_typed(book, record)) return PUB_FOLLOW_HOLD_TYPED;
     if (!sent_place_channel_can(content, record->channel, EDITORIAL_CHAN_CAN_DELETE)) return PUB_FOLLOW_HOLD_CHANNEL;
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 
-pub_follow_hold pub_follow_change_hold(const pub_follow_state *state, const publications_book *book, const posting_content_state *content,
+pub_follow_hold pub_follow_change_hold(const publications_book *book, const posting_content_state *content,
                                        const publications_record *record) {
     if (!sent_place_channel_can(content, record->channel, EDITORIAL_CHAN_CAN_EDIT)) return PUB_FOLLOW_HOLD_CHANNEL;
-    if (pub_follow_number_is_typed(state, book, record)) return PUB_FOLLOW_HOLD_TYPED;
+    if (pub_follow_number_is_typed(book, record)) return PUB_FOLLOW_HOLD_TYPED;
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 

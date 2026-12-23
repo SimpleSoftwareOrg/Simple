@@ -47,7 +47,7 @@ static bool close_on_word(const posting_ask_run *run, const publications_record 
 }
 
 static pub_follow_hold hold_of(const posting_ask_run *run, const publications_record *record) {
-    return pub_follow_deletion_hold(run->facts.follow, run->facts.pubs, run->facts.content, record);
+    return pub_follow_deletion_hold(run->facts.pubs, run->facts.content, record);
 }
 
 static bool take_step(const posting_ask_run *run, const publications_record *record, uint32_t step) {
