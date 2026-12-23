@@ -141,6 +141,7 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record);
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
+void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 #endif

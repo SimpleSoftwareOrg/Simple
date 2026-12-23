@@ -4,6 +4,11 @@
 
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 
+typedef struct pub_follow_message {
+    const publications_record *record;
+    core_str_t remote;
+} pub_follow_message;
+
 static uint32_t pub_follow_u32(size_t value) {
     uint32_t out = 0;
     if (value <= UINT32_MAX) memcpy(&out, &value, sizeof out);
@@ -81,21 +86,24 @@ bool pub_follow_withdraw_record_blocked(const pub_follow_state *follow,
     return action != NULL;
 }
 
-static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
-                                       const publications_record *record) {
-    const publications_book *book = pub_follow_read_publications(view);
-    const pub_follow_state *follow = pub_follow_read_follow(view);
-    uint8_t channel = record->channel;
-    core_str_t remote;
-    if (record->state != EDITORIAL_PUB_LIVE_STATE) return;
-    if (memcmp(record->post_id, event->post_id, EDITORIAL_ID_BYTES) != 0) return;
-    if (pub_follow_withdraw_record_blocked(follow, record)) return;
-    remote = publications_remote_id(book, record);
-    if (pub_follow_delete_allowed(view, channel) && pub_follow_delete_remote_valid(remote)) {
-        (void)pub_follow_emit_delete_request(out, record, remote);
+static void pub_follow_take_down(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
+                                 const pub_follow_message *message) {
+    const publications_record *record = message->record;
+    if (pub_follow_withdraw_record_blocked(pub_follow_read_follow(view), record)) return;
+    if (pub_follow_delete_allowed(view, record->channel) && pub_follow_delete_remote_valid(message->remote)) {
+        (void)pub_follow_emit_delete_request(out, record, message->remote);
         return;
     }
     pub_follow_emit_withdraw_alert(view, out, event, record);
+}
+
+static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const editorial_post_withdrawn *event,
+                                       const publications_record *record) {
+    pub_follow_message message = {.record = record};
+    if (record->state != EDITORIAL_PUB_LIVE_STATE) return;
+    if (memcmp(record->post_id, event->post_id, EDITORIAL_ID_BYTES) != 0) return;
+    message.remote = publications_remote_id(pub_follow_read_publications(view), record);
+    pub_follow_take_down(view, out, event, &message);
 }
 
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
@@ -108,6 +116,34 @@ void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, cons
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(book, index);
         if (record != NULL) pub_follow_withdraw_record(view, out, event, record);
+    }
+}
+
+static bool pub_follow_edit_left_to_person(const pub_follow_state *follow, const pub_follow_action *edit) {
+    const pub_follow_action *before = pub_follow_action_for(follow, edit->old_pub_id, edit->channel);
+    return edit->operation == CHANNELS_OP_EDIT && before != NULL && before->status == PUB_FOLLOW_STATUS_MANUAL;
+}
+
+static core_str_t pub_follow_live_remote(const ev_view *view, const editorial_pub_live *event) {
+    uint32_t bytes = 0;
+    const unsigned char *tail = ev_view_tail(view, &bytes);
+    if (tail == NULL || bytes < event->remote_id_bytes) return (core_str_t){NULL, 0};
+    return (core_str_t){(const char *)tail, event->remote_id_bytes};
+}
+
+void pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const posts_entry *post, ev_out *out) {
+    const pub_follow_state *follow = pub_follow_read_follow(view);
+    const pub_follow_action *action = follow == NULL ? NULL : pub_follow_action_for(follow, event->pub_id, event->channel);
+    pub_follow_message message = {.record = publications_by_id(pub_follow_read_publications(view), event->pub_id)};
+    editorial_post_withdrawn withdrawn = {.revision = post->revision, .reason = post->reason, .actor = post->actor};
+    if (message.record == NULL || follow == NULL) return;
+    if (message.record->channel != event->channel || message.record->state == EDITORIAL_PUB_LIVE_STATE) return;
+    memcpy(withdrawn.post_id, post->post_id, EDITORIAL_ID_BYTES);
+    message.remote = pub_follow_live_remote(view, event);
+    if (action == NULL) {
+        pub_follow_take_down(view, out, &withdrawn, &message);
+    } else if (pub_follow_edit_left_to_person(follow, action)) {
+        pub_follow_emit_withdraw_alert(view, out, &withdrawn, message.record);
     }
 }
 
@@ -162,7 +198,9 @@ static void pub_follow_emit_ended_closed(ev_out *out, const pub_follow_action *a
 static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_follow_action *action,
                                     const channels_ended *event) {
     if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
+        const pub_follow_action *edit = pub_follow_action_for_old(pub_follow_read_follow(view), action->pub_id, action->channel);
         pub_follow_emit_ended_closed(out, action, event);
+        if (edit != NULL && edit->status == PUB_FOLLOW_STATUS_APPLIED) pub_follow_emit_ended_closed(out, edit, event);
     } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED) {
         pub_follow_emit_failed_alert(view, out, action, event);
     }

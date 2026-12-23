@@ -111,6 +111,12 @@ static uint8_t closed_way(const schedule_entry *plan) {
     return plan != NULL && plan->fired != 0 ? POSTING_WHEN_CLOSED_SENT : POSTING_WHEN_CLOSED_UNKNOWN;
 }
 
+static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry, const posting_ask_time_wish *wish) {
+    if (still_open(run, entry, wish->due_utc)) return false;
+    return wish->form != POSTING_WHEN_FORM_UTC ||
+           closed_way(schedule_find(run->facts.schedule, entry->post_id)) == POSTING_WHEN_CLOSED_SENT;
+}
+
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {
     const schedule_entry *plan = schedule_find(run->facts.schedule, entry->post_id);
     posting_when_moment due = posting_ask_when_moment(run->facts.rules, plan == NULL ? 0 : plan->due_utc);
@@ -137,10 +143,10 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (posting_ask_pictures_missing(&run->facts, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
+    } else if (plan_is_closed(run, entry, wish)) {
+        refuse_closed(run, entry);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         schedule_utc(run, entry, wish->due_utc);
-    } else if (!still_open(run, entry, wish->due_utc)) {
-        refuse_closed(run, entry);
     } else if (wish->form == POSTING_WHEN_FORM_RHYTHM && waits_for_week(run, entry, &latest_utc)) {
         answer_waiting(run, entry, latest_utc);
     } else {

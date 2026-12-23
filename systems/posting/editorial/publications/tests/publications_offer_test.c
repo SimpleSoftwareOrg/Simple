@@ -82,11 +82,11 @@ static void t_offer_leaves_other_channels_and_taken_posts_alone(ctest_t *test) {
     CHECK_EQ_U64(test, offer_dues, 2u);
 }
 
-static void t_offer_a_started_post_is_never_offered_when_the_list_is_full(ctest_t *test) {
+static void t_offer_a_started_post_is_never_offered_when_many_wait(ctest_t *test) {
     CHECK(test, bench_open());
     offer_seed(test, 1u, 40u, 3u);
     for (uint32_t num = 1; num <= 40u; num++) CHECK(test, offer_started(num, 3u));
-    CHECK_EQ_U64(test, bench_book()->pending_count, 32u);
+    CHECK_EQ_U64(test, bench_book()->pending_count, 40u);
     CHECK(test, offer_room(3u));
     CHECK(test, offer_tick(1u));
     CHECK_EQ_U64(test, offer_dues, 0u);
@@ -120,19 +120,23 @@ static void t_offer_a_refusal_without_a_call_fails_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, publications_by_id(bench_book(), due.pub_id)->state, EDITORIAL_PUB_FAILED_STATE);
 }
 
-static void t_offer_a_refusal_that_finds_no_place_is_offered_again(ctest_t *test) {
+static void t_offer_every_refusal_finds_a_place(ctest_t *test) {
     CHECK(test, bench_open());
     offer_seed(test, 1u, 33u, 3u);
     for (uint32_t num = 1; num <= 33u; num++) CHECK(test, offer_refused(num));
-    CHECK_EQ_U64(test, bench_book()->pending_count, 32u);
-    CHECK(test, offer_tick(1u));
-    CHECK_EQ_U64(test, offer_dues, 1u);
+    CHECK_EQ_U64(test, bench_book()->pending_count, 33u);
+    for (uint32_t second = 1; second <= 33u; second++) {
+        CHECK(test, offer_tick(second));
+        CHECK_EQ_U64(test, offer_dues, 0u);
+        CHECK_EQ_U64(test, offer_fails, 1u);
+    }
+    CHECK_EQ_U64(test, bench_book()->pending_count, 0u);
 }
 
 CTEST_SUITE("publications_offer",
             {"room_brings_every_waiting_post_again", t_offer_room_brings_every_waiting_post_again},
             {"leaves_other_channels_and_taken_posts_alone", t_offer_leaves_other_channels_and_taken_posts_alone},
-            {"a_started_post_is_never_offered_when_the_list_is_full", t_offer_a_started_post_is_never_offered_when_the_list_is_full},
+            {"a_started_post_is_never_offered_when_many_wait", t_offer_a_started_post_is_never_offered_when_many_wait},
             {"a_manual_post_is_never_offered", t_offer_a_manual_post_is_never_offered},
             {"a_refusal_without_a_call_fails_the_post", t_offer_a_refusal_without_a_call_fails_the_post},
-            {"a_refusal_that_finds_no_place_is_offered_again", t_offer_a_refusal_that_finds_no_place_is_offered_again})
+            {"every_refusal_finds_a_place", t_offer_every_refusal_finds_a_place})

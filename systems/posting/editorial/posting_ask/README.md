@@ -167,7 +167,8 @@ approval is for the edit of that post, and `schedule` refuses to send it. `edit`
   - `at` `"YYYY-MM-DD HH:MM"`: that local time of the venue;
   - `at` `"now"`: the call's own time;
   - `due_utc`: that UTC second, unchecked against the event's start, quiet days and the daily limit. A time that passed longer
-    ago than the missed limit is refused with reason `52`, because the post would never go out.
+    ago than the missed limit is refused with reason `52`, because the post would never go out, and with reason `6` when the
+    schedule already handed the post over.
   The first three are refused with reason `52` and a sentence that names the cause and the nearest time that works. They
   are also refused with reason `6` when the schedule already handed the post over; a post that missed its
   time is planned again. `at` together with

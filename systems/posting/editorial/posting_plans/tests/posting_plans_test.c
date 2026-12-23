@@ -78,6 +78,19 @@ static void t_plans_end_when_the_message_is_live(ctest_t *test) {
     CHECK(test, plans_loses(2));
 }
 
+static void t_plans_are_found_by_what_went_out(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {9};
+    memset(&plans_book, 0, sizeof plans_book);
+    plans_plan(1, 500, 100);
+    CHECK(test, posting_plans_out(&plans_book, pub_id) == NULL);
+    posting_plans_went_out(&plans_book, plans_id(1), pub_id);
+    CHECK(test, posting_plans_out(&plans_book, pub_id) == &plans_book.rows[0]);
+    CHECK(test, posting_plans_of(&plans_book, plans_id(1)) == &plans_book.rows[0]);
+    CHECK(test, posting_plans_of(&plans_book, plans_id(2)) == NULL);
+    posting_plans_ended(&plans_book, plans_id(1));
+    CHECK(test, posting_plans_out(&plans_book, pub_id) == NULL);
+}
+
 static void t_plans_have_room_for_every_post(ctest_t *test) {
     memset(&plans_book, 0, sizeof plans_book);
     for (uint32_t number = 1; number <= POSTING_PLANS_CAP; number++) plans_plan(number, 500, 100);
@@ -94,4 +107,5 @@ CTEST_SUITE("posting_plans",
             {"are_lost_once_until_the_next_time", t_plans_are_lost_once_until_the_next_time},
             {"without_a_time_are_not_lost", t_plans_without_a_time_are_not_lost},
             {"end_when_the_message_is_live", t_plans_end_when_the_message_is_live},
+            {"are_found_by_what_went_out", t_plans_are_found_by_what_went_out},
             {"have_room_for_every_post", t_plans_have_room_for_every_post})

@@ -28,6 +28,7 @@ void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev
     }
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
     posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_plans_scheduled(&state->plans, event);
 }
 
@@ -38,6 +39,18 @@ void posting_alerts_raise_lost(posting_alerts_state *state, const ev_head *head,
     if (plan == NULL) return;
     req.due_utc = plan->due_utc;
     req.channel = plan->channel;
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
+    posting_alerts_raise(state, &req);
+}
+
+void posting_alerts_raise_failed(posting_alerts_state *state, const ev_head *head, const editorial_pub_failed *event) {
+    const posting_plan *plan = posting_plans_out(&state->plans, event->pub_id);
+    posting_alert_raise_req req = {.time_us = head->time_us, .kind = POSTING_ALERT_POST_FAILED, .channel = event->channel};
+    if (plan == NULL || event->actor == EDITORIAL_PUB_ACTOR_PERSON) return;
+    if (posting_alerts_missed_of(state, plan->post_id) != NULL) return;
+    req.subject = plan->post_id;
+    req.post_id = plan->post_id;
+    req.due_utc = plan->due_utc;
     posting_alerts_raise(state, &req);
 }
 
@@ -59,6 +72,7 @@ void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_he
         return;
     }
     req.reason = why_missed(state, event->due_utc);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_alerts_raise(state, &req);
 }
 
@@ -80,6 +94,11 @@ const posting_alert_record *posting_alerts_missed_of(const posting_alerts_state 
 const posting_alert_record *posting_alerts_lost_of(const posting_alerts_state *state,
                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return open_of_post(state, POSTING_ALERT_APPROVAL_LOST, post_id);
+}
+
+const posting_alert_record *posting_alerts_failed_of(const posting_alerts_state *state,
+                                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return open_of_post(state, POSTING_ALERT_POST_FAILED, post_id);
 }
 
 static uint32_t channel_bit(uint8_t channel) {

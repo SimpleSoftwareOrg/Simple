@@ -86,7 +86,21 @@ static void t_chan_setup_audit_status_out_of_range_words_use_safe_defaults(ctest
     CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "fail_status=0") != NULL);
 }
 
+static void t_chan_setup_audit_status_names_a_post_that_never_left(ctest_t *test) {
+    chan_sync_channel *sync;
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    chan_setup_audit_status_fill_channel(1u);
+    sync = &chan_setup_bench_sync()->channels[0];
+    sync->last_fail_result = CHANNELS_RESULT_CONTENT_REFUSED;
+    sync->last_fail_outcome = 0u;
+    sync->last_fail_status = 0u;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{\"channel\":1}"), EVTEST_OK);
+    CHECK(test, strstr(chan_setup_audit_status_bench.reply_text,
+                       "fail_class=content_refused fail_reason=never_sent fail_status=0") != NULL);
+}
+
 CTEST_SUITE("chan_setup_audit_status_reply",
+            {"names_a_post_that_never_left", t_chan_setup_audit_status_names_a_post_that_never_left},
             {"status_reply_fits_8192_with_16_channels_and_128_byte_ids",
              t_chan_setup_audit_status_reply_fits_8192_with_16_channels_and_128_byte_ids},
             {"status_out_of_range_words_use_safe_defaults",

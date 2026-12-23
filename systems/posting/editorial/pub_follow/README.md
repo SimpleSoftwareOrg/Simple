@@ -34,11 +34,16 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `editorial.post_withdrawn` visits every live publication of the withdrawn post. When `CAN_DELETE` is set on an
   API channel and the old remote id is valid it emits `editorial.pub_follow_op` operation `DELETE`; otherwise it
   emits `editorial.pub_follow_alert` with `PERSON`, `REMOVED`, or `CANCELLED`.
+- `editorial.pub_live` of a post that was withdrawn while its call ran is treated like a withdrawal of a live post: `DELETE`
+  when the channel can, else the alert with the withdrawal's own reason. The message id comes from the event, because the book
+  does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal
+  was left to a person, the alert is given again for the edited publication.
+- A `DELETE` that worked also closes the publication of the edit that had changed the same message.
 - `editorial.pub_live` for an edit action emits `editorial.pub_follow_closed` reason `SUPERSEDED` for the old
   publication; `channels.ended` for a delete result `LIVE` emits `editorial.pub_follow_closed` reason `WITHDRAWN`,
   and `CONTENT_REFUSED` emits `editorial.pub_follow_alert` reason `FAILED`. `AUTH_REFUSED` changes nothing: the edit or
   delete stays queued in `chan_sync` and goes out after a person switches the channel on.
-- `editorial.pub_live` on a desk channel for a post that was withdrawn, went stale or got a newer revision, or whose event
+- `editorial.pub_live` on a desk channel for a post that went stale or got a newer revision, or whose event
   was cancelled, moved or removed meanwhile, emits `editorial.pub_follow_alert` (`src/pub_follow_late.c`): the desk
   submitted it before it heard of the change, so something is online. A follow record that already exists is not repeated.
 - Folded follow operations allocate or update an action in `PENDING`, alert folds create a `MANUAL` action,
@@ -59,4 +64,5 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - Out-of-range remote ids (over 128 B) or missing `CAN_EDIT`/`CAN_DELETE` flags fall back to alerts; unknown
   channel outcomes become `UNKNOWN` and are never retried.
 
-`tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed.
+`tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed,
+`tests/pub_follow_withdraw_late_test.c` a withdrawn post on every kind of channel.

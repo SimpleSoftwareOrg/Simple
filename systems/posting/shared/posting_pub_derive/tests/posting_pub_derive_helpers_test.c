@@ -14,6 +14,7 @@ static unsigned char pub_derive_test_full_tail[128];
 static unsigned char pub_derive_test_full_url[512];
 static unsigned char pub_derive_test_event[681];
 static publications_pending pub_derive_test_pending;
+static char pub_derive_test_room[POSTING_PUB_DERIVE_LIVE_TAIL_MAX];
 static publications_emitted pub_derive_test_emitted;
 
 struct pub_derive_test_move_case {
@@ -112,30 +113,30 @@ static void t_pub_derive_posting_pub_fill_chan_live_copies_tail_and_url(ctest_t 
     posting_pub_slice tail = {pub_derive_test_tail_abc, 3u};
     posting_pub_slice url = {pub_derive_test_url_de, 2u};
     memset(&pub_derive_test_pending, 0, sizeof pub_derive_test_pending);
-    posting_pub_fill_chan_live(&pub_derive_test_pending, tail, url, 5u);
+    posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 5);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
-    CHECK_EQ_MEM(test, pub_derive_test_pending.tail, 5u, "abcde", 5u);
+    CHECK_EQ_MEM(test, pub_derive_test_room, 5u, "abcde", 5u);
 }
 
 static void t_pub_derive_posting_pub_fill_chan_live_empty_parts(ctest_t *test) {
     posting_pub_slice tail = {NULL, 0u};
     posting_pub_slice url = {pub_derive_test_url_xy, 2u};
     memset(&pub_derive_test_pending, 0, sizeof pub_derive_test_pending);
-    posting_pub_fill_chan_live(&pub_derive_test_pending, tail, url, 2u);
+    posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
-    CHECK_EQ_MEM(test, pub_derive_test_pending.tail, 2u, "xy", 2u);
+    CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "xy", 2u);
     tail = (posting_pub_slice){pub_derive_test_tail_ab, 2u};
     url = (posting_pub_slice){NULL, 0u};
     memset(&pub_derive_test_pending, 0, sizeof pub_derive_test_pending);
-    posting_pub_fill_chan_live(&pub_derive_test_pending, tail, url, 2u);
+    posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 2);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 0);
     CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
-    CHECK_EQ_MEM(test, pub_derive_test_pending.tail, 2u, "ab", 2u);
+    CHECK_EQ_MEM(test, pub_derive_test_room, 2u, "ab", 2u);
 }
 
 static void t_pub_derive_posting_pub_fill_chan_live_full_capacity(ctest_t *test) {
@@ -144,12 +145,12 @@ static void t_pub_derive_posting_pub_fill_chan_live_full_capacity(ctest_t *test)
     memset(pub_derive_test_full_tail, 't', sizeof pub_derive_test_full_tail);
     memset(pub_derive_test_full_url, 'u', sizeof pub_derive_test_full_url);
     memset(&pub_derive_test_pending, 0, sizeof pub_derive_test_pending);
-    posting_pub_fill_chan_live(&pub_derive_test_pending, tail, url, 640u);
+    posting_pub_fill_chan_live(&pub_derive_test_pending, pub_derive_test_room, tail, url);
     CHECK_EQ_U64(test, pub_derive_test_pending.tail_len, 640);
     CHECK_EQ_U64(test, pub_derive_test_pending.url_bytes, 512);
     CHECK_EQ_U64(test, pub_derive_test_pending.confirmed, 1);
-    CHECK_EQ_MEM(test, pub_derive_test_pending.tail, 128u, pub_derive_test_full_tail, 128u);
-    CHECK_EQ_MEM(test, pub_derive_test_pending.tail + 128u, 512u, pub_derive_test_full_url, 512u);
+    CHECK_EQ_MEM(test, pub_derive_test_room, 128u, pub_derive_test_full_tail, 128u);
+    CHECK_EQ_MEM(test, pub_derive_test_room + 128u, 512u, pub_derive_test_full_url, 512u);
 }
 
 static void t_pub_derive_posting_pub_write_fixed_full_and_empty(ctest_t *test) {

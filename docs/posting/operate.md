@@ -373,6 +373,18 @@ has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` co
 post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first), or when it is withdrawn or
 rejected. A post that was approved without a time gets no alert; `waiting` lists it.
 
+**A planned post that was refused:** when the platform refuses a post for good, or a desk run ends without posting it, nothing is
+on the channel and nothing is tried again. `alerts` then has one `post_failed` row: the post, the channel, `planned=<date and
+time>`, the reason in words (the platform's own when it gave one), and the next step. `show` says `state: failed, <reason>` and
+has the lines `not sent, it was planned for ...: <reason>` and `do: <next step>`; `waiting_all` counts it under `posts_failed`,
+and `posting_status` shows the channel's last refusal as `fail_class`, `fail_reason` and `fail_status`. What to do: call
+`withdraw`, `edit`, `approve` and `schedule`, or only `withdraw`. A new time alone is refused, because the same text would be
+refused again.
+
+**A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
+Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
+cancelled or removed while the post is being sent.
+
 `approve`, `approve_period` and `schedule` refuse a post with fewer pictures than its channel needs and name both numbers.
 They also refuse a post with more pictures than its channel sends in one post (Instagram 10, a story 1, the others 1), and a
 post with a picture that has no address under the picture base. A post never goes out with fewer pictures than approved.
@@ -426,7 +438,7 @@ says how far the deletion is (`follow=delete_pending`, `delete_failed`, `manual_
 | `in_flight` | Call or desk lease is currently running | Wait for settlement or lease expiry |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `live` | Published (`confirmed = 1` on watch check or desk live report) | None; terminal state |
-| `failed`, then the refusal in words when one is stored | Did not publish (retryable only if nothing left the host) | `retry` |
+| `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never auto-repeated | `check_or_resolve` |
 | `waits_person` | Stopped for a person | `record_link` (1), `resolve_unknown` (2), `complete_challenge` (3), `refresh_auth` (4), `review` |
 

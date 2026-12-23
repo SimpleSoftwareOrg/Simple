@@ -46,6 +46,7 @@ exists.
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 | `post_missed` | 13 | person | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn` |
+| `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
@@ -63,6 +64,10 @@ An `approval_lost` record keeps the planned time (`due_utc`) and the reason of `
 `../posting_plans`, one row per post, folded here. A post that was approved but not planned opens none. While one is open, a new
 draft of the post opens no `draft_wait`, and an approval does not close it: only a new time does. `posting_view` writes its
 words (`../lost_words`), because they need the post and the clock.
+
+A `post_failed` record keeps the planned time (`due_utc`) and the channel. While a `post_missed` alert of the post is open it is
+not raised, because that one says more. A new draft of the post opens no `draft_wait` while it is open. A refused edit of a
+live message has no plan and stays with `pub_attention`. `posting_view` writes its words (`../failed_words`).
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.
@@ -91,9 +96,9 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
 
-`waiting_all` is one small answer with nine groups: drafts to approve, publications waiting for a person, unknown
-outcomes, manual packs, desk runs that need a person, channels halted, held batches, posts that missed their time, and planned posts that
-lost their approval. Each group gives its count, the age in
+`waiting_all` is one small answer with ten groups: drafts to approve, publications waiting for a person, unknown
+outcomes, manual packs, desk runs that need a person, channels halted, held batches, posts that missed their time, planned posts that
+lost their approval, and planned posts that were refused. Each group gives its count, the age in
 seconds of the oldest item, and the resolving action with its argument. Up to 16 open desk stops are then listed per
 site as `needs_person site=... reason=... since_utc=... event=... action=clear site_id=... reason=... do=<sentence>`,
 followed by `needs_person_more=N` when more are open. It always stays inline and never emits a blob.
@@ -117,7 +122,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `posting_alerts.h` | kinds, severities, records, state, module descriptor, selectors, reason and action words |
 | `src/posting_alerts_glue.c` | selector and fold table, slot list |
 | `src/posting_alerts_core.c` | raise, close, link, drop policy, counts |
-| `src/posting_alerts_text.c` | kind names, plain reason words, resolving actions |
+| `../alert_words` | kind numbers and names, plain reason words, resolving actions |
 | `src/posting_alerts_lines.c` | the times and the action of one alert as text, into a `posting_lines` buffer |
 | `src/posting_alerts_needs.c` | the desk stops that wait for a person, oldest first |
 | `src/posting_alerts_on.c` | event dispatch and public fold |
@@ -129,6 +134,7 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_missed_test.c` | posts that missed their time: reasons, limit, closing, switches |
 | `tests/posting_alerts_lost_test.c` | planned posts that lost their approval: opening, closing, a burst of 512 |
+| `tests/posting_alerts_failed_test.c` | planned posts that were refused: opening, closing, a burst of 64 |
 | `tests/posting_alerts_week_test.c` | weekly batch incomplete alert values, counts and repeats |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
 | `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |

@@ -25,7 +25,8 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
         return;
     }
     posting_plans_drafted(&state->plans, event);
-    if (posting_plans_lost(&state->plans, event->post_id) == NULL) posting_alerts_raise(state, &req);
+    if (posting_plans_lost(&state->plans, event->post_id) != NULL) return;
+    if (posting_alerts_failed_of(state, event->post_id) == NULL) posting_alerts_raise(state, &req);
 }
 
 void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
@@ -58,6 +59,7 @@ void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_
     }
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
     posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_plans_ended(&state->plans, event->post_id);
 }
 
@@ -84,6 +86,7 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
     posting_plans_went_out(&state->plans, event->post_id, event->pub_id);
     posting_alerts_close_pub(state, event->pub_id);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
 }
 
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
@@ -107,6 +110,7 @@ void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_hea
         return;
     }
     posting_alerts_close_pub(state, event->pub_id);
+    posting_alerts_raise_failed(state, head, event);
 }
 
 void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_head *head,

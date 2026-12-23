@@ -9,7 +9,7 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 5,271,336 bytes) |
+| selector | `editorial.publications` (`publications_book`, 9,180,968 bytes) |
 | folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`,
   `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
 | handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
@@ -132,9 +132,17 @@ A due API publication that the full queue of `channels.sync` did not take stays 
 `channels.ended(QUEUE_BUSY)` with a zero `pub_id`, no call and operation `SEND` says that its channel has room again. Every
 `due` API publication of that channel which was never started is then marked `PUBLICATIONS_OFFER_AGAIN`, and each `clock.tick`
 emits the stored `editorial.pub_due` again for up to 16 of them, with a wake after 1 s while more wait. `channels.started`
-marks a publication `PUBLICATIONS_OFFER_TAKEN`, also when the pending list is full, so a started one is never offered.
+marks a publication `PUBLICATIONS_OFFER_TAKEN`, so a started one is never offered.
 `channels.ended(CONTENT_REFUSED)` with `call = 0` (refused before a call, for example past the missed limit) moves a `due`
-publication to `failed` with the stored `channels.refusal_text`; if the pending list is full it is offered again instead.
+publication to `failed` with the stored `channels.refusal_text`.
+
+### No end is lost
+
+The result of a call waits in the pending list until a `clock.tick` writes it into the book, one per tick and second. The
+list has one place for every publication and kind of result (`PUBLICATIONS_PENDING_CAP`, 4,096 x 5 = 20,480), so it cannot be
+full, however many calls end in one step. A publication waits with `live` or with `failed`, never with both, so the text of
+a result (`ends[4096][640]`) needs one place per publication. The first result of a kind counts; `live` takes the place of a waiting `failed` or
+`live`, `failed` never replaces another. A desk job's link stays until its result is written, also when the ring comes round.
 
 The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
 the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
@@ -155,7 +163,7 @@ actor, wait, and rejected constants plus the derive constants against `editorial
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
 | `src/publications_select.c` | bounded selectors and view lookups |
 | `src/publications_offer.c` | which due posts the channel queue has not taken, and offering them again |
-| `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
+| `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[20480]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
-| `tests/publications_*_test.c` | key, transition, fold, offer, and selector tests |
+| `tests/publications_*_test.c` | key, transition, fold, offer, selector and burst (64 ends in one step) tests |
 | `tests/publications_fuzz.c` | fuzz target folding extreme stored records before requests |

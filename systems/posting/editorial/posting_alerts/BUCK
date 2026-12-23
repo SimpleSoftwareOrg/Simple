@@ -15,6 +15,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
@@ -62,6 +63,12 @@ c_test(
 c_fuzz(
     name = "posting_alerts_fuzz",
     srcs = ["tests/posting_alerts_fuzz.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_failed_test",
+    srcs = ["tests/posting_alerts_failed_test.c"],
     deps = [":posting_alerts"],
 )
 

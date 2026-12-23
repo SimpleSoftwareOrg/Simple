@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static const posting_alert_record *stop_of_channel(const posting_view_facts *facts, uint8_t channel) {
@@ -32,13 +33,16 @@ bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub
     return (stop_of_pub(facts, rec) != NULL || switched_off(facts, rec)) && still_wanted(facts, rec);
 }
 
+void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    failed_words_case item = {.told = publications_text(facts->pubs, rec), .http_status = rec->http_status, .actor = rec->actor};
+    failed_words_why(buf, &item);
+}
+
 static bool append_refused_words(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    core_str_t words;
     if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || rec->mode != EDITORIAL_MODE_API) return false;
-    words = publications_text(facts->pubs, rec);
-    if (words.len == 0) return false;
+    if (publications_text(facts->pubs, rec).len == 0) return false;
     posting_view_buf_cstr(buf, "failed, ");
-    posting_view_buf_plain(buf, words.ptr, words.len);
+    posting_view_put_failed_why(buf, facts, rec);
     return true;
 }
 

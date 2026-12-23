@@ -254,12 +254,17 @@ static void cp_check_open_views(ctest_t *test) {
     cp_check_where_and_all(test);
 }
 
+static void cp_check_unsent_post(ctest_t *test) {
+    CHECK(test, strstr(cp_reply, "alerts: 1 dropped=0") != NULL && strstr(cp_reply, "kind=desk_stopped") == NULL);
+    CHECK(test, strstr(cp_reply, "kind=post_failed") != NULL && strstr(cp_reply, "action=withdraw post_id=") != NULL);
+}
+
 static void cp_check_clear(ctest_t *test) {
     CHECK(test, cp_refused("caller02", "posting", "\"action\":\"clear\",\"site_id\":10,\"reason\":4"));
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"clear\",\"site_id\":10,\"reason\":4"));
     CHECK(test, strstr(cp_reply, "Cleared stop site_id=10 reason=4") != NULL);
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"alerts\""));
-    CHECK(test, strstr(cp_reply, "alerts: 0 dropped=0") != NULL);
+    cp_check_unsent_post(test);
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"waiting_all\""));
     CHECK(test, strstr(cp_reply, "desk_runs count=0 oldest_age_s=0 action=none") != NULL);
     CHECK(test, strstr(cp_reply, "needs_person site=10") == NULL);

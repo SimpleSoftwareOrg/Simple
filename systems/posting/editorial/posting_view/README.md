@@ -44,7 +44,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
   `image: <variant> (no address)`.
 - `waiting`: ordered by event (see "Long lists"), then oldest first, across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
-  each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
+  each with its resolving action (`approve`, `edit`, `show`, `check_or_resolve`, `record_link`, `resolve_unknown`,
   `complete_challenge`, `refresh_auth`, `fix_desk_content`). An approved post held by the weekly batch rule also
   appears as `pub <pub_id> post=<post_id> ... state=held action=approve reason=held for the week's batch: N of M
   approved`. Publications waiting with `EDITORIAL_WAIT_DESK_CONTENT` (5) also print `reason=desk_content` and the
@@ -82,11 +82,15 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
   present, `event=<32 hex>`, and `address=<url>` when the publication has a public address. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
   `planned=<date and time>`. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
-  has, and the action that is next for the post (`edit`, `approve` or `schedule`). Paging uses
+  has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
+  `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
+  `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
   `offset`/`limit` (1..16); long lists are paged (see "Long lists"), never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,
   action `approve`), publications waiting, unknown outcomes, manual packs, desk runs that need a person,
-  channels halted, and posts that missed their time (`posts_missed`, action `schedule`), and planned posts that lost their approval (`plans_lost`, action `show`). Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
+  channels halted, posts that missed their time (`posts_missed`, action `schedule`), planned posts that lost their approval
+  (`plans_lost`, action `show`), and planned posts that were refused (`posts_failed`, action `show`).
+  Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
   follows with `waiting_count` and age from the last `mail.waiting_for_posting` and action `inbox_waiting`; for any other
   caller the line is absent, not zero. Up to 16 open desk stops follow as `needs_person`
