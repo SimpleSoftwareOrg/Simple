@@ -6,6 +6,7 @@
 
 enum { ISSUE = 576, ROW = 100 };
 
+static const int64_t hour_us = 3600000000;
 static const uint8_t ready[] = {RUN_PHASE_READY};
 static const uint8_t running[] = {RUN_PHASE_RUNNING};
 
@@ -247,7 +248,8 @@ static void t_a_press_right_after_the_page_opened_is_refused(ctest_t *test) {
             CHECK(test, pressed_after(RUN_SCREEN_LOOK_US - 1000, verbs[index], parts, RUN_ANSWER_UNREAD));
             CHECK(test, pressed_after(RUN_SCREEN_LOOK_US - 1, verbs[index], parts, RUN_ANSWER_UNREAD));
             CHECK(test, pressed_after(RUN_SCREEN_LOOK_US, verbs[index], parts, RUN_ANSWER_TAKEN));
-            CHECK(test, pressed_after(-RUN_SCREEN_LOOK_US, verbs[index], parts, RUN_ANSWER_UNREAD));
+            CHECK(test, pressed_after(-1, verbs[index], parts, RUN_ANSWER_TAKEN));
+            CHECK(test, pressed_after(-hour_us, verbs[index], parts, RUN_ANSWER_TAKEN));
         }
     }
 }

@@ -118,10 +118,10 @@ the last one of the card, and when Retry or Discard would be the first one (a ru
 stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish stands below the patch, at the
 left edge of the row of "Discard for good", so the decision comes after what it is about. In a low window that can be the place of
 a button of the card, and a patch of one part counts as opened as soon as its page is there. So the place does not protect; a rule does:
-`run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it
-(`run_screen_looked`). A double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next
-button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So
-the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
+`run.order` refuses a press on Publish or "Discard for good" within one second after the page showed the patch, or another part of it. A
+double click takes half a second at most. The keyboard: the focus of a button that turns grey goes to the next button, from "Next part" on
+the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter does nothing. So the grey Stop is a button
+of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
 its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order` checks it on a press; the tool
@@ -130,7 +130,7 @@ A discard keeps the stored patch: "Patch" still shows it.
 
 **A page that just moved.** The page moves while somebody points at it: a run starts or ends, a patch page closes, a list turns. So
 `run.order` refuses a press in the window on Retry, on Discard and on a Start button of the issue list within one second
-(`run_screen_looked`'s second) after one of these, with "... was refused: the page had just changed. Press again.":
+(`RUN_SCREEN_LOOK_US`) after one of these, with "... was refused: the page had just changed. Press again.":
 
 - a patch page or the agent's page was opened or closed;
 - the card shows another run, the second run's row came or went, the rows of "Earlier runs" changed their order or number, or the buttons of
@@ -139,9 +139,10 @@ A discard keeps the stored patch: "Patch" still shows it.
 - for a Start button of the list only: the numbers of the issue list changed their order or number (`moved_us` of `run.issues`).
 
 The seconds of a running run, its log and its tokens change nothing, so a run at work holds no button. The refusal's own sentence is not one
-of these: a second press more than a second after the first gets through. Stop is never held, a tool names its run and is never held, Start in
-the form is not held (its number is typed), and Publish and "Discard for good" keep their rule above. A title or a sentence that wraps into a
-second line moves what stands below it and starts no second: the server does not know where the window breaks a line.
+of these: a second press more than a second after the first gets through. On a page without a run it stands below the lists, so it moves no
+Start button. Stop is never held, a tool names its run and is never held, Start in the form is not held (its number is typed), and Publish
+and "Discard for good" keep their rule above. A title or a sentence that wraps into a second line moves what stands below it and starts no
+second: the server does not know where the window breaks a line.
 
 **Values first.** The page sends its values before its parts (`a2ui_view_send_data_first`). A window may draw between two messages; with the
 parts first every button with a check was there but off for a moment, and a press in it was lost. Between
