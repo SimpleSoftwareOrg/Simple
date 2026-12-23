@@ -6,7 +6,8 @@ _Static_assert(POSTING_BOOK_HASH_BYTES == 2 * POSTING_BOOK_AROUND_BYTES, "a hash
 
 static bool may_approve_again(const posting_book_post *post) {
     if (post->state != POSTING_BOOK_POST_STALE) return false;
-    return post->lost_why == POSTING_APPROVAL_SETUP_CHANGED || post->lost_why == POSTING_APPROVAL_NO_ROUTE;
+    return post->lost_why == POSTING_APPROVAL_SETUP_CHANGED || post->lost_why == POSTING_APPROVAL_NO_ROUTE ||
+           post->lost_why == POSTING_APPROVAL_OLD_CAME;
 }
 
 static bool covers_what_is_now(const posting_book_post *post, const posting_content_approval *found) {

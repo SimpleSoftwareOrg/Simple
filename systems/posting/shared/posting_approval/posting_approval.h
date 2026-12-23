@@ -42,7 +42,8 @@ typedef enum posting_approval_why {
     POSTING_APPROVAL_EVENT_BEGUN = 20,
     POSTING_APPROVAL_NO_NUMBER = 21,
     POSTING_APPROVAL_NO_TEXT = 22,
-    POSTING_APPROVAL_OLD_ONLINE = 23
+    POSTING_APPROVAL_OLD_ONLINE = 23,
+    POSTING_APPROVAL_OLD_CAME = 24
 } posting_approval_why;
 
 typedef struct posting_approval_pictures {

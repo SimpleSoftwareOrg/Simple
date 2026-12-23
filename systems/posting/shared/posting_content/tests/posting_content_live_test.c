@@ -186,6 +186,25 @@ static void online_close(uint8_t number, uint8_t reason) {
     online_fold(EDITORIAL_PUB_FOLLOW_CLOSED, &closed, sizeof closed);
 }
 
+static void t_an_approval_for_a_new_post_ends_when_an_older_message_comes(ctest_t *test) {
+    editorial_post_stale stale = {.post_id = {9}, .revision = 2, .reason = EDITORIAL_STALE_EVENT_CHANGED};
+    online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
+    memset(online_state.pubs, 0, sizeof online_state.pubs);
+    memset(online_state.posts, 0, sizeof online_state.posts);
+    online_draft(2, 0);
+    CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
+    online_send(1, 1);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OLD_CAME);
+    CHECK_EQ_U64(test, online_found.approve_again, 0);
+    online_fold(EDITORIAL_POST_STALE, &stale, sizeof stale);
+    CHECK(test, online_look());
+    CHECK_EQ_U64(test, online_found.lost_why, POSTING_APPROVAL_OLD_CAME);
+    CHECK_EQ_U64(test, online_found.approve_again, 1);
+    CHECK_EQ_U64(test, online_found.edits_live, 1);
+}
+
 static void t_a_message_a_person_removed_is_no_longer_online(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
     online_withdraw(1);
@@ -294,6 +313,7 @@ static void t_a_correction_goes_out_until_the_event_is_over(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_live",
+            {"an_approval_for_a_new_post_ends_when_an_older_message_comes", t_an_approval_for_a_new_post_ends_when_an_older_message_comes},
             {"a_new_text_is_not_sent_while_the_old_post_is_online", t_a_new_text_is_not_sent_while_the_old_post_is_online},
             {"a_correction_without_an_event_goes_out_at_any_later_time", t_a_correction_without_an_event_goes_out_at_any_later_time},
             {"a_correction_goes_out_until_the_event_is_over", t_a_correction_goes_out_until_the_event_is_over},

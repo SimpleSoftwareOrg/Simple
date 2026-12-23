@@ -28,4 +28,6 @@ The same step comes first when the number of the post that is online is not know
 | replace | `withdraw` | the channel cannot change the post that is online: if its text is wrong, withdraw (and do what an alert then says about the old message), then edit, approve, schedule; a draft may also be rejected |
 | leave | `show` | the new text can not go out any more; the post that is online stays |
 
+After an older message came online (`POSTING_APPROVAL_OLD_CAME`), `approve` says that the approval is for that message, without `schedule`; `show` says what happens to it.
+
 While a post is online, the words of every step say that `withdraw` takes back that post, and a draft is closed with `reject`.

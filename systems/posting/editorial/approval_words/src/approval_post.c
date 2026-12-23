@@ -170,8 +170,13 @@ static bool stays_by_itself(const approval_words_post *post, uint8_t why) {
     return post->state == EDITORIAL_POST_WITHDRAWN_STATE && (why == POSTING_APPROVAL_OK || ended_with_its_event(post));
 }
 
+static bool may_be_approved(const approval_words_post *post, const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_OLD_CAME) return item->found->approve_again != 0;
+    return post->state == EDITORIAL_POST_DRAFT && item->why == POSTING_APPROVAL_OK;
+}
+
 static bool brings_it_back(const approval_words_post *post, const approval_words_case *item) {
-    if (post->state != EDITORIAL_POST_DRAFT || item->why != POSTING_APPROVAL_OK) return false;
+    if (!may_be_approved(post, item)) return false;
     return item->found->edits_live != 0 && post->next.typed.len == 0u && post->next.is_moved == 0;
 }
 

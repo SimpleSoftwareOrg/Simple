@@ -62,8 +62,9 @@ bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_stat
     posting_content_approval found;
     approval_words_case item = {.content = content, .found = &found};
     if (!posting_content_approval_of(content, post_id, &found) || found.approve_again == 0) return false;
-    if (approval_words_why(&found, EDITORIAL_POST_STALE_STATE) != POSTING_APPROVAL_SETUP_CHANGED) return false;
-    approval_words_setup(buf, &item);
+    item.why = approval_words_why(&found, EDITORIAL_POST_STALE_STATE);
+    if (item.why != POSTING_APPROVAL_SETUP_CHANGED && item.why != POSTING_APPROVAL_OLD_CAME) return false;
+    approval_words_put_why(buf, &item);
     posting_view_buf_cstr(buf, " approve_period does not take such a post: call show, then approve it on its own.\n");
     return true;
 }
