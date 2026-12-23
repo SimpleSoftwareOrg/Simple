@@ -5,7 +5,7 @@ of its own. It reads `run.table`, the selector of `run.keep`, and emits records 
 
 | Handles | Emits | When |
 |---|---|---|
-| `run.container.wanted {run_id, task_id, wall_limit_ms}` | `run.wanted` for the program `docker`, cwd `runs/<run_id>`, no arguments, both output streams, no CPU or memory limit | always; `run.keep` then starts it, or refuses it (a known id, or four live runs) |
+| `run.container.wanted {run_id, task_id, wall_limit_ms}` | `run.wanted` for the program `docker`, cwd `runs/<run_id>`, no arguments, both output streams, no CPU or memory limit | always; `run.keep` then starts it, or refuses it (a known id, or ten live runs) |
 | `run.container.stop {run_id}` | `proc.kill_wanted {starts, run_id, grace 5,000 ms, reason 1}`, then `run.wanted` for the program `docker-kill` with the one argument `<run_id>`: its own run id is `run_keep_helper_id(run_id)` (bit 63 set), its task the run's, its wall limit 30,000 ms | the run is requested or started and not already being killed |
 
 Any other stop emits nothing: an unknown run, an ended run, or a run already being killed by a stop or by its
@@ -21,10 +21,10 @@ run with `proc.killed`, so `run.keep` shows it killed. The container itself is r
 The module does nothing at a start. A run that ended any other way than by its container's own exit, which a restart
 is, has its container removed by name by `run.result`, before anything is collected.
 
-The helper is a stop helper of `run.keep`: it has its own room of four live helpers on top of the four ordinary
-runs, so a stop starts it even when four runs are live. Only a fifth helper at once is refused (`run.refused` reason
+The helper is a stop helper of `run.keep`: it has its own room of four live helpers on top of the ten ordinary
+runs, so a stop starts it even when ten runs are live. Only a fifth helper at once is refused (`run.refused` reason
 1); the kill still goes, so then only the client's SIGTERM reaches the container. The app's process driver is sized
-for eight children (`FACTORY_RUN_LIMIT`).
+for fourteen children (`FACTORY_RUN_LIMIT`).
 
 ## Programs and work trees
 

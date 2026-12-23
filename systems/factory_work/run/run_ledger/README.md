@@ -1,7 +1,7 @@
 # run.ledger
 
 The run ledger of the `run` subsystem of the `factory` system (#303). It is pure: no I/O, no allocation, no handlers,
-no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 30,728 bytes), a
+no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (offset of `book`, 30,736 bytes), a
 `run_ledger_book` of 64 rows, oldest first, plus `used` and `evicted`.
 
 | Part | Content |
@@ -9,8 +9,8 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `io.blob_close`, `run.answered`, `run.limits.set`, `run.limits.reached`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
-| state | `run_ledger_book`, 30,728 bytes: `used`, `evicted`, 64 rows of 480 bytes |
+| folds | `io.blob_close`, `run.limit`, `run.answered`, `run.limits.set`, `run.limits.reached`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
+| state | `run_ledger_book`, 30,736 bytes: `used`, `evicted`, `limit` (runs at once, from `run.limit`), 64 rows of 480 bytes |
 | scratch | none |
 
 ## A row
@@ -82,7 +82,7 @@ All readers accept NULL and an empty book.
 | `run_ledger_has_said(row)`, `run_ledger_has_words(row)` | whether the agent's words are stored; the second also with only a report, but not for a run made before `run.said`: its report passed an older key scan |
 | `run_ledger_conflicts(row)` | whether its pull request is open and conflicts with main |
 | `run_ledger_claims(row)` | where the checks the agent claims are: 2 in its pull request, also after a discard; 1 a publish is possible or runs and would put them there; 0 in none |
-| `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 out of quota, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
+| `run_ledger_ending(row)` | how a run in phase 4 ended whose patch cannot be used (`verdict` not 0): 1 lost in a restart, 2 stopped, 3 crashed, 4 out of time, 5 the model's limit is reached, 6 the agent failed, 7 no changes, 8 the patch is refused; else 0. The phase stays 4; a reader shows this instead of "ready" |
 | `run_ledger_unfinished(row)` | the same kinds 1 to 6 for a run in phase 4 with a good patch whose agent did not end well: the patch can be published, but the work may be half done; else 0 |
 | `run_ledger_seconds(row, now_us)` | `(ended_us or now_us) - asked_us` in whole seconds, 0 for a zero time or negative difference, at most `UINT32_MAX` |
 

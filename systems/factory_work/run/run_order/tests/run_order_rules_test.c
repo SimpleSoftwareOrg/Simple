@@ -86,6 +86,59 @@ static void t_the_newest_or_the_named_run_is_taken(ctest_t *test) {
     CHECK_EQ_U64(test, chosen(&book, &asked).answer, RUN_ANSWER_UNKNOWN_RUN);
 }
 
+static void two_rows(uint8_t first, uint8_t second, uint32_t limit) {
+    one_row(first, true);
+    book.limit = limit;
+    book.used = 2;
+    book.rows[1] = book.rows[0];
+    book.rows[1].run_id = ROW + 1;
+    book.rows[1].issue = ISSUE + 1;
+    book.rows[1].phase = second;
+}
+
+static void busy_with(ctest_t *test, uint8_t verb, uint32_t issue, uint64_t run_id) {
+    run_asked asked = {.issue = issue, .verb = verb, .source = RUN_SOURCE_SCREEN};
+    run_order_choice choice = chosen(&book, &asked);
+    CHECK_EQ_U64(test, choice.answer, RUN_ANSWER_BUSY);
+    CHECK_EQ_U64(test, choice.run_id, run_id);
+}
+
+static void t_two_runs_start_when_two_may(ctest_t *test) {
+    memset(&book, 0, sizeof book);
+    book.limit = 2;
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_START, 0, ISSUE), RUN_ANSWER_TAKEN);
+    two_rows(RUN_PHASE_RUNNING, RUN_PHASE_FAILED, 2);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_START, 0, ISSUE + 2), RUN_ANSWER_TAKEN);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_RETRY, ROW + 1, 0), RUN_ANSWER_TAKEN);
+    two_rows(RUN_PHASE_HARVESTING, RUN_PHASE_RUNNING, 2);
+    busy_with(test, RUN_VERB_START, ISSUE + 2, ROW + 1);
+}
+
+static void t_one_issue_never_runs_twice_at_once(ctest_t *test) {
+    two_rows(RUN_PHASE_HARVESTING, RUN_PHASE_FAILED, 2);
+    busy_with(test, RUN_VERB_START, ISSUE, ROW);
+    book.rows[1].issue = ISSUE;
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_RETRY, ROW + 1, 0), RUN_ANSWER_BUSY);
+    two_rows(RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, 2);
+    busy_with(test, RUN_VERB_START, ISSUE, ROW);
+}
+
+static void t_a_lowered_limit_starts_nothing_beside_two(ctest_t *test) {
+    two_rows(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING, 1);
+    busy_with(test, RUN_VERB_START, ISSUE + 2, ROW + 1);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, ROW, 0), RUN_ANSWER_TAKEN);
+    CHECK_EQ_U64(test, answer_of(RUN_VERB_STOP, ROW + 1, 0), RUN_ANSWER_TAKEN);
+}
+
+static void t_a_call_between_two_working_runs_must_name_one(ctest_t *test) {
+    two_rows(RUN_PHASE_RUNNING, RUN_PHASE_PREPARING, 2);
+    for (uint8_t verb = RUN_VERB_STOP; verb <= RUN_VERB_RETRY; verb++) {
+        run_asked asked = {.verb = verb, .source = RUN_SOURCE_TOOL};
+        CHECK_EQ_U64(test, chosen(&book, &asked).answer, RUN_ANSWER_UNKNOWN_RUN);
+        CHECK(test, chosen(&book, &asked).row == NULL);
+    }
+}
+
 static void t_a_press_must_name_its_run(ctest_t *test) {
     run_asked asked = {.verb = RUN_VERB_PUBLISH, .source = RUN_SOURCE_SCREEN};
     one_row(RUN_PHASE_READY, true);
@@ -166,5 +219,9 @@ CTEST_SUITE("run_order_rules",
             {"every_verb_in_every_phase", t_every_verb_in_every_phase},
             {"a_start_checks_issue_wall_and_live_run", t_a_start_checks_issue_wall_and_live_run},
             {"the_newest_or_the_named_run_is_taken", t_the_newest_or_the_named_run_is_taken},
+            {"two_runs_start_when_two_may", t_two_runs_start_when_two_may},
+            {"one_issue_never_runs_twice_at_once", t_one_issue_never_runs_twice_at_once},
+            {"a_lowered_limit_starts_nothing_beside_two", t_a_lowered_limit_starts_nothing_beside_two},
+            {"a_call_between_two_working_runs_must_name_one", t_a_call_between_two_working_runs_must_name_one},
             {"a_press_must_name_its_run", t_a_press_must_name_its_run},
             {"a_stop_is_taken_while_preparing", t_a_stop_is_taken_while_preparing})

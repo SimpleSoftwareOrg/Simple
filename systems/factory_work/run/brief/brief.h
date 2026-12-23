@@ -41,13 +41,33 @@ typedef enum brief_program {
     BRIEF_PROGRAM_PUT = 3
 } brief_program;
 
-typedef enum brief_result { BRIEF_OK = 0, BRIEF_BAD_ISSUE = 1, BRIEF_NO_DONE = 2, BRIEF_BAD_RULES = 3 } brief_result;
+typedef enum brief_result {
+    BRIEF_OK = 0,
+    BRIEF_BAD_ISSUE = 1,
+    BRIEF_NO_DONE = 2,
+    BRIEF_BAD_RULES = 3,
+    BRIEF_OUTSIDER = 4,
+    BRIEF_PULL = 5
+} brief_result;
+
+typedef enum brief_author {
+    BRIEF_AUTHOR_UNKNOWN = 0,
+    BRIEF_AUTHOR_INSIDE = 1,
+    BRIEF_AUTHOR_OUTSIDE = 2
+} brief_author;
+
+typedef enum brief_sort {
+    BRIEF_SORT_UNKNOWN = 0,
+    BRIEF_SORT_ISSUE = 1,
+    BRIEF_SORT_PULL = 2
+} brief_sort;
 
 typedef struct brief_card {
     uint32_t title_len;
     uint32_t labels_len;
     uint32_t body_len;
-    uint32_t reserved;
+    uint16_t author;
+    uint16_t sort;
     char title[BRIEF_TITLE_MAX];
     char labels[BRIEF_LABELS_MAX];
     char body[BRIEF_BODY_MAX];

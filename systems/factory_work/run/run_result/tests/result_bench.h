@@ -23,6 +23,7 @@ bool result_bench_open(void);
 void result_bench_steps(uint8_t harvest, uint8_t scan);
 evtest_rc result_bench_ended(uint64_t run_id);
 evtest_rc result_bench_cut_short(uint64_t run_id, uint8_t cause);
+evtest_rc result_bench_cut_short_of(uint64_t run_id, uint64_t task_id);
 evtest_rc result_bench_step_exit(uint64_t step_id, int32_t code);
 evtest_rc result_bench_output(uint64_t run_id, result_bench_piece piece);
 evtest_rc result_bench_exit(uint64_t run_id, int32_t code, bool cut);

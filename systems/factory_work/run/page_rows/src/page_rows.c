@@ -9,7 +9,7 @@
 
 enum { PAGE_FIRST_SHOWN = 0x20, PAGE_LAST_SHOWN = 0x7E };
 
-enum { PAGE_NIBBLE_BITS = 4, PAGE_NIBBLE_MASK = 15, PAGE_CODE_MAX = 16, PAGE_CODE_DIGITS = 4, PAGE_LEAD = 0x7F };
+enum { PAGE_NIBBLE_BITS = 4, PAGE_NIBBLE_MASK = 15, PAGE_CODE_MAX = 16, PAGE_CODE_DIGITS = 4, PAGE_LEAD = 0x7F, PAGE_TEN = 10, PAGE_NUMBER_MAX = 12 };
 
 static const char page_ours = PAGE_ROWS_OURS;
 static const char PAGE_MORE[] = "\xE2\x80\xA6";
@@ -33,6 +33,30 @@ static void put(page_rows *pen, const char *bytes, size_t len) {
     pen->bytes += len & UINT32_MAX;
 }
 
+uint32_t page_rows_digits(uint32_t number) {
+    uint32_t count = 1;
+    while (number >= PAGE_TEN) {
+        number /= PAGE_TEN;
+        count++;
+    }
+    return count;
+}
+
+static void put_blanks(page_rows *pen, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) put(pen, " ", 1);
+}
+
+static void put_number(page_rows *pen, uint32_t number) {
+    char room[PAGE_NUMBER_MAX];
+    core_buf_t text;
+    if (pen->digits == 0u) return;
+    (void)core_buf_init(&text, room, sizeof room);
+    if (number > 0u) core_buf_put_u64(&text, number);
+    put_blanks(pen, 1u + pen->digits - (core_buf_len(&text) & UINT32_MAX));
+    put(pen, core_buf_cstr(&text), core_buf_len(&text));
+    put_blanks(pen, 1);
+}
+
 static void begin_row(page_rows *pen, bool more) {
     if (pen->rows >= pen->ask->rows || pen->bytes + pen->ask->width >= pen->ask->bytes) {
         pen->part++;
@@ -41,8 +65,10 @@ static void begin_row(page_rows *pen, bool more) {
     }
     pen->used = 0;
     put(pen, &pen->mark, 1);
+    put_number(pen, more ? 0u : pen->number);
+    pen->start = pen->used;
     if (more) put(pen, PAGE_MORE, sizeof PAGE_MORE - 1u);
-    else if (pen->mark == page_ours) put(pen, " ", 1);
+    else if (pen->digits == 0u && pen->mark == page_ours) put(pen, " ", 1);
 }
 
 static void end_row(page_rows *pen) {
@@ -91,7 +117,7 @@ static bool is_blank(uint32_t code) {
 }
 
 static bool looks_more(const page_rows *pen, const unsigned char *bytes, size_t len) {
-    return pen->used == 1u && len == sizeof PAGE_MORE - 1u && memcmp(bytes, PAGE_MORE, len) == 0;
+    return pen->used == pen->start && len == sizeof PAGE_MORE - 1u && memcmp(bytes, PAGE_MORE, len) == 0;
 }
 
 static bool is_unseen(const unsigned char *bytes, size_t len) {
@@ -150,7 +176,10 @@ void page_rows_quote(page_rows *pen, char mark, core_str_t text) {
 }
 
 void page_rows_mark(page_rows *pen, uint32_t line) {
-    if (pen->got.marked < PAGE_ROWS_LINES_MAX) pen->got.lines[pen->got.marked] = line;
+    if (pen->got.marked < PAGE_ROWS_LINES_MAX) {
+        pen->got.lines[pen->got.marked] = line;
+        pen->got.places[pen->got.marked] = pen->part;
+    }
     pen->got.marked++;
 }
 

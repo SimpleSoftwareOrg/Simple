@@ -41,7 +41,8 @@ static const char ASK_RETRY[] = "\"retry\"";
 static const char ASK_RUN[] = "\"run\"";
 static const char REACHED[] = "cause: the limit of 3 steps was reached";
 
-static const char ISSUE[] = "{\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
+static const char ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"
+                            "\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
 static const char LIST[] = "576\tSay it\n648\tDraw it\n";
 static const char COMMIT[] = "0123456789abcdef0123456789abcdef01234567\n";
@@ -89,7 +90,8 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .end = SIMPROC_EXITS},
-    {.path = "/usr/bin/gh", .word = "view", .chunks = &view_chunk, .chunk_count = 1, .end = SIMPROC_EXITS,
+    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .chunks = &view_chunk, .chunk_count = 1,
+     .end = SIMPROC_EXITS,
      .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},

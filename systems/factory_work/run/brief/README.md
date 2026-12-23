@@ -1,6 +1,6 @@
 # systems/factory_work/run/brief
 
-The pure part of a run's brief (#300): the names and step ids of the brief steps, the reader of `gh issue view`'s
+The pure part of a run's brief (#300): the names and step ids of the brief steps, the reader of `gh api`'s issue
 JSON, and the render of `brief.md`. No I/O, no allocation. The module `run.brief` (`../run_brief`) runs the steps;
 `apps/factory/brief_rows` makes the process-driver rows.
 
@@ -19,9 +19,18 @@ clone's (1 to 6), so the two modules never take each other's runs.
 
 ## The card
 
-`brief_card_read` takes the root object's `title` (a string, needed), `body` (a string or null) and the `name` of
-each object in `labels`, joined with `, `. Other keys are skipped, however long. Limits: title and labels 1,024
-bytes, body 65,536, depth 4.
+`brief_card_read` takes the root object's `title` (a string, needed), `body` (a string or null), `author_association`,
+`pull_request`, and the `name` of each object in `labels`, joined with `, `. Other keys are skipped, however long.
+Limits: title and labels 1,024 bytes, body 65,536, depth 4.
+
+The issue text and the author relation come from one `gh api` answer. `brief_render` checks `author` first and returns
+`BRIEF_OUTSIDER` when it is not `BRIEF_AUTHOR_INSIDE`. It checks `sort` next and returns `BRIEF_PULL` when it is not
+`BRIEF_SORT_ISSUE`. On either refusal it writes nothing.
+
+- Only owner, member and collaborator pass.
+- GitHub's own bots do not pass.
+- The label is not looked at.
+- Someone with write access can change another member's issue, that is inside the trust.
 
 ## The brief
 

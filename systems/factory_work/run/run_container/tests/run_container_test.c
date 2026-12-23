@@ -79,40 +79,40 @@ static void t_the_stopped_run_reports_killed(ctest_t *test) {
     CHECK_EQ_U64(test, run_keep_count(container_bench_table(), RUN_STATE_KILLED), 1u);
 }
 
-static bool four_live(void) {
+static bool all_live(void) {
     bool opened = container_bench_open();
-    for (uint64_t run_id = 1000u; run_id <= 1003u; run_id++) {
+    for (uint64_t run_id = 1000u; run_id < 1000u + RUN_KEEP_ACTIVE_MAX; run_id++) {
         opened = opened && container_bench_want(run_id, 3u) == EVTEST_OK;
     }
-    return opened && run_keep_active(container_bench_table()) == 4u;
+    return opened && run_keep_active(container_bench_table()) == RUN_KEEP_ACTIVE_MAX;
 }
 
-static void t_a_stop_with_four_live_runs_starts_the_helper(ctest_t *test) {
+static void t_a_stop_with_every_place_taken_starts_the_helper(ctest_t *test) {
     proc_kill_wanted kill = {.starts = 1u, .run_id = 1000u, .grace_ms = RUN_CONTAINER_GRACE_MS,
                              .reason = PROC_KILL_CANCEL};
-    run_refused refused = {.run_id = 1004u, .task_id = 3u, .reason = RUN_REFUSED_AT_CAPACITY};
+    run_refused refused = {.run_id = 1000u + RUN_KEEP_ACTIVE_MAX, .task_id = 3u, .reason = RUN_REFUSED_AT_CAPACITY};
     run_wanted helper = helper_want(run_keep_helper_id(1000u));
-    CHECK(test, four_live());
+    CHECK(test, all_live());
     CHECK_EQ_I64(test, container_bench_stop(1000u), EVTEST_OK);
     CHECK_EQ_U64(test, container_bench_count(), 3u);
     CHECK(test, container_bench_is(0u, RUN_PROC_KILL_WANTED, &kill, sizeof kill));
     CHECK(test, container_bench_wanted_is(1u, &helper, "docker-killruns/10001000"));
     CHECK(test, container_bench_start_is(2u, &helper, "docker-killruns/10001000"));
-    CHECK_EQ_U64(test, run_keep_active(container_bench_table()), 5u);
+    CHECK_EQ_U64(test, run_keep_active(container_bench_table()), RUN_KEEP_ACTIVE_MAX + 1u);
     CHECK_EQ_U64(test, run_keep_helpers(container_bench_table()), 1u);
-    CHECK_EQ_I64(test, container_bench_want(1004u, 3u), EVTEST_OK);
+    CHECK_EQ_I64(test, container_bench_want(refused.run_id, 3u), EVTEST_OK);
     CHECK_EQ_U64(test, container_bench_count(), 2u);
     CHECK(test, container_bench_is(1u, RUN_REFUSED, &refused, sizeof refused));
     CHECK_EQ_I64(test, container_bench_stop(1001u), EVTEST_OK);
     CHECK_EQ_U64(test, container_bench_count(), 3u);
-    CHECK_EQ_U64(test, run_keep_active(container_bench_table()), 6u);
+    CHECK_EQ_U64(test, run_keep_active(container_bench_table()), RUN_KEEP_ACTIVE_MAX + 2u);
     CHECK_EQ_U64(test, run_keep_helpers(container_bench_table()), 2u);
 }
 
 static void t_a_helper_id_without_a_killed_target_is_refused(ctest_t *test) {
     uint64_t helper = run_keep_helper_id(1001u);
     run_refused refused = {.run_id = helper, .task_id = 3u, .reason = RUN_REFUSED_AT_CAPACITY};
-    CHECK(test, four_live());
+    CHECK(test, all_live());
     CHECK_EQ_I64(test, container_bench_want(helper, 3u), EVTEST_OK);
     CHECK_EQ_U64(test, container_bench_count(), 2u);
     CHECK(test, container_bench_is(1u, RUN_REFUSED, &refused, sizeof refused));
@@ -126,5 +126,5 @@ CTEST_SUITE("run_container",
             {"a_stop_kills_the_run_and_starts_docker_kill", t_a_stop_kills_the_run_and_starts_docker_kill},
             {"a_stop_that_cannot_apply_sends_nothing", t_a_stop_that_cannot_apply_sends_nothing},
             {"the_stopped_run_reports_killed", t_the_stopped_run_reports_killed},
-            {"a_stop_with_four_live_runs_starts_the_helper", t_a_stop_with_four_live_runs_starts_the_helper},
+            {"a_stop_with_every_place_taken_starts_the_helper", t_a_stop_with_every_place_taken_starts_the_helper},
             {"a_helper_id_without_a_killed_target_is_refused", t_a_helper_id_without_a_killed_target_is_refused})

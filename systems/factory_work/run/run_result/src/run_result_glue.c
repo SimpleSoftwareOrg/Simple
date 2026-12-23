@@ -184,7 +184,7 @@ static const ev_emit run_result_ended_emits[] = {
 };
 
 static const ev_emit run_result_exited_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_RESULT_ENDING_WANTS, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_PATCH_READY, .most = 1, .entry = &run_patch_ready_entry},
     {.kind = RUN_PATCH_CHECK, .most = 1, .entry = &run_patch_check_entry},
@@ -201,25 +201,25 @@ static const ev_emit run_result_ready_emits[] = {
 };
 
 static const ev_emit run_result_killed_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_RESULT_ENDING_WANTS, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_timed_out_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_RESULT_ENDING_WANTS, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_unknown_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_RESULT_ENDING_WANTS, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit run_result_start_refused_emits[] = {
-    {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
+    {.kind = RUN_WANTED, .most = RUN_RESULT_ENDING_WANTS, .entry = &run_wanted_entry},
     {.kind = RUN_PATCH_FAILED, .most = 1, .entry = &run_patch_failed_entry},
     {.kind = RUN_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };

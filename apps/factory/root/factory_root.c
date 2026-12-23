@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "apps/factory/root/factory_settings.h"
 #include "apps/factory/root/factory_stream.h"
 #include "systems/factory_front/mcp/catalog/mcp_catalog.h"
 
@@ -20,5 +21,7 @@ const root_config factory_root_config = {
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
     .pace_selector = "signin.pace",
+    .settings = factory_settings,
+    .setting_count = FACTORY_SETTINGS,
     .local_access = true,
 };

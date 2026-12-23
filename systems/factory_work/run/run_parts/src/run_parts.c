@@ -13,16 +13,27 @@ static const run_screen_prop run_title_props[] = {
 };
 static const run_screen_prop run_form_props[] = {
     {"align", "\"end\""},
-    {"children", "[\"run_issue\",\"run_start\",\"run_reload\"]"},
+    {"children", "[\"run_issue\",\"run_minutes\",\"run_steps\",\"run_start\",\"run_reload\"]"},
 };
 static const run_screen_prop run_issue_props[] = {
     {"label", "\"Issue number\""},
     {"value", "{\"@path\":\"/issue\"}"},
     {"weight", "1"},
 };
+static const run_screen_prop run_minutes_props[] = {
+    {"label", "\"Minutes (empty: 60)\""},
+    {"value", "{\"@path\":\"/minutes\"}"},
+    {"weight", "1"},
+};
+static const run_screen_prop run_steps_props[] = {
+    {"label", "\"Steps (empty: 150)\""},
+    {"value", "{\"@path\":\"/steps\"}"},
+    {"weight", "1"},
+};
 static const run_screen_prop run_start_props[] = {
     {"child", "\"run_start_label\""},
-    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"/issue\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"/issue\"},"
+               "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
     {"@checks", "[{\"condition\":{\"@call\":\"not\",\"args\":{\"value\":{\"@path\":\"/active\"}}},\"message\":\"Another run is going\"}]"},
 };
 static const run_screen_prop run_start_label_props[] = {
@@ -59,7 +70,8 @@ static const run_screen_prop issue_text_props[] = {
 static const run_screen_prop issue_start_props[] = {
     {"child", "\"issue_start_label\""},
     {"accessibility", "{\"label\":{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${n}\"}}}"},
-    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"}}}}"},
+    {"action", "{\"event\":{\"name\":\"start\",\"context\":{\"issue\":{\"@path\":\"n\"},"
+               "\"minutes\":{\"@path\":\"/minutes\"},\"steps\":{\"@path\":\"/steps\"}}}}"},
 };
 static const run_screen_prop issue_start_label_props[] = {
     {"text", "\"Start\""},
@@ -310,6 +322,8 @@ static const run_screen_part run_screen_parts[] = {
     {"run_title", "Descriptions", run_title_props, sizeof run_title_props / sizeof run_title_props[0], RUN_SCREEN_FIXED},
     {"run_form", "Row", run_form_props, sizeof run_form_props / sizeof run_form_props[0], RUN_SCREEN_FIXED},
     {"run_issue", "TextField", run_issue_props, sizeof run_issue_props / sizeof run_issue_props[0], RUN_SCREEN_FIXED},
+    {"run_minutes", "TextField", run_minutes_props, sizeof run_minutes_props / sizeof run_minutes_props[0], RUN_SCREEN_FIXED},
+    {"run_steps", "TextField", run_steps_props, sizeof run_steps_props / sizeof run_steps_props[0], RUN_SCREEN_FIXED},
     {"run_start", "Button", run_start_props, sizeof run_start_props / sizeof run_start_props[0], RUN_SCREEN_LIVE_START},
     {"run_start_label", "Text", run_start_label_props, sizeof run_start_label_props / sizeof run_start_label_props[0], RUN_SCREEN_FIXED},
     {"run_reload", "Button", run_reload_props, sizeof run_reload_props / sizeof run_reload_props[0], RUN_SCREEN_FIXED},
