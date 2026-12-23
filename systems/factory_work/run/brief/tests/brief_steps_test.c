@@ -13,6 +13,7 @@ static void t_a_step_id_carries_the_run_and_the_step(ctest_t *test) {
     CHECK_EQ_U64(test, brief_step_id(1000u, BRIEF_STEP_RULES), 5404319552844596200u);
     CHECK_EQ_U64(test, brief_step_id(1000u, BRIEF_STEP_STORE), 5476377146882524136u);
     CHECK_EQ_U64(test, last, 5548434740920452072u);
+    CHECK_EQ_U64(test, brief_step_id(1000u, BRIEF_STEP_SCAN), 5620492334958380008u);
     CHECK(test, brief_is_step(first));
     CHECK_EQ_U64(test, brief_step_of(first), BRIEF_STEP_ISSUE);
     CHECK_EQ_U64(test, brief_step_of(last), BRIEF_STEP_PUT);
@@ -24,10 +25,19 @@ static void t_a_step_id_carries_the_run_and_the_step(ctest_t *test) {
     CHECK(test, !brief_run_id_ok(72057594037927936u));
 }
 
+static void t_only_the_store_has_no_program(ctest_t *test) {
+    for (uint8_t step = 0; step < BRIEF_STEPS; step++) {
+        CHECK(test, (brief_program_name(step)[0] == 0) == (step == BRIEF_STEP_STORE));
+    }
+    CHECK_EQ_STR(test, brief_program_name(BRIEF_STEP_SCAN), brief_scan_program);
+    CHECK_EQ_STR(test, brief_program_name(BRIEF_STEP_PUT), "install-brief");
+    CHECK_EQ_STR(test, brief_program_name(BRIEF_STEPS), "");
+}
+
 static void t_other_ids_are_not_brief_steps(ctest_t *test) {
     CHECK(test, !brief_is_step(1000u));
     CHECK(test, !brief_is_step(4683743612465316840u));
-    CHECK(test, !brief_is_step(((uint64_t)1 << 62) | ((uint64_t)14 << 56) | 1000u));
+    CHECK(test, !brief_is_step(((uint64_t)1 << 62) | ((uint64_t)15 << 56) | 1000u));
     CHECK(test, !brief_is_step(((uint64_t)1 << 62) | ((uint64_t)9 << 56)));
     CHECK(test, !brief_is_step(((uint64_t)1 << 63) | 1000u));
     CHECK_EQ_U64(test, brief_step_of(1000u), BRIEF_STEPS);
@@ -57,6 +67,7 @@ static void t_the_programs_places_and_hex(ctest_t *test) {
 }
 
 CTEST_SUITE("brief_steps",
+            {"only_the_store_has_no_program", t_only_the_store_has_no_program},
             {"a_step_id_carries_the_run_and_the_step", t_a_step_id_carries_the_run_and_the_step},
             {"other_ids_are_not_brief_steps", t_other_ids_are_not_brief_steps},
             {"the_programs_places_and_hex", t_the_programs_places_and_hex})

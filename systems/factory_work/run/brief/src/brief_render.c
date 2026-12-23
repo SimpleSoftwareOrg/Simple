@@ -207,16 +207,15 @@ static uint8_t check(const brief_input *input, render_plan *plan) {
     return input->rules_len > BRIEF_RULES_MAX ? BRIEF_BAD_RULES : BRIEF_OK;
 }
 
-static bool note_ok(const brief_input *input) {
-    if (input->note == NULL) return input->note_len == 0u;
-    if (input->note_len > BRIEF_NOTE_MAX) return false;
-    return brief_shows(input->note, input->note_len);
+bool brief_note_ok(const char *note, size_t len) {
+    return note != NULL && len <= BRIEF_NOTE_MAX && brief_shows(note, len);
 }
 
 static bool usable(const brief_input *input) {
     if (input == NULL || input->card == NULL || input->base == NULL) return false;
     if (input->rules == NULL && input->rules_len != 0u) return false;
-    return note_ok(input);
+    if (input->note == NULL && input->note_len == 0u) return true;
+    return brief_note_ok(input->note, input->note_len);
 }
 
 static uint8_t card_gate(const brief_input *input) {

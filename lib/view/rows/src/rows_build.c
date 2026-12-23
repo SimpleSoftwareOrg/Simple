@@ -36,6 +36,7 @@ static uint64_t rows_column_after(uint32_t column, const rows_cell *cell) {
 }
 
 static bool rows_track(rows *builder, const rows_cell *cell) {
+    if (cell->copy == ROWS_COPY_DATA) return true;
     uint64_t shown = (uint64_t)builder->shown + cell->shown.len;
     uint64_t column = rows_column_after(builder->column, cell);
     if (shown > UINT32_MAX || column > UINT32_MAX) {
@@ -113,6 +114,22 @@ static void rows_keyed(rows *builder, uint8_t tag, uint8_t key, core_str_t text)
     cell.copy = tag == ROWS_TAG_SPACED ? ROWS_COPY_SPACED : ROWS_COPY_PLAIN;
     rows_open(builder);
     rows_store_le(cell.head + 2, text.len, ROWS_LENGTH_BYTES);
+    rows_put(builder, &cell);
+}
+
+void rows_text_data(rows *builder, uint8_t key, core_str_t text) {
+    rows_cell cell = {.head = {ROWS_TAG_DATA_TEXT, key}, .head_bytes = ROWS_TEXT_HEAD_BYTES, .copy = ROWS_COPY_DATA, .shown = text};
+    if (builder == NULL || !builder->data) return;
+    rows_open(builder);
+    rows_store_le(cell.head + 2, text.len, ROWS_LENGTH_BYTES);
+    rows_put(builder, &cell);
+}
+
+void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {
+    rows_cell cell = {.head = {ROWS_TAG_DATA_NUMBER, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
+    if (builder == NULL || !builder->data) return;
+    rows_open(builder);
+    rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
 }
 

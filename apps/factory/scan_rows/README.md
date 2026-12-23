@@ -9,4 +9,4 @@ The row `factory-scan-publish` (#307) takes three blobs: the commit message, the
 the first git step. A row has a fixed number of arguments, so each call needs its own row.
 
 The row `factory-scan-text` takes one blob behind the fixed word `--plain`: one text that is neither a patch nor a report. Its three
-templates stand in an array of their own. No module asks for it yet; the brief of a follow-up run will.
+templates stand in an array of their own. `run.brief` asks for it with the finished brief of a follow-up run.

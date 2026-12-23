@@ -33,7 +33,7 @@ JUI's web tests look there for the bundled SwiftShader driver.
 ## factory-agent [opencode-go/MODEL]
 
 Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
-otherwise OpenCode's exit code, but 1 when that is 69 (see below).
+otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
@@ -45,8 +45,9 @@ The key is in OpenCode's environment, so the agent's own shell commands can read
 ## factory-agent agy gemini-MODEL
 
 Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
-login; 69: no way out; 70: the event stream could not be read; otherwise agy's exit code. 69 comes only from the check
-before the start, because the page tells what to do about it: when the agent itself ends with 69, that is passed on as 1 and the log has the true one.
+login; 69: no way out; 70: the event stream could not be read; 75: the runs before used up this hour's
+requests; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69 or 75, that is passed on as 1 and the log has the true one.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
   written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk, when

@@ -1,0 +1,19 @@
+{
+  "parts": {
+    "Text": {"text": true, "variant": ["body", "caption"], "weight": 9},
+    "Image": {"url": true, "description": true, "fit": ["contain", "cover"], "variant": ["icon", "avatar", "smallFeature", "largeFeature"], "weight": 9},
+    "Icon": {"name": true, "weight": 9},
+    "Row": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
+    "Column": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
+    "Card": {"child": true, "weight": 9},
+    "Divider": {"weight": 9},
+    "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
+    "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
+    "DescriptionItem": {"label": true, "child": true, "weight": 9}
+  },
+  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
+  "icons": [
+    "add", "arrowForward", "calendarToday", "check", "close", "edit", "error", "event", "help", "home", "info", "mail", "notifications", "pause",
+    "person", "phone", "photo", "refresh", "send", "settings", "star", "stop", "warning"
+  ]
+}

@@ -104,7 +104,62 @@ static void t_a_step_passes_only_with_its_output(ctest_t *test) {
     CHECK_EQ_U64(test, run_brief_verdict(&slot, &good), 0u);
 }
 
+static void t_only_a_noted_run_scans_and_skips_the_head(ctest_t *test) {
+    static const uint8_t plain[] = {BRIEF_STEP_HEAD, BRIEF_STEP_RULES, BRIEF_STEP_STORE, BRIEF_STEP_PUT, BRIEF_STEP_PUT};
+    static const uint8_t noted[] = {BRIEF_STEP_RULES, BRIEF_STEP_RULES, BRIEF_STEP_STORE, BRIEF_STEP_SCAN, BRIEF_STEP_PUT};
+    run_brief_slot slot = run_brief_fresh(&good_want, 1u);
+    for (uint8_t step = 0; step < sizeof plain; step++) {
+        slot.step = step;
+        slot.has = RUN_BRIEF_HAS_CARD | RUN_BRIEF_HAS_RULES;
+        CHECK_EQ_U64(test, run_brief_next(&slot), plain[step]);
+        slot.has = RUN_BRIEF_HAS_CARD | RUN_BRIEF_HAS_RULES | RUN_BRIEF_HAS_NOTE;
+        CHECK_EQ_U64(test, run_brief_next(&slot), noted[step]);
+    }
+    slot.step = BRIEF_STEP_SCAN;
+    CHECK_EQ_U64(test, run_brief_next(&slot), BRIEF_STEP_PUT);
+}
+
+static void t_a_scan_says_clean_found_or_unchecked(ctest_t *test) {
+    run_brief_slot slot = run_brief_fresh(&good_want, 1u);
+    proc_exited exited = {.run_id = 1u, .term_kind = PROC_TERM_EXITED};
+    slot.step = BRIEF_STEP_SCAN;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), 0u);
+    exited.exit_code = 1;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), RUN_BRIEF_WHY_SECRET);
+    exited.exit_code = 2;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), RUN_BRIEF_WHY_UNCHECKED);
+    exited.exit_code = -1;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), RUN_BRIEF_WHY_UNCHECKED);
+    exited.exit_code = 0;
+    exited.term_kind = PROC_TERM_SIGNALED;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), RUN_BRIEF_WHY_UNCHECKED);
+    exited.exit_code = 1;
+    CHECK_EQ_U64(test, run_brief_verdict(&slot, &exited), RUN_BRIEF_WHY_UNCHECKED);
+}
+
+static void t_a_run_without_a_place_for_its_note_is_refused(ctest_t *test) {
+    run_brief_wanted later = good_want;
+    later.run_id = OTHER;
+    memset(&table, 0, sizeof table);
+    table.unplaced = RUN;
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &good_want), RUN_BRIEF_WHY_FULL);
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &later), 0u);
+    table.notes[1].run_id = RUN;
+    CHECK_EQ_U64(test, run_brief_refusal(&table, &good_want), 0u);
+    CHECK(test, run_brief_note_of(&table, RUN) == &table.notes[1]);
+    CHECK(test, run_brief_note_of(&table, OTHER) == NULL && run_brief_note_of(&table, 0u) == NULL);
+    CHECK(test, run_brief_note_of(NULL, RUN) == NULL);
+    CHECK_EQ_U64(test, run_brief_note_room(&table, RUN), 1u);
+    CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER), 0u);
+    CHECK_EQ_U64(test, run_brief_note_room(&table, 0u), RUN_BRIEF_NOTES);
+    table.notes[0].run_id = OTHER;
+    CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER + 1u), RUN_BRIEF_NOTES);
+}
+
 CTEST_SUITE("run_brief_table",
+            {"only_a_noted_run_scans_and_skips_the_head", t_only_a_noted_run_scans_and_skips_the_head},
+            {"a_scan_says_clean_found_or_unchecked", t_a_scan_says_clean_found_or_unchecked},
+            {"a_run_without_a_place_for_its_note_is_refused", t_a_run_without_a_place_for_its_note_is_refused},
             {"a_fresh_slot_holds_the_want", t_a_fresh_slot_holds_the_want},
             {"a_step_id_finds_its_working_slot", t_a_step_id_finds_its_working_slot},
             {"refusals_come_in_order", t_refusals_come_in_order},

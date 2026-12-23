@@ -1,0 +1,13 @@
+{
+  "catalogId": "example.table",
+  "components": {
+    "FactList": {
+      "properties": {
+        "children": {"$ref": "common_types.json#/$defs/ChildList"},
+        "columns": {"type": "integer", "minimum": 2}
+      },
+      "required": ["children"]
+    },
+    "Photo": {"properties": {}}
+  }
+}

@@ -42,7 +42,9 @@ static const ev_subsystem bench_subsystem = {
     .instance_count = sizeof bench_instances / sizeof bench_instances[0]};
 
 static const ev_kind_ref bench_inputs[] = {
+    {RUN_FOLLOWS, &run_follows_entry},
     {RUN_BRIEF_WANTED, &run_brief_wanted_entry},
+    {RUN_BRIEF_FAILED, &run_brief_failed_entry},
     {RUN_CONTAINER_STOP, &run_container_stop_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
@@ -111,6 +113,17 @@ evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue) {
     return bench_step(RUN_BRIEF_WANTED, &want, sizeof want);
 }
 
+evtest_rc brief_bench_follows(uint64_t run_id, const char *base, const void *note, size_t len) {
+    static unsigned char bytes[RUN_FOLLOWS_BYTES + RUN_NOTE_MAX];
+    run_follows follows = {.run_id = run_id, .parent = 1u, .patch_bytes = 1u, .tries = 2u, .note_bytes = len & UINT16_MAX};
+    if (len > RUN_NOTE_MAX) return EVTEST_ARG;
+    memcpy(follows.base, base, RUN_FOLLOW_HEX);
+    memset(follows.patch, BENCH_FILL, sizeof follows.patch);
+    memcpy(bytes, &follows, sizeof follows);
+    memcpy(bytes + sizeof follows, note, len);
+    return bench_step(RUN_FOLLOWS, bytes, (sizeof follows + len) & UINT32_MAX);
+}
+
 evtest_rc brief_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks) {
     proc_exited exited = {.run_id = run_id, .stdout_chunks = chunks, .exit_code = code, .term_kind = PROC_TERM_EXITED};
     return bench_step(RUN_PROC_EXITED, &exited, sizeof exited);
@@ -150,9 +163,18 @@ evtest_rc brief_bench_stop(uint64_t run_id) {
     return bench_step(RUN_CONTAINER_STOP, &stop, sizeof stop);
 }
 
+evtest_rc brief_bench_failed(uint64_t run_id, uint8_t step, uint8_t reason) {
+    run_brief_failed failed = {.run_id = run_id, .task_id = BRIEF_BENCH_TASK, .step = step, .reason = reason};
+    return bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed);
+}
+
 evtest_rc brief_bench_restart(void) {
     bench_starts++;
     return evtest_kit_start(&bench_kit, bench_starts, bench_now);
+}
+
+void brief_bench_lose_notes(void) {
+    memset(bench_briefs.table.notes, 0, sizeof bench_briefs.table.notes);
 }
 
 const run_brief_table *brief_bench_table(void) {
@@ -170,6 +192,26 @@ uint32_t brief_bench_kinds(uint16_t kind) {
         ev_head head;
         const unsigned char *payload = NULL;
         if (evtest_output(&bench_kit.bench, index, &head, &payload) && head.kind == kind) found++;
+    }
+    return found;
+}
+
+static bool bench_holds(const unsigned char *payload, uint32_t bytes, const char *word) {
+    size_t len = strlen(word);
+    for (size_t spot = 0; spot + len <= bytes; spot++) {
+        if (memcmp(payload + spot, word, len) == 0) return true;
+    }
+    return false;
+}
+
+uint32_t brief_bench_holding(const char *word, uint16_t *kind) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < evtest_output_count(&bench_kit.bench); index++) {
+        ev_head head;
+        const unsigned char *payload = NULL;
+        if (!evtest_output(&bench_kit.bench, index, &head, &payload) || !bench_holds(payload, head.len, word)) continue;
+        *kind = head.kind;
+        found++;
     }
     return found;
 }

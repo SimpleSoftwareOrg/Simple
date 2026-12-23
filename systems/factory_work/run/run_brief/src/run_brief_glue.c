@@ -78,6 +78,14 @@ static void run_brief_thunk_stop(const ev_view *view, const ev_head *head, const
     run_brief_on_stop(view, head, &event, out);
 }
 
+static void run_brief_table_thunk_follows(void *state, const ev_head *head, const unsigned char *payload) {
+    run_follows event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_brief_table_on_follows(state, head, &event, tail);
+}
+
 static void run_brief_table_thunk_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     run_brief_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -198,6 +206,8 @@ static const ev_handler run_brief_handlers[] = {
 };
 
 static const ev_fold run_brief_table_folds[] = {
+    {.kind = RUN_FOLLOWS, .least = sizeof(run_follows), .entry = &run_follows_entry,
+     .fold = run_brief_table_thunk_follows},
     {.kind = RUN_BRIEF_WANTED, .least = sizeof(run_brief_wanted), .entry = &run_brief_wanted_entry,
      .fold = run_brief_table_thunk_wanted},
     {.kind = RUN_BRIEF_BASED, .least = sizeof(run_brief_based), .entry = &run_brief_based_entry,

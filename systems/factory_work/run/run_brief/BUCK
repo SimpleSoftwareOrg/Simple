@@ -67,6 +67,16 @@ c_test(
 )
 
 c_test(
+    name = "run_brief_note_test",
+    srcs = ["tests/run_brief_note_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/brief:agents",
+        "//systems/factory_work/run/brief:issue_42",
+    ],
+)
+
+c_test(
     name = "run_brief_test",
     srcs = ["tests/run_brief_test.c"],
     deps = [

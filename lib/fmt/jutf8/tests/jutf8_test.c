@@ -358,9 +358,14 @@ static void t_sample_4(ctest_t *t) {
     CHECK_EQ_U64(t, bad_cnt, 0);
 }
 
-static const uint32_t hidden_ranges[][2] = {{0x80, 0x9F},     {0xAD, 0xAD},     {0x61C, 0x61C},   {0x180E, 0x180E},
-                                            {0x200B, 0x200F}, {0x2028, 0x202E}, {0x2060, 0x206F}, {0xFEFF, 0xFEFF},
-                                            {0xFFF9, 0xFFFB}, {0xE0000, 0xE007F}};
+static const uint32_t ignorable_ranges[][2] = {
+    {0xAD, 0xAD}, {0x34F, 0x34F}, {0x61C, 0x61C}, {0x115F, 0x1160}, {0x17B4, 0x17B5}, {0x180B, 0x180D},
+    {0x180E, 0x180E}, {0x180F, 0x180F}, {0x200B, 0x200F}, {0x202A, 0x202E}, {0x2060, 0x2064}, {0x2065, 0x2065},
+    {0x2066, 0x206F}, {0x3164, 0x3164}, {0xFE00, 0xFE0F}, {0xFEFF, 0xFEFF}, {0xFFA0, 0xFFA0}, {0xFFF0, 0xFFF8},
+    {0x1BCA0, 0x1BCA3}, {0x1D173, 0x1D17A}, {0xE0000, 0xE0000}, {0xE0001, 0xE0001}, {0xE0002, 0xE001F},
+    {0xE0020, 0xE007F}, {0xE0080, 0xE00FF}, {0xE0100, 0xE01EF}, {0xE01F0, 0xE0FFF}};
+
+static const uint32_t other_hidden_ranges[][2] = {{0x80, 0x9F}, {0x2028, 0x2029}, {0xFFF9, 0xFFFB}};
 
 static size_t encode(uint32_t point, unsigned char *bytes) {
     size_t len = point < 0x80u ? 1u : point < 0x800u ? 2u : point < 0x10000u ? 3u : 4u;
@@ -372,22 +377,30 @@ static size_t encode(uint32_t point, unsigned char *bytes) {
     return len;
 }
 
-static bool listed(uint32_t point) {
-    for (size_t i = 0; i < sizeof hidden_ranges / sizeof hidden_ranges[0]; i++) {
-        if (point >= hidden_ranges[i][0] && point <= hidden_ranges[i][1]) return true;
+static bool listed_in(const uint32_t ranges[][2], size_t count, uint32_t point) {
+    for (size_t i = 0; i < count; i++) {
+        if (point >= ranges[i][0] && point <= ranges[i][1]) return true;
     }
     return false;
+}
+
+static bool listed(uint32_t point) {
+    return listed_in(ignorable_ranges, sizeof ignorable_ranges / sizeof ignorable_ranges[0], point) ||
+           listed_in(other_hidden_ranges, sizeof other_hidden_ranges / sizeof other_hidden_ranges[0], point);
 }
 
 static void t_hidden_characters(ctest_t *t) {
     unsigned char bytes[4];
     uint32_t wrong = 0;
+    uint32_t ignorable = 0;
     for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
         if (point >= 0xD800u && point <= 0xDFFFu) continue;
         size_t len = encode(point, bytes);
         if (json_utf8_hidden(bytes, len) != listed(point)) wrong++;
+        if (listed_in(ignorable_ranges, sizeof ignorable_ranges / sizeof ignorable_ranges[0], point)) ignorable++;
     }
     CHECK_EQ_U64(t, wrong, 0);
+    CHECK_EQ_U64(t, ignorable, 4174);
     CHECK(t, !json_utf8_hidden(bytes, 0));
 }
 

@@ -63,9 +63,23 @@ static void t_a_refused_front_step_on_http_refused_gets_a_bare_500(ctest_t *test
     CHECK(test, kit_replays_same());
 }
 
+static void t_a_refused_row_is_named_after_120_seconds_and_never_ready(ctest_t *test) {
+    CHECK(test, kit_serving(variant_unready_root()));
+    CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, 110000), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, demo_root_kit_said("not ready"), 0);
+    CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, 60000), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, demo_root_kit_said("demo: not ready after 120 s: "), 1);
+    CHECK_EQ_U64(test, demo_root_kit_said(" rows accepted, first one not: bad"), 1);
+    CHECK_EQ_U64(test, demo_root_kit_said("ready"), 1);
+    CHECK(test, kit_stopped());
+    CHECK(test, kit_replays_same());
+}
+
 CTEST_SUITE("variant",
             {"a_refused_tally_step_is_answered_with_the_internal_failure_text",
              t_a_refused_tally_step_is_answered_with_the_internal_failure_text},
             {"a_call_tally_never_answers_ends_at_100_seconds", t_a_call_tally_never_answers_ends_at_100_seconds},
             {"a_refused_front_step_on_http_refused_gets_a_bare_500",
-             t_a_refused_front_step_on_http_refused_gets_a_bare_500})
+             t_a_refused_front_step_on_http_refused_gets_a_bare_500},
+            {"a_refused_row_is_named_after_120_seconds_and_never_ready",
+             t_a_refused_row_is_named_after_120_seconds_and_never_ready})
