@@ -54,17 +54,22 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry) {
+    lost_words_step step = posting_facts_next(facts, entry);
+    if (strcmp(step.action, "edit") == 0 && posting_view_is_kept(facts, entry)) step.action = "show";
+    return step;
+}
+
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
     static const posting_view_labels labels = {" reason=", " do=", "", false};
-    const lost_words_step step = posting_facts_next(facts, entry);
-    const bool to_choose = strcmp(step.action, "edit") == 0 && posting_view_is_kept(facts, entry);
+    const lost_words_step step = posting_facts_wait_step(facts, entry);
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, to_choose ? "show" : step.action);
+    posting_view_buf_cstr(buf, step.action);
     if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
     posting_view_put_need(buf, facts, entry, &labels);
     posting_view_put_proposed(buf, proposed);
@@ -115,6 +120,18 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static void put_missing(const posting_view_facts *facts, const posts_entry *held, uint32_t count, posting_view_buf *buf) {
+    const posting_facts_missing missing = posting_facts_missing_beside(facts, held);
+    lost_words_put_action(buf, &missing.step, missing.post_id);
+    posting_view_buf_cstr(buf, " do=this post is approved already and waits for ");
+    if (count > 1u) {
+        posting_view_buf_u64(buf, count);
+        posting_view_buf_cstr(buf, " other posts of the week, first for ");
+    }
+    posting_view_buf_id(buf, "post ", missing.post_id);
+    posting_view_buf_cstr(buf, ": approve that one, or withdraw it");
+}
+
 static void format_wait_held(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
     week_batch_counts counts;
     uint8_t pub_id[EDITORIAL_ID_BYTES];
@@ -122,7 +139,8 @@ static void format_wait_held(const posting_view_facts *facts, const posts_entry 
         !posting_view_facts_pub_id(entry, pub_id)) return;
     format_wait_ids(buf, pub_id, entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, "held");
-    posting_view_buf_cstr(buf, " action=approve reason=");
+    put_missing(facts, entry, counts.blocking, buf);
+    posting_view_buf_cstr(buf, " reason=");
     posting_when_put_held(buf, counts.approved, counts.total);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);

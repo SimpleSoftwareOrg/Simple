@@ -44,7 +44,8 @@ data, no I/O, and no clock read.
 - `week_batch_outlook_of` answers, without changing anything, what happens to an approved post: held (counts and latest
   time), planned (due time) or no free time. The posts of `week_batch_approvals` count as approved already.
 - `week_batch_post_held` answers the view with `approved` and `total` counts for a held approved post and the
-  reason text is rendered by `posting_view` as `held for the week's batch: N of M approved`.
+  reason text is rendered by `posting_view` as `held for the week's batch: N of M approved`. `week_batch_missing_beside` names the
+  post it waits for: of the week's posts that are not approved, the one whose event starts first.
 
 ## Limits and failure cases
 
