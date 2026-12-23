@@ -17,6 +17,7 @@ c_library(
         "//lib/base/core:core",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/hide:hide",
+        "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_screen:run_screen",
@@ -44,7 +45,9 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/factory_work/run/disk_words:disk_words",
         "//systems/factory_work/run/patch_page:patch_page",
+        "//systems/factory_work/run/run_disk:run_disk",
     ],
     exported_deps = [
         ":text",
@@ -73,6 +76,7 @@ c_library(
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
@@ -112,6 +116,16 @@ c_test(
     deps = [
         ":bench",
         "//lib/fmt/said:said",
+    ],
+)
+
+c_test(
+    name = "run_tools_disk_test",
+    srcs = ["tests/run_tools_disk_test.c"],
+    deps = [
+        ":bench",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
     ],
 )
 

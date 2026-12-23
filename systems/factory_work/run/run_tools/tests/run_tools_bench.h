@@ -9,6 +9,7 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -22,6 +23,7 @@ enum { RUN_TOOLS_BENCH_ARGS_MAX = 1024, RUN_TOOLS_BENCH_SECOND = 1000000, RUN_TO
 enum { RUN_TOOLS_BENCH_WORDS = 0x2B, RUN_TOOLS_BENCH_REPORT = 0x3C };
 
 bool run_tools_bench_open(bool with_order);
+bool run_tools_bench_open_disk(void);
 int64_t run_tools_bench_now(void);
 uint64_t run_tools_bench_seq(void);
 uint64_t run_tools_bench_conn(uint32_t which);
@@ -40,6 +42,7 @@ bool run_tools_bench_words(run_said_read *event);
 bool run_tools_bench_rows(const run_ledger_book *book);
 bool run_tools_bench_issues(const run_issues_book *book);
 bool run_tools_bench_screen(const run_view *screen);
+bool run_tools_bench_disk(const run_disk_state *disk);
 uint32_t run_tools_bench_outputs(void);
 uint32_t run_tools_bench_count(uint16_t kind);
 bool run_tools_bench_asked(run_asked *asked);

@@ -128,6 +128,7 @@ static const ev_read run_tools_reads[] = {
     {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
     {.selector = "run.issues", .bytes = sizeof(run_issues_book)},
     {.selector = "run.screen", .bytes = sizeof(run_view)},
+    {.selector = "run.disk", .bytes = sizeof(run_disk_state)},
 };
 
 const ev_module run_tools_module = {
@@ -160,6 +161,10 @@ const run_issues_book *run_tools_read_issues(const ev_view *view) {
 
 const run_view *run_tools_read_screen(const ev_view *view) {
     return ev_view_state(view, 4, sizeof(run_view));
+}
+
+const run_disk_state *run_tools_read_disk(const ev_view *view) {
+    return ev_view_state(view, 5, sizeof(run_disk_state));
 }
 
 unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

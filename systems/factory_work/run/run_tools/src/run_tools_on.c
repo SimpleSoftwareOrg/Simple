@@ -6,6 +6,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/view/rows/rows.h"
+#include "systems/factory_work/run/disk_words/disk_words.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
 
 enum { TOOLS_SHAPE_TEXT = 1, TOOLS_KEY_TEXT = 1 };
@@ -170,6 +171,22 @@ static uint8_t say_log(tools_turn *turn) {
     return 1;
 }
 
+static void say_disk(tools_turn *turn) {
+    const run_disk_state *disk = run_tools_read_disk(turn->view);
+    disk_words_view view;
+    if (disk == NULL) {
+        run_tools_put(&turn->text, "the disk is not watched by this factory");
+        return;
+    }
+    view.book = &disk->book;
+    view.now_us = turn->head->time_us;
+    view.last_read_us = disk->look.last_read_us;
+    view.watch = disk->look.watch;
+    view.failures = disk->look.failures;
+    view.looking = disk->look.step_run != 0u ? 1u : 0u;
+    disk_words_say(&turn->text, &view);
+}
+
 static void answer_reading(tools_turn *turn) {
     uint16_t tool = turn->call->ticket.tool;
     int64_t now_us = turn->head->time_us;
@@ -178,6 +195,7 @@ static void answer_reading(tools_turn *turn) {
     if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
     if (tool == RUN_TOOLS_LOG) is_error = say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
+    if (tool == RUN_TOOLS_DISK) say_disk(turn);
     run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
 }
