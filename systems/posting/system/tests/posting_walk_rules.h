@@ -13,5 +13,7 @@ typedef struct walk_verdict {
 
 bool walk_take_first(ctest_t *test);
 const walk_verdict *walk_judge(ctest_t *test, const char *story);
+bool walk_is_clean(ctest_t *test, const char *story);
+void walk_acts_from(ctest_t *test, const char *start, const char *acts);
 
 #endif

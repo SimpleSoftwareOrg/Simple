@@ -91,25 +91,23 @@ static const char *walk_called_act(const char *row) {
     return call;
 }
 
-static bool walk_is_for_another(const char *row) {
-    if (!walk_is_the_neighbour(row)) return walk_says(row, "kind=week_batch_incomplete");
-    lists.neighbours += 1u;
-    return true;
+static void walk_read_action(const char *row, const char *name, uint8_t is_alert) {
+    const char *call = walk_called_act(row);
+    walk_add_step(name, row, is_alert, 1);
+    if (strncmp(name, "resolve", 7) == 0 && walk_says(row, "or call withdraw")) walk_add_step("withdraw", row, is_alert, 0);
+    if (strncmp(name, "show", 4) == 0 && call != NULL) walk_add_step(call + 5, row, is_alert, 0);
 }
 
 static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
     static char row[WALK_ROW];
     const char *action;
-    const char *call;
     if (length >= sizeof row) length = sizeof row - 1u;
     memcpy(row, line, length);
     row[length] = '\0';
     action = strstr(row, " action=");
-    call = walk_called_act(row);
-    if (action == NULL || walk_is_for_another(row)) return;
-    walk_add_step(action + 8, row, is_alert, 1);
-    if (strncmp(action + 8, "resolve", 7) == 0 && walk_says(row, "or call withdraw")) walk_add_step("withdraw", row, is_alert, 0);
-    if (strncmp(action + 8, "show", 4) == 0 && call != NULL) walk_add_step(call + 5, row, is_alert, 0);
+    if (action != NULL && walk_is_the_neighbour(row)) lists.neighbours += 1u;
+    if (action == NULL || walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
+    walk_read_action(row, action + 8, is_alert);
 }
 
 static bool walk_is_unsettled(const walk_call *lost) {
@@ -177,7 +175,7 @@ static bool walk_is_wanted(const walk_world *world) {
 
 static const char *walk_old_words(const walk_world *world) {
     for (uint32_t index = 0; index < world->message_count; index++) {
-        if (world->messages[index].is_online == 0) continue;
+        if (!walk_is_own(&world->messages[index])) continue;
         if (world->messages[index].text != world->wanted_text) return "the text online is not the newest";
         if (world->messages[index].version != world->version) return "an old title or start is online";
     }
@@ -226,6 +224,7 @@ static uint32_t walk_number_in(const char *row) {
 
 static bool walk_is_there(const walk_step *step) {
     const walk_call *lost = walk_open_loss(step->pub_id);
+    if (walk_says(step->row, "may be this post")) return lost != NULL ? lost->was_done != 0 : walk_online() > 0;
     if (walk_says(step->row, "not_online") && !walk_says(step->row, "\"online\"")) return false;
     if (walk_says(step->row, "outcome \"online\"") && walk_says(step->row, "by hand")) return true;
     return lost != NULL ? lost->was_done != 0 : walk_online() > 0;
@@ -244,24 +243,39 @@ static void walk_let_simple_look(void) {
     for (uint32_t look = 0; look < WALK_HALF_HOUR_LOOKS && walk_now()->call.is_open == 0; look++) walk_pass(WALK_LOOK_S);
 }
 
+static bool walk_resolve_as_told(ctest_t *test, const walk_step *step) {
+    char args[96];
+    if (approval_kit_says("it is known")) return true;
+    if (!approval_kit_says("delete it there by hand") || !approval_kit_says("outcome \"not_online\"")) return false;
+    if (walk_own_number() != 0) walk_delete_by_hand(walk_own_number());
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"not_online\"}", step->pub_id);
+    walk_now()->is_told = 1;
+    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+}
+
+static bool walk_resolve_known(ctest_t *test, const walk_step *step, const char *args) {
+    if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return true;
+    if (approval_kit_says("Simple is still looking")) {
+        walk_let_simple_look();
+        if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return true;
+        return walk_resolve_as_told(test, step);
+    }
+    return !approval_kit_says("it is known") && walk_resolve_as_told(test, step);
+}
+
 static bool walk_resolve(ctest_t *test, const walk_step *step) {
     static char args[160];
     char number[64] = "";
     char name[32];
-    const walk_world *world = walk_now();
     walk_call *lost = walk_open_loss(step->pub_id);
     const bool is_there = walk_is_there(step);
     walk_look_at_the_channel(step, is_there);
     if (lost != NULL && lost->method == WALK_SEND && is_there) {
-        walk_name_message(name, sizeof name, world->messages[world->message_count - 1u].number);
+        walk_name_message(name, sizeof name, walk_own_number());
         (void)snprintf(number, sizeof number, ",\"message\":\"%s\"", name);
     }
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"%s}", step->pub_id, is_there ? "online" : "not_online", number);
-    if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) {
-        if (!approval_kit_says("Simple is still looking")) return false;
-        walk_let_simple_look();
-        if (!approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) return approval_kit_says("it is known");
-    }
+    if (!walk_resolve_known(test, step, args)) return false;
     if (lost == NULL) return true;
     lost->is_open = 0;
     if (!is_there) walk_now()->is_told = 1;
@@ -312,18 +326,29 @@ static void walk_judge_rows_left(const char *first) {
     }
 }
 
-static bool walk_may_withdraw(const walk_step *step, bool is_asked) {
-    if (!walk_is_wanted(walk_now()) || (is_asked && walk_says(step->row, "by hand"))) return true;
-    return walk_says(step->row, "edit") && (walk_online() == 0 || walk_old_words(walk_now()) != NULL);
+static bool walk_only_a_person_can_delete(void) {
+    const walk_world *world = walk_now();
+    if ((world->flags & EDITORIAL_CHAN_CAN_DELETE) != 0) return false;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        const walk_message *message = &world->messages[index];
+        if (message->is_online != 0 && message->is_taken_back != 0 && walk_is_own(message)) return true;
+    }
+    return false;
+}
+
+static bool walk_is_fair_to_withdraw(const char *row) {
+    if (!walk_is_wanted(walk_now())) return true;
+    if (walk_says(row, "by hand") && (walk_now()->deletions > 0 || walk_only_a_person_can_delete())) return true;
+    return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words(walk_now()) != NULL);
 }
 
 static void walk_judge_advice(const walk_step *step) {
-    const bool is_asked = walk_now()->deletions > 0;
-    if (!is_asked && walk_says(step->row, "answer to a deletion")) {
+    if (walk_now()->deletions == 0 && walk_says(step->row, "answer to a deletion")) {
         walk_keep(WALK_RULE_LOST_POST, "a row speaks of a deletion that was never asked: ", step->row);
     }
     if (step->is_alert == 0 || step->is_first == 0 || strcmp(step->name, "withdraw") != 0) return;
-    if (!walk_may_withdraw(step, is_asked)) walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be withdrawn: ", step->row);
+    if (walk_is_fair_to_withdraw(step->row)) return;
+    walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be withdrawn: ", step->row);
 }
 
 static void walk_judge_every_advice(void) {
