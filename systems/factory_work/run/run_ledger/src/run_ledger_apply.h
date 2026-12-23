@@ -4,6 +4,7 @@
 #include "systems/factory_work/run/run_ledger/src/run_ledger_glue.h"
 
 void run_ledger_apply_answered(run_ledger_book *book, const ev_head *head, const run_answered *event);
+void run_ledger_apply_follows(run_ledger_book *book, const ev_head *head, const run_follows *event);
 void run_ledger_apply_limit(run_ledger_book *book, const ev_head *head, const run_limit *event);
 void run_ledger_apply_limits_set(run_ledger_book *book, const ev_head *head, const run_limits_set *event);
 void run_ledger_apply_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event);

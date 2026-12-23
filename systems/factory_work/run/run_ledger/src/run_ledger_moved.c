@@ -12,6 +12,12 @@ void run_ledger_book_on_answered(run_ledger_book *book, const ev_head *head, con
     stamp(book, places, head);
 }
 
+void run_ledger_book_on_follows(run_ledger_book *book, const ev_head *head, const run_follows *event) {
+    uint64_t places = run_ledger_places(book);
+    run_ledger_apply_follows(book, head, event);
+    stamp(book, places, head);
+}
+
 void run_ledger_book_on_limit(run_ledger_book *book, const ev_head *head, const run_limit *event) {
     uint64_t places = run_ledger_places(book);
     run_ledger_apply_limit(book, head, event);

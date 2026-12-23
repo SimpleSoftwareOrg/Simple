@@ -265,11 +265,70 @@ static void t_the_rows_and_their_runs_are_places(ctest_t *test) {
     CHECK(test, run_ledger_places(&places_book) != one);
 }
 
+static void t_may_follow_requires_publishable_patch(ctest_t *test) {
+    static run_ledger_row row;
+    (void)memset(&row, 0, sizeof row);
+    CHECK(test, !run_ledger_may_follow(NULL));
+    row.phase = RUN_PHASE_READY;
+    row.verdict = RUN_PATCH_GOOD;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.patch_bytes = 9u;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.patch[0] = 1u;
+    CHECK(test, run_ledger_may_follow(&row));
+    row.outcome = RUN_AGENT_TIMEOUT;
+    row.cause = RUN_AGENT_CAUSE_WALL;
+    CHECK(test, run_ledger_may_follow(&row));
+    row.refused = RUN_WHY_SECRET;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.refused = 0u;
+    row.verdict = RUN_PATCH_EMPTY;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.verdict = RUN_PATCH_GOOD;
+    row.phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, !run_ledger_may_follow(&row));
+}
+
+static void t_follower_and_continued_by_null_and_zero(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    CHECK(test, run_ledger_follower(NULL, 10u) == NULL);
+    CHECK(test, run_ledger_continued_by(NULL, 10u) == NULL);
+    CHECK(test, run_ledger_follower(&rules_book, 0u) == NULL);
+    CHECK(test, run_ledger_continued_by(&rules_book, 0u) == NULL);
+    rules_book.used = 2u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .phase = RUN_PHASE_READY};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 11u, .parent = 0u, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, run_ledger_follower(&rules_book, 0u) == NULL);
+    CHECK(test, run_ledger_continued_by(&rules_book, 0u) == NULL);
+    CHECK(test, run_ledger_follower(&rules_book, 11u) == NULL);
+}
+
+static void t_follower_and_continued_by(ctest_t *test) {
+    (void)memset(&rules_book, 0, sizeof rules_book);
+    rules_book.used = 3u;
+    rules_book.rows[0] = (run_ledger_row){.run_id = 10u, .phase = RUN_PHASE_READY};
+    rules_book.rows[1] = (run_ledger_row){.run_id = 11u, .parent = 10u, .phase = RUN_PHASE_FAILED};
+    rules_book.rows[2] = (run_ledger_row){.run_id = 12u, .parent = 10u, .phase = RUN_PHASE_RUNNING};
+    CHECK(test, run_ledger_follower(&rules_book, 10u) == &rules_book.rows[2]);
+    CHECK(test, run_ledger_continued_by(&rules_book, 10u) == &rules_book.rows[2]);
+    rules_book.rows[2].phase = RUN_PHASE_HARVESTING;
+    CHECK(test, run_ledger_continued_by(&rules_book, 10u) == &rules_book.rows[2]);
+    rules_book.rows[2].phase = RUN_PHASE_PREPARING;
+    CHECK(test, run_ledger_continued_by(&rules_book, 10u) == &rules_book.rows[2]);
+    rules_book.rows[2].phase = RUN_PHASE_READY;
+    CHECK(test, run_ledger_follower(&rules_book, 10u) == &rules_book.rows[2]);
+    CHECK(test, run_ledger_continued_by(&rules_book, 10u) == NULL);
+    CHECK(test, run_ledger_follower(&rules_book, 12u) == NULL);
+}
+
 CTEST_SUITE("run_ledger_rules",
             {"each_button_is_a_place", t_each_button_is_a_place},
             {"the_patch_and_words_buttons_are_places", t_the_patch_and_words_buttons_are_places},
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},
             {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
+            {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
+            {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
+            {"follower_and_continued_by", t_follower_and_continued_by},
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},

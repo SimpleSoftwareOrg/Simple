@@ -30,6 +30,7 @@ evtest_rc ledger_bench_fold(uint16_t kind, const void *payload, uint32_t len, in
 evtest_rc ledger_bench_fold_stored(uint16_t kind, const void *payload, uint32_t len, int64_t time_us);
 evtest_rc ledger_bench_refold(void);
 evtest_rc ledger_bench_answered(uint64_t run_id, uint32_t issue, uint8_t verb, int64_t time_us);
+evtest_rc ledger_bench_follows(uint64_t run_id, uint64_t parent, uint8_t tries, int64_t time_us);
 evtest_rc ledger_bench_reply(uint64_t run_id, uint8_t verb, uint8_t answer, int64_t time_us);
 evtest_rc ledger_bench_brief_wanted(uint64_t run_id, uint32_t wall_limit_ms, int64_t time_us);
 evtest_rc ledger_bench_titled(uint64_t run_id, const char *title, int64_t time_us);

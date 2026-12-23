@@ -9,7 +9,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
-enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 480, RUN_LEDGER_BOOK_BYTES = 30744, RUN_LEDGER_RESERVED = 1 };
+enum { RUN_LEDGER_ROWS = 64, RUN_LEDGER_ROW_BYTES = 488, RUN_LEDGER_BOOK_BYTES = 31256 };
 
 enum { RUN_HALT_NONE = 0, RUN_HALT_STEPS = 1, RUN_HALT_PERSON = 2 };
 
@@ -39,6 +39,7 @@ typedef struct run_ledger_row {
     int64_t ended_us;
     uint64_t tokens[RUN_AGENT_TOKEN_KINDS];
     uint64_t cost_micro;
+    uint64_t parent;
     uint32_t issue;
     uint32_t wall_limit_ms;
     uint32_t added;
@@ -69,7 +70,7 @@ typedef struct run_ledger_row {
     uint8_t refused;
     uint16_t step_limit;
     uint8_t halt;
-    uint8_t reserved[RUN_LEDGER_RESERVED];
+    uint8_t tries;
     uint16_t title_bytes;
     run_ledger_said said;
     char title[RUN_BRIEF_TITLE_KEPT];
@@ -88,9 +89,9 @@ typedef struct run_ledger_state {
     run_ledger_book book;
 } run_ledger_state;
 
-_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 480 bytes");
-_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 30,744 bytes");
-_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 30,744 bytes");
+_Static_assert(sizeof(run_ledger_row) == RUN_LEDGER_ROW_BYTES, "a run ledger row is 488 bytes");
+_Static_assert(sizeof(run_ledger_book) == RUN_LEDGER_BOOK_BYTES, "the run ledger book is 31,256 bytes");
+_Static_assert(sizeof(run_ledger_state) == RUN_LEDGER_BOOK_BYTES, "the run ledger state is 31,256 bytes");
 
 extern const ev_module run_ledger_module;
 
@@ -111,6 +112,9 @@ bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_freed(const run_ledger_row *row);
 core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text);
 bool run_ledger_has_patch(const run_ledger_row *row);
+bool run_ledger_may_follow(const run_ledger_row *row);
+const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id);
+const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id);
 bool run_ledger_has_said(const run_ledger_row *row);
 bool run_ledger_has_words(const run_ledger_row *row);
 bool run_ledger_conflicts(const run_ledger_row *row);

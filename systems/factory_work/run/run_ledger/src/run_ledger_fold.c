@@ -85,6 +85,14 @@ void run_ledger_apply_answered(run_ledger_book *book, const ev_head *head, const
     append_row(book, event, head);
 }
 
+void run_ledger_apply_follows(run_ledger_book *book, const ev_head *head, const run_follows *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
+    (void)head;
+    if (row == NULL) return;
+    row->parent = event->parent;
+    row->tries = event->tries;
+}
+
 void run_ledger_apply_limit(run_ledger_book *book, const ev_head *head, const run_limit *event) {
     (void)head;
     book->limit = event->runs;

@@ -83,3 +83,9 @@ c_test(
     srcs = ["tests/run_ledger_limits_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "run_ledger_follow_test",
+    srcs = ["tests/run_ledger_follow_test.c"],
+    deps = [":bench"],
+)

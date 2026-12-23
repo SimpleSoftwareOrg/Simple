@@ -156,6 +156,27 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
     return bits != 0u;
 }
 
+bool run_ledger_may_follow(const run_ledger_row *row) {
+    return run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_has_patch(row);
+}
+
+const run_ledger_row *run_ledger_follower(const run_ledger_book *book, uint64_t run_id) {
+    if (run_id == 0u) return NULL;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        if (book->rows[index - 1u].parent == run_id) return &book->rows[index - 1u];
+    }
+    return NULL;
+}
+
+const run_ledger_row *run_ledger_continued_by(const run_ledger_book *book, uint64_t run_id) {
+    if (run_id == 0u) return NULL;
+    for (uint32_t index = rows_used(book); index > 0u; index--) {
+        const run_ledger_row *row = &book->rows[index - 1u];
+        if (row->parent == run_id && run_ledger_works(row)) return row;
+    }
+    return NULL;
+}
+
 static uint8_t ending_of_success(uint8_t verdict) {
     return verdict == RUN_PATCH_EMPTY ? RUN_ENDING_EMPTY : RUN_ENDING_REFUSED;
 }

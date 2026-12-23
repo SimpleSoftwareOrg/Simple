@@ -56,6 +56,17 @@ evtest_rc ledger_bench_answered(uint64_t run_id, uint32_t issue, uint8_t verb, i
     return ledger_bench_fold(RUN_ANSWERED, &event, sizeof event, time_us);
 }
 
+evtest_rc ledger_bench_follows(uint64_t run_id, uint64_t parent, uint8_t tries, int64_t time_us) {
+    unsigned char payload[RUN_FOLLOWS_BYTES + 1u];
+    run_follows event = {.run_id = run_id, .parent = parent, .patch_bytes = LEDGER_BENCH_PATCH_BYTES,
+                         .note_bytes = 1u, .tries = tries};
+    (void)memset(event.base, 'b', sizeof event.base);
+    (void)memset(event.patch, LEDGER_BENCH_PATCH_FILL, sizeof event.patch);
+    (void)memcpy(payload, &event, sizeof event);
+    payload[sizeof event] = 'x';
+    return ledger_bench_fold(RUN_FOLLOWS, payload, sizeof payload, time_us);
+}
+
 evtest_rc ledger_bench_reply(uint64_t run_id, uint8_t verb, uint8_t answer, int64_t time_us) {
     run_answered event = {.run_id = run_id, .issue = LEDGER_BENCH_ISSUE, .verb = verb, .source = RUN_SOURCE_TOOL,
                           .answer = answer};
