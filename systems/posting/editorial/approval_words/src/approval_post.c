@@ -116,8 +116,17 @@ static const char *lead_of(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_DRAFT ? "cannot go out: " : "not sent: ";
 }
 
+static bool is_rejected_change(const approval_words_post *post, const posting_content_approval *found) {
+    return post->state == EDITORIAL_POST_REJECTED_STATE && found->edits_live != 0;
+}
+
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
+    if (is_rejected_change(post, found)) {
+        posting_view_buf_cstr(buf, "online: this post is live and stays online as it is. The new text was rejected and does not go out."
+                                   " To take the post down, call withdraw.\n");
+        return;
+    }
     item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
     if (item.why == POSTING_APPROVAL_OK) {
         if (item.online == 0 || post->state != EDITORIAL_POST_DRAFT) return;
@@ -161,7 +170,7 @@ void approval_words_show(posting_view_buf *buf, const approval_words_post *post)
         posting_view_buf_cstr(buf, "\nbutton: ");
         approval_words_button(buf, &found.current);
         posting_view_buf_raw(buf, "\n", 1u);
-        put_place(buf, post, &found);
+        if (!is_rejected_change(post, &found)) put_place(buf, post, &found);
         approval_words_times(buf, post->content, post->event_id);
     }
     say_state(buf, post, &found);

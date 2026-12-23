@@ -113,8 +113,8 @@ one event, and its drafts are still written in its own step.
 - A change of the pictures alone says nothing about a live post: no channel gets a new picture for a live message, so there is no
   `editorial.pub_attention_needed` and no new draft. For a live post every calendar fact is judged by what this fact changes, so the
   old picture is not told later by a fact that does not concern the post.
-- A cancelled or removed event withdraws its posts, live ones too; `pub_follow` then takes the message down. A hidden event
-  withdraws only a post that has nothing online and no send under way. A live post stays online with one
+- A cancelled or removed event withdraws its posts, live ones too, also after a rejected correction; `pub_follow` then takes the
+  message down. A hidden event withdraws only a post that has nothing online and no send under way. A live post stays online with one
   `editorial.pub_attention_needed`, also when a correction waits, is approved or is under way: a waiting correction stays a draft,
   an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick.
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks

@@ -32,10 +32,10 @@ static void emit_note_and_reply(const posting_ask_run *run, const editorial_note
     posting_ask_emit_ok_reply(run, event, &words);
 }
 
-static bool posting_ask_note_state_ok(uint8_t state, bool is_withdraw) {
-    if (!is_withdraw) return state == EDITORIAL_POST_DRAFT;
-    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE ||
-           state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
+static bool posting_ask_note_state_ok(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
+    if (!is_withdraw) return entry->state == EDITORIAL_POST_DRAFT;
+    if (entry->state != EDITORIAL_POST_REJECTED_STATE) return entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
+    return posting_ask_online(run, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
 }
 
 static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_note_wanted *event,
@@ -59,7 +59,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
         return;
     }
     if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
-    if (!posting_ask_note_state_ok(entry->state, is_withdraw)) {
+    if (!posting_ask_note_state_ok(run, entry, is_withdraw)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
         return;
     }
