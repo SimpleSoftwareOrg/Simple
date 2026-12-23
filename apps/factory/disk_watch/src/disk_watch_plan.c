@@ -76,16 +76,24 @@ static bool dw_plan_emit(disk_watch_state_t *state, const diskline *line) {
     return true;
 }
 
+static void dw_plan_init_free(const disk_watch_root_t *root, uint8_t ridx, uint8_t new_state, diskline *line) {
+    memset(line, 0, sizeof *line);
+    line->kind = DISKLINE_FREE;
+    line->root = ridx;
+    line->state = new_state;
+    line->floor_bytes = root->floor_bytes;
+    if (root->path_len <= DISKLINE_PATH_MAX) {
+        line->path_len = root->path_len;
+        memcpy(line->path, root->path, root->path_len);
+    }
+}
+
 static void dw_plan_emit_free(disk_watch_state_t *state, uint8_t ridx, uint8_t new_state, const disk_watch_root_info_t *info) {
     disk_watch_root_state_t *root_st = &state->roots[ridx];
     diskline line;
-    memset(&line, 0, sizeof line);
-    line.kind = DISKLINE_FREE;
-    line.root = ridx;
-    line.state = new_state;
+    dw_plan_init_free(&state->args->roots[ridx], ridx, new_state, &line);
     line.free_bytes = new_state == DISKLINE_STATE_WHOLE ? info->free_bytes : 0u;
     line.size_bytes = new_state == DISKLINE_STATE_WHOLE ? info->size_bytes : 0u;
-    line.floor_bytes = state->args->roots[ridx].floor_bytes;
     if (dw_plan_emit(state, &line)) {
         root_st->has_sent_free = true;
         root_st->last_state = new_state;

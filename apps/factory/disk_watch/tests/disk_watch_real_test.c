@@ -214,8 +214,17 @@ static void real_check_absent(ctest_t *test) {
         "deep_secret_xyz", "inner_secret_qrs", "hide_me_secret",
         "nested_root", "ln_dir", "plain_file", NULL,
     };
-    for (uint32_t idx = 0u; absent[idx] != NULL; idx++) {
-        CHECK(test, !real_buf_contains(real_cap.out_buf, real_cap.out_len, absent[idx]));
+    core_str_t rest = {real_cap.out_buf, real_cap.out_len};
+    core_str_t part;
+    while (rest.len > 0u && diskline_next(&rest, &part)) {
+        CHECK(test, diskline_read(part, &real_line));
+        bool is_root_b_free = real_line.kind == DISKLINE_FREE && real_line.root == 1u;
+        for (uint32_t idx = 0u; absent[idx] != NULL; idx++) {
+            if (is_root_b_free && strcmp(absent[idx], "nested_root") == 0) {
+                continue;
+            }
+            CHECK(test, !real_buf_contains(part.ptr, part.len & UINT32_MAX, absent[idx]));
+        }
     }
 }
 

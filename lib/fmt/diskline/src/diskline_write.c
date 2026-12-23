@@ -62,13 +62,25 @@ static void dkline_put_found(core_buf_t *into, const diskline *line) {
     dkline_put_name_fields(into, line);
 }
 
+static void dkline_put_path(core_buf_t *into, const diskline *line) {
+    for (uint8_t index = 0u; index < line->path_len; index++) {
+        uint8_t byte = line->path[index];
+        if (dkline_is_path_plain(byte)) {
+            core_buf_put_char(into, (char)byte);
+        } else {
+            dkline_put_escaped(into, byte);
+        }
+    }
+}
+
 static void dkline_put_free(core_buf_t *into, const diskline *line) {
     core_buf_put_str(into, core_str_from_cstr("dk1 F "));
     dkline_put_u64_space(into, line->root);
     dkline_put_u64_space(into, line->state);
     dkline_put_u64_space(into, line->free_bytes);
     dkline_put_u64_space(into, line->size_bytes);
-    core_buf_put_u64(into, line->floor_bytes);
+    dkline_put_u64_space(into, line->floor_bytes);
+    dkline_put_path(into, line);
     core_buf_put_str(into, core_str_from_cstr(" .\n"));
 }
 

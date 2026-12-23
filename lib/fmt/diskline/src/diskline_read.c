@@ -179,13 +179,66 @@ static bool dkline_at_end(core_str_t rest) {
     return rest.len == 2u && rest.ptr[0] == '.' && rest.ptr[1] == '\n';
 }
 
+static bool dkline_decode_path_pct(core_str_t token, size_t *pos, uint8_t *out) {
+    int high;
+    int low;
+    uint8_t byte;
+    if (*pos + 2u >= token.len) {
+        return false;
+    }
+    high = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 1u]);
+    low = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 2u]);
+    if (high < 0 || low < 0) {
+        return false;
+    }
+    byte = (((uint32_t)high << 4u) | (uint32_t)low) & UINT8_MAX;
+    if (byte == 0u || byte == ':' || dkline_is_path_plain(byte)) {
+        return false;
+    }
+    *out = byte;
+    *pos += 3u;
+    return true;
+}
+
+static bool dkline_decode_path_one(core_str_t token, size_t *pos, uint8_t *out) {
+    uint8_t byte = (uint8_t)token.ptr[*pos];
+    if (byte == '%') {
+        return dkline_decode_path_pct(token, pos, out);
+    }
+    if (!dkline_is_path_plain(byte)) {
+        return false;
+    }
+    *out = byte;
+    *pos += 1u;
+    return true;
+}
+
+static bool dkline_parse_path(core_str_t token, diskline *line) {
+    size_t pos = 0;
+    uint8_t out_len = 0;
+    if (token.len == 0u) {
+        return false;
+    }
+    while (pos < token.len) {
+        if (out_len >= DISKLINE_PATH_MAX || !dkline_decode_path_one(token, &pos, &line->path[out_len])) {
+            return false;
+        }
+        out_len++;
+    }
+    line->path_len = out_len;
+    return true;
+}
+
 static bool dkline_read_free(core_str_t rest, diskline *line) {
+    core_str_t token;
     line->kind = DISKLINE_FREE;
     return dkline_take_u8_max(&rest, DISKLINE_ROOT_MAX, &line->root)
         && dkline_take_u8_max(&rest, DISKLINE_STATE_UNREAD, &line->state)
         && dkline_take_u64(&rest, &line->free_bytes)
         && dkline_take_u64(&rest, &line->size_bytes)
         && dkline_take_u64(&rest, &line->floor_bytes)
+        && dkline_take_token(&rest, &token)
+        && dkline_parse_path(token, line)
         && dkline_at_end(rest) && dkline_line_valid(line);
 }
 

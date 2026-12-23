@@ -7,7 +7,13 @@
 #include "apps/factory/disk_watch/disk_watch_plan.h"
 #include "ctest/ctest.h"
 
-enum { STATE_LIFE_MS = 3600000, STATE_FIRST_MS = 100000, STATE_WORDS = 5, STATE_LIST_MAX = 128 };
+enum {
+    STATE_LIFE_MS = 3600000,
+    STATE_FIRST_MS = 100000,
+    STATE_WORDS = 5,
+    STATE_LIST_MAX = 128,
+    STATE_CAP_BUF = 65536
+};
 
 typedef struct state_world {
     uint64_t now_ms;
@@ -28,6 +34,15 @@ static disk_watch_args_t state_args;
 static disk_watch_state_t state_plan;
 static diskline state_line;
 static char state_list[STATE_LIST_MAX];
+static char state_cap_buf[STATE_CAP_BUF];
+static char state_long_args[DISK_WATCH_ROOT_MAX][80];
+static char state_long_paths[DISK_WATCH_ROOT_MAX][DISK_WATCH_PATH_MAX + 1];
+static uint32_t state_cap_len;
+static uint64_t state_cap_now;
+static uint64_t state_cap_free[DISK_WATCH_ROOT_MAX];
+static bool state_cap_ok[DISK_WATCH_ROOT_MAX];
+static uint32_t state_cap_looks;
+static diskline state_cap_line;
 
 static uint64_t state_now(void *ctx) {
     const state_world *seen = ctx;
@@ -193,9 +208,174 @@ static void t_state_more_folders_than_lines(ctest_t *test) {
     CHECK_EQ_U64(test, world.done, 0u);
 }
 
+static bool state_cap_write(void *ctx, const char *data, size_t len) {
+    (void)ctx;
+    if (state_cap_len + len > STATE_CAP_BUF) {
+        return false;
+    }
+    memcpy(state_cap_buf + state_cap_len, data, len);
+    state_cap_len += len & UINT32_MAX;
+    return true;
+}
+
+static uint64_t state_cap_now_fn(void *ctx) {
+    (void)ctx;
+    return state_cap_now;
+}
+
+static void state_cap_rest_fn(void *ctx, uint64_t millis) {
+    (void)ctx;
+    state_cap_now += millis;
+    state_cap_looks++;
+    for (uint32_t idx = 0u; idx < DISK_WATCH_ROOT_MAX; idx++) {
+        uint64_t step = 2ULL * 1073741824ULL;
+        state_cap_free[idx] = state_cap_free[idx] >= step ? state_cap_free[idx] - step : 9000000000000000000ULL;
+    }
+}
+
+static bool state_cap_root_fn(void *ctx, const disk_watch_root_t *root, disk_watch_root_info_t *info) {
+    uint32_t idx = (uint32_t)(root - state_args.roots);
+    (void)ctx;
+    if (idx >= state_args.root_count || !state_cap_ok[idx]) {
+        *info = (disk_watch_root_info_t){.readable = false};
+        return false;
+    }
+    *info = (disk_watch_root_info_t){
+        .readable = true,
+        .dev = 10u + idx,
+        .ino = 20u + idx,
+        .free_bytes = state_cap_free[idx],
+        .size_bytes = 9000000000000000000ULL,
+    };
+    return true;
+}
+
+static const disk_watch_ops_t state_cap_ops = {
+    state_cap_now_fn, state_cap_rest_fn, state_listener, state_cap_write, state_cap_root_fn, state_folders, state_measure,
+};
+
+static void state_cap_reset(void) {
+    state_cap_len = 0u;
+    state_cap_now = 0u;
+    state_cap_looks = 0u;
+    for (uint32_t idx = 0u; idx < DISK_WATCH_ROOT_MAX; idx++) {
+        state_cap_free[idx] = 9000000000000000000ULL;
+        state_cap_ok[idx] = true;
+    }
+}
+
+static bool state_cap_match_path(const diskline *line, const char *want, size_t len) {
+    return line->path_len == len && memcmp(line->path, want, len) == 0;
+}
+
+static uint32_t state_cap_check_two_free(ctest_t *test, const diskline *line) {
+    if (line->kind != DISKLINE_FREE) {
+        return 0u;
+    }
+    if (line->root == 0u) {
+        CHECK_EQ_U64(test, line->state, DISKLINE_STATE_WHOLE);
+        CHECK(test, state_cap_match_path(line, "/srv/r0", 7u));
+        return 1u;
+    }
+    if (line->root == 1u) {
+        CHECK_EQ_U64(test, line->state, DISKLINE_STATE_UNREAD);
+        CHECK(test, state_cap_match_path(line, "/srv/r1", 7u));
+        return 1u;
+    }
+    return 0u;
+}
+
+static void t_state_free_paths_two_roots(ctest_t *test) {
+    static char program[] = "factory-disk";
+    static char command[] = "watch";
+    static char seconds[] = "0";
+    static char none[] = "none";
+    static char first[] = "/srv/r0:0:0";
+    static char second[] = "/srv/r1:0:0";
+    char *words[] = {program, command, seconds, none, first, second};
+    core_str_t rest;
+    core_str_t piece;
+    uint32_t seen_free = 0u;
+    state_cap_reset();
+    state_cap_ok[1] = false;
+    CHECK(test, disk_watch_cli_parse(6, words, &state_args));
+    CHECK_EQ_I64(test, disk_watch_run(&state_args, &state_cap_ops, &world, &state_plan), DISK_WATCH_EXIT_OK);
+    rest = (core_str_t){state_cap_buf, state_cap_len};
+    while (rest.len > 0u && diskline_next(&rest, &piece)) {
+        CHECK(test, diskline_read(piece, &state_cap_line));
+        seen_free += state_cap_check_two_free(test, &state_cap_line);
+    }
+    CHECK_EQ_U64(test, seen_free, 2u);
+}
+
+static void t_state_the_top_of_a_disk_is_a_place(ctest_t *test) {
+    static char program[] = "factory-disk";
+    static char command[] = "watch";
+    static char seconds[] = "0";
+    static char none[] = "none";
+    static char top[] = "/:20:0";
+    char *words[] = {program, command, seconds, none, top};
+    core_str_t rest;
+    core_str_t piece;
+    state_cap_reset();
+    CHECK(test, disk_watch_cli_parse(5, words, &state_args));
+    CHECK_EQ_I64(test, disk_watch_run(&state_args, &state_cap_ops, &world, &state_plan), DISK_WATCH_EXIT_OK);
+    rest = (core_str_t){state_cap_buf, state_cap_len};
+    CHECK(test, diskline_next(&rest, &piece) && diskline_read(piece, &state_cap_line));
+    CHECK_EQ_I64(test, state_cap_line.kind, DISKLINE_FREE);
+    CHECK(test, state_cap_match_path(&state_cap_line, "/", 1u));
+}
+
+static bool state_cap_prepare_eight(char *words[]) {
+    static char program[] = "factory-disk";
+    static char command[] = "watch";
+    static char seconds[] = "3600";
+    static char none[] = "none";
+    words[0] = program;
+    words[1] = command;
+    words[2] = seconds;
+    words[3] = none;
+    for (uint32_t idx = 0u; idx < DISK_WATCH_ROOT_MAX; idx++) {
+        memset(state_long_paths[idx], ' ', DISK_WATCH_PATH_MAX);
+        state_long_paths[idx][0] = '/';
+        state_long_paths[idx][1] = (char)('a' + idx);
+        state_long_paths[idx][DISK_WATCH_PATH_MAX] = '\0';
+        (void)snprintf(state_long_args[idx], sizeof state_long_args[idx], "%s:100000:0", state_long_paths[idx]);
+        words[4u + idx] = state_long_args[idx];
+    }
+    return disk_watch_cli_parse(12, words, &state_args);
+}
+
+static void t_state_cap_eight_roots_64(ctest_t *test) {
+    char *words[12];
+    core_str_t rest;
+    core_str_t piece;
+    uint32_t free_seen = 0u;
+    diskline_kind last_kind = DISKLINE_NONE;
+    state_cap_reset();
+    CHECK(test, state_cap_prepare_eight(words));
+    CHECK_EQ_I64(test, disk_watch_run(&state_args, &state_cap_ops, &world, &state_plan), DISK_WATCH_EXIT_OK);
+    CHECK(test, state_cap_len <= DISK_WATCH_OUT_HARD_MAX - DISKLINE_LONGEST_FREE && state_cap_len > 59000u);
+    rest = (core_str_t){state_cap_buf, state_cap_len};
+    while (rest.len > 0u && diskline_next(&rest, &piece)) {
+        CHECK(test, diskline_read(piece, &state_cap_line));
+        last_kind = state_cap_line.kind;
+        if (state_cap_line.kind == DISKLINE_FREE) {
+            CHECK(test, state_cap_match_path(&state_cap_line, state_long_paths[state_cap_line.root], DISK_WATCH_PATH_MAX));
+            free_seen++;
+        }
+    }
+    CHECK(test, free_seen >= DISK_WATCH_ROOT_MAX);
+    CHECK_EQ_I64(test, last_kind, DISKLINE_END);
+    CHECK_EQ_U64(test, state_cap_line.done, 0u);
+}
+
 CTEST_SUITE("disk_watch_state",
             {"more_folders_than_lines", t_state_more_folders_than_lines},
             {"left_out_is_never_measured", t_state_left_out_is_never_measured},
             {"of_a_walk_is_carried", t_state_of_a_walk_is_carried},
             {"cut_by_the_end_of_the_life", t_state_cut_by_the_end_of_the_life},
-            {"of_no_measurement_is_no_size", t_state_of_no_measurement_is_no_size})
+            {"of_no_measurement_is_no_size", t_state_of_no_measurement_is_no_size},
+            {"free_paths_two_roots", t_state_free_paths_two_roots},
+            {"the_top_of_a_disk_is_a_place", t_state_the_top_of_a_disk_is_a_place},
+            {"cap_eight_roots_64", t_state_cap_eight_roots_64})

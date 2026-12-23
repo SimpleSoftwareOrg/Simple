@@ -7,6 +7,7 @@
 #include "lib/fmt/diskline/diskline.h"
 
 bool dkline_is_plain(uint8_t byte);
+bool dkline_is_path_plain(uint8_t byte);
 bool dkline_line_valid(const diskline *line);
 
 #endif
