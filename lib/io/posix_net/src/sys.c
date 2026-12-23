@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "lib/io/posix_net/posix_net.h"
+#include "lib/io/posix_net/posix_net_pair.h"
 
 static int64_t neg_errno(void) { return errno != 0 ? -(int64_t)errno : -(int64_t)EIO; }
 
@@ -37,17 +38,16 @@ static bool store_addr(const struct addrinfo *ai, pnet_addr_t *out) {
     return false;
 }
 
-static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
-    (void)ctx;
+static int64_t look_up(int family, const char *host, struct addrinfo **list) {
     struct addrinfo hints;
-    struct addrinfo *list = NULL;
     memset(&hints, 0, sizeof hints);
-    hints.ai_family = AF_UNSPEC;
+    hints.ai_family = family;
     hints.ai_socktype = SOCK_STREAM;
-    int rc = getaddrinfo(host, NULL, &hints, &list);
-    if (rc != 0) {
-        return gai_errno(rc);
-    }
+    int rc = getaddrinfo(host, NULL, &hints, list);
+    return rc == 0 ? 0 : gai_errno(rc);
+}
+
+static size_t store_list(struct addrinfo *list, pnet_addr_t *out, size_t cap) {
     size_t count = 0;
     for (const struct addrinfo *ai = list; ai != NULL && count < cap; ai = ai->ai_next) {
         if (store_addr(ai, &out[count])) {
@@ -55,11 +55,32 @@ static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t c
         }
     }
     freeaddrinfo(list);
+    return count;
+}
+
+static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
+    (void)ctx;
+    struct addrinfo *list = NULL;
+    int64_t rc = look_up(AF_UNSPEC, host, &list);
+    if (rc != 0) {
+        return rc;
+    }
+    size_t count = store_list(list, out, cap);
     if (count == 0u) {
         return -(int64_t)ENOENT;
     }
     *n = count;
     return 0;
+}
+
+int64_t pnet_resolve_v4(const char *host, pnet_addr_t *out, size_t cap, size_t *count) {
+    struct addrinfo *list = NULL;
+    int64_t rc = look_up(AF_INET, host, &list);
+    if (rc != 0) {
+        return rc;
+    }
+    *count = store_list(list, out, cap);
+    return *count == 0u ? -(int64_t)ENOENT : 0;
 }
 
 static int64_t s_socket(void *ctx, uint8_t family) {

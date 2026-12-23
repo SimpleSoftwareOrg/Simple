@@ -129,7 +129,7 @@ static void t_hosts_lines_count_toward_the_48_keys(ctest_t *test) {
     CHECK_EQ_I64(test, credkit_load_bytes(room, len + 19u), CREDFILE_OK);
     memcpy(room + len + 19u, "K1_HOSTS=a.example\n", 19);
     CHECK_EQ_I64(test, credkit_load_bytes(room, len + 38u), CREDFILE_E_INVALID);
-    CHECK(test, credkit_why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
+    CHECK(test, credkit_why_is("the credentials file is invalid at line 97: it has more than 96 keys"));
 }
 
 static void t_the_hosts_point_into_the_given_bytes(ctest_t *test) {

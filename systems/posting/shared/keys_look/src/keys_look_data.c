@@ -41,50 +41,61 @@ static void keys_look_put_name(keys_look_room *room, const keys_look_key *key) {
     keys_look_put(&room->writer, "title", keys_look_title(&room->words, key));
 }
 
-static void keys_look_put_button(keys_look_room *room, const char *name, const keys_look_key *key, bool shown) {
+static void keys_look_put_back(keys_look_room *room, const keys_look_key *key) {
+    if (!key->has_previous) return;
+    json_w_key(&room->writer, core_str_from_cstr("back"));
+    json_w_begin_array(&room->writer);
+    json_w_begin_object(&room->writer);
+    keys_look_put_name(room, key);
+    keys_look_put_address(&room->writer, key);
+    json_w_end_object(&room->writer);
+    json_w_end_array(&room->writer);
+}
+
+static void keys_look_put_item(keys_look_room *room, const char *name, const keys_look_key *key, bool shown) {
+    if (!shown) return;
     json_w_key(&room->writer, core_str_from_cstr(name));
     json_w_begin_array(&room->writer);
-    if (shown) {
-        json_w_begin_object(&room->writer);
-        keys_look_put_name(room, key);
-        keys_look_put_address(&room->writer, key);
-        json_w_end_object(&room->writer);
-    }
+    json_w_begin_object(&room->writer);
+    keys_look_put_address(&room->writer, key);
+    keys_look_put_name(room, key);
+    keys_look_put_text(&room->writer, "form", KEYS_LOOK_FORMS[key->form]);
+    keys_look_put_text(&room->writer, "note", KEYS_LOOK_ACCOUNTS[key->account].note);
+    if (key->set) keys_look_put_back(room, key);
+    json_w_end_object(&room->writer);
     json_w_end_array(&room->writer);
+}
+
+static void keys_look_put_line(keys_look_room *room, const char *name, core_str_t line) {
+    if (line.len == 0u) return;
+    json_w_key(&room->writer, core_str_from_cstr(name));
+    json_w_begin_array(&room->writer);
+    json_w_begin_object(&room->writer);
+    keys_look_put(&room->writer, "text", line);
+    json_w_end_object(&room->writer);
+    json_w_end_array(&room->writer);
+}
+
+static void keys_look_put_state(keys_look_room *room, const keys_look_key *key) {
+    const char *missing = key->removed ? "Removed" : "Not set";
+    keys_look_put_line(room, "alarm", core_str_from_cstr(key->set ? "" : missing));
 }
 
 static void keys_look_put_use(keys_look_room *room, const keys_look_key *key) {
-    json_w_key(&room->writer, core_str_from_cstr("use"));
-    json_w_begin_array(&room->writer);
-    if (key->used_by.len > 0u) {
-        json_w_begin_object(&room->writer);
-        keys_look_put(&room->writer, "text", keys_look_use(&room->words, key->used_by));
-        json_w_end_object(&room->writer);
-    }
-    json_w_end_array(&room->writer);
-}
-
-static const char *keys_look_state(const keys_look_key *key) {
-    if (key->set) return "Set";
-    return key->removed ? "Removed" : "Not set";
-}
-
-static void keys_look_put_facts(const keys_look_ask *ask, keys_look_room *room, const keys_look_key *key) {
-    keys_look_put_text(&room->writer, "form", KEYS_LOOK_FORMS[key->form]);
-    keys_look_put_text(&room->writer, "state", keys_look_state(key));
-    keys_look_put(&room->writer, "when", keys_look_when(&room->words, ask, key));
-    keys_look_put_use(room, key);
-    keys_look_put_text(&room->writer, "paste_verb", key->set ? "Replace" : "Set");
-    keys_look_put_text(&room->writer, "note", KEYS_LOOK_ACCOUNTS[key->account].note);
+    core_str_t line = {0};
+    if (key->used_by.len > 0u) line = keys_look_use(&room->words, key->used_by);
+    keys_look_put_line(room, "use", key->used_stopped ? (core_str_t){0} : line);
+    keys_look_put_line(room, "halt", key->used_stopped ? line : (core_str_t){0});
 }
 
 static void keys_look_put_key(const keys_look_ask *ask, keys_look_room *room, const keys_look_key *key) {
     json_w_begin_object(&room->writer);
-    keys_look_put_address(&room->writer, key);
     keys_look_put_name(room, key);
-    keys_look_put_facts(ask, room, key);
-    keys_look_put_button(room, "back", key, key->set && key->has_previous);
-    keys_look_put_button(room, "remove", key, key->set);
+    keys_look_put_state(room, key);
+    keys_look_put(&room->writer, "when", keys_look_when(&room->words, ask, key));
+    keys_look_put_use(room, key);
+    keys_look_put_item(room, "missing", key, !key->set);
+    keys_look_put_item(room, "have", key, key->set);
     json_w_end_object(&room->writer);
 }
 

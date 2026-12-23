@@ -1,0 +1,32 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_ORDER_POSTING_ORDER_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_ORDER_POSTING_ORDER_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+
+static const int64_t POSTING_ORDER_UNDATED = 1LL << 41;
+static const int64_t POSTING_ORDER_ENDED = 1LL << 42;
+static const int64_t POSTING_ORDER_HIDDEN = 1LL << 43;
+
+typedef struct posting_order_key {
+    int64_t rank;
+    int64_t stamp;
+    uint32_t slot;
+    uint8_t kind;
+    uint8_t active;
+    uint8_t reserved[2];
+    uint8_t item_id[EDITORIAL_ID_BYTES];
+} posting_order_key;
+
+typedef struct posting_order_event {
+    int64_t start_utc;
+    int64_t end_utc;
+} posting_order_event;
+
+int64_t posting_order_rank(posting_order_event event, int64_t now_utc);
+bool posting_order_before(const posting_order_key *left, const posting_order_key *right);
+void posting_order_consider(const posting_order_key *cand, const posting_order_key *cursor, posting_order_key *best);
+
+#endif

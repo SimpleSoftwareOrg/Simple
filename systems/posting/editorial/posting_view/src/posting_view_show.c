@@ -9,22 +9,10 @@ static size_t image_name_bytes(const posts_entry *entry) {
     return count * EDITORIAL_IMAGE_NAME_BYTES;
 }
 
-static uint16_t effective_cut_mask(const posting_view_facts *facts, const posts_entry *entry) {
+static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *entry) {
     draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
-    const drafting_event *event = drafting_event_find(facts->drafting, entry->event_id);
-    uint16_t mask;
-    uint16_t used = entry->used_fields;
-    uint16_t out = 0u;
-    uint32_t masked;
-    if (event == NULL) return 0u;
-    mask = drafting_has_field_lengths(event) ? drafting_event_cut_mask(event) : drafting_cut_mask_for_lang(event, entry->lang);
-    if (entry->has_used_fields == 0) {
-        if (!drafting_has_field_lengths(event)) return mask;
-        used = drafting_used_fields(event, aim, entry->image_count);
-    }
-    masked = (uint32_t)mask & (uint32_t)used;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return drafting_shown_cuts(drafting_event_find(facts->drafting, entry->event_id), aim, entry->image_count,
+                               entry->has_used_fields != 0 ? &entry->used_fields : NULL);
 }
 
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
@@ -84,10 +72,14 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
                                 .event_start_utc = entry->event_start_utc, .revision = entry->revision,
                                 .channel = entry->channel, .state = entry->state, .reason = entry->reason};
-    if (posting_view_no_step(&ctx->facts, entry) == NULL) approval_words_show(reply, &post);
+    if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
+    posting_view_put_need(reply, &ctx->facts, entry, &labels);
+    posting_view_say_proposed(reply, ctx, entry);
+    approval_words_show(reply, &post);
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
@@ -111,7 +103,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
     append_show_pictures(ctx, entry, reply);
-    answer_words_cuts(reply, effective_cut_mask(&ctx->facts, entry));
+    answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
     append_show_pubs(ctx, reply, entry);
     posting_view_append_kept(reply, ctx, entry, text_len);
     answer_words_text(reply, text, text_len);

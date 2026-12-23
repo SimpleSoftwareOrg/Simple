@@ -41,14 +41,12 @@ static core_str_t names_title(const posting_view_facts *facts, const posts_entry
 
 int64_t posting_names_rank(const posting_view_facts *facts, const posts_entry *entry, int64_t now_utc) {
     const posting_content_event *event;
-    int64_t start;
-    int64_t end;
-    if (entry == NULL) return POSTING_VIEW_RANK_UNDATED;
-    start = names_start_utc(facts, entry);
-    if (start <= 0 || start >= POSTING_VIEW_RANK_UNDATED) return POSTING_VIEW_RANK_UNDATED;
+    posting_order_event span;
+    if (entry == NULL) return POSTING_ORDER_UNDATED;
+    span.start_utc = names_start_utc(facts, entry);
     event = posting_lines_event(facts->content, entry->event_id);
-    end = event != NULL && event->has_core != 0 ? event->end_utc : start;
-    return end >= now_utc ? start : POSTING_VIEW_RANK_ENDED - start;
+    span.end_utc = event != NULL && event->has_core != 0 ? event->end_utc : span.start_utc;
+    return posting_order_rank(span, now_utc);
 }
 
 uint8_t posting_names_phase(const posting_view_facts *facts, const posts_entry *entry) {

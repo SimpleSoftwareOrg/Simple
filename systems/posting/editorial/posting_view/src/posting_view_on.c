@@ -34,6 +34,7 @@ static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
         .follow = posting_view_read_follow(view),
         .rules = posting_view_read_rules(view),
         .week_batch = posting_view_read_week_batch(view),
+        .schedule = posting_view_read_schedule(view),
         .messages = posting_view_read_messages(view),
         .owners = posting_view_read_owners(view),
     };
@@ -45,7 +46,7 @@ static bool view_facts_first(const posting_view_facts *facts) {
 }
 
 static bool view_facts_second(const posting_view_facts *facts) {
-    return facts->follow != NULL && facts->rules != NULL && facts->week_batch != NULL &&
+    return facts->follow != NULL && facts->rules != NULL && facts->week_batch != NULL && facts->schedule != NULL &&
            facts->messages != NULL && facts->owners != NULL;
 }
 

@@ -15,6 +15,7 @@ static pub_follow_state view_bench_follow_state;
 static posting_content_state view_bench_content_state;
 static rules_state view_bench_rules_state;
 static week_batch_state view_bench_week_batch_state;
+static schedule_state view_bench_schedule_state;
 static posting_facts_state view_bench_view_state;
 static posting_setup_state view_bench_owners_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
@@ -31,6 +32,7 @@ static const ev_selector view_stub_follow_sel[] = {{.name = "editorial.pub_follo
 static const ev_selector view_stub_content_sel[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
 static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
+static const ev_selector view_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 static const ev_selector view_stub_owners_sel[] = {{.name = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)}};
 
 static const ev_module view_stub_posts = {
@@ -59,6 +61,9 @@ static const ev_module view_stub_rules = {
 static const ev_module view_stub_week = {
     .name = "editorial.week_batch", .selectors = view_stub_week_sel, .selector_count = 1,
     .state_bytes = sizeof(week_batch_state)};
+static const ev_module view_stub_schedule = {
+    .name = "editorial.schedule", .selectors = view_stub_schedule_sel, .selector_count = 1,
+    .state_bytes = sizeof(schedule_state)};
 static const ev_module view_stub_owners = {
     .name = "editorial.setup_owners", .selectors = view_stub_owners_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_setup_state)};
@@ -74,6 +79,7 @@ static const ev_instance view_bench_instances[] = {
     {.module = &view_stub_follow, .state = &view_bench_follow_state, .state_bytes = sizeof view_bench_follow_state},
     {.module = &view_stub_rules, .state = &view_bench_rules_state, .state_bytes = sizeof view_bench_rules_state},
     {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
+    {.module = &view_stub_schedule, .state = &view_bench_schedule_state, .state_bytes = sizeof view_bench_schedule_state},
     {.module = &view_stub_owners, .state = &view_bench_owners_state, .state_bytes = sizeof view_bench_owners_state},
 };
 
@@ -120,6 +126,7 @@ static void view_bench_reset_states(void) {
     memset(&view_bench_content_state, 0, sizeof view_bench_content_state);
     rules_state_init(&view_bench_rules_state);
     week_batch_init(&view_bench_week_batch_state);
+    schedule_init(&view_bench_schedule_state);
     memset(&view_bench_view_state, 0, sizeof view_bench_view_state);
     memset(&view_bench_owners_state, 0, sizeof view_bench_owners_state);
 }

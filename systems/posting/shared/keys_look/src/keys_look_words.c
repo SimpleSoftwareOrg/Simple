@@ -98,11 +98,12 @@ static void keys_look_stamp(keys_look_words *words, const keys_look_ask *ask, ui
 }
 
 static void keys_look_mark(keys_look_words *words, const keys_look_key *key) {
-    keys_look_say(words, ". Mark ");
+    keys_look_say(words, ". Check code ");
     for (size_t index = 0; index < KEYS_LOOK_MARK_SHOWN; index++) {
         core_buf_put_char(&words->buf, KEYS_LOOK_HEX[key->fingerprint[index] >> 4]);
         core_buf_put_char(&words->buf, KEYS_LOOK_HEX[key->fingerprint[index] & 0x0fu]);
     }
+    keys_look_say(words, " (not the key)");
 }
 
 core_str_t keys_look_when(keys_look_words *words, const keys_look_ask *ask, const keys_look_key *key) {

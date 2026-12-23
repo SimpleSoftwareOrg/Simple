@@ -1,8 +1,22 @@
-#include "systems/posting/editorial/lost_words/lost_words.h"
+#include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry) {
-    return facts->order->post_missed[entry - facts->posts->entries] != 0;
+    return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_POST_MISSED;
+}
+
+bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry) {
+    return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_APPROVAL_LOST;
+}
+
+int64_t posting_view_wait_stamp(const posts_entry *entry) {
+    return entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
+}
+
+void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan) {
+    if (plan->kind == POSTING_WHEN_PLAN_NONE) return;
+    posting_view_buf_cstr(buf, " proposed=");
+    posting_when_put_row(buf, plan);
 }
 
 static void format_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
@@ -31,14 +45,17 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, int64_t stamp_us,
+static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
+    static const posting_view_labels labels = {" reason=", " do=", "", false};
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, " ts=");
-    posting_view_buf_i64(buf, stamp_us / 1000000);
+    posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, lost_words_next(facts->content, entry->post_id, entry->state).action);
+    posting_view_buf_cstr(buf, posting_view_step(facts, entry));
+    posting_view_put_need(buf, facts, entry, &labels);
+    posting_view_put_proposed(buf, proposed);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
@@ -77,6 +94,10 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     format_wait_head(buf, rec->revision, rec->channel, posting_view_pub_state_name(rec->state));
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+    if (facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS) {
+        posting_view_buf_cstr(buf, " do=");
+        posting_view_buf_cstr(buf, need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id))));
+    }
     format_wait_pub_reason(buf, facts->pubs, rec);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
@@ -90,23 +111,20 @@ static void format_wait_held(const posting_view_facts *facts, const posts_entry 
     format_wait_ids(buf, pub_id, entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, "held");
     posting_view_buf_cstr(buf, " action=approve reason=");
-    posting_view_append_held_reason(buf, &counts);
+    posting_when_put_held(buf, counts.approved, counts.total);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item, posting_view_buf *buf) {
-    if (item->is_pub == 0u && posting_view_is_missed_post(facts, &facts->posts->entries[item->slot])) {
-        format_wait_missed(facts, &facts->posts->entries[item->slot], buf);
-        return;
-    }
-    if (item->is_pub == 0u) {
-        format_wait_post(facts, &facts->posts->entries[item->slot], item->stamp_us, buf);
-        return;
-    }
-    if (item->is_pub == 2u) {
+void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
+                                posting_view_buf *buf) {
+    if (item->kind == POSTING_VIEW_ROW_PUB) {
+        format_wait_pub(facts, &facts->pubs->records[item->slot], buf);
+    } else if (item->kind == POSTING_VIEW_ROW_HELD) {
         format_wait_held(facts, &facts->posts->entries[item->slot], buf);
-        return;
+    } else if (posting_view_is_missed_post(facts, &facts->posts->entries[item->slot])) {
+        format_wait_missed(facts, &facts->posts->entries[item->slot], buf);
+    } else {
+        format_wait_post(facts, &facts->posts->entries[item->slot], proposed, buf);
     }
-    format_wait_pub(facts, &facts->pubs->records[item->slot], buf);
 }

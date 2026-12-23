@@ -15,9 +15,11 @@
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
@@ -41,14 +43,6 @@ typedef struct posting_view_pages {
     size_t total;
 } posting_view_pages;
 
-typedef struct posting_view_where_key {
-    uint32_t slot;
-    uint8_t channel;
-    char lang[EDITORIAL_LANG_BYTES];
-    uint8_t active;
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-} posting_view_where_key;
-
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out);
 void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
@@ -63,6 +57,7 @@ const posting_content_state *posting_view_read_content(const ev_view *view);
 const pub_follow_state *posting_view_read_follow(const ev_view *view);
 const rules_state *posting_view_read_rules(const ev_view *view);
 const week_batch_state *posting_view_read_week_batch(const ev_view *view);
+const schedule_state *posting_view_read_schedule(const ev_view *view);
 const posting_facts_state *posting_view_read_messages(const ev_view *view);
 const posting_setup_state *posting_view_read_owners(const ev_view *view);
 
@@ -93,6 +88,10 @@ void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx 
 void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
+void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry);
+posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
+bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_note_waiting(const posting_view_facts *facts);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 
 #endif

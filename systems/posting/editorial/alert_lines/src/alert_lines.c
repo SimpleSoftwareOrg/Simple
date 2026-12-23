@@ -67,3 +67,41 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     posting_view_buf_cstr(buf, " do=");
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
 }
+
+static void put_event(posting_view_buf *buf, const uint8_t *event_id) {
+    if (event_id != NULL) posting_view_buf_id(buf, " event=", event_id);
+}
+
+void posting_alerts_put_place(posting_view_buf *buf, const posting_alert_record *record, const uint8_t *event_id) {
+    if (record->kind == POSTING_ALERT_PUB_ATTENTION) {
+        posting_view_buf_cstr(buf, " channel=");
+        posting_view_buf_u64(buf, record->channel);
+        put_event(buf, event_id);
+        return;
+    }
+    if (record->kind == POSTING_ALERT_CHANNEL_HALTED && posting_alerts_has_post(record)) {
+        posting_view_buf_id(buf, " post_id=", record->post_id);
+    }
+    if (record->kind != POSTING_ALERT_DESK_STOPPED) return;
+    posting_view_buf_cstr(buf, " site=");
+    posting_view_buf_u64(buf, record->site_id);
+    put_event(buf, event_id);
+}
+
+void posting_alerts_put_need(posting_view_buf *buf, const posting_alert_record *record, const uint8_t *event_id) {
+    posting_view_buf_cstr(buf, "needs_person site=");
+    posting_view_buf_u64(buf, record->site_id);
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_cstr(buf, posting_alerts_reason_text(record->kind, record->reason));
+    posting_view_buf_cstr(buf, " since_utc=");
+    posting_view_buf_i64(buf, posting_view_utc(record->first_us));
+    if (event_id != NULL) put_event(buf, event_id);
+    else posting_view_buf_cstr(buf, " event=none");
+    posting_view_buf_cstr(buf, " action=clear site_id=");
+    posting_view_buf_u64(buf, record->site_id);
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_u64(buf, record->reason);
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, posting_alerts_stop_action_text(record->reason));
+    posting_view_buf_raw(buf, "\n", 1u);
+}

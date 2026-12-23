@@ -1,29 +1,13 @@
-#include "systems/posting/editorial/posting_fields/posting_fields.h"
+#include <string.h>
+
+#include "systems/posting/editorial/posting_ask/posting_ask_proposal.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
-
-static void put_moment(posting_view_buf *buf, const rules_state *rules, int64_t utc) {
-    posting_when_moment moment = {.utc = utc};
-    rules_local_time local;
-    if (rules->zone_set == 1u && rules_utc_to_local(&rules->zone, utc, &local)) {
-        moment = (posting_when_moment){.utc = utc, .year = local.year, .month = local.month, .day = local.day,
-                                       .hour = local.hour, .minute = local.minute, .weekday = local.weekday, .is_local = 1u};
-    }
-    posting_when_put_time(buf, &moment);
-}
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static void put_outlook(posting_view_buf *buf, const rules_state *rules, const week_batch_outlook *outlook) {
-    if (outlook->kind == WEEK_BATCH_OUTLOOK_NO_TIME) {
-        posting_view_buf_cstr(buf, "not planned: the week's batch is over and no free time is left before the start; to send"
-                                   " it now, call schedule with at \"now\"");
-    } else if (outlook->kind == WEEK_BATCH_OUTLOOK_HELD) {
-        posting_view_append_held_reason(buf, &outlook->counts);
-        posting_view_buf_cstr(buf, ", goes out at the latest on ");
-        put_moment(buf, rules, outlook->latest_utc);
-    } else {
-        posting_view_buf_cstr(buf, "planned for ");
-        put_moment(buf, rules, outlook->due_utc);
-    }
+    posting_when_plan plan = posting_ask_plan_of(rules, outlook);
+    posting_when_put_plan(buf, &plan);
 }
 
 static week_batch_outlook outlook_of(const posting_view_ctx *ctx, const uint8_t *post_id, uint32_t approved) {
@@ -54,4 +38,28 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
     put_outlook(buf, ctx->facts.rules, &outlook);
     posting_view_buf_cstr(buf, ". To send this post on its own, call schedule with at \"YYYY-MM-DD HH:MM\" or \"now\".\n");
     return true;
+}
+
+posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_view_facts *facts = &ctx->facts;
+    posting_ask_proposal_facts asked = {.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs,
+                                        .schedule = facts->schedule, .week_batch = facts->week_batch,
+                                        .room = &ctx->scratch->plan_room, .week_ids = ctx->scratch->approved_ids, .now_us = ctx->now_us};
+    return posting_ask_proposal_of(&asked, entry);
+}
+
+void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
+    posting_when_plan plan = posting_view_proposal_of(ctx, entry);
+    if (plan.kind == POSTING_WHEN_PLAN_NONE) return;
+    posting_view_buf_cstr(buf, "proposed: ");
+    posting_when_put_proposed(buf, &plan);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry) {
+    posting_when_plan plan = posting_view_proposal_of(ctx, entry);
+    int64_t leaves_utc = plan.kind == POSTING_WHEN_PLAN_NONE ? entry->event_start_utc : plan.leaves.utc;
+    if (plan.has_whole_week != 0) leaves_utc = plan.whole_week.utc;
+    return plan.kind == POSTING_WHEN_PLAN_NO_TIME ||
+           leaves_utc - ctx->facts.now_utc <= (int64_t)posting_missed_limit(ctx->facts.alerts->missed_limit_s);
 }

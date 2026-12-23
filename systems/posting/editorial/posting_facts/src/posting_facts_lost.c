@@ -57,6 +57,17 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
     else posting_alerts_put_reason(buf, record);
 }
 
+static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    static const posting_view_labels labels = {" do=", "; ", "", false};
+    const posts_entry *entry = record->kind == POSTING_ALERT_DRAFT_WAIT ? posts_find(facts->posts, record->post_id) : NULL;
+    if (entry == NULL || !posting_view_lacks_picture(facts, entry)) return false;
+    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_cstr(buf, posting_view_step(facts, entry));
+    posting_view_buf_id(buf, " post_id=", record->post_id);
+    posting_view_put_need(buf, facts, entry, &labels);
+    return true;
+}
+
 static void lost_put_step(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, step->action);
@@ -80,7 +91,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     bool failed = record->kind == POSTING_ALERT_POST_FAILED;
     lost_words_step step;
-    if (put_own_action(buf, facts, record)) return;
+    if (put_own_action(buf, facts, record) || put_picture_step(buf, facts, record)) return;
     if ((record->kind != POSTING_ALERT_APPROVAL_LOST && !failed) || entry == NULL) {
         posting_alerts_put_action(buf, record);
         return;

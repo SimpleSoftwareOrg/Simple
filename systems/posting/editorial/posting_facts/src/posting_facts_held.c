@@ -19,11 +19,3 @@ bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_I
     }
     return publications_key(entry->post_id, entry->revision, entry->channel, out);
 }
-
-void posting_view_append_held_reason(posting_view_buf *buf, const week_batch_counts *counts) {
-    posting_view_buf_cstr(buf, "held for the week's batch: ");
-    posting_view_buf_u64(buf, counts->approved);
-    posting_view_buf_cstr(buf, " of ");
-    posting_view_buf_u64(buf, counts->total);
-    posting_view_buf_cstr(buf, " approved");
-}
