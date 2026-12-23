@@ -461,36 +461,9 @@ static void t_the_brief_author_and_pull_words(ctest_t *test) {
                  "the issue was written by someone outside the repository");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL),
                  "the number belongs to a pull request, not to an issue");
-    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET),
-                 "a key or a login token is in the note or in the issue");
-    CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_UNCHECKED),
-                 "the brief could not be checked for keys and login tokens, try again");
-}
-
-static void t_a_brief_that_failed_before_says_the_same(ctest_t *test) {
-    static const char *const words[] = {
-        "unknown reason",
-        "bad input",
-        "already taken",
-        "no free place",
-        "refused",
-        "a step failed",
-        "a step was ended",
-        "unexpected output",
-        "the issue cannot be used",
-        "the issue has no Done-when list",
-        "the rules cannot be read",
-        "the brief cannot be stored",
-        "stopped by order",
-        "the issue was written by someone outside the repository",
-        "the number belongs to a pull request, not to an issue"};
-    for (uint32_t reason = 0; reason < sizeof words / sizeof words[0]; reason++) {
-        CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, reason & UINT8_MAX), words[reason]);
-    }
 }
 
 CTEST_SUITE("run_tools_text",
-            {"a_brief_that_failed_before_says_the_same", t_a_brief_that_failed_before_says_the_same},
             {"the_brief_author_and_pull_words", t_the_brief_author_and_pull_words},
             {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},

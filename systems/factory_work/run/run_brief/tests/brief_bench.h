@@ -36,6 +36,7 @@ evtest_rc brief_bench_stored(uint64_t run_id, uint8_t outcome, uint32_t bytes);
 evtest_rc brief_bench_failed(uint64_t run_id, uint8_t step, uint8_t reason);
 evtest_rc brief_bench_restart(void);
 evtest_rc brief_bench_stop(uint64_t run_id);
+void brief_bench_lose_notes(void);
 const run_brief_table *brief_bench_table(void);
 const run_brief_slot *brief_bench_slot(uint64_t run_id);
 uint32_t brief_bench_kinds(uint16_t kind);

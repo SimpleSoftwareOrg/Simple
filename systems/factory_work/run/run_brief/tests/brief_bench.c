@@ -173,6 +173,10 @@ evtest_rc brief_bench_restart(void) {
     return evtest_kit_start(&bench_kit, bench_starts, bench_now);
 }
 
+void brief_bench_lose_notes(void) {
+    memset(bench_briefs.table.notes, 0, sizeof bench_briefs.table.notes);
+}
+
 const run_brief_table *brief_bench_table(void) {
     return &bench_briefs.table;
 }

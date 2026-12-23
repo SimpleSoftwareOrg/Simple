@@ -115,6 +115,9 @@ static void t_no_other_end_of_the_scan_goes_on(ctest_t *test) {
     CHECK(test, scan_end(RUN_PROC_KILLED, RUN_BRIEF_WHY_ENDED));
     CHECK(test, scan_end(RUN_PROC_TIMED_OUT, RUN_BRIEF_WHY_ENDED));
     CHECK(test, scan_end(RUN_PROC_START_REFUSED, RUN_BRIEF_WHY_REFUSED));
+}
+
+static void t_a_stop_or_a_restart_ends_the_scan(ctest_t *test) {
     CHECK(test, until_scan());
     CHECK_EQ_I64(test, brief_bench_stop(RUN), EVTEST_OK);
     CHECK(test, failed_with(RUN, BRIEF_STEP_SCAN, RUN_BRIEF_WHY_STOPPED) && notes_empty());
@@ -182,11 +185,42 @@ static void t_a_restart_keeps_the_note_for_the_brief(ctest_t *test) {
     CHECK_EQ_U64(test, kind, RUN_IO_BLOB_PART);
 }
 
+static void t_no_brief_is_written_when_its_note_is_lost(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK(test, begin(RUN, base_one, note_one));
+    CHECK(test, finish(RUN, BRIEF_STEP_ISSUE, brief_issue_42, brief_issue_42_len));
+    brief_bench_lose_notes();
+    CHECK(test, finish(RUN, BRIEF_STEP_RULES, brief_agents, brief_agents_len));
+    CHECK(test, failed_with(RUN, BRIEF_STEP_STORE, RUN_BRIEF_WHY_STORE) && nothing_goes_on());
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_IO_BLOB_PART) + brief_bench_kinds(RUN_IO_BLOB_CLOSE), 0u);
+}
+
+static void t_only_the_stored_brief_repeats_the_note(ctest_t *test) {
+    uint16_t kind = 0;
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_follows(RUN, base_one, note_one, sizeof note_one - 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_holding("WALRUS", &kind), 0u);
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_holding("WALRUS", &kind), 0u);
+    CHECK(test, until_store(RUN));
+    CHECK_EQ_U64(test, brief_bench_holding("WALRUS", &kind), 1u);
+    CHECK_EQ_U64(test, kind, RUN_IO_BLOB_PART);
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_BRIEF_TITLED), 1u);
+    CHECK_EQ_I64(test, brief_bench_stored(RUN, IO_STORED_OK, STORED), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_holding("WALRUS", &kind), 0u);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_SCAN), 0, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_PUT), 0, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, brief_bench_holding("WALRUS", &kind), 0u);
+}
+
 CTEST_SUITE("run_brief_note",
+            {"no_brief_is_written_when_its_note_is_lost", t_no_brief_is_written_when_its_note_is_lost},
+            {"only_the_stored_brief_repeats_the_note", t_only_the_stored_brief_repeats_the_note},
             {"a_follow_up_is_briefed_at_its_parents_base", t_a_follow_up_is_briefed_at_its_parents_base},
             {"the_finished_brief_is_scanned_before_the_put", t_the_finished_brief_is_scanned_before_the_put},
             {"the_put_asks_the_clone_at_the_parents_base", t_the_put_asks_the_clone_at_the_parents_base},
             {"no_other_end_of_the_scan_goes_on", t_no_other_end_of_the_scan_goes_on},
+            {"a_stop_or_a_restart_ends_the_scan", t_a_stop_or_a_restart_ends_the_scan},
             {"two_at_once_keep_their_own_notes", t_two_at_once_keep_their_own_notes},
             {"a_freed_place_serves_the_next_run", t_a_freed_place_serves_the_next_run},
             {"a_bad_base_fails_at_the_head", t_a_bad_base_fails_at_the_head},
