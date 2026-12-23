@@ -12,7 +12,7 @@ static const char invalid_at[] = "the credentials file is invalid at line ";
 static const credfile_text texts[CREDFILE_WHY_COUNT] = {
     [CREDFILE_WHY_CARRIAGE_RETURN] = {": the line holds a carriage return; lines end with LF alone", ""},
     [CREDFILE_WHY_NOT_KEY_VALUE] = {": the line is not KEY=VALUE with KEY of A-Z, 0-9 and _ starting with a letter", ""},
-    [CREDFILE_WHY_TOO_MANY] = {": it has more than 48 keys", ""},
+    [CREDFILE_WHY_TOO_MANY] = {": it has more than 96 keys", ""},
     [CREDFILE_WHY_EMPTY] = {": the value of ", " is empty"},
     [CREDFILE_WHY_TOO_LONG] = {": the value of ", " is longer than 4096 bytes"},
     [CREDFILE_WHY_NUL] = {": the value of ", " holds a NUL byte"},

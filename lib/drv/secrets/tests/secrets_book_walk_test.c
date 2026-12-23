@@ -157,14 +157,14 @@ static void book_walk_fill_the_book(ctest_t *test) {
     }
 }
 
-static void t_a_host_holds_at_most_64_secrets_with_a_full_book(ctest_t *test) {
+static void t_a_host_holds_at_most_88_secrets_with_a_full_book(ctest_t *test) {
     static const char *const taken[] = {"t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"};
     book_walk_fill_the_book(test);
     for (size_t index = 0; index < sizeof taken / sizeof taken[0]; index++) {
         CHECK_EQ_I64(test, secrets_kit_take(taken[index], "one.example", "fake-taken-value"), SECRETS_OK);
     }
-    CHECK_EQ_U64(test, book_walk_length(), 64);
-    CHECK_EQ_U64(test, secrets_kit_walk("one.example", 55).len, 1024);
+    CHECK_EQ_U64(test, book_walk_length(), 88);
+    CHECK_EQ_U64(test, secrets_kit_walk("one.example", 79).len, 1024);
 }
 
 static void t_a_33rd_key_is_refused_and_unknown_rows_stay(ctest_t *test) {
@@ -192,6 +192,6 @@ CTEST_SUITE("secrets_book_walk",
              t_the_walk_gives_file_values_then_book_values_then_taken_ones},
             {"a_change_forgets_what_was_taken_from_the_hosts_of_its_rule",
              t_a_change_forgets_what_was_taken_from_the_hosts_of_its_rule},
-            {"a_host_holds_at_most_64_secrets_with_a_full_book", t_a_host_holds_at_most_64_secrets_with_a_full_book},
+            {"a_host_holds_at_most_88_secrets_with_a_full_book", t_a_host_holds_at_most_88_secrets_with_a_full_book},
             {"a_33rd_key_is_refused_and_unknown_rows_stay", t_a_33rd_key_is_refused_and_unknown_rows_stay},
             {"all_a_host_can_hold_fits_the_echo_index", t_all_a_host_can_hold_fits_the_echo_index})

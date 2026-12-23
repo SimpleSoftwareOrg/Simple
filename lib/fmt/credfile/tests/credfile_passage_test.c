@@ -138,7 +138,7 @@ static void t_passages_count_toward_the_48_keys(ctest_t *test) {
     CHECK(test, credkit_passage_is(0, "a.example,b.example"));
     memcpy(room + len + 34u, "Q_TAKEN_HOSTS=c.example\n", 24);
     CHECK_EQ_I64(test, credkit_load_bytes(room, len + 58u), CREDFILE_E_INVALID);
-    CHECK(test, credkit_why_is("the credentials file is invalid at line 49: it has more than 48 keys"));
+    CHECK(test, credkit_why_is("the credentials file is invalid at line 97: it has more than 96 keys"));
 }
 
 static void t_the_passage_hosts_point_into_the_given_bytes(ctest_t *test) {
