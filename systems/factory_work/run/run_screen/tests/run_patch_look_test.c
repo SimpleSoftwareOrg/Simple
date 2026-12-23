@@ -214,6 +214,8 @@ static void t_the_agents_words_are_offered_when_there_are_some(ctest_t *test) {
     CHECK(test, shows("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
 }
 
+static const char BOTH_ENDS[] = "\"justify\":\"spaceBetween\",\"children\":[\"patch_publish\",\"patch_discard\"]";
+
 static void t_the_ends_have_no_further_part(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 2);
@@ -221,27 +223,27 @@ static void t_the_ends_have_no_further_part(ctest_t *test) {
     CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]"));
     (void)look_kit_patch(1, 2);
     CHECK(test, shows("\"earlier\":true,\"later\":false,"));
-    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\",\"patch_publish\"]"));
+    CHECK(test, has("\"children\":[\"patch_back\",\"patch_next\",\"patch_close\"]") && has(BOTH_ENDS));
     (void)look_kit_patch(0, 1);
-    CHECK(test, shows("\"children\":[\"patch_close\",\"patch_publish\"]"));
+    CHECK(test, shows("\"children\":[\"patch_close\"]") && has(BOTH_ENDS));
 }
 
-static bool publish_is_never_next(uint32_t parts, uint32_t part, bool words, uint8_t what) {
+static bool publish_stands_below(uint32_t parts, uint32_t part, bool words, uint8_t what) {
     run_ledger_row *row = open_ready();
     row->has_report = 1;
     row->said.status = words ? RUN_SAID_UNREAD : 0u;
     look_kit_patch(part, parts)->what = what;
-    if (!emits() || !has("\"patch_close\"")) return false;
-    if (has("\"patch_close\",\"patch_publish\"]") != (what == RUN_SHOW_PATCH && part + 1u == parts)) return false;
-    return !has("\"patch_next\",\"patch_publish\"") && !has("\"patch_back\",\"patch_publish\"") && !has("[\"patch_publish\"");
+    if (!emits() || !has("\"patch_close\"]") || has(",\"patch_publish\"")) return false;
+    if (what == RUN_SHOW_PATCH && part + 1u == parts) return has(BOTH_ENDS);
+    return has("\"justify\":\"end\",\"children\":[\"patch_discard\"]") && !has("[\"patch_publish\"");
 }
 
-static void t_publish_never_comes_next_after_a_button_that_turns_grey(ctest_t *test) {
+static void t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons(ctest_t *test) {
     for (uint32_t parts = 1; parts <= 3u; parts++) {
         for (uint32_t part = 0; part < parts; part++) {
-            CHECK(test, publish_is_never_next(parts, part, false, RUN_SHOW_PATCH));
-            CHECK(test, publish_is_never_next(parts, part, true, RUN_SHOW_PATCH));
-            CHECK(test, publish_is_never_next(parts, part, true, RUN_SHOW_SAID));
+            CHECK(test, publish_stands_below(parts, part, false, RUN_SHOW_PATCH));
+            CHECK(test, publish_stands_below(parts, part, true, RUN_SHOW_PATCH));
+            CHECK(test, publish_stands_below(parts, part, true, RUN_SHOW_SAID));
         }
     }
 }
@@ -325,7 +327,7 @@ CTEST_SUITE("run_patch_look",
             {"a_run_refused_for_good_promises_no_publish", t_a_run_refused_for_good_promises_no_publish},
             {"the_agents_words_are_offered_when_there_are_some", t_the_agents_words_are_offered_when_there_are_some},
             {"the_ends_have_no_further_part", t_the_ends_have_no_further_part},
-            {"publish_never_comes_next_after_a_button_that_turns_grey", t_publish_never_comes_next_after_a_button_that_turns_grey},
+            {"publish_stands_below_the_patch_and_not_in_the_row_of_buttons", t_publish_stands_below_the_patch_and_not_in_the_row_of_buttons},
             {"an_answer_shows_on_the_page", t_an_answer_shows_on_the_page},
             {"the_words_of_the_agent_have_their_own_page", t_the_words_of_the_agent_have_their_own_page},
             {"the_patch_page_leads_to_the_words", t_the_patch_page_leads_to_the_words},

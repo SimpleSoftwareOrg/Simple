@@ -72,7 +72,11 @@ static void part_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_show", said && run_ledger_has_patch(row));
     add(list, "patch_said", !said && run_ledger_has_words(row));
     add(list, "patch_close", true);
+}
+
+static void end_children(run_screen_children *list, const run_screen_sight *sight) {
     add(list, "patch_publish", run_screen_patch_publish(sight));
+    add(list, "patch_discard", true);
 }
 
 static a2ui_view_rc_t put_log(const uiscreens_draw *draw, bool patch) {
@@ -174,6 +178,7 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     run_screen_children list = {.count = 0};
     if (live == RUN_SCREEN_LIVE_PATCH) patch_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_PARTS) part_children(&list, sight);
+    if (live == RUN_SCREEN_LIVE_END) end_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_PAGE) page_children(&list, sight, spoken.answer);
     if (live == RUN_SCREEN_LIVE_LISTS) lists_children(&list, sight);
     if (live == RUN_SCREEN_LIVE_RUN) run_children(&list, &spoken, has_buttons(sight));
@@ -182,12 +187,19 @@ static a2ui_view_rc_t put_children(const uiscreens_draw *draw, const run_screen_
     return a2ui_view_prop_children(draw->out, draw->scratch, list.names, list.count);
 }
 
+static a2ui_view_rc_t put_end(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    const char *side = run_screen_patch_publish(sight) ? "spaceBetween" : "end";
+    a2ui_view_rc_t step_rc = a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("justify"), core_str_from_cstr(side));
+    return step_rc == A2UI_VIEW_OK ? put_children(draw, sight, RUN_SCREEN_LIVE_END) : step_rc;
+}
+
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     const run_ledger_row *row = run_screen_row(sight);
     if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));
     if (live == RUN_SCREEN_LIVE_TONE) return put_variant(draw, tone_of(row));
     if (live == RUN_SCREEN_LIVE_PUBLISH) return put_variant(draw, publish_variant(sight));
     if (live == RUN_SCREEN_LIVE_START) return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
+    if (live == RUN_SCREEN_LIVE_END) return put_end(draw, sight);
     if (live == RUN_SCREEN_LIVE_LOG) return put_log(draw, run_screen_shown_patch(sight) != NULL);
     return put_children(draw, sight, live);
 }

@@ -105,13 +105,14 @@ says in one line what the agent left (`run_tools_say_said`) and, while a publish
 **Buttons.** A button that cannot work is not there. If Publish is missing for a reason a person can act on, `/why` says it, or on the patch
 page the facts ("Publish needs all") or the note. Retry, Discard and the patch page's Publish act at once, so none of them comes to the place
 of another button: Discard is the last one of the card, and when Retry or Discard would be the first one (a run that ended without a patch
-and without words), a grey Stop stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends, and come
-first; Publish comes last, after Close, where nothing was before. The keyboard follows the same rule: the focus of a button that turns grey
+and without words), a grey Stop stands before it. On a page of several parts "Previous part" and "Next part" stay, also at the ends. Publish
+stands below the patch, at the left edge of the row of "Discard for good": a patch of one part counts as opened as soon as its page is there, so
+in the upper row Publish could come to the place of the "Publish…" or "Discard…" that opened the page, and a double click would publish. The keyboard follows the same rule: the focus of a button that turns grey
 goes to the next button, from "Next part" on the last part to "Agent says" or Close; the focus of a button that goes away is gone, and Enter
 does nothing. So the grey Stop is a button of its own (`run_stopped`), or the focus would go from Stop to Retry.
 
 **Discard.** A run whose patch can still be published is never discarded with one press: "Discard…", on the card and in the list, only opens
-its patch page, and "Discard for good" stands there below the rows, at the right edge, where no button of the other pages is. `run.order`
+its patch page, and "Discard for good" stands there below the patch, at the right edge. `run.order`
 checks it on a press; the tool `factory_discard` names its run and needs no page. Every other run is discarded at once, and its row stays
 where it is, without the button. While its files are being removed that row has no button at all and is as low as its text, so the rows below
 stand 10 pixels higher for that time (measured in `jui-linux`): a second click on the lowest 2 pixels of its Discard button would meet the

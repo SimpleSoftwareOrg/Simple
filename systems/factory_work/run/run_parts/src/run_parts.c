@@ -309,10 +309,6 @@ static const run_screen_prop patch_close_props[] = {
 static const run_screen_prop patch_close_label_props[] = {
     {"text", "\"Close\""},
 };
-static const run_screen_prop patch_end_props[] = {
-    {"justify", "\"end\""},
-    {"children", "[\"patch_discard\"]"},
-};
 static const run_screen_prop patch_discard_props[] = {
     {"child", "\"patch_discard_label\""},
     {"action", "{\"event\":{\"name\":\"discard\",\"context\":{\"run\":{\"@path\":\"/patch/run\"}}}}"},
@@ -436,7 +432,7 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_next_label", "Text", patch_next_label_props, sizeof patch_next_label_props / sizeof patch_next_label_props[0], RUN_SCREEN_FIXED},
     {"patch_close", "Button", patch_close_props, sizeof patch_close_props / sizeof patch_close_props[0], RUN_SCREEN_FIXED},
     {"patch_close_label", "Text", patch_close_label_props, sizeof patch_close_label_props / sizeof patch_close_label_props[0], RUN_SCREEN_FIXED},
-    {"patch_end", "Row", patch_end_props, sizeof patch_end_props / sizeof patch_end_props[0], RUN_SCREEN_FIXED},
+    {"patch_end", "Row", NULL, 0, RUN_SCREEN_LIVE_END},
     {"patch_discard", "Button", patch_discard_props, sizeof patch_discard_props / sizeof patch_discard_props[0], RUN_SCREEN_FIXED},
     {"patch_discard_label", "Text", patch_discard_label_props, sizeof patch_discard_label_props / sizeof patch_discard_label_props[0], RUN_SCREEN_FIXED},
     {"run_log_area", "Column", run_log_area_props, sizeof run_log_area_props / sizeof run_log_area_props[0], RUN_SCREEN_FIXED},
