@@ -134,7 +134,8 @@ static uint8_t pc_send_why(const posting_content_state *state, const posting_con
     }
     if (found->event_why != POSTING_APPROVAL_OK) return found->event_why;
     if (found->edit_why != POSTING_APPROVAL_OK) return found->edit_why;
-    if (post->approval_form != PC_FORM_SEND || pc_replaces_live(state, post)) return POSTING_APPROVAL_EDIT_ONLY;
+    if (post->approval_form != PC_FORM_SEND) return POSTING_APPROVAL_EDIT_ONLY;
+    if (pc_replaces_live(state, post)) return POSTING_APPROVAL_OLD_CAME;
     if (posting_content_unclear_pub(state, post->post_id, post->revision) != NULL) return POSTING_APPROVAL_UNCLEAR;
     return post->is_live != 0 ? POSTING_APPROVAL_OK : pc_new_send_why(state, post, found);
 }
@@ -160,7 +161,7 @@ static void pc_judge_button(const posting_content_state *state, uint8_t channel,
 }
 
 static bool pc_would_go_out(uint8_t why) {
-    return why == POSTING_APPROVAL_OK || why == POSTING_APPROVAL_EDIT_ONLY;
+    return why == POSTING_APPROVAL_OK || why == POSTING_APPROVAL_EDIT_ONLY || why == POSTING_APPROVAL_OLD_CAME;
 }
 
 bool posting_content_goes_bare(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

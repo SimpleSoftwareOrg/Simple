@@ -87,6 +87,12 @@ static void t_a_new_text_beside_the_old_post_is_not_planned(ctest_t *test) {
                           " it is; withdraw would take it back."));
 }
 
+static void t_an_older_message_that_came_is_changed_by_a_new_approval(ctest_t *test) {
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_CAME, NULL,
+                          "Not planned: this text was approved as a new post, and then an older message of this post turned out to be online."
+                          " Look at it with show, then approve it again for that message."));
+}
+
 static void t_every_cause_has_its_own_words(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
@@ -106,6 +112,9 @@ static void t_the_shown_cause_follows_the_state_of_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_STALE_STATE), 8);
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_WITHDRAWN_STATE), 8);
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_APPROVED_STATE), 7);
+    found = (posting_content_approval){.lost_why = POSTING_APPROVAL_OLD_CAME, .approve_again = 1};
+    CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_STALE_STATE), POSTING_APPROVAL_OLD_CAME);
+    found = (posting_content_approval){.send_why = 7, .edit_why = 10};
     found.for_edit = 1;
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_SCHEDULED_STATE), 7);
     found.edit_why = 0;
@@ -313,6 +322,7 @@ static void t_only_a_person_is_said_to_have_withdrawn_a_post(ctest_t *test) {
 CTEST_SUITE("approval_words",
             {"only_a_person_is_said_to_have_withdrawn_a_post", t_only_a_person_is_said_to_have_withdrawn_a_post},
             {"only_a_message_simple_can_change_is_promised_a_change", t_only_a_message_simple_can_change_is_promised_a_change},
+            {"an_older_message_that_came_is_changed_by_a_new_approval", t_an_older_message_that_came_is_changed_by_a_new_approval},
             {"a_new_text_beside_the_old_post_is_not_planned", t_a_new_text_beside_the_old_post_is_not_planned},
             {"the_end_of_an_event_outweighs_its_start", t_the_end_of_an_event_outweighs_its_start},
             {"a_message_simple_cannot_delete_is_deleted_by_hand", t_a_message_simple_cannot_delete_is_deleted_by_hand},

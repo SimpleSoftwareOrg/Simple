@@ -9,9 +9,9 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    APPROVAL_WORDS_NOT_HELD = 24,
-    APPROVAL_WORDS_PICTURE_FORM = 25,
-    APPROVAL_WORDS_BEGUN = 26,
+    APPROVAL_WORDS_NOT_HELD = 25,
+    APPROVAL_WORDS_PICTURE_FORM = 26,
+    APPROVAL_WORDS_BEGUN = 27,
     APPROVAL_WORDS_MAX = 640
 };
 
