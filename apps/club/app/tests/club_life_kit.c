@@ -19,7 +19,8 @@ enum {
     LIFE_PAGES = 64,
     LIFE_LIST_BYTES = 64,
     LIFE_FIRST_MESSAGE = 42,
-    LIFE_ANSWER_BYTES = 256
+    LIFE_ANSWER_BYTES = 256,
+    LIFE_CHAT_CHARS = 32
 };
 
 typedef struct life_answer {
@@ -88,11 +89,27 @@ static void life_keep(char *place, size_t room, core_str_t text) {
     place[length] = '\0';
 }
 
+static const char *life_chat(const https_exchange *call) {
+    static const char before[] = "\"chat_id\":\"";
+    static char chat[LIFE_CHAT_CHARS];
+    size_t place = core_str_find(call->wire->body, core_str_from_cstr(before));
+    size_t length = 0;
+    if (place == CORE_NPOS) return "-1009998887776";
+    for (place += strlen(before); place < call->wire->body.len && call->wire->body.ptr[place] != '"'; place++) {
+        if (length < sizeof chat - 1u) {
+            chat[length] = call->wire->body.ptr[place];
+            length++;
+        }
+    }
+    chat[length] = '\0';
+    return chat;
+}
+
 static https_outcome life_give_message(const https_exchange *call, https_reply *reply, uint32_t index) {
     static char body[LIFE_ANSWER_BYTES];
     life_answer answer = {body, HTTPS_ANSWERED, 200};
-    (void)snprintf(body, sizeof body, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}",
-                   (unsigned)index + LIFE_FIRST_MESSAGE);
+    (void)snprintf(body, sizeof body, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":%s,\"type\":\"channel\"}}}",
+                   (unsigned)index + LIFE_FIRST_MESSAGE, life_chat(call));
     return life_give(call, reply, &answer);
 }
 
@@ -194,6 +211,7 @@ static https_outcome life_serve(void *context, const https_exchange *call, https
     club_life_change_answer answer;
     https_outcome outcome;
     if (call == NULL || call->wire == NULL || reply == NULL) return HTTPS_UNREACHABLE;
+    if (club_life_hands_key_is_refused(call)) return club_life_hands_refuse_key(call, reply);
     if (club_life_hands_refuses(call)) return club_life_hands_refuse(call, reply);
     answer = club_life_change_take(call);
     if (answer == CLUB_LIFE_CHANGE_REFUSED) return club_life_change_refuse(call, reply);

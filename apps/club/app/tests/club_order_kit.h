@@ -71,6 +71,6 @@ bool club_order_late_arrival(uint32_t number);
 
 bool club_order_agrees(uint32_t number);
 bool club_order_approvable(uint32_t number);
-bool club_order_same_after_restart(void);
+const char *club_order_differs(void);
 
 #endif

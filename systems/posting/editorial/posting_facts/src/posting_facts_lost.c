@@ -37,9 +37,10 @@ static const uint8_t *lost_change_of(const posting_view_facts *facts, const uint
 static void put_event_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const posting_content_event *event = entry == NULL ? NULL : posting_lines_event(facts->content, entry->event_id);
+    const int64_t old_start_utc = posting_rows_start_online(facts, record);
     posting_alerts_put_reason(buf, record);
-    if (event != NULL && event->has_core != 0 && record->due_utc > 0 && event->start_utc != record->due_utc) {
-        (void)posting_names_append_time(buf, facts, record->due_utc, ": its start, from ");
+    if (event != NULL && event->has_core != 0 && old_start_utc > 0 && event->start_utc != old_start_utc) {
+        (void)posting_names_append_time(buf, facts, old_start_utc, ": its start, from ");
         (void)posting_names_append_time(buf, facts, event->start_utc, " to ");
     }
     posting_view_buf_cstr(buf, lost_change_of(facts, record->post_id) == NULL
@@ -159,7 +160,7 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
 static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     static const posting_view_labels labels = {" do=", "; ", "", false};
     const posts_entry *entry = record->kind == POSTING_ALERT_DRAFT_WAIT ? posts_find(facts->posts, record->post_id) : NULL;
-    if (entry == NULL || !posting_view_lacks_picture(facts, entry)) return false;
+    if (entry == NULL || !posting_view_lacks_part(facts, entry)) return false;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_facts_next(facts, entry).action);
     posting_view_buf_id(buf, " post_id=", record->post_id);

@@ -100,7 +100,8 @@ one event, and its drafts are still written in its own step.
   approval check, drafts by a mark (`marked`, set by the fold of a zone rule or of a route or channel that goes off, only when more
   than 64 posts are concerned). The tick asks for a marked post only while its reason still holds; a new revision clears the mark.
   A form belongs to one channel and language, so it never meets more than 64 posts.
-- An event can change while a post or its correction is on its way to the channel. The post goes stale and is marked; when the
+- An event can change while a post or its correction is on its way to the channel. The post goes stale and its publication is
+  marked, so a new draft written before the answer does not hide it; when the
   call then ends with `editorial.pub_live`, the old facts are online, so the tick a second later emits
   `editorial.pub_attention_needed` (`EVENT_CHANGED`) for that publication, once. Nothing is sent and no text is replaced.
   A desk channel is left out: `pub_follow` tells of it with an alert of its own.

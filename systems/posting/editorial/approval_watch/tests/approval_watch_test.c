@@ -38,6 +38,7 @@ static posting_content_post *watch_post(uint8_t number) {
     post->state = EDITORIAL_POST_APPROVED_STATE;
     if (!posting_content_approval_of(&watch_state, post->post_id, &found)) return NULL;
     memcpy(post->approved_hash, found.hash, sizeof post->approved_hash);
+    memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->approval_form = 1;
     post->button_known = 1;

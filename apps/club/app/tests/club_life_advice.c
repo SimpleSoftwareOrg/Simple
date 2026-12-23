@@ -323,13 +323,22 @@ uint32_t club_life_advice_open(void) {
     return open;
 }
 
+uint32_t club_life_advice_left(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t left = 0;
+    for (uint32_t index = 0; index < ADVICE_ROWS && club_life_advice_row(index, row); index++) {
+        if (strstr(row, "do=the event has begun, nothing to do") == NULL) left++;
+    }
+    return left;
+}
+
 static bool advice_choose(bool last_first, char row[CLUB_LIFE_ADVICE_BYTES]) {
     uint32_t open = club_life_advice_open();
     for (uint32_t index = 0; index < open; index++) {
         if (!club_life_advice_row(last_first ? open - 1u - index : index, row)) return false;
-        if (strstr(row, "do=nothing") == NULL) return true;
+        if (strstr(row, "nothing to do") == NULL && strstr(row, "do=nothing") == NULL) return true;
     }
-    return open > 0u;
+    return club_life_advice_left() > 0u;
 }
 
 bool club_life_advice_follow_all(uint32_t steps, bool last_first) {
@@ -342,7 +351,7 @@ bool club_life_advice_follow_all(uint32_t steps, bool last_first) {
         }
         if (!club_life_pass(ADVICE_SETTLE_S)) return false;
     }
-    if (!club_life_advice_row(0, row)) return true;
+    if (club_life_advice_left() == 0u || !club_life_advice_row(0, row)) return true;
     (void)fprintf(stderr, "still open after its advice: %s\n", row);
     return false;
 }

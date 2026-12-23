@@ -21,6 +21,7 @@ c_library(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pictures:posting_pictures",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
     exported_deps = [
         "//lib/base/core:core",

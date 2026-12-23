@@ -1,13 +1,27 @@
+#include <string.h>
+
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 
 _Static_assert(POSTING_ALERT_REASON_DELETE_REFUSED == EDITORIAL_FOLLOW_ALERT_FAILED,
                "the words know a refused deletion by the reason of the follow-up");
 
+static bool is_planned_send(const posting_plan *plan, const editorial_pub_attention *event) {
+    return memcmp(plan->pub_id, event->pub_id, EDITORIAL_ID_BYTES) == 0;
+}
+
 static int64_t start_online(const posting_alerts_state *state, const editorial_pub_attention *event) {
     const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
     const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
     if (open != NULL && open->due_utc != 0) return open->due_utc;
-    return plan != NULL ? plan->start_utc : 0;
+    if (plan == NULL) return 0;
+    return is_planned_send(plan, event) && plan->approved_start_utc != 0 ? plan->approved_start_utc : plan->start_utc;
+}
+
+static void note_text_online(posting_alerts_state *state, const editorial_pub_attention *event) {
+    const posting_plan *plan = posting_plans_of(&state->plans, event->post_id);
+    if (plan == NULL || is_planned_send(plan, event)) return;
+    if (posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id) != NULL) return;
+    posting_plans_note_online(&state->plans, event->post_id);
 }
 
 static uint8_t attention_reason(uint8_t reason) {
@@ -31,7 +45,7 @@ void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_
     }
     req.reason = attention_reason(event->reason);
     req.due_utc = start_online(state, event);
-    if (posting_alerts_record_of(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id) == NULL) posting_plans_note_online(&state->plans, event->post_id);
+    note_text_online(state, event);
     posting_alerts_raise(state, &req);
 }
 

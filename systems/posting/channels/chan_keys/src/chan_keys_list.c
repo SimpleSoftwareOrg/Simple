@@ -100,6 +100,7 @@ static void chan_keys_put_row(core_buf_t *text, const keybook_rule *rule, const 
     chan_keys_put(text, rule->title);
     if (rule->account == KEYBOOK_ACCOUNT_TEST) chan_keys_put(text, ", test");
     if (rule->account == KEYBOOK_ACCOUNT_LIVE) chan_keys_put(text, ", live");
+    if (rule->account == KEYBOOK_ACCOUNT_STAFF) chan_keys_put(text, ", staff group only");
     chan_keys_put(text, ": ");
     chan_keys_put_state(text, row);
     chan_keys_put(text, ".\n");

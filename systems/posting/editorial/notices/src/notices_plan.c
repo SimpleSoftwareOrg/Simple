@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/notices/notices.h"
+#include "systems/posting/editorial/staff_chat/staff_chat.h"
 
 static const int64_t MICROS = 1000000;
 
@@ -38,7 +39,9 @@ static open_points points_of(const notices_facts *facts, bool take_all) {
 }
 
 static bool may_send(const notices_facts *facts) {
-    return facts->state->settings.enabled != 0 && posting_ask_approver_count(facts->access) > 0u;
+    int64_t chat = facts->state->settings.chat_id;
+    if (facts->state->settings.enabled == 0 || posting_ask_approver_count(facts->access) == 0u) return false;
+    return editorial_notices_chat_valid(chat) && staff_chat_meets(&facts->words.content->places, chat) == STAFF_CHAT_FREE;
 }
 
 static uint32_t left_until(int64_t end_us, int64_t now_us, uint32_t most_s) {
@@ -65,25 +68,51 @@ static uint32_t urgent_wait(const notices_facts *facts, const notices_moment *no
     return gather > gap ? gather : gap;
 }
 
-static notices_plan plan_for(const notices_facts *facts, const notices_moment *now, const open_points *points, bool is_first) {
+static notices_plan plan_for(const notices_facts *facts, const notices_moment *now, const open_points *points, bool take_all) {
     notices_plan plan = {.wait_s = notices_until(now, facts->state->settings.daily_min)};
-    bool is_daily = is_first || daily_is_due(facts, now);
+    bool is_daily = take_all || daily_is_due(facts, now);
     if (!is_daily && points->at_once == 0u) return plan;
     plan.is_daily = is_daily ? 1u : 0u;
-    plan.wait_s = is_daily && !is_first ? 0u : urgent_wait(facts, now, points);
+    plan.wait_s = is_daily && !take_all ? 0u : urgent_wait(facts, now, points);
     plan.is_due = plan.wait_s == 0u ? 1u : 0u;
     return plan;
 }
 
+static uint32_t held_for(const notices_facts *facts, const notices_moment *now) {
+    const notices_state *state = facts->state;
+    if (notices_in_flight(state, facts->now_us)) {
+        return left_until(state->last_us + NOTICES_FLIGHT_S * MICROS, facts->now_us, NOTICES_FLIGHT_S);
+    }
+    if (state->last_is_first != 0u) return left_until(state->last_us + NOTICES_GAP_S * MICROS, facts->now_us, NOTICES_GAP_S);
+    if (state->hold_us == 0) return 0u;
+    if (state->tries >= NOTICES_TRIES_MAX && state->last_day == now->local_day) {
+        return notices_until(now, state->settings.daily_min);
+    }
+    return left_until(state->hold_us + NOTICES_RETRY_S * MICROS, facts->now_us, NOTICES_RETRY_S);
+}
+
+static notices_plan first_plan(const notices_facts *facts, const notices_moment *now) {
+    const notices_state *state = facts->state;
+    if (state->is_waiting != 0u) return (notices_plan){0};
+    if (now->is_quiet != 0) return (notices_plan){.wait_s = notices_until(now, state->settings.quiet_to_min)};
+    return (notices_plan){.is_due = 1u, .is_first = 1u};
+}
+
 notices_plan notices_plan_of(const notices_facts *facts) {
     notices_moment now = notices_now(facts);
-    bool is_first = facts->state->switched_on_at == facts->state->number + 1u;
+    bool take_all = facts->state->switched_on_at == facts->state->number + 1u;
     open_points points;
+    uint32_t held;
     if (!may_send(facts) || now.is_known == 0) return (notices_plan){0};
-    points = points_of(facts, is_first);
+    if (facts->state->is_started == 0u) return first_plan(facts, &now);
+    held = held_for(facts, &now);
+    if (held > 0u) return (notices_plan){.wait_s = held};
+    points = points_of(facts, take_all);
     if (points.all > 0u && now.is_quiet != 0) {
         return (notices_plan){.wait_s = notices_until(&now, facts->state->settings.quiet_to_min)};
     }
-    if (points.all == 0u) return (notices_plan){.wait_s = notices_until(&now, facts->state->settings.daily_min)};
-    return plan_for(facts, &now, &points, is_first);
+    if (points.all == 0u && notices_unsure(facts->state, facts->now_us) == 0u) {
+        return (notices_plan){.wait_s = notices_until(&now, facts->state->settings.daily_min)};
+    }
+    return plan_for(facts, &now, &points, take_all && points.all > 0u);
 }

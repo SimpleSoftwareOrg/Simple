@@ -115,6 +115,9 @@ static secrets_key_rc secrets_change_commit(secrets *store, const secrets_step *
     if (made != SECRETS_KEY_OK) {
         return made;
     }
+    if (step->change->kind != SECRETS_KEY_REMOVE && secrets_twin(store, &keys->draft, step->rule)) {
+        return SECRETS_KEY_E_TWIN;
+    }
     if (step->gate != NULL && !step->gate->passes(step->gate->context, step->facts)) {
         return SECRETS_KEY_E_GATE;
     }

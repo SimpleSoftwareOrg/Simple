@@ -56,7 +56,7 @@ static void club_past_check_end(ctest_t *test) {
     for (uint32_t number = CLUB_ORDER_CREATED; number <= CLUB_ORDER_UNTOUCHED; number++) {
         CHECK(test, club_order_agrees(number));
     }
-    CHECK(test, club_order_same_after_restart());
+    CHECK_EQ_STR(test, club_order_differs(), "");
     CHECK_EQ_U64(test, club_order_sends(), 1);
     CHECK(test, club_sim_stopped());
 }

@@ -112,6 +112,42 @@ static void t_a_program_without_a_page_ignores_the_lines(ctest_t *test) {
     check_no_page(test);
 }
 
+static const keybook_rule keylines_bots[] = {
+    {.number = 1, .host_count = 1, .form = KEYBOOK_FORM_BOT_TOKEN, .account = KEYBOOK_ACCOUNT_LIVE, .name = "BOT_LIVE",
+     .hosts = {"api.alpha.example"}, .service = "Alpha", .title = "Bot", .hint = "from Alpha"},
+    {.number = 2, .host_count = 1, .form = KEYBOOK_FORM_BOT_TOKEN, .account = KEYBOOK_ACCOUNT_STAFF, .name = "BOT_STAFF",
+     .hosts = {"api.alpha.example"}, .service = "Alpha", .title = "Bot", .hint = "from Alpha"}};
+
+static const keybook_rule *keylines_bots_of(size_t *count) {
+    *count = sizeof keylines_bots / sizeof keylines_bots[0];
+    return keylines_bots;
+}
+
+static core_str_t keylines_given(const char *name) {
+    return secrets_for_host(&fix_sim.memory.store, core_str_from_cstr(name), core_str_from_cstr("api.alpha.example"));
+}
+
+static void check_bots(ctest_t *test, const char *lines, uint64_t staff_bytes) {
+    const keybook_rule *(*usual)(size_t *count) = vault_plan.rules;
+    vault_plan.rules = keylines_bots_of;
+    CHECK(test, vault_ready(lines));
+    CHECK(test, vault_started());
+    vault_plan.rules = usual;
+    CHECK_EQ_U64(test, errors_said(), 0);
+    CHECK_EQ_U64(test, keylines_given("BOT_LIVE").len, 41);
+    CHECK_EQ_U64(test, keylines_given("BOT_STAFF").len, staff_bytes);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "765432"), 0);
+    CHECK(test, vault_connector_answers());
+    CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
+}
+
+static void t_two_equal_bots_in_the_file_silence_only_the_staff_bot(ctest_t *test) {
+    check_bots(test, "BOT_LIVE=765432:fakefakefakefakefakefakefakefake01\nBOT_LIVE_HOSTS=api.alpha.example\n"
+                     "BOT_STAFF=765432:fakefakefakefakefakefakefakefake01\nBOT_STAFF_HOSTS=api.alpha.example\n", 0);
+    check_bots(test, "BOT_LIVE=765432:fakefakefakefakefakefakefakefake01\nBOT_LIVE_HOSTS=api.alpha.example\n"
+                     "BOT_STAFF=7654321:fakefakefakefakefakefakefakefake01\nBOT_STAFF_HOSTS=api.alpha.example\n", 42);
+}
+
 static void check_off(ctest_t *test, const char *cause) {
     CHECK(test, vault_started());
     CHECK_EQ_U64(test, errors_said(), 1);
@@ -174,6 +210,7 @@ static void t_a_program_that_does_not_take_the_events_has_no_page(ctest_t *test)
 CTEST_SUITE("hostsim_keylines",
             {"a_missing_or_bad_line_is_named_and_the_server_runs_on", t_a_missing_or_bad_line_is_named_and_the_server_runs_on},
             {"without_the_lines_nothing_changes", t_without_the_lines_nothing_changes},
+            {"two_equal_bots_in_the_file_silence_only_the_staff_bot", t_two_equal_bots_in_the_file_silence_only_the_staff_bot},
             {"a_program_without_a_page_ignores_the_lines", t_a_program_without_a_page_ignores_the_lines},
             {"a_taken_port_stops_nobody", t_a_taken_port_stops_nobody},
             {"a_directory_that_does_not_open_stops_nobody", t_a_directory_that_does_not_open_stops_nobody},

@@ -220,6 +220,7 @@ void gbp_pbench_seed_content(const char *title, uint8_t approved) {
     posting_content_pub *pub = &bench_pc_state.pubs[0];
     memset(&bench_pc_state, 0, sizeof bench_pc_state);
     *post = (posting_content_post){.used = 1u, .revision = 1u, .channel = GBP_CHANNEL_SLOT, .lang = {'e', 'n'},
+                                   .text_bytes = 4u, .text = "Text",
                                    .state = approved != 0 ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT,
                                    .has_approval = approved};
     post->post_id[0] = 0x51u;

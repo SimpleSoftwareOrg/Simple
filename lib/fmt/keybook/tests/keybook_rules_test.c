@@ -59,7 +59,9 @@ static void t_numbers_forms_accounts_and_names_have_limits(ctest_t *test) {
     rule.form = 5;
     CHECK(test, !sample_ok(&rule));
     rule = sample();
-    rule.account = 3;
+    rule.account = KEYBOOK_ACCOUNT_STAFF;
+    CHECK(test, sample_ok(&rule));
+    rule.account = 4;
     CHECK(test, !sample_ok(&rule));
     rule = sample();
     rule.name = "A_HOSTS";

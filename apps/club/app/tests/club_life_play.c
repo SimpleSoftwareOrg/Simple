@@ -400,7 +400,8 @@ static bool life_goes_on(void) {
 
 static bool life_same_after_restart(void) {
     uint32_t sends = club_life_telegram.sends;
-    if (!club_order_same_after_restart()) return club_life_blame("the state", "differs after a restart or a replay");
+    const char *differs = club_order_differs();
+    if (differs[0] != '\0') return club_life_blame("the state differs after a restart or a replay", differs);
     if (!life_quiet(LIFE_POST_PASS_S)) return false;
     return club_life_telegram.sends == sends || club_life_blame("the last restart", "sent something again");
 }

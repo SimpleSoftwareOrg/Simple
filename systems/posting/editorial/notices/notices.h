@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/notices/notice_words.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
@@ -13,6 +14,9 @@ enum {
     NOTICES_GATHER_S = 120,
     NOTICES_GAP_S = 900,
     NOTICES_PER_DAY_MAX = 8,
+    NOTICES_TRIES_MAX = 8,
+    NOTICES_RETRY_S = 3600,
+    NOTICES_FLIGHT_S = 900,
     NOTICES_AGAIN_S = 21600,
     NOTICES_SOON_S = 21600,
     NOTICES_DAILY_GAP_S = 43200,
@@ -32,6 +36,10 @@ typedef struct notices_state {
     editorial_notices_row told[EDITORIAL_NOTICES_ROWS_MAX];
     int64_t last_us;
     int64_t last_daily_us;
+    int64_t before_daily_us;
+    int64_t hold_us;
+    int64_t new_chat_id;
+    int32_t before_daily_day;
     int32_t last_day;
     int32_t last_daily_day;
     uint32_t number;
@@ -40,8 +48,20 @@ typedef struct notices_state {
     uint32_t unapplied;
     uint32_t switched_on_at;
     uint16_t last_alerts;
+    uint16_t last_status;
+    uint16_t unsure;
+    uint16_t before_unsure;
     uint8_t today;
     uint8_t has_settings;
+    uint8_t is_waiting;
+    uint8_t last_is_daily;
+    uint8_t last_result;
+    uint8_t last_why;
+    uint8_t tries;
+    uint8_t is_started;
+    uint8_t last_is_first;
+    uint8_t stop_why;
+    uint8_t reserved[6];
 } notices_state;
 
 _Static_assert(sizeof(notices_state) <= 20600, "the notices keep their book small");
@@ -66,7 +86,8 @@ typedef struct notices_plan {
     uint32_t wait_s;
     uint8_t is_due;
     uint8_t is_daily;
-    uint8_t reserved[2];
+    uint8_t is_first;
+    uint8_t reserved[1];
 } notices_plan;
 
 typedef struct notices_scratch {
@@ -82,7 +103,11 @@ void notices_state_on_notices_set(notices_state *state, const ev_head *head, con
 void notices_state_on_notice_wanted(notices_state *state, const ev_head *head, const editorial_notice_wanted *event);
 void notices_state_on_notices_told(notices_state *state, const ev_head *head, const editorial_notices_told *event,
                                    ev_bytes tail);
+void notices_state_on_notice_ended(notices_state *state, const ev_head *head, const channels_notice_ended *event);
+bool notices_in_flight(const notices_state *state, int64_t now_us);
+uint32_t notices_unsure(const notices_state *state, int64_t now_us);
 editorial_notices_set notices_settings(const notices_state *state);
+const char *notices_first_text(void);
 bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
 bool notices_times_valid(const editorial_notices_set *settings);
 

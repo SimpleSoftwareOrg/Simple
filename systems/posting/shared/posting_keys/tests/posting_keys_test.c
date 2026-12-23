@@ -14,12 +14,13 @@ typedef struct posting_keys_expected {
 static const posting_keys_expected expected_rows[] = {
     {1, 1, "TELEGRAM_BOT_TOKEN_TEST", "api.telegram.org"},
     {2, 2, "TELEGRAM_BOT_TOKEN", "api.telegram.org"},
+    {3, 3, "TELEGRAM_STAFF_BOT_TOKEN", "api.telegram.org"},
 };
 
 static void t_posting_keys_pin_number_name_account_and_host(ctest_t *test) {
-    CHECK_EQ_U64(test, POSTING_KEYS_ROWS, 2);
-    CHECK_EQ_U64(test, sizeof expected_rows / sizeof expected_rows[0], 2);
-    for (size_t index = 0; index < 2u; index++) {
+    CHECK_EQ_U64(test, POSTING_KEYS_ROWS, 3);
+    CHECK_EQ_U64(test, sizeof expected_rows / sizeof expected_rows[0], 3);
+    for (size_t index = 0; index < 3u; index++) {
         const keybook_rule *rule = &posting_keys_rules[index];
         CHECK_EQ_U64(test, rule->number, expected_rows[index].number);
         CHECK_EQ_U64(test, rule->account, expected_rows[index].account);
@@ -38,6 +39,9 @@ static void t_posting_keys_pin_the_texts_people_see(ctest_t *test) {
     CHECK_EQ_STR(test, posting_keys_rules[1].service, "Telegram");
     CHECK_EQ_STR(test, posting_keys_rules[1].title, "Bot token");
     CHECK_EQ_STR(test, posting_keys_rules[1].hint, "From @BotFather, for the live bot");
+    CHECK_EQ_STR(test, posting_keys_rules[2].service, "Telegram");
+    CHECK_EQ_STR(test, posting_keys_rules[2].title, "Bot token");
+    CHECK_EQ_STR(test, posting_keys_rules[2].hint, "From @BotFather, a bot of its own for the staff group");
 }
 
 static void t_posting_keys_are_accepted_by_the_key_book(ctest_t *test) {
@@ -48,7 +52,8 @@ static void t_posting_keys_find_a_row_by_its_number_only(ctest_t *test) {
     CHECK(test, posting_keys_rule(1) == &posting_keys_rules[0]);
     CHECK(test, posting_keys_rule(2) == &posting_keys_rules[1]);
     CHECK(test, posting_keys_rule(0) == NULL);
-    CHECK(test, posting_keys_rule(3) == NULL);
+    CHECK(test, posting_keys_rule(3) == &posting_keys_rules[2]);
+    CHECK(test, posting_keys_rule(4) == NULL);
     CHECK(test, posting_keys_rule(UINT32_MAX) == NULL);
 }
 

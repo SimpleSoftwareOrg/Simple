@@ -195,6 +195,7 @@ static void t_cancel_withdraws_draft_and_flags_live_publication(ctest_t *test) {
     CHECK_EQ_I64(test, enable_channel(2, "two"), EVSTEP_DONE);
     CHECK_EQ_I64(test, set_route(1, 1, 1, "en"), EVSTEP_DONE);
     CHECK_EQ_I64(test, set_route(2, 2, 1, "bg"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, put_content(event_id, "English body", "Bulgarian body"), EVSTEP_DONE);
     CHECK_EQ_I64(test, put_event(3, 5, 1), EVSTEP_DONE);
     publish_post_live(first_id, 1);
     CHECK_EQ_I64(test, put_event(3, 5, 3), EVSTEP_DONE);

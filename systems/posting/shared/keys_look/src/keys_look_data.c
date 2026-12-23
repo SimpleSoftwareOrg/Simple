@@ -11,7 +11,8 @@ typedef struct keys_look_account {
 static const keys_look_account KEYS_LOOK_ACCOUNTS[] = {
     [KEYBOOK_ACCOUNT_NONE] = {"The next post uses it.", 2u},
     [KEYBOOK_ACCOUNT_TEST] = {"This key posts to the test channel only.", 0u},
-    [KEYBOOK_ACCOUNT_LIVE] = {"This key makes real posts. The next live post uses it.", 1u}};
+    [KEYBOOK_ACCOUNT_LIVE] = {"This key makes real posts. The next live post uses it.", 1u},
+    [KEYBOOK_ACCOUNT_STAFF] = {"This key writes to your staff group only.", 3u}};
 
 static const char *const KEYS_LOOK_FORMS[] = {[KEYBOOK_FORM_BOT_TOKEN] = "bot_token",
                                               [KEYBOOK_FORM_NUMBER] = "number",
@@ -95,12 +96,12 @@ static void keys_look_put_key(const keys_look_ask *ask, keys_look_room *room, co
     keys_look_put(&room->writer, "when", keys_look_when(&room->words, ask, key));
     keys_look_put_use(room, key);
     keys_look_put_item(room, "missing", key, !key->set);
-    keys_look_put_item(room, "have", key, key->set);
+    keys_look_put_item(room, key->account == KEYBOOK_ACCOUNT_STAFF ? "staff" : "have", key, key->set);
     json_w_end_object(&room->writer);
 }
 
 static bool keys_look_known(const keys_look_key *key) {
-    return key->account <= KEYBOOK_ACCOUNT_LIVE && key->form >= KEYBOOK_FORM_BOT_TOKEN
+    return key->account <= KEYBOOK_ACCOUNT_STAFF && key->form >= KEYBOOK_FORM_BOT_TOKEN
            && key->form <= KEYBOOK_FORM_SHORT_SECRET;
 }
 

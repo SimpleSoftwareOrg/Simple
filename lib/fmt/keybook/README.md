@@ -36,7 +36,7 @@ book-wide counter. `set` and `remove` stamp the current value with `by`. `back` 
 bytes of any kind (`keybook_form_ok` is where the caller refuses bytes that are not visible ASCII).
 
 A rule has a `number` 1 to 32, a unique `name`, 0 to 4 different hosts that the credentials file would accept, a form, an
-account (0 none, 1 test, 2 live) and the texts `service`, `title`, `hint` of at most 80 bytes each. A table has at most 32 rows.
+account (0 none, 1 test, 2 live, 3 staff) and the texts `service`, `title`, `hint` of at most 80 bytes each. A table has at most 32 rows.
 
 Forms take only bytes 0x21 to 0x7E. 1 bot token: 6 to 12 digits, `:`, 30 to 64 of `A-Z a-z 0-9 _ -`. 2 number: 1 to 32
 digits. 3 long key: 16 to 1,024 bytes. 4 short secret: 12 to 256 bytes.

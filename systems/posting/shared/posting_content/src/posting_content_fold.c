@@ -179,8 +179,36 @@ static void note_again(posting_content_state *state, const posting_content_pub *
     if (slot != PC_NO_SLOT && state->posts[slot].revision == pub->revision) state->posts[slot].sent_again = 1;
 }
 
+static const posting_route_ids *place_of(const posting_content_state *state, const posting_content_pub *pub,
+                                         const posting_content_post *post) {
+    const posting_content_pub *message = pub->due_utc == 0 ? posting_book_message_of(state->pubs, pub) : NULL;
+    if (pub->due_utc != 0) return post == NULL ? NULL : pc_route_ids_for(state, post);
+    return message == NULL || (message->sent.known & POSTING_BOOK_SENT_PLACE) == 0 ? NULL : &message->sent.place;
+}
+
+static void note_sent(posting_content_state *state, posting_content_pub *pub, bool again) {
+    uint32_t slot = again ? PC_NO_SLOT : posting_book_find_revision(state->posts, pub->post_id, pub->revision);
+    const posting_content_post *post = slot == PC_NO_SLOT ? NULL : &state->posts[slot];
+    uint32_t place = post == NULL ? PC_NO_SLOT : pc_find_event(state, post->event_id);
+    const posting_content_event *event = place == PC_NO_SLOT ? NULL : &state->events[place];
+    posting_book_words words = {.post = post, .place = place_of(state, pub, post)};
+    words.has_start = post != NULL && !posting_approval_has_no_event(post->event_id) ? 1u : 0u;
+    if (event != NULL && event->has_name != 0 && event->name_len <= CALENDAR_TEXT_MAX) {
+        words.has_title = 1;
+        words.title = event->name;
+        words.title_bytes = event->name_len;
+    }
+    posting_book_fill_sent(&pub->sent, &words);
+}
+
+static bool keeps_sent(const posting_content_pub *pub, const editorial_pub_due *event) {
+    if (memcmp(pub->pub_id, event->pub_id, EDITORIAL_ID_BYTES) != 0) return false;
+    return event->due_utc == 0 || posting_book_is_unclear(pub, true);
+}
+
 static void fill_pub_due(posting_content_pub *pub, const editorial_pub_due *event, uint64_t order) {
-    memset(pub, 0, sizeof *pub);
+    if (!keeps_sent(pub, event)) memset(&pub->sent, 0, sizeof pub->sent);
+    memset(pub, 0, offsetof(posting_content_pub, sent));
     memcpy(pub->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(pub->post_id, event->post_id, EDITORIAL_ID_BYTES);
     pub->due_utc = event->due_utc;
@@ -205,7 +233,9 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     slot = pc_alloc_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     if (posting_book_is_unclear(&state->pubs[slot], false)) note_again(state, &state->pubs[slot]);
+    bool again = keeps_sent(&state->pubs[slot], event);
     fill_pub_due(&state->pubs[slot], event, pc_take_order(state));
+    note_sent(state, &state->pubs[slot], again);
     state->pubs[slot].has_picture = sends_picture(state, event);
 }
 

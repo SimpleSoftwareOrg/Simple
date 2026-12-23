@@ -12,7 +12,7 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Not found: no post with that id.",
     "Not found: no posts for that event.",
     "Refused: content hash does not match the current revision; review and try again.",
-    "Refused: upload the text and pass its blob reference.",
+    "Refused: the text is missing or empty. Call edit again with text set to the whole text of the post.",
     "Refused: invalid blob reference.",
     "Refused: text blob is not available or size does not match.",
     "Refused: text blob hash does not match.",

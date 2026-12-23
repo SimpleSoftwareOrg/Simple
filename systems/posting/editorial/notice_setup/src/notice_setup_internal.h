@@ -14,11 +14,12 @@
 #include "systems/posting/editorial/notice_setup/notice_setup.h"
 #include "systems/posting/editorial/notices/notices.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/staff_chat/staff_chat.h"
 
 enum {
     NOTICE_SETUP_ARENA_BYTES = 8192,
     NOTICE_SETUP_TEXT_BYTES = 1024,
-    NOTICE_SETUP_REPLY_BYTES = 2048,
+    NOTICE_SETUP_REPLY_BYTES = 3072,
     NOTICE_SETUP_SETTING_KIND = 18,
     NOTICE_SETUP_REASON_OK = 0,
     NOTICE_SETUP_REASON_NOT_OWNER = 2,
@@ -67,6 +68,10 @@ bool notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited 
 unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 bool notice_setup_times(notice_setup_run *run, editorial_notices_set *settings);
+const char *notice_setup_switch(notice_setup_run *run, const editorial_notices_set *before, editorial_notices_set *after);
+void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts);
+void notice_setup_put_stop(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings);
+void notice_setup_put_first(posting_view_buf *buf, const notices_state *state, const editorial_notices_set *settings);
 void notice_setup_show(notice_setup_run *run, const editorial_notices_set *settings);
 void notice_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 

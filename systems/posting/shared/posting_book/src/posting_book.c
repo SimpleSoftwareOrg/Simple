@@ -156,6 +156,11 @@ const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const 
     return newest;
 }
 
+const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const posting_book_pub *online = posting_book_online(pubs, post_id);
+    return online == NULL ? NULL : &online->sent;
+}
+
 const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post) {
     const posting_book_pub *online;
     if (post->state != POSTING_BOOK_POST_DRAFT && post->state != POSTING_BOOK_POST_STALE) return NULL;

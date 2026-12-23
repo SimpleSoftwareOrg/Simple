@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
+#include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 static const int64_t COMPOSE_FIRST_START_UTC = 1;
 static const int64_t COMPOSE_LAST_START_UTC = 7258031999;
@@ -27,13 +28,14 @@ static const args_field NEW_IMAGE_FIELD = {.name = "image_url", .missing = IMAGE
 static const char KEY_RULE[] = "Refused: key must be 1..64 characters of a-z, 0-9 and -.\n";
 static const char LANG_RULE[] = "Refused: lang must be two lowercase letters.\n";
 static const char TEXT_RULE[] = "Refused: text must be 1..8192 bytes of UTF-8.\n";
+static const char TEXT_MISSING[] = "Refused: the text is missing or empty. Call compose again with text set to the words of the post.\n";
 static const char CHANNEL_RULE[] = "Refused: channel must be 1..16.\n";
 static const char BRAND_RULE[] = "Refused: brand must be 1..8.\n";
 static const char START_RULE[] = "Refused: start_utc must be UTC seconds after 0 and before 7258032000.\n";
 
 static const args_field KEY_FIELD = {.name = "key", .missing = KEY_RULE, .wrong = KEY_RULE};
 static const args_field LANG_FIELD = {.name = "lang", .missing = LANG_RULE, .wrong = LANG_RULE};
-static const args_field TEXT_FIELD = {.name = "text", .missing = TEXT_RULE, .wrong = TEXT_RULE};
+static const args_field TEXT_FIELD = {.name = "text", .missing = TEXT_MISSING, .wrong = TEXT_RULE};
 static const args_field CHANNEL_FIELD = {.name = "channel", .missing = CHANNEL_RULE, .wrong = CHANNEL_RULE,
                                          .low = 1, .high = EDITORIAL_CHANNELS_MAX};
 static const args_field BRAND_FIELD = {.name = "brand", .missing = BRAND_RULE, .wrong = BRAND_RULE,
@@ -87,7 +89,7 @@ static void read_small(args_reader *reader, const args_field *field, uint8_t *ou
 
 static void read_text(args_reader *reader, posting_compose_input *input) {
     if (args_string(reader, &TEXT_FIELD, &input->text) != ARGS_GIVEN) return;
-    if (input->text.len == 0) args_fail(reader, TEXT_RULE);
+    if (!posting_utf8_says_something(input->text.ptr, input->text.len)) args_fail(reader, TEXT_MISSING);
 }
 
 static bool refuse_words(const posting_compose_run *run, const core_buf_t *words) {

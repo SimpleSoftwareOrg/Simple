@@ -163,10 +163,46 @@ static void t_posting_setup_show_routes_includes_story_flag(ctest_t *test) {
     CHECK(test, strstr(setup_act_bench.reply_text, "story=1") != NULL);
 }
 
+static void staff_chat_ask(ctest_t *test, uint8_t kind, const char *value, bool goes) {
+    char args[160];
+    (void)snprintf(args, sizeof args, "{\"route_id\":0,\"channel\":1,\"destinations\":[{\"kind\":%u,\"value\":\"%s\"}]}",
+                   (unsigned)kind, value);
+    CHECK_EQ_I64(test, posting_setup_act_ask(13u, args), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, goes ? 0u : 1u);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_ROUTE_IDS_SET), goes ? 1u : 0u);
+    CHECK(test, strstr(setup_act_bench.reply_text, value) == NULL);
+}
+
+static void t_posting_setup_a_channel_is_never_the_staff_chat(ctest_t *test) {
+    const editorial_notices_set set = {.chat_id = -1001234567890, .person = 1u, .daily_min = 600u};
+    const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof set, .payload = &set, .time_us = 1000000};
+    posting_setup_act_open(test);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "@winter_ball", true);
+    CHECK_EQ_I64(test, evtest_kit_fold(&setup_act_bench.kit, &event), EVTEST_OK);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "-1001234567890", false);
+    CHECK(test, strstr(setup_act_bench.reply_text, "this is the staff chat") != NULL);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "-01001234567890", false);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "@winter_ball", false);
+    CHECK(test, strstr(setup_act_bench.reply_text, "must be given as its number") != NULL);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT, "-1001234567891", true);
+    staff_chat_ask(test, EDITORIAL_ROUTE_ID_CHAT + 1u, "-1001234567890", true);
+}
+
+static void t_posting_setup_service_six_is_no_channel(ctest_t *test) {
+    posting_setup_act_open(test);
+    CHECK_EQ_I64(test, posting_setup_act_ask(11u, "{\"channel\":1,\"mode\":1,\"outcome_class\":1,\"service\":6,\"enabled\":true,"
+                                                  "\"langs\":[\"en\"],\"name\":\"bot_main\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1u);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_DESC), 0u);
+    CHECK(test, strstr(setup_act_bench.reply_text, "service 6 is for the messages about alerts") != NULL);
+}
+
 CTEST_SUITE("posting_setup_actions",
             {"channel_and_desc_bounds", t_posting_setup_channel_and_desc_bounds},
             {"route_and_hashed_route_ids", t_posting_setup_route_and_hashed_route_ids},
             {"image_base_hash_and_clear", t_posting_setup_image_base_hash_and_clear},
             {"limits_editors_approvers_caps", t_posting_setup_limits_editors_approvers_caps},
             {"show_inline_and_blob", t_posting_setup_show_inline_and_blob},
-            {"show_routes_includes_story_flag", t_posting_setup_show_routes_includes_story_flag})
+            {"show_routes_includes_story_flag", t_posting_setup_show_routes_includes_story_flag},
+            {"a_channel_is_never_the_staff_chat", t_posting_setup_a_channel_is_never_the_staff_chat},
+            {"service_six_is_no_channel", t_posting_setup_service_six_is_no_channel})

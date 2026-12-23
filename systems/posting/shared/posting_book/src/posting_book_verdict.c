@@ -7,12 +7,17 @@ static bool may_approve_again(const posting_book_post *post) {
     return post->lost_why == POSTING_APPROVAL_SETUP_CHANGED || post->lost_why == POSTING_APPROVAL_NO_ROUTE;
 }
 
+static bool covers_what_is_now(const posting_book_post *post, const posting_content_approval *found) {
+    if (found->has_hash == 0 || memcmp(found->hash, post->approved_hash, sizeof found->hash) != 0) return false;
+    return memcmp(found->around, post->approved_around, sizeof found->around) == 0;
+}
+
 uint8_t posting_book_edit_why(const posting_book_post *post, const posting_content_approval *found) {
     bool live_state = post->state == POSTING_BOOK_POST_APPROVED || post->state == POSTING_BOOK_POST_SCHEDULED;
     if (post->has_approval == 0 || !live_state) return POSTING_APPROVAL_NOT_APPROVED;
     if (post->approval_form == PC_FORM_OLD) return POSTING_APPROVAL_OLD_FORM;
     if (memcmp(&found->approved, &found->current, sizeof found->current) != 0) return POSTING_APPROVAL_BUTTON_CHANGED;
-    if (found->has_hash != 0 && memcmp(found->hash, post->approved_hash, sizeof found->hash) == 0) return POSTING_APPROVAL_OK;
+    if (covers_what_is_now(post, found)) return POSTING_APPROVAL_OK;
     return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_CONTENT_CHANGED;
 }
 
