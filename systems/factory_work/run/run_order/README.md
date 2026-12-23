@@ -22,7 +22,8 @@ Retry, Discard of a run with nothing to publish and Start in the issue list are 
 
 The second guards against a double click: the button that opens the page can lie where Publish or "Discard for good" comes. Both times are
 those of the events, the press and the part shown, so a replay answers the same. One rule (`is_still`) holds both: a time that lies in the
-future, because the clock was set back, counts as over. Else a press would be refused until the clock has caught up.
+future, because the clock was set back, counts as over. Else a press would be refused until the clock has
+caught up. Without a time (0 or below: the clock could not be read) there is no second to judge, so Publish and "Discard for good" are refused.
 
 `run_id` 0 means the newest row for a tool, and the answer names the real one. A press must name its run: with `run_id` 0 it is
 refused as an unknown run, because the newest run may have changed since the screen was drawn. While two runs are working a
