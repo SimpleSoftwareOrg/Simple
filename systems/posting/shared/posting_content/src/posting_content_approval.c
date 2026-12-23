@@ -5,6 +5,7 @@
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 _Static_assert(POSTING_CONTENT_ROUTE_ID_BYTES == POSTING_BUTTON_BASE_MAX, "a button base is one route id");
+_Static_assert(POSTING_BOOK_AROUND_BYTES == POSTING_APPROVAL_HALF_BYTES, "a post keeps the whole half around its text");
 _Static_assert(CALENDAR_TEXT_MAX == POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
 
 static uint8_t pc_missing_why(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
@@ -52,20 +53,25 @@ static bool pc_replaces_live(const posting_content_state *state, const posting_c
     return post->older_live != 0 && pc_channel_has(state, post->channel, EDITORIAL_CHAN_CAN_EDIT);
 }
 
+static void pc_event_facts(const posting_content_event *event, posting_approval_facts *facts) {
+    if (event == NULL) return;
+    if (event->has_name != 0) facts->title = (core_str_t){event->name, event->name_len};
+    if (event->has_core == 0) return;
+    facts->start_utc = event->start_utc;
+    facts->end_utc = event->end_utc;
+    facts->has_event = 1u;
+}
+
 static bool pc_current_hash(const posting_content_state *state, const posting_content_post *post,
                             const posting_content_event *event, posting_content_approval *dest) {
     uint8_t content[POSTING_APPROVAL_CONTENT_BYTES];
     posting_approval_facts facts = {.content = content, .button_status = dest->current.status,
                                     .button = {dest->current.address, dest->current.len},
                                     .sends_event = pc_sends_event(state, post->channel) ? 1u : 0u};
-    if (event != NULL && event->has_core != 0) {
-        facts.start_utc = event->start_utc;
-        facts.end_utc = event->end_utc;
-    }
-    if (event != NULL && event->has_name != 0) facts.title = (core_str_t){event->name, event->name_len};
     facts.has_event = posting_approval_has_no_event(post->event_id) ? 0u : 1u;
-    if (event != NULL && event->has_core != 0) facts.has_event = 1u;
-    return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash);
+    pc_event_facts(event, &facts);
+    return pc_content_digest(state, post, content) && posting_approval_hash(&facts, dest->hash) &&
+           posting_approval_around(&facts, dest->around);
 }
 
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
@@ -201,20 +207,26 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
     return true;
 }
 
-void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]) {
-    posting_content_post *post = &state->posts[slot];
-    posting_content_approval found;
-    pc_check_approval(state, post, &found);
-    memcpy(post->approved_hash, hash, EDITORIAL_HASH_BYTES);
+static void pc_begin_approval(posting_content_post *post) {
+    memset(post->approved_around, 0, sizeof post->approved_around);
     memset(&post->approved_button, 0, sizeof post->approved_button);
     post->approval_form = PC_FORM_OLD;
     post->button_known = 0;
     post->lost_why = 0;
+}
+
+void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]) {
+    posting_content_post *post = &state->posts[slot];
+    posting_content_approval found;
+    pc_check_approval(state, post, &found);
+    pc_begin_approval(post);
+    memcpy(post->approved_hash, hash, EDITORIAL_HASH_BYTES);
     post->has_approval = 1;
     post->state = EDITORIAL_POST_APPROVED_STATE;
     if (found.has_hash == 0 || memcmp(found.hash, hash, EDITORIAL_HASH_BYTES) != 0) return;
     post->approval_form = pc_replaces_live(state, post) ? PC_FORM_EDIT : PC_FORM_SEND;
     if (found.event_why != POSTING_APPROVAL_OK) post->approval_form = PC_FORM_EDIT_WITHOUT_EVENT;
+    memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->button_known = 1;
     if (found.place_moved != 0) post->place_order = pc_take_order(state);

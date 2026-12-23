@@ -594,6 +594,21 @@ c_test(
 )
 
 c_test(
+    name = "posting_begun_change_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_begun_change_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_right_number_test",
     srcs = [
         "tests/posting_approval_kit.c",

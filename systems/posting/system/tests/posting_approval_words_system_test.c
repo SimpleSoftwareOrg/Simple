@@ -141,7 +141,7 @@ static void t_restart_shows_the_same_words(ctest_t *test) {
     CHECK_EQ_STR(test, approval_kit_reply(), words_first_reply);
 }
 
-static void t_new_title_stops_only_the_channel_that_sends_it(ctest_t *test) {
+static void t_new_title_stops_every_channel(ctest_t *test) {
     words_plan(test, WORDS_GOOGLE);
     approval_kit_name(test, "Winter Show, new cast");
     words_shown(test, "a picture, the event's title or its end is no longer the approved one.");
@@ -149,7 +149,8 @@ static void t_new_title_stops_only_the_channel_that_sends_it(ctest_t *test) {
     approval_kit_schedule(test, WORDS_BOT, WORDS_SOON);
     approval_kit_name(test, "Winter Show, new cast");
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    words_shown(test, "a picture, the event's title or its end is no longer the approved one.");
 }
 
 static void words_edit_is_no_send(ctest_t *test, const char *why) {
@@ -211,7 +212,7 @@ CTEST_SUITE("posting_approval_words_system",
             {"approval_in_the_old_form_asks_again", t_approval_in_the_old_form_asks_again},
             {"stale_is_written_once", t_stale_is_written_once},
             {"restart_shows_the_same_words", t_restart_shows_the_same_words},
-            {"new_title_stops_only_the_channel_that_sends_it", t_new_title_stops_only_the_channel_that_sends_it},
+            {"new_title_stops_every_channel", t_new_title_stops_every_channel},
             {"edit_of_a_cancelled_live_post_is_no_send", t_edit_of_a_cancelled_live_post_is_no_send},
             {"moved_live_post_can_be_edited", t_moved_live_post_can_be_edited},
             {"live_post_alert_names_both_addresses", t_live_post_alert_names_both_addresses})

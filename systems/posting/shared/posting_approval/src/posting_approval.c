@@ -89,6 +89,15 @@ bool posting_approval_hash(const posting_approval_facts *facts, uint8_t out[POST
     return approval_around_half(facts, out + POSTING_APPROVAL_HALF_BYTES);
 }
 
+bool posting_approval_around(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HALF_BYTES]) {
+    posting_approval_facts whole;
+    if (facts == NULL || out == NULL || facts->content == NULL) return false;
+    if (facts->button.len > POSTING_BUTTON_ADDRESS_MAX || facts->title.len > POSTING_APPROVAL_TITLE_MAX) return false;
+    whole = *facts;
+    whole.sends_event = 1u;
+    return approval_around_half(&whole, out);
+}
+
 bool posting_approval_covers_content(const uint8_t hash[POSTING_APPROVAL_HASH_BYTES],
                                      const uint8_t content[POSTING_APPROVAL_CONTENT_BYTES]) {
     uint8_t half[POSTING_APPROVAL_HALF_BYTES];

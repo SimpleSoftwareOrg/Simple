@@ -66,6 +66,7 @@ typedef struct posting_approval_facts {
 } posting_approval_facts;
 
 bool posting_approval_hash(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HASH_BYTES]);
+bool posting_approval_around(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HALF_BYTES]);
 bool posting_approval_covers_content(const uint8_t hash[POSTING_APPROVAL_HASH_BYTES],
                                      const uint8_t content[POSTING_APPROVAL_CONTENT_BYTES]);
 uint8_t posting_approval_pictures_max(const posting_approval_pictures *pictures);

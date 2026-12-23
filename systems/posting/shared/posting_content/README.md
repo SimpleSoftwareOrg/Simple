@@ -40,8 +40,8 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 
 | Field | Meaning |
 |---|---|
-| `send_why` | 0: the post may be sent. The hash is the approved one, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
-| `edit_why` | 0: the hash is the approved one. The event need not be published |
+| `send_why` | 0: the post may be sent. `edit_why` is 0, the event is published and starts when the post was written for, the button has an address or there is none, the approval was given for a send, a rule sends an event's post here, and no setting changed |
+| `edit_why` | 0: the hash is the approved one, and the event's title, start and end are those of the approval. The event need not be published |
 | `event_why` | 0: the event holds, or the post has the no-event mark. Else removed, in the calendar without room here, or unknown |
 | `route_why` | 0, or: no rule sends this event here, or the channel has places only for other brands (asked at `approve` alone) |
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
