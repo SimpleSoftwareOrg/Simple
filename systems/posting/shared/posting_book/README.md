@@ -29,6 +29,8 @@ events: `posting_content` keeps the two tables and calls these functions.
   already holds what was sent before (the same publication again), so it is not filled a second time.
 - `posting_book_end_live`: the post was withdrawn. `stays_online` is a channel that can edit but not delete: then it is kept as online
   (`POSTING_BOOK_LIVE_KEPT`). `posting_book_take_offline`: it was deleted, unless a newer revision is online.
+- `posting_book_note_withdrawn`: the post was withdrawn while a send of it was on its way. The row of the send keeps the reason (`withdrawn_for`),
+  because a new text replaces the state of the post before the answer comes.
 - `posting_book_note_again`, `posting_book_note_told_gone`: the post may be online twice (`sent_again`).
 - `posting_book_sends_picture`, `posting_book_picture_online`: the message goes out with a picture; the one that is online has one.
 - `posting_book_start_revision` clears a row for the next text of a post and keeps what is still true: what is online, the

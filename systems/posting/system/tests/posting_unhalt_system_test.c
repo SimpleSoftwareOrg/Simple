@@ -275,8 +275,9 @@ static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) 
     unhalt_sys_answer_with_next_waiting(test, 200u, unhalt_sys_live);
     CHECK_EQ_U64(test, unhalt_sys_requests(), 2u);
     CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_LIVE_STATE);
-    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "editMessageText"));
-    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "\"message_id\":42,\"text\":\"The corrected evening\""));
+    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "deleteMessage"));
+    CHECK(test, !e2e_area_has_request_text(&unhalt_sys_bench, "editMessageText"));
+    CHECK(test, !e2e_area_has_request_text(&unhalt_sys_bench, "The corrected evening"));
 }
 
 static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {

@@ -88,6 +88,21 @@ static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     CHECK_EQ_STR(test, live_words_left(false), "Simple has changed nothing: the old post is still online, so the new text was not sent");
 }
 
+static void t_live_words_promise_no_change_of_a_withdrawn_post(ctest_t *test) {
+    static const char step[] = "the new text is for a new post, so Simple does not change the old post; if its text is wrong, remove it by"
+                               " hand in the channel and call withdraw, then edit, approve and schedule it: it goes out as a new post";
+    live_words_case item = {.post_state = EDITORIAL_POST_APPROVED_STATE, .can_edit = 1, .can_delete = 1, .is_withdrawn = 1, .is_apart = 1};
+    CHECK_EQ_STR(test, live_left_says(item), step);
+    CHECK_EQ_STR(test, live_words_left_action(&item), "withdraw");
+    item.is_begun = 1;
+    CHECK(test, strstr(live_left_says(item), "the new text can not go out any more, because the event has begun; ") != NULL);
+    CHECK_EQ_STR(test, live_words_left_action(&item), "show");
+    item = (live_words_case){.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1, .is_withdrawn = 1};
+    CHECK_EQ_STR(test, live_left_says(item), "a new version is ready: look at it with show, then approve it");
+    item = (live_words_case){.post_state = EDITORIAL_POST_APPROVED_STATE, .can_edit = 1, .can_delete = 1};
+    CHECK_EQ_STR(test, live_words_left_action(&item), "show");
+}
+
 static void t_live_words_leave_a_good_post_online_after_the_start(ctest_t *test) {
     live_words_case item = {.reason = 1, .post_state = EDITORIAL_POST_APPROVED_STATE, .can_delete = 1, .is_begun = 1};
     CHECK_EQ_STR(test, live_left_says(item), "the new text can not go out any more, because the event has begun; if the text online is wrong, correct it"
@@ -142,6 +157,7 @@ CTEST_SUITE("live_words",
             {"leave_a_typed_number_to_the_hand", t_live_words_leave_a_typed_number_to_the_hand},
             {"look_first_whether_the_number_is_right", t_live_words_look_first_whether_the_number_is_right},
             {"of_an_old_post_that_stayed", t_live_words_of_an_old_post_that_stayed},
+            {"promise_no_change_of_a_withdrawn_post", t_live_words_promise_no_change_of_a_withdrawn_post},
             {"cover_only_a_changed_event", t_live_words_cover_only_a_changed_event},
             {"a_refused_change_leads_to_a_new_post", t_live_words_a_refused_change_leads_to_a_new_post},
             {"a_refused_change_is_tried_again_in_place", t_live_words_a_refused_change_is_tried_again_in_place})

@@ -24,6 +24,7 @@ static uint32_t step_of_waiting(const pub_follow_facts *facts, const publication
 static bool closes_on_word(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record) {
     if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
     if (is_closed(entry)) {
+        if (posts_wish_beside(entry, record->revision) == POSTS_WISH_NEWER) return false;
         return pub_follow_waits_for_a_person(facts->follow, record->pub_id, record->channel);
     }
     if (entry->state != EDITORIAL_POST_DRAFT && entry->state != EDITORIAL_POST_STALE_STATE) return false;

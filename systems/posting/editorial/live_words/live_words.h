@@ -17,12 +17,15 @@ typedef struct live_words_case {
     uint8_t is_moved;
     uint8_t is_begun;
     uint8_t is_ended;
-    uint8_t reserved[7];
+    uint8_t is_withdrawn;
+    uint8_t is_apart;
+    uint8_t reserved[5];
 } live_words_case;
 
 bool live_words_covers(uint8_t alert_kind, uint8_t reason);
 const char *live_words_action(const live_words_case *item);
 const char *live_words_left(bool is_double);
+const char *live_words_left_action(const live_words_case *item);
 void live_words_typed_change(posting_view_buf *buf);
 void live_words_typed_left(posting_view_buf *buf);
 void live_words_typed_not_found(posting_view_buf *buf);

@@ -126,7 +126,27 @@ static void t_marks_a_draft_fills_the_whole_row(ctest_t *test) {
     CHECK(test, memcmp(post->text, "Text", 5) == 0);
 }
 
+static uint8_t marks_after_withdrawal(posting_book_pub change) {
+    marks_fill();
+    change.post_id[0] = change.post_id[0] == 0 ? MARKS_POST[0] : change.post_id[0];
+    marks_pubs[4] = change;
+    posting_book_note_withdrawn(marks_pubs, &(posting_book_send){.post_id = MARKS_POST, .revision = 2}, 3);
+    return marks_pubs[4].sent.withdrawn_for;
+}
+
+static void t_marks_only_a_send_on_its_way_is_noted_as_withdrawn(ctest_t *test) {
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .due_utc = 100, .revision = 2, .state = POSTING_BOOK_PUB_IN_FLIGHT}), 3);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .due_utc = 100, .revision = 1, .state = POSTING_BOOK_PUB_UNKNOWN}), 3);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 0, .due_utc = 100, .revision = 2, .state = POSTING_BOOK_PUB_IN_FLIGHT}), 0);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .due_utc = 0, .revision = 2, .state = POSTING_BOOK_PUB_IN_FLIGHT}), 0);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .due_utc = 100, .revision = 3, .state = POSTING_BOOK_PUB_IN_FLIGHT}), 0);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .due_utc = 100, .revision = 2, .state = POSTING_BOOK_PUB_LIVE}), 0);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .is_final = 1, .due_utc = 100, .revision = 2}), 0);
+    CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .post_id = {8}, .due_utc = 100, .revision = 2}), 0);
+}
+
 CTEST_SUITE("posting_book_marks",
+            {"only_a_send_on_its_way_is_noted_as_withdrawn", t_marks_only_a_send_on_its_way_is_noted_as_withdrawn},
             {"a_withdrawn_post_stays_where_nothing_can_be_deleted", t_marks_a_withdrawn_post_stays_where_nothing_can_be_deleted},
             {"a_deletion_of_an_old_message_keeps_the_newer_one_online", t_marks_a_deletion_of_an_old_message_keeps_the_newer_one_online},
             {"only_what_was_online_may_be_there_twice", t_marks_only_what_was_online_may_be_there_twice},

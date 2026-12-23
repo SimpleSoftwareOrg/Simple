@@ -53,3 +53,14 @@ c_test(
     srcs = ["tests/posting_facts_fold_test.c"],
     deps = [":posting_facts"],
 )
+
+c_test(
+    name = "posting_facts_online_test",
+    srcs = ["tests/posting_facts_online_test.c"],
+    deps = [
+        ":posting_facts",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)

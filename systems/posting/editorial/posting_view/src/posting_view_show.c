@@ -98,6 +98,16 @@ static void append_taken_down(posting_view_buf *buf, const posting_view_facts *f
     posting_view_buf_cstr(buf, "online: the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.\n");
 }
 
+static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const int64_t since_us = posting_facts_wanted_since_us(facts, entry->post_id);
+    if (since_us == 0) return;
+    posting_view_buf_cstr(buf, posting_facts_withdrawn_for(facts, entry->post_id) == EDITORIAL_FOLLOW_ALERT_PERSON ? "online: this post was withdrawn and"
+                                                                                                               : "online: this post was to be taken down and");
+    posting_view_buf_cstr(buf, " is wanted again since the text approved on ");
+    approval_words_moment(buf, facts->content, posting_view_utc(since_us));
+    posting_view_buf_cstr(buf, ". To take it down after all, call withdraw.\n");
+}
+
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     approval_words_post post = {.content = ctx->facts.content, .post_id = entry->post_id, .event_id = entry->event_id,
@@ -109,6 +119,7 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     posting_view_say_proposed(reply, ctx, entry);
     approval_words_show(reply, &post);
     append_taken_down(reply, &ctx->facts, entry);
+    append_wanted_again(reply, &ctx->facts, entry);
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
