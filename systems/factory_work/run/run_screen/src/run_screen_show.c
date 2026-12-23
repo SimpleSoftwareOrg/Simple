@@ -23,11 +23,17 @@ static void ask_said(const run_ledger_row *row, uint32_t part, ev_out *out) {
     (void)run_screen_emit_said(out, &read);
 }
 
+static void keep_fresh(const run_view *screen, ev_out *out) {
+    clockwake_need need = {.seconds = RUN_SCREEN_DISK_S, .data_time = false};
+    if (screen != NULL) (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
+}
+
 void run_screen_on_show_asked(const ev_view *view, const ev_head *head, const run_show_asked *event, ev_out *out) {
     const run_ledger_row *row = run_ledger_find(run_screen_read_ledger(view), event->run_id);
     (void)head;
     if (event->what == RUN_SHOW_PATCH && run_ledger_has_patch(row)) ask_patch(row, event->part, out);
     if (event->what == RUN_SHOW_SAID && run_ledger_has_words(row)) ask_said(row, event->part, out);
+    if (event->what == RUN_SHOW_DISK) keep_fresh(run_screen_read_view(view), out);
 }
 
 static page_ask ask_of(const run_show_part *shown) {
@@ -96,7 +102,17 @@ void run_screen_on_said_read(const ev_view *view, const ev_head *head, const run
     send_part(&shown, &page, &text, out);
 }
 
+static void open_disk(run_screen_patch *patch, const ev_head *head) {
+    patch->key = head->seq;
+    patch->shown_us = head->time_us;
+    patch->rows = 0;
+    patch->text_bytes = 0;
+    patch->what = RUN_SHOW_DISK;
+    patch->open = 1;
+}
+
 void run_screen_view_on_show_asked(run_view *screen, const ev_head *head, const run_show_asked *event) {
+    if (event->what == RUN_SHOW_DISK) open_disk(&screen->patch, head);
     if (event->what != RUN_SHOW_LOG || screen->patch.open == 0u) return;
     screen->patch.open = 0;
     screen->patch.shown_us = head->time_us;

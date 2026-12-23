@@ -58,7 +58,8 @@ static bool on_the_page(const char *child) {
 static bool is_drawn(core_str_t name) {
     static const char *const both[] = {"run_answer", "run_log", "/answer"};
     bool paged = look_kit_view.patch.open != 0u;
-    if (is_key(name, "run_title")) return on_the_page("\"run_title\"");
+    if (is_key(name, "run_title")) return on_the_page("\"run_head\"");
+    if (core_str_starts_with(name, core_str_from_cstr("disk_")) || is_key(name, "/disk")) return false;
     if (core_str_starts_with(name, core_str_from_cstr("patch_")) || is_key(name, "/patch")) return paged;
     for (size_t index = 0; paged && index < sizeof both / sizeof both[0]; index++) {
         if (is_key(name, both[index])) return true;
@@ -216,6 +217,7 @@ static run_ledger_row *open_fullest(uint8_t phase, uint8_t stage, uint8_t reason
     run_ledger_row *row = look_kit_open(phase);
     fill_issues();
     fill_files();
+    look_kit_place(0, UINT64_MAX, RUN_DISK_WARNING);
     look_kit_issues.reason = RUN_WHY_CONTENT;
     look_kit_issues.at_us = LOOK_KIT_SECOND;
     look_kit_view.now_us = LOOK_KIT_SECOND + (int64_t)QUARTER_S * LOOK_KIT_SECOND;
@@ -446,16 +448,25 @@ static bool is_bound_well(core_str_t json, const char *mark, const char *text_ke
     return true;
 }
 
-static void t_a_row_says_only_what_is_counted(ctest_t *test) {
+static size_t check_bound(ctest_t *test, const a2ui_view_comp_t *comp) {
     size_t said = 0;
-    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
-    CHECK(test, draw());
-    for (size_t index = 0; index < surface.prop_count; index++) {
-        const a2ui_view_prop_t *prop = &surface.mem.props[index];
+    for (size_t each = 0; each < comp->prop_count; each++) {
+        const a2ui_view_prop_t *prop = &surface.mem.props[comp->prop_start + each];
         if (!is_said(prop->key)) continue;
         CHECK(test, is_bound_well(prop->json, "\"@path\":\"", "t\"", NULL));
         CHECK(test, is_bound_well(prop->json, "${", "t}", "id}"));
         if (core_str_find(prop->json, core_str_from_cstr("{\"@path\":\"t\"}")) != CORE_NPOS) said++;
+    }
+    return said;
+}
+
+static void t_a_row_says_only_what_is_counted(ctest_t *test) {
+    size_t said = 0;
+    (void)open_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
+    CHECK(test, draw());
+    for (size_t index = 0; index < surface.comp_count; index++) {
+        const a2ui_view_comp_t *comp = &surface.mem.comps[index];
+        if (!core_str_starts_with(comp->comp_id, core_str_from_cstr("disk_"))) said += check_bound(test, comp);
     }
     CHECK(test, said > 0u);
 }

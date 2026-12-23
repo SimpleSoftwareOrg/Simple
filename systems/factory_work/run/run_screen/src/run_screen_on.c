@@ -61,6 +61,7 @@ void run_screen_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     if (screen == NULL) return;
     if (run_screen_beats(run_screen_read_ledger(view))) need.seconds = RUN_SCREEN_BEAT_S;
     if (ask_more(view, screen, out)) need.seconds = RUN_SCREEN_ASK_S;
+    need = clockwake_least(need, run_screen_disk_need(screen));
     need = clockwake_least(need, run_screen_age_need(head->time_us, run_screen_read_issues(view)));
     (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, need, event);
 }

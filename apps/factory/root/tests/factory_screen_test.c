@@ -48,7 +48,8 @@ static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\",\"active\":false,"
     "\"stopping\":false,\"asking\":false,\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":\"\""
     ",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: a program could not start. Open issues: 0"
-    " listed.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[],\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{}}}}\n"
+    " listed.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[]"
+    ",\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/stop\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/publish\",\"value\":false}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"path\":\"/can/discard\",\"value\":false}}\n"
@@ -58,6 +59,10 @@ static const char RUN_IDLE[] =
 static const char DIGITS[] = "0123456789";
 static const char PRESS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"add\",\"surfaceId\":\"skeleton\","
                             "\"sourceComponentId\":\"add_button\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
+                            "\"context\":{}}}\n";
+
+static const char DISKS[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"disks\",\"surfaceId\":\"run\","
+                            "\"sourceComponentId\":\"run_disks\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
                             "\"context\":{}}}\n";
 
 static hostsim sim_host;
@@ -94,6 +99,7 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(look_golden_first));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_fourth));
 }
 
 static void want_diff(uint32_t count) {
@@ -195,7 +201,24 @@ static void t_two_clients_see_every_change(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 
+static void t_the_button_opens_the_disk_page(ctest_t *test) {
+    static const char *const parts[] = {"\"run_title\",\"run_disks\"]", "\"path\":\"/disk\",\"value\":{\"state\":\"", "[\"disk_card\"]"};
+    uint64_t begin;
+    uint32_t client;
+    CHECK(test, start_screen());
+    begin = hostsim_now(&sim_host);
+    client = hostsim_unix_client_at(&twin, begin + FIRST_AT, NULL, 0);
+    (void)hostsim_unix_client_more(&twin, client, begin + PRESS_GAP, (hostsim_unix_span){DISKS, sizeof DISKS - 1u});
+    (void)hostsim_unix_client_end(&twin, client, begin + END_AT);
+    ui_tap_open(&taps[0], client);
+    CHECK(test, ui_tap_run(&world, taps, 1, RUN_MS));
+    CHECK(test, ui_tap_follows(&taps[0], parts, sizeof parts / sizeof parts[0]));
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+    CHECK(test, replays_same());
+}
+
 CTEST_SUITE("factory_screen",
+            {"the_button_opens_the_disk_page", t_the_button_opens_the_disk_page},
             {"three_presses_reach_the_client", t_three_presses_reach_the_client},
             {"restart_keeps_three", t_restart_keeps_three},
             {"two_clients_see_every_change", t_two_clients_see_every_change})
