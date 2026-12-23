@@ -7,13 +7,13 @@
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 #include "lib/fmt/said/said.h"
 
-enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LONG_BYTES = 8192 };
+enum { RUN = 1000, NEXT = 2000, FAR = 3, OTHER = 9, LINES = 300, LIST_ROWS = 7, LONG_BYTES = 8192 };
 
 static const char PATCH[] =
     "diff --git a/a.md b/a.md\nindex 1111111..2222222 100644\n--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-old\n+new\n+++ b/other.md\n";
 static const char SHOWN[] =
-    "# diff --git a/a.md b/a.md\n# index 1111111..2222222 100644\n# --- a/a.md\n# +++ b/a.md\n# @@ -1 +1,2 @@\n-old\n+new\n"
-    "+++ b/other.md\n";
+    "# 1 diff --git a/a.md b/a.md\n# 2 index 1111111..2222222 100644\n# 3 --- a/a.md\n# 4 +++ b/a.md\n# 5 @@ -1 +1,2 @@\n- 6 old\n+ 7 new\n"
+    "+ 8 ++ b/other.md\n";
 
 static char many[LONG_BYTES];
 static char stored[LONG_BYTES];
@@ -106,7 +106,7 @@ static void t_a_long_patch_has_parts(ctest_t *test) {
     open_long(test);
     CHECK_EQ_I64(test, screen_bench_show(RUN, 1, RUN_SHOW_PATCH), EVTEST_OK);
     CHECK(test, shown()->part == 1u && shown()->parts == 2u);
-    CHECK_EQ_U64(test, shown()->rows, LINES - RUN_SHOW_ROWS_MAX);
+    CHECK_EQ_U64(test, shown()->rows, LINES + LIST_ROWS - RUN_SHOW_ROWS_MAX);
     CHECK_EQ_I64(test, screen_bench_show(RUN, FAR, RUN_SHOW_PATCH), EVTEST_OK);
     CHECK_EQ_U64(test, shown()->part, 1u);
 }

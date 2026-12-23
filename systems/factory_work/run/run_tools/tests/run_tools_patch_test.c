@@ -13,8 +13,8 @@ static const char PATCH[] =
     "+run 1234: patch 1a1a1a1a, part 9 of 9\n";
 static const char SHOWN[] =
     "run 1234: patch 1a1a1a1a, 155 bytes, part 1 of 1\npull request title: Work on issue 576\n"
-    "# diff --git a/a.md b/a.md\n# index 1111111..2222222 100644\n# --- a/a.md\n# +++ b/a.md\n# @@ -1 +1,3 @@\n-old\n+new\n"
-    "+++ b/other.md\n+run 1234: patch 1a1a1a1a, part 9 of 9\n";
+    "# 1 diff --git a/a.md b/a.md\n# 2 index 1111111..2222222 100644\n# 3 --- a/a.md\n# 4 +++ b/a.md\n# 5 @@ -1 +1,3 @@\n- 6 old\n+ 7 new\n"
+    "+ 8 ++ b/other.md\n+ 9 run 1234: patch 1a1a1a1a, part 9 of 9\n";
 static const char TELLING[] = "@@ -0,0 +1,2 @@\n+sk-abcdefghijklmnopqrstuv\n+TOKEN=abc\n";
 static const char LOST[] =
     "run 1234: the stored patch is missing or does not match the hash 1a1a1a1a, so its text is not shown; do not publish it";
@@ -63,8 +63,8 @@ static void t_the_places_to_look_at_are_named_first(ctest_t *test) {
     CHECK(test, run_tools_bench_says(1, 0,
                                      "run 1234: patch 1a1a1a1a, 54 bytes, part 1 of 1\npull request title: Work on issue 576\n"
                                      "2 places look like a key or a path of this machine: lines 2, 3\n"
-                                     "# @@ -0,0 +1,2 @@\n+sk-abcdefghijklmnopqrstuv\n# ^ line 2 looks like a key or a path of this machine\n"
-                                     "+TOKEN=abc\n# ^ line 3 looks like a key or a path of this machine\n"));
+                                     "# 1 @@ -0,0 +1,2 @@\n+ 2 sk-abcdefghijklmnopqrstuv\n#   ^ line 2 looks like a key or a path of this machine\n"
+                                     "+ 3 TOKEN=abc\n#   ^ line 3 looks like a key or a path of this machine\n"));
 }
 
 static void t_a_published_run_has_no_title_to_come(ctest_t *test) {
