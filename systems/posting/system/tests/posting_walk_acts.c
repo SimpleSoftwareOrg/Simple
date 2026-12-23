@@ -10,7 +10,7 @@ typedef struct walk_letter {
     bool (*act)(ctest_t *test);
 } walk_letter;
 
-static void walk_name_post(char post_hex[WALK_HEX]) {
+void walk_name_post(char post_hex[WALK_HEX]) {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);

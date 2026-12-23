@@ -17,17 +17,21 @@ walk_world *walk_now(void) {
 }
 
 bool walk_is_excused(uint32_t rule) {
-    if (walk_state.has_lied == 0 && walk_state.has_moved == 0) return false;
+    if (walk_state.has_lied == 0) return false;
     return rule == WALK_RULE_NOTHING_TO_DO || rule == WALK_RULE_SECOND_SEND || rule == WALK_RULE_WITHDRAW || rule == WALK_RULE_LOST_POST;
 }
 
-void walk_note(uint32_t rule, const char *words, const char *more) {
+void walk_note_anyway(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
-    if (walk_is_excused(rule)) return;
     if (walk_state.finding_count >= WALK_FINDINGS) return;
     finding = &walk_state.findings[walk_state.finding_count++];
     finding->rule = rule;
     (void)snprintf(finding->words, sizeof finding->words, "%s%.250s", words, more);
+}
+
+void walk_note(uint32_t rule, const char *words, const char *more) {
+    if (walk_is_excused(rule)) walk_state.hushed = 1;
+    else walk_note_anyway(rule, words, more);
 }
 
 static walk_message *walk_message_of(uint32_t number) {
@@ -139,7 +143,7 @@ static const char *walk_find(const rawfile_record *record, const char *needle) {
 static void walk_judge_send(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         const walk_message *message = &walk_state.messages[index];
-        if (!walk_is_own(message)) continue;
+        if (!walk_is_own(message) || message->place != walk_state.approved_place) continue;
         walk_note(WALK_RULE_SECOND_SEND, "a second post is sent while one is online", "");
         return;
     }

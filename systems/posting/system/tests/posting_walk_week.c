@@ -71,13 +71,26 @@ bool walk_week_goes_out(ctest_t *test) {
     return true;
 }
 
-bool walk_is_the_neighbour(const char *words) {
+bool walk_names_the_neighbour(const char *words) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     char pub[WALK_HEX];
     if (!walk_is_in_a_week()) return false;
     e2e_pub_id_of(WEEK_NEIGHBOUR, 1, walk_now()->channel, pub_id);
     walk_hex(pub_id, pub);
     return strstr(words, walk_now()->neighbour) != NULL || strstr(words, pub) != NULL;
+}
+
+bool walk_is_the_neighbour(const char *words) {
+    char own[WALK_HEX];
+    walk_name_post(own);
+    return walk_names_the_neighbour(words) && strstr(words, own) == NULL;
+}
+
+bool walk_asks_for_the_neighbour(const char *row) {
+    char words[WALK_HEX + 32];
+    if (!walk_is_in_a_week()) return false;
+    (void)snprintf(words, sizeof words, "action=approve post_id=%s", walk_now()->neighbour);
+    return strstr(row, words) != NULL;
 }
 
 void walk_neighbour_sent(void) {

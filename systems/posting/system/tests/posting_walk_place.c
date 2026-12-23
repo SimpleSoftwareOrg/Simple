@@ -42,7 +42,6 @@ bool walk_place_changes(ctest_t *test) {
     walk_world *world = walk_now();
     if (world->channel != WALK_TELEGRAM || world->place == WALK_PLACE_NONE) return false;
     world->place = world->place == WALK_PLACE_USUAL ? WALK_PLACE_OTHER : WALK_PLACE_USUAL;
-    if (walk_online() > 0 || world->lost_count > 0 || world->call.is_open != 0) world->has_moved = 1;
     approval_kit_set_place(test, walk_chat_of(world->place));
     return true;
 }
