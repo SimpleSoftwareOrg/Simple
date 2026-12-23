@@ -87,6 +87,9 @@ room. Refusals (`POSTING_WHEN_*` of `posting_when`): unreadable `at`; no known t
 exist or comes twice on a clock-change day (both choices named as `due_utc`, earlier first); a time that is over or after the
 start; a quiet day; a full day; no time left in the rhythm; more than 256 posts (`RULES_SCHEDULED_MAX`) between today and the
 event's day. A refusal also gives the nearest time that works, at the rhythm's hour or, without a rhythm, the asked hour.
+A post without an event has no start to keep: it may go at any later time, and its days are counted up to a year ahead or up to
+the asked day. Only the form without a time still counts back from the post's own time and is refused after it.
+`schedule_choice_refuses_utc` is the one rule for a time given in UTC: after the event's start it gives the same refusal.
 
 `rules_state` knows only slots set by hand. `src/schedule_days.c` copies it into the caller's room and adds, for the days from
 today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for

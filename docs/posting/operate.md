@@ -363,7 +363,7 @@ of these forms:
 | `{"post_id":"..."}` | The time of the channel's rhythm: lead, preferred hour, quiet days and daily limit (`rule_set`, kind `cadence`) |
 | `{"post_id":"...","at":"2030-01-07 18:00"}` | That time on the venue's clock |
 | `{"post_id":"...","at":"now"}` | Right away; also the way to send a post that was approved after its time |
-| `{"post_id":"...","due_utc":1893974400}` | That UTC second, without the checks below; refused when it passed longer ago than `missed_limit_s` |
+| `{"post_id":"...","due_utc":1893974400}` | That UTC second, also on a quiet or full day; refused after the event's start and when it passed longer ago than `missed_limit_s` |
 
 The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
 `This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
@@ -373,6 +373,9 @@ event's start, is on a quiet day, or is on a day that already has the channel's 
 count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
 when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
 They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+A post written by hand without an event has no event's start: `at` and `due_utc` plan it for any later time, also after the time
+it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
+from that time and is refused after it.
 
 **Approved too late:** when the rhythm's time is over, `schedule` with `post_id` alone plans nothing and says so. The post
 goes out only when a person then calls `schedule` with `at`.
@@ -412,7 +415,8 @@ row each. `alerts` has one line for the channel: `alert kind=posts_not_sent chan
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
-**When the event has begun or is over:** a post cannot be scheduled after the start of its event. From the start on, the row of a
+**When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
+`due_utc`. When the event is moved to a later start, `edit` and `approve` open the way again. From the start on, the row of a
 missed or refused post says `action=none do=the event has begun, nothing to do`, and its drafts, stale posts and posts without a time
 leave the lists. When the event is over, its posts that were not sent leave `waiting`, `waiting_all`, `alerts` and `missed=N` by themselves. An event without a known end is
 over 24 hours after its start. `show` and `where` still say what became of the post, with `the event is over, nothing to do`.

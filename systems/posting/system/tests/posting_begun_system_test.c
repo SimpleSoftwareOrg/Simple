@@ -130,7 +130,7 @@ static void t_begun_sys_a_restart_over_the_start_does_not_send(ctest_t *test) {
     begun_sys_check_not_sent(test);
 }
 
-static void t_begun_sys_a_time_after_the_start_is_kept(ctest_t *test) {
+static void t_begun_sys_an_old_plan_after_the_start_is_kept(ctest_t *test) {
     begun_sys_open(test, 1u);
     begun_sys_post(test, BEGUN_SYS_AFTER_S);
     CHECK_EQ_I64(test, e2e_tick_kind(&begun_sys_bench, EDITORIAL_CLOCK_TICK, BEGUN_SYS_AFTER_S + 1u), EVSTEP_DONE);
@@ -138,7 +138,7 @@ static void t_begun_sys_a_time_after_the_start_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, begun_sys_requests(), 1u);
 }
 
-static void t_begun_sys_a_delayed_post_planned_after_the_start_goes(ctest_t *test) {
+static void t_begun_sys_an_old_plan_after_the_start_goes_after_a_delay(ctest_t *test) {
     begun_sys_open(test, 0u);
     begun_sys_post(test, BEGUN_SYS_AFTER_S);
     CHECK_EQ_I64(test, e2e_tick_kind(&begun_sys_bench, EDITORIAL_CLOCK_TICK, BEGUN_SYS_AFTER_S + 60u), EVSTEP_DONE);
@@ -184,6 +184,6 @@ static void t_begun_sys_a_waiting_time_over_the_start_does_not_send(ctest_t *tes
 CTEST_SUITE("posting_begun_system",
             {"a_delayed_post_is_not_sent_and_goes_after_a_new_time", t_begun_sys_a_delayed_post_is_not_sent_and_goes_after_a_new_time},
             {"a_restart_over_the_start_does_not_send", t_begun_sys_a_restart_over_the_start_does_not_send},
-            {"a_time_after_the_start_is_kept", t_begun_sys_a_time_after_the_start_is_kept},
-            {"a_delayed_post_planned_after_the_start_goes", t_begun_sys_a_delayed_post_planned_after_the_start_goes},
+            {"an_old_plan_after_the_start_is_kept", t_begun_sys_an_old_plan_after_the_start_is_kept},
+            {"an_old_plan_after_the_start_goes_after_a_delay", t_begun_sys_an_old_plan_after_the_start_goes_after_a_delay},
             {"a_waiting_time_over_the_start_does_not_send", t_begun_sys_a_waiting_time_over_the_start_does_not_send})
