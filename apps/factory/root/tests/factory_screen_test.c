@@ -91,10 +91,11 @@ static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(CREATE));
     core_buf_put_str(&want, core_str_from_cstr(COMPONENTS));
     put_count(FULL_DATA, count, FULL_END);
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_open));
+    core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_first));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
     core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
-    core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
 }
 
 static void want_diff(uint32_t count) {

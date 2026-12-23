@@ -50,6 +50,10 @@ no I/O, and no mutable static data.
   2. `updateComponents` (when at least one component is present)
   3. `updateDataModel` without `path` containing single-segment entries as a root JSON object (when present),
      followed by one `updateDataModel` with `path` for each multi-segment entry.
+- `a2ui_view_send_data_first` turns 2 and 3 round for one surface, in a full resend and in a diff: the values go before the
+  components. A page whose buttons have `@checks` needs it: a renderer may draw between two lines, and a button whose value
+  has not come yet is off for that moment, so a press on it is lost. `a2ui_view_reset` takes it back. The example session
+  (`tests/skeleton.server.jsonl`) keeps the order above.
 - `a2ui_view_emit_diff` compares `prev_surface` and `next_surface` (requiring matching `surface_id`) and is
   all-or-nothing (any refusal drops every line):
   - When any component id present in `prev_surface` is absent from `next_surface`, it emits `deleteSurface`
