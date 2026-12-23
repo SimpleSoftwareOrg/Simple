@@ -18,10 +18,11 @@ static bool opt_most(const char *text, uint64_t *out) {
         return false;
     }
     for (size_t idx = 0u; text[idx] != '\0'; idx++) {
-        if (text[idx] < '0' || text[idx] > '9') {
+        unsigned char symbol = (unsigned char)text[idx];
+        if (symbol < (unsigned char)'0' || symbol > (unsigned char)'9') {
             return false;
         }
-        value = value * 10u + (uint64_t)(text[idx] - '0');
+        value = value * 10u + ((uint64_t)symbol - (uint64_t)'0');
     }
     *out = value;
     return value <= FOUT_MOST_MAX;

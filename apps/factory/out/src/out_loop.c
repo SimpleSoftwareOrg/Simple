@@ -231,22 +231,30 @@ static int64_t fout_decode_exit(int32_t status) {
     return 1;
 }
 
-static int64_t fout_shutdown(fout_state_t *state) {
-    if (punix_is_listening(&state->listener)) {
-        (void)punix_close(&state->listener);
-    }
+static void fout_stop_proxies(fout_state_t *state) {
     for (uint32_t idx = 0; idx < state->proxy_count; idx++) {
         fout_kill_retry(state->world, state->proxy_pids[idx], SIGKILL);
     }
     if (state->proxy_count > 0u) {
         (void)fout_reap(state, true);
     }
-    fout_unlink_socket(state);
+}
+
+static void fout_say_summary(fout_state_t *state) {
     fout_count_read_file(state->world->proc, state->world->proc_ctx, state->options->log_path, &state->summary);
     size_t len = fout_count_format(&state->summary, fout_summary_text, sizeof fout_summary_text);
     if (len > 0u) {
         (void)fout_write_all(state->world, 2, fout_summary_text, len);
     }
+}
+
+static int64_t fout_shutdown(fout_state_t *state) {
+    if (punix_is_listening(&state->listener)) {
+        (void)punix_close(&state->listener);
+    }
+    fout_stop_proxies(state);
+    fout_unlink_socket(state);
+    fout_say_summary(state);
     if (!state->program_exited) {
         (void)fout_write_all(state->world, 2, fout_err_lost, strlen(fout_err_lost));
         return FOUT_EXIT_FAIL;

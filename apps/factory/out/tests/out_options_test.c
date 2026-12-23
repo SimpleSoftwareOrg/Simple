@@ -68,15 +68,12 @@ static void opt_relative_paths(ctest_t *test) {
 }
 
 static void opt_most_is_a_plain_number(ctest_t *test) {
+    static char refused[][24] = {"1000001", "0", "05", "-1", "5x", "", "18446744073709551617"};
     CHECK(test, opt_with(6, "1"));
     CHECK(test, opt_with(6, "1000000") && opt_got.most == 1000000u);
-    CHECK(test, !opt_with(6, "1000001"));
-    CHECK(test, !opt_with(6, "0"));
-    CHECK(test, !opt_with(6, "05"));
-    CHECK(test, !opt_with(6, "-1"));
-    CHECK(test, !opt_with(6, "5x"));
-    CHECK(test, !opt_with(6, ""));
-    CHECK(test, !opt_with(6, "18446744073709551617"));
+    for (size_t idx = 0; idx < sizeof refused / sizeof refused[0]; idx++) {
+        CHECK(test, !opt_with(6, refused[idx]));
+    }
 }
 
 static void opt_socket_lengths(ctest_t *test) {
