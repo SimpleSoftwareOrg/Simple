@@ -45,3 +45,14 @@ an older build while any channel is on.
 - **Instead:** do not follow that advice. Correct the text by hand on the channel.
 - **Check afterwards:** read every live post of a running or coming event on its channel. Once the newer build is back,
   `posting_show` must give the text that is online; correct a difference there.
+
+### The mark of the test bot (from the change that adds the setting `test_account`)
+
+- **Applies** while any channel has `account=TEST` (`posting_setup_show` with `{"section":"all"}`). To see whether a
+  build contains the change: the word `editorial_channel_account` in `systems/posting/editorial`.
+- **What happens:** the older build does not know the mark and posts with the live bot (`TELEGRAM_BOT_TOKEN`) into the
+  chat of that channel. A post approved for the test bot then goes out through the live one.
+- **Instead:** before the older build starts, switch every channel with `account=TEST` off (`posting_switch_set` with
+  `"enabled":false`) and keep it off while the older build runs.
+- **Check afterwards:** read `account=TEST` again on the newer build before such a channel is switched on, and look in
+  its chat for messages of the live bot.
