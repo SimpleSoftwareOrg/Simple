@@ -105,7 +105,7 @@ static bool form_is(uint32_t limit, uint32_t working, bool there, const char *li
 static void t_the_form_is_there_while_a_run_may_start(ctest_t *test) {
     static const char one[] = "\"listing\":\"One run is at work. ";
     static const char two[] = "\"listing\":\"Two runs are at work. ";
-    static const char list[] = "\"listing\":\"Open issues listed: 2.\"";
+    static const char list[] = "\"listing\":\"Open issues: 2 listed.\"";
     CHECK(test, form_is(1, 0, true, list) && form_is(1, 1, false, one) && form_is(1, 0, true, list));
     CHECK(test, form_is(2, 0, true, list) && form_is(2, 1, true, list) && form_is(2, 2, false, two));
     CHECK(test, form_is(2, 1, true, list));
@@ -145,6 +145,18 @@ static void t_a_page_opened_later_sends_its_values_first(ctest_t *test) {
     CHECK(test, turns("\"run_card\""));
 }
 
+static void t_a_refused_start_shows_without_a_run_and_moves_no_list(ctest_t *test) {
+    (void)look_kit_open(RUN_PHASE_FREE);
+    CHECK(test, look_kit_emits() && look_kit_has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\"]"));
+    look_kit_view.verb = RUN_VERB_START;
+    look_kit_view.answer = RUN_ANSWER_BAD_LIMIT;
+    CHECK(test, look_kit_emits());
+    CHECK(test, look_kit_has("Start was refused: minutes go from 1 to 60 and steps from 1 to 500."));
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    CHECK(test, look_kit_emits());
+    CHECK(test, look_kit_has("[\"run_title\",\"run_form\",\"run_listing\",\"run_lists\",\"run_answer\"]"));
+}
+
 CTEST_SUITE("run_offer",
             {"only_buttons_that_work_are_shown", t_only_buttons_that_work_are_shown},
             {"retry_does_not_come_where_stop_was", t_retry_does_not_come_where_stop_was},
@@ -152,4 +164,5 @@ CTEST_SUITE("run_offer",
             {"a_row_keeps_its_place_after_a_discard", t_a_row_keeps_its_place_after_a_discard},
             {"a_button_comes_after_the_value_it_checks", t_a_button_comes_after_the_value_it_checks},
             {"a_page_opened_later_sends_its_values_first", t_a_page_opened_later_sends_its_values_first},
-            {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start})
+            {"the_form_is_there_while_a_run_may_start", t_the_form_is_there_while_a_run_may_start},
+            {"a_refused_start_shows_without_a_run_and_moves_no_list", t_a_refused_start_shows_without_a_run_and_moves_no_list})

@@ -86,6 +86,11 @@ void order_bench_every(int64_t step_us) {
     bench_step_us = step_us;
 }
 
+void order_bench_at(int64_t now_us) {
+    bench_now = now_us;
+    bench_step_us = 0;
+}
+
 bool order_bench_rows(const uint8_t *phases, uint32_t count) {
     memset(&bench_book, 0, sizeof bench_book);
     bench_book.used = count;

@@ -9,7 +9,7 @@
 
 enum { OUT_BYTES = 65536, NAMES_MOST = 64, NAME_BYTES = 64, MARK_BYTES = 64, OLDEST_RUN = 990, OLDER_RUN = 995 };
 
-enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3 };
+enum { PLAIN_BUTTONS = 10, ISSUES = 2, EARLIER = 2, EARLIER_BUTTONS = 3, RUNS = 9, LISTS = 5, FILES_LISTED = 3 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
 static a2ui_view_prop_t props[RUN_SCREEN_PROPS];
@@ -173,8 +173,78 @@ static void t_two_working_runs_have_two_stop_names(ctest_t *test) {
     CHECK_EQ_U64(test, times("Stop"), 0u);
 }
 
+static core_str_t value_of(core_str_t path) {
+    for (size_t index = 0; index < surface.data_count; index++) {
+        if (core_str_eq(surface.mem.data[index].path, path)) return surface.mem.data[index].json;
+    }
+    return (core_str_t){NULL, 0};
+}
+
+static bool ids_differ(uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        for (uint32_t other = 0; other < index; other++) {
+            if (strcmp(names[index], names[other]) == 0) return false;
+        }
+    }
+    return true;
+}
+
+static bool has_ids(core_str_t list, uint32_t *items) {
+    static const char start[] = "{\"id\":\"";
+    uint32_t depth = 0;
+    *items = 0;
+    for (size_t place = 0; place < list.len; place++) {
+        core_str_t rest = {list.ptr + place, list.len - place};
+        if (rest.ptr[0] == '}') depth--;
+        if (rest.ptr[0] != '{') continue;
+        if (!core_str_starts_with(rest, core_str_from_cstr(start)) || rest.ptr[sizeof start - 1u] == '"') return false;
+        if (depth == 0u && *items < NAMES_MOST) {
+            copy_until(names[*items], rest.ptr + sizeof start - 1u, "\"");
+            (*items)++;
+        }
+        depth++;
+    }
+    return ids_differ(*items);
+}
+
+static uint32_t check_lists(ctest_t *test) {
+    static const char bound[] = "{\"path\":\"/";
+    uint32_t filled = 0;
+    for (size_t index = 0; index < surface.prop_count; index++) {
+        core_str_t json = surface.mem.props[index].json;
+        uint32_t items = 0;
+        if (!core_str_starts_with(json, core_str_from_cstr(bound))) continue;
+        core_str_t path = {json.ptr + sizeof bound - 2u, strcspn(json.ptr + sizeof bound - 2u, "\"")};
+        CHECK(test, value_of(path).len >= 2u && has_ids(value_of(path), &items));
+        filled += items > 0u ? 1u : 0u;
+    }
+    return filled;
+}
+
+static void t_every_item_of_every_list_has_an_id_of_its_own(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    uint32_t files = 0;
+    row->files = NAMES_MOST;
+    look_kit_rows("M 1 2 a.c\nM 1 2 a.c\n");
+    look_kit_list("576\tREADME: name the licence\n577\tSay hello\n", ISSUES);
+    for (uint32_t index = RUNS - 1u; index > 0u; index--) {
+        look_kit_ledger.rows[index] = *row;
+        look_kit_ledger.rows[index].run_id += index;
+    }
+    look_kit_ledger.used = RUNS;
+    look_kit_view.run_id = look_kit_ledger.rows[RUNS - 1u].run_id;
+    CHECK(test, emit_page());
+    CHECK(test, has_ids(value_of(core_str_from_cstr("/files")), &files) && files == FILES_LISTED);
+    CHECK_EQ_U64(test, check_lists(test), LISTS - 1u);
+    look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
+    look_kit_ledger.limit = RUN_RUNS_MAX;
+    CHECK(test, emit_page());
+    CHECK_EQ_U64(test, check_lists(test), LISTS);
+}
+
 CTEST_SUITE("run_names",
             {"every_button_has_a_name_of_its_own", t_every_button_has_a_name_of_its_own},
             {"a_button_in_a_row_says_its_number", t_a_button_in_a_row_says_its_number},
             {"the_buttons_of_the_card_keep_plain_names", t_the_buttons_of_the_card_keep_plain_names},
-            {"two_working_runs_have_two_stop_names", t_two_working_runs_have_two_stop_names})
+            {"two_working_runs_have_two_stop_names", t_two_working_runs_have_two_stop_names},
+            {"every_item_of_every_list_has_an_id_of_its_own", t_every_item_of_every_list_has_an_id_of_its_own})
