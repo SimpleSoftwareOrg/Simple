@@ -360,6 +360,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_watch_system_test",
+    srcs = [
+        "tests/posting_watch_system_test.c",
+        "tests/posting_approval_kit.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_call_check_system_test",
     srcs = [
         "tests/posting_call_check_system_test.c",
