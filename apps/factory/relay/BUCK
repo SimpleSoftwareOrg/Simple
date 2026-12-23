@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "factory_relay_lib",
+    srcs = [
+        "src/factory_relay_options.c",
+        "src/factory_relay_pump.c",
+        "src/factory_relay_run.c",
+    ],
+    headers = [
+        "factory_relay.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_net:posix_net",
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-relay",
+    srcs = ["src/factory_relay_main.c"],
+    deps = [":factory_relay_lib"],
+)
+
+c_library(
+    name = "factory_relay_kit",
+    srcs = [],
+    headers = ["tests/factory_relay_kit.h"],
+    deps = [],
+    exported_deps = [":factory_relay_lib"],
+)
+
+c_test(
+    name = "factory_relay_options_test",
+    srcs = [
+        "tests/factory_relay_kit.c",
+        "tests/factory_relay_options_test.c",
+    ],
+    deps = [
+        ":factory_relay_kit",
+        ":factory_relay_lib",
+    ],
+)
+
+c_test(
+    name = "factory_relay_serve_test",
+    srcs = [
+        "tests/factory_relay_kit.c",
+        "tests/factory_relay_serve_test.c",
+    ],
+    deps = [
+        ":factory_relay_kit",
+        ":factory_relay_lib",
+    ],
+)
+
+c_test(
+    name = "factory_relay_pump_test",
+    srcs = [
+        "tests/factory_relay_kit.c",
+        "tests/factory_relay_pump_test.c",
+    ],
+    deps = [
+        ":factory_relay_kit",
+        ":factory_relay_lib",
+    ],
+)
+
+c_test(
+    name = "factory_relay_real_test",
+    srcs = ["tests/factory_relay_real_test.c"],
+    deps = [":factory_relay_lib"],
+)
