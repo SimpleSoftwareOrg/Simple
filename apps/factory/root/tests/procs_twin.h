@@ -11,5 +11,6 @@ enum { PROCS_TWIN_DIR = 3, PROCS_TWIN_SEED = 7 };
 
 bool procs_twin_use(simproc *world, simclock_t *clock);
 bool procs_twin_use_program(simproc *world, simclock_t *clock, const factory_program_sys *sys, void *ctx);
+bool procs_twin_use_disk(simproc *world, simclock_t *clock);
 
 #endif
