@@ -378,11 +378,23 @@ static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
     return approval_kit_says("action=route_ids_set");
 }
 
+static bool walk_own_row_says(const char *words) {
+    static char row[WALK_ROW];
+    char own[WALK_HEX];
+    walk_name_post(own);
+    for (const char *line = approval_kit_reply(); line != NULL; line = strchr(line, '\n')) {
+        line += *line == '\n' ? 1 : 0;
+        (void)snprintf(row, sizeof row, "%.*s", (int)strcspn(line, "\n"), line);
+        if (walk_says(row, own) && walk_says(row, words)) return true;
+    }
+    return false;
+}
+
 static bool walk_approval_has_ended(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    if (!approval_kit_says("kind=approval_lost") || !approval_kit_says("the place this post goes to was changed")) return false;
+    if (!walk_own_row_says("the place this post goes to was changed")) return false;
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-    return approval_kit_says("action=approve");
+    return walk_own_row_says("action=approve");
 }
 
 static void walk_judge_no_place(ctest_t *test) {

@@ -143,7 +143,8 @@ static const char *walk_find(const rawfile_record *record, const char *needle) {
 static void walk_judge_send(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         const walk_message *message = &walk_state.messages[index];
-        if (!walk_is_own(message) || message->place != walk_state.approved_place) continue;
+        const bool is_elsewhere = message->place != walk_state.approved_place && message->is_taken_back != 0;
+        if (!walk_is_own(message) || is_elsewhere) continue;
         walk_note(WALK_RULE_SECOND_SEND, "a second post is sent while one is online", "");
         return;
     }
