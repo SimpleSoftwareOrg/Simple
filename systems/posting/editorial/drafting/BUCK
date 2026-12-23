@@ -78,6 +78,12 @@ c_test(
 )
 
 c_test(
+    name = "drafting_closed_test",
+    srcs = ["tests/drafting_closed_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "drafting_change_test",
     srcs = ["tests/drafting_change_test.c"],
     deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
